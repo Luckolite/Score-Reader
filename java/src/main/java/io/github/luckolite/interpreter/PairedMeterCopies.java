@@ -19,6 +19,8 @@ final class PairedMeterCopies {
         var bar = page.measures().get(0);
         float width = (bar.right()-bar.left())*w, left = bar.left()*w;
         var a = notes.get(0);
+        if (a.unbeamedDurationBeats() == 4)
+            return singleCounter(page, g, w, h, staffs, left, width, s);
         var b = notes.get(1);
         if (!candidate(a) || !candidate(b) || a.staffIndex() == b.staffIndex()
                 || a.staffStep() != b.staffStep() || Math.abs(a.positionInMeasure()-b.positionInMeasure())*width > .4f*s
@@ -72,6 +74,44 @@ final class PairedMeterCopies {
         }
         return page.withNotes(fixed, owners).withClockContextSource(page.clockContextSource().afterNoteInsertions(owners));
     }
+
+    // An eight can contribute one hollow counter even when its copy on
+    // the other staff is classified correctly. A long note by itself is
+    // never enough: require a second complete sign and a clear entrance.
+    private static ScorePageInterpretation singleCounter(ScorePageInterpretation page, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> lines, float left, float width, float gap) {
+        var notes = page.notes();
+        var n = notes.get(0);
+        if (n.measureIndex() != 0 || n.staffCount() != 2 || n.staffStep() != 1 || n.stemDirection() != 0
+                || n.augmentationDots() != 0 || n.tiedFromPrevious() || n.articulations() != 0
+                || n.octaveShift() != 0 || n.boundaryTies() != 0 || n.beamCount() != 0
+                || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || n.positionInMeasure() * width > 3 * gap || page.clockContextSource().ownsNote(0)
+                || page.meterChanges().isEmpty()) return page;
+        var meter = page.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.denominator() != 8
+                || n.unbeamedDurationBeats() <= meter.quarterBeats()) return page;
+        int hands = 0;
+        for (int i = 1; i < notes.size(); i++) {
+            var other = notes.get(i);
+            if (other.measureIndex() != 0) continue;
+            if (other.staffCount() != 2 || (other.positionInMeasure() - n.positionInMeasure()) * width < 2 * gap)
+                return page;
+            if (other.stemDirection() != 0) hands |= 1 << other.staffIndex();
+        }
+        if (hands != 3) return page;
+        int x = Math.round(left + n.positionInMeasure() * width);
+        int y = Math.round(lines.get(0).bottom() - 2 * gap);
+        int v = Math.round(lines.get(1).bottom() - 2 * lines.get(1).gap());
+        float center = n.staffIndex() == 0 ? y : v;
+        if (Math.abs(n.pageY() * h - center - 1.5f * gap) > .3f * gap
+                || !copies(gray, w, h, x, y, x, v, gap, false)) return page;
+        var keep = java.util.stream.IntStream.range(1, notes.size()).boxed().toList();
+        return page.withNotes(notes.subList(1, notes.size()), keep)
+                .withClockContextSource(page.clockContextSource().afterNoteInsertions(keep));
+    }
+
 
     private static boolean candidate(ScoreNoteEvent n) {
         return n.measureIndex() == 0 && n.staffCount() == 2 && n.stemDirection() == 0 && n.beamCount() == 0

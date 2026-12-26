@@ -129,7 +129,8 @@ final class DottedFlagClosure {
                 || raw == null || labels == null || w < 1 || h < 1 || raw.length != (long) w * h
                 || labels.length != raw.length || lines.size() < count) return page;
         var meter = page.meterChanges().get(0);
-        if (meter.measureIndex() != 0 || meter.denominator() != 4 || meter.numerator() > 6) return page;
+        if (meter.measureIndex() != 0 || meter.denominator() != 4 && meter.denominator() != 8
+                || meter.quarterBeats() > 6) return page;
         boolean candidate = false;
         for (var n : notes) {
             if (n.staffCount() != count || n.staffIndex() < 0 || n.staffIndex() >= count
@@ -168,7 +169,7 @@ final class DottedFlagClosure {
                     || line == null
                     || !(line.gap() >= 6 && line.gap() <= 30) || ids.size() < 3 || ids.size() > 48) continue;
             checkHooks(page, ids, owned, changes, labels, ink, bar,
-                    line.gap(), meter.numerator());
+                    line.gap(), meter.quarterBeats());
         }
         if (changes.isEmpty()) return page;
         var edited = new ArrayList<>(notes);
@@ -180,7 +181,7 @@ final class DottedFlagClosure {
     }
 
     private static void checkHooks(ScorePageInterpretation page, List<Integer> ids, BitSet owned,
-            BitSet changes, byte[] labels, Raster ink, MeasureRegion bar, float gap, int beats) {
+            BitSet changes, byte[] labels, Raster ink, MeasureRegion bar, float gap, double beats) {
         var notes = page.notes();
         float span = (bar.right() - bar.left()) * ink.w;
         double time = 0;

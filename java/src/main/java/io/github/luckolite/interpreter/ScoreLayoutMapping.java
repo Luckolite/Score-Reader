@@ -46,6 +46,8 @@ final class ScoreLayoutMapping {
 
     static ScoreLayoutMapping prepare(List<Region> regions, byte[] gray, int width, int height,
             DistantSheet.Original source) {
+        if (ScoreImageLayout.insetSystem(regions, width, height)
+                && !ScoreImageLayout.sufficientDetail(regions.get(0), source, width, height)) return null;
         int target = BookSpread.analysisWidth(regions, Math.min(width, 2048));
         if (source != null) {
             if (source.width() <= width || Math.abs((double) source.height() * width / source.width() - height) > 1)

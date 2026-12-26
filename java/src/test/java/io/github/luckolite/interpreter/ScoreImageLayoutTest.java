@@ -158,4 +158,27 @@ public class ScoreImageLayoutTest {
             assertEquals(new ScoreImageLayout.Region(0, 0, 1, 1, angle), regions.get(0));
         }
     }
+
+    @Test public void insetRequiresBothMarginsAndAnActualHigherResolutionStaff() {
+        int w = 2048, h = 180;
+        var page = new byte[w * h];
+        Arrays.fill(page, (byte)255);
+        for (int y = 60; y <= 84; y += 6)
+            Arrays.fill(page, y * w + 314, y * w + 1514, (byte)0);
+        var regions = ScoreImageLayout.detect(page, w, h);
+        assertTrue(ScoreImageLayout.insetSystem(regions, w, h));
+        var crop = regions.get(0);
+        assertEquals(299.0 / w, crop.left(), 1e-6);
+        assertEquals(1529.0 / w, crop.right(), 1e-6);
+        assertFalse(ScoreImageLayout.sufficientDetail(crop, null, w, h));
+        assertFalse(ScoreImageLayout.sufficientDetail(crop,
+                new DistantSheet.Original(page, w, h), w, h));
+        assertTrue(ScoreImageLayout.sufficientDetail(crop,
+                new DistantSheet.Original(new byte[4 * w * h], 2 * w, 2 * h), w, h));
+        page[2] = 0;
+        assertTrue(ScoreImageLayout.detect(page, w, h).isEmpty());
+        page[2] = (byte)255;
+        Arrays.fill(page, 90 * w + 314, 90 * w + 1514, (byte)0);
+        assertTrue(ScoreImageLayout.detect(page, w, h).isEmpty());
+    }
 }

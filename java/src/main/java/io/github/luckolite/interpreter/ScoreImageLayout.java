@@ -20,9 +20,66 @@ final class ScoreImageLayout {
         double analysisY(double x, double y) { return plane == null ? y : plane.inverseY(x, y); }
     }
 
+    // A small system on a wide white canvas spends most of the preview
+    // resolution on paper. Detect the staff before requesting a larger source.
+    private static List<Region> inset(byte[] gray, int width, int height) {
+        if (width < 1024 || height < 64 || width > 4096) return List.of();
+        int left = width, right = 0, border = width / 12;
+        for (int row = 0; row < gray.length; row += width) {
+            for (int x = 0; x < left; x++) {
+                if ((gray[row + x] & 255) < 236) { left = x; break; }
+            }
+            if (left < border) return List.of();
+            for (int x = width - 1; x >= right; x--) {
+                if ((gray[row + x] & 255) < 236) { right = x + 1; break; }
+            }
+            if (right > width - border) return List.of();
+        }
+        int span = right - left;
+        if (span < .36 * width || span > .73 * width) return List.of();
+        int[] rules = new int[10];
+        int count = 0, peak = 0, stride = Math.max(1, span / 256);
+        for (int y = 0; y < height; y++) {
+            int occupied = 0, mass = 0;
+            for (int x = left; x < right; x += stride) {
+                int tone = gray[y * width + x] & 255;
+                if (tone < 220) { occupied++; mass += 255 - tone; }
+            }
+            if (occupied * stride < .81 * span) { peak = 0; continue; }
+            if (peak == 0 && ++count > rules.length) return List.of();
+            if (mass > peak) rules[count - 1] = y;
+            peak = Math.max(peak, mass);
+        }
+        if (count != 5 && count != 10) return List.of();
+        float gap = (rules[4] - rules[0]) * .25f;
+        if (gap < 4 || gap > 8.5f || rules[0] < gap || rules[count - 1] + gap >= height)
+            return List.of();
+        for (int i = 1; i < count; i++) {
+            int spacing = rules[i] - rules[i - 1];
+            if (i == 5 ? spacing < 2 * gap : Math.abs(spacing - gap) > .25f * gap) return List.of();
+        }
+        int padding = Math.round(2.5f * gap);
+        return List.of(new Region((left - padding) / (double) width, 0,
+                (right + padding) / (double) width, 1, 0));
+    }
+
+    static boolean insetSystem(List<Region> regions, int width, int height) {
+        if (regions.size() != 1 || width <= 2.15 * height) return false;
+        var r = regions.get(0);
+        return r.turns() == 0 && r.plane() == null && r.left() > 0 && r.right() < 1;
+    }
+
+    static boolean sufficientDetail(Region r, DistantSheet.Original source, int width, int height) {
+        return source != null && source.width() >= 1.4 * width
+                && Math.abs((double) source.height() * width / source.width() - height) <= 1
+                && source.width() * (r.right() - r.left()) >= Math.min(width, 2048);
+    }
+
+
     static List<Region> detect(byte[] gray, int width, int height) {
-        if (gray == null || width < 400 || height < 400 || (long) width * height != gray.length
-                || width > 2.15 * height || height > 1.95 * width) return List.of();
+        if (gray == null || width < 400 || height <= 0 || (long) width * height != gray.length) return List.of();
+        if (width > 2.15 * height) return inset(gray, width, height);
+        if (height < 400 || height > 1.95 * width) return List.of();
         var page = preview(gray, width, height);
         if (width >= 1.06 * height) {
             int gutter = page.gutter();

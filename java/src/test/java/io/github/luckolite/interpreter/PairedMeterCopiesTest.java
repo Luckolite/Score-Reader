@@ -73,4 +73,22 @@ public class PairedMeterCopiesTest {
         for (int y = 106; y <= 170; y++) g[y*W+149] = (byte)255;
         assertFalse(PairedMeterCopies.stack(g, W, H, 160, 112, 16));
     }
+
+    @Test public void singleHollowCounterRequiresTwoSignsAndImpossibleDuration() {
+        var base = page(0).notes();
+        var events = List.of(
+                new ScoreNoteEvent(0, .06f, 1, 0, 2, .248f, false, 0, 0,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 4),
+                base.get(2), base.get(3), base.get(3).withStemDirection(-1));
+        var p = new ScorePageInterpretation(page(0).measures(), events)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        sign(100);
+        assertSame(p, apply(p));
+        sign(320);
+        var full = p.withMeterChanges(List.of(new ScoreMeterChange(0, 12, 8)));
+        assertSame(full, apply(full));
+        var out = apply(p);
+        assertEquals(events.subList(1, 4), out.notes());
+        assertEquals(3, out.clockContextSource().noteCount());
+    }
 }
