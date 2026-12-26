@@ -48,6 +48,63 @@ final class NoteArticulationDetector {
         }
     }
 
+    /** A thin stem or flag becomes a compact dark core where it crosses a staff line.
+     * Check the original exposure on both axes before trusting that apparent dot. */
+    static boolean compactRuleCrossing(Anchor note, Glyph glyph, byte[] source, int width, int height) {
+        float gap = note.gap;
+        if (!(gap >= 5 && gap <= 12 && note.staffBottom > note.staffTop)
+                || glyph.bottom - glyph.top + 1 > .56f * gap
+                || glyph.right - glyph.left + 1 > 1.1f * gap) return false;
+        int line = Math.round((glyph.y() - note.staffTop) / gap);
+        if (line < 0 || line > 4 || Math.abs(note.staffTop + line * gap - glyph.y()) > .21f * gap)
+            return false;
+        int flank = Math.round(.6f * gap);
+        if (glyph.left < flank || glyph.right + flank >= width) return false;
+        int core = 255;
+        for (int i = 0; i < glyph.count; i++) core = Math.min(core, source[glyph.pixels[i]] & 255);
+        if (core < 80) return false;
+        for (int y = glyph.top; y <= glyph.bottom; y++) {
+            int row = y * width;
+            boolean rule = true;
+            for (int dx = 1; dx <= flank; dx++) {
+                if ((source[row + glyph.left - dx] & 255) > 210
+                        || (source[row + glyph.right + dx] & 255) > 210) {
+                    rule = false;
+                    break;
+                }
+            }
+            if (rule) return thinContinuation(source, width, height, glyph, glyph.top - 1, -1, gap)
+                    || thinContinuation(source, width, height, glyph, glyph.bottom + 1, 1, gap);
+        }
+        return false;
+    }
+
+    /** An antialiased stroke can be just lighter than the component threshold for several rows. */
+    static boolean thinContinuation(byte[] ink, int width, int height, Glyph glyph,
+            int start, int side, float gap) {
+        int reach = Math.max(3, Math.round(.42f * gap));
+        int last = start + (reach - 1) * side;
+        if (start < 0 || start >= height || last < 0 || last >= height
+                || glyph.left < 2 || glyph.right + 2 >= width) return false;
+        int lo = glyph.left, hi = glyph.right;
+        for (int i = 0; i < reach; i++) {
+            int row = (start + i * side) * width;
+            int from = Math.max(glyph.left - 1, lo - 1), to = Math.min(glyph.right + 1, hi + 1);
+            int flank = Math.max(ink[row + glyph.left - 2] & 255, ink[row + glyph.right + 2] & 255);
+            lo = width;
+            hi = -1;
+            for (int x = from; x <= to; x++) {
+                int tone = ink[row + x] & 255;
+                if (tone <= 198 && tone + 28 <= flank) {
+                    lo = Math.min(lo, x);
+                    hi = x;
+                }
+            }
+            if (hi < lo) return false;
+        }
+        return true;
+    }
+
     /** A contrast adjustment can cut a pale staff crossing into a separate dot. */
     static boolean paleRuleFragment(Anchor note, Glyph glyph, byte[] labels, byte[] source,
             int width, int height) {
@@ -2475,7 +2532,8 @@ final class NoteArticulationDetector {
                             && pedalReleasePetal(notes.get(best), glyph, gray, sourceGray, width, height))
                         continue;
                     if (raw && sourceGray != gray && mark == NoteArticulation.STACCATO
-                            && paleRuleFragment(notes.get(best), glyph, labels, sourceGray, width, height))
+                            && (compactRuleCrossing(notes.get(best), glyph, sourceGray, width, height)
+                                    || paleRuleFragment(notes.get(best), glyph, labels, sourceGray, width, height)))
                         continue;
                     if (ownedFar) evidence.claim(best);
                     if (faint) claimedAccents.add(glyph);
@@ -3598,6 +3656,7 @@ final class NoteArticulationDetector {
                                 != NoteArticulation.STACCATISSIMO
                         || !filledTaper(glyph, width, direction < 0)
                         || directionText(glyph, glyphs, gap, labels)) continue;
+                if (thinContinuation(gray, width, height, glyph, beyond, -direction, gap)) continue;
                 return true;
             }
         }

@@ -1113,6 +1113,8 @@ final class OmrScoreInterpreter {
         var dottedHollowChordHeads = new java.util.IdentityHashMap<Component, HollowChordBody>();
         recoverDottedHollowBassChords(labels, gray, annotationGray, width, height, staffs, measures,
                 symbolComponents, rawHeadComponents, recoveredFadedHeads, unlabelledHalfShafts, dottedHollowChordHeads);
+        recoverSmallHollowSeconds(labels, gray, annotationGray, width, height, staffs, rawHeadComponents,
+                recoveredFadedHeads, unlabelledHalfShafts);
         var splitAccidentalProofs = new ArrayList<SourceLocalAccidental.SplitAccidental>();
         var originalAccidentalGlyphs = new ArrayList<Object>();
         originalAccidentalGlyphs.addAll(symbolComponents);
@@ -42604,6 +42606,106 @@ final class OmrScoreInterpreter {
                 && independentHollowContours(gray, width, height, oval, gap);
     }
 
+    // At very small sizes a half-note bowl can be classified as an isolated symbol.
+    // Require the shaft at the seam, two diagonally open bowls, and independent ink.
+    private static void recoverSmallHollowSeconds(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, List<Staff> staffs, List<Component> heads,
+            List<Component> recovered, Map<Component, Integer> halfShafts) {
+        if (!sameRaster(gray, raw) || !sameRaster(gray, labels)
+                || gray.length != (long) width * height) return;
+        boolean miniature = false;
+        for (var staff : staffs) {
+            if (staff.pitchGap >= 5 && staff.pitchGap <= 8) {
+                miniature = true;
+                break;
+            }
+        }
+        if (!miniature) return;
+        int original = heads.size();
+        for (int i = 0; i < original; i++) {
+            var head = heads.get(i);
+            var staff = nearestHeadStaff(staffs, head.centerY);
+            if (staff == null) continue;
+            float gap = staff.pitchGap;
+            if (!(gap >= 5 && gap <= 8) || head.area < .38f * gap * gap
+                    || head.area > 1.55f * gap * gap || head.maxX - head.minX + 1 > 1.75f * gap
+                    || head.maxY - head.minY > 1.35f * gap
+                    || head.centerX < 3 * gap || head.centerX >= width - 3 * gap
+                    || head.centerY < 4 * gap || head.centerY >= height - 4 * gap) continue;
+            for (int side = -1; side <= 1; side += 2) {
+                int seam = -1, best = 0;
+                for (int dx = 1; dx <= .95f * gap; dx++) {
+                    int x = Math.round(head.centerX) + side * dx;
+                    int evidence = 0, ink = 0;
+                    for (int dy = Math.round(1.1f * gap); dy <= 2.8f * gap; dy++) {
+                        int p = (Math.round(head.centerY) - side * dy) * width + x;
+                        if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST
+                                && (gray[p] & 255) < 200) {
+                            evidence++;
+                            ink += 255 - (gray[p] & 255);
+                        }
+                    }
+                    if (evidence > gap * 1.2f && ink > best) {
+                        seam = x;
+                        best = ink;
+                    }
+                }
+                if (seam < 0) continue;
+                int x = seam + side * Math.round(.56f * gap);
+                float ref = head.centerY;
+                int y = Math.round(ref - side * gap * .5f);
+                int dx = Math.round(.5f * gap), dy = Math.round(.43f * gap);
+                int symbols = 0, ink = 0;
+                for (int yy = y - dy; yy <= y + dy; yy++)
+                    for (int xx = x - dx; xx <= x + dx; xx++) {
+                        int at = yy * width + xx;
+                        if ((gray[at] & 255) >= 175) continue;
+                        if (labels[at] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                        ink++;
+                    }
+                if (symbols < .15f * gap * gap || ink < .42f * gap * gap) continue;
+                int near = seam - side * Math.round(.56f * gap);
+                if (miniatureSlit(gray, width, x, y, gap) < 55
+                        || miniatureSlit(gray, width, near, Math.round(ref), gap) < 55
+                        || raw != gray && (miniatureSlit(raw, width, x, y, gap) < 55
+                                || miniatureSlit(raw, width, near, Math.round(ref), gap) < 55)) continue;
+                boolean occupied = false;
+                for (var other : heads)
+                    if (other != head && Math.abs(other.centerX - x) < .65f * gap
+                            && Math.abs(other.centerY - y) < .58f * gap) {
+                        occupied = true;
+                        break;
+                    }
+                if (occupied) continue;
+                var found = new Component(ink, x - dx, x + dx, y - dy, y + dy, x, y);
+                heads.add(found);
+                recovered.add(found);
+                halfShafts.put(found, side);
+                break;
+            }
+        }
+    }
+
+    // A hollow notehead has a bright diagonal opening between two dark edges.
+    // A solid head or a bright patch along just one edge cannot establish a companion.
+    private static int miniatureSlit(byte[] gray, int width, int x, int y, float gap) {
+        int best = 0;
+        int r = Math.round(.32f * gap);
+        for (int ox = -1; ox <= 1; ox++) {
+            for (int oy = -1; oy <= 1; oy++) {
+                int light = 0, above = 0, below = 0;
+                for (int dx = -r; dx <= r; dx++) {
+                    int p = (y + oy - Math.round(dx * .54f)) * width + x + ox + dx;
+                    light += gray[p] & 255;
+                    above += gray[p - r * width] & 255;
+                    below += gray[p + r * width] & 255;
+                }
+                best = Math.max(best, (light - Math.max(above, below)) / (r * 2 + 1));
+            }
+        }
+        return best;
+    }
+
     /** A column of independently printed dots can recover the hollow bodies on one capped chord stem. */
     private static void recoverDottedHollowBassChords(byte[] labels, byte[] gray, byte[] raw,
             int width, int height, List<Staff> staffs, List<MeasureRegion> measures, List<Component> symbols,
@@ -74689,7 +74791,8 @@ final class OmrScoreInterpreter {
                 if (separation < .65f * gap || separation > 1.5f * gap) continue;
                 boolean onRight = note.head.centerX > other.head.centerX;
                 var h = onRight == outgoing ? note.head : other.head;
-                if (left < h.minX - (outgoing ? .15f : .4f) * gap
+                // At low resolution the seam and sampled shoulder can each round a pixel.
+                if (left < h.minX - (outgoing ? Math.max(2f, .15f * gap) : .4f * gap)
                         || right > h.maxX + (outgoing ? .4f : .15f) * gap) continue;
                 boolean inside = true;
                 for (int i = a; i <= b; i++) {

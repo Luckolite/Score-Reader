@@ -119,7 +119,186 @@ final class DottedFlagClosure {
         changes.forEach((id, flags) -> edited.set(id, notes.get(id).withBeamCount(flags)));
     }
 
+    // A return can disappear at the staff, especially on a displaced second.
+    // The dotted rhythm identifies where to look, but never supplies missing ink.
+    static ScorePageInterpretation shortFlags(ScorePageInterpretation page, byte[] labels, byte[] raw,
+            int w, int h, List<PlayingTechniqueDetector.Staff> lines) {
+        var notes = page.notes();
+        int count = notes.isEmpty() ? 0 : notes.get(0).staffCount();
+        if (count < 1 || count > 2 || notes.size() > 1024 || page.meterChanges().size() != 1
+                || raw == null || labels == null || w < 1 || h < 1 || raw.length != (long) w * h
+                || labels.length != raw.length || lines.size() < count) return page;
+        var meter = page.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.denominator() != 4 || meter.numerator() > 6) return page;
+        boolean candidate = false;
+        for (var n : notes) {
+            if (n.staffCount() != count || n.staffIndex() < 0 || n.staffIndex() >= count
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()) return page;
+            if (n.augmentationDots() == 1 && n.beamCount() <= 1
+                    || n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && n.stemDirection() == 1)
+                candidate = true;
+        }
+        if (!candidate) return page;
+        var rows = new TreeMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            rows.computeIfAbsent(n.measureIndex() * count + n.staffIndex(), k -> new ArrayList<>()).add(i);
+        }
+        for (var rest : page.rests()) {
+            if (rest.staffCount() != count || rest.staffIndex() < 0 || rest.staffIndex() >= count) return page;
+            rows.remove(rest.measureIndex() * count + rest.staffIndex());
+        }
+        var owned = new BitSet();
+        for (var group : page.beamSource().resolve().groups())
+            for (var column : group.columns()) for (int i : column.owners()) owned.set(i);
+        var changes = new BitSet();
+        var ink = new Raster(raw, w, h);
+        for (var ids : rows.values()) {
+            var first = notes.get(ids.get(0));
+            var bar = page.measures().get(first.measureIndex());
+            PlayingTechniqueDetector.Staff line = null;
+            for (var staff : lines) {
+                if (staff.index() != first.staffIndex() || staff.count() != count) continue;
+                float y = first.pageY() * h + first.staffStep() * .5f * staff.gap();
+                if (Math.abs(y - staff.bottom()) > .55f * staff.gap()) continue;
+                if (line != null) { line = null; break; }
+                line = staff;
+            }
+            if (bar.cadenceQuarterBeats() != 0 || first.measureIndex() == 0 && page.openingPickup()
+                    || line == null
+                    || !(line.gap() >= 6 && line.gap() <= 30) || ids.size() < 3 || ids.size() > 48) continue;
+            checkHooks(page, ids, owned, changes, labels, ink, bar,
+                    line.gap(), meter.numerator());
+        }
+        if (changes.isEmpty()) return page;
+        var edited = new ArrayList<>(notes);
+        for (int i = changes.nextSetBit(0); i >= 0; i = changes.nextSetBit(i + 1))
+            edited.set(i, notes.get(i).withBeamDotsAndStem(notes.get(i).beamCount() + 1,
+                    notes.get(i).augmentationDots(), notes.get(i).stemDirection(), 0));
+        return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    private static void checkHooks(ScorePageInterpretation page, List<Integer> ids, BitSet owned,
+            BitSet changes, byte[] labels, Raster ink, MeasureRegion bar, float gap, int beats) {
+        var notes = page.notes();
+        float span = (bar.right() - bar.left()) * ink.w;
+        double time = 0;
+        boolean dotted = false;
+        long mask = 0;
+        for (int start = 0, end; start < ids.size(); start = end) {
+            int index = ids.get(start);
+            var n = notes.get(index);
+            double value = ScoreNoteTiming.writtenDurationBeats(n);
+            int direction = 0;
+            for (end = start; end < ids.size(); end++) {
+                var other = notes.get(ids.get(end));
+                float dx = (other.positionInMeasure() - n.positionInMeasure()) * span;
+                if (dx < -.2f * gap) return;
+                if (dx > .2f * gap) {
+                    if (dx < gap) return;
+                    break;
+                }
+                if (other.kind() != ScoreNoteEvent.Kind.PITCHED || other.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || other.crossStaffBeam() || other.tupletDivisor() != 1 || ScoreNoteTiming.grace(other)
+                        || other.leadingRestBeats() != 0 || other.followingRestBeats() != 0
+                        || other.augmentationDots() != n.augmentationDots()
+                        || ScoreNoteTiming.writtenDurationBeats(other) != value
+                        || direction * other.stemDirection() < 0) return;
+                if (other.stemDirection() != 0) direction = other.stemDirection();
+            }
+            if (end == start) return;
+            // For a touching second the attack lies at the shaft between
+            // the two heads. Follow that shaft rather than the outer edges.
+            if (end == start + 2 && direction == 1 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                    && n.augmentationDots() <= 1 && !owned.get(index) && !page.clockContextSource().ownsNote(index)
+                    && !n.tiedFromPrevious()) {
+                int id = ids.get(start + 1);
+                var other = notes.get(id);
+                if (Math.abs(n.staffStep() - other.staffStep()) == 1 && !owned.get(id)
+                        && !page.clockContextSource().ownsNote(id) && !other.tiedFromPrevious()
+                        && other.beamCount() == 0 && other.unbeamedDurationBeats() == 1) {
+                    float x = bar.left() * ink.w + span * n.positionInMeasure();
+                    float y = Math.max(n.pageY(), other.pageY()) * ink.h;
+                    var stem = PairedTremoloInk.stem(ink.gray, ink.w, ink.h, x - .6f * gap, y, gap, 1);
+                    if (stem != null && Math.abs(stem.x() - x) <= .24f * gap
+                            && OmrScoreInterpreter.printedUpFlag(ink.gray, ink.w, ink.h, stem, gap)
+                            && !ink.doubleHook(labels, x - .58f * gap, y, gap, 1)) {
+                        mask |= 3L << start;
+                        value *= .5;
+                    }
+                }
+            }
+            // A single detached sixteenth following a dotted eighth must
+            // show a second band with a separate white interval.
+            if (dotted && value == .5 && n.beamCount() == 1 && n.augmentationDots() == 0
+                    && end == start + 1 && direction != 0 && !owned.get(index)
+                    && !page.clockContextSource().ownsNote(index) && !n.tiedFromPrevious()
+                    && n.boundaryTies() == 0 && time % 1 == .75) {
+                float x = bar.left() * ink.w + span * n.positionInMeasure();
+                if (ink.doubleHook(labels, x, n.pageY() * ink.h, gap, direction)) {
+                    mask |= 1L << start;
+                    value = .25;
+                }
+            }
+            dotted = n.augmentationDots() == 1 && value == .75;
+            time += value;
+        }
+        if (time != beats || mask == 0) return;
+        for (int j = 0; j < ids.size(); j++)
+            if ((mask & (1L << j)) != 0) changes.set(ids.get(j));
+    }
+
     private record Raster(byte[] gray, int w, int h) {
+        boolean doubleHook(byte[] labels, float x, float y, float gap, int direction) {
+            if (!Float.isFinite(x + y) || Math.abs(direction) != 1) return false;
+            int axis = Math.round(x + direction * .58f * gap);
+            int row = Math.round(y);
+            if (axis < gap || axis + gap >= w || row < 0 || row >= h
+                    || row - direction * 4 * gap < 0 || row - direction * 4 * gap >= h) return false;
+            int shaft = 0;
+            for (int i = axis - 1; i <= axis + 1; i++) {
+                int dark = 0;
+                for (int j = 0; j < 3 * gap; j++)
+                    if ((gray[(row - direction * j) * w + i] & 255) < 192) dark++;
+                shaft = Math.max(shaft, dark);
+            }
+            if (shaft < 2.5f * gap) return false;
+            int run = 0;
+            for (int i = axis + Math.round(.22f * gap); i <= axis + Math.round(.73f * gap); i++) {
+                int start = 0, end = 0;
+                float previous = 0;
+                boolean clear = false, pair = false;
+                for (int j = Math.round(gap); j < Math.round(4 * gap); j++) {
+                    int p = (row - direction * j) * w + i;
+                    if (labels[p] == OmrMeasurePostProcessor.SYMBOL && (gray[p] & 255) < 165) {
+                        if (start == 0) start = j;
+                        continue;
+                    }
+                    if (start != 0) {
+                        if (j - start >= .14f * gap && j - start <= .63f * gap) {
+                            float middle = (j + start) * .5f;
+                            if (clear && start - end >= .1f * gap && previous >= 1.33f * gap
+                                    && previous <= 2.75f * gap && middle >= 2.05f * gap && middle <= 3.66f * gap
+                                    && middle - previous >= .48f * gap && middle - previous <= 1.15f * gap) {
+                                pair = true;
+                                break;
+                            }
+                            previous = middle;
+                            end = j;
+                            clear = false;
+                        }
+                        start = 0;
+                    }
+                    if ((gray[p] & 255) > 182) clear = true;
+                }
+                run = pair ? run + 1 : 0;
+                if (run >= .23f * gap) return true;
+            }
+            return false;
+        }
+
+
         boolean triple(float x, float y, float gap, boolean down) {
             int hits = 0;
             for (int i = Math.round(x + (down ? -.35f : .72f) * gap);

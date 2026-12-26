@@ -1569,6 +1569,7 @@ public final class SheetInterpreter {
         complete = EnsembleDupleHeader.suppressRests(complete, dupleHeaderEnd, width);
         complete = InterruptedCompoundBeam.apply(complete, gray, width, height, staffs);
         complete = DottedFlagClosure.apply(complete, gray, width, height, staffs);
+        complete = DottedFlagClosure.shortFlags(complete, labels, annotationGray, width, height, staffs);
         complete = RepeatedLedgerDyad.apply(complete, labels, annotationGray, width, height, staffs);
         complete = StaffDirectionInk.apply(complete, annotationGray, width, height, staffs);
         if (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)

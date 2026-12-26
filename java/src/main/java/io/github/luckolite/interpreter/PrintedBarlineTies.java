@@ -388,6 +388,38 @@ final class PrintedBarlineTies {
 
     // Sample both images along the same arc. The apex must return to clear paper
     // at both shoulders, so a staff rule alone cannot establish a tie.
+    /**
+     * The tolerance band can borrow the very same staff row along a shallow arc.
+     * Only veto when one straight, isolated row explains nearly the whole trace
+     * in both exposures. A darker return beside the rule remains independent ink.
+     */
+    private static boolean straightRule(byte[] raw, byte[] gray, int width,
+            float x1, float x2, float crest, float gap, int radius) {
+        int edge = Math.round(.29f * gap);
+        int middle = Math.round(crest);
+        for (int y = middle - radius - 1; y <= middle + radius + 1; y++) {
+            if (y < edge || y >= raw.length / width - edge) continue;
+            int flat = 0;
+            for (int i = 0; i <= 20; i++) {
+                int x = Math.round(x1 + (x2 - x1) * (.18f + .032f * i));
+                int p = y * width + x;
+                int tone = raw[p] & 255;
+                if (tone >= 175 || (gray[p] & 255) >= 175) {
+                    flat = 0;
+                    break;
+                }
+                if ((raw[p - edge * width] & 255) <= tone + 24
+                        || (raw[p + edge * width] & 255) <= tone + 24) continue;
+                int darkest = tone;
+                for (int j = 1; j < edge; j++)
+                    darkest = Math.min(darkest, Math.min(raw[p - j * width] & 255, raw[p + j * width] & 255));
+                if (tone - darkest <= 20) flat++;
+            }
+            if (flat >= 16) return true;
+        }
+        return false;
+    }
+
     private static boolean trace(float x1, float y1, float x2, float y2, float gap, int side,
             byte[] raw, byte[] gray, int width, boolean fine) {
         int radius = Math.max(1, Math.round(.097f * gap));
@@ -421,7 +453,9 @@ final class PrintedBarlineTies {
                     } else if ((gray[center - edge] & 255) > tone + 40
                             && (gray[center + edge] & 255) > tone + 40) isolated++;
                 }
-                if (misses <= 2 && isolated >= 21 && clearLeft >= 4 && clearRight >= 4) return true;
+                if (misses <= 2 && isolated >= 21 && clearLeft >= 4 && clearRight >= 4
+                        && !straightRule(raw, gray, width, x1, x2,
+                                (y1 + y2) * .5f + side * gap * (offset + bend), gap, radius)) return true;
             }
         }
         return false;
