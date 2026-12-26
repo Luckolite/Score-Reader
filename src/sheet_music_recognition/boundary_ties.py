@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Join two proved page-edge shoulders without guessing ties from equal pitches."""
 
+import math
 from collections import Counter
 
 from .clef_export import LAYOUT
@@ -113,19 +114,76 @@ def _carry_chain(original, notes, events, updated, seeds):
 
 
 
+def _usable_endpoint(event):
+    start, duration = event.get('startBeat'), event.get('durationBeats')
+    sound = event.get('midi')
+    written = event.get('writtenMidi', sound)
+    return (type(start) in (int, float) and math.isfinite(start)
+            and type(duration) in (int, float) and math.isfinite(duration) and duration > 0
+            and type(sound) is int and 0 <= sound <= 127
+            and type(written) is int and 0 <= written <= 127)
+
+
+def _owns_boundary(event, number, notes):
+    """A stale event may not rewrite a different written head after a page edit."""
+    source = {}
+    if notes:
+        owner = event.get('sourceNoteIndex')
+        if type(owner) is not int or not 0 <= owner < len(notes) or owner != number:
+            return False
+        source = notes[owner]
+        if event_kind(source) != 'PITCHED' or any(
+                k in source and k in event and source[k] != event[k]
+                for k in ('measureIndex', 'staffCount', 'staffIndex', 'clefBottomDiatonic', 'octaveShift')):
+            return False
+    if event['boundaryTies'] & 16:
+        return True  # Typed tablature has its own string, tuning and fret identity.
+    pitch = event.get('boundaryPitch')
+    if type(pitch) is not int or event.get('clefInferred'):
+        return False
+    bottom, step = source.get('clefBottomDiatonic'), source.get('staffStep')
+    shift = source.get('octaveShift', 0)
+    if bottom is not None and step is not None and (
+            type(bottom) is not int or bottom not in LAYOUT or type(step) is not int or type(shift) is not int
+            or bottom + step + 7 * shift != pitch):
+        return False
+    if event.get('_printedCapoSounding'):
+        return True  # The capo resolver verifies its own shift and source identity.
+    written = event.get('writtenMidi', event.get('midi'))
+    natural = (pitch // 7 + 1) * 12 + (0, 2, 4, 5, 7, 9, 11)[pitch % 7]
+    alter = written - natural
+    if not -2 <= alter <= 2:
+        return False
+    expected = 3 if alter == 2 else alter
+    source_sign = source.get('writtenAccidental', 2)
+    edge_sign = event.get('boundaryAccidental', 2)
+    for sign in (source_sign, edge_sign):
+        if type(sign) is not int or sign not in (2, expected):
+            return False
+    return True
+
+
 def resolve_boundary_ties(document):
     pages = list(document["pages"])
+    eligible = []
     for page in pages:
-        for event in page['events']:
+        owned = set()
+        eligible.append(owned)
+        notes = page.get('score', {}).get('notes', ())
+        for number, event in enumerate(page['events']):
             validate_unpitched(event)
             if not _valid_boundary_ties(event.get('boundaryTies', 0)):
                 raise ValueError('Invalid boundary tie identity')
+            if event.get('boundaryTies') and _usable_endpoint(event) and _owns_boundary(event, number, notes):
+                owned.add(number)
 
     numbered = any(page.get('score', {}).get('firstMeasureNumber', 0) > 0 for page in pages[1:])
     restarts = None
     for index, after in enumerate(pages):
         before = pages[index - 1] if index else None
-        adjacent = before is not None and source_pages_adjacent(before, after)
+        total = before.get('totalBeats') if before is not None else None
+        adjacent = (type(total) in (int, float) and math.isfinite(total) and total > 0
+                    and source_pages_adjacent(before, after))
         events = after["events"]
         stale = set()
         candidates = {}
@@ -139,11 +197,11 @@ def resolve_boundary_ties(document):
                 continue
             if current.get('tiedFromPrevious'):
                 stale.add(number)
-            if not adjacent or abs(current["startBeat"]) > .04:
+            if not adjacent or not _usable_endpoint(current) or abs(current["startBeat"]) > .04:
                 continue
             if outgoing is None:
                 outgoing = [(i, event) for i, event in enumerate(before["events"])
-                            if event.get("boundaryTies", 0) & 12 and event_kind(event) != 'UNPITCHED']
+                            if event.get("boundaryTies", 0) & 12 and _usable_endpoint(event)]
             current_ties = current["boundaryTies"]
             tab_typed = bool(current_ties & 16)
             for previous_index, previous in outgoing:
@@ -156,7 +214,7 @@ def resolve_boundary_ties(document):
                         or previous["boundaryPitch"] != current.get("boundaryPitch"))
                         or previous["staffIndex"] != current["staffIndex"]
                         or previous["staffCount"] != current["staffCount"]
-                        or abs(previous["startBeat"] + previous["durationBeats"] - before["totalBeats"]) > .04):
+                        or abs(previous["startBeat"] + previous["durationBeats"] - total) > .04):
                     continue
                 previous_offset = previous["midi"] - previous.get("writtenMidi", previous["midi"])
                 current_offset = current["midi"] - current.get("writtenMidi", current["midi"])
@@ -174,10 +232,19 @@ def resolve_boundary_ties(document):
                             or not _proved_harmonic(number, current, notes, pitch)
                             or notes[number].get('writtenAccidental') != 2):
                         continue
+                # A detached continuation can still release into the next page.
+                # Do not overwrite a retained accidental with a different attack.
+                if (number in eligible[index] and previous['midi'] != current['midi']
+                        and after.get('score', {}).get('notes')
+                        and after['score']['notes'][number].get('writtenAccidental', 2) != 2):
+                    continue
                 candidates.setdefault(number, []).append(previous_index)
                 claims[previous_index] += 1
+        # Even a stale claimant makes the match ambiguous. Check ownership only
+        # after counting every physical shoulder at the release and attack.
         matches = [(number, owners[0]) for number, owners in candidates.items()
-                   if len(owners) == 1 and claims[owners[0]] == 1]
+                   if len(owners) == 1 and claims[owners[0]] == 1
+                   and number in eligible[index] and owners[0] in eligible[index - 1]]
         if matches and numbered:
             if restarts is None:
                 restarts = {part['firstPage'] for part in arrangement_ranges(pages)}
@@ -195,7 +262,7 @@ def resolve_boundary_ties(document):
         for number in stale:
             events[number] = dict(events[number], tiedFromPrevious=False)
             owner = events[number].get('sourceNoteIndex')
-            if type(owner) is int and 0 <= owner < len(score_notes):
+            if number in eligible[index] and type(owner) is int and 0 <= owner < len(score_notes):
                 score_notes[owner] = dict(score_notes[owner], tiedFromPrevious=False)
         seeds = set()
         for number, previous_index in matches:
@@ -208,7 +275,7 @@ def resolve_boundary_ties(document):
                 if current["midi"] != previous["midi"] and "harmonicTouchMidi" in current:
                     events[number]["harmonicTouchMidi"] = previous["harmonicTouchMidi"]
             note_index = current.get("sourceNoteIndex", -1)
-            if 0 <= note_index < len(score_notes):
+            if type(note_index) is int and 0 <= note_index < len(score_notes):
                 score_notes[note_index] = dict(score_notes[note_index], tiedFromPrevious=True)
                 if not current.get("boundaryTies", 0) & 16 and not current.get("_printedCapoSounding"):
                     pitch = previous["boundaryPitch"]

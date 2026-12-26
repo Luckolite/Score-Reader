@@ -934,7 +934,9 @@ class Interpreter:
                 if result.pop("cropAccepted", False):
                     corrected = paper
             deep = result.pop("deepReviewRequested", False)
-            target = 1792 if gray.shape[1] == 2048 else 2048
+            target = result.pop("reviewWidth", 1792 if gray.shape[1] == 2048 else 2048)
+            if not isinstance(target, int) or not 512 <= target <= 2048:
+                raise ValueError("Invalid review width")
             if (result.pop("reviewRequest", False) and getattr(self, "_retry_uncertain", True)
                     and not cropped and "--crop-source" not in arguments
                     and (deep or (meter is _DEFAULT_METER and page_index in (None, 0)
@@ -942,7 +944,7 @@ class Interpreter:
                     and round(gray.shape[0] * target / gray.shape[1]) * target <= 20_000_000):
                 try:
                     review = getattr(prepared, "review_gray", None)
-                    if review is None:
+                    if review is None or review.shape[1] != target:
                         review = grayscale(Image.fromarray(gray), target)
                     worker = Interpreter(self._model_path, self._threads)
                     if worker.model_sha256 != self.model_sha256:

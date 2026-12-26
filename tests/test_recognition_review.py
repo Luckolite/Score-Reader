@@ -161,6 +161,32 @@ class RecognitionReviewTest(unittest.TestCase):
         self.assertTrue(result["recognitionReview"]["unavailable"])
         self.assertEqual([dict(x=100, y=40)], result["events"])
 
+    def test_large_staff_review_replaces_the_cached_larger_plane(self):
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine._model_path, engine._threads, engine.model_sha256 = Path("custom"), 2, "model"
+        gray = np.full((400, 1600), 180, np.uint8)
+        cached = np.full((512, 2048), 180, np.uint8)
+        prepared = reader._PreparedPage(gray, np.zeros_like(gray), {},
+                WhiteningResult(gray, False, "raw", "raw"), None, cached)
+        worker = Mock(model_sha256="model")
+        worker.predict.side_effect = np.zeros_like
+        worker.paper_whitening.correct.side_effect = lambda img, _: WhiteningResult(img, False, "new", "new")
+
+        def decode(args, pixels):
+            if "--review-raster" in args:
+                self.assertEqual(1600 * 400, pixels)
+                self.assertEqual(200, struct.unpack(">i", Path(args[-1]).read_bytes()[32:36])[0])
+                output = dict(events=[dict(x=110, y=90)], reviewAccepted=True)
+            else:
+                output = dict(events=[], reviewRequest=True, deepReviewRequested=True, reviewWidth=800)
+            Path(args[1]).write_text(json.dumps(output), encoding="utf-8")
+
+        with patch.object(reader, "Interpreter", return_value=worker):
+            result = engine._decode_page(prepared, reader._DEFAULT_METER, 0, 0, None, run_decoder=decode)
+        self.assertNotIn("reviewWidth", result)
+        self.assertEqual(800, result["recognitionReview"]["analysisWidth"])
+        self.assertEqual([dict(x=220, y=180)], result["events"])
+
     def test_deep_review_uses_a_lazy_alternate_scale_and_restores_page_coordinates(self):
         for enabled, accepted in ((True, True), (False, False), (True, False)):
             engine = reader.Interpreter.__new__(reader.Interpreter)

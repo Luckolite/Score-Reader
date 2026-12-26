@@ -753,4 +753,47 @@ final class ScoreWrittenVoiceClocks {
                 && Math.abs(first.top() - following.top()) < tolerance
                 && firstWidth <= Math.min(next.right() - next.left(), following.right() - following.left()) * .50f;
     }
+
+    // A mixed first beat can be flattened by equal spacing elsewhere in a damaged
+    // ensemble part. Protect only this stem group, leaving the estimates for the
+    // rest of the bar alone. The ordinary clock must leave a full beat available.
+    static double mixedOpeningOnset(ScoreNoteEvent target, List<ScoreNoteEvent> notes, double beats) {
+        if (target.staffCount() < 3 || target.stemDirection() == 0
+                || target.beamCount() < 1 || target.beamCount() > 2
+                || !Double.isFinite(beats) || beats < 2 || target.positionInMeasure() * beats >= 1)
+            return Double.NaN;
+        List<ScoreNoteEvent> voice = ScoreNoteTiming.measureVoice(target, notes);
+        if (voice.size() < 4) return Double.NaN;
+        var first = voice.get(0);
+        var next = voice.get(3);
+        if (first.positionInMeasure() * beats > .25
+                || Math.abs((next.positionInMeasure() - first.positionInMeasure()) * beats - 1) > .125
+                || next.stemDirection() == target.stemDirection() || next.leadingRestBeats() != 0)
+            return Double.NaN;
+        double separation = next.positionInMeasure() - voice.get(2).positionInMeasure();
+        if (separation <= Math.max(voice.get(1).positionInMeasure() - first.positionInMeasure(),
+                voice.get(2).positionInMeasure() - voice.get(1).positionInMeasure())) return Double.NaN;
+        double onset = Double.NaN, elapsed = 0;
+        for (int i = 0; i < 3; i++) {
+            var note = voice.get(i);
+            if (voice.get(i + 1).positionInMeasure() - note.positionInMeasure() <= SAME_ONSET_POSITION
+                    || note.beamCount() < 1 || note.beamCount() > 2
+                    || note.stemDirection() != target.stemDirection()
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL || note.tupletDivisor() != 1
+                    || note.augmentationDots() != 0 || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.compactOpening() || note.crossStaffBeam() || note.leadingRestBeats() != 0
+                    || note.followingRestBeats() != 0 || note.tiedFromPrevious() || note.boundaryTies() != 0)
+                return Double.NaN;
+            if (note.equals(target)) onset = elapsed;
+            elapsed += ScoreNoteTiming.writtenDurationBeats(note);
+        }
+        if (elapsed != 1 || !Double.isFinite(onset)
+                || ScoreNoteTiming.voiceBeatInMeasure(first, notes, beats) != 0) return Double.NaN;
+        double boundary = ScoreNoteTiming.voiceBeatInMeasure(next, notes, beats);
+        if (boundary < 1 || boundary > 1.25
+                || ScoreCrossStaffAttackClock.alignedCrossStaffOnset(first, notes, beats, 0) != 0)
+            return Double.NaN;
+        double aligned = ScoreCrossStaffAttackClock.alignedCrossStaffOnset(next, notes, beats, boundary);
+        return aligned >= 1 && aligned <= 1.25 ? onset : Double.NaN;
+    }
 }

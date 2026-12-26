@@ -226,6 +226,43 @@ public record ScoreNoteEvent(
                 openStringTouch);
     }
 
+    /**
+     * Written sign for the attached diamond, independently of the stopped note's
+     * sounding harmonic offset. An empty result means there is no unique owner.
+     */
+    public java.util.OptionalInt resolvedOpenStringAccidental(java.util.List<ScoreNoteEvent> notes) {
+        if (openStringTouch == null || clefBottomDiatonic == CLEF_UNKNOWN)
+            return java.util.OptionalInt.empty();
+        if (openStringTouch.writtenAccidental() != ACCIDENTAL_FROM_KEY)
+            return java.util.OptionalInt.of(openStringTouch.writtenAccidental());
+        int target = clefBottomDiatonic + openStringTouch.staffStep();
+        float latest = -1;
+        int accidental = ACCIDENTAL_FROM_KEY;
+        boolean conflict = false;
+        for (var prior : notes) {
+            float at = prior.positionInMeasure();
+            if (prior.measureIndex() != measureIndex || prior.staffIndex() != staffIndex
+                    || prior.staffCount() != staffCount || prior.kind() != Kind.PITCHED
+                    || prior.clefBottomDiatonic() == CLEF_UNKNOWN || prior.tiedFromPrevious()
+                    || at >= positionInMeasure - .005f || at < latest) continue;
+            int mark = prior.diatonicPitchIdentity() + 7 * prior.octaveShift() == target
+                    ? prior.writtenAccidental() : ACCIDENTAL_FROM_KEY;
+            var touch = prior.openStringTouch();
+            if (touch != null && prior.clefBottomDiatonic() + touch.staffStep() == target
+                    && touch.writtenAccidental() != ACCIDENTAL_FROM_KEY)
+                mark = touch.writtenAccidental();
+            if (mark == ACCIDENTAL_FROM_KEY) continue;
+            if (at > latest) {
+                latest = at;
+                accidental = mark;
+                conflict = false;
+            } else if (mark != accidental) {
+                conflict = true;
+            }
+        }
+        return conflict ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(accidental);
+    }
+
     public ScoreNoteEvent withOpenStringTouch(OpenStringTouch touch) {
         return new ScoreNoteEvent(
                 measureIndex,

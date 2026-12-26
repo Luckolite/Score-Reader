@@ -12285,15 +12285,15 @@
     },
     "ScoreNoteEvent.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteEvent.java",
-      "source_sha256": "d465c7f4eeb7b28968f1eb8d0417cf31cf2faf00833cf9a4d9f3686c6f384a11",
-      "source_normalized_sha256": "8f182c965776685ef7db823dfc0e2da8c953f68d654bacba82129951dd86a8fe",
+      "source_sha256": "3713a1e405f70ed76f838203c9b39e720ea83606e46c1632feb05748a14291ff",
+      "source_normalized_sha256": "3713a1e405f70ed76f838203c9b39e720ea83606e46c1632feb05748a14291ff",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "review_note": "Both carry all five movable C-clef line positions. App guide 322 accepts the three added anchors, and older guide records retain their existing validation.",
-      "standalone_sha256": "9480047243a01b7cb060a4ddb7151a381d94eb82813c57ae4f9765c69d9f52b7",
-      "reviewed_app_commit": "be26c64cae7f670eefe4c58a20fab056b41fbac8",
+      "standalone_sha256": "fffc8610fa4953a52e58f2ec08262bb305d7e90b4e55d5f8307fdaca341acab5",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteEvent.java",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "5ff3dae369e5f0a496e2af0a9e7c73853d75bb894fda0320ed422813f7d0b331",
+      "standalone_normalized_sha256": "fffc8610fa4953a52e58f2ec08262bb305d7e90b4e55d5f8307fdaca341acab5",
       "current_source_review": "Namespace-only port including retained harmonic evidence and legacy neutral-field controls.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -12309,21 +12309,22 @@
       "deduplication_review": "Both distributions use the same tie state record copy, preserving written accidental, stem, visual size, and harmonic fields. Existing distribution-specific note and tuplet policies are retained. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "3c701f68973e8515b11c53b4ed179a1aff0ed1326a537c9f0addd61a641b0337",
       "paired_source_review": "The guide reader also checks the same-head open-string touch and retains the guide 316 and 320 version constants. Both beam-copy routes pass the same original unbeamed duration. The app enables additional printed tuplet divisors in ScoreNoteSourcePolicy. Each validates the normal count of its supported divisions.",
-      "printed_nonuplet_review": "Accept explicit 9:8 alongside nested 9:4. App additionally declares compatible guide321; standalone retains its existing legacy binary formats."
+      "printed_nonuplet_review": "Accept explicit 9:8 alongside nested 9:4. App additionally declares compatible guide321; standalone retains its existing legacy binary formats.",
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "a55b34d0a31d5ed62eb3b329483bc179cd9c5443e9b7b05c711967b9e95fbff7",
+      "source_sha256": "8b4c8e9fa50cb8c0f577f79e3f21727fe3f5f425bf6f21bfab0d1bad62a23e2c",
       "review_note": "Both runtimes independently confirm the opposed stems and matching written flags in both raster planes before closing a full compound-meter bar. Cross-staff timing allows a near-exact confirmed peer only where the note fits between its own surrounding attacks. The standalone scanner also accepts inherited meter.",
-      "source_normalized_sha256": "1049b25e010d6185a890b09bb44385cea70f463167986d6cb3c53c9ce4584ddd",
+      "source_normalized_sha256": "8b4c8e9fa50cb8c0f577f79e3f21727fe3f5f425bf6f21bfab0d1bad62a23e2c",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "5b8a5393d2363a271de8f5be6ae236ebeb771fef1644460c4a2c3d3f8cd75f23",
-      "reviewed_app_commit": "a63ad76f78941994b6c097fda2bee9c1427a45e8",
+      "standalone_sha256": "0123d073387fd1ba251e3864686ab77b07be50c1d221df6f4685213f42493755",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "1cbfcf8373e79065ce00ae0107b084575f03ede37592cffe81ff1ff8184ac844",
+      "standalone_normalized_sha256": "0123d073387fd1ba251e3864686ab77b07be50c1d221df6f4685213f42493755",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12352,7 +12353,8 @@
       "sequence42g_review": "Checked both grace-prefix fallback paths. An incomplete metrical voice after removal of a grace-led rest cannot independently prove the terminal eighth grid.",
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreNoteTiming.",
       "sequence101_review": "The same occupied-onset check in both decoders keeps a final eighth from merging with a closer attack whose stem is missing.",
-      "local_integration_review": "Merge the existing grace-led terminal-clock guard with B108 timing updates; overlapping changes differed in formatting and explanatory comment."
+      "local_integration_review": "Merge the existing grace-led terminal-clock guard with B108 timing updates; overlapping changes differed in formatting and explanatory comment.",
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -13393,12 +13395,12 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "4b945dab37b1d88e3ef6f90e8aca1ab9fe68ff2f4a64b6d39d2681c6c5a258a3",
-      "source_normalized_sha256": "58d9aae2c1ee17111f3694b2737d7fe1769db97bcc895126a0731c12d1b9ec8a",
+      "source_sha256": "c8373cd1d082540d0874f29342df38b06421125e4a3e13fdd95300cbd5fb5a2f",
+      "source_normalized_sha256": "c8373cd1d082540d0874f29342df38b06421125e4a3e13fdd95300cbd5fb5a2f",
       "standalone_sha256": "c0e07c3e780007213a647e254de4918a258439059fc05b597fa2632ca6e2ec85",
       "license": "Apache-2.0",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13642,7 +13644,7 @@
       "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
       "sequence105_review": "The repeated opening clock runs before secondary beam reconciliation on both paths. The guide generator includes the hook from its shared completion fragment. Standalone also checks the supplied meter.",
       "local_integration_review": "Retain app/worker guide template and standalone inline adapter. Run retained beam consensus on later pages, then B108 closing-rest and ledger-tuplet stages.",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -15034,10 +15036,10 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
+      "reviewed_sha256": "97ae622a2486ed06c7ac82fd3eacf0df97f909fc9afc2800e224f56e724ddb89",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
+      "standalone_sha256": "97ae622a2486ed06c7ac82fd3eacf0df97f909fc9afc2800e224f56e724ddb89",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -15052,9 +15054,9 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
+      "standalone_normalized_sha256": "97ae622a2486ed06c7ac82fd3eacf0df97f909fc9afc2800e224f56e724ddb89",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
-      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -18719,16 +18721,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenVoiceClocks.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreWrittenVoiceClocks.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "68509e2254becbea8ec6af19c4ebf64d90fca809",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared opening bass, duple and common-time proof while retaining original timing-session order and nested result record owners.",
-      "source_sha256": "4e8420a01ea677282c844c2876fac8fb2574522a8faea32b8655138c5c8b3d92",
-      "source_normalized_sha256": "0ac9dc07bda63d079422bb464d2e924889af955b0be2d7a33f359b80845526ee",
-      "standalone_sha256": "d8970e8b18e1447a5abe48d20750aa4fb5d4bb5cc77c1ef02a71a8d5bd69addf",
-      "standalone_normalized_sha256": "790d8c2905ed117e22a45635298d4a28717681da7b2008e077f41bd410cabc0a",
+      "source_sha256": "e4e3256b09294e8abc68a03e8532c3d7d6bb6f6c2aaa66d1981f857e3d7236bb",
+      "source_normalized_sha256": "e4e3256b09294e8abc68a03e8532c3d7d6bb6f6c2aaa66d1981f857e3d7236bb",
+      "standalone_sha256": "00029cbe8485b3b58c2ed18b731db372e85e783f631e97117d8495ba13a31586",
+      "standalone_normalized_sha256": "00029cbe8485b3b58c2ed18b731db372e85e783f631e97117d8495ba13a31586",
       "historical_piano_voice_review": "Exact source after Java namespace and newline normalization.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScoreWrittenVoiceClocks.",
-      "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreWrittenVoiceClocks."
+      "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreWrittenVoiceClocks.",
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
     },
     "ScoreCrossStaffAttackClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreCrossStaffAttackClock.java",
@@ -22559,14 +22562,14 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
-      "standalone_normalized_sha256": "2035bc48b2daf37cd18903ef81ae2f6bfaa68e9552cf29aceefa9b0afe055a9c",
+      "standalone_sha256": "97ae622a2486ed06c7ac82fd3eacf0df97f909fc9afc2800e224f56e724ddb89",
+      "standalone_normalized_sha256": "97ae622a2486ed06c7ac82fd3eacf0df97f909fc9afc2800e224f56e724ddb89",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
-      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -25831,12 +25834,12 @@
       "source_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "source_normalized_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "8b17edd21db750367b75f68fa85a95d63ea865fb2597ad137f89433253e18698",
-      "standalone_normalized_sha256": "8b17edd21db750367b75f68fa85a95d63ea865fb2597ad137f89433253e18698",
-      "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
+      "standalone_sha256": "d5292d33d5a059616b77920c699d8ea3614c4f28b10a77fb6cb352b877472c1b",
+      "standalone_normalized_sha256": "d5292d33d5a059616b77920c699d8ea3614c4f28b10a77fb6cb352b877472c1b",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
-      "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -32950,14 +32953,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "d21c6cfdc195ea0f045546c1b22ce102a2418a96c0d2320f9ab72e5b27b1164c",
-      "source_normalized_sha256": "d21c6cfdc195ea0f045546c1b22ce102a2418a96c0d2320f9ab72e5b27b1164c",
+      "source_sha256": "021d998cc38e45c7c2f4598e9c6c19c9cc334e12577dcd4161fb1ebca460f69a",
+      "source_normalized_sha256": "021d998cc38e45c7c2f4598e9c6c19c9cc334e12577dcd4161fb1ebca460f69a",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "5f939a00d375cb475b42620d1b5628f8161c5a3b",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
@@ -33168,6 +33171,50 @@
       "standalone_normalized_sha256": "17f5834b6522a60c70fcc08d4bf997b690f85380b068558f63c0a58142fceca9",
       "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
       "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+    },
+    "LargeStaffReview.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/LargeStaffReview.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LargeStaffReview.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9479bf4339a722d2cfd3a998ea7e19620bf9a6796624e19d5f3acfb02327e732",
+      "source_normalized_sha256": "9479bf4339a722d2cfd3a998ea7e19620bf9a6796624e19d5f3acfb02327e732",
+      "standalone_sha256": "cb846e4bca768c33ab1231bce93df7ce4ac383c83b92e5e00303bf1f8580208a",
+      "standalone_normalized_sha256": "cb846e4bca768c33ab1231bce93df7ce4ac383c83b92e5e00303bf1f8580208a",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
+    },
+    "LargeStaffReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LargeStaffReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LargeStaffReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "938eb3df6a848cd4483dd789481ad4597bae0a8a4d363e15ad5741cb13af1f7e",
+      "source_normalized_sha256": "938eb3df6a848cd4483dd789481ad4597bae0a8a4d363e15ad5741cb13af1f7e",
+      "standalone_sha256": "bfe42d4e4401c3d3fc2dedd998bd1db362627039b9c8a186eb3ba20d39eb49f8",
+      "standalone_normalized_sha256": "bfe42d4e4401c3d3fc2dedd998bd1db362627039b9c8a186eb3ba20d39eb49f8",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
+    },
+    "MixedOpeningClockTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedOpeningClockTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedOpeningClockTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "5137cd9757751eb0553cc8de9f8e84f09b3434e9c222869671d4c7c4a3983f11",
+      "source_normalized_sha256": "5137cd9757751eb0553cc8de9f8e84f09b3434e9c222869671d4c7c4a3983f11",
+      "standalone_sha256": "7181971cf148fb32127254b8ef1d09c892311993b03ded34ccffb3b92fe2f62c",
+      "standalone_normalized_sha256": "7181971cf148fb32127254b8ef1d09c892311993b03ded34ccffb3b92fe2f62c",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
+    },
+    "NaturalTouchRegisterTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/playback/NaturalTouchRegisterTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/NaturalTouchRegisterTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "0c4d55f487ebcc3815e3d27ab7a9bd946c9b679d35de089d23a25673fa201d91",
+      "source_normalized_sha256": "0c4d55f487ebcc3815e3d27ab7a9bd946c9b679d35de089d23a25673fa201d91",
+      "standalone_sha256": "83c0d637b32e53d5e22f7057983d9d1bd32466647a2bb58404ab82249e9a6126",
+      "standalone_normalized_sha256": "83c0d637b32e53d5e22f7057983d9d1bd32466647a2bb58404ab82249e9a6126",
+      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
     }
   },
   "finite_curved_approach_review": {

@@ -1153,6 +1153,8 @@ public final class ScoreNoteTiming {
                 i = next;
             }
         }
+        double opening = ScoreWrittenVoiceClocks.mixedOpeningOnset(target, notes, safeBeats);
+        if (Double.isFinite(opening)) return opening;
         double voiceOnset = voiceBeatInMeasure(target, notes, safeBeats);
         double aligned = ScoreCrossStaffAttackClock.alignedCrossStaffOnset(target, notes, safeBeats, voiceOnset);
         if (!allowTerminalEighth) return aligned;
@@ -1387,6 +1389,8 @@ public final class ScoreNoteTiming {
                 || ScoreWrittenVoiceClocks.sharedShortRestRhythm(target, notes, groups, safeBeats))
             return advanceDurationBeats(target);
         double[] durations = ScoreRhythmGeometry.implicitDottedTripletDurations(groups, safeBeats);
+        if (durations == null && Double.isFinite(ScoreWrittenVoiceClocks.mixedOpeningOnset(target, notes, safeBeats)))
+            return writtenDurationBeats(target);
         if (durations == null) durations = ScoreWrittenDurationRepair.stabilizedDurations(groups, safeBeats);
         for (int index = 0; index < groups.size(); index++)
             if (groups.get(index).contains(target))

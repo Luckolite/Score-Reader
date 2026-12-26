@@ -180,13 +180,15 @@ public final class Main {
                     && result.get("score") instanceof ScorePageInterpretation score) {
                 var request = RecognitionReview.plan(score, initialMeter, width, physicalPage,
                         (int[]) result.getOrDefault("timingReviewMeasures", new int[0]), labels, gray, height);
-                if (request.needed() && review != null) {
+                int reduced = LargeStaffReview.width(score, gray, width, height);
+                if ((request.needed() || reduced > 0) && review != null) {
                     var alternative = reviewPage(review, gray, width, height, annotations, physicalPage,
-                            initialMeter, initialKey, standardViolin, score, result, request);
+                            initialMeter, initialKey, standardViolin, score, result, request, reduced);
                     if (alternative != null) result = alternative;
-                } else if (request.needed() && cropRequest != null) {
+                } else if ((request.needed() || reduced > 0) && cropRequest != null) {
                     result.put("reviewRequest", true);
-                    if (physicalPage > 0 || width == 2048 || !score.meterChanges().isEmpty())
+                    if (reduced > 0) result.put("reviewWidth", reduced);
+                    if (reduced > 0 || physicalPage > 0 || width == 2048 || !score.meterChanges().isEmpty())
                         result.put("deepReviewRequested", true);
                 }
             }
@@ -197,12 +199,12 @@ public final class Main {
     private static Map<String,Object> reviewPage(Path response, byte[] preview, int width, int height,
             SheetInterpreter.Annotations annotations, int physicalPage, ScoreMeterChange initial,
             int key, boolean violin, ScorePageInterpretation primary, Map<String, Object> original,
-            RecognitionReview.ReviewRequest request) throws Exception {
+            RecognitionReview.ReviewRequest request, int reduced) throws Exception {
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(response)))) {
             if (!Arrays.equals(in.readNBytes(32), java.security.MessageDigest.getInstance("SHA-256").digest(preview)))
                 throw new IOException("Review does not match page");
             int h = in.readInt();
-            int target = RecognitionReview.retryWidth(width);
+            int target = reduced > 0 ? reduced : RecognitionReview.retryWidth(width);
             if (h <= 0 || (long) h * target > 20_000_000
                     || Math.abs((double) h * width / target - height) > 1.6)
                 throw new IOException("Invalid review dimensions");
@@ -216,7 +218,9 @@ public final class Main {
                     physicalPage, initial, key, violin, false, null);
             if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()) return null;
             var alternate = (ScorePageInterpretation) candidate.get("score");
-            if (!(request.rhythm() && RecognitionReview.preferRetry(primary, alternate, initial,
+            if (reduced > 0) {
+                if (!LargeStaffReview.accepts(alternate)) return null;
+            } else if (!(request.rhythm() && RecognitionReview.preferRetry(primary, alternate, initial,
                     physicalPage <= 0 && width != 2048))
                     && !RecognitionReview.preferPitch(primary, alternate, request, mask, raw, target, h)) {
                 // A musical preference can explain an optical dispute, never replace a printed pitch.

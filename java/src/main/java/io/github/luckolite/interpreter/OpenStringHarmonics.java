@@ -165,9 +165,9 @@ final class OpenStringHarmonics {
             var anchor = score.notes().get(owner);
             var proof = anchor.openStringTouch();
             if (proof == null) continue;
-            int accidental = proof.writtenAccidental();
-            if (accidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
-                accidental = precedingAccidental(score.notes(), recovered, anchor, proof.staffStep());
+            var resolved = anchor.resolvedOpenStringAccidental(score.notes());
+            if (resolved.isEmpty()) continue;
+            int accidental = resolved.getAsInt();
             int fifths = initialKey;
             for (var key : score.keyChanges())
                 if (key.measureIndex() <= anchor.measureIndex()) fifths = key.fifths();
@@ -182,35 +182,6 @@ final class OpenStringHarmonics {
             recovered.add(new Recovery(owner, note, pitch.open(), touch, pitch.sounding()));
         }
         return List.copyOf(recovered);
-    }
-
-    private static int precedingAccidental(
-            List<ScoreNoteEvent> notes, List<Recovery> recovered, ScoreNoteEvent anchor, int step) {
-        float latest = -1;
-        int accidental = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
-        for (var prior : notes) {
-            if (sameWrittenPitch(prior, anchor, step)
-                    && prior.positionInMeasure() > latest) {
-                latest = prior.positionInMeasure();
-                accidental = prior.writtenAccidental();
-            }
-        }
-        for (var prior : recovered) {
-            var note = prior.note();
-            if (sameWrittenPitch(note, anchor, step) && note.positionInMeasure() > latest) {
-                latest = note.positionInMeasure();
-                accidental = note.writtenAccidental();
-            }
-        }
-        return accidental;
-    }
-
-    private static boolean sameWrittenPitch(ScoreNoteEvent note, ScoreNoteEvent anchor, int step) {
-        return note.kind() == ScoreNoteEvent.Kind.PITCHED
-                && note.measureIndex() == anchor.measureIndex() && note.staffIndex() == anchor.staffIndex()
-                && note.clefBottomDiatonic() == anchor.clefBottomDiatonic()
-                && note.staffStep() == step && note.positionInMeasure() < anchor.positionInMeasure() - .005f
-                && note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
     }
 
     static int uniqueSoundingMidi(int touch) {
