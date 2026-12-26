@@ -5614,16 +5614,17 @@
     "FadedUpStemNoteSupport.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FadedUpStemNoteSupport.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FadedUpStemNoteSupport.java",
-      "source_sha256": "05f4f4537478b2c9beb033af293aae276661275740bc5829c055ccf6954edc8b",
-      "source_normalized_sha256": "05f4f4537478b2c9beb033af293aae276661275740bc5829c055ccf6954edc8b",
-      "standalone_sha256": "68c55ac672860f28ae0f3e889fc28b5af71804015bf5c70473f89b089675fb3e",
+      "source_sha256": "2ce26341e0bf3b629bd2a2d03babee502c0156ae96d33b81517ef69149657029",
+      "source_normalized_sha256": "2ce26341e0bf3b629bd2a2d03babee502c0156ae96d33b81517ef69149657029",
+      "standalone_sha256": "ec41d17f7d4c2df59620e845339a33f318a86dccad3a51606a9dda357538ebc8",
       "license": "Apache-2.0",
       "recognition88_review_note": "Reviewed exact contextual global changes and namespace twins with original synthetic regressions. New helpers are selected explicitly by desktop decoder manifest; no models, private fixtures, schema, wire or audio changes.",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
+      "reviewed_app_commit": "f4341d233e9e721508aa00337afb8e5a736fe2d3",
       "reviewed_app_state": "Compatible recognition88 source batch committed; cumulative paired rollout deferred during active goal.",
       "december_03_paired_recognition_review": "Ported the matching physical headed-downstem proof and protection from false rest ownership.",
-      "standalone_normalized_sha256": "68c55ac672860f28ae0f3e889fc28b5af71804015bf5c70473f89b089675fb3e",
-      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
+      "standalone_normalized_sha256": "ec41d17f7d4c2df59620e845339a33f318a86dccad3a51606a9dda357538ebc8",
+      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
+      "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere."
     },
     "FadedUpStemNoteSupportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedUpStemNoteSupportTest.java",
@@ -8379,15 +8380,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "85083c34997142e0c620d89947cfb775a17a241a95a156d933480853faa62576",
+      "source_sha256": "3c5d911b6d04020d6b4b7de9d0d4b29849aa46f31cd694d1df273345598502cd",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "8c527ad2c8678d744c52b261571b1b996a6493577b34b5abd307976a724e20bc",
+      "source_normalized_sha256": "3c5d911b6d04020d6b4b7de9d0d4b29849aa46f31cd694d1df273345598502cd",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "98cff06dffeb17f1662df7385712974536f25f2c26affe7fbe210ad508282df9",
+      "standalone_sha256": "22453665b7824d3d31c352c254796649e2c789bd1ffdfa8ffcc7372977887967",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "bb37f2f572159b3f56c2610dc51e2b379d1ed3b1",
+      "reviewed_app_commit": "f4341d233e9e721508aa00337afb8e5a736fe2d3",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8398,7 +8399,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "9da30087e399fbd8a887e9300e8c06c93614ee2143e0fd0ccfd1fdcc651c70e6",
+      "standalone_normalized_sha256": "22453665b7824d3d31c352c254796649e2c789bd1ffdfa8ffcc7372977887967",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8617,7 +8618,8 @@
       "sequence106_review": "Verify natural ownership at adjacent chord thirds in both detectors. Reader records the independently proved source in its natural evidence map.",
       "local_integration_review": "Combine existing paired staff ledger ownership, compact triad/tie recovery, single grace rail and verified B108 recognition changes. Preserve the platform-specific decoder and accidental interfaces.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
-      "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed."
+      "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
+      "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -32321,6 +32323,17 @@
       "standalone_normalized_sha256": "6c69af2a450fd5e7d9f3b18eab5b21ca8da0d12496bf6e5cc403ff521db074fe",
       "reviewed_app_commit": "94f651bf762dcb42d9b29ce72734f5fbe1f124ef",
       "contrary_evidence_review": "Paired overlap and literal-level disagreement gate; independent matched glyph and compound dynamic controls retained."
+    },
+    "ShortDownStemRestOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ShortDownStemRestOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ShortDownStemRestOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "c57d3ad670be1f96355b456f0f62f4a4b5d4b36cdc1e756a7e2a396dd25400c0",
+      "source_normalized_sha256": "c57d3ad670be1f96355b456f0f62f4a4b5d4b36cdc1e756a7e2a396dd25400c0",
+      "standalone_sha256": "b69e9541aefd69179470f6434110581085a50e329bb86e7fb16639afd259d804",
+      "standalone_normalized_sha256": "b69e9541aefd69179470f6434110581085a50e329bb86e7fb16639afd259d804",
+      "reviewed_app_commit": "f4341d233e9e721508aa00337afb8e5a736fe2d3",
+      "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere."
     }
   },
   "finite_curved_approach_review": {

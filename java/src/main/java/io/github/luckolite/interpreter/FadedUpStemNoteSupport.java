@@ -169,6 +169,65 @@ final class FadedUpStemNoteSupport {
         return false;
     }
 
+    /** A narrow downshaft crossing a printed rule independently owns its admitted head. */
+    static boolean provesShortDownStemThroughStaff(byte[] labels, byte[] prepared, byte[] raw,
+            int width, int height, int left, int top, int right, int bottom, float centerY, float gap) {
+        if (labels == null || prepared == null || raw == null || prepared == raw
+                || width <= 0 || height <= 0 || labels.length != (long) width * height
+                || prepared.length != labels.length || raw.length != labels.length
+                || !Float.isFinite(centerY) || !Float.isFinite(gap) || gap < 9 || gap > 50)
+            return false;
+        int headWidth = right - left + 1, headHeight = bottom - top + 1;
+        int root = Math.round(centerY), end = Math.min(height - 1, root + Math.round(2.4f * gap));
+        int flank = Math.max(3, Math.round(.28f * gap)), inner = Math.max(1, Math.round(.20f * gap));
+        int from = Math.max(2 * flank, left - inner), to = Math.min(width - 1 - 2 * flank, left + inner);
+        if (top < 0 || right >= width || bottom >= height || root < top || root > bottom
+                || headWidth < .68f * gap || headWidth > 1.48f * gap
+                || headHeight < .47f * gap || headHeight > 1.04f * gap) return false;
+        for (int x = from; x <= to; x++) {
+            boolean attached = false;
+            int blanks = 0, narrowBefore = 0, narrowAfter = 0, last = root;
+            boolean staffCrossing = false;
+            for (int y = root; y <= end; y++) {
+                int at = y * width + x;
+                if ((prepared[at] & 255) >= 185 || (raw[at] & 255) >= 185) {
+                    if (++blanks > 1) break;
+                    continue;
+                }
+                blanks = 0;
+                last = y;
+                if (y <= bottom) {
+                    for (int d = 0; d <= flank; d++)
+                        if (x + d <= right && labels[at + d] == OmrMeasurePostProcessor.NOTEHEAD
+                                && (prepared[at + d] & 255) < 198 && (raw[at + d] & 255) < 198) {
+                            attached = true;
+                            break;
+                        }
+                    continue;
+                }
+                if ((labels[at - 2 * flank] == OmrMeasurePostProcessor.STAFF
+                        || labels[at + 2 * flank] == OmrMeasurePostProcessor.STAFF)
+                        && (prepared[at - flank] & 255) <= 175 && (prepared[at + flank] & 255) <= 175
+                        && (raw[at - flank] & 255) <= 175 && (raw[at + flank] & 255) <= 175) {
+                    if (narrowBefore >= Math.round(.42f * gap)) staffCrossing = true;
+                    continue;
+                }
+                boolean semanticStem = labels[at - 1] == OmrMeasurePostProcessor.STEM_OR_REST
+                        || labels[at] == OmrMeasurePostProcessor.STEM_OR_REST
+                        || labels[at + 1] == OmrMeasurePostProcessor.STEM_OR_REST;
+                if (!semanticStem || (prepared[at - flank] & 255) < 192
+                        || (prepared[at + flank] & 255) < 192 || (raw[at - flank] & 255) < 192
+                        || (raw[at + flank] & 255) < 192) continue;
+                if (staffCrossing) narrowAfter++;
+                else narrowBefore++;
+            }
+            if (attached && staffCrossing && last - root >= Math.round(1.92f * gap)
+                    && narrowAfter >= Math.round(.46f * gap)
+                    && narrowBefore + narrowAfter >= Math.round(1.06f * gap)) return true;
+        }
+        return false;
+    }
+
     private static boolean wideDarkInk(byte[] gray, int width, int x, int y, int reach) {
         int left = 0, right = 0;
         for (int dx = 1; dx <= reach; dx++) {

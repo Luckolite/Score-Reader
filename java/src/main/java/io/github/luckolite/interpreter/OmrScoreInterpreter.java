@@ -5477,6 +5477,14 @@ final class OmrScoreInterpreter {
                                 }
                             if (ownedRail) continue;
                         }
+                        // Narrow independently printed downshaft segments on both sides of a
+                        // staff crossing outweigh a short-rest label at the same head.
+                        if (rest.durationBeats() <= .5f && note.event.stemDirection() == 0
+                                && note.event.beamCount() == 0
+                                && FadedUpStemNoteSupport.provesShortDownStemThroughStaff(
+                                        labels, gray, annotationGray, width, height,
+                                        note.head.minX, note.head.minY, note.head.maxX, note.head.maxY,
+                                        note.head.centerY, note.staffGap)) continue;
                         if (restOwnership.mayRemove(note.head)) {
                             removed.add(note);
                             verifiedBodies.add(rest);
