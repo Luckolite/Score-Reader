@@ -42,17 +42,21 @@ final class ClosedManuscriptLane {
         if (eligible.cardinality()<3) return score;
         var changed=new HashSet<Integer>();
         var out=new ArrayList<>(notes);
+        var removedRests = new BitSet();
         for (var entry:lanes(notes).entrySet()) {
             var lane=entry.getKey();
             var ids=entry.getValue();
             if (ids.size()!=3 || ids.stream().anyMatch(i -> !eligible.get(i) || context.ownsNote(i)
                     || notes.get(i).stemDirection()!=0 || notes.get(i).beamCount()!=0
-                    || notes.get(i).unbeamedDurationBeats()!=1 || !plain(notes.get(i)))
-                    || !closedContext(score,lane)) continue;
+                    || notes.get(i).unbeamedDurationBeats()!=1) || !closedMeter(score,lane)) continue;
             ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
             var a=notes.get(ids.get(0)); var b=notes.get(ids.get(1)); var c=notes.get(ids.get(2));
             if (!geometry(a,b,c) || a.boundaryTies()!=0 || b.boundaryTies()!=0
                     || (c.boundaryTies() & ~4)!=0) continue;
+            int restIndex = soleUnownedFlagRest(score, lane);
+            if (restIndex == -2 || !plain(a) || !plain(b)
+                    || c.followingRestBeats() != (restIndex < 0 ? 0 : .5f)
+                    || !plain(c.withFollowingRest(0))) continue;
             var bar=score.measures().get(lane.measure());
             int ax=x(bar,a,width), ay=Math.round(a.pageY()*height);
             int bx=x(bar,b,width), by=Math.round(b.pageY()*height);
@@ -64,16 +68,34 @@ final class ClosedManuscriptLane {
                         || cy<row.top()-gap || cy>row.bottom()+gap) continue;
                 var corrected=new LoopedDownFlags.Ink(gray,width,height,gap);
                 var source=new LoopedDownFlags.Ink(raw,width,height,gap);
-                if (!proof(corrected,ax,ay,bx,by,cx,cy) || !proof(source,ax,ay,bx,by,cx,cy)) break;
+                if (restIndex < 0) {
+                    if (!proof(corrected,ax,ay,bx,by,cx,cy) || !proof(source,ax,ay,bx,by,cx,cy)) break;
+                } else {
+                    var rest = score.rests().get(restIndex);
+                    int rx = Math.round(width * (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())));
+                    int ry = Math.round(rest.pageY() * height);
+                    if (!precedingValues(corrected,ax,ay,bx,by,cx) || !precedingValues(source,ax,ay,bx,by,cx)
+                            || !flagOwnsRest(corrected,cx,cy,rx,ry) || !flagOwnsRest(source,cx,cy,rx,ry)
+                            || !commonFlagPhase(corrected,source,cx,cy)) break;
+                    removedRests.set(restIndex);
+                }
                 out.set(ids.get(0),a.withBeamAndStem(0,-1,2));
                 out.set(ids.get(1),b.withBeamDotsAndStem(0,1,-1,1));
-                out.set(ids.get(2),c.withBeamAndStem(1,-1,0).withBoundaryTies(0));
+                out.set(ids.get(2),c.withBeamAndStem(1,-1,0).withBoundaryTies(0).withFollowingRest(0));
                 changed.addAll(ids);
                 break;
             }
         }
-        return changed.isEmpty()?score:score.withNotes(out,IntStream.range(0,out.size()).boxed().toList())
-                .withClockContextSource(context.withoutNoteObservations(changed));
+        if (changed.isEmpty()) return score;
+        var updated = score.withNotes(out,IntStream.range(0,out.size()).boxed().toList());
+        var revisedContext = context.withoutNoteObservations(changed);
+        if (!removedRests.isEmpty()) {
+            var rests = IntStream.range(0,score.rests().size()).filter(i -> !removedRests.get(i))
+                    .mapToObj(score.rests()::get).toList();
+            updated = updated.withRests(rests);
+            revisedContext = revisedContext.withoutRestAliases(removedRests).withRestCount(rests.size());
+        }
+        return updated.withClockContextSource(revisedContext);
     }
 
     static void place(ScorePageInterpretation score, Map<ScoreNoteEvent,GrandStaffPulseClock.Placement> placements) {
@@ -94,14 +116,33 @@ final class ClosedManuscriptLane {
         }
     }
 
-    private static boolean closedContext(ScorePageInterpretation score,Lane lane) {
+    private static boolean closedContext(ScorePageInterpretation score, Lane lane) {
+        return closedMeter(score,lane) && score.rests().stream().noneMatch(r -> sameLane(r,lane));
+    }
+
+    private static boolean closedMeter(ScorePageInterpretation score,Lane lane) {
         int m=lane.measure();
-        if (m<=0 || m>=score.measures().size() || score.measures().get(m).cadenceQuarterBeats()!=0
-                || score.rests().stream().anyMatch(r -> r.measureIndex()==m && r.staffIndex()==lane.staff()
-                        && r.staffCount()==lane.count())) return false;
+        if (m<=0 || m>=score.measures().size() || score.measures().get(m).cadenceQuarterBeats()!=0) return false;
         ScoreMeterChange meter=null;
         for (var mark:score.meterChanges()) if (mark.measureIndex()<=m) meter=mark;
         return meter==null || meter.quarterBeats()==4;
+    }
+
+    private static boolean sameLane(ScoreRestEvent rest,Lane lane) {
+        return rest.measureIndex()==lane.measure() && rest.staffIndex()==lane.staff() && rest.staffCount()==lane.count();
+    }
+
+    private static int soleUnownedFlagRest(ScorePageInterpretation score,Lane lane) {
+        int candidate = -1;
+        var clock = score.clockContextSource();
+        for (int i = 0; i < score.rests().size(); i++) {
+            var rest = score.rests().get(i);
+            if (!sameLane(rest,lane)) continue;
+            if (candidate >= 0 || rest.kind()!=ScoreRestEvent.Kind.LITERAL || rest.durationBeats()!=.5
+                    || i>=clock.restCount() || clock.ownsRest(i,lane.measure())) return -2;
+            candidate = i;
+        }
+        return candidate;
     }
 
     private static boolean plain(ScoreNoteEvent n) {
@@ -122,8 +163,38 @@ final class ClosedManuscriptLane {
     }
 
     static boolean proof(LoopedDownFlags.Ink ink,int ax,int ay,int bx,int by,int cx,int cy) {
-        return open(ink,ax,ay) && shaft(ink,bx,by) && distantDot(ink,bx,by,cx)
-                && returningFlag(ink,cx,cy);
+        return precedingValues(ink,ax,ay,bx,by,cx) && returningFlag(ink,cx,cy);
+    }
+
+    private static boolean precedingValues(LoopedDownFlags.Ink ink,int ax,int ay,int bx,int by,int cx) {
+        return open(ink,ax,ay) && shaft(ink,bx,by) && distantDot(ink,bx,by,cx);
+    }
+
+    private static boolean commonFlagPhase(LoopedDownFlags.Ink corrected,LoopedDownFlags.Ink source,int x,int y) {
+        for (int dx = -1; dx <= 1; dx++)
+            if (returningFlag(corrected,x+dx,y) && returningFlag(source,x+dx,y)) return true;
+        return false;
+    }
+
+    // The apparent rest lies on the returning arm of the flag, which must join its stem.
+    static boolean flagOwnsRest(LoopedDownFlags.Ink ink,int x,int y,int rx,int ry) {
+        double phase = (ry-y)/ink.gap();
+        if (phase < .8 || phase > 1.65 || Math.abs(rx - x - ink.dx(2.70-.52*phase)) > ink.dx(.38)) return false;
+        for (int third = 0; third < 3; third++) {
+            int hits = 0;
+            for (int v = ink.dx(.50 + .71*third); v < ink.dx(.50 + .71*(third+1)); v++) {
+                int center = x + ink.dx(2.70-.52*v/ink.gap());
+                int dark = ink.band(y+v,center-ink.dx(.16),center+ink.dx(.16),181);
+                if (dark > 0 && dark <= ink.dx(.4)) hits++;
+            }
+            if (hits < ink.dx(.40)) return false;
+        }
+        int joins = 0;
+        for (int v = ink.dx(2.60); v <= ink.dx(3.03); v++) {
+            int first = x+ink.dx(.68), last = x+ink.dx(1.20);
+            if (ink.band(y+v,first,last,181) == last-first+1) joins++;
+        }
+        return joins >= 2;
     }
 
     private static boolean open(LoopedDownFlags.Ink ink,int x,int y) {

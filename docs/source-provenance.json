@@ -6595,10 +6595,10 @@
     },
     "HalfRestRuleBody.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HalfRestRuleBody.java",
-      "source_sha256": "efeaca11293ec6e0037c4c7196287984f39eed4097d1124e8b20f402555a74f4",
-      "reviewed_app_commit": "7ce45b230a31f8d2ed8fe439f5efb4d4e30e3226",
-      "source_normalized_sha256": "efeaca11293ec6e0037c4c7196287984f39eed4097d1124e8b20f402555a74f4",
-      "standalone_sha256": "569d5fb651184fc03afefaeb73664c24b0cde0328a6464576ad360724ae6186e",
+      "source_sha256": "053e14867823730907089d9e88d8d59233a1b706b1b6d06debbee65ddb9dba5d",
+      "reviewed_app_commit": "18a3e7d7616faa6b29e16f8fc227e88e5837336f",
+      "source_normalized_sha256": "053e14867823730907089d9e88d8d59233a1b706b1b6d06debbee65ddb9dba5d",
+      "standalone_sha256": "ff671662dc51534d314a6e15d34fbf082c4c3e0224560e14c43f51d37ef74dec",
       "reviewed_source_state": "Recognition84 source committed; source and packaged checks passed, live rollout pending",
       "review_note": "Standing half-rest plates require a complete bilaterally supported staff-rule core and a one-row fading support edge. New proposals pass existing ownership and classification guards after the complete released detector; stable merge preserves earlier rests and dot associations. Original Apache-2.0 procedural optical and merge controls; no private score material, model, dependency or record-layout change.",
       "reviewed_app_base_commit": "ad7ef113893dde7b2ab1aedfe377146525c37c52",
@@ -6614,8 +6614,8 @@
         "rollout": "Source only; matching cumulative packaging deferred during active goal.",
         "app_commit": "b55d17a49272925c65fddbf5c41c14a49b75535a"
       },
-      "standalone_normalized_sha256": "569d5fb651184fc03afefaeb73664c24b0cde0328a6464576ad360724ae6186e",
-      "contrary_evidence_review": "Refit a standing plate when a full-width projection leaves a dense body row outside."
+      "standalone_normalized_sha256": "ff671662dc51534d314a6e15d34fbf082c4c3e0224560e14c43f51d37ef74dec",
+      "contrary_evidence_review": "Preserve separately proved hanging corners and faded standing plates without accepting detached marks."
     },
     "HandwrittenTwoHeadInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HandwrittenTwoHeadInk.java",
@@ -32178,25 +32178,27 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedManuscriptLane.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosedManuscriptLane.java",
       "license": "Apache-2.0",
-      "source_sha256": "ec5d6a68f8a8c6f6574796178485cb772c31e51aa741132a2974bf8172ac8639",
-      "source_normalized_sha256": "944c291dbcb1a278aed7245671250e9cb35b7cda43c966db5a28495cba4c187c",
-      "standalone_sha256": "c88ad91be5a4ad9d4aada29825f7b0f4708091b3095a29af4b05cd1b370b8b9f",
-      "standalone_normalized_sha256": "7b681ff2af5d71fae1223359d33b6945d15976596c790405af7bb5f7484729c3",
-      "reviewed_app_commit": "160b6f071a0bdb5b4d8ab3da64f347e7cde21b8a",
+      "source_sha256": "8070b6bf6f6539368f054cd2b65e2f30c3b8835fe77e31778dac25e0db69b74f",
+      "source_normalized_sha256": "8070b6bf6f6539368f054cd2b65e2f30c3b8835fe77e31778dac25e0db69b74f",
+      "standalone_sha256": "7c6a1c40fdc803371a236f45e419862dd172f377596a8bc9aa2db8f87533f389",
+      "standalone_normalized_sha256": "7c6a1c40fdc803371a236f45e419862dd172f377596a8bc9aa2db8f87533f389",
+      "reviewed_app_commit": "18a3e7d7616faa6b29e16f8fc227e88e5837336f",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters."
+      "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters.",
+      "contrary_evidence_review": "Give a physically connected returning flag priority over an unowned overlapping eighth rest."
     },
     "ClosedManuscriptLaneTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosedManuscriptLaneTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClosedManuscriptLaneTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "8a9cd3237a3752f5057a9b95c4dee8e402fbfe9a370b89b8c5151cb4d68992ee",
-      "source_normalized_sha256": "e8b061c246a4085d97a05880a1ef0ae15aee2ae6abb0701b7e5f9a4d6cdaa652",
-      "standalone_sha256": "dca39295df611c2e5a99df3c504f9e6236f2908c8bc59a79dfcd9431cf5a5c3f",
-      "standalone_normalized_sha256": "573877db274046048a00a35a233ba896e677e39c79d51ebc1598c088bb68c0c0",
-      "reviewed_app_commit": "160b6f071a0bdb5b4d8ab3da64f347e7cde21b8a",
+      "source_sha256": "1ca5b2702f55977a5568b5d29a7e11f04a9fb6713cd344f16db49b39b4dc8265",
+      "source_normalized_sha256": "1ca5b2702f55977a5568b5d29a7e11f04a9fb6713cd344f16db49b39b4dc8265",
+      "standalone_sha256": "724c7bf050030d0252fc17401fb7333ee56f4ee8531cf2ab0fbff50e672ff0fc",
+      "standalone_normalized_sha256": "724c7bf050030d0252fc17401fb7333ee56f4ee8531cf2ab0fbff50e672ff0fc",
+      "reviewed_app_commit": "18a3e7d7616faa6b29e16f8fc227e88e5837336f",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters."
+      "review_note": "Review paired sloping manuscript beams, ledger ink, unbarred text, attached ornaments, compound and simple pulse evidence while preserving platform adapters.",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
     },
     "MetadataBoundaryControlsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/data/MetadataBoundaryControlsTest.java",
@@ -32418,6 +32420,28 @@
       "standalone_sha256": "4ae4f507cef64b3c576cdf0e67013dd5477c693f0c0b942b21c964972ecb3dd2",
       "standalone_normalized_sha256": "4ae4f507cef64b3c576cdf0e67013dd5477c693f0c0b942b21c964972ecb3dd2",
       "reviewed_app_commit": "7ce45b230a31f8d2ed8fe439f5efb4d4e30e3226",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+    },
+    "FadedStandingPlateFringeTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedStandingPlateFringeTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FadedStandingPlateFringeTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "816a1fe3b3c637b8d7bb32be711331af5025545aeb503adb3a47561547a39f62",
+      "source_normalized_sha256": "816a1fe3b3c637b8d7bb32be711331af5025545aeb503adb3a47561547a39f62",
+      "standalone_sha256": "d170828b23062b0f29711e45111428ff490e390d5719e450efa3ed411444b361",
+      "standalone_normalized_sha256": "d170828b23062b0f29711e45111428ff490e390d5719e450efa3ed411444b361",
+      "reviewed_app_commit": "18a3e7d7616faa6b29e16f8fc227e88e5837336f",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+    },
+    "HangingPlateFringeTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/HangingPlateFringeTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HangingPlateFringeTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "272e5c1bac993f64468649a96ad605652eff1bee82450e8b2059130725cdedf3",
+      "source_normalized_sha256": "272e5c1bac993f64468649a96ad605652eff1bee82450e8b2059130725cdedf3",
+      "standalone_sha256": "620557bfb9bbadf14eb79a92c2296851a3916dbbc08724a94b3e7fe69987dd0d",
+      "standalone_normalized_sha256": "620557bfb9bbadf14eb79a92c2296851a3916dbbc08724a94b3e7fe69987dd0d",
+      "reviewed_app_commit": "18a3e7d7616faa6b29e16f8fc227e88e5837336f",
       "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
     }
   },

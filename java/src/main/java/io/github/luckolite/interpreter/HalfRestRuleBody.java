@@ -182,6 +182,9 @@ final class HalfRestRuleBody {
                     first = standingPlateStart(gray, width, left, right, rule, gap);
                 }
 
+                if (hanging && first - rule >= Math.max(3, Math.round(gap * .25f))
+                        && first + 2 < height
+                        && hangingPlateFringe(gray, width, left, right, first, gap, quarterBudget)) first++;
                 int rows = Math.abs(rule - first),
                         minY = hanging ? rule + 1 : first,
                         maxY = hanging ? first : rule - 1;
@@ -193,7 +196,9 @@ final class HalfRestRuleBody {
                         || fringeY < 0
                         || fringeY >= height) continue;
                 int fringe = rowInk(gray, width, left, right, fringeY, quarterBudget);
-                if (fringe > w * .45f) continue;
+                boolean fadingFringe = fringe > w * .45f && !hanging && quarterBudget == null
+                        && standingFaceFades(gray, width, left, right, first);
+                if (fringe > w * .45f && !fadingFringe) continue;
                 int margin = Math.max(2, Math.round(gap * .25f));
                 boolean clear = true;
                 if (left - margin < 0 || right + margin >= width) continue;
@@ -208,7 +213,7 @@ final class HalfRestRuleBody {
                                                 margin * .2f, Math.max(1, Math.round(gap * .10f)))
                                         : margin * .2f;
                         boolean firstHangingRow = hanging && y == rule + 1;
-                        boolean attachedStandingRow = refitted && y == rule - 1;
+                        boolean attachedStandingRow = (refitted || fadingFringe) && y == rule - 1;
                         int leftInk = attachedStandingRow
                                 ? standingSideInk(gray, width, left - margin, left - 1, y, true)
                                 : sideInk(gray, width, left - margin, left - 1, y, firstHangingRow, quarterBudget);
@@ -227,7 +232,7 @@ final class HalfRestRuleBody {
                         if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
 
                         int y = bandTop + i;
-                        if (y >= minY && y <= maxY || y == fringeY && maskedInk[i] <= w * .45f)
+                        if (y >= minY && y <= maxY || y == fringeY && (maskedInk[i] <= w * .45f || fadingFringe))
                             continue;
                         if (maskedInk[i] > 0
                                 && !thinRuleFragment(
@@ -239,7 +244,10 @@ final class HalfRestRuleBody {
                                         y,
                                         staffTop,
                                         gap,
-                                        quarterBudget)) outside += maskedInk[i];
+                                        quarterBudget)
+                                && !(fadingFringe && attachedRuleFringe(
+                                        gray, width, height, left, right, y, staffTop, gap)))
+                            outside += maskedInk[i];
                     }
                 }
 
@@ -254,6 +262,26 @@ final class HalfRestRuleBody {
         }
 
         return null;
+    }
+
+    /** One raster fringe can taper at a corner while the other edge stays straight. */
+    private static boolean hangingPlateFringe(byte[] gray, int width, int left, int right,
+            int last, float gap, FaintQuarterRestInk.Budget budget) {
+        int edge = last + 1, plateWidth = right - left + 1;
+        int edgeInk = rowInk(gray, width, left, right, edge, budget);
+        int maximumInset = Math.round(gap * .30f);
+        if (edgeInk < plateWidth - maximumInset || edgeInk >= plateWidth * .80f
+                || rowInk(gray, width, left, right, edge + 1, budget) > plateWidth * .45f) return false;
+        if (rowInk(gray, width, left, right, last, budget) < plateWidth * .9f
+                || rowInk(gray, width, left, right, last - 1, budget) < plateWidth * .9f) return false;
+        int anchor = dark(gray, width, left, edge, budget) ? left : right;
+        if (!dark(gray, width, anchor, edge, budget)
+                || !dark(gray, width, anchor, last, budget)
+                || !dark(gray, width, anchor, last - 1, budget)
+                || !dark(gray, width, anchor, last - 2, budget)) return false;
+        int insetSide = anchor == left ? left + edgeInk - 1 : right - edgeInk + 1;
+        return rowInk(gray, width, Math.min(anchor, insetSide), Math.max(anchor, insetSide), edge, budget)
+                == edgeInk;
     }
 
     /**
@@ -279,6 +307,56 @@ final class HalfRestRuleBody {
             sharedRight = rowRight;
         }
         return y + 1;
+    }
+
+    /**
+     * A softened neighboring rule may reach one row beyond the fixed local support window.
+     * Every residual dark pixel must connect vertically to the same observed rule row.
+     */
+    private static boolean attachedRuleFringe(
+            byte[] g, int w, int h, int left, int right, int y, float top, float gap) {
+        float expected = top + Math.round((y - top) / gap) * gap;
+        if (Math.abs(y - expected) > gap * .35f) return false;
+        int maxDistance = (int) Math.floor(gap * .12f);
+        int maxHeight = Math.max(2, Math.round(gap * .30f));
+        for (int rule = Math.max(0, y - maxDistance);
+                rule <= Math.min(h - 1, y + maxDistance); rule++) {
+            if (Math.abs(rule - y) < 2 || !supportedRule(g, w, h, left, right, rule, gap)) continue;
+            boolean connected = true;
+            for (int x = left; x <= right && connected; x++) {
+                if (!dark(g, w, x, y)) continue;
+                int first = y, last = y;
+                while (first > 0 && y - first < maxHeight && dark(g, w, x, first - 1)) first--;
+                while (last + 1 < h && last - y < maxHeight && dark(g, w, x, last + 1)) last++;
+                connected = first <= rule && rule <= last && last - first + 1 <= maxHeight;
+            }
+            if (connected) return true;
+        }
+        return false;
+    }
+
+    /**
+     * A fading outer row is licensed only by a nearly full, straight adjacent body edge.
+     * Compare the grey fringe with the plate and paper to exclude a rounded dark cap.
+     */
+    private static boolean standingFaceFades(
+            byte[] gray, int width, int left, int right, int first) {
+        if (first < 3 || rowInk(gray, width, left, right, first) < (right - left + 1) * .94f)
+            return false;
+        int firstRow = first * width, fringe = firstRow - width, paper = fringe - 2 * width;
+        int corner = Math.max(1, (right - left + 1) / 10);
+        int unexplained = 0;
+        for (int x = left; x <= right; x++) {
+            int tone = gray[fringe + x] & 255;
+            if (tone >= 170) continue;
+            int body = gray[firstRow + x] & 255;
+            int background = gray[paper + x] & 255;
+            if (tone < body + 24 || (gray[fringe - width + x] & 255) < tone + 24
+                    || 2 * (tone + 24) < body + background) {
+                if (x - left > corner && right - x > corner || ++unexplained > corner) return false;
+            }
+        }
+        return true;
     }
 
     static int[] findSupportedCore(
