@@ -1450,6 +1450,7 @@ public final class SheetInterpreter {
         var beforeFinalRhythm = complete;
         complete = LyricOpenBodies.apply(complete, gray, annotationGray, width, height, physicalStaffs);
         complete = ClosedManuscriptLane.apply(complete, gray, annotationGray, width, height, physicalStaffs);
+        complete = ParallelManuscriptLanes.apply(complete, gray, annotationGray, width, height, physicalStaffs, physicalPage);
         complete = OffsetHollowStem.apply(complete, gray, annotationGray, width, height, physicalStaffs);
         complete = OpenLedgerInterval.apply(complete, annotationGray, width, height, physicalStaffs);
         complete = OpenStackAtRule.apply(complete, gray, width, height, staffs);
