@@ -1676,7 +1676,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 measure.insert(0, ET.Element('print', {'new-page': 'yes'}))
             elif bar['systemBreak']:
                 measure.insert(0, ET.Element('print', {'new-system': 'yes'}))
-    navigation_export.measure_repeats(root, bars)
+    copies = navigation_export.measure_repeats(root, bars)
     if exact_pulses:
         # Rebase each physical fragment's written pulse onto the joined
         # measure's beat origin before recovering its exact clock.
@@ -1689,7 +1689,9 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         for part in root.findall('part'):
             staff = part.get('id', '')
             for i, measure in enumerate(part.findall('measure')):
-                pulses = projected.get((i, staff))
+                # A simile copies the rounded XML first, then needs the original
+                # rational endpoints on its own local direction and voice clock.
+                pulses = projected.get((copies.get(i, i), staff))
                 # Distinct beats may have different exact subdivisions.
                 # Competing grids within the same beat remain ambiguous.
                 if pulses and len({(beat, count) for beat, count, _ in pulses}) == len({

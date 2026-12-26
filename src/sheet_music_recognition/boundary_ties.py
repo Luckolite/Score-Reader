@@ -4,6 +4,8 @@
 
 from collections import Counter
 
+from .clef_export import LAYOUT
+from .tie_owners import releasing_links
 from .navigation import arrangement_ranges, source_pages_adjacent
 from .typed_events import event_kind, validate_unpitched
 from .semantic_wire import valid_boundary_ties as _valid_boundary_ties
@@ -16,6 +18,70 @@ def _compatible_boundary_ties(before, after):
             else not (before | after) & 16)
 
 
+def _owned_pitch(index, event, notes):
+    """Only trust a retained written head, never a guessed clef or a sound alias."""
+    if (type(event.get('sourceNoteIndex')) is not int or event['sourceNoteIndex'] != index or event_kind(event) != 'PITCHED'
+            or any(event.get(k) for k in ('clefInferred', 'durationFallback', 'grace',
+                                           'guitarEffect', '_printedCapoSounding', 'ornament',
+                                           'ornaments', 'glissando', 'tremoloBeats'))
+            or event.get('boundaryTies', 0) & 16 or 'writtenMidi' in event):
+        return None
+    source = notes[index]
+    bottom = source.get('clefBottomDiatonic')
+    step = source.get('staffStep')
+    shift = source.get('octaveShift', 0)
+    if (bottom not in LAYOUT or type(step) is not int or type(shift) is not int
+            or event.get('clefBottomDiatonic', bottom) != bottom
+            or event.get('octaveShift', 0) != shift or source.get('harmonicSemitones')
+            or source.get('writtenAccidental') != 2
+            or event_kind(source) != 'PITCHED'
+            or any(k not in event or event[k] != source.get(k)
+                   for k in ('measureIndex', 'staffCount', 'staffIndex', 'tiedFromPrevious'))):
+        return None
+    pitch = bottom + step + 7 * shift
+    natural = (pitch // 7 + 1) * 12 + (0, 2, 4, 5, 7, 9, 11)[pitch % 7]
+    if (abs(event['midi'] - natural) > 1 or event.get('boundaryPitch', pitch) != pitch
+            or event.get('boundaryAccidental', 2) != 2):
+        return None
+    return pitch
+
+
+def _carry_chain(original, notes, events, updated, seeds):
+    """Follow existing same-pitch ties on this page after resolving an incoming alteration."""
+    if len(notes) != len(original) or not any(e.get('tiedFromPrevious') for e in original):
+        return
+    rows = [dict(start=e['startBeat'], end=e['startBeat'] + e['durationBeats'],
+                 lane=(e['staffCount'], e['staffIndex'], e.get('midi')),
+                 tied=e.get('tiedFromPrevious'), eligible=event_kind(e) == 'PITCHED')
+            for e in original]
+    links = releasing_links(rows, lambda row: [(row['lane'], 1e-6)])
+    successors = {earlier: current for current, earlier in links.items()}
+    pending = {}
+    for seed in seeds:
+        pitch = original[seed]['boundaryPitch']
+        if _owned_pitch(seed, original[seed], notes) != pitch:
+            continue
+        prior = seed
+        while prior in successors:
+            current = successors[prior]
+            if current in seeds or _owned_pitch(current, original[current], notes) != pitch:
+                break
+            pending[current] = seed
+            prior = current
+    if not pending:
+        return
+    # A second unison releasing on the new pitch makes ownership ambiguous.
+    for i, row in enumerate(rows):
+        row['lane'] = (*row['lane'][:2], events[pending.get(i, i)].get('midi'))
+    moved = releasing_links(rows, lambda row: [(row['lane'], .125)])
+    for current, seed in pending.items():
+        prior = links[current]
+        if moved.get(current) == prior and events[prior]['midi'] == events[seed]['midi']:
+            events[current] = dict(events[current], midi=events[seed]['midi'])
+            updated[current] = dict(notes[current], writtenAccidental=updated[seed]['writtenAccidental'])
+
+
+
 def resolve_boundary_ties(document):
     pages = list(document["pages"])
     for page in pages:
@@ -26,11 +92,11 @@ def resolve_boundary_ties(document):
 
     numbered = any(page.get('score', {}).get('firstMeasureNumber', 0) > 0 for page in pages[1:])
     restarts = None
-    for index in range(1, len(pages)):
-        before, after = pages[index - 1], pages[index]
-        if not source_pages_adjacent(before, after):
-            continue
-        events = list(after["events"])
+    for index, after in enumerate(pages):
+        before = pages[index - 1] if index else None
+        adjacent = before is not None and source_pages_adjacent(before, after)
+        events = after["events"]
+        stale = set()
         candidates = {}
         claims = Counter()
         outgoing = None
@@ -38,7 +104,11 @@ def resolve_boundary_ties(document):
             if event_kind(current) == 'UNPITCHED':
                 continue
             incoming = current.get("boundaryTies", 0) & 3
-            if not incoming or abs(current["startBeat"]) > .04:
+            if not incoming:
+                continue
+            if current.get('tiedFromPrevious'):
+                stale.add(number)
+            if not adjacent or abs(current["startBeat"]) > .04:
                 continue
             if outgoing is None:
                 outgoing = [(i, event) for i, event in enumerate(before["events"])
@@ -69,16 +139,26 @@ def resolve_boundary_ties(document):
                 claims[previous_index] += 1
         matches = [(number, owners[0]) for number, owners in candidates.items()
                    if len(owners) == 1 and claims[owners[0]] == 1]
-        if not matches:
-            continue
-        if numbered:
+        if matches and numbered:
             if restarts is None:
                 restarts = {part['firstPage'] for part in arrangement_ranges(pages)}
             if index in restarts:
-                continue
+                matches = []
+        stale.difference_update(number for number, _ in matches)
+        if not matches and not stale:
+            continue
 
+        events = list(events)
         score = dict(after.get("score", {}))
         score_notes = list(score.get("notes", []))
+        # A caller can re-export a page selection from an already resolved document.
+        # Keep the carried pitch but require the incoming tie to prove its owner again.
+        for number in stale:
+            events[number] = dict(events[number], tiedFromPrevious=False)
+            owner = events[number].get('sourceNoteIndex')
+            if type(owner) is int and 0 <= owner < len(score_notes):
+                score_notes[owner] = dict(score_notes[owner], tiedFromPrevious=False)
+        seeds = set()
         for number, previous_index in matches:
             current = events[number]
             previous = before["events"][previous_index]
@@ -94,6 +174,10 @@ def resolve_boundary_ties(document):
                     natural = (pitch // 7 + 1) * 12 + (0, 2, 4, 5, 7, 9, 11)[pitch % 7]
                     accidental = written - natural
                     score_notes[note_index]["writtenAccidental"] = 3 if accidental == 2 else accidental
+                    if current["midi"] != previous["midi"] and note_index == number:
+                        seeds.add(number)
+        if seeds:
+            _carry_chain(after['events'], score['notes'], events, score_notes, seeds)
         if "notes" in score:
             score["notes"] = score_notes
         pages[index] = dict(after, events=events, score=score)

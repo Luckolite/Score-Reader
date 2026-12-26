@@ -15161,10 +15161,10 @@
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
-      "reviewed_sha256": "92d19191508c9b58a7f7466a06b6472bf3d15b5678e281b51f87852e652d2de8",
+      "reviewed_sha256": "115136fb1df90d74013950ddac09739e848a4b28338c8776f6933bfd5ba7b555",
       "review_note": "MusicXML retains performed pitch and emits written octave displacement in final note order; grace transitions, mixed voices, independent staves and global object numbering have original source-free controls. Existing MIDI sounding pitch is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "92d19191508c9b58a7f7466a06b6472bf3d15b5678e281b51f87852e652d2de8",
+      "standalone_sha256": "115136fb1df90d74013950ddac09739e848a4b28338c8776f6933bfd5ba7b555",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -15176,11 +15176,11 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "92d19191508c9b58a7f7466a06b6472bf3d15b5678e281b51f87852e652d2de8",
+      "standalone_normalized_sha256": "115136fb1df90d74013950ddac09739e848a4b28338c8776f6933bfd5ba7b555",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Separate staff crossings from secondary beams and staccato using unmodified ink. Align source-owned terminal extents in standalone playback and notation."
+      "accuracy_review": "Check isolated beam bands against original shaft and rule ink. Standalone tie resolution revalidates page shoulders and follows unmarked releases. Repeated measures inherit the copied subdivision grid."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -16521,16 +16521,16 @@
     },
     "ObservedStaffRuleFringe.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ObservedStaffRuleFringe.java",
-      "source_sha256": "4422e55b189b3862a1efdef81cdeb604f975926842764c50ced2eaeec27486e1",
-      "source_normalized_sha256": "4422e55b189b3862a1efdef81cdeb604f975926842764c50ced2eaeec27486e1",
+      "source_sha256": "6d6a701587c96bbbc012fa9441a69581fc03a2b6891a2e898defdbbfcb93d323",
+      "source_normalized_sha256": "6d6a701587c96bbbc012fa9441a69581fc03a2b6891a2e898defdbbfcb93d323",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ObservedStaffRuleFringe.java",
-      "standalone_sha256": "6df9c9783610135d488b9a140a6c68953d66117b028a31d9508469c1a906b6cb",
-      "standalone_normalized_sha256": "6df9c9783610135d488b9a140a6c68953d66117b028a31d9508469c1a906b6cb",
+      "standalone_sha256": "04c84360113eedc7cb38db1bdf971bbea42a5d63f01a0461fbfc94cae214c265",
+      "standalone_normalized_sha256": "04c84360113eedc7cb38db1bdf971bbea42a5d63f01a0461fbfc94cae214c265",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "206c03635fec25178221b1f422da4621d9a7ebe6",
+      "reviewed_app_commit": "681e18741ddf75f3bef8be532ecb2b943657beb8",
       "current_source_review": "Reviewed bounded observed staff-rule fringe adjudication; original procedural rails, hooks and rule fixtures; no score assets or model changes; timing authority remains observational",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Separate staff crossings from secondary beams and staccato using unmodified ink. Align source-owned terminal extents in standalone playback and notation."
+      "accuracy_review": "Check isolated beam bands against original shaft and rule ink. Standalone tie resolution revalidates page shoulders and follows unmarked releases. Repeated measures inherit the copied subdivision grid."
     },
     "ObservedStaffFringeOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ObservedStaffFringeOriginalTest.java",
@@ -32626,6 +32626,17 @@
       "standalone_normalized_sha256": "319722172cc3d68b9b3ee0c5837a40423765bc02d614c0049bbe6983413d3eae",
       "reviewed_app_commit": "805a3163b0f10b268ab749f97a3ce6ef62646b87",
       "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion."
+    },
+    "PaleStaffCrossingTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PaleStaffCrossingTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PaleStaffCrossingTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "df04b77b6122c5b71aab7bdee18b81852347b51dd80610a75c27d244e1a1da27",
+      "source_normalized_sha256": "df04b77b6122c5b71aab7bdee18b81852347b51dd80610a75c27d244e1a1da27",
+      "standalone_sha256": "25441a8dd56c2acf4ae0610d75dcc1f21bd699d54ac2717c8b698cea3d8cd9c9",
+      "standalone_normalized_sha256": "25441a8dd56c2acf4ae0610d75dcc1f21bd699d54ac2717c8b698cea3d8cd9c9",
+      "reviewed_app_commit": "681e18741ddf75f3bef8be532ecb2b943657beb8",
+      "accuracy_review": "Check isolated beam bands against original shaft and rule ink. Standalone tie resolution revalidates page shoulders and follows unmarked releases. Repeated measures inherit the copied subdivision grid."
     }
   },
   "finite_curved_approach_review": {

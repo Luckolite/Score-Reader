@@ -168,8 +168,9 @@ def _repeatable(source, target):
 
 def measure_repeats(root, bars):
     """MusicXML requires the repeated notes as well as the one-bar shorthand."""
+    copies = {}
     if not any(b.get('simile') for b in bars):
-        return
+        return copies
     parts = [part.findall('measure') for part in root.findall('part')]
     active = False
     for i, bar in enumerate(bars):
@@ -195,4 +196,7 @@ def measure_repeats(root, bars):
                 at = next((j for j, n in enumerate(children)
                            if n.tag == 'barline' and n.get('location') == 'right'), len(children))
                 target[:] = children[:at] + music + children[at:]
+        if repeat:
+            copies[i] = copies.get(i - 1, i - 1)
         active = repeat
+    return copies

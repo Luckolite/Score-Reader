@@ -49,8 +49,17 @@ final class ObservedStaffRuleFringe {
     static int withoutPreparationFringes(byte[] labels, byte[] prepared, byte[] original,
             int width, int height, float gap, Observation observation, int count) {
         if (count == 0 || original == null || original == prepared || original.length != labels.length
-                || observation == null || !observation.valid || observation.attached || observation.upward
+                || observation == null || !observation.valid || observation.attached
                 || count != observation.bands.size()) return count;
+        int crossings = 0;
+        boolean hasRail = false;
+        for (var band : observation.bands) {
+            if (band.size() == 1 && paleCrossing(labels, prepared, original, width, height,
+                    gap, observation, band.get(0))) crossings++;
+            else if (band.size() >= gap * .25f) hasRail = true;
+        }
+        if (crossings > 0 && (crossings == count || hasRail)) return count - crossings;
+        if (observation.upward) return count;
         int retained = count;
         int tolerance = Math.max(2, Math.round(gap * .28f));
         for (var band : observation.bands) {
@@ -127,6 +136,52 @@ final class ObservedStaffRuleFringe {
             if (depth >= gap * .3f && Math.abs(tip - y) <= gap * .28f) return true;
         }
         return false;
+    }
+
+    // A pale line crossing a narrow stem can grow one dark row in the corrected
+    // plane. Require staff labels and smooth, pale wings on both sides of the
+    // shaft in the source. A dark branch or an adjacent stroke vetoes removal.
+    private static boolean paleCrossing(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, float gap, Observation frame, int y) {
+        int x = frame.stemX;
+        if (prepared == null || prepared.length != source.length || !Float.isFinite(gap)
+                || gap < 9 || gap > 48 || y < 2 || y + 3 >= height
+                || (frame.upward ? y - frame.stemEnd : frame.stemEnd - y) < gap * .55f)
+            return false;
+        int radius = Math.round(gap * .35f), wing = Math.round(gap * .85f);
+        if (x < wing || x + wing >= width) return false;
+        if (StemStrokeEvidence.darkRunAtStem(source, width, y, x - wing, x + wing, x,
+                radius, 1) >= frame.minimum) return false;
+        int support = 0;
+        for (int side = -1; side <= 1; side += 2) {
+            int rules = 0, fringe = 0;
+            for (int dx = radius; dx <= wing; dx++) {
+                int edge = y * width + x + side * dx, line = edge + width;
+                if (labels[line] == OmrMeasurePostProcessor.STAFF) rules++;
+                if ((source[edge] & 255) < 210) fringe++;
+                if (labels[line] == OmrMeasurePostProcessor.SYMBOL
+                        || labels[edge] == OmrMeasurePostProcessor.SYMBOL
+                        || (source[edge] & 255) < 160
+                        || (source[line] & 255) < 150 || (source[line] & 255) > 210
+                        || (source[edge - width] & 255) < 195
+                        || (source[edge - 2 * width] & 255) < 195
+                        || (source[line + width] & 255) < 165
+                        || (source[line + 2 * width] & 255) < 190)
+                    return false;
+            }
+            if (rules == 0 || fringe * 2 < wing - radius + 1) return false;
+            support += rules;
+        }
+        if (support < wing - radius + 1) return false;
+        for (int row = y - 2; row <= y + 3; row++) {
+            boolean shaft = false;
+            for (int dx = 1 - radius; dx < radius; dx++) {
+                int p = row * width + x + dx;
+                if ((source[p] & 255) < 190 && (prepared[p] & 255) <= 165) shaft = true;
+            }
+            if (!shaft) return false;
+        }
+        return true;
     }
 
     private static boolean bareDownshaft(byte[] labels, byte[] prepared, byte[] original,
