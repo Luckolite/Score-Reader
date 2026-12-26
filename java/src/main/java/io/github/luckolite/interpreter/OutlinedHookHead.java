@@ -6,6 +6,38 @@ package io.github.luckolite.interpreter;
 final class OutlinedHookHead {
     private OutlinedHookHead() {}
 
+    // Follow a primary to its neighbour. A secondary belongs only to
+    // that neighbour when a paper break separates it from this shaft
+    // and the shaft has no continuing beam on its other side.
+    static boolean detached(byte[] labels, byte[] gray, int w, int h, int[] stem, int[] peer, float gap) {
+        int span = Math.abs(peer[0] - stem[0]), side = Integer.signum(peer[0] - stem[0]), sign = stem[2];
+        if (span < 1.45f * gap || span > 2.5f * gap || Math.abs(peer[1] - stem[1]) > span * .32f
+                || stem[0] < gap || stem[0] >= w - gap || peer[0] < 0 || peer[0] >= w
+                || stem[1] < gap * 2.5f || stem[1] >= h - gap * 2.5f) return false;
+        int near = Math.round(gap * .20f), support = 0;
+        for (int d = near; d <= span - near; d++) {
+            int x = stem[0] + side * d;
+            float edge = stem[1] + (peer[1] - stem[1]) * (d / (float) span);
+            int primary = Math.round(edge - sign * gap * .24f);
+            if ((gray[primary * w + x] & 255) > 125) return false;
+            if (labels[primary * w + x] == OmrMeasurePostProcessor.SYMBOL) support++;
+            if (d <= Math.round(gap * .36f)) {
+                int opposite = stem[0] - side * d;
+                for (int depth = 0; depth <= Math.round(gap * 1.1f); depth++)
+                    if ((gray[(stem[1] - sign * depth) * w + opposite] & 255) < 145) return false;
+                for (int depth = Math.round(gap * .74f); depth <= Math.round(gap * 1.08f); depth++)
+                    if ((gray[Math.round(edge - sign * depth) * w + x] & 255) < 155) return false;
+            } else if (span - d <= Math.round(gap * .78f)) {
+                int hook = Math.round(edge - sign * gap * .96f);
+                if ((gray[hook * w + x] & 255) > 125
+                        || labels[hook * w + x] != OmrMeasurePostProcessor.SYMBOL
+                        || (gray[Math.round(edge - sign * gap * .60f) * w + x] & 255) < 145)
+                    return false;
+            }
+        }
+        return support >= span * .55f;
+    }
+
     static boolean matches(
             byte[] gray,
             int width,

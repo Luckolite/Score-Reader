@@ -365,17 +365,67 @@ final class PairedStaffHeader {
     // Verify the whole printed silhouette and both dots at the staff scale.
     static boolean fragmentedOpeningBass(byte[] labels, byte[] gray, byte[] source,
             int w, int h, float top, float gap, float firstNote) {
+        return openingBassBounds(labels, gray, source, w, h, top, gap, firstNote) != null;
+    }
+
+    record OpeningBass(float left, float right) {
+        boolean owns(ScoreNoteEvent n, float x) {
+            return x >= left && x <= right && n.staffStep() >= 3 && n.staffStep() <= 7
+                    && n.stemDirection() == 0 && !n.compactOpening()
+                    && (n.augmentationDots() == 0 || n.augmentationDots() == 1 && n.staffStep() == 6
+                            && x < left + .4f * (right - left))
+                    && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                    && n.unbeamedDurationBeats() <= 1 && n.tupletDivisor() == 1 && n.beamCount() <= 1
+                    && !n.tiedFromPrevious() && (n.boundaryTies() & 12) == 0;
+        }
+    }
+
+    static OpeningBass openingBassBounds(byte[] labels, byte[] gray, byte[] source,
+            int w, int h, float top, float gap, float firstNote) {
         if (labels == null || gray == null || source == null || labels.length != (long) w*h
                 || labels.length != gray.length || labels.length != source.length
-                || gap < 10 || firstNote < 3 * gap || firstNote > w) return false;
+                || gap < 10 || firstNote < 3 * gap || firstNote > w) return null;
         int origin = Math.max(0, Math.round(firstNote - gap * 14));
         int edge = Math.round((firstNote - origin) * 10 / gap);
         var first = openingBassProof(new Strip(labels, gray, w, h, origin, top, gap), edge);
-        if (first == null) return false;
-        if (source == gray) return true;
-        var second = openingBassProof(new Strip(labels, source, w, h, origin, top, gap), edge);
-        return second != null && Math.abs(first.left - second.left) <= 3
-                && Math.abs(first.right - second.right) <= 3;
+        if (first == null) return null;
+        if (source != gray) {
+            var second = openingBassProof(new Strip(labels, source, w, h, origin, top, gap), edge);
+            if (second == null || Math.abs(first.left - second.left) > 3
+                    || Math.abs(first.right - second.right) > 3) return null;
+        }
+        return new OpeningBass(origin + first.left * gap / 10, origin + first.right * gap / 10);
+    }
+
+    // A cut through stacked numerals can leave a bass clef alone in
+    // a false opening bar. Only its bulb may own any head pixels.
+    static boolean bassMeterAtCut(byte[] labels, byte[] gray, int w, int h, int left, int cut,
+            int top, float gap, int headTop, int headBottom) {
+        if (gray == null || gap < 10 || gap > 36 || left < 0 || cut + gap >= w
+                || cut - left < 3.5f * gap || cut - left > 8 * gap) return false;
+        int first = Math.max(0, headTop), last = Math.min(h - 1, headBottom);
+        int x0 = cut, x1 = left, y0 = last, y1 = first;
+        for (int y = first; y <= last; y++)
+            for (int x = left; x <= cut; x++) {
+                byte label = labels[y * w + x];
+                if (label == OmrMeasurePostProcessor.STEM_OR_REST) return false;
+                if (label != OmrMeasurePostProcessor.NOTEHEAD) continue;
+                x0 = Math.min(x0, x);
+                x1 = Math.max(x1, x);
+                y0 = Math.min(y0, y);
+                y1 = Math.max(y1, y);
+            }
+        if (x1 < x0 || x1 - x0 > gap * 1.2f || x1 > cut - gap * 2.5f
+                || y0 < top + gap * .25f || y1 > top + gap * 1.8f) return false;
+        int edge = Math.round((cut - left) * 10 / gap);
+        Strip strip = new Strip(labels, gray, w, h, left, top, gap);
+        Hit bass = openingBassProof(strip, edge);
+        if (bass == null || x0 < left + (bass.left - 2) * gap / 10
+                || x1 > left + (bass.left + 13) * gap / 10) return false;
+        Digit upper = strip.digit(edge - 9, TOP + 10, false);
+        Digit lower = strip.digit(edge - 9, TOP + 30, true);
+        return upper.score >= .65f && lower.score >= .65f
+                && upper.margin >= .025f && lower.margin >= .025f;
     }
 
     private static Hit openingBassProof(Strip strip, int edge) {

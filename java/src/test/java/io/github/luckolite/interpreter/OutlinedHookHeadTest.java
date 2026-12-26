@@ -40,6 +40,30 @@ public class OutlinedHookHeadTest {
     }
 
     @Test
+    public void hookAcrossPaperBreakCannotReachTheDottedStem() {
+        for (int sign : new int[] {-1, 1}) {
+            int[] stem = {100, 100, sign}, peer = {130, 100, sign};
+            byte[] labels = new byte[W * H], plane = new byte[W * H];
+            Arrays.fill(plane, (byte) 245);
+            for (int x = 100; x <= 130; x++)
+                for (int d = 0; d <= 22; d++) {
+                    if (d > 9 && (x < 114 || d < 15)) continue;
+                    int pixel = (100 - sign * d) * W + x;
+                    labels[pixel] = OmrMeasurePostProcessor.SYMBOL;
+                    plane[pixel] = 10;
+                }
+            assertTrue(OutlinedHookHead.detached(labels, plane, W, H, stem, peer, 20));
+            assertFalse(OutlinedHookHead.detached(labels, plane, W, H, peer, stem, 20));
+            int continuation = (100 - sign * 5) * W + 95;
+            plane[continuation] = 20;
+            assertFalse(OutlinedHookHead.detached(labels, plane, W, H, stem, peer, 20));
+            plane[continuation] = (byte) 245;
+            for (int x = 100; x <= 113; x++) plane[(100 - sign * 19) * W + x] = 10;
+            assertFalse(OutlinedHookHead.detached(labels, plane, W, H, stem, peer, 20));
+        }
+    }
+
+    @Test
     public void tinyPredictionInsideInnerDownwardHookIsNotANote() {
         page(2, true);
         assertTrue(test(true, 45, 9, 91, 78));

@@ -8,6 +8,7 @@ import warnings
 from bisect import bisect_left, bisect_right
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
 from .semantic_wire import encode
+from .tie_owners import tie_pitch
 from .slide_performance import mark_linear_slide_visits
 from .typed_events import event_kind, validate_unpitched, unique_event_indexes
 
@@ -574,6 +575,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
                     if b < finish:
                         sustains[id(note)] = b, head
                     continue
+            lane = (note['staffCount'], note['staffIndex'], tie_pitch(note))
             tied = bool(note['tiedFromPrevious'])
             if onset < source_start: tied = contiguous and not join
             elif tied:
@@ -581,9 +583,9 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
                 # predecessor may have been skipped, even when a same-pitch
                 # performed note happens to end nearby. Only source notes
                 # already visited in this contiguous run can own that tie.
-                lanes = [(note['staffCount'], note['staffIndex'], note['midi'])]
+                lanes = [lane]
                 if note['staffIndex'] == 0 and note['staffCount'] in (1, 2):
-                    lanes.append((3-note['staffCount'], 0, note['midi']))
+                    lanes.append((3-note['staffCount'], 0, lane[2]))
                 tied = any(run_predecessors.get(lane, float('inf')) < onset for lane in lanes)
             output_notes.append(dict(note, measureIndex=index, startBeat=performed+a-source_start,
                 durationBeats=b-a, tiedFromPrevious=tied, boundaryTies=0,
@@ -598,7 +600,6 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
                     visitId=f'navigation:{source_page_offset}:{slide_run_visit}',
                     attack=onset == a and not note.get('tiedFromPrevious', False),
                     clippedEntry=onset < a, clippedRelease=b < finish)
-            lane = (note['staffCount'], note['staffIndex'], note['midi'])
             run_predecessors[lane] = min(onset, run_predecessors.get(lane, onset))
         # A jump restores the last visible source tempo, including the jump
         # point. A contiguous visit preserves all changes there in stable order.

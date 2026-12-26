@@ -1191,11 +1191,12 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 index = direction_bar(mark['endTick'], allow_final=True)
                 if index is not None:
                     directions_by_bar[index].append(('dashes', mark))
-        from .tie_owners import releasing_links
-        tie_rows = [dict(start=n['start'], end=n['end'], lane=(staff, n.get('midi')),
-                         tied=n.get('tiedFromPrevious', False),
+        from .tie_owners import releasing_links, tie_pitch
+        tie_rows = [dict(start=n['start'], end=n['end'], lane=(staff, tie_pitch(n)),
+                         tied=n.get('tiedFromPrevious', False), harmonic=n.get('retainedArtificialHarmonic'),
                          eligible=not n.get('grace', False) and event_kind(n) == 'PITCHED') for n in notes]
-        tie_links = releasing_links(tie_rows, lambda row: [(row['lane'], 2)])
+        tie_links = releasing_links(tie_rows, lambda row: [(row['lane'], 2)],
+                                    lambda a, b: a['harmonic'] == b['harmonic'])
         tie_sources = {}
         for current, earlier in tie_links.items():
             prior, n = notes[earlier], notes[current]

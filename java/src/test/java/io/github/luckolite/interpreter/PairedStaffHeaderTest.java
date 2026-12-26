@@ -735,4 +735,40 @@ public class PairedStaffHeaderTest {
                 openingAttack(95, 7, 0), openingAttack(95, 3, 0), openingAttack(131, 1, 1)), null);
         assertSame(prior, singleHeader(prior, gray.clone()));
     }
+
+
+    @Test public void onlyUnprotectedPredictionsInsideTheBassClefCanBeConsumed() {
+        header(false, false);
+        var body = PairedStaffHeader.openingBassBounds(labels, gray, gray.clone(), W, H, 40, 10, 130);
+        assertNotNull(body);
+        var lobe = openingAttack(92, 6, 0);
+        assertTrue(body.owns(lobe, 51));
+        assertFalse(body.owns(lobe, 92));
+        assertFalse(body.owns(lobe.withStemDirection(1), 51));
+        assertFalse(body.owns(lobe.withCompactOpening(), 51));
+        assertFalse(body.owns(lobe.withBeamAndStem(0, 0, 4), 51));
+        assertFalse(body.owns(lobe.withBoundaryTies(4), 51));
+        assertFalse(body.owns(lobe.withStaffStep(1), 51));
+        var dotted = new ScoreNoteEvent(0, .01f, 6, 0, 1, .2f, false, 1, 0).withBeamAndStem(0, 0, 1);
+        assertTrue(body.owns(dotted, 51));
+        assertFalse(body.owns(dotted, 71));
+    }
+
+    @Test public void openingClefBulbCanBeAHeadOnlyInsideAConfirmedHeader() {
+        header(false, false);
+        for (int y = 47; y <= 53; y++)
+            Arrays.fill(labels, y * W + 48, y * W + 56, (byte) 2);
+        assertTrue(meterCut());
+        labels[68 * W + 82] = 2;
+        assertFalse(meterCut());
+        labels[68 * W + 82] = 1;
+        assertFalse(meterCut());
+        labels[68 * W + 82] = 0;
+        for (int y = 61; y <= 79; y++) Arrays.fill(gray, y * W + 86, y * W + 106, (byte) 255);
+        assertFalse(meterCut());
+    }
+
+    private boolean meterCut() {
+        return PairedStaffHeader.bassMeterAtCut(labels, gray, W, H, 44, 95, 40, 10, 20, 100);
+    }
 }

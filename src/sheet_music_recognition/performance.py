@@ -16,7 +16,7 @@ from .typed_events import event_kind, validate_unpitched
 from .rest_kinds import rest_kind, full_measure_span
 from .tremolo_wire import performance_pairs
 from .tremolo_performance import source_spans, pulse_windows
-from .tie_owners import releasing_links, sound_lanes
+from .tie_owners import releasing_links, sound_lanes, tie_pitch
 
 _TEMPO_ONSET = {'RITARDANDO', 'RALLENTANDO', 'RITENUTO', 'ACCELERANDO',
                 'A_TEMPO', 'TEMPO_PRIMO', 'TEMPO_MARKING', 'SAME_TEMPO', 'METRIC_MODULATION'}
@@ -411,7 +411,7 @@ def _perform_one(pages, bpm, slide_group=0):
             if index in paired:
                 start, end = source_offset+paired[index]['start'], source_offset+paired[index]['end']
             source_rows.append(dict(start=start, end=end,
-                    lane=(note['staffCount'], note['staffIndex'], note['midi']),
+                    lane=(note['staffCount'], note['staffIndex'], tie_pitch(note)),
                     tied=note.get('tiedFromPrevious', False), eligible=not note.get('grace', False), note=note))
             source_keys.append((page_index, index))
         source_offset += page['totalBeats']

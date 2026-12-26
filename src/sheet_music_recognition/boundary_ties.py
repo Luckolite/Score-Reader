@@ -18,13 +18,36 @@ def _compatible_boundary_ties(before, after):
             else not (before | after) & 16)
 
 
+def _proved_harmonic(index, event, notes, pitch):
+    """Only a complete stopped head can carry a derived touch through a key change."""
+    from .harmonic_export import closed_artificial_spelling
+    if (index >= len(notes) or type(event.get('sourceNoteIndex')) is not int
+            or event['sourceNoteIndex'] != index or event.get('durationBeats') != 1
+            or event.get('durationFallback') or 'openStringMidi' in event
+            or event.get('printedHarmonicTouchAccidental') is not None
+            or sum(event.get(role) is True for role in ('artificialHarmonicThird',
+                   'artificialHarmonicFourth', 'artificialHarmonicFifth')) != 1):
+        return False
+    note = notes[index]
+    bottom, step = note.get('clefBottomDiatonic'), note.get('staffStep')
+    if (bottom not in LAYOUT or type(step) is not int or bottom + step != pitch
+            or note.get('octaveShift') or note.get('openStringTouch') is not None):
+        return False
+    try:
+        base, _, _ = closed_artificial_spelling(event, note, event.get('artificialHarmonicThird') is True)
+    except ValueError:
+        return False
+    sign = note.get('writtenAccidental')
+    return sign == 2 or sign == (3 if base[1] == 2 else base[1])
+
+
 def _owned_pitch(index, event, notes):
     """Only trust a retained written head, never a guessed clef or a sound alias."""
     if (type(event.get('sourceNoteIndex')) is not int or event['sourceNoteIndex'] != index or event_kind(event) != 'PITCHED'
             or any(event.get(k) for k in ('clefInferred', 'durationFallback', 'grace',
                                            'guitarEffect', '_printedCapoSounding', 'ornament',
                                            'ornaments', 'glissando', 'tremoloBeats'))
-            or event.get('boundaryTies', 0) & 16 or 'writtenMidi' in event):
+            or event.get('boundaryTies', 0) & 16):
         return None
     source = notes[index]
     bottom = source.get('clefBottomDiatonic')
@@ -32,7 +55,7 @@ def _owned_pitch(index, event, notes):
     shift = source.get('octaveShift', 0)
     if (bottom not in LAYOUT or type(step) is not int or type(shift) is not int
             or event.get('clefBottomDiatonic', bottom) != bottom
-            or event.get('octaveShift', 0) != shift or source.get('harmonicSemitones')
+            or event.get('octaveShift', 0) != shift
             or source.get('writtenAccidental') != 2
             or event_kind(source) != 'PITCHED'
             or any(k not in event or event[k] != source.get(k)
@@ -40,7 +63,10 @@ def _owned_pitch(index, event, notes):
         return None
     pitch = bottom + step + 7 * shift
     natural = (pitch // 7 + 1) * 12 + (0, 2, 4, 5, 7, 9, 11)[pitch % 7]
-    if (abs(event['midi'] - natural) > 1 or event.get('boundaryPitch', pitch) != pitch
+    if ('writtenMidi' in event or source.get('harmonicSemitones')) and not _proved_harmonic(
+            index, event, notes, pitch):
+        return None
+    if (abs(event.get('writtenMidi', event['midi']) - natural) > 1 or event.get('boundaryPitch', pitch) != pitch
             or event.get('boundaryAccidental', 2) != 2):
         return None
     return pitch
@@ -64,7 +90,9 @@ def _carry_chain(original, notes, events, updated, seeds):
         prior = seed
         while prior in successors:
             current = successors[prior]
-            if current in seeds or _owned_pitch(current, original[current], notes) != pitch:
+            if (current in seeds or _owned_pitch(current, original[current], notes) != pitch
+                    or original[current].get('writtenMidi') != original[seed].get('writtenMidi')
+                    or original[current].get('harmonicTouchMidi') != original[seed].get('harmonicTouchMidi')):
                 break
             pending[current] = seed
             prior = current
@@ -78,6 +106,9 @@ def _carry_chain(original, notes, events, updated, seeds):
         prior = links[current]
         if moved.get(current) == prior and events[prior]['midi'] == events[seed]['midi']:
             events[current] = dict(events[current], midi=events[seed]['midi'])
+            if 'writtenMidi' in events[seed]:
+                events[current].update(writtenMidi=events[seed]['writtenMidi'],
+                                       harmonicTouchMidi=events[seed]['harmonicTouchMidi'])
             updated[current] = dict(notes[current], writtenAccidental=updated[seed]['writtenAccidental'])
 
 
@@ -135,6 +166,14 @@ def resolve_boundary_ties(document):
                 capo_pitch = current.get("_printedCapoSounding") or previous.get("_printedCapoSounding")
                 if (tab_typed or capo_pitch or current.get("boundaryAccidental") != 2) and previous["midi"] != current["midi"]:
                     continue
+                if previous['midi'] != current['midi'] and (
+                        'harmonicTouchMidi' in previous or 'harmonicTouchMidi' in current):
+                    pitch = previous['boundaryPitch']
+                    notes = after.get('score', {}).get('notes', ())
+                    if (not _proved_harmonic(previous_index, previous, before.get('score', {}).get('notes', ()), pitch)
+                            or not _proved_harmonic(number, current, notes, pitch)
+                            or notes[number].get('writtenAccidental') != 2):
+                        continue
                 candidates.setdefault(number, []).append(previous_index)
                 claims[previous_index] += 1
         matches = [(number, owners[0]) for number, owners in candidates.items()
@@ -166,6 +205,8 @@ def resolve_boundary_ties(document):
             events[number] = dict(current, tiedFromPrevious=True, midi=previous["midi"])
             if "writtenMidi" in current and not current.get("boundaryTies", 0) & 16:
                 events[number]["writtenMidi"] = written
+                if current["midi"] != previous["midi"] and "harmonicTouchMidi" in current:
+                    events[number]["harmonicTouchMidi"] = previous["harmonicTouchMidi"]
             note_index = current.get("sourceNoteIndex", -1)
             if 0 <= note_index < len(score_notes):
                 score_notes[note_index] = dict(score_notes[note_index], tiedFromPrevious=True)

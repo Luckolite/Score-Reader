@@ -2703,13 +2703,13 @@
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
-      "source_sha256": "9f69b45d5996d88fb2b781ddd4fa9246ac0caad41642b0799b0663fb6c3fb855",
-      "source_normalized_sha256": "9f69b45d5996d88fb2b781ddd4fa9246ac0caad41642b0799b0663fb6c3fb855",
+      "source_sha256": "32f26740ca7aa94810f5f96c458890ea9d52171c9da00244ee5a6a110aad9513",
+      "source_normalized_sha256": "32f26740ca7aa94810f5f96c458890ea9d52171c9da00244ee5a6a110aad9513",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedStaffHeaderTest.java",
-      "standalone_sha256": "533f3557c48fa4159cf8cbc27b13b6eb9b18ac74f11bb363cf2eb6307cf31bb2",
-      "standalone_normalized_sha256": "533f3557c48fa4159cf8cbc27b13b6eb9b18ac74f11bb363cf2eb6307cf31bb2",
+      "standalone_sha256": "3df23c015dd1cb0c7c527eb85094102165a107fa00294b6264e4ac86dfb39f73",
+      "standalone_normalized_sha256": "3df23c015dd1cb0c7c527eb85094102165a107fa00294b6264e4ac86dfb39f73",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "434110d80a15bebc42702cb6c7501da91a5e52b7",
+      "reviewed_app_commit": "5f939a00d375cb475b42620d1b5628f8161c5a3b",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Paired historical header geometry controls.",
@@ -2720,17 +2720,17 @@
       "sequence62_review": "Procedural paired controls for PairedStaffHeader.",
       "sequence107_review": "Procedural paired controls for PairedStaffHeader.",
       "sequence108_review": "Procedural paired controls for PairedStaffHeader.",
-      "accuracy_review": "Separate hollow contours from filled cores and reverse secondary hook ink. Check the glyph pair for a single opening meter. Preserve ties only at matching sounding and written repeat owners."
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "cf136a60d7a9d70280d2ad09da9a774a6bfcb84b9ded354e2ef8e6f262521ee4",
-      "source_normalized_sha256": "cf136a60d7a9d70280d2ad09da9a774a6bfcb84b9ded354e2ef8e6f262521ee4",
+      "source_sha256": "ce70f1173e1216079a364ee25fdb378d7542b1b8e36e9d71e41831a32930fcc3",
+      "source_normalized_sha256": "ce70f1173e1216079a364ee25fdb378d7542b1b8e36e9d71e41831a32930fcc3",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "368ef8759bb8331153275d354332447ad6cd2dc9deb7ad6029a0bfe66cf79609",
-      "standalone_normalized_sha256": "368ef8759bb8331153275d354332447ad6cd2dc9deb7ad6029a0bfe66cf79609",
+      "standalone_sha256": "95df5cdd5dfd007fdd2ebb216a00150fd3d26410f18f23d070834b756f0d0ba1",
+      "standalone_normalized_sha256": "95df5cdd5dfd007fdd2ebb216a00150fd3d26410f18f23d070834b756f0d0ba1",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "434110d80a15bebc42702cb6c7501da91a5e52b7",
+      "reviewed_app_commit": "5f939a00d375cb475b42620d1b5628f8161c5a3b",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers register the common and cut time signs against the paired opening staves and preserve claimed notes.",
       "review_note": "Recognize complete split treble silhouettes and ordered sharp signatures between original opening G and F clefs on isolated staffs.",
@@ -2747,7 +2747,7 @@
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of PairedStaffHeader.",
       "sequence107_review": "Verify inset numerals and clipped final sharps using independently placed signatures.",
       "sequence108_review": "Require ten locally fitted lines for recovered keys and check bass clef dots.",
-      "accuracy_review": "Separate hollow contours from filled cores and reverse secondary hook ink. Check the glyph pair for a single opening meter. Preserve ties only at matching sounding and written repeat owners."
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -8245,13 +8245,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "c6d7cf2f35a125ad023096a2b5330e05c09ef82e17b11cffd0631f7c560ffa2f",
+      "source_sha256": "8ae2a47ae56bd3113e48213ea221c92c4a63cd166a76bf969f211e02685a981f",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "566578c80362df21ca246de6f9efab4643736e11243e68480f0bf2c1cb6aac15",
+      "source_normalized_sha256": "8ae2a47ae56bd3113e48213ea221c92c4a63cd166a76bf969f211e02685a981f",
       "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
-      "standalone_sha256": "a5e1d8b016f6fa4b76ac22c21e0f50177c08f1d84e4e11be5153901032074c15",
-      "reviewed_app_commit": "1cc35afb7fd086995c63d529110d91979fc9de98",
+      "standalone_sha256": "5d89b58bc152b8d4e18925349a169786c9f1b41d8f447d85ad56d96ba4d188d1",
+      "reviewed_app_commit": "5f939a00d375cb475b42620d1b5628f8161c5a3b",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8270,7 +8270,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "0f8d33248abdb458765a15cb5c5e97a9ca9b2c573be96fe4d5d5a11f9a32b233",
+      "standalone_normalized_sha256": "5d89b58bc152b8d4e18925349a169786c9f1b41d8f447d85ad56d96ba4d188d1",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8311,7 +8311,8 @@
       "sequence107_review": "Reviewed corresponding optical and timing changes in both implementations of OmrMeasurePostProcessor.",
       "local_integration_review": "Merge the verified detached-staff grouping proof with the separately reviewed staff-angle and barline improvements. Existing platform-specific admission and raster selection remain.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
-      "release_gate_review": "Paired barline recovery proves a genuinely missing continuous lower-axis segment before treating a lower bar as covered; interrupted upper connectors require bilateral local dark contrast. Both changed method bodies are identical; existing platform-specific geometry adapters are retained. Nine inherited geometry failures and 40 retained controls passed per runtime."
+      "release_gate_review": "Paired barline recovery proves a genuinely missing continuous lower-axis segment before treating a lower bar as covered; interrupted upper connectors require bilateral local dark contrast. Both changed method bodies are identical; existing platform-specific geometry adapters are retained. Nine inherited geometry failures and 40 retained controls passed per runtime.",
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -8399,15 +8400,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "8466dfab5cb611e80d309222abdb5de2dffeb33c61a66142c96bd7226c872d2e",
+      "source_sha256": "59a6772e4dbe38fbcab500e2229f51bca3f1ff8e0a68d3f748250198216766bf",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "8466dfab5cb611e80d309222abdb5de2dffeb33c61a66142c96bd7226c872d2e",
+      "source_normalized_sha256": "59a6772e4dbe38fbcab500e2229f51bca3f1ff8e0a68d3f748250198216766bf",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "592a0b076fd5c97cd5692132a13a605d9b780c3f24846bdb1f898c6b438cc58b",
+      "standalone_sha256": "ddc8dede638e72ff213fd6dcff27b79b2db324a28467c4abec697b0e5ce89a8a",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "434110d80a15bebc42702cb6c7501da91a5e52b7",
+      "reviewed_app_commit": "5f939a00d375cb475b42620d1b5628f8161c5a3b",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8418,7 +8419,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "592a0b076fd5c97cd5692132a13a605d9b780c3f24846bdb1f898c6b438cc58b",
+      "standalone_normalized_sha256": "ddc8dede638e72ff213fd6dcff27b79b2db324a28467c4abec697b0e5ce89a8a",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8640,7 +8641,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Separate hollow contours from filled cores and reverse secondary hook ink. Check the glyph pair for a single opening meter. Preserve ties only at matching sounding and written repeat owners."
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -8802,13 +8803,13 @@
     },
     "OutlinedHookHead.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OutlinedHookHead.java",
-      "source_sha256": "4a471cbc5aab4c4f41098b23b90c9422c34a98771d1fea5a208a308fa505f785",
-      "reviewed_app_commit": "434110d80a15bebc42702cb6c7501da91a5e52b7",
-      "source_normalized_sha256": "4a471cbc5aab4c4f41098b23b90c9422c34a98771d1fea5a208a308fa505f785",
+      "source_sha256": "26133c1ed000c54b0ba8763dbfe67d0a41d9c6b1b480eb8cf50cf4b4956155fb",
+      "reviewed_app_commit": "5f939a00d375cb475b42620d1b5628f8161c5a3b",
+      "source_normalized_sha256": "26133c1ed000c54b0ba8763dbfe67d0a41d9c6b1b480eb8cf50cf4b4956155fb",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OutlinedHookHead.java",
-      "standalone_sha256": "1c8950e7cc3c25f573cff0ea5612fafec4aa53fe9f560c5306981c92260ed410",
-      "standalone_normalized_sha256": "1c8950e7cc3c25f573cff0ea5612fafec4aa53fe9f560c5306981c92260ed410",
-      "accuracy_review": "Separate hollow contours from filled cores and reverse secondary hook ink. Check the glyph pair for a single opening meter. Preserve ties only at matching sounding and written repeat owners."
+      "standalone_sha256": "9dc0f5fc0c68ced7f27adc86b5a454c60ae642449bfc963549bb1386ae45fa8a",
+      "standalone_normalized_sha256": "9dc0f5fc0c68ced7f27adc86b5a454c60ae642449bfc963549bb1386ae45fa8a",
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "OwnedBitmapTask.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/importer/OwnedBitmapTask.java",
@@ -15181,20 +15182,20 @@
     },
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "93da1a715fe148256c3c7d418e5db8e456c733fa4018de941ab5729ec2ef8272",
+      "reviewed_sha256": "0e21ab6e64b549a690a55e7d723d1856da37ae953c97c8fc5c46b6c6a78f7d6e",
       "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
       "reviewed_source_state": "committed",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
-      "standalone_sha256": "93da1a715fe148256c3c7d418e5db8e456c733fa4018de941ab5729ec2ef8272",
-      "standalone_normalized_sha256": "93da1a715fe148256c3c7d418e5db8e456c733fa4018de941ab5729ec2ef8272",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "standalone_sha256": "0e21ab6e64b549a690a55e7d723d1856da37ae953c97c8fc5c46b6c6a78f7d6e",
+      "standalone_normalized_sha256": "0e21ab6e64b549a690a55e7d723d1856da37ae953c97c8fc5c46b6c6a78f7d6e",
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
-      "reviewed_sha256": "23ba69a463dc0ec1b93005a222d87e694209502bb153b490bd7d0b983e4f6352",
+      "reviewed_sha256": "69158cf204da9b708a0a764e8a152bf580391dfcf7eb9b9b39a994a5ead64a26",
       "review_note": "MusicXML retains performed pitch and emits written octave displacement in final note order; grace transitions, mixed voices, independent staves and global object numbering have original source-free controls. Existing MIDI sounding pitch is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "23ba69a463dc0ec1b93005a222d87e694209502bb153b490bd7d0b983e4f6352",
+      "standalone_sha256": "69158cf204da9b708a0a764e8a152bf580391dfcf7eb9b9b39a994a5ead64a26",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -15206,21 +15207,21 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "23ba69a463dc0ec1b93005a222d87e694209502bb153b490bd7d0b983e4f6352",
+      "standalone_normalized_sha256": "69158cf204da9b708a0a764e8a152bf580391dfcf7eb9b9b39a994a5ead64a26",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "842c664b889c7a3032ba207847f60a746cc4d22bce2bb8122e054aecf324e6df",
+      "reviewed_sha256": "5f0e40c64a0a5fcd7ba59056f4b39586c68d3f9a83a348e4caed582a825cfb88",
       "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
       "reviewed_source_state": "committed",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
-      "standalone_sha256": "842c664b889c7a3032ba207847f60a746cc4d22bce2bb8122e054aecf324e6df",
-      "standalone_normalized_sha256": "842c664b889c7a3032ba207847f60a746cc4d22bce2bb8122e054aecf324e6df",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "standalone_sha256": "5f0e40c64a0a5fcd7ba59056f4b39586c68d3f9a83a348e4caed582a825cfb88",
+      "standalone_normalized_sha256": "5f0e40c64a0a5fcd7ba59056f4b39586c68d3f9a83a348e4caed582a825cfb88",
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "src/sheet_music_recognition/neutral_rest_caption.py": {
       "origin": "Original standalone Python implementation; Apache-2.0.",
@@ -15252,18 +15253,18 @@
     },
     "src/sheet_music_recognition/performance.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
-      "reviewed_sha256": "b95a6b01555b3a2d4722af66454cb4730d6c03ebe54ebc097dc2a56a36ce95f6",
+      "reviewed_sha256": "17dcdcb5b493f93a7947d5f161000da89323350fc9f5d2f8b61b3d763b388195",
       "reviewed_app_commit": "dbdc5217403ea059b9ac984a2a1c47b3b548107b",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "src/sheet_music_recognition/performance.py",
-      "standalone_sha256": "b95a6b01555b3a2d4722af66454cb4730d6c03ebe54ebc097dc2a56a36ce95f6",
+      "standalone_sha256": "17dcdcb5b493f93a7947d5f161000da89323350fc9f5d2f8b61b3d763b388195",
       "license": "Apache-2.0",
       "recognition107_review_note": "Refresh semantic-only performance projection after 107 caller integration; no app source mapping.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "b95a6b01555b3a2d4722af66454cb4730d6c03ebe54ebc097dc2a56a36ce95f6",
+      "standalone_normalized_sha256": "17dcdcb5b493f93a7947d5f161000da89323350fc9f5d2f8b61b3d763b388195",
       "deduplication_review": "Share the existing Java export bridge transport and keep the standalone performance payload.",
-      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "src/sheet_music_recognition/rest_kinds.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
@@ -32948,13 +32949,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "6d92309fd164c666bdc280f12590e0f557d7fc18556c1c942662e3adddca38f9",
-      "source_normalized_sha256": "101763d4f9c95fbf1215ea81e048b641b1514a005c18a9b44f2ea49b03dcb6ee",
+      "source_sha256": "d21c6cfdc195ea0f045546c1b22ce102a2418a96c0d2320f9ab72e5b27b1164c",
+      "source_normalized_sha256": "d21c6cfdc195ea0f045546c1b22ce102a2418a96c0d2320f9ab72e5b27b1164c",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "8e1d0878beea0722504b9828917e64722469381e",
+      "reviewed_app_commit": "5f939a00d375cb475b42620d1b5628f8161c5a3b",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate."
+      "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
@@ -33038,12 +33040,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BassClefAccidentalGuardTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BassClefAccidentalGuardTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "4ffb9cc703b990b803823ce076ab4c045b0f8a9f32446f4b4f1ca250a3efb0c5",
-      "source_normalized_sha256": "4ffb9cc703b990b803823ce076ab4c045b0f8a9f32446f4b4f1ca250a3efb0c5",
-      "standalone_sha256": "d205044dc6a53d69f8e252973c39ff62b15db2c85261851d7b41b5db884be835",
-      "standalone_normalized_sha256": "d205044dc6a53d69f8e252973c39ff62b15db2c85261851d7b41b5db884be835",
-      "reviewed_app_commit": "7d40f91dbe050eb78bb09ee1c6b2eef69bd9622b",
-      "accuracy_review": "Bound page clef continuity by known neighboring pages and preserve local naturals. Require coincident enclosed pockets for split hollow heads."
+      "source_sha256": "8071a9235976413774110e77c488623e95ba5c11e9eb0b420e495e8e41692e45",
+      "source_normalized_sha256": "8071a9235976413774110e77c488623e95ba5c11e9eb0b420e495e8e41692e45",
+      "standalone_sha256": "42a9d60a812bef1bef6f93c8c514ae6b5cdd4b37788cdd1b4db167074104d59a",
+      "standalone_normalized_sha256": "42a9d60a812bef1bef6f93c8c514ae6b5cdd4b37788cdd1b4db167074104d59a",
+      "reviewed_app_commit": "5f939a00d375cb475b42620d1b5628f8161c5a3b",
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "KeyChangeTieOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/KeyChangeTieOwnershipTest.java",
@@ -33093,12 +33095,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OutlinedHookHeadTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OutlinedHookHeadTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "8c548af6e55473b0baa1af2695524d90faf34d3a9b2a10a917cda591b639a61e",
-      "source_normalized_sha256": "8c548af6e55473b0baa1af2695524d90faf34d3a9b2a10a917cda591b639a61e",
-      "standalone_sha256": "43c0ab749d16bdec37b89ff1e378006938dcb00a884af6d758918cb3bf78675d",
-      "standalone_normalized_sha256": "43c0ab749d16bdec37b89ff1e378006938dcb00a884af6d758918cb3bf78675d",
-      "reviewed_app_commit": "434110d80a15bebc42702cb6c7501da91a5e52b7",
-      "accuracy_review": "Separate hollow contours from filled cores and reverse secondary hook ink. Check the glyph pair for a single opening meter. Preserve ties only at matching sounding and written repeat owners."
+      "source_sha256": "f43e3c0ff381b19d6c384ee6bba271148a4272bd5e38c3ca7dc858f58d6a0301",
+      "source_normalized_sha256": "f43e3c0ff381b19d6c384ee6bba271148a4272bd5e38c3ca7dc858f58d6a0301",
+      "standalone_sha256": "29fb5a3ec7268abf006f80dc2c55f3d4bf3c61f2e492d2fa7343a6f292cf1089",
+      "standalone_normalized_sha256": "29fb5a3ec7268abf006f80dc2c55f3d4bf3c61f2e492d2fa7343a6f292cf1089",
+      "reviewed_app_commit": "5f939a00d375cb475b42620d1b5628f8161c5a3b",
+      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
     },
     "RepeatPitchOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatPitchOwnershipTest.java",

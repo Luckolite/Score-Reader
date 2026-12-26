@@ -5,6 +5,17 @@ from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 
 
+def tie_pitch(note):
+    """Only a matching written head can extend the same sounding pitch."""
+    sound = note.get('midi')
+    if 'writtenMidi' not in note:
+        return sound
+    written = note['writtenMidi']
+    if type(written) is not int or not 0 <= written <= 127:
+        return object()  # Invalid written evidence cannot identify another head.
+    return sound if written == sound else (sound, written)
+
+
 def releasing_links(rows, relations, compatible=lambda earlier, current: True):
     """Return current-index -> prior-index with unique owners at both endpoints.
 

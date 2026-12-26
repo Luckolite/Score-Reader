@@ -5082,6 +5082,10 @@ final class OmrMeasurePostProcessor {
                     && boundaries.get(2) - rawRight > 6 * system.gap
                     && stackedEnsembleMeter(labels, gray, width, height, system, rawLeft, rawRight))
                 continue;
+            if (index == 0 && boundaries.size() > 2 && system.members.size() == 1
+                    && boundaries.get(2) - rawRight > system.gap * 4
+                    && PairedStaffHeader.bassMeterAtCut(labels, gray, width, height, rawLeft, rawRight,
+                            system.top, system.gap, Math.round(headTop), Math.round(headBottom))) continue;
             // A complete key/meter header can contain a vertical numeral that the model
             // classifies as a barline. It may enclose a tiny symbol-only pocket before the
             // first printed note. That pocket has no musical time and must not add a bar.

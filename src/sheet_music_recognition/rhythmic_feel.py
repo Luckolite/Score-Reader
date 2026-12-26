@@ -7,7 +7,7 @@ import re
 from collections import defaultdict
 
 from .navigation import arrangement_ranges, source_pages_adjacent
-from .tie_owners import releasing_links, sound_lanes
+from .tie_owners import releasing_links, sound_lanes, tie_pitch
 from .typed_events import event_kind, unique_event_indexes
 
 _SOURCE = 'printed-eighth-feel'
@@ -45,7 +45,7 @@ def _tie_owners(events):
     if not any(n.get('tiedFromPrevious') for _, n in pitches):
         return set()
     rows = [dict(start=n['startBeat'], end=n['startBeat'] + n['durationBeats'],
-                 lane=(n['staffCount'], n['staffIndex'], n['midi']),
+                 lane=(n['staffCount'], n['staffIndex'], tie_pitch(n)),
                  tied=n.get('tiedFromPrevious', False), eligible=not n.get('grace', False))
             for _, n in pitches]
     links = releasing_links(rows, lambda row: sound_lanes(row, .125, .04))

@@ -3621,6 +3621,9 @@ final class OmrScoreInterpreter {
                 beamCount = 1;
                 unbeamedDuration = 0;
             }
+            if (!unpitched && beamCount == 2 && augmentationDots == 1 && unbeamedDuration == 0
+                    && detachedSecondaryHook(labels, gray, annotationGray, width, height, head, heads, localGap))
+                beamCount = 1;
             if (augmentationDots > 0
                     && beamCount > 0
                     && hasHollowUnisonToRight(labels, gray, width, height, head, heads, staff.gap))
@@ -14268,6 +14271,9 @@ final class OmrScoreInterpreter {
                         if (noteStaffs[i] == staff && note.event.measureIndex() == 0
                                 && note.head.centerX >= body.left() && note.head.centerX < body.right()
                                 && Math.abs(note.head.centerY - body.center()) <= 2 * gap
+                                // The two matched spines are part of the clef.
+                                && !clefSideStem(labels, width, height, note.head, gap,
+                                        Math.round(body.left() + gap))
                                 && note.event.kind() == ScoreNoteEvent.Kind.PITCHED
                                 && note.event.visualSize() == ScoreNoteEvent.VisualSize.FULL
                                 && note.event.stemDirection() == 0 && !note.event.tiedFromPrevious()
@@ -14285,6 +14291,36 @@ final class OmrScoreInterpreter {
                         && PairedStaffHeader.fragmentedOpeningBass(labels, gray, source,
                                 width, height, staff.top, gap, firstNoteX))
                     initial = ScoreNoteEvent.CLEF_BASS;
+                else if (opening == ScoreNoteEvent.CLEF_UNKNOWN && clefs.isEmpty()) {
+                    // If the first prediction is on the clef, its own x clips
+                    // the body. Bound a second check by the first real stem.
+                    float stem = width;
+                    for (int i = 0; i < result.size(); i++) {
+                        var n = result.get(i);
+                        if (noteStaffs[i] == staff && n.event.measureIndex() == 0
+                                && clefSideStem(labels, width, height, n.head, gap, 0))
+                            stem = Math.min(stem, n.head.minX);
+                    }
+                    var body = stem < width && stem > firstNoteX + gap
+                            ? PairedStaffHeader.openingBassBounds(labels, gray, source,
+                                    width, height, staff.top, gap, stem) : null;
+                    if (body != null) {
+                        var aliases = new ArrayList<Component>();
+                        for (int i = 0; i < result.size(); i++) {
+                            var n = result.get(i);
+                            if (noteStaffs[i] != staff || n.head.centerX > body.right()) continue;
+                            if (!body.owns(n.event, n.head.centerX)) {
+                                aliases.clear();
+                                break;
+                            }
+                            aliases.add(n.head);
+                        }
+                        if (!aliases.isEmpty()) {
+                            initial = ScoreNoteEvent.CLEF_BASS;
+                            cueFragments.addAll(aliases);
+                        }
+                    }
+                }
             }
             for (int i = 0; i < result.size(); i++) {
                 DetectedNote n = result.get(i);
@@ -27825,9 +27861,20 @@ final class OmrScoreInterpreter {
         return right - left + 1 <= limit;
     }
 
+    // Event stem directions may still be unset during clef recognition.
+    private static boolean clefSideStem(byte[] labels, int w, int h, Component head, float gap, int start) {
+        return attachedStemReach(labels, w, h, head, gap, true, start) >= 1.25f * gap
+                || attachedStemReach(labels, w, h, head, gap, false, start) >= 1.25f * gap;
+    }
+
     private static int attachedStemReach(
             byte[] labels, int width, int height, Component head, float gap, boolean upward) {
-        int left = Math.max(0, Math.round(head.minX - gap * .42f));
+        return attachedStemReach(labels, width, height, head, gap, upward, 0);
+    }
+
+    private static int attachedStemReach(
+            byte[] labels, int width, int height, Component head, float gap, boolean upward, int start) {
+        int left = Math.max(start, Math.round(head.minX - gap * .42f));
         int right = Math.min(width - 1, Math.round(head.maxX + gap * .42f));
         int first = upward ? head.minY - 1 : head.maxY + 1;
         int limit =
@@ -64605,6 +64652,23 @@ final class OmrScoreInterpreter {
                 return common;
         }
         return count;
+    }
+
+    private static boolean detachedSecondaryHook(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component head, List<Component> heads, float gap) {
+        if (gray == null || raw == null || gap < 10 || gap > 36) return false;
+        int[] stem = attachedRawStem(gray, width, height, head, gap);
+        if (stem == null) return false;
+        for (var other : heads) {
+            float dx = Math.abs(other.centerX - head.centerX);
+            if (dx < gap * 1.25f || dx > gap * 2.6f || Math.abs(other.centerY - head.centerY) > gap * 2) continue;
+            int[] peer = attachedRawStem(gray, width, height, other, gap);
+            if (peer == null || peer[2] != stem[2]) continue;
+            if (OutlinedHookHead.detached(labels, gray, width, height, stem, peer, gap)
+                    && (raw == gray || OutlinedHookHead.detached(labels, raw, width, height, stem, peer, gap)))
+                return true;
+        }
+        return false;
     }
 
     /** Five-column full-size rail evidence between two independently attached shafts. */

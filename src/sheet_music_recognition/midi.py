@@ -13,7 +13,7 @@ from .printed_tab_capo import apply_capo
 from .navigation import _project_navigation
 from .source_tempo_clock import timed_changes
 from .typed_events import event_kind, validate_unpitched
-from .tie_owners import releasing_links, sound_lanes
+from .tie_owners import releasing_links, sound_lanes, tie_pitch
 from .typed_performance import unpitched_intervals
 from .guitar_effect import validate as validate_guitar, pitch_offset as guitar_pitch_offset
 from .continuous_slide_curve import SlideClock
@@ -176,7 +176,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
                 continue
             start = max(0, round((offset + note["startBeat"]) * ppq))
             end = max(start + 1, round((offset + note["startBeat"] + note["durationBeats"]) * ppq))
-            lane = (note["staffCount"], note["staffIndex"], pitch)
+            lane = (note["staffCount"], note["staffIndex"], tie_pitch(note))
             subdivision = note.get("tremoloBeats", 0)
             if subdivision not in (0, .5, .25, .125, .0625):
                 raise ValueError("Unsupported tremolo subdivision")
@@ -217,7 +217,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
             prior[10] = prior[10] and row['note'].get('_printedCueSilent', False)
             owners[index] = prior
         else:
-            tone = [row['start'], row['end'], row['lane'][2], row['step'], row['effect'], row['gliss'],
+            tone = [row['start'], row['end'], row['note']['midi'], row['step'], row['effect'], row['gliss'],
                     row['note'].get('performanceAttack'), row['note']['staffCount'], row['continuous'],
                     row['note'].get('_articulationGate', 1.), row['note'].get('_printedCueSilent', False),
                     row['note'].get('_trillUpperMidi')]

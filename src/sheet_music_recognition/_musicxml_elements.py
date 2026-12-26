@@ -161,7 +161,9 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
                              else ticks(event['durationBeats']) if beamed_open
                              else DIVISIONS // 4 if beamed_fourth else DIVISIONS)
         if (duration != harmonic_duration or duration != event['end'] - event['start']
-                or chord and not (third or fourth_stem or open_touch) or stop or start or grace is not None
+                or chord and not (third or fourth_stem or open_touch) or grace is not None
+                or stop and not (artificial and event.get('tie_stop'))
+                or start and not (artificial and event.get('tie_start'))
                 or not attack_fragment or event.get('durationFallback') or event.get('retainedTremolo')):
             raise ValueError('Printed harmonic requires one complete written attack')
         carrier = element(measure, 'note', **{'print-object': 'no'})
@@ -169,6 +171,10 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
             element(carrier, 'chord')
         harmonic_export.pitch_element(carrier, artificial[2] if artificial else open_touch[1])
         element(carrier, 'duration', duration)
+        # The hidden pitch sounds. Its visible cue head carries the engraved arc.
+        for active, kind in ((stop, 'stop'), (start, 'start')):
+            if active:
+                element(carrier, 'tie', type=kind)
         element(carrier, 'voice', voice)
         if beamed_triplet or dotted_fourth or third_hook_fourth or beamed_open or closing_half or whole_fourth:
             note_type(carrier, duration, event)
@@ -207,7 +213,7 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
     if grace is None:
         element(node, 'duration', duration)
     for active, kind in ((stop, 'stop'), (start, 'start')):
-        if active:
+        if active and not written_harmonic:
             element(node, 'tie', type=kind)
     if event and event.get('durationFallback'):
         element(node, 'footnote', 'Estimated duration from interpretation')

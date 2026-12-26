@@ -123,4 +123,17 @@ public class BassClefAccidentalGuardTest {
         for (int y = 102; y < 107; y++) Arrays.fill(gray, y * W + 126, y * W + 131, (byte) 255);
         assertFalse(check(rounded, true));
     }
+
+
+    @Test public void aClefSpineCannotStandInForANeighboringStem() throws Exception {
+        var head = construct("Component", 110, 112, 126, 96, 106, 119f, 101f);
+        var proof = OmrScoreInterpreter.class.getDeclaredMethod("clefSideStem",
+                byte[].class, int.class, int.class, head.getClass(), float.class, int.class);
+        proof.setAccessible(true);
+        rect(107, 70, 2, 50, 1);
+        assertTrue((boolean) proof.invoke(null, labels, W, H, head, 16f, 0));
+        assertFalse((boolean) proof.invoke(null, labels, W, H, head, 16f, 112));
+        rect(125, 65, 2, 31, 1);
+        assertTrue((boolean) proof.invoke(null, labels, W, H, head, 16f, 112));
+    }
 }
