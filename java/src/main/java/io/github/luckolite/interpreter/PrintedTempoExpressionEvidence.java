@@ -45,6 +45,115 @@ final class PrintedTempoExpressionEvidence {
         return null;
     }
 
+    /** Only optical callers supply both source planes. Keep independent PDF text APIs intact. */
+    static List<PlayingTechniqueDetector.Word> supportedTempoWords(
+            List<PlayingTechniqueDetector.Word> words, ScorePageInterpretation score,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] prepared, byte[] source, int width, int height) {
+        if (words.isEmpty() || prepared == null || width <= 0 || height <= 0
+                || prepared.length != (long) width * height) return words;
+        List<PlayingTechniqueDetector.Word> kept = null;
+        for (int i = 0; i < words.size(); i++) {
+            var word = words.get(i);
+            if (!validCaptionBox(word)) {
+                if (kept != null) kept.add(word);
+                continue;
+            }
+            boolean visible = visible(word, prepared, source, width, height);
+            var row = visible && words.size() >= 4 ? lyricStaff(word, staffs, height) : null;
+            if ((!visible || row != null)
+                    && ExpressiveDirectionText.parse(word.text()).stream()
+                            .anyMatch(d -> ScoreExpressionDetector.tempoDirection(d.kind()))
+                    && (!visible || lyricSequence(word, words, row, score, prepared, source, width, height))) {
+                if (kept == null) kept = new java.util.ArrayList<>(words.subList(0, i));
+            } else if (kept != null) kept.add(word);
+        }
+        return kept == null ? words : kept;
+    }
+
+    private static boolean visible(PlayingTechniqueDetector.Word word, byte[] prepared, byte[] source,
+            int width, int height) {
+        int x0 = Math.max(0, (int) (word.left() * width) - 1);
+        int x1 = Math.min(width, (int) Math.ceil(word.right() * width) + 1);
+        int y0 = Math.max(0, (int) (word.top() * height) - 1);
+        int y1 = Math.min(height, (int) Math.ceil(word.bottom() * height) + 1);
+        boolean raw = source != null && source != prepared && source.length == prepared.length;
+        int count = 0;
+        for (int y = y0; y < y1; y++) {
+            for (int i = y*width+x0, end = y*width+x1; i < end; i++) {
+                if (((prepared[i] & 255) < 233 || raw && (source[i] & 255) < 233) && ++count >= 4)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static PlayingTechniqueDetector.Staff lyricStaff(PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Staff> staffs, int height) {
+        PlayingTechniqueDetector.Staff nearest = null;
+        for (var staff : staffs) {
+            float distance = word.top()*height - staff.bottom();
+            if (distance < 0 || distance > 6*staff.gap() || staff.gap() <= 0) continue;
+            if (nearest == null || staff.bottom() > nearest.bottom()) nearest = staff;
+        }
+        return nearest;
+    }
+
+    private static final java.util.regex.Pattern SYLLABLE =
+            java.util.regex.Pattern.compile("[\\p{L}]{2,12}[-'\u2019]?");
+
+    /** Repeated syllables must line up with different noteheads, not just share a text baseline. */
+    private static boolean lyricSequence(PlayingTechniqueDetector.Word candidate,
+            List<PlayingTechniqueDetector.Word> words, PlayingTechniqueDetector.Staff row,
+            ScorePageInterpretation score, byte[] prepared, byte[] source, int width, int height) {
+        float gap = row.gap();
+        float anchor = lyricAnchor(candidate, row, score, width, height);
+        if (anchor < 0) return false;
+        float[] peers = new float[3];
+        int count = 0;
+        boolean adjacent = false;
+        for (var word : words) {
+            if (word == candidate || !validCaptionBox(word)
+                    || word.left() < candidate.right() && word.right() > candidate.left()
+                    || Math.abs(word.bottom()-candidate.bottom()) * height > .65f*gap
+                    || Math.abs(word.left()-candidate.left()) * width > 25*gap
+                    || (word.right()-word.left()) * width > 5*gap) continue;
+            String text = word.text().strip();
+            if (!SYLLABLE.matcher(text).matches() || !ExpressiveDirectionText.parse(text).isEmpty()
+                    || Float.isFinite(ScoreDynamicsDetector.level(text))
+                    || !visible(word, prepared, source, width, height)) continue;
+            float x = lyricAnchor(word, row, score, width, height);
+            if (x < 0 || Math.abs(x-anchor) < 1.5f*gap) continue;
+            boolean separate = true;
+            for (int i = 0; i < count; i++)
+                if (Math.abs(x-peers[i]) < 1.5f*gap) separate = false;
+            if (!separate) continue;
+            if (count < peers.length) peers[count++] = x;
+            if (Math.abs(x-anchor) < 9*gap) adjacent = true;
+            if (count == peers.length && adjacent) return true;
+        }
+        return false;
+    }
+
+    private static float lyricAnchor(PlayingTechniqueDetector.Word word, PlayingTechniqueDetector.Staff row,
+            ScorePageInterpretation score, int width, int height) {
+        float gap = row.gap(), left = word.left()*width;
+        float center = left + Math.min((word.right()*width-left)*.5f, 1.25f*gap);
+        float nearest = -1, distance = 1.6f*gap;
+        for (var note : score.notes()) {
+            if (note.staffIndex() != row.index() || note.staffCount() != row.count()
+                    || note.measureIndex() < 0 || note.measureIndex() >= score.measures().size()
+                    || note.pageY()*height < row.top()-4*gap || note.pageY()*height > row.bottom()+4*gap
+                    || ScoreNoteTiming.grace(note) || note.tiedFromPrevious()) continue;
+            var bar = score.measures().get(note.measureIndex());
+            float x = (bar.left()+(bar.right()-bar.left())*note.positionInMeasure())*width;
+            if (x >= left-.25f*gap && x <= word.right()*width+.25f*gap && Math.abs(center-x) < distance) {
+                nearest = x;
+                distance = Math.abs(center-x);
+            }
+        }
+        return nearest;
+    }
+
     static boolean clippedLentoInVerse(
             PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Word> words) {
         if (!word.text().strip().equalsIgnoreCase("lento")) return false;

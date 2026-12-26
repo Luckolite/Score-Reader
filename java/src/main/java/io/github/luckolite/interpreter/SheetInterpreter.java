@@ -885,6 +885,8 @@ public final class SheetInterpreter {
                     gray, annotationGray, width, height, null);
         expressionWords = RepeatedSforzandoPiano.recover(
                 expressionWords, finalScore, staffs, gray, annotationGray, width, height);
+        expressionWords = PrintedTempoExpressionEvidence.supportedTempoWords(
+                expressionWords, finalScore, staffs, gray, annotationGray, width, height);
         var withExpressions =
                 ScoreExpressionDetector.apply(
                         ScoreFermataDetector.withFermatasFromSource(
