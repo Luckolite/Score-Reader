@@ -6610,58 +6610,7 @@ final class OmrScoreInterpreter {
                             .withOpenStringTouch(n.openStringTouch()));
             clockFinalHeads.add(printed.head);
         }
-        List<ScoreTremoloSource.Pair> retainedPairs = new ArrayList<>();
-        for (var pair : pairedProbe) {
-            List<ScoreTremoloSource.Anchor> first = new ArrayList<>(), second = new ArrayList<>();
-            for (int id : pair.firstIds()) {
-                int retained = retainedTremoloAnchor(joined, pairedComponents.get(id));
-                if (retained < 0)
-                    throw new IllegalArgumentException(
-                            "Paired tremolo endpoint lost after recognition");
-                first.add(new ScoreTremoloSource.Anchor(0, retained));
-            }
-            for (int id : pair.secondIds()) {
-                int retained = retainedTremoloAnchor(joined, pairedComponents.get(id));
-                if (retained < 0)
-                    throw new IllegalArgumentException(
-                            "Paired tremolo endpoint lost after recognition");
-                second.add(new ScoreTremoloSource.Anchor(0, retained));
-            }
-            var mark = pair.marks().get(0);
-            double top = height, bottom = 0;
-            for (var band : mark.bands()) {
-                top =
-                        Math.min(
-                                top,
-                                band.center()
-                                        - band.thickness() * .5
-                                        - Math.abs(mark.slope())
-                                                * (mark.right() - mark.left())
-                                                * .5);
-                bottom =
-                        Math.max(
-                                bottom,
-                                band.center()
-                                        + band.thickness() * .5
-                                        + Math.abs(mark.slope())
-                                                * (mark.right() - mark.left())
-                                                * .5);
-            }
-            var evidence =
-                    new ScoreTremoloSource.Evidence(
-                            0,
-                            mark.left() / (float) width,
-                            (float) Math.max(0, top / height),
-                            mark.right() / (float) width,
-                            (float) Math.min(1, bottom / height));
-            retainedPairs.add(
-                    tremoloSourcePair(
-                            "tremolo:" + first.get(0).noteIndex() + ":" + second.get(0).noteIndex(),
-                            first,
-                            second,
-                            pair,
-                            evidence));
-        }
+        var retainedPairs = retainedTremoloPairs(pairedProbe, pairedComponents, joined, width, height);
         retainStemlessOpeningHalfHeads(voicedNotes, joined, rests,
                 annotationGray == null ? gray : annotationGray, width, height);
         retainFloatingTremolos(labels, annotationGray == null ? gray : annotationGray, gray,
@@ -6914,6 +6863,64 @@ final class OmrScoreInterpreter {
             return true;
         }
         return false;
+    }
+
+    private static List<ScoreTremoloSource.Pair> retainedTremoloPairs(
+            List<PairedTremoloInk.Pair> pairedProbe, Map<Integer, Component> pairedComponents,
+            List<DetectedNote> joined, int width, int height) {
+        List<ScoreTremoloSource.Pair> retainedPairs = new ArrayList<>();
+        for (var pair : pairedProbe) {
+            List<ScoreTremoloSource.Anchor> first = new ArrayList<>(), second = new ArrayList<>();
+            for (int id : pair.firstIds()) {
+                int retained = retainedTremoloAnchor(joined, pairedComponents.get(id));
+                if (retained < 0)
+                    throw new IllegalArgumentException(
+                            "Paired tremolo endpoint lost after recognition");
+                first.add(new ScoreTremoloSource.Anchor(0, retained));
+            }
+            for (int id : pair.secondIds()) {
+                int retained = retainedTremoloAnchor(joined, pairedComponents.get(id));
+                if (retained < 0)
+                    throw new IllegalArgumentException(
+                            "Paired tremolo endpoint lost after recognition");
+                second.add(new ScoreTremoloSource.Anchor(0, retained));
+            }
+            var mark = pair.marks().get(0);
+            double top = height, bottom = 0;
+            for (var band : mark.bands()) {
+                top =
+                        Math.min(
+                                top,
+                                band.center()
+                                        - band.thickness() * .5
+                                        - Math.abs(mark.slope())
+                                                * (mark.right() - mark.left())
+                                                * .5);
+                bottom =
+                        Math.max(
+                                bottom,
+                                band.center()
+                                        + band.thickness() * .5
+                                        + Math.abs(mark.slope())
+                                                * (mark.right() - mark.left())
+                                                * .5);
+            }
+            var evidence =
+                    new ScoreTremoloSource.Evidence(
+                            0,
+                            mark.left() / (float) width,
+                            (float) Math.max(0, top / height),
+                            mark.right() / (float) width,
+                            (float) Math.min(1, bottom / height));
+            retainedPairs.add(
+                    tremoloSourcePair(
+                            "tremolo:" + first.get(0).noteIndex() + ":" + second.get(0).noteIndex(),
+                            first,
+                            second,
+                            pair,
+                            evidence));
+        }
+        return retainedPairs;
     }
 
     private static int retainedTremoloAnchor(List<DetectedNote> joined, Component exactHead) {
