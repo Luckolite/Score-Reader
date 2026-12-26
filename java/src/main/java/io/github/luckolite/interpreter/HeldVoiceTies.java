@@ -196,7 +196,10 @@ final class HeldVoiceTies {
                 }
                 if (n.measureIndex() != m || n.positionInMeasure() > opening + .02f) continue;
                 if (!ordinary(n) || n.beamCount() != 1 || n.stemDirection() != -1
-                        || n.leadingRestBeats() != 0 || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)) blocked = true;
+                        || n.leadingRestBeats() != 0 || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)) {
+                    blocked = true;
+                    break;
+                }
                 chord++;
                 if (n.diatonicPitchIdentity() == from.diatonicPitchIdentity()) {
                     if (attack >= 0 || n.tiedFromPrevious() || n.staffStep() != from.staffStep()

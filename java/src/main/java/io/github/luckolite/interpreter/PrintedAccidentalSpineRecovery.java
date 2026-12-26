@@ -613,16 +613,7 @@ final class PrintedAccidentalSpineRecovery {
                     || !AccidentalSlurSpines.proveInterruptedSharp(normalized, width, px, x, y, gap).isEmpty();
             if (!rawFlat || !normFlat || sharp) continue;
             // This proof owns only the visible sign. A later occurrence may carry it.
-            boolean hasCarry = false;
-            for (int later = owner + 1; later < notes.size(); later++) {
-                var repeated = notes.get(later);
-                if (repeated.measureIndex() != note.measureIndex()) break;
-                if (repeated.diatonicPitchIdentity() == note.diatonicPitchIdentity()) {
-                    hasCarry = true;
-                    break;
-                }
-            }
-            if (hasCarry) continue;
+            if (repeatedLater(notes, owner, note)) continue;
             if (edits == null) edits = new ArrayList<>(notes);
             var flat = note.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT);
             edits.set(owner, flat);
@@ -814,7 +805,8 @@ final class PrintedAccidentalSpineRecovery {
         for (int i = owner + 1; i < notes.size(); i++) {
             var later = notes.get(i);
             if (later.measureIndex() != current.measureIndex()) return false;
-            if (later.diatonicPitchIdentity() == current.diatonicPitchIdentity()) return true;
+            if (later.kind() == ScoreNoteEvent.Kind.PITCHED
+                    && later.diatonicPitchIdentity() == current.diatonicPitchIdentity()) return true;
         }
         return false;
     }
@@ -1289,7 +1281,8 @@ final class PrintedAccidentalSpineRecovery {
         for (int i = owner + 1; i < original.size(); i++) {
             var note = original.get(i);
             if (note.measureIndex() != seed.measureIndex()) break;
-            if (note.staffIndex() != seed.staffIndex() || note.staffCount() != seed.staffCount()
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.staffIndex() != seed.staffIndex() || note.staffCount() != seed.staffCount()
                     || note.diatonicPitchIdentity() != seed.diatonicPitchIdentity() || note.octaveShift() != seed.octaveShift()
                     || note.positionInMeasure() <= seed.positionInMeasure() + .022f) continue;
             if (note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
@@ -1297,8 +1290,8 @@ final class PrintedAccidentalSpineRecovery {
             if (note.clefBottomDiatonic() != seed.clefBottomDiatonic()) continue;
             if (opening ? plainDownstemEighth(note)
                     : note.stemDirection() == seed.stemDirection() && note.stemDirection() != 0
-                    && note.kind() == ScoreNoteEvent.Kind.PITCHED && !note.tiedFromPrevious()
-                    && note.visualSize() == ScoreNoteEvent.VisualSize.FULL && !note.crossStaffBeam()
+                    && !note.tiedFromPrevious() && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                    && !note.crossStaffBeam()
                     && !ScoreNoteTiming.grace(note))
                 edited.set(i, note.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));
         }
@@ -1592,10 +1585,10 @@ final class PrintedAccidentalSpineRecovery {
 
     private static boolean undottedSixthPredecessor(ScoreNoteEvent previous, ScoreNoteEvent note) {
         return previous.measureIndex() == note.measureIndex()
+                && ClosedMonophonicSixteenths.regularBeamHead(previous, 3)
                 && previous.diatonicPitchIdentity() == note.diatonicPitchIdentity()
                 && previous.octaveShift() == note.octaveShift()
                 && previous.stemDirection() == -1 && !previous.tiedFromPrevious()
-                && ClosedMonophonicSixteenths.regularBeamHead(previous, 3)
                 && previous.augmentationDots() == 0 && previous.tupletDivisor() == 1;
     }
 

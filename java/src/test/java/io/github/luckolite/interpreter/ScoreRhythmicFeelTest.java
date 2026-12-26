@@ -66,6 +66,20 @@ public final class ScoreRhythmicFeelTest {
         assertEquals(List.of(), ScoreRhythmicFeel.capture(continuation, List.of(caption), staffs, 1000, 400));
     }
 
+    @Test
+    public void separateStaffRostersCannotSupplyEachOthersMissingHalfBeat() {
+        var marks = ScoreRhythmicFeel.capture(page(), List.of(word("Rock Swing", .12f)),
+                List.of(new PlayingTechniqueDetector.Staff(120, 168, 12, 0, 1)), 620, 340);
+        var other = new ScoreNoteEvent(0, .7f, 2, 0, 2, .4f, false, 0, 1, 2);
+        var sounds = List.of(sound(0, 0, .5), sound(1, .5, 1));
+        var mixed = ScoreRhythmicFeel.swingPairs(sounds, List.of(note(0), other),
+                new ScoreMeterMap(4, List.of()), marks);
+        assertEquals(0, mixed.size());
+        var paired = ScoreRhythmicFeel.swingPairs(sounds, List.of(other, other),
+                new ScoreMeterMap(4, List.of()), marks);
+        assertEquals(new ScoreRhythmicFeel.Interval(2d / 3, 1), paired.get(1));
+    }
+
     private static ScorePageInterpretation page() {
         return new ScorePageInterpretation(
                 List.of(new MeasureRegion(.14f, .36f, .34f, .52f),

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Sound paired guitar tablature under a proved arrangement-local capo."""
 from .navigation import source_pages_adjacent
-from .signature_context import openings
+from .signature_context import outgoing
+from .typed_events import unique_event_indexes
 
 _HEADER = 'printed-tab-capo:v1'
 _ROW = 'printed-tab-capo-row:v1'
@@ -17,6 +18,7 @@ def _read(event, source):
     evidence = event.get('evidence', [])
     start, end, payload = (event.get(x) for x in ('start', 'end', 'targetEventId'))
     if (len(evidence) != 1 or evidence[0].get('sourceId') != source
+            or evidence[0].get('staffIndex', 0) != 0 or evidence[0].get('staffCount', 1) != 1
             or start is None or end is None or start.get('quarterBeatOffset') != 0
             or end.get('quarterBeatOffset') != 0 or not isinstance(payload, str)):
         return None
@@ -54,7 +56,8 @@ def _written_midi(note, keys, fifths):
 
 def apply_capo(document):
     pages, previous, context, capo, changed = [], None, None, -1, False
-    for page, key, _ in openings(document['pages'], document.get('initialKeyFifths', 0), page_keys=True):
+    initial = key = document.get('initialKeyFifths', 0)
+    for page in document['pages']:
         score = page.get('score', {})
         marks = score.get('expressiveEvents', [])
         headers = [parsed for event in marks if (parsed := _read(event, _HEADER)) is not None]
@@ -72,7 +75,10 @@ def apply_capo(document):
             pages.append(page)
             continue
         if context != (physical-1, first) or not source_pages_adjacent(previous, page):
-            capo = -1
+            capo, key = -1, initial
+        current = page.get('initialKeyFifths', key)
+        # The following page uses this context only if the header proves continuation.
+        key, _ = outgoing(score, end, True, current, None)
         if declared != -2:
             capo = declared
         previous, context = page, (physical, first+end if first else 0)
@@ -90,16 +96,21 @@ def apply_capo(document):
                 shifts.update((bar, shift) for bar in range(left, right))
         events = list(page['events'])
         notes = score.get('notes', [])
+        indexes = unique_event_indexes(events)
         for i, event in enumerate(events):
             owner = event.get('sourceNoteIndex')
-            if type(owner) is not int or not 0 <= owner < len(notes):
+            if (type(owner) is not int or not 0 <= owner < len(notes) or indexes.get(owner) != i
+                    or event.get('kind', 'PITCHED') != 'PITCHED'):
                 continue
             note = notes[owner]
             shift = shifts.get(note['measureIndex'], 0)
             if (not shift or note.get('kind', 'PITCHED') != 'PITCHED'
-                    or (note['staffIndex'], note['staffCount']) != (0, 1)):
+                    or (note['staffIndex'], note['staffCount']) != (0, 1)
+                    or any(field in event and event[field] != note.get(field)
+                           for field in ('staffIndex', 'staffCount', 'measureIndex', 'clefBottomDiatonic',
+                                         'octaveShift'))):
                 continue
-            midi = _written_midi(note, score.get('keyChanges', []), key)+shift
+            midi = _written_midi(note, score.get('keyChanges', []), current)+shift
             if 0 <= midi <= 127:
                 events[i] = dict(event, midi=midi, _printedCapoSounding=True)
                 changed = True

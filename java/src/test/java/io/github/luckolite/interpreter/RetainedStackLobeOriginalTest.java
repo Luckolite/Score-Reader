@@ -341,4 +341,57 @@ public class RetainedStackLobeOriginalTest {
         }
         assertEquals(1, s.split().size());
     }
+
+    private static Scene alternating(boolean down, boolean shaft) {
+        Scene s = new Scene(0, false);
+        Arrays.fill(s.labels, (byte) 0);
+        Arrays.fill(s.gray, (byte) 255);
+        for (int i = 0; i < 4; i++) {
+            int side = i % 2 == 0 ? 1 : -1;
+            s.ellipse(180 + side * 9, 96 + i * 8, 10, 8);
+        }
+        if (shaft) {
+            for (int y = down ? 120 : 52; y <= (down ? 165 : 96); y++) {
+                int p = y * s.w + 180;
+                s.gray[p] = 0;
+                if (s.labels[p] == 0) s.labels[p] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+        }
+        return s;
+    }
+
+    @Test
+    public void alternatingSecondHeadsKeepTheirOwnPixelsAndVerticalOrder() throws Exception {
+        for (boolean down : new boolean[] {true, false}) {
+            Scene s = alternating(down, true);
+            Object parent = s.head();
+            var c = capture(s, parent);
+            var parts = s.split(parent, c);
+            assertEquals(4, parts.size());
+            assertTrue(c.seal(budget()));
+            for (int i = 0; i < parts.size(); i++) {
+                Object part = parts.get(i);
+                assertEquals(96f + i * 8, coordinate(part, "centerY"), 1f);
+                assertEquals(i % 2 == 0 ? 189f : 171f, coordinate(part, "centerX"), 1f);
+                var partition = c.producerPartition(part, budget());
+                assertNotNull(partition);
+                assertTrue(partition.residual().isEmpty());
+                assertTrue(partition.authenticates(s.labels, s.gray, s.w, s.h, budget()));
+            }
+        }
+    }
+
+    @Test
+    public void staggerAloneCannotReplaceTheCommonShaft() throws Exception {
+        Scene s = alternating(false, false);
+        assertTrue(s.split().size() < 4);
+    }
+
+    @Test
+    public void centralShaftWithoutInkInOneQuadrantDoesNotProveFourHeads() throws Exception {
+        Scene s = alternating(false, true);
+        for (int y = 88; y < 104; y++)
+            Arrays.fill(s.gray, y * s.w + 181, y * s.w + 201, (byte) 255);
+        assertTrue(s.split().size() < 4);
+    }
 }

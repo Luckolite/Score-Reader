@@ -395,7 +395,9 @@ final class PrintedLocalAccidentalInk {
 
     private static boolean samePitchLane(ScoreNoteEvent a, ScoreNoteEvent b) {
         return a.measureIndex() == b.measureIndex() && a.staffIndex() == b.staffIndex()
-                && a.staffCount() == b.staffCount() && a.diatonicPitchIdentity() == b.diatonicPitchIdentity();
+                && a.staffCount() == b.staffCount()
+                && a.kind() == ScoreNoteEvent.Kind.PITCHED && b.kind() == ScoreNoteEvent.Kind.PITCHED
+                && a.diatonicPitchIdentity() == b.diatonicPitchIdentity();
     }
 
     /** Tiny crossed sharps can have their clear center struck through by the staff. */

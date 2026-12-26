@@ -163,7 +163,7 @@ public final class ScoreRhythmicFeel {
         }
     }
 
-    private record Pulse(int measure, int staff, int index) {}
+    private record Pulse(int measure, int staff, int staffCount, int index) {}
 
     private static final class Pair {
         final ArrayList<ScoreNavigationNoteProjection.SourceNote> downbeat = new ArrayList<>();
@@ -246,7 +246,7 @@ public final class ScoreRhythmicFeel {
     }
 
     private static Pair pairAt(Map<Pulse, Pair> pulses, ScoreNoteEvent note, int half) {
-        var pulse = new Pulse(note.measureIndex(), note.staffIndex(), half / 2);
+        var pulse = new Pulse(note.measureIndex(), note.staffIndex(), note.staffCount(), half / 2);
         return pulses.computeIfAbsent(pulse, ignored -> new Pair());
     }
 

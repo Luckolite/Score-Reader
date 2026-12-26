@@ -710,6 +710,7 @@ final class OmrScoreInterpreter {
                 ClosedHeadFragmentJoiner.Box joined =
                         ClosedHeadFragmentJoiner.join(
                                 gray,
+                                annotationGray,
                                 width,
                                 height,
                                 owner.gap,
@@ -21712,6 +21713,11 @@ final class OmrScoreInterpreter {
                 result.addAll(displacedHollow);
                 continue;
             }
+            var alternating = splitAlternatingSeconds(labels, gray, width, height, component, staff, lineage);
+            if (!alternating.isEmpty()) {
+                result.addAll(alternating);
+                continue;
+            }
             if (staff == null
                     || componentHeight < staff.gap * 1.45f
                     || componentHeight > staff.gap * 3.2f) {
@@ -22601,6 +22607,64 @@ final class OmrScoreInterpreter {
                     || Math.abs(slice.centerX - parent.centerX) > .23f * gap) return List.of();
             parts.add(slice);
             previousPeak = peak;
+        }
+        if (lineage != null) lineage.commit(parts);
+        return parts;
+    }
+
+    /** Alternating seconds share a central stem and form two staggered thirds. */
+    private static List<Component> splitAlternatingSeconds(byte[] labels, byte[] gray, int width,
+            int height, Component head, Staff staff, ExactComponentMembers.Split lineage) {
+        if (gray == null || staff == null || staff.gap < 7) return List.of();
+        float gap = staff.gap;
+        int w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
+        if (w < 2.1f * gap || w > 2.8f * gap || h < 2.25f * gap || h > 2.85f * gap
+                || head.area < 2.8f * gap * gap) return List.of();
+        int middle = (head.minX + head.maxX) / 2;
+        int length = Math.round(1.45f * gap);
+        int cut = -1;
+        int offset = Math.round(.22f * gap);
+        for (int x = middle - offset; x <= middle + offset; x++) {
+            if (cut >= 0 && Math.abs(cut - middle) <= Math.abs(x - middle)) break;
+            for (int step : new int[] {-1, 1}) {
+                int y = step < 0 ? head.minY : head.maxY;
+                if (y + step * length < 0 || y + step * length >= height) continue;
+                int stem = 0;
+                for (int i = 1; i <= length; i++) {
+                    int k = (y + i * step) * width + x;
+                    if ((gray[k] & 255) < 165 && labels[k] == OmrMeasurePostProcessor.STEM_OR_REST)
+                        stem++;
+                }
+                if (stem >= .8f * length) cut = x;
+            }
+        }
+        if (cut < 0) return List.of();
+        Component left = horizontalHeadSlice(labels, width, head, head.minX, cut);
+        Component right = horizontalHeadSlice(labels, width, head, cut + 1, head.maxX);
+        if (left == null || right == null) return List.of();
+        float stagger = Math.abs(left.centerY - right.centerY);
+        if (stagger < .28f * gap || stagger > .7f * gap) return List.of();
+        List<Component> parts = new ArrayList<>(4);
+        for (Component column : List.of(left, right)) {
+            int seam = (int) column.centerY;
+            var top = componentSlice(labels, width, column, head.minY, seam, lineage);
+            var bottom = componentSlice(labels, width, column, seam + 1, head.maxY, lineage);
+            if (top == null || bottom == null || Math.abs(top.centerX - bottom.centerX) > .24f * gap
+                    || bottom.centerY - top.centerY < .75f * gap
+                    || bottom.centerY - top.centerY > 1.25f * gap) return List.of();
+            for (Component part : List.of(top, bottom)) {
+                if (part.area < .5f * gap * gap || (!printedFilledOval(gray, width, part, gap)
+                        && !printedFilledOval(gray, width, trimFilledLobe(labels, gray, width, part, gap), gap)))
+                    return List.of();
+                parts.add(part);
+            }
+        }
+        parts.sort(Comparator.comparingDouble(Component::centerY));
+        for (int i = 1; i < 4; i++) {
+            Component a = parts.get(i - 1), b = parts.get(i);
+            float step = b.centerY - a.centerY;
+            if (step < .3f * gap || step > .7f * gap || Math.abs(a.centerX - b.centerX) < .85f * gap)
+                return List.of();
         }
         if (lineage != null) lineage.commit(parts);
         return parts;

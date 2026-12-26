@@ -7,9 +7,9 @@ import struct
 from bisect import bisect_left
 from collections import defaultdict
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
-from .navigation import (arrangement_ranges, require_retained_navigation, _caption_navigation,
+from .navigation import (arrangement_ranges, require_retained_navigation, _navigation_pages,
                          _document_route, _first_full_repeat_visits, _repeat_witnesses,
-                         _second_only_owners, _auxiliary_staff_continuations)
+                         _second_only_owners)
 from .printed_tempo_spans import preserve_end, resolve_pages, has_open
 from .semantic_wire import TEMPO_MARKING_VERSION, encode
 from .typed_events import event_kind, validate_unpitched
@@ -393,6 +393,9 @@ def _perform_one(pages, bpm, slide_group=0):
                 old = None
             if old is not None:
                 sounds[old]['end'] = max(sounds[old]['end'], end); aliases[identifier] = old
+                # Only a wholly cue-owned tied sound can be suppressed.
+                if not note.get('_printedCueSilent'):
+                    payloads[old].pop('_printedCueSilent', None)
                 if note.get('_slideOrigins'):
                     merged = list(payloads[old].get('_slideOrigins', []))
                     merged.extend(origin for origin in note['_slideOrigins'] if origin not in merged)
@@ -572,7 +575,7 @@ def perform_expressions(document, bpm):
             or any(mark.get('kind') == 13 and mark.get('details', {}).get('printedText') == '%'
                    for page in pages for mark in page.get('score', {}).get('playbackDirections', []))):
         return None
-    pages = _auxiliary_staff_continuations(_caption_navigation(pages))
+    pages = _navigation_pages(pages)
     # Use the same arrangement boundaries as ordinary navigation export.
     ranges = arrangement_ranges(pages)
     played, evidence = [], []

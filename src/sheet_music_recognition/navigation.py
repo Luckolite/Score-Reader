@@ -180,19 +180,20 @@ def source_pages_adjacent(previous, following):
     return type(first) is int and type(second) is int and first >= 0 and second == first + 1
 
 
+def _digest(value):
+    return isinstance(value, str) and len(value) == 64 and all(ch in '0123456789abcdef' for ch in value)
+
+
 def _bound_source_adjacent(previous, following):
     def origin(page):
         return page.get('score', {}).get('clockContextSource', {}).get('origin', {})
-
-    def digest(value):
-        return isinstance(value, str) and len(value) == 64 and all(ch in '0123456789abcdef' for ch in value)
 
     first, second = origin(previous), origin(following)
     page = first.get('physicalPageIndex')
     page_count = first.get('physicalPageCount')
     document = first.get('documentSha256')
-    return (digest(document) and document == second.get('documentSha256')
-            and digest(first.get('rasterSha256')) and digest(second.get('rasterSha256'))
+    return (_digest(document) and document == second.get('documentSha256')
+            and _digest(first.get('rasterSha256')) and _digest(second.get('rasterSha256'))
             and type(first.get('width')) is int and first['width'] > 0
             and type(second.get('width')) is int and second['width'] > 0
             and type(page_count) is int and page_count == second.get('physicalPageCount')
@@ -323,18 +324,27 @@ def _same_document_segno(pages):
     starts = _arrangement_starts(pages)
     for index, page in enumerate(pages):
         source = score(page)
-        origin = source.get('clockContextSource', {}).get('origin', {})
-        digest = origin.get('documentSha256', '') if origin.get('rasterSha256') and origin.get('width', 0) > 0 else ''
-        if not isinstance(digest, str) or len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest):
-            digest = ''
+        origin = (source.get('clockContextSource') or {}).get('origin') or {}
+        digest = origin.get('documentSha256')
+        physical, count = origin.get('physicalPageIndex'), origin.get('physicalPageCount')
+        width, height = origin.get('width'), origin.get('height')
+        if not (_digest(digest) and _digest(origin.get('rasterSha256'))
+                and type(physical) is int and physical == index
+                and type(count) is int and physical < count <= 10000
+                and page.get('sourcePage', physical + 1) == physical + 1
+                and type(width) is int and width > 0 and type(height) is int and height > 0
+                and width * height <= 20_000_000):
+            digest, physical, count = '', -1, 0
         digest = digest.encode('ascii')
         durations = page['measureBeats']
-        data.extend(struct.pack('>iiiiH', len(durations), starts[index],
-                                origin.get('physicalPageIndex', -1), origin.get('physicalPageCount', 0),
-                                len(digest)))
+        data.extend(struct.pack('>iiiiH', len(durations), starts[index], physical, count, len(digest)))
         data.extend(digest)
         bars = [{} for _ in durations]
-        for note in sorted(source.get('notes', []), key=lambda n: n['positionInMeasure']):
+        heads = source.get('notes', []) if digest else ()
+        if any(type(n.get('positionInMeasure')) not in (float, int)
+               or not 0 <= n['positionInMeasure'] <= 1 for n in heads):
+            return pages
+        for note in sorted(heads, key=lambda n: n['positionInMeasure']):
             measure = note['measureIndex']
             staff = note['staffIndex']
             clef = note.get('clefBottomDiatonic', -1)
@@ -364,8 +374,13 @@ def _same_document_segno(pages):
     return result
 
 
+def _navigation_pages(pages):
+    # Common validated evidence for both clocks.
+    return _auxiliary_staff_continuations(_same_document_segno(_caption_navigation(pages)))
+
+
 def project_navigation(document, bpm=120):
-    pages = _auxiliary_staff_continuations(_same_document_segno(_caption_navigation(document['pages'])))
+    pages = _navigation_pages(document['pages'])
     if pages is not document['pages']:
         document = dict(document, pages=pages)
     for page in pages:

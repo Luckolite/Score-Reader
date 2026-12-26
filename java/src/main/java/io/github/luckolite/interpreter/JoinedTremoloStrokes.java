@@ -117,10 +117,10 @@ final class JoinedTremoloStrokes {
             int pending = -1;
             for (int i : line) {
                 var n = notes.get(i);
-                if (n.tiedFromPrevious() && (pending < 0
-                        || n.diatonicPitchIdentity() == notes.get(pending).diatonicPitchIdentity())) continue lines;
                 if (!singleLine(n.withoutIncomingTie(), first)
                         || n.positionInMeasure() <= last + .018f) continue lines;
+                if (n.tiedFromPrevious() && (pending < 0
+                        || n.diatonicPitchIdentity() == notes.get(pending).diatonicPitchIdentity())) continue lines;
                 last = n.positionInMeasure();
                 if (n.unbeamedDurationBeats() != 2 || n.beamCount() != 0) {
                     if (pending != -1) continue lines;

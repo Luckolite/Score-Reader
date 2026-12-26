@@ -12,6 +12,54 @@ final class ClosedHeadFragmentJoiner {
         }
     }
 
+    static Box join(byte[] gray, byte[] original, int width, int height, float gap, Box a, Box b) {
+        float distance = Math.abs(a.x - b.x);
+        if (distance <= gap * .95f) return join(gray, width, height, gap, a, b);
+        // Whole-note islands can lie farther apart than ordinary fragments.
+        // Require both rims around one upright counter and no projecting shaft.
+        if (distance > gap * 1.55f || Math.abs(a.y - b.y) > gap * .45f
+                || gap < 9 || gap > 48 || !Float.isFinite(gap)
+                || gray == null || original == null || gray.length != (long) width * height
+                || original.length != gray.length) return null;
+        Box left = a.x < b.x ? a : b, right = left == a ? b : a;
+        float span = right.right - left.left + 1;
+        if (span < gap * 1.45f || span > gap * 1.95f
+                || right.left - left.right < gap * .4f
+                || !rim(left, gap) || !rim(right, gap)) return null;
+        float x = (left.left + right.right) * .5f, y = (left.y + right.y) * .5f;
+        var head = SeededWholeHeadRecovery.recover(gray, width, height, gap, x, y);
+        if (head == null || Math.abs(head.x() - x) > gap * .12f || Math.abs(head.y() - y) > gap * .2f
+                || head.x() - left.right < gap * .12f || right.left - head.x() < gap * .12f)
+            return null;
+        var raw = original == gray ? head : SeededWholeHeadRecovery.recover(original, width, height, gap, x, y);
+        if (raw == null || Math.abs(head.x() - raw.x()) > gap * .1f
+                || Math.abs(head.y() - raw.y()) > gap * .1f
+                || projectingInk(gray, original, width, height, head, gap)) return null;
+        return new Box(head.left(), head.top(), head.right(), head.bottom(), head.x(), head.y());
+    }
+
+    private static boolean rim(Box box, float gap) {
+        int w = box.right - box.left + 1, h = box.bottom - box.top + 1;
+        return w >= gap * .2f && w <= gap * .7f && h >= gap * .3f && h <= gap * .85f;
+    }
+
+    private static boolean projectingInk(byte[] gray, byte[] original, int w, int h,
+            SeededWholeHeadRecovery.Head head, float gap) {
+        int start = Math.round(gap * .58f), end = Math.round(gap * 1.5f);
+        int cy = Math.round(head.y());
+        if (cy < end || cy + end >= h) return true;
+        for (int x = head.left(); x <= head.right(); x++)
+            for (int side = -1; side <= 1; side += 2) {
+                int hits = 0;
+                for (int dy = start; dy <= end; dy++) {
+                    int p = (cy + side * dy) * w + x;
+                    if ((gray[p] & 255) < 185 || (original[p] & 255) < 185) hits++;
+                }
+                if (hits > (end - start + 1) * .55f) return true;
+            }
+        return false;
+    }
+
     static Box join(byte[] gray, int width, int height, float gap, Box a, Box b) {
         if (gray == null || gray.length != (long) width * height || gap < 6 || !Float.isFinite(gap))
             return null;

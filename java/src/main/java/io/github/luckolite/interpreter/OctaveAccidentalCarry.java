@@ -67,14 +67,14 @@ record OctaveAccidentalCarry(ScoreNoteEvent owner, ScoreNoteEvent carried) {
         for (int i = index - 1; i >= 0; i--) {
             var prior = assigned.get(i);
             if (prior.measureIndex() != note.measureIndex()) break;
+            if (inherited.get(i) || prior.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
             boolean sameWrittenPitch = prior.diatonicPitchIdentity() == pitch
                     && prior.octaveShift() == note.octaveShift();
             // An independent sign can already govern the sounding octave at entry.
             boolean sameSoundingPitchAtEntry = note.octaveShift() != 0 && prior.octaveShift() == 0
                     && prior.diatonicPitchIdentity() == pitch + 7 * note.octaveShift()
                     && prior.writtenAccidental() == note.writtenAccidental();
-            if (inherited.get(i) || prior.kind() != ScoreNoteEvent.Kind.PITCHED
-                    || prior.staffIndex() != note.staffIndex() || prior.staffCount() != note.staffCount()
+            if (prior.staffIndex() != note.staffIndex() || prior.staffCount() != note.staffCount()
                     || (!sameWrittenPitch && !sameSoundingPitchAtEntry)
                     || prior.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                     || prior.tiedFromPrevious() || prior.boundaryTies() != 0

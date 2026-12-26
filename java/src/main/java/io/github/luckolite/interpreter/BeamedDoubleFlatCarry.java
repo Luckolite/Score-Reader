@@ -101,9 +101,10 @@ final class BeamedDoubleFlatCarry {
                 for (int index = start; index < end; index++) {
                     int owner = owners.get(index);
                     var note = notes.get(owner);
+                    if (carry.isEmpty() || !pairedMember(note)) continue;
                     int pitch = note.diatonicPitchIdentity();
                     Boolean cancellation = carry.get(pitch);
-                    if (cancellation == null || !pairedMember(note)) continue;
+                    if (cancellation == null) continue;
                     int old = cancellation ? ScoreNoteEvent.ACCIDENTAL_NATURAL : ScoreNoteEvent.ACCIDENTAL_FLAT;
                     int sign = cancellation ? ScoreNoteEvent.ACCIDENTAL_FLAT : ScoreNoteEvent.ACCIDENTAL_DOUBLE_FLAT;
                     // A flat already sounding correctly can be a seed but needs no pitch or metadata edit.

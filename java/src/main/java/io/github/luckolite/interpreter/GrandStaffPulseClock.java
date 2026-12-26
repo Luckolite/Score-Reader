@@ -925,13 +925,14 @@ final class GrandStaffPulseClock {
             if (a.owners.size() != 1) return;
             var first = row.get(a.owners.get(0));
             var other = row.get(peers.get(i));
+            if (other.kind() != ScoreNoteEvent.Kind.PITCHED) return;
             int delta = first.diatonicPitchIdentity() - other.diatonicPitchIdentity();
             if (i == 0) shift = delta;
             if (out.containsKey(first) || shift == 0 || shift % 7 != 0 || delta != shift || Math.abs(a.x - other.positionInMeasure()) > .02f
                     || silentGap(first) || silentGap(other) || first.tiedFromPrevious() || other.tiedFromPrevious()
                     || first.augmentationDots() != 0 || other.augmentationDots() != 0
                     || other.tupletDivisor() != 1 || other.crossStaffBeam() || ScoreNoteTiming.grace(other)
-                    || other.kind() != ScoreNoteEvent.Kind.PITCHED || other.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || other.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || NoteOrnament.tremoloBeams(other.articulations()) != 0) return;
             double length = ScoreNoteTiming.writtenDurationBeats(other);
             if (length != a.length) {
@@ -1789,7 +1790,8 @@ final class GrandStaffPulseClock {
         if (occupied == 12 && second >= .45f && endSecond <= .72f && endSecond - second < .04f) {
             int continued = 0;
             for (var next : following) {
-                if (!next.tiedFromPrevious() || next.staffCount() != 2 || next.positionInMeasure() > .3f) continue;
+                if (!next.tiedFromPrevious() || next.staffCount() != 2 || next.positionInMeasure() > .3f
+                        || next.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
                 for (var n : notes) if (n.staffIndex() == next.staffIndex()
                         && n.diatonicPitchIdentity() == next.diatonicPitchIdentity()) continued |= 1 << n.staffIndex();
             }

@@ -6,9 +6,9 @@ import math
 import re
 from collections import defaultdict
 
-from .navigation import arrangement_ranges
+from .navigation import arrangement_ranges, source_pages_adjacent
 from .tie_owners import releasing_links, sound_lanes
-from .typed_events import event_kind
+from .typed_events import event_kind, unique_event_indexes
 
 _SOURCE = 'printed-eighth-feel'
 _OPENING_SOURCE = 'printed-opening-eighth-feel'
@@ -66,6 +66,7 @@ def _adjust_page(page, feel, changes):
     source_notes = page.get('score', {}).get('notes', ())
     groups = defaultdict(lambda: ([], [], set()))
     tied = _tie_owners(events)
+    owners = unique_event_indexes(events)
 
     def slot(start, bar):
         if not math.isfinite(start):
@@ -76,18 +77,23 @@ def _adjust_page(page, feel, changes):
         return None
 
     for i, note in enumerate(events):
-        bar = note['measureIndex']
+        bar = note.get('measureIndex')
         owner = note.get('sourceNoteIndex', -1)
-        if (not 0 <= bar < len(beats) or not active[bar] or not 0 <= owner < len(source_notes)
+        if (type(bar) is not int or not 0 <= bar < len(beats) or not active[bar]
+                or type(owner) is not int or not 0 <= owner < len(source_notes) or owners.get(owner) != i
+                or note.get('durationFallback') or note.get('_slideRelation')
                 or i in tied or note.get('tiedFromPrevious') or note.get('boundaryTies')
                 or note.get('grace') or note.get('_continuousSlide') or note.get('tremoloBeats')):
             continue
         written = source_notes[owner]
-        if written.get('tupletDivisor', 1) != 1:
+        if (written.get('tupletDivisor', 1) != 1 or written.get('articulations', 0) & 32768
+                or event_kind(written) != event_kind(note)
+                or any(type(note.get(k)) is not int or note[k] != written.get(k)
+                       for k in ('measureIndex', 'staffIndex', 'staffCount'))):
             continue
         start = note['startBeat'] - starts[bar]
         duration = note['durationBeats']
-        staff = note['staffIndex']
+        staff = note['staffIndex'], note['staffCount']
         for kind, position in (('leadingRestBeats', start - .5),
                                ('followingRestBeats', start + duration)):
             if written.get(kind) == .5 and (half := slot(position, bar)) is not None:
@@ -133,6 +139,8 @@ def realize(document):
     feel = False
     adjusted = []
     for i, (page, changes) in enumerate(zip(pages, commands)):
-        page, feel = _adjust_page(page, feel and i not in resets, changes)
+        if i in resets or i and not source_pages_adjacent(pages[i-1], page):
+            feel = False
+        page, feel = _adjust_page(page, feel, changes)
         adjusted.append(page)
     return dict(document, pages=adjusted)

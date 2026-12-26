@@ -65,22 +65,34 @@ def playback_document(document):
         notes = score.get('notes', [])
         events = page.get('events', [])
         muted = set()
+        owners = None
         for mark in score.get('expressiveEvents', []):
-            muted.update(_opening_members(mark, notes, len(page['measureBeats'])))
-        if muted:
-            tagged = [dict(event, _printedCueSilent=True)
-                      if type(event.get('sourceNoteIndex', i)) is int
-                      and event.get('sourceNoteIndex', i) in muted
-                      and all(event.get(k) == notes[event.get('sourceNoteIndex', i)][k]
-                              for k in ('measureIndex', 'staffIndex', 'staffCount'))
-                      else event for i, event in enumerate(events)]
+            if not mark.get('eventId', '').startswith(OPENING_RANGE + ':'):
+                continue
+            if owners is None:
+                owners = {}
+                for i, event in enumerate(events):
+                    owner = event.get('sourceNoteIndex', i if len(notes) == len(events) else None)
+                    if type(owner) is int and 0 <= owner < len(notes):
+                        owners[owner] = event if owner not in owners else None
+            muted.update(_opening_members(mark, notes, len(page['measureBeats']), owners))
+        if muted or any('_printedCueSilent' in event for event in events):
+            tagged = []
+            for i, event in enumerate(events):
+                owner = event.get('sourceNoteIndex', i)
+                if type(owner) is int and owner in muted and owners.get(owner) is event:
+                    event = dict(event, _printedCueSilent=True)
+                elif '_printedCueSilent' in event:
+                    event = dict(event)
+                    event.pop('_printedCueSilent')
+                tagged.append(event)
             page = dict(page, events=tagged)
             changed = True
         pages.append(page)
     return dict(document, pages=pages) if changed else document
 
 
-def _opening_members(mark, notes, bars):
+def _opening_members(mark, notes, bars, owners):
     evidence = mark.get('evidence', [])
     if (mark.get('kind') != 'UNRESOLVED_DIRECTION'
             or not mark.get('eventId', '').startswith(OPENING_RANGE + ':')
@@ -107,10 +119,15 @@ def _opening_members(mark, notes, bars):
         m = note.get('measureIndex', -1)
         if not first <= m <= stop:
             continue
+        event = owners.get(i)
+        if (event is None or event.get('kind', 'PITCHED') != note.get('kind', 'PITCHED')
+                or any(k not in note or event.get(k) != note[k]
+                       for k in ('measureIndex', 'staffIndex', 'staffCount'))):
+            return ()
         ordinary = note.get('kind', 'PITCHED') == 'PITCHED' and not note.get('articulations', 0) & 32768
         if m == stop:
             entrance |= (ordinary and note.get('visualSize', 'FULL') == 'FULL'
-                         and not note.get('tiedFromPrevious', False))
+                         and not note.get('tiedFromPrevious', False) and not event.get('tiedFromPrevious', False))
         elif ordinary and note.get('visualSize') == 'CUE':
             owned.append(i)
         else:

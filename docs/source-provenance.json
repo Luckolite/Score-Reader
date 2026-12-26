@@ -2383,20 +2383,21 @@
     },
     "JoinedTremoloStrokes.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/JoinedTremoloStrokes.java",
-      "source_sha256": "28303b7241a607e809f24033bc7e0a5aafac4910c3c5440fc3a032b90a5e4103",
-      "source_normalized_sha256": "d1ef3eff6b7a52e6a07264d53ec404e3eb49927db27c62723a1a2a147d183957",
+      "source_sha256": "42cc386b4111598bd8b07241588b453c64b48537624edbfce52f9f87c4a518a1",
+      "source_normalized_sha256": "42cc386b4111598bd8b07241588b453c64b48537624edbfce52f9f87c4a518a1",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/JoinedTremoloStrokes.java",
-      "standalone_sha256": "0a6da9a154329a846cac83ff28f41420c665940a8e6f0a7c90c3bba5d4abf00c",
-      "standalone_normalized_sha256": "3a00ccf8182ebf02954f6a3783325f613d40f4d3dd8a9809a29c805aeeed2ee0",
+      "standalone_sha256": "e8d8db4e515b3da6f8962d6dfdff5f84bc0ea76daaad57de28614f484520c01b",
+      "standalone_normalized_sha256": "e8d8db4e515b3da6f8962d6dfdff5f84bc0ea76daaad57de28614f484520c01b",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "68509e2254becbea8ec6af19c4ebf64d90fca809",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of JoinedTremoloStrokes.",
       "sequence38_review": "Reviewed corresponding optical and timing changes in both implementations of JoinedTremoloStrokes.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of JoinedTremoloStrokes.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of JoinedTremoloStrokes.",
-      "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of JoinedTremoloStrokes."
+      "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of JoinedTremoloStrokes.",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "MixedValueUnisonTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedValueUnisonTest.java",
@@ -2828,13 +2829,13 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "7cd976430fb2838f6afa228da62393d9212b908d845793bde2a3ded89470bdb7",
-      "source_normalized_sha256": "9163c2e0b67e106bf9846db20d01587aa412ffada3089ef3cbab719d42d627de",
+      "source_sha256": "ba1a55458d64dfad4ecf26fbcb4b06cccd118c26606e7ae87047c688b5fac9a4",
+      "source_normalized_sha256": "ba1a55458d64dfad4ecf26fbcb4b06cccd118c26606e7ae87047c688b5fac9a4",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "c7263f979c9264acf22b43b99e2a294454fe492360d2d4429d29f7d71b025976",
-      "standalone_normalized_sha256": "caedce183164e5cb1eae0f24b906e73c7b4b6a4ea3dd351e49a9aab7c79912aa",
+      "standalone_sha256": "6d71f2bfd59e00a081e36c873f5f7b07132c3695f0ff8090cbc09fafc9f1df9b",
+      "standalone_normalized_sha256": "6d71f2bfd59e00a081e36c873f5f7b07132c3695f0ff8090cbc09fafc9f1df9b",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a63ad76f78941994b6c097fda2bee9c1427a45e8",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "review_note": "Both runtimes independently confirm the opposed stems and matching written flags in both raster planes before closing a full compound-meter bar. Cross-staff timing allows a near-exact confirmed peer only where the note fits between its own surrounding attacks. The standalone scanner also accepts inherited meter.",
@@ -2862,7 +2863,8 @@
       "sequence72_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
       "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
       "sequence97_review": "Reviewed corresponding optical and timing changes in both implementations of GrandStaffPulseClock.",
-      "sequence104_review": "Both packages allow the exact cropped 3/4 estimate to yield to resolved compound pairs. Android and native templates pass the provisional reading. Standalone checks compound evidence before its separate cropped fallback."
+      "sequence104_review": "Both packages allow the exact cropped 3/4 estimate to yield to resolved compound pairs. Android and native templates pass the provisional reading. Standalone checks compound evidence before its separate cropped fallback.",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -4348,10 +4350,13 @@
     },
     "ClosedHeadFragmentJoiner.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedHeadFragmentJoiner.java",
-      "source_sha256": "b9f82e69f3e481f6d425d1523f9fd9001b20e38eb5dc2a418603a1360d05d045",
-      "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
-      "source_normalized_sha256": "b9f82e69f3e481f6d425d1523f9fd9001b20e38eb5dc2a418603a1360d05d045",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosedHeadFragmentJoiner.java"
+      "source_sha256": "44e6c5f8e1221dacb24d9f6232ce35508e87d8590b3aa66b62b5c7eb23193f61",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "source_normalized_sha256": "44e6c5f8e1221dacb24d9f6232ce35508e87d8590b3aa66b62b5c7eb23193f61",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosedHeadFragmentJoiner.java",
+      "standalone_sha256": "2104f26039f529979b4e8eaf8c0fb56336499908a653aec66889243b81d262c3",
+      "standalone_normalized_sha256": "2104f26039f529979b4e8eaf8c0fb56336499908a653aec66889243b81d262c3",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "ClosedLedgerHeadBody.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedLedgerHeadBody.java",
@@ -8387,15 +8392,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "ef591a01fde023916211d5b4e8bf3eee5b05cf39a92070359aa6a7e9f9ed1a61",
+      "source_sha256": "f1362ee4fc40c0699cbb0072f0748f337da73d3e333a116d22b6543dbd41941c",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "ef591a01fde023916211d5b4e8bf3eee5b05cf39a92070359aa6a7e9f9ed1a61",
+      "source_normalized_sha256": "f1362ee4fc40c0699cbb0072f0748f337da73d3e333a116d22b6543dbd41941c",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "eaa2265d779ecc546013f512342ba308e56c1464561d211958cd7c98680f2acd",
+      "standalone_sha256": "8d0103ab248f610b94625cbfac91842477f10466c44a662603dfb9c40fa9d7e4",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8406,7 +8411,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "eaa2265d779ecc546013f512342ba308e56c1464561d211958cd7c98680f2acd",
+      "standalone_normalized_sha256": "8d0103ab248f610b94625cbfac91842477f10466c44a662603dfb9c40fa9d7e4",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8628,7 +8633,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -12523,17 +12528,18 @@
     },
     "ScoreRhythmicFeel.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreRhythmicFeel.java",
-      "source_sha256": "66b8871ca8e969d76a734bb7ffc8422f4180a8a24326b711140700bb89d72387",
-      "source_normalized_sha256": "66b8871ca8e969d76a734bb7ffc8422f4180a8a24326b711140700bb89d72387",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
+      "source_sha256": "cf7c47814cbfd3833a4d728ca2617fba812a5630bf3ff18e21ecd5a65e0ffa04",
+      "source_normalized_sha256": "cf7c47814cbfd3833a4d728ca2617fba812a5630bf3ff18e21ecd5a65e0ffa04",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreRhythmicFeel.java",
-      "standalone_sha256": "c8e2f1930773d4a0a85954ab73c7e96d47028b689c976abb331dbb72eb346089",
-      "standalone_normalized_sha256": "c8e2f1930773d4a0a85954ab73c7e96d47028b689c976abb331dbb72eb346089",
+      "standalone_sha256": "e01bc8beee8a9a90bae494be2283f2a0c021e0c6020ba1898f23c0341980fe15",
+      "standalone_normalized_sha256": "e01bc8beee8a9a90bae494be2283f2a0c021e0c6020ba1898f23c0341980fe15",
       "license": "Apache-2.0",
       "review_note": "Package-only port of printed eighth-note feel capture and exact two-to-one playback pairing. Uses the established framed expressive direction payload.",
       "rhythmic_feel_review": "Whole-file parity after namespace adaptation. Printed commands use the existing guide expression frame. Paired Android and Windows controls retain ordinary timing and exact staff and note ownership.",
       "parallel_interpreter_review": "Namespace-identical rhythmic feel capture and projection. The previous source-specific caption and filtering rules remain selected at compile time.",
-      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
+      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "ScoreRhythmProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreRhythmProjection.java",
@@ -13315,11 +13321,11 @@
     "PrintedAccidentalSpineRecovery.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedAccidentalSpineRecovery.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedAccidentalSpineRecovery.java",
-      "source_sha256": "643257dae6a375c57af895f1d41d959ae58d2e2a0891cb10d3223e3af3a2c73c",
-      "source_normalized_sha256": "8c416b6854e7fba3334e38f15d60cb60ed3cabd90c6a81784d893d637ad0210e",
-      "standalone_normalized_sha256": "1278478e47c1ec94fc209b7be10a6789858808f56c0d256840ea5be6355b9e3e",
+      "source_sha256": "5c60914247763a6919b27a443662b180922069cd80adec396da3eab83ed56238",
+      "source_normalized_sha256": "5c60914247763a6919b27a443662b180922069cd80adec396da3eab83ed56238",
+      "standalone_normalized_sha256": "0fc7cec27765ef2c7ebac9f04aa4187098ae0c55a8f3830ba2d2d527e5bc0d59",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "84f2342205f108a94cd95acba6ecb0b593eabdae",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
       "reviewed_app_state": "Verified pitched eligibility before diatonic queries. The namespace-equivalent port has original mixed pitched and unpitched controls.",
       "beamed_flat_over_sharp_review": {
         "app_commit": "1c6e764fb6fd59e788d91a86e723dac01b604d9c",
@@ -13333,7 +13339,7 @@
           "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java": "0db3ec0bae17c4f07dcb84c785c48c643ecc33d43c2ab34fdffc3d4f3c81b3a6"
         }
       },
-      "standalone_sha256": "5beab0e198317754cb0cd4f55590ab9a733f125efeaaeae43a1ba91e8b3f861b",
+      "standalone_sha256": "0fc7cec27765ef2c7ebac9f04aa4187098ae0c55a8f3830ba2d2d527e5bc0d59",
       "upstem_double_beam_flat_review": {
         "app_commit": "1416d41dfcfc96eddecdab3e7644c43b7035ff53",
         "scope": "Extends the existing owned flat versus sharp evidence to consecutive upstem owners under a retained double-beam bridge. Both source planes must prove the flat and neither may prove a competing sharp. Existing accidental continuation, geometry and printed ownership checks apply.",
@@ -13348,7 +13354,8 @@
       "parallel_interpreter_review": "Namespace-identical source checked against the previous interpreter paths.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedAccidentalSpineRecovery.",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "sequence36_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedAccidentalSpineRecovery."
+      "sequence36_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedAccidentalSpineRecovery.",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "SheetInterpreter.java": {
       "inline_three_eight_review": {
@@ -15121,12 +15128,14 @@
     },
     "src/sheet_music_recognition/cue_caption.py": {
       "standalone_path": "src/sheet_music_recognition/cue_caption.py",
-      "standalone_sha256": "67eb02aec6197ad025721b0b53b873cf9a1e7bca464c130982e8129f52b69ab2",
-      "reviewed_sha256": "67eb02aec6197ad025721b0b53b873cf9a1e7bca464c130982e8129f52b69ab2",
+      "standalone_sha256": "dee39c377d78422688f75acf42739be52038bf90592d31d986a5f465dd351d46",
+      "reviewed_sha256": "dee39c377d78422688f75acf42739be52038bf90592d31d986a5f465dd351d46",
       "license": "Apache-2.0",
       "recognition109_review_note": "Source-owned complete caption text with conservative ambiguity handling.",
       "reviewed_app_commit": "dbdc5217403ea059b9ac984a2a1c47b3b548107b",
-      "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal."
+      "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
+      "standalone_normalized_sha256": "dee39c377d78422688f75acf42739be52038bf90592d31d986a5f465dd351d46",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "src/sheet_music_recognition/dynamic_export.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
@@ -15185,10 +15194,13 @@
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "b44cbd21d9718fb37eb036ce7cb404411bf7f1ce15ffbcbe13def2a47f97f724",
+      "reviewed_sha256": "2f8c68088b5eba8d9f1fca387e046b688865bec5219e61593ea9859262d55442",
       "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
       "reviewed_source_state": "committed",
-      "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim."
+      "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
+      "standalone_sha256": "2f8c68088b5eba8d9f1fca387e046b688865bec5219e61593ea9859262d55442",
+      "standalone_normalized_sha256": "2f8c68088b5eba8d9f1fca387e046b688865bec5219e61593ea9859262d55442",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "src/sheet_music_recognition/neutral_rest_caption.py": {
       "origin": "Original standalone Python implementation; Apache-2.0.",
@@ -15220,17 +15232,18 @@
     },
     "src/sheet_music_recognition/performance.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
-      "reviewed_sha256": "7d4dc605c7ce994646e318fe31bc3f460e0d8a91942aaffa7ec3625670c5cc59",
+      "reviewed_sha256": "d9cc4d6c30beb2d11858ae44a496451dcf3aa2bfdce3ef415c45484c56551e08",
       "reviewed_app_commit": "dbdc5217403ea059b9ac984a2a1c47b3b548107b",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "src/sheet_music_recognition/performance.py",
-      "standalone_sha256": "043d110d22d5a7c524d3ae2c29aaa4684dbf41dd1addcde9618fd50ebec77c2c",
+      "standalone_sha256": "d9cc4d6c30beb2d11858ae44a496451dcf3aa2bfdce3ef415c45484c56551e08",
       "license": "Apache-2.0",
       "recognition107_review_note": "Refresh semantic-only performance projection after 107 caller integration; no app source mapping.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "043d110d22d5a7c524d3ae2c29aaa4684dbf41dd1addcde9618fd50ebec77c2c",
-      "deduplication_review": "Share the existing Java export bridge transport and keep the standalone performance payload."
+      "standalone_normalized_sha256": "d9cc4d6c30beb2d11858ae44a496451dcf3aa2bfdce3ef415c45484c56551e08",
+      "deduplication_review": "Share the existing Java export bridge transport and keep the standalone performance payload.",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "src/sheet_music_recognition/rest_kinds.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
@@ -16500,15 +16513,15 @@
     },
     "RetainedStackLobeOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RetainedStackLobeOriginalTest.java",
-      "source_sha256": "ea1896e7c63f1fe22952ef7a6c3c0987342442d6a69d4a78e7e2440541ad9c2c",
-      "source_normalized_sha256": "ea1896e7c63f1fe22952ef7a6c3c0987342442d6a69d4a78e7e2440541ad9c2c",
+      "source_sha256": "4a50ab58358632383b1ce0470076e0c91a0b7dfb8f1ef252367f37431fefc306",
+      "source_normalized_sha256": "4a50ab58358632383b1ce0470076e0c91a0b7dfb8f1ef252367f37431fefc306",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RetainedStackLobeOriginalTest.java",
-      "standalone_sha256": "1d6020c48d248331292d3c3327284efea015f79826e1f13dbb772d5a0063071c",
-      "standalone_normalized_sha256": "1d6020c48d248331292d3c3327284efea015f79826e1f13dbb772d5a0063071c",
+      "standalone_sha256": "c62e5ab89e9413c1881de267c349073b3e564deba06d6cad78812ea5c6d52b74",
+      "standalone_normalized_sha256": "c62e5ab89e9413c1881de267c349073b3e564deba06d6cad78812ea5c6d52b74",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "90f54e52b2b4a3d580a732ad1f12f4f8f3c03dc3",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
       "current_source_review": "A retained tall chord lobe may use one further shrinking exact split after the existing producer partition, only when both resulting raw filled ovals share a proved owned shaft. Existing split thresholds remain unchanged; one refinement bounds the result to four heads. Twelve original partition/rival/budget controls,148 focused tests and private full-page proof; no private score input is ported.",
-      "accuracy_review": "Compare registered staff geometry and phrase evidence across optical readings. Retain compact attacks and reject only complete printed header fragments. Standalone preserves written tempo and staff-specific clocks."
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "LedgerHalfUnisonOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerHalfUnisonOriginalTest.java",
@@ -19793,15 +19806,16 @@
     },
     "OctaveAccidentalCarry.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OctaveAccidentalCarry.java",
-      "source_sha256": "d4d2e056dbbd9b437d7310114657c2af79b4cc8d8e0427342307bf8b1435ec65",
-      "source_normalized_sha256": "d4d2e056dbbd9b437d7310114657c2af79b4cc8d8e0427342307bf8b1435ec65",
+      "source_sha256": "e09f62143730e90d5df57bf633b328dc9f66e754a3312ec0024f3e9264b7ec53",
+      "source_normalized_sha256": "e09f62143730e90d5df57bf633b328dc9f66e754a3312ec0024f3e9264b7ec53",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OctaveAccidentalCarry.java",
-      "standalone_sha256": "fd4d5d735d9491feaf4d7a79f91e00c3473820b5fea563c641dffab0e99a4b9e",
-      "reviewed_app_commit": "fc5a8e5b8a73f6bfabda357a7e29d859e5a2f71f",
+      "standalone_sha256": "5f456c482f788210f8380b5a9a1a10aa7107718431a6816d20fe7a1a6716d406",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
       "license": "Apache-2.0",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "fd4d5d735d9491feaf4d7a79f91e00c3473820b5fea563c641dffab0e99a4b9e",
-      "reviewed_source_state": "Committed."
+      "standalone_normalized_sha256": "5f456c482f788210f8380b5a9a1a10aa7107718431a6816d20fe7a1a6716d406",
+      "reviewed_source_state": "Committed.",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "OctaveChordAccidentalCarryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OctaveChordAccidentalCarryTest.java",
@@ -20724,10 +20738,12 @@
     "PrintedTabCapo.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTabCapo.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTabCapo.java",
-      "source_sha256": "3fe871017aa07b4be5d09f249da2a9366e9e2a61f1be78d9871f6e740f62c65c",
-      "source_normalized_sha256": "3fe871017aa07b4be5d09f249da2a9366e9e2a61f1be78d9871f6e740f62c65c",
+      "source_sha256": "1fa82ae09ab5426b3645816c47be7b0121df29be1ef508c383672fd9dcc9ee7a",
+      "source_normalized_sha256": "1fa82ae09ab5426b3645816c47be7b0121df29be1ef508c383672fd9dcc9ee7a",
       "standalone_sha256": "7b6aa246ee2f1e7546d9f9624c32c82e616e36559d90694cfe2c4ecde9e81906",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "PrintedTabFretEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTabFretEvidence.java",
@@ -20741,11 +20757,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedLocalAccidentalInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedLocalAccidentalInk.java",
       "license": "Apache-2.0",
-      "standalone_sha256": "40c181a1851a3753e8be955c34744c29d28a25cf2367ba013c292b2261d0e021",
-      "standalone_normalized_sha256": "40c181a1851a3753e8be955c34744c29d28a25cf2367ba013c292b2261d0e021",
-      "source_sha256": "c3aef8ace924925ba8e4743d1122716226bc969d87856104b8b4037a073bbbf1",
-      "source_normalized_sha256": "c3aef8ace924925ba8e4743d1122716226bc969d87856104b8b4037a073bbbf1",
-      "reviewed_app_commit": "2bf6738fe2fbc2a39e830e1d56f2ff973b0138fe",
+      "standalone_sha256": "73bce900d173efe27c4b548134eac26b433ee9d21e8ab22745c9e112dd0882d8",
+      "standalone_normalized_sha256": "73bce900d173efe27c4b548134eac26b433ee9d21e8ab22745c9e112dd0882d8",
+      "source_sha256": "c7abeaef79d99c052857602574aa946dc8d9e9e0e816c9af2f69f69075a0c4fe",
+      "source_normalized_sha256": "c7abeaef79d99c052857602574aa946dc8d9e9e0e816c9af2f69f69075a0c4fe",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
       "current_source_review": "Both readers share the octave-sharp and preceding-flag geometry. The standalone writer filters its independent accidental list, while the app filters the guide.",
       "review_note": "Paired natural detection is identical. Android removes flag aliases on the score and standalone Main uses the same predicate on exported marks.",
       "reviewed_source_state": "committed-app-source",
@@ -20761,7 +20777,8 @@
         "source_normalized_sha256": "41cb57ebe763bac33d630b939a079a41f4d405db32a16c986bd2759a29c251d0",
         "standalone_sha256": "9569395ce7382337f52a616a59f45a2796a2a2fcfc34d88aa02dcd281b56514d",
         "standalone_normalized_sha256": "9569395ce7382337f52a616a59f45a2796a2a2fcfc34d88aa02dcd281b56514d"
-      }
+      },
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "PrintedRestColumns.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestColumns.java",
@@ -20875,13 +20892,14 @@
     },
     "HeldVoiceTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HeldVoiceTies.java",
-      "source_sha256": "bbbf90b71194e60a97c17f92fef1bf0929e21702e11b84be21600940fbee2201",
-      "source_normalized_sha256": "bbbf90b71194e60a97c17f92fef1bf0929e21702e11b84be21600940fbee2201",
+      "source_sha256": "909a54bbaed9b62b1cc405d74edf2dac1a837f3334cf53e826a03bde3a9b9e9a",
+      "source_normalized_sha256": "909a54bbaed9b62b1cc405d74edf2dac1a837f3334cf53e826a03bde3a9b9e9a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/HeldVoiceTies.java",
-      "standalone_sha256": "076dbdbaf88ad3652a26fc59849321de3240dce9f6dac437009f641a5ce72228",
-      "standalone_normalized_sha256": "076dbdbaf88ad3652a26fc59849321de3240dce9f6dac437009f641a5ce72228",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
-      "review_note": "Verified identical after package and line-ending normalization."
+      "standalone_sha256": "4556ae9319b6b0cf356fb100004916b904f0c8cd10e4c873aa831e6c806ee51b",
+      "standalone_normalized_sha256": "4556ae9319b6b0cf356fb100004916b904f0c8cd10e4c873aa831e6c806ee51b",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "review_note": "Verified identical after package and line-ending normalization.",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "InnerSixteenthRecovery.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/InnerSixteenthRecovery.java",
@@ -22676,13 +22694,14 @@
     },
     "BeamedDoubleFlatCarry.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamedDoubleFlatCarry.java",
-      "source_sha256": "e967b91092a3b1c883ed819c9a416a6f7c486fa5243756927f40693a1664ed8f",
-      "source_normalized_sha256": "e967b91092a3b1c883ed819c9a416a6f7c486fa5243756927f40693a1664ed8f",
+      "source_sha256": "d06d3cc2f719d1232ac7973fa70d12a586e576b5d7c6e8378e7180252471072a",
+      "source_normalized_sha256": "d06d3cc2f719d1232ac7973fa70d12a586e576b5d7c6e8378e7180252471072a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamedDoubleFlatCarry.java",
-      "standalone_sha256": "66c897b58a60b7f4a6f15a13cceaffaf01c306991b7e41095fe8cc48fad1f69c",
-      "standalone_normalized_sha256": "66c897b58a60b7f4a6f15a13cceaffaf01c306991b7e41095fe8cc48fad1f69c",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
-      "paired_source_review": "Android and Windows also recheck paired attacks at guide completion and attach proved accidentals to the score. SheetInterpreter calls reconcile on the terminal cadence and takes the same paired checks and the monophonic path, returning proof through the mark consumer."
+      "standalone_sha256": "66b1e280ce88416dd16d7bc8e9e32345eae11934979f7b5951750288ec7f075a",
+      "standalone_normalized_sha256": "66b1e280ce88416dd16d7bc8e9e32345eae11934979f7b5951750288ec7f075a",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "paired_source_review": "Android and Windows also recheck paired attacks at guide completion and attach proved accidentals to the score. SheetInterpreter calls reconcile on the terminal cadence and takes the same paired checks and the monophonic path, returning proof through the mark consumer.",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     },
     "ScoreLayoutRaster.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreLayoutRaster.java",
@@ -32754,6 +32773,50 @@
       "reviewed_app_commit": "5d9d98c70f59794923f7d1eb513d59326349d3e2",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes confirm broad capped, bowed eighth-rest contours in both raster planes. Repeated occurrences in several staff lanes corroborate the glyph without changing the pitched events or existing rest owners."
+    },
+    "MixedAttackAccidentalTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedAttackAccidentalTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedAttackAccidentalTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "238112ce84568123a95864c3e2c467bcbd3da9ecd93042f6cfdfad165f9a5a5d",
+      "source_normalized_sha256": "238112ce84568123a95864c3e2c467bcbd3da9ecd93042f6cfdfad165f9a5a5d",
+      "standalone_sha256": "40a8f45da9ae87224b93722c2e4d650edad43995ebe3377021ca9867d3e43463",
+      "standalone_normalized_sha256": "40a8f45da9ae87224b93722c2e4d650edad43995ebe3377021ca9867d3e43463",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+    },
+    "MixedAttackTieTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedAttackTieTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedAttackTieTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "138a1403ac430f637895365e09c8b27acd3ee742be9866344468d474fb94287c",
+      "source_normalized_sha256": "138a1403ac430f637895365e09c8b27acd3ee742be9866344468d474fb94287c",
+      "standalone_sha256": "476e71dfc161e493447fac19f8e4b16545f47c925dd89597ffa3ab25709782b2",
+      "standalone_normalized_sha256": "476e71dfc161e493447fac19f8e4b16545f47c925dd89597ffa3ab25709782b2",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+    },
+    "ScoreRhythmicFeelTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreRhythmicFeelTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreRhythmicFeelTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "751dfadb03e8b30d01fc602e92eee0ed04bbbac50e5ed9fa9768da7d9f9818cd",
+      "source_normalized_sha256": "751dfadb03e8b30d01fc602e92eee0ed04bbbac50e5ed9fa9768da7d9f9818cd",
+      "standalone_sha256": "ad76763fd8b8d21189944b7347b8abe3fb55f1932c09536b2477a45237b51225",
+      "standalone_normalized_sha256": "ad76763fd8b8d21189944b7347b8abe3fb55f1932c09536b2477a45237b51225",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+    },
+    "WholeRimJoinTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/WholeRimJoinTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/WholeRimJoinTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "cfed4eef6477d38a9c22c03ee0ebf3b4a7b4968ab53d7814da0249c47a00e1f3",
+      "source_normalized_sha256": "cfed4eef6477d38a9c22c03ee0ebf3b4a7b4968ab53d7814da0249c47a00e1f3",
+      "standalone_sha256": "c4ed09a33c3c3449e1dfabd0fd4de193f5f850037c7c5751fc7292c9acd8187c",
+      "standalone_normalized_sha256": "c4ed09a33c3c3449e1dfabd0fd4de193f5f850037c7c5751fc7292c9acd8187c",
+      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
+      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
     }
   },
   "finite_curved_approach_review": {
@@ -39017,9 +39080,9 @@
         "scope": "The same two-raster admission and eight independently owned beam-quartet repair runs in both decoders. The app also exposes certified owners to its Java XML writer. Standalone projects the resolved beam owners and exact sixteenth clock in its Python XML writer."
       },
       "PrintedTabCapo.java": {
-        "app_sha256": "3fe871017aa07b4be5d09f249da2a9366e9e2a61f1be78d9871f6e740f62c65c",
+        "app_sha256": "1fa82ae09ab5426b3645816c47be7b0121df29be1ef508c383672fd9dcc9ee7a",
         "standalone_sha256": "7b6aa246ee2f1e7546d9f9624c32c82e616e36559d90694cfe2c4ecde9e81906",
-        "scope": "Both share the capo and interval recognition. App adds a predicate to omit internal capo evidence from text handling in its paired-TAB XML writer; standalone handles the same recognition evidence in its separate pitch/playback route."
+        "scope": "Both share the capo and interval recognition. App adds a predicate to omit internal capo evidence from text handling in its paired-TAB XML writer; standalone handles the same recognition evidence in its separate pitch/playback route. The app carries key state inside the Java playback adapter. Standalone applies the corresponding owner and key checks in printed_tab_capo.py."
       },
       "PrintedTabFretEvidence.java": {
         "app_sha256": "fc61dc80e4a9053d22f3704f70b2710a8f0d1dd6f81be8e6fcfbd41fbb83c1d7",
