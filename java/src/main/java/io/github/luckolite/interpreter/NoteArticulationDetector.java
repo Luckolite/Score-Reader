@@ -69,7 +69,7 @@ final class NoteArticulationDetector {
     static boolean compactRuleCrossing(Anchor note, Glyph glyph, byte[] source, int width, int height) {
         float gap = note.gap;
         if (!(gap >= 5 && gap <= 12 && note.staffBottom > note.staffTop)
-                || glyph.bottom - glyph.top + 1 > .56f * gap
+                || glyph.bottom - glyph.top + 1 > Math.round(.56f * gap)
                 || glyph.right - glyph.left + 1 > 1.1f * gap) return false;
         int line = Math.round((glyph.y() - note.staffTop) / gap);
         if (line < 0 || line > 4 || Math.abs(note.staffTop + line * gap - glyph.y()) > .21f * gap)

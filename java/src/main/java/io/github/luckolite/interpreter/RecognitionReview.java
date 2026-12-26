@@ -400,17 +400,24 @@ final class RecognitionReview {
     // A displaced second can be mistaken for two consecutive half notes,
     // or a small closed head can be read as an augmentation dot. Only
     // request more detail when the opposing staff independently closes.
-    private static boolean disputedSecond(ScorePageInterpretation score, ScoreMeterChange initial) {
-        if (score == null || score.meterChanges().size() != 1 || !score.rests().isEmpty()
+    private static boolean disputedSubdivision(ScorePageInterpretation score, ScoreMeterChange initial) {
+        if (score == null || score.meterChanges().size() > 1 || !score.rests().isEmpty()
                 || score.openingPickup() || score.notes().size() > 1024) return false;
         var lines = chordLines(score);
         if (lines.size() != score.measures().size() * 2) return false;
         var spans = measureSpans(score, initial);
+        int crowded = 0;
         for (var entry : lines.entrySet()) {
             var k = entry.getKey();
             var line = entry.getValue();
             var peer = lines.get(new Lane(k.bar(), 1 - k.staff()));
-            if (line.ambiguous || peer == null || peer.ambiguous
+            // Missing a return stroke repeatedly stretches dotted figures
+            // by a sixteenth, sometimes in both hands at once.
+            double over = line.sum - spans[k.bar()];
+            if (!line.ambiguous && line.columns >= 4 && (over == .25 || over == .5)
+                    && line.starts.stream().anyMatch(n -> n.beamCount() == 1 && n.augmentationDots() == 1)
+                    && ++crowded >= 2) return true;
+            if (score.meterChanges().isEmpty() || line.ambiguous || peer == null || peer.ambiguous
                     || peer.sum != spans[k.bar()] || line.columns < 3) continue;
             double excess = line.sum - peer.sum;
             if (excess == .25 && line.chord && line.starts.stream()
@@ -577,6 +584,13 @@ final class RecognitionReview {
                         && y.unbeamedDurationBeats() == 2 && x.augmentationDots() == 0;
                 boolean dotted = excess == .25 && Math.abs(xa - xb) < .25 * detail.unitX()
                         && x.augmentationDots() == 1 && x.beamCount() == 1 && y.beamCount() == 1;
+                if (excess > 0 && x.augmentationDots() == 1 && x.beamCount() == 2 && y.beamCount() == 2
+                        && Math.abs(xa - xb) < .25 * detail.unitX() && !x.tiedFromPrevious()
+                        && x.boundaryTies() == 0 && twinFlag(detail, xb, y)
+                        && clearDotSpace(detail, xb, y)) {
+                    changed = true;
+                    continue;
+                }
                 if ((shifted || dotted) && secondEvidence(second, y, xb, detail, shifted)) {
                     changed = true;
                     continue;
@@ -587,16 +601,76 @@ final class RecognitionReview {
                 return false;
             if (x.beamCount() == y.beamCount() && x.unbeamedDurationBeats() == y.unbeamedDurationBeats()) continue;
             var key = new Lane(x.measureIndex(), x.staffIndex());
+            if (detail != null && before.get(key).sum > after.get(key).sum
+                    && x.beamCount() == 1 && y.beamCount() == 2 && y.augmentationDots() == 0
+                    && x.unbeamedDurationBeats() == 0 && y.unbeamedDurationBeats() == 0
+                    && !x.tiedFromPrevious() && x.boundaryTies() == 0 && twinFlag(detail, xb, y)) {
+                changed = true;
+                continue;
+            }
             if (before.get(key).sum <= after.get(key).sum || x.beamCount() != 0 || y.beamCount() != 1
                     || x.unbeamedDurationBeats() != 1 || y.unbeamedDurationBeats() != 0
-                    || y.augmentationDots() != 0 || x.tiedFromPrevious() || x.boundaryTies() != 0) return false;
-            if (detail != null && !visibleFlag(detail, xb, y)
+                    || x.tiedFromPrevious() || x.boundaryTies() != 0) return false;
+            if (y.augmentationDots() != 0) {
+                if (detail == null || y.augmentationDots() != 1 || !sharedFlag(second, y, detail, xb))
+                    return false;
+            } else if (detail != null && !visibleFlag(detail, xb, y)
                     && !sharedFlag(second, y, detail, xb)) return false;
             changed = true;
         }
         return changed && suspectMeasures(b, initial).length == 0;
     }
 
+
+    // A returning hook may touch the staff line above a space note.
+    // Keep the dot unless its entire central band is clean paper.
+    private static boolean clearDotSpace(StaffGeometryReview.Pair frame, double x, ScoreNoteEvent note) {
+        if (frame == null || frame.source() == null || frame.width() <= 0
+                || note.staffStep() % 2 == 0) return false;
+        int w = frame.width(), h = frame.source().length / w;
+        float gap = w * frame.unitX();
+        int left = (int) Math.round(x * w + .8 * gap);
+        int right = (int) Math.round(x * w + 1.9 * gap);
+        int center = Math.round(note.pageY() * h), band = Math.round(.2f * gap);
+        if (left < 0 || right >= w || center - band < 0 || center + band >= h) return false;
+        for (int y = center - band; y <= center + band; y++)
+            for (int col = left; col <= right; col++)
+                if ((frame.source()[y * w + col] & 255) < 220) return false;
+        return true;
+    }
+
+    // Read two separate sloping ribbons from the same stem tip. A staff
+    // rule can cross one column, but cannot follow both diagonal runs.
+    static boolean twinFlag(StaffGeometryReview.Pair detail, double x, ScoreNoteEvent note) {
+        if (detail == null || detail.source() == null || detail.width() <= 0) return false;
+        int w = detail.width(), h = detail.source().length / w;
+        float gap = w * detail.unitX();
+        int sign = note.stemDirection();
+        if (!(gap >= 9 && gap <= 24) || Math.abs(sign) != 1) return false;
+        var ink = detail.source();
+        var stem = PairedTremoloInk.stem(ink, w, h, x * w, note.pageY() * h, gap, sign);
+        if (stem == null || Math.abs(stem.x() - x * w - sign * .55 * gap) > .22 * gap
+                || Math.abs(stem.endY() - stem.headY()) > 4.8 * gap
+                || stem.x() + gap >= w || stem.endY() < .25 * gap || stem.endY() + .25 * gap >= h)
+            return false;
+        int drift = Math.round(.15f * gap);
+        int last = Math.round(.76f * gap);
+        int farRow = stem.endY() + sign * (last + drift + Math.round(1.06f * gap));
+        if (farRow < 0 || farRow >= h) return false;
+        int first = sign * Math.round(.27f * gap) * w;
+        int seam = sign * Math.round(.67f * gap) * w;
+        int second = sign * Math.round(1.06f * gap) * w;
+        for (int shift = -drift; shift <= drift; shift++) {
+            int support = 0;
+            for (int c = Math.round(.25f * gap); c <= last; c++) {
+                int at = (stem.endY() + sign * (c + shift)) * w + stem.x() + c;
+                if ((ink[at] & 255) > 165 && (ink[at + first] & 255) < 150
+                        && (ink[at + seam] & 255) > 175 && (ink[at + second] & 255) < 150) support++;
+            }
+            if (support >= .31 * gap) return true;
+        }
+        return false;
+    }
 
     // For a second, the head at the opposite end of the chord from
     // the flag owns the central shaft. Trace that shaft once per origin.
@@ -607,7 +681,7 @@ final class RecognitionReview {
             if (other == n || other.measureIndex() != n.measureIndex() || other.staffIndex() != n.staffIndex()
                     || Math.abs(other.positionInMeasure() - n.positionInMeasure()) > .006f) continue;
             if (partner != null || Math.abs(other.staffStep() - n.staffStep()) != 1 || other.beamCount() != 1
-                    || other.tiedFromPrevious() || other.boundaryTies() != 0 || other.augmentationDots() != 0
+                    || other.tiedFromPrevious() || other.boundaryTies() != 0 || other.augmentationDots() != n.augmentationDots()
                     || n.stemDirection() * other.stemDirection() < 0) return false;
             partner = other;
         }
@@ -1000,12 +1074,13 @@ final class RecognitionReview {
                 || pageIndex > 0 && score.keyChanges().isEmpty()
                 || score.meterChanges().isEmpty() && (pageIndex > 0
                         || initial != null && (initial.numerator() != 4 || initial.denominator() != 4))) return null;
+        boolean timing = rhythm || disputedSubdivision(score, initial);
         for (var n : score.notes()) {
-            if (!previewOwner(n) || !rhythm && (n.articulations() & NoteArticulation.ARTICULATIONS) != 0)
+            if (!previewOwner(n) || !timing && (n.articulations() & NoteArticulation.ARTICULATIONS) != 0)
                 return null;
         }
         return StaffGeometryReview.undersampled(score, labels, source, width, height,
-                rhythm || disputedSecond(score, initial));
+                timing);
     }
 
     // Re-reading a small, dense system must resolve the clocks on both
@@ -1027,6 +1102,10 @@ final class RecognitionReview {
                 || Math.abs(frame.lower() - original.lower()) > .3f * original.step()
                 || Math.abs(frame.step() - original.step()) > .12f * original.step()
                 || !StaffGeometryReview.joined(b, frame, gray, width, height)) return false;
+        // pairReview permits an absent meter only at the opening with a
+        // common-time default. Require the same clock, now explicitly read.
+        if (a.meterChanges().isEmpty() && a.measures().size() == b.measures().size())
+            return closesChords(a.withMeterChanges(b.meterChanges()), b, null, frame);
         if (b.notes().size() == a.notes().size())
             return a.measures().size() == b.measures().size() && (closesChords(a, b, null, frame)
                     || closesWithPitch(a, b, original, frame, labels, gray, width, height));
@@ -1241,9 +1320,10 @@ final class RecognitionReview {
     private static boolean sameClock(ScorePageInterpretation a, ScorePageInterpretation b) {
         if (b.meterChanges().size() != 1 || b.meterChanges().get(0).measureIndex() != 0) return false;
         if (a.meterChanges().equals(b.meterChanges())) return true;
-        if (a.measures().size() <= b.measures().size()) return false;
         var meter = b.meterChanges().get(0);
-        if (a.meterChanges().isEmpty()) return meter.numerator() == 4 && meter.denominator() == 4;
+        if (a.meterChanges().isEmpty()) return a.measures().size() >= b.measures().size()
+                && meter.numerator() == 4 && meter.denominator() == 4;
+        if (a.measures().size() <= b.measures().size()) return false;
         if (a.meterChanges().size() != 2 || !a.meterChanges().get(0).equals(meter)
                 || a.notes().get(0).staffCount() != 1) return false;
         var again = a.meterChanges().get(1);

@@ -128,8 +128,9 @@ final class ParallelManuscriptLanes {
                 }
             }
             for (var ids:bar.getValue().values()) {
-                if (ids.size()<4 || ids.size()>9 || changes.containsKey(ids.get(0)) || dropped.get(ids.get(0))) continue;
-                var plan=dotted(score,rows,ids,bound,aliases,raw,gray,w,h);
+                if (ids.size()<2 || ids.size()>9 || changes.containsKey(ids.get(0)) || dropped.get(ids.get(0))) continue;
+                var plan=ids.size()>=4?dotted(score,rows,ids,bound,aliases,raw,gray,w,h):null;
+                if (plan==null && ids.size()<=7) plan=ledger(score,rows,ids,bound,dropped,raw,gray,w,h);
                 if (plan==null) continue;
                 for (var edit:plan.edits()) {
                     if (edit.owner()<0) insertions.add(edit);
@@ -162,7 +163,8 @@ final class ParallelManuscriptLanes {
         for (var plan:established) {
             var lane=plan.edits();
             var key=lane.get(0).note();
-            for (int start=key.beamCount()==0?1:0;start<lane.size();) {
+            for (int start=0;start<lane.size();) {
+                if (lane.get(start).note().beamCount()==0) {start++;continue;}
                 int end=start+1;
                 while (end<lane.size() && plan.links().get(end-1)>0) end++;
                 var columns=lane.subList(start,end).stream()
@@ -284,6 +286,110 @@ final class ParallelManuscriptLanes {
         return null;
     }
 
+    private static Plan ledger(ScorePageInterpretation page,List<PlayingTechniqueDetector.Staff> rows,
+            List<Integer> ids,BitSet bound,BitSet dropped,byte[] raw,byte[] gray,int w,int h) {
+        var notes=page.notes();
+        var first=notes.get(ids.get(0));
+        if (first.positionInMeasure()>.2f || first.beamCount()==0 || first.staffStep()<8) return null;
+        var region=page.measures().get(first.measureIndex());
+        if (!center(first,region,raw,w,h) || !center(first,region,gray,w,h)) return null;
+        int beams=0;
+        for (int id:ids) {
+            var n=notes.get(id);
+            if (!plain(n) || n.compactOpening() || n.augmentationDots()!=0 || n.octaveShift()!=0 || n.stemDirection()>0
+                    || n.beamCount()>2 || n.clefBottomDiatonic()!=first.clefBottomDiatonic()
+                    || n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || bound.get(id) || page.clockContextSource().ownsNote(id)) return null;
+            if (n.beamCount()>0) beams++;
+        }
+        // One of the solid heads must be missing and no more than six
+        // survive the physical scan below. Reject dense rows before scanning.
+        if (beams<2 || beams>=6 || page.rests().stream().anyMatch(r -> r.measureIndex()==first.measureIndex()
+                && r.staffIndex()==first.staffIndex())) return null;
+        float start=region.left()*w,width=(region.right()-region.left())*w;
+        scan: for (var row:rows) {
+            float gap=row.gap();
+            if (row.index()!=first.staffIndex() || row.count()!=first.staffCount() || gap<9 || gap>25
+                    || Math.abs(first.pageY()*h-row.top())>2.5f*gap) continue;
+            var ink=new LoopedDownFlags.Ink(gray,w,h,gap);
+            var source=new LoopedDownFlags.Ink(raw,w,h,gap);
+            var reader=new ScriptRailGroups.Reader(ink,row.top(),gap,true);
+            var original=new ScriptRailGroups.Reader(source,row.top(),gap,true);
+            int left=Math.round(start+.7f*gap),right=Math.round(start+width-1.4f*gap);
+            var oval=LedgerDividedOval.find(original,reader,left,right);
+            if (oval==null) continue;
+            var heads=reader.read(left,right);
+            for (int i=heads.size()-1;i>=0;i--) {
+                var a=heads.get(i);
+                if (a.dir()!=1) continue scan;
+                if (Math.abs(a.x()-oval.x())<.75f*gap) {
+                    if (Math.abs(a.y()-oval.y())>.6f*gap || Math.abs(a.shaft()-oval.shaft())>.35f*gap) continue scan;
+                    heads.remove(i);
+                } else if (source.mass(a.x(),a.y())<55) continue scan;
+            }
+            if (heads.size()<3 || heads.size()>6) continue;
+            heads.add(oval);
+            heads.sort(Comparator.comparingInt(ScriptRailGroups.Head::x));
+            var links=new ArrayList<Integer>();
+            for (int j=1;j<heads.size();j++) {
+                var a=heads.get(j-1);var b=heads.get(j);
+                int depth=reader.bridges(a,b,true);
+                if (depth>2 || original.bridges(a,b,true)!=depth || depth!=0 && (a==oval || b==oval)) continue scan;
+                links.add(depth);
+            }
+            var edits=new ArrayList<Edit>();
+            int ticks=0,k=0,extra=-1,missing=0;
+            for (int j=0;j<heads.size();j++) {
+                var a=heads.get(j);
+                int x=a.x(),y=a.y(),depth=ScriptRailGroups.level(links,j);
+                if (depth==0 && a!=oval && !LedgerDividedOval.plainShaft(source,x,y)) continue scan;
+                if (j>0 && links.get(j-1)==0 && ticks%4!=0) continue scan;
+                ticks+=a==oval?8:depth==0?4:depth==1?2:1;
+                int owner=k<ids.size()?ids.get(k):-1;
+                var n=owner<0?null:notes.get(owner);
+                if (n!=null && Math.abs(start+width*n.positionInMeasure()-x)<.55f*gap) {
+                    if (Math.abs(n.pageY()*h-y)>.53f*gap) continue scan;
+                    k++;
+                    if (a==oval) {
+                        if (n.beamCount()!=0) continue scan;
+                        if (n.staffStep()!=10) {
+                            if (k>=ids.size() || Math.abs(n.staffStep()-10)!=1) continue scan;
+                            extra=ids.get(k++);
+                            var q=notes.get(extra);
+                            if (q.beamCount()!=0 || q.staffStep()+n.staffStep()!=20
+                                    || Math.abs(q.positionInMeasure()-n.positionInMeasure())*width>.22f*gap
+                                    || Math.abs(q.pageY()*h-y)>.53f*gap || n.stemDirection()!=0 || q.stemDirection()!=0
+                                    || Math.max(q.unbeamedDurationBeats(),n.unbeamedDurationBeats())!=4
+                                    || Math.min(q.unbeamedDurationBeats(),n.unbeamedDurationBeats())!=1
+                                    || !freeEndpoint(page,extra) || !freeEndpoint(page,owner)) continue scan;
+                        }
+                    } else if (n.unbeamedDurationBeats()>1 || n.beamCount()==0 && depth>0
+                            || n.beamCount()!=depth && n.stemDirection()!=0) continue scan;
+                } else {
+                    owner=-1;
+                    if (a!=oval && (depth==0 || ++missing>1 || Math.abs(y-row.top()+gap)>.26f*gap
+                            || !LedgerDividedOval.exposedRule(source,x,y)
+                            || !LedgerDividedOval.exposedRule(ink,x,y))) continue scan;
+                }
+                if (a==oval || owner<0) n=new ScoreNoteEvent(first.measureIndex(),(x-start)/width,10,first.staffIndex(),
+                        first.staffCount(),y/(float)h,false).withClef(first.clefBottomDiatonic());
+                edits.add(new Edit(owner,n.withBeamAndStem(depth,-1,a==oval?2:depth==0?1:0)));
+            }
+            if (missing!=1 || k!=ids.size() || ticks!=16) continue;
+            if (extra>=0) dropped.set(extra);
+            return new Plan(edits,links);
+        }
+        return null;
+    }
+
+    private static boolean freeEndpoint(ScorePageInterpretation page,int id) {
+        if (page.tremoloSource().noteOrigins().get(id).isPresent()) return false;
+        var slur=page.slurSource().noteOrigins().get(id);
+        return slur.isEmpty() || java.util.stream.Stream.concat(page.slurSource().spans().stream(),
+                page.slurSource().candidates().stream()).noneMatch(s -> slur.get().equals(s.start())
+                        || slur.get().equals(s.end()));
+    }
+
     private record Plan(List<Edit> edits,List<Integer> links) {}
     private record Trace(List<ScriptRailGroups.Head> heads,List<Integer> links,LoopedDownFlags.Ink raw,
                          LoopedDownFlags.Ink gray,float top) {}
@@ -358,11 +464,7 @@ final class ParallelManuscriptLanes {
         for (int id:partial) if (!used.get(id)) {
             var n=notes.get(id);
             if (n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.stemDirection()!=0
-                    || page.tremoloSource().noteOrigins().get(id).isPresent()) return null;
-            var slur=page.slurSource().noteOrigins().get(id);
-            if (slur.isPresent() && java.util.stream.Stream.concat(page.slurSource().spans().stream(),
-                    page.slurSource().candidates().stream()).anyMatch(s -> slur.get().equals(s.start())
-                            || slur.get().equals(s.end()))) return null;
+                    || !freeEndpoint(page,id)) return null;
             int x=Math.round(start+width*n.positionInMeasure()),y=Math.round(n.pageY()*h);
             if (n.beamCount()>0? !onBeam(lane,x,y):!faint(lane,x,y)) return null;
         }

@@ -68,4 +68,19 @@ public class CompactStaffCrossingTest {
         assertTrue(PrintedBarlineTies.apply(score, ink, ink.clone(), W, H, staffs)
                 .notes().get(1).tiedFromPrevious());
     }
+
+    @Test public void fourPixelReturnAtFractionalSpacingNeedsContinuousInk() {
+        var head = new NoteArticulationDetector.Anchor(64, 57, 6.5f, 0, null, 37, 63, 0, 1);
+        int p = W * 50 + 64;
+        var glyph = new NoteArticulationDetector.Glyph(64, 48, 65, 51, 5,
+                new int[]{p - 2 * W, p - W, p, p + 1, p + W + 1});
+        byte[] ink = paper();
+        Arrays.fill(ink, 50 * W, 51 * W, (byte) 186);
+        for (int pixel : glyph.pixels()) ink[pixel] = (byte) 129;
+        assertFalse(NoteArticulationDetector.compactRuleCrossing(head, glyph, ink, W, H));
+        for (int j = 3; j <= 5; j++) ink[p - W * j] = (byte) 169;
+        assertTrue(NoteArticulationDetector.compactRuleCrossing(head, glyph, ink, W, H));
+        ink[p - 4 * W] = (byte) 255;
+        assertFalse(NoteArticulationDetector.compactRuleCrossing(head, glyph, ink, W, H));
+    }
 }

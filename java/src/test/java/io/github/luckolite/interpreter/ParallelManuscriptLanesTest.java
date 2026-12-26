@@ -355,4 +355,75 @@ public class ParallelManuscriptLanesTest {
         var otherMeter=page.withMeterChanges(List.of(new ScoreMeterChange(1,3,4)));
         assertSame(otherMeter,decode(otherMeter,ink.clone()));
     }
+    private ScorePageInterpretation divided(int x,boolean split,boolean last) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)240);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int k=0;k<5;k++) fill(130,210+16*k,440,1,145);
+        int q=last?298:480;
+        for (int p:new int[]{175,219,q}) {
+            int y=p==175?186:p==219?194:218;
+            fill(p-6,y-6,13,13,50);
+            fill(p+1,y,3,64,50);
+            if (p==219) {
+                fill(p-18,193,38,3,55);
+                continue;
+            }
+            notes.add(new ScoreNoteEvent(1,(p-130)/440f,p==175?11:7,1,3,y/(float)H,false,0,p==175?2:1));
+        }
+        fill(176,245,46,8,50);
+        for (int v=-13;v<=13;v++) for (int u=-15;u<=15;u++) {
+            int rr=4*u*u+5*v*v;
+            if (rr<860 && rr>210) fill(x+u,194+v,1,1,50);
+        }
+        fill(x-22,192,46,5,50);
+        fill(x+9,194,3,64,50);
+        if (split) {
+            notes.add(new ScoreNoteEvent(1,(x-130)/440f,9,1,3,201f/H,false,0,0,2,4));
+            notes.add(new ScoreNoteEvent(1,(x-129)/440f,11,1,3,187f/H,false,0,0,2,1));
+        }
+        notes.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,130f/W,.02f,.98f),
+                new MeasureRegion(130f/W,570f/W,.02f,.98f)),notes);
+    }
+
+    @Test public void continuousLedgerAcrossOpenOvalAndMissingBeamedHead() {
+        for (boolean split:new boolean[]{false,true}) for (boolean last:new boolean[]{false,true}) {
+            var page=divided(last?435:338,split,last);
+            var result=decode(page,ink.clone());
+            assertNotSame(page,result);
+            assertEquals(4,result.notes().size());
+            assertEquals(1,result.beamSource().groups().size());
+            assertEquals(10,result.notes().get(1).staffStep());
+            double[] durations={.5,.5,last?1:2,last?2:1};
+            for (int i=0;i<4;i++) assertEquals(durations[i],ScoreNoteTiming.writtenDurationBeats(result.notes().get(i)),0);
+        }
+    }
+
+    @Test public void missingPaperOrExtraFlagCannotBecomeAnOpenHalfAndQuarter() {
+        var page=divided(338,false,false);
+        var prepared=ink.clone();
+        fill(330,182,18,12,50);
+        var raw=ink;
+        ink=prepared;
+        assertSame(page,decode(page,raw));
+        fill(493,247,5,28,50);
+        assertSame(page,decode(page,ink.clone()));
+    }
+
+    @Test public void distinctOpenHeadsOnSharedStemAreNotOneLedgerHalf() {
+        for (int ry:new int[]{8,9,10}) {
+            var page=divided(338,true,false);
+            fill(318,171,42,46,240);
+            for (int cy:new int[]{186,202}) {
+                for (int v=-ry;v<=ry;v++) for (int u=-11;u<=11;u++) {
+                    double rr=u*u/121.0+v*v/(double)(ry*ry);
+                    if (rr<=1 && rr>.31) fill(338+u,cy+v,1,1,50);
+                }
+            }
+            fill(315,193,46,3,50);
+            fill(347,186,3,72,50);
+            assertSame(page,decode(page,ink.clone()));
+        }
+    }
 }
