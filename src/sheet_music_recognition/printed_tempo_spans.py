@@ -28,7 +28,7 @@ def has_open(event):
 
 def _measure(event):
     target = event.get('targetEventId') or ''
-    if not target.startswith(('expression-column:', 'expression-rest:')) or not any(
+    if not target.startswith(('expression-column:', 'expression-rest-column:')) or not any(
             e['sourceId'] in ('printed-expression-word', 'printed-expression-symbol')
             for e in event['evidence']):
         return None
@@ -101,6 +101,14 @@ def resolve_pages(pages):
         if len(candidates) == 1 and openings and len({t['bpm'] for t in openings}) == 1:
             event = candidates[0]
             measure, delta = _measure(event), _hint(event, OPEN)
+            anchor = event.get('start')
+            if measure is not None and event['targetEventId'].startswith('expression-rest-column:'):
+                from .performance import _rest_direction_span
+                span = _rest_direction_span(event, page)
+                if span is None or anchor not in (None, span[0]):
+                    measure = None
+                else:
+                    anchor = span[0]
             current = carried
             if measure is not None and delta is not None and measure + delta == count:
                 current = _latest([t for t in marks if (t['measureIndex'], t['positionInMeasure']) <= (measure, 0)], carried)
@@ -118,8 +126,8 @@ def resolve_pages(pages):
                     evidence.extend(dict(event['evidence'][0], sourceId=s) for s in (
                         SOURCE, END + str(delta), 'printed-tempo-dash-adjacent-page-v1'))
                     event.update(kind='ACCELERANDO' if faster else event['kind'], evidence=evidence,
-                                 end=dict(measureIndex=count, quarterBeatOffset=0) if event.get('start') else None,
-                                 scope='SCORE' if event.get('start') else 'UNRESOLVED')
+                                 end=dict(measureIndex=count, quarterBeatOffset=0) if anchor is not None else None,
+                                 start=anchor, scope='SCORE' if anchor is not None else 'UNRESOLVED')
         carried = _latest(marks, carried)
         if not adjacent:
             carried = None

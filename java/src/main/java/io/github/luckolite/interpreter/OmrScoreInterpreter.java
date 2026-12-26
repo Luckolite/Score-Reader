@@ -5113,6 +5113,7 @@ final class OmrScoreInterpreter {
                         .thenComparingInt(note -> note.event.staffIndex())
                         .thenComparingInt(note -> note.event.staffStep()));
         resolveEnsembleFragments(detected, measures, labels, annotationGray, width, height);
+        resolveMixedEndings(detected, labels, gray, annotationGray, width, height, knownDownstems);
         detected =
                 recoverCompactGraceAccidentals(
                         labels, gray, annotationGray, width, height, detected, localAccidentals,
@@ -14259,6 +14260,10 @@ final class OmrScoreInterpreter {
                 if (opening != ScoreNoteEvent.CLEF_UNKNOWN && (source == gray || source == null
                         || PrintedCClef.opening(source, width, height, staff.bottom, gap, firstNoteX) == opening))
                     initial = opening;
+                else if (opening == ScoreNoteEvent.CLEF_UNKNOWN
+                        && PairedStaffHeader.fragmentedOpeningBass(labels, gray, source,
+                                width, height, staff.top, gap, firstNoteX))
+                    initial = ScoreNoteEvent.CLEF_BASS;
             }
             for (int i = 0; i < result.size(); i++) {
                 DetectedNote n = result.get(i);
@@ -20073,6 +20078,53 @@ final class OmrScoreInterpreter {
         }
         return false;
     }
+
+    private static void resolveMixedEndings(List<DetectedNote> notes, byte[] labels, byte[] gray, byte[] raw,
+            int w, int h, java.util.Set<Component> downstems) {
+        if (gray == raw || gray == null || raw == null || notes.size() < 3) return;
+        record Lane(int measure, int staff, int count) {}
+        var rows = new HashMap<Lane, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var e = notes.get(i).event;
+            rows.computeIfAbsent(new Lane(e.measureIndex(), e.staffIndex(), e.staffCount()),
+                    ignored -> new ArrayList<>()).add(i);
+        }
+        for (var row : rows.values()) {
+            if (row.size() < 3) continue;
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).head.centerX));
+            for (int k = 0; k + 2 < row.size(); k++) {
+                var a = notes.get(row.get(k));
+                var b = notes.get(row.get(k + 1));
+                var c = notes.get(row.get(k + 2));
+                float g = b.staffGap;
+                if (a.event.beamCount() == 0 || b.event.beamCount() == 0
+                        || a.event.stemDirection() != 0 && b.event.stemDirection() != 0 && c.event.stemDirection() != 0
+                        || !plainRailMember(a.event) || !plainRailMember(b.event) || !plainRailMember(c.event)
+                        || k > 0 && a.head.centerX - notes.get(row.get(k - 1)).head.centerX < g
+                        || k + 3 < row.size() && notes.get(row.get(k + 3)).head.centerX - c.head.centerX < g
+                        || !EnsembleBeamThickness.mixedEnding(labels, gray, raw, w, h,
+                                Math.round(a.head.centerX), Math.round(a.head.centerY),
+                                Math.round(b.head.centerX), Math.round(b.head.centerY),
+                                Math.round(c.head.centerX), Math.round(c.head.centerY), g)) continue;
+                for (int offset = 0; offset < 3; offset++) {
+                    int index = row.get(k + offset);
+                    var n = notes.get(index);
+                    notes.set(index, new DetectedNote(
+                            n.event.withBeamAndStem(offset == 0 ? 1 : 2, -1, 0), n.head, n.staffGap));
+                    downstems.add(n.head);
+                }
+                k += 2;
+            }
+        }
+    }
+
+    private static boolean plainRailMember(ScoreNoteEvent event) {
+        return event.kind() == ScoreNoteEvent.Kind.PITCHED && event.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && event.unbeamedDurationBeats() <= 1 && event.stemDirection() <= 0
+                && !event.crossStaffBeam() && !ScoreNoteTiming.grace(event)
+                && event.augmentationDots() == 0 && event.tupletDivisor() == 1;
+    }
+
 
     // A small beamed grace pair can fragment into two heads and a third
     // semantic head on the beam. Check the two note rows and both full-size anchors.

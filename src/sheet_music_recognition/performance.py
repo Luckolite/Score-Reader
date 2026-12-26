@@ -130,8 +130,9 @@ def _rest_identity(expression, prefix='printed-rest:'):
         position = struct.unpack('>f', struct.pack('>I', bits & 0xffffffff))[0]
     except (ValueError, struct.error):
         return None
-    if not math.isfinite(position) or not 0 <= position <= 1 \
-            or staff != expression['staffIndex'] or count != expression['staffCount']:
+    if (not math.isfinite(position) or not 0 <= position <= 1 or not 0 <= staff < count or m < 0
+            or any(not -2147483648 <= value <= 2147483647 for value in (m, staff, count, bits))
+            or staff != expression['staffIndex'] or count != expression['staffCount']):
         return None
     return m, staff, count, position
 
@@ -152,15 +153,36 @@ def _rest_span(expression, page, column_index=None):
     return _rest_column_span(page, m, staff, count, position, .018, column_index)
 
 
-def _tempo_rest_start(expression, page, column_index=None):
-    if expression['kind'] != 'TEMPO_MARKING' or not any(
-            e.get('sourceId') == 'printed-expression-word' for e in expression.get('evidence', [])):
-        return None
+def _rest_direction_span(expression, page, column_index=None):
     identity = _rest_identity(expression, 'expression-rest-column:')
-    if identity is None or not 0 <= identity[0] < len(page['measureBeats']):
+    if identity is None or identity[0] >= len(page['measureBeats']):
         return None
-    span = _rest_column_span(page, *identity, .018, column_index)
-    return span[0] if span else None
+    sources = {e.get('sourceId') for e in expression.get('evidence', ())
+               if e.get('staffIndex', identity[1]) == identity[1]
+               and e.get('staffCount', identity[2]) == identity[2]}
+    if (not sources.intersection(('printed-expression-word', 'printed-expression-symbol'))
+            or expression['kind'] in ('BREATH', 'CAESURA') and 'printed-expression-symbol' not in sources):
+        return None
+    return _rest_column_span(page, *identity, .018, column_index)
+
+
+def _resolve_rest_direction(expression, page, column_index):
+    """Mirror the source detector's distinct onset and release roles."""
+    pause = expression['kind'] in ('BREATH', 'CAESURA')
+    if expression.get('start') is not None or not (pause or expression['kind'] in _TEMPO_ONSET):
+        return
+    span = _rest_direction_span(expression, page, column_index)
+    if span is None:
+        return
+    first, last = span
+    if pause:
+        bar = last['measureIndex']
+        if math.isclose(last['quarterBeatOffset'], page['measureBeats'][bar], abs_tol=1e-8):
+            last = dict(measureIndex=bar + 1, quarterBeatOffset=0)
+        expression.update(start=last, end=None, scope='PART')
+    else:
+        expression.update(start=first, end=preserve_end(expression, first, page),
+                          scope='UNRESOLVED' if has_open(expression) else 'SCORE')
 
 
 def _rest_column_span(page, m, staff, count, position, tolerance, column_index=None):
@@ -471,10 +493,7 @@ def _perform_one(pages, bpm, slide_group=0):
                 span = _rest_span(expression, page, column_index)
                 expression['start'], expression['end'] = span if span else (None, None)
                 expression['scope'] = 'REST' if span else 'UNRESOLVED'
-            if expression['start'] is None:
-                tempo_start = _tempo_rest_start(expression, page, column_index)
-                if tempo_start is not None:
-                    expression['start'], expression['scope'] = tempo_start, 'SCORE'
+            _resolve_rest_direction(expression, page, column_index)
             if members:
                 if expression['kind'] == 'FERMATA':
                     pair_ids = {paired[i]['pair'] for i in members if i in paired}

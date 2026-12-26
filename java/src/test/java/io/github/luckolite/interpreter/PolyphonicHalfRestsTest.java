@@ -139,6 +139,31 @@ public class PolyphonicHalfRestsTest {
         assertTrue(page.target().isEmpty());
     }
 
+    private static Page secondaryBeam(int leap, boolean joined) {
+        var page = new Page(true, false);
+        page.box(294, 82, 365, 87);
+        for (int i = 0; i < 2; i++) {
+            int x = 285 + 25 * i, step = i == 0 ? 4 - leap : 4, y = 164 - step * 8;
+            page.oval(x, y, 11, 7);
+            page.box(x + 9, 82, x + 10, y);
+            page.extraNotes.add(new ScoreNoteEvent(0, x / (float) W, step, 0, 1, y / (float) H,
+                    false, 0, 2).withStemDirection(1));
+        }
+        if (joined) page.box(294, 93, 300, 99);
+        return page;
+    }
+
+    @Test
+    public void bothShaftsOwnTheBridgeEvenAcrossALeap() {
+        for (int leap : new int[] {0, 3, 4, 6})
+            assertTrue("leap " + leap, secondaryBeam(leap, true).target().isEmpty());
+    }
+
+    @Test
+    public void detachedRectangleSurvivesNearbySixteenthStems() {
+        assertEquals(1, secondaryBeam(3, false).target().size());
+    }
+
     @Test
     public void backwardSecondaryBeamIsNotTheOtherVoiceHalfRest() {
         var page = new Page(true, true);

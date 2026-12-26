@@ -381,4 +381,139 @@ final class EnsembleBeamThickness {
         }
         return thin >= 7;
     }
+
+    /** A primary continues across three shafts while the secondary starts on
+     * the middle shaft. Trace each connection even when stems incline. */
+    static boolean mixedEnding(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int ax, int ay, int bx, int by, int cx, int cy, float g) {
+        if (labels == null || gray == null || raw == null || gray == raw || labels.length != (long) w * h
+                || gray.length != labels.length || raw.length != labels.length || !(g >= 9 && g <= 36)
+                || ax < 1.5f * g || cx + 1.5f * g >= w || Math.min(ay, Math.min(by, cy)) < 0
+                || Math.max(ay, Math.max(by, cy)) + 5 * g >= h
+                || bx - ax < 1.65f * g || bx - ax > 4 * g || cx - bx < 1.65f * g || cx - bx > 4 * g
+                || Math.abs(by - ay) > 1.2f * g || Math.abs(cy - by) > 1.2f * g) return false;
+        int radius = Math.round(.7f * g);
+        int reach = Math.round(1.12f * g);
+
+        var incoming = corridor(labels, gray, raw, w, ax + radius, bx - radius, (ay + by) / 2, g, false);
+        if (incoming == null) return false;
+        var closing = corridor(labels, gray, raw, w, bx + radius, cx - radius, (by + cy) / 2, g, true);
+        if (closing == null || Math.abs(incoming.end.lower - closing.start.lower) > .55f * g) return false;
+        // The first shaft can start a group or continue a single rail.
+        // A second rail entering it or a branch leaving the last vetoes the repair.
+        Section prior = null;
+        var tail = new Section(0, closing.end.lower);
+        for (int dx = radius; dx <= reach; dx++) {
+            Section left = railSection(labels, gray, raw, w, ax - dx, ay, g);
+            if (left == null || left.upper != 0
+                    || prior != null && Math.abs(left.lower - prior.lower) > .22f * g
+                    || left != EMPTY && Math.abs(incoming.start.lower - left.lower) > .65f * g
+                    || railSection(labels, gray, raw, w, cx + dx, cy, g) != EMPTY
+                    || competingStroke(labels, raw, w, ax - dx, ay, g, incoming.start)
+                    || competingStroke(labels, raw, w, cx + dx, cy, g, tail)) return false;
+            prior = left;
+        }
+        return joins(labels, gray, raw, w, ax, ay, g, EMPTY, incoming.start)
+                && joins(labels, gray, raw, w, bx, by, g, incoming.end, closing.start)
+                && joins(labels, gray, raw, w, cx, cy, g, closing.end, EMPTY);
+    }
+
+    private record Section(int upper, int lower) {}
+    private record Span(Section start, Section end) {}
+    private static final Section EMPTY = new Section(0, 0);
+
+    private static Span corridor(byte[] labels, byte[] gray, byte[] raw, int w,
+            int start, int end, int y, float g, boolean pair) {
+        Section first = null, previous = null;
+        for (int x = start; x <= end; x++) {
+            Section cut = railSection(labels, gray, raw, w, x, y, g);
+            if (cut == null || cut == EMPTY || (cut.upper != 0) != pair
+                    || previous != null && (Math.abs(cut.lower - previous.lower) > .22f * g
+                            || Math.abs(cut.upper - previous.upper) > .22f * g)) return null;
+            if (competingStroke(labels, raw, w, x, y, g, cut)) return null;
+            if (first == null) first = cut;
+            previous = cut;
+        }
+        return first == null ? null : new Span(first, previous);
+    }
+
+    private static boolean competingStroke(byte[] labels, byte[] raw, int w, int x, int y, float g,
+            Section accepted) {
+        int count = 0;
+        for (int row = y + Math.round(1.25f * g); row <= y + 4.8f * g; row++) {
+            int at = row * w + x;
+            if ((raw[at] & 255) < 165 && labels[at] == OmrMeasurePostProcessor.SYMBOL
+                    && Math.abs(row - accepted.upper) > .58f * g && Math.abs(row - accepted.lower) > .58f * g) {
+                if (++count > .15f * g) return true;
+            } else count = 0;
+        }
+        return false;
+    }
+
+    private static Section railSection(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y, float g) {
+        int end = y + Math.round(4.8f * g);
+        int first = -1, marks = 0, upper = 0, lower = 0, paper = 0;
+        for (int row = y + Math.round(1.25f * g); row <= end; row++) {
+            int at = row * w + x;
+            int level = raw[at] & 255;
+            if (level < 120) {
+                if ((gray[at] & 255) > 145 || labels[at] == OmrMeasurePostProcessor.NOTEHEAD) return null;
+                if (first < 0) first = row;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL) marks++;
+                continue;
+            }
+            if (first >= 0) {
+                int depth = row - first;
+                if (depth < .24f * g || depth > .9f * g || marks < .7f * depth || upper != 0) return null;
+                int center = (first + row - 1) / 2;
+                if (lower != 0 && (center - lower < .6f * g || center - lower > 1.35f * g
+                        || paper < 155)) return null;
+                upper = lower;
+                lower = center;
+                first = -1;
+                marks = paper = 0;
+            }
+            paper = Math.max(paper, level);
+        }
+        if (first >= 0) return null;
+        return lower == 0 ? EMPTY : new Section(upper, lower);
+    }
+
+    private static boolean joins(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y,
+            float g, Section left, Section right) {
+        int radius = Math.round(.7f * g), end = Math.max(left.lower, right.lower);
+        if (end - y < 2.2f * g || end - y > 4.5f * g || (raw[y * w + x] & 255) > 120) return false;
+        long current = 1L << radius;
+        int reached = 0;
+        for (int row = y; row <= end; row++) {
+            long ink = 0, dark = 0;
+            for (int k = 0; k <= 2 * radius; k++) {
+                int at = row * w + x - radius + k;
+                if ((gray[at] & 255) > 165 || (raw[at] & 255) > 190) continue;
+                if (row - y > g && labels[at] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+                ink |= 1L << k;
+                if ((raw[at] & 255) < 135 && (gray[at] & 255) < 145) dark |= 1L << k;
+            }
+            current = ink & (current | current << 1 | current >>> 1);
+            if (current == 0) return false;
+            // Move along the beam toward each side of the shaft. Restrict
+            // horizontal travel to the dark core so staff rules cannot bridge.
+            long previous;
+            do {
+                previous = current;
+                current |= dark & (current << 1 | current >>> 1);
+            } while (current != previous);
+            if ((current & 1L) != 0) {
+                if (row == left.lower) reached |= 1;
+                if (row == left.upper) reached |= 2;
+            }
+            if ((current & (1L << (2 * radius))) != 0) {
+                if (row == right.lower) reached |= 4;
+                if (row == right.upper) reached |= 8;
+            }
+        }
+        int required = (left == EMPTY ? 0 : left.upper == 0 ? 1 : 3)
+                | (right == EMPTY ? 0 : right.upper == 0 ? 4 : 12);
+        return (reached & required) == required;
+    }
 }

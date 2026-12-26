@@ -653,4 +653,22 @@ public class PairedStaffHeaderTest {
         var partial = PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H);
         assertEquals(List.of(dot, music), PairedStaffHeader.own(original, partial, m, W).notes());
     }
+
+
+    @Test public void fragmentedSingleBassNeedsBothViewsAndNoOctaveMarks() {
+        header(false, false);
+        for (int y = 38; y <= 80; y++) {
+            for (int x = 47; x <= 76; x++) if (x % 5 != 0) labels[y * W + x] = 0;
+        }
+        var source = gray.clone();
+        assertTrue(PairedStaffHeader.fragmentedOpeningBass(labels, gray, source, W, H, 40, 10, 130));
+        assertFalse(PairedStaffHeader.fragmentedOpeningBass(labels, gray, source, W, H, 40, 10, 69));
+        for (int y = 53; y <= 57; y++) Arrays.fill(source, y * W + 70, y * W + 77, (byte) 255);
+        assertFalse(PairedStaffHeader.fragmentedOpeningBass(labels, gray, source, W, H, 40, 10, 130));
+        source = gray.clone();
+        for (int y = 25; y <= 34; y++) Arrays.fill(source, y * W + 55, y * W + 63, (byte) 0);
+        assertFalse(PairedStaffHeader.fragmentedOpeningBass(labels, gray, source, W, H, 40, 10, 130));
+        Arrays.fill(labels, (byte) 0);
+        assertFalse(PairedStaffHeader.fragmentedOpeningBass(labels, gray, gray, W, H, 40, 10, 130));
+    }
 }

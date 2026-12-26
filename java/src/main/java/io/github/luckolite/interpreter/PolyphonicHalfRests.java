@@ -245,7 +245,7 @@ final class PolyphonicHalfRests {
                                 var peers = measureNotes.computeIfAbsent(n.measureIndex(),
                                         key -> projectNotes(score.notes(), key, m.left(), measureWidth, w, h));
                                 if (noteBeamOwnsPlate(gray, w, h, peers, n,
-                                        hx, hy, shaft, continuation, g, left, right, bounds)) continue;
+                                        hx, shaft, continuation, g, left, right, bounds)) continue;
                                 boolean otherHead = false;
                                 for (var peer : peers) {
                                     var note = peer.note;
@@ -326,7 +326,7 @@ final class PolyphonicHalfRests {
 
     private static boolean noteBeamOwnsPlate(
             byte[] gray, int w, int h, List<ProjectedNote> notes, ScoreNoteEvent owner,
-            float headX, float headY, Shaft shaft, BeamContinuation continuation, float gap,
+            float headX, Shaft shaft, BeamContinuation continuation, float gap,
             int left, int right, int[] bounds) {
         float margin = gap * .2f;
         if (continuation == null || shaft.left() < right - margin
@@ -334,14 +334,16 @@ final class PolyphonicHalfRests {
             return false;
         int center = (bounds[0] + bounds[1]) / 2;
         if (!continuation.proves(gray, w, shaft, center)) return false;
-        float reach = gap * 3, verticalReach = gap * 1.4f, peerRight = left + margin;
+        // A leap does not split a secondary beam. Require continuous shafts
+        // at both ends and a solid ink bridge instead of similar pitches.
+        float reach = gap * 3, peerRight = left + margin;
         for (var projected : notes) {
             var peer = projected.note;
             if (peer == owner
                     || peer.staffIndex() != owner.staffIndex() || peer.staffCount() != owner.staffCount()
                     || peer.beamCount() < 2 || peer.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
             float distance = headX - projected.x;
-            if (distance < gap || distance > reach || Math.abs(projected.y - headY) > verticalReach)
+            if (distance < gap || distance > reach)
                 continue;
             Shaft other = projected.shaft(gray, w, h, gap);
             if (other == null || other.direction() != 1 || other.right() > peerRight

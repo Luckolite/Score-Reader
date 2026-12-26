@@ -851,7 +851,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             events[first_event+source]['slide_start'] = token
             events[first_event+target]['slide_stop'] = token
         from .performance import (
-            _column_members, _rest_owned, _rest_span, _rest_identity, _resolve_pedal, _anchor, _tempo_rest_start,
+            _column_members, _rest_owned, _rest_span, _rest_identity, _resolve_pedal, _anchor, _resolve_rest_direction,
             _rest_column_span,
         )
         def absolute(anchor):
@@ -954,10 +954,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                   and r['staffCount'] == count and abs(r['positionInMeasure']-position) <= .018]
                     if len(owned_full) == 1:
                         mark['fullRestIdentity'] = owned_full[0]['restIdentity']
-            if mark.get('start') is None:
-                tempo_start = _tempo_rest_start(mark, page, column_index)
-                if tempo_start is not None:
-                    mark['start'], mark['scope'] = tempo_start, 'SCORE'
+            _resolve_rest_direction(mark, page, column_index)
             if cue_caption.owns(mark):
                 mark['start'], mark['end'], mark['scope'] = None, None, 'UNRESOLVED'
             mark['identity'] = f'page:{page_index}/'+mark['eventId']

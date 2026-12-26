@@ -291,6 +291,50 @@ final class PairedStaffHeader {
         return best;
     }
 
+    // An enlarged F clef can fragment into disconnected semantic islands.
+    // Verify the whole printed silhouette and both dots at the staff scale.
+    static boolean fragmentedOpeningBass(byte[] labels, byte[] gray, byte[] source,
+            int w, int h, float top, float gap, float firstNote) {
+        if (labels == null || gray == null || source == null || labels.length != (long) w*h
+                || labels.length != gray.length || labels.length != source.length
+                || gap < 10 || firstNote < 3 * gap || firstNote > w) return false;
+        int origin = Math.max(0, Math.round(firstNote - gap * 14));
+        int edge = Math.round((firstNote - origin) * 10 / gap);
+        var first = openingBassProof(new Strip(labels, gray, w, h, origin, top, gap), edge);
+        if (first == null) return false;
+        if (source == gray) return true;
+        var second = openingBassProof(new Strip(labels, source, w, h, origin, top, gap), edge);
+        return second != null && Math.abs(first.left - second.left) <= 3
+                && Math.abs(first.right - second.right) <= 3;
+    }
+
+    private static Hit openingBassProof(Strip strip, int edge) {
+        int center = (edge - 27) / 2;
+        var f = match(strip.ink, F, center, TOP + 10, center, 3, 24, 32, 1);
+        if (f.score < .62f || f.right + 6 >= edge || !pairedBassDots(strip, f)) return null;
+        // Require semantic clef fragments on the matched body. Exclude
+        // octave marks and a treble clef preceding the first attack.
+        int fragment = 0, outside = 0;
+        int mask = -1 >>> (32 - f.right + f.left);
+        for (int j = TOP; j < TOP + 36; j++)
+            fragment += Integer.bitCount(strip.symbols[f.left][j] & mask);
+        for (int j = 3; j < 18; j++) {
+            outside += Integer.bitCount(strip.ink[f.left][TOP-j] & mask);
+            outside += Integer.bitCount(strip.ink[f.left][TOP+40+j] & mask);
+        }
+        if (fragment < 20 || outside > 10) return null;
+        var g = match(strip.ink, G, center, TOP + 30, center, 3, 21, 31, 2);
+        return g.score < .47f ? f : null;
+    }
+
+    private static boolean pairedBassDots(Strip strip, Hit bass) {
+        for (int row = TOP + 5; row <= TOP + 15; row += 10) {
+            int dots = strip.ink[bass.right - 7][row] & 255;
+            if ((dots & 129) != 0 || Integer.bitCount(dots) < 3) return false;
+        }
+        return true;
+    }
+
     // The opening may print a full G-clef signature before an immediate F-clef.
     // Require two complete clef silhouettes and an uninterrupted ordered sharp run.
     static OpeningClefSignature openingClefSignature(byte[] labels, byte[] gray, int w, int h,
@@ -833,12 +877,7 @@ final class PairedStaffHeader {
         var bass = match(lower.ink, F, 7, TOP + 10, 5, 3, 23, 32, 1);
         float x = (candidate - origin) * 10 / gap;
         if (bass.score < .62f || x < bass.right - 11 || x >= bass.right) return left;
-        // Require both separated dots at the measured staff spaces.
-        for (int row : new int[] {TOP + 5, TOP + 15}) {
-            int dots = lower.ink[bass.right - 7][row] & 255;
-            if ((dots & 129) != 0 || Integer.bitCount(dots) < 3) return left;
-        }
-        return candidate;
+        return pairedBassDots(lower, bass) ? candidate : left;
     }
 
     private static MeterChangeDetector.Crop meterCopy(float left, float right, float top, float gap) {

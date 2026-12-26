@@ -2702,13 +2702,13 @@
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
-      "source_sha256": "1cea6ae2a576334df004f7fc10b00495fe2bc533b2187c59e13a9c76db1424dd",
-      "source_normalized_sha256": "1cea6ae2a576334df004f7fc10b00495fe2bc533b2187c59e13a9c76db1424dd",
+      "source_sha256": "3004c0ebf752a5984f9020cdab7e009fab87423c714feeb6f6e28a5a52644acd",
+      "source_normalized_sha256": "3004c0ebf752a5984f9020cdab7e009fab87423c714feeb6f6e28a5a52644acd",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedStaffHeaderTest.java",
-      "standalone_sha256": "5fc47019a8dc913b510f249bcdfa0f3820e2da7c1984a82a634e979069353776",
-      "standalone_normalized_sha256": "5fc47019a8dc913b510f249bcdfa0f3820e2da7c1984a82a634e979069353776",
+      "standalone_sha256": "552c337fbf5b4d296aaf1c9c4302ee82637654f115387bba1be33561e2f9faa8",
+      "standalone_normalized_sha256": "552c337fbf5b4d296aaf1c9c4302ee82637654f115387bba1be33561e2f9faa8",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "0f83d87be9d68d39c5b5541a3df61d7eafdf99d4",
+      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Paired historical header geometry controls.",
@@ -2719,17 +2719,17 @@
       "sequence62_review": "Procedural paired controls for PairedStaffHeader.",
       "sequence107_review": "Procedural paired controls for PairedStaffHeader.",
       "sequence108_review": "Procedural paired controls for PairedStaffHeader.",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "c7a80c1fba39db63b042b20289f8a3760e95537a0fc33e5ba46a2a093e67facb",
-      "source_normalized_sha256": "c7a80c1fba39db63b042b20289f8a3760e95537a0fc33e5ba46a2a093e67facb",
+      "source_sha256": "508fda41262bbc2df478521795ea86363e28c38dc2412db1dfa20b8cce47f8e5",
+      "source_normalized_sha256": "508fda41262bbc2df478521795ea86363e28c38dc2412db1dfa20b8cce47f8e5",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "f3b3edd19df21a9fc3b51896d157f9da97d5955294b20f949a54b2ae594279dc",
-      "standalone_normalized_sha256": "f3b3edd19df21a9fc3b51896d157f9da97d5955294b20f949a54b2ae594279dc",
+      "standalone_sha256": "ffbd850092cdfe423bdc865b219f45f4b084ed26514874940f39f94ec0ddd6ec",
+      "standalone_normalized_sha256": "ffbd850092cdfe423bdc865b219f45f4b084ed26514874940f39f94ec0ddd6ec",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "0f83d87be9d68d39c5b5541a3df61d7eafdf99d4",
+      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers register the common and cut time signs against the paired opening staves and preserve claimed notes.",
       "review_note": "Recognize complete split treble silhouettes and ordered sharp signatures between original opening G and F clefs on isolated staffs.",
@@ -2746,7 +2746,7 @@
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of PairedStaffHeader.",
       "sequence107_review": "Verify inset numerals and clipped final sharps using independently placed signatures.",
       "sequence108_review": "Require ten locally fitted lines for recovered keys and check bass clef dots.",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -8397,15 +8397,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "83c7a3c0c56bbce779af31dbcdfab842b5edd7ac3db13e8415e71a5a49eddf67",
+      "source_sha256": "bb6fcc1d320446463e6d97bca5053204116073fdcbdd4d23bd66cda26c7b6979",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "83c7a3c0c56bbce779af31dbcdfab842b5edd7ac3db13e8415e71a5a49eddf67",
+      "source_normalized_sha256": "bb6fcc1d320446463e6d97bca5053204116073fdcbdd4d23bd66cda26c7b6979",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "30f467d2ade47ca4b0457e1fc29e7c875ec8bc141d1dfa64f1e717f33da7ee4e",
+      "standalone_sha256": "1f1032da4c42c80a918ea020c7e6c2abe99f46ca64a1ffcb316b685f0deb73a8",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "0f83d87be9d68d39c5b5541a3df61d7eafdf99d4",
+      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8416,7 +8416,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "30f467d2ade47ca4b0457e1fc29e7c875ec8bc141d1dfa64f1e717f33da7ee4e",
+      "standalone_normalized_sha256": "1f1032da4c42c80a918ea020c7e6c2abe99f46ca64a1ffcb316b685f0deb73a8",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8638,7 +8638,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -9179,9 +9179,9 @@
     },
     "PolyphonicHalfRests.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PolyphonicHalfRests.java",
-      "source_sha256": "cbc49ad3d79cd7b829ca8d67f9806e9317461a792901bc5991cb5f910a9c8ef0",
-      "source_normalized_sha256": "cbc49ad3d79cd7b829ca8d67f9806e9317461a792901bc5991cb5f910a9c8ef0",
-      "reviewed_app_commit": "0f83d87be9d68d39c5b5541a3df61d7eafdf99d4",
+      "source_sha256": "127b6fe5498cffaf7320d56155248c9c0d40c4155b808cba746c4e233145c6b0",
+      "source_normalized_sha256": "127b6fe5498cffaf7320d56155248c9c0d40c4155b808cba746c4e233145c6b0",
+      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
       "scoped_reviewed_app_commit": "56afa5792dc4fdd0a43b59c2e0dfd68cc4ad1b80",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
@@ -9191,10 +9191,10 @@
         "scoped_result_sha256": "9004c52b2a04ec3325b8878576d806ffbce9736364b9e7066e6fb7c85128db1b",
         "scope": "Direct owner substitution for rest-dot evidence. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_sha256": "e2cec535d70603b4870d5555667cdb43e4a62100ca12ade1ef850697648e0196",
-      "standalone_normalized_sha256": "e2cec535d70603b4870d5555667cdb43e4a62100ca12ade1ef850697648e0196",
+      "standalone_sha256": "4972ffa46c9a7de6e944e801144630e0694e9f882b5f82b29bdd73e2ae779711",
+      "standalone_normalized_sha256": "4972ffa46c9a7de6e944e801144630e0694e9f882b5f82b29bdd73e2ae779711",
       "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
     },
     "PortableNoteOrnaments.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PortableNoteOrnaments.java",
@@ -15180,10 +15180,10 @@
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
-      "reviewed_sha256": "df6b79f1580f332a539b77b28b8490c2aa9a442c28cc68d5ad17e36732d2d7ee",
+      "reviewed_sha256": "23ba69a463dc0ec1b93005a222d87e694209502bb153b490bd7d0b983e4f6352",
       "review_note": "MusicXML retains performed pitch and emits written octave displacement in final note order; grace transitions, mixed voices, independent staves and global object numbering have original source-free controls. Existing MIDI sounding pitch is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "df6b79f1580f332a539b77b28b8490c2aa9a442c28cc68d5ad17e36732d2d7ee",
+      "standalone_sha256": "23ba69a463dc0ec1b93005a222d87e694209502bb153b490bd7d0b983e4f6352",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -15195,11 +15195,11 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "df6b79f1580f332a539b77b28b8490c2aa9a442c28cc68d5ad17e36732d2d7ee",
+      "standalone_normalized_sha256": "23ba69a463dc0ec1b93005a222d87e694209502bb153b490bd7d0b983e4f6352",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -15241,18 +15241,18 @@
     },
     "src/sheet_music_recognition/performance.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
-      "reviewed_sha256": "f70227aa747fadbd54599acca55e45266de6fdd93cec835a8a0fd6c9c30a272c",
+      "reviewed_sha256": "b95a6b01555b3a2d4722af66454cb4730d6c03ebe54ebc097dc2a56a36ce95f6",
       "reviewed_app_commit": "dbdc5217403ea059b9ac984a2a1c47b3b548107b",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "src/sheet_music_recognition/performance.py",
-      "standalone_sha256": "f70227aa747fadbd54599acca55e45266de6fdd93cec835a8a0fd6c9c30a272c",
+      "standalone_sha256": "b95a6b01555b3a2d4722af66454cb4730d6c03ebe54ebc097dc2a56a36ce95f6",
       "license": "Apache-2.0",
       "recognition107_review_note": "Refresh semantic-only performance projection after 107 caller integration; no app source mapping.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "f70227aa747fadbd54599acca55e45266de6fdd93cec835a8a0fd6c9c30a272c",
+      "standalone_normalized_sha256": "b95a6b01555b3a2d4722af66454cb4730d6c03ebe54ebc097dc2a56a36ce95f6",
       "deduplication_review": "Share the existing Java export bridge transport and keep the standalone performance payload.",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
     },
     "src/sheet_music_recognition/rest_kinds.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
@@ -27024,18 +27024,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/EnsembleBeamThickness.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/EnsembleBeamThickness.java",
       "license": "Apache-2.0",
-      "source_sha256": "fb88389f1ada4488ea027bf6a918b3078f75e83ceba73143730c354190c919fc",
-      "source_normalized_sha256": "fb88389f1ada4488ea027bf6a918b3078f75e83ceba73143730c354190c919fc",
-      "standalone_sha256": "5fe88e8417b15b3f53c99bad70a5c74d73243f3c58183eb4d2d51c098bad59b4",
-      "standalone_normalized_sha256": "5fe88e8417b15b3f53c99bad70a5c74d73243f3c58183eb4d2d51c098bad59b4",
-      "reviewed_app_commit": "ce865d3b12d36cefc96cf9cf1ce51531b8e31dc0",
+      "source_sha256": "5c1946c6fd58108e00fe7489938f0b1195d69d908061af06687e3a116be97aef",
+      "source_normalized_sha256": "5c1946c6fd58108e00fe7489938f0b1195d69d908061af06687e3a116be97aef",
+      "standalone_sha256": "e1eaee524769970da49a2b822973bd5968261007b301f38af9d2fbf6664ca75e",
+      "standalone_normalized_sha256": "e1eaee524769970da49a2b822973bd5968261007b301f38af9d2fbf6664ca75e",
+      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
       "reviewed_source_state": "committed-app-source",
       "sequence47_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
-      "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness."
+      "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
+      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
     },
     "EnsembleBeamThicknessTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleBeamThicknessTest.java",
@@ -32990,6 +32991,28 @@
       "standalone_normalized_sha256": "0e59f56112b8d2629011d8619ebeb7e01521c1e8a1163f7ade44d0720a1d3843",
       "reviewed_app_commit": "0f83d87be9d68d39c5b5541a3df61d7eafdf99d4",
       "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+    },
+    "MixedBeamEndingTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedBeamEndingTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedBeamEndingTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "5840aac32bbed05d4f9bbd1ee5b5979723d7a0cbad0e9abbf6263768fb6f5ec0",
+      "source_normalized_sha256": "5840aac32bbed05d4f9bbd1ee5b5979723d7a0cbad0e9abbf6263768fb6f5ec0",
+      "standalone_sha256": "59871caedd71e9cfca29c0cd0430797775d38de54a5c579d36addff7a264cf25",
+      "standalone_normalized_sha256": "59871caedd71e9cfca29c0cd0430797775d38de54a5c579d36addff7a264cf25",
+      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
+      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
+    },
+    "PolyphonicHalfRestsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PolyphonicHalfRestsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PolyphonicHalfRestsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "6b854a8cf02c024c121054700ffd2a7db73013d4a2edb8569042e4ef68e49a3f",
+      "source_normalized_sha256": "6b854a8cf02c024c121054700ffd2a7db73013d4a2edb8569042e4ef68e49a3f",
+      "standalone_sha256": "e4437d8af0c699bfd1abf822072e1ab8318fa7aa620a897126b92aeb43ee6c23",
+      "standalone_normalized_sha256": "e4437d8af0c699bfd1abf822072e1ab8318fa7aa620a897126b92aeb43ee6c23",
+      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
+      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
     }
   },
   "finite_curved_approach_review": {
