@@ -54224,9 +54224,40 @@ final class OmrScoreInterpreter {
     }
 
     /** Recover the space below two short rules when the oval nearly reaches the missing third rule. */
+    /** A ledger crossing a compact head can split its semantic mask above the true center. */
+    private static boolean compactFirstLedger(
+            byte[] gray, int width, int height, Component head, float bottom, float gap) {
+        float line = printedLedgerLine(gray, width, height, head, bottom - 5 * gap, gap, false);
+        if (!Float.isFinite(line) || Math.abs(line - head.centerY) > gap * .25f) return false;
+        int y = Math.round(line), x = Math.round(head.centerX);
+        int wing = Math.round(.85f * gap), flank = Math.round(.32f * gap);
+        if (x < wing || x + wing >= width || y < flank || y + flank >= height
+                || !shortLedgerRule(gray, width, y, head, gap)) return false;
+        // The same short stroke must cross the body and emerge into clear paper on both sides.
+        for (int dx = -wing; dx <= wing; dx++) {
+            int at = y * width + x + dx;
+            if ((gray[at] & 255) >= 165) return false;
+            if (Math.abs(dx) >= gap * .65f
+                    && ((gray[at - flank * width] & 255) < 175
+                            || (gray[at + flank * width] & 255) < 175)) return false;
+        }
+        // A stem alone below the rule is insufficient. Require a filled lobe on either side.
+        int radius = Math.round(.15f * gap), depth = Math.round(.23f * gap);
+        for (int dy = -depth; dy <= depth; dy++)
+            for (int dx = -radius; dx <= radius; dx++)
+                if ((gray[(y + dy) * width + x + dx] & 255) >= 165) return false;
+        return true;
+    }
+
     private static int printedPitchStep(
             byte[] gray, byte[] raw, int width, int height, Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, width, height, head, bottom, gap);
+        if (step == 11 && gap >= 9 && gap <= 32 && gray != null && raw != null && raw != gray
+                && raw.length == gray.length && head.maxX - head.minX + 1 <= gap
+                && head.maxY - head.minY + 1 <= gap
+                && Math.abs((bottom - head.centerY) * 2 / gap - 10.5f) <= .12f
+                && compactFirstLedger(gray, width, height, head, bottom, gap)
+                && compactFirstLedger(raw, width, height, head, bottom, gap)) return 10;
         if (expandedSecondLowerLedger(gray, raw, width, height, head, bottom, gap, step)) return -4;
         if (step != -6 || raw == null || gray == null || raw.length != gray.length || gap < 12 || gap > 24)
             return step;
