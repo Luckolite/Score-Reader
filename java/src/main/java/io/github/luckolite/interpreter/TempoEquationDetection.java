@@ -442,6 +442,9 @@ final class TempoEquationDetection {
             }
             double unit = TempoEquationInk.printedBeatUnit(token, gray, width, height, equalsLeft);
 
+            if (!Double.isFinite(unit) && explicitBpm(token, words)) unit = 1;
+            if (!Double.isFinite(unit) || rate * unit < 15 || rate * unit > 1600) continue;
+
             // A low printed rate must independently prove a hollow beat note at both thresholds.
             if (rate < 30 && (unit != 2 && unit != 3
                     || TempoEquationInk.printedBeatUnit(token, gray, width, height, equalsLeft, 200) != unit
@@ -742,6 +745,7 @@ final class TempoEquationDetection {
                                 ownedLaterEquations, geometry.staffs());
                 if (owner < 0) continue;
                 double rate = decimalRates.getOrDefault(token, (double) token.value());
+                if (rate * unit < 15 || rate * unit > 1600) continue;
                 var event = new ScoreTempoChange(owner, 0, rate * unit, unit);
                 if (!contextual.contains(event)) contextual.add(event);
             }
@@ -805,5 +809,22 @@ final class TempoEquationDetection {
     private static final class SplitDecimal {
         private static final java.util.regex.Pattern DIGITS =
                 java.util.regex.Pattern.compile("[0-9]{2,3}\\.[0-9]{1,17}");
+    }
+
+    // Printed "= 128 BPM" names the rate even without a separate note glyph.
+    private static boolean explicitBpm(MeasureNumberReconciler.NumberToken token,
+            List<PlayingTechniqueDetector.Word> words) {
+        if (words == null) return false;
+        for (var word : words) {
+            if (word == null || word.text() == null || word.right() <= token.left()
+                    || word.left() >= token.right() || word.top() >= token.bottom()
+                    || word.bottom() <= token.top()) continue;
+            String text = word.text().strip();
+            if (text.startsWith("=")) text = text.substring(1).stripLeading();
+            if (text.length() > 3 && text.regionMatches(true, text.length()-3, "bpm", 0, 3)
+                    && text.substring(0, text.length()-3).stripTrailing().equals(Integer.toString(token.value())))
+                return true;
+        }
+        return false;
     }
 }

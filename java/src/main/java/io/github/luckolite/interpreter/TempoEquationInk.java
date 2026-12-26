@@ -432,7 +432,7 @@ final class TempoEquationInk {
                     && dark[1] - light[1] >= digitHeight * .65f
                     && equalsLeft - dark[1] <= digitHeight * .75f) return separated;
         }
-        if (!Double.isFinite(normal)) normal = Double.isFinite(core) ? core : 1;
+        if (!Double.isFinite(normal)) normal = core;
         if (!Double.isFinite(core)) core = normal;
         // A light scan bridge can attach the dot to its notehead. Only use the
         // darker segmentation to recover a complete dot, not to erase faint ink.
@@ -497,8 +497,8 @@ final class TempoEquationInk {
             int inkLimit,
             int unit,
             int[] anchor) {
-        int left = Math.max(0, equalsLeft - unit * 3), right = equalsLeft - 1;
-        int top = Math.max(0, Math.round(token.top() * height) - unit);
+        int left = Math.max(0, equalsLeft - unit * 4), right = equalsLeft - 1;
+        int top = Math.max(0, Math.round(token.top() * height) - unit * 3 / 2);
         int bottom = Math.min(height - 1, Math.round(token.bottom() * height) + unit / 3);
         int rw = right - left + 1, rh = bottom - top + 1;
         if (rw <= 0 || rh <= 0) return Double.NaN;
@@ -537,12 +537,12 @@ final class TempoEquationInk {
         parts.sort(Comparator.<int[]>comparingInt(part -> part[1]).reversed());
         for (int[] note : parts) {
             int nw = note[1] - note[0] + 1, nh = note[3] - note[2] + 1;
-            if (nh < unit * .85f || nh > unit * 2.8f || nw < unit * .25f || nw > unit * 1.5f)
+            if (nh < unit * .85f || nh > unit * 2.8f || nw < unit * .25f || nw > unit * 1.85f)
                 continue;
             // Small metronome glyphs can be shorter than adjacent bold BPM digits.
             // Admit the smaller silhouette only when its head encloses a paper pocket.
             int[] pocket = closedTempoHead(gray, width, note, unit, inkLimit);
-            if (nh < unit * 1.2f && pocket == null) continue;
+            if (nh < unit * 1.2f && (pocket == null || nw >= nh)) continue;
             // The head's centre is dark for a quarter; a half-note centre remains paper.
             int cy = note[3] - Math.max(1, Math.round(unit * .12f));
             int headLeft = note[1], headRight = note[0];
@@ -556,7 +556,7 @@ final class TempoEquationInk {
             if (hollow) {
                 cx = pocket[0];
                 cy = pocket[1];
-            } else if ((gray[cy * width + cx] & 255) > 125) continue;
+            }
             // Locate the long upright stem independently of the flag's bounding box.
             int stem = -1, best = 0;
             for (int x = note[0]; x <= note[1]; x++) {
@@ -587,7 +587,21 @@ final class TempoEquationInk {
             boolean flagged = flaggedRows >= Math.max(3, Math.round(unit * .25f))
                     && firstFlagRow - note[2] <= nh * .4f;
             if (hollow && flagged) continue;
-            double beat = hollow ? 2 : flagged ? .5 : 1;
+            if (!hollow && (gray[cy * width + cx] & 255) > 125) {
+                if (!flagged || stem <= headLeft) continue;
+                cx = (headLeft + stem) / 2;
+                if ((gray[cy * width + cx] & 255) > 125) continue;
+            }
+            double beat = hollow ? 2 : 1;
+            if (flagged) {
+                int flags = branches(gray, width, note, stem, inkLimit);
+                if (inkLimit > 165 && flags < 3) {
+                    int core = branches(gray, width, note, stem, 165);
+                    if (core == flags + 1) flags = core;
+                }
+                if (flags < 1 || flags > 3) continue;
+                beat = 1.0 / (1 << flags);
+            }
             if (anchor != null) {
                 anchor[0] = note[0];
                 if (anchor.length > 1) anchor[1] = stem;
@@ -597,10 +611,12 @@ final class TempoEquationInk {
                     System.arraycopy(note, 0, anchor, 4, 4);
                 }
             }
+            int[] firstDot = null, secondDot = null;
             for (int[] dot : parts) {
                 int dw = dot[1] - dot[0] + 1, dh = dot[3] - dot[2] + 1;
                 float gap = dot[0] - note[1], dy = Math.abs((dot[2] + dot[3]) * .5f - cy);
-                boolean closeDot = gap < unit * .6f && dy <= unit * .22f;
+                boolean closeDot = gap <= unit * 1.6f && dy <= unit * .4f
+                        && (gap < unit * .6f || Math.abs(dw - dh) <= 1);
                 boolean spacedRoundDot =
                         gap <= unit * .8f
                                 && dy <= unit * .3f
@@ -616,9 +632,22 @@ final class TempoEquationInk {
                         && (closeDot || spacedRoundDot)
                         && dw >= 2
                         && dh >= 2
-                        && dw <= unit * .35f
-                        && dh <= unit * .35f
-                        && dot[4] >= dw * dh * .45f) return beat * 1.5;
+                        && dw <= Math.ceil(unit * .35f)
+                        && dh <= Math.ceil(unit * .35f)
+                        && dot[4] >= dw * dh * .45f) {
+                    // Parts are ordered from the equals sign toward the notehead.
+                    if (secondDot != null) return Double.NaN;
+                    secondDot = firstDot;
+                    firstDot = dot;
+                }
+            }
+            if (firstDot != null && firstDot[0] - note[1] <= unit * .8f) {
+                if (secondDot == null) return beat * 1.5;
+                float separation = secondDot[0] - firstDot[0];
+                int dy = Math.abs(secondDot[2] + secondDot[3] - firstDot[2] - firstDot[3]);
+                if (separation < unit * .2f || separation > unit * .85f || dy > unit * .4f)
+                    return Double.NaN;
+                return beat * 1.75;
             }
             return beat;
         }
@@ -687,7 +716,10 @@ final class TempoEquationInk {
                     && maxX - minX + 1 <= unit * .8f
                     && maxY - minY + 1 <= Math.round(unit * .45f)
                     && minY >= h - unit * .6f;
-            if (compact || w >= unit*.6f && w <= unit*1.2f
+            // A narrow closed counter in a tall, handwritten half note.
+            boolean open = h >= unit * 1.8f && h >= 2 * w && minY >= h * .66f && size >= 3
+                    && maxX - minX + 1 >= w * .22f && maxX - minX + 1 < w * .55f && maxY > minY;
+            if (compact || open || w >= unit*.6f && w <= unit*1.2f
                     && h >= unit*1.45f && h <= unit*2.6f
                     && slantedPocket(queue, size, w, h, minX, maxX, minY, maxY))
                 return new int[] {note[0] + (minX + maxX) / 2, note[2] + (minY + maxY) / 2};
@@ -714,5 +746,22 @@ final class TempoEquationInk {
                             >= (partial.bottom() - partial.top()) * .8f) return true;
         }
         return false;
+    }
+
+    private static int branches(byte[] gray, int width, int[] note, int stem, int inkLimit) {
+        int flags = 0;
+        // Count compact branches next to the stem, before the curling tip.
+        int end = stem + (note[1] - stem + 1) / 2;
+        for (int x = stem + 2; x <= note[1] && x < Math.max(stem + 3, end); x++) {
+            int runs = 0;
+            boolean wasInk = false;
+            for (int y = note[2]; y <= note[3]; y++) {
+                boolean ink = (gray[y * width + x] & 255) <= inkLimit;
+                if (!wasInk && ink) runs++;
+                wasInk = ink;
+            }
+            flags = Math.max(flags, runs);
+        }
+        return flags;
     }
 }

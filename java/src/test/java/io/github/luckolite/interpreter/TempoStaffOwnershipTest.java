@@ -12,6 +12,7 @@ public class TempoStaffOwnershipTest {
         int w = 360, h = 240;
         byte[] g = new byte[w * h];
         Arrays.fill(g, (byte) 255);
+        PrintedPulseTest.quarter(g, w, 104, top);
         if (staff)
             for (int y = 100; y <= 148; y += 12) for (int x = 20; x < 340; x++) g[y * w + x] = 0;
         for (int x = 104; x <= 116; x++) {

@@ -14375,14 +14375,14 @@
     },
     "TempoChangeDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoChangeDetector.java",
-      "source_sha256": "cdde5342971c9210c1f44010eda665668c5fb27860dfeba7bb22d826e2f5ad38",
-      "source_normalized_sha256": "cdde5342971c9210c1f44010eda665668c5fb27860dfeba7bb22d826e2f5ad38",
+      "source_sha256": "a69d84cf898aa73bc43c8b5e33dc3749a6015373acaf8891d919c5cc382f7e80",
+      "source_normalized_sha256": "a69d84cf898aa73bc43c8b5e33dc3749a6015373acaf8891d919c5cc382f7e80",
       "review_note": "Own an elevated complete opening metronome equation through an independently printed part caption, paired header rows, unique staff and clear corridor. Recover clipped meter crop staff geometry only with agreeing bilateral printed-rule witnesses and owned stacked ink. Add blank context around isolated OCR digits without changing source pixels, scale consensus or font thresholds. Sixty-six original procedural and licensed-font regressions; no private score assets, song predicates, model or wire-layout changes.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "f40dee1db3d221bf9b8c97cc1b77992fea328316a1e90bd4b1727b4954497d8c",
-      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
+      "standalone_sha256": "8e9353dc08c41978277c2b48716123fd2f4ca00ab79ea2ca88c85b55360acd34",
+      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TempoChangeDetector.java",
-      "standalone_normalized_sha256": "f40dee1db3d221bf9b8c97cc1b77992fea328316a1e90bd4b1727b4954497d8c",
+      "standalone_normalized_sha256": "8e9353dc08c41978277c2b48716123fd2f4ca00ab79ea2ca88c85b55360acd34",
       "license": "Apache-2.0",
       "current_source_review": "Small hollow metronome pulse and elevated system ownership match after namespace and formatting. Standalone keeps its existing fast return when either input of both subsequent contextual loops is empty, so the same ordinary result is returned.",
       "reviewed_app_state": "Reviewed and committed recognition 147 sources. Original synthetic controls cover tempo dots, paired equation strokes, and a compact staff with real musical ink.",
@@ -14395,7 +14395,8 @@
       "wrapped_approximate_tempo_note": "Recognize a parenthesized approximate metronome equation inside a printed heading with independent glyph, equals, and digit proof.",
       "printed_numeric_boundary_note": "Use independently printed equations and their written bar boundaries for named tempos and accelerations after counted rests.",
       "parallel_interpreter_review": "Namespace-identical outer search with the original lower and elevated owner paths.",
-      "contrary_evidence_review": "Preserve a previously established tempo at the same written anchor."
+      "contrary_evidence_review": "Preserve a previously established tempo at the same written anchor.",
+      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
     },
     "TerminalCreditStroke.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/TerminalCreditStroke.java",
@@ -19267,30 +19268,30 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoEquationDetection.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TempoEquationDetection.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ddd9c28f76228e7e2c6ce53744080cca1f5a6317",
+      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared isolation, prefix raster and equation word checks with existing source-specific entry shortcuts.",
-      "source_sha256": "93e720feb93974e5e6a709a99859939667eba8c8b79af8da30f0da37b98ef027",
-      "source_normalized_sha256": "93e720feb93974e5e6a709a99859939667eba8c8b79af8da30f0da37b98ef027",
-      "standalone_sha256": "621460f141349d416b1deaf73f52664102a6069fabc193fdc9925936eca7941d",
-      "standalone_normalized_sha256": "621460f141349d416b1deaf73f52664102a6069fabc193fdc9925936eca7941d",
+      "source_sha256": "88691fbaef27212200e00cee2f43c3d1a98a1e2e1bb12fd98ff52749836f2fbc",
+      "source_normalized_sha256": "88691fbaef27212200e00cee2f43c3d1a98a1e2e1bb12fd98ff52749836f2fbc",
+      "standalone_sha256": "7481547b483836944d12e2260a44e36d0bfa176a6ff29dd6d8db5c10bb4648a4",
+      "standalone_normalized_sha256": "7481547b483836944d12e2260a44e36d0bfa176a6ff29dd6d8db5c10bb4648a4",
       "review_note": "Verify a blurred tempo equals sign against the beat and heading.",
       "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures.",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
     },
     "TempoEquationInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoEquationInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TempoEquationInk.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ddd9c28f76228e7e2c6ce53744080cca1f5a6317",
+      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
       "reviewed_source_state": "committed-app-source",
       "shared_detector_review": "Shared tempo equation, digit range, and beat-glyph evidence.",
-      "source_sha256": "6d48ce56e83262bcfa7c23b263e762496275bb09a12360a5da2d43fbd3c3d3d7",
-      "source_normalized_sha256": "6d48ce56e83262bcfa7c23b263e762496275bb09a12360a5da2d43fbd3c3d3d7",
-      "standalone_sha256": "7b75506b9a567d5d6915cff809479c9a866714627d12a57672c4c8e4707ff424",
-      "standalone_normalized_sha256": "7b75506b9a567d5d6915cff809479c9a866714627d12a57672c4c8e4707ff424",
+      "source_sha256": "de275a00c8b270cd8872812cb2b937a13abfd2af5c85967cbdf20de7281d8ec0",
+      "source_normalized_sha256": "de275a00c8b270cd8872812cb2b937a13abfd2af5c85967cbdf20de7281d8ec0",
+      "standalone_sha256": "67072e41b15f29db967ccc7899e496de71b21658e55fef2c58a0eb33dd98cbfd",
+      "standalone_normalized_sha256": "67072e41b15f29db967ccc7899e496de71b21658e55fef2c58a0eb33dd98cbfd",
       "shared_rest_and_cache_review": "Shared partial-read label rejection for printed tempo numerals.",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
     },
     "TempoHeadingOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoHeadingOwnership.java",
@@ -32435,12 +32436,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TempoChangeDetectorTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TempoChangeDetectorTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "732479138290f5d7b53fb201b22c3c5d9c7f1de6fadcf793764db025bca64237",
-      "source_normalized_sha256": "732479138290f5d7b53fb201b22c3c5d9c7f1de6fadcf793764db025bca64237",
-      "standalone_sha256": "42d1ccfd0b08a993766a1488fcc335eb828fe36bf168e38ddcde5781a89cebb8",
-      "standalone_normalized_sha256": "42d1ccfd0b08a993766a1488fcc335eb828fe36bf168e38ddcde5781a89cebb8",
-      "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
-      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+      "source_sha256": "cd3089d159ea9d7829d68cdf7481489ddaaa86da43eefa144d84b5937d15c0bc",
+      "source_normalized_sha256": "cd3089d159ea9d7829d68cdf7481489ddaaa86da43eefa144d84b5937d15c0bc",
+      "standalone_sha256": "6fddd57c9963bf56308036ceccd8bdfca14e04b6e3af9535e5b8c7d02a377ac7",
+      "standalone_normalized_sha256": "6fddd57c9963bf56308036ceccd8bdfca14e04b6e3af9535e5b8c7d02a377ac7",
+      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration.",
+      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
     },
     "ParallelManuscriptLanes.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParallelManuscriptLanes.java",
@@ -33988,12 +33990,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedTempoEqualsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FadedTempoEqualsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "d815c3d965d6b4ba2194d7d3d81186b254e7352837de0f2324b354c5c45e8967",
-      "source_normalized_sha256": "d815c3d965d6b4ba2194d7d3d81186b254e7352837de0f2324b354c5c45e8967",
-      "standalone_sha256": "1f838f9fb224ec3016e5ee8a8a95d5b1f30e8dee201184d6fd023ab71c1b0390",
-      "standalone_normalized_sha256": "1f838f9fb224ec3016e5ee8a8a95d5b1f30e8dee201184d6fd023ab71c1b0390",
-      "reviewed_app_commit": "ddd9c28f76228e7e2c6ce53744080cca1f5a6317",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "source_sha256": "fcd132309d50600fedc23c05b775bf327fe5681d4cf2d444842d8d1b47aa70f8",
+      "source_normalized_sha256": "fcd132309d50600fedc23c05b775bf327fe5681d4cf2d444842d8d1b47aa70f8",
+      "standalone_sha256": "8ec9e762c3fda439aec66a1409678c9a9bef505400f72fdb139e81ac7b6737c7",
+      "standalone_normalized_sha256": "8ec9e762c3fda439aec66a1409678c9a9bef505400f72fdb139e81ac7b6737c7",
+      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
+      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
     },
     "TempoNumberTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TempoNumberTest.java",
@@ -34038,6 +34040,39 @@
       "standalone_normalized_sha256": "49cb3aa399339b5fd1c2c1fc064b9f56c8d659ab9f0a4bed813fdaa732fa87cb",
       "reviewed_app_commit": "bee54a9b451b5af9765a5e77d22080cdf7f10b61",
       "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
+    },
+    "PaddedTempoDigitsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PaddedTempoDigitsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PaddedTempoDigitsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "1309cf4fe368cbe5b16d7b595e0597bef1254b644092c87e78e5f7f881e8ccb2",
+      "source_normalized_sha256": "1309cf4fe368cbe5b16d7b595e0597bef1254b644092c87e78e5f7f881e8ccb2",
+      "standalone_sha256": "952e3dac45dd33f9f3b46d3804d5b793414b7d974aa8f444a205188a6f95a889",
+      "standalone_normalized_sha256": "952e3dac45dd33f9f3b46d3804d5b793414b7d974aa8f444a205188a6f95a889",
+      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
+      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
+    },
+    "PrintedPulseTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedPulseTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedPulseTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "7888bf470c133b28c3a0122a555d2a921ef36bd3743d26097c73f486e5898b4c",
+      "source_normalized_sha256": "7888bf470c133b28c3a0122a555d2a921ef36bd3743d26097c73f486e5898b4c",
+      "standalone_sha256": "2e962e10911130dbae06b4ebd439ed6fe95beed5b88d787dd7ddb397d0bcae4f",
+      "standalone_normalized_sha256": "2e962e10911130dbae06b4ebd439ed6fe95beed5b88d787dd7ddb397d0bcae4f",
+      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
+      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
+    },
+    "TempoStaffOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TempoStaffOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TempoStaffOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "dc8ea033b354cb5f94e54f28a61e5311bd5ea56053cf7ee8a633156d90c18d5d",
+      "source_normalized_sha256": "dc8ea033b354cb5f94e54f28a61e5311bd5ea56053cf7ee8a633156d90c18d5d",
+      "standalone_sha256": "67e9eaa99d26a08342f25e4cea3e304158dfc8539463eee040f379cdb806e6ff",
+      "standalone_normalized_sha256": "67e9eaa99d26a08342f25e4cea3e304158dfc8539463eee040f379cdb806e6ff",
+      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
+      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
     }
   },
   "finite_curved_approach_review": {

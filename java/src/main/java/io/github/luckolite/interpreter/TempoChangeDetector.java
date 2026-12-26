@@ -97,6 +97,7 @@ final class TempoChangeDetector {
                     digits, gray, width, height, equals, 165, digitHeight, dark)
                     || Math.abs(light[2] - dark[2]) > 2 || Math.abs(light[7] - dark[7]) > 2) continue;
             double bpm = pulse * token.value();
+            if (bpm < 15 || bpm > 1600) continue;
             RaisedTempoOwner owner;
             ScoreNoteEvent note;
             if (PrintedTempoSpanPolicy.RESTORES_ELEVATED_OPENINGS) {

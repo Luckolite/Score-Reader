@@ -17,6 +17,8 @@ public final class TempoChangeDetectorTest {
         int width = 600, height = 240;
         byte[] gray = new byte[width * height];
         Arrays.fill(gray, (byte) 255);
+        PrintedPulseTest.quarter(gray, width, 104, 42);
+        PrintedPulseTest.quarter(gray, width, 344, 42);
         for (int x = 104; x <= 116; x++) {
             gray[48 * width + x] = 0;
             gray[54 * width + x] = 0;
@@ -53,6 +55,7 @@ public final class TempoChangeDetectorTest {
         int w = 300, h = 240;
         byte[] gray = new byte[w * h];
         Arrays.fill(gray, (byte) 255);
+        PrintedPulseTest.quarter(gray, w, 104, 42);
         for (int x = 104; x <= 116; x++) {
             gray[48 * w + x] = 0;
             gray[54 * w + x] = 0;
@@ -99,6 +102,7 @@ public final class TempoChangeDetectorTest {
         int w = 600, h = 400;
         byte[] gray = new byte[w * h];
         Arrays.fill(gray, (byte) 255);
+        PrintedPulseTest.quarter(gray, w, 380, 42);
         for (int x = 380; x <= 393; x++) {
             gray[48 * w + x] = 0;
             gray[54 * w + x] = 0;
@@ -174,6 +178,7 @@ public final class TempoChangeDetectorTest {
         int width = 300, height = 240;
         byte[] gray = new byte[width * height];
         Arrays.fill(gray, (byte) 0xff);
+        PrintedPulseTest.quarter(gray, width, 104, 42);
         for (int x = 104; x <= 116; x++) {
             gray[48 * width + x] = 0;
             gray[54 * width + x] = 0;
@@ -244,6 +249,7 @@ public final class TempoChangeDetectorTest {
     private static byte[] numberedTempoPage(int width, int height, boolean equation) {
         byte[] gray = new byte[width * height];
         Arrays.fill(gray, (byte) 255);
+        if (equation) PrintedPulseTest.quarter(gray, width, 104, 42);
         for (int y : new int[] {90, 99, 108, 117, 126})
             for (int x = 30; x < width - 20; x++) gray[y * width + x] = 0;
         if (equation)

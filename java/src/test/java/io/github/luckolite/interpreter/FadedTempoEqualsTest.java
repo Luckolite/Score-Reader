@@ -12,6 +12,7 @@ public class FadedTempoEqualsTest {
         int w = 300, h = 240;
         byte[] gray = new byte[w * h];
         Arrays.fill(gray, (byte) paper);
+        PrintedPulseTest.quarter(gray, w, 104, 42);
         for (int x = 104; x <= 116; x++) {
             gray[48 * w + x] = (byte) ink;
             if (second) gray[54 * w + x] = (byte) ink;
