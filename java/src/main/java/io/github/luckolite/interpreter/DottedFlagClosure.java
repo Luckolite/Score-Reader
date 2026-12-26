@@ -485,14 +485,15 @@ final class DottedFlagClosure {
                 if ((triple & (1L << j)) != 0) thirds.set(ids.get(j));
             }
         }
-        if (changes.isEmpty()) return page;
+        if (changes.isEmpty()) return DenseFlagClosure.apply(page, gray, raw, w, h, lines);
         var edited = new ArrayList<>(notes);
         for (int i = changes.nextSetBit(0); i >= 0; i = changes.nextSetBit(i + 1))
             edited.set(i, notes.get(i).withBeamDotsAndStem(thirds.get(i) ? 3 : 2,
                     returns.get(i) ? 0 : notes.get(i).augmentationDots(),
                     notes.get(i).stemDirection(), 0));
-        return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
+        var completed = page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(page.clockContextSource());
+        return DenseFlagClosure.apply(completed, gray, raw, w, h, lines);
     }
 
     // A curled flag may cross the staff and end inside the dot search window.

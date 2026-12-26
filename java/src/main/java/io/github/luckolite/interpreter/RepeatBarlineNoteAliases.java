@@ -150,13 +150,16 @@ final class RepeatBarlineNoteAliases {
             byte[] prepared, byte[] original, int width, int height) {
         if (staffs == null || prepared == null || original == null || width < 1 || height < 1
                 || prepared.length != (long) width * height || original.length != prepared.length) return score;
+        var removed = new BitSet(score.notes().size());
         var terminal = new HashMap<Slot, List<Integer>>();
         for (int i = 0; i < score.notes().size(); i++) {
             var n = score.notes().get(i);
+            if (n.staffCount()==1 && n.positionInMeasure()==0
+                    && openingFragment(score,i,staffs,prepared,original,width,height)) removed.set(i);
             if (n.staffCount() == 2 && n.positionInMeasure() >= .999f)
                 terminal.computeIfAbsent(new Slot(n.measureIndex(), n.staffIndex()), ignored -> new ArrayList<>()).add(i);
         }
-        var removed = new BitSet(score.notes().size());
+
         for (var e : terminal.entrySet()) {
             var ids = e.getValue();
             var key = e.getKey();
@@ -189,6 +192,64 @@ final class RepeatBarlineNoteAliases {
         }
         return score.withNotes(notes, owners)
                 .withClockContextSource(score.clockContextSource().withoutUnownedNotes(removed));
+    }
+
+    // A head-sized fragment of an opening repeat may have been clamped
+    // to the start of a system. Only a blank lane between two complete
+    // rules, with paired dots and a separate first attack, can reclaim it.
+    private static boolean openingFragment(ScorePageInterpretation page,int id,
+            List<PlayingTechniqueDetector.Staff> staffs,byte[] prepared,byte[] raw,int w,int h) {
+        var n=page.notes().get(id);
+        int m=n.measureIndex();
+        if (prepared==raw || m<0 || m>=page.measures().size() || n.staffIndex()!=0
+                || n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL
+                || n.stemDirection()!=0 || n.beamCount()!=0 || n.unbeamedDurationBeats()!=1
+                || n.augmentationDots()!=0 || n.tupletDivisor()!=1 || n.tiedFromPrevious()
+                || n.boundaryTies()!=0 || n.articulations()!=0 || n.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0 || n.compactOpening()
+                || page.clockContextSource().ownsNote(id) || page.tremoloSource().noteOrigins().get(id).isPresent())
+            return false;
+        var bar=page.measures().get(m);
+        if (m>0 && page.measures().get(m-1).right()<=bar.left()) return false;
+        float gap=(bar.bottom()-bar.top())*h/8.2f;
+        float mid=(bar.top()+bar.bottom())*h*.5f;
+        int x=Math.round(bar.left()*w);
+        float y=n.pageY()*h;
+        if (!(gap>=10 && gap<=25 && Math.abs(y-mid)<1.96f*gap)
+                || staffs.stream().noneMatch(s->s.count()==1 && Math.abs(s.top()+s.bottom()-2*mid)<gap)) return false;
+        float next=Float.POSITIVE_INFINITY;
+        for (var last:page.notes()) if (last.measureIndex()==m && last!=n)
+            next=Math.min(next,last.positionInMeasure()*(bar.right()-bar.left())*w);
+        if (next<2.6f*gap || next>8*gap) return false;
+        var staff=new PlayingTechniqueDetector.Staff(mid-2*gap,mid+2*gap,gap,0,1);
+        var a=openingRule(prepared,w,h,x,y,staff);
+        if (a==null || !aligned(a,openingRule(raw,w,h,x,y,staff),gap)) return false;
+        var slur=page.slurSource().noteOrigins().get(id);
+        if (slur.isPresent() && java.util.stream.Stream.concat(page.slurSource().spans().stream(),
+                page.slurSource().candidates().stream()).anyMatch(s->slur.get().equals(s.start())||slur.get().equals(s.end()))) return false;
+        var source=page.beamSource().resolve();
+        return java.util.stream.Stream.concat(source.groups().stream().flatMap(q->q.columns().stream()),
+                source.detachedColumns().stream()).noneMatch(c->c.owners().contains(id));
+    }
+
+    private static Closing openingRule(byte[] image,int w,int h,int x,float y,PlayingTechniqueDetector.Staff staff) {
+        float gap=staff.gap();
+        int top=Math.round(staff.top()+.26f*gap),bottom=Math.round(staff.bottom()-.26f*gap);
+        if (x<4*gap || x+3*gap>=w || top<0 || bottom>=h || ruleColumn(image,w,x,top,bottom)) return null;
+        int a=x-1,b=x+1;
+        while (a>=x-.68f*gap && !ruleColumn(image,w,a,top,bottom)) a--;
+        while (b<=x+.68f*gap && !ruleColumn(image,w,b,top,bottom)) b++;
+        if (a<x-.68f*gap || b>x+.68f*gap || b-a>.96f*gap) return null;
+        int l=a,r=b;
+        while (l>x-2*gap && ruleColumn(image,w,l-1,top,bottom)) l--;
+        while (r<x+2*gap && ruleColumn(image,w,r+1,top,bottom)) r++;
+        var heavy=new Rule(l,a);var thin=new Rule(b,r);
+        if (heavy.width()<.4f*gap || heavy.width()>.92f*gap || thin.width()>.35f*gap
+                || heavy.width()<1.7f*thin.width() || !noHeadShoulder(image,w,staff,heavy,y)
+                || !noHeadShoulder(image,w,staff,thin,y)) return null;
+        for (int col=Math.round(r+.5f*gap);col<=r+1.1f*gap;col++)
+            if (repeatDot(image,w,h,staff,col,1.5f) && repeatDot(image,w,h,staff,col,2.5f)) return new Closing(thin,heavy);
+        return null;
     }
 
     static List<Outgoing> recoverOutgoing(List<MeasureRegion> measures,

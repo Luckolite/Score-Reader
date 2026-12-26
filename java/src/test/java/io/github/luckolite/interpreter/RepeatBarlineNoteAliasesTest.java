@@ -200,4 +200,43 @@ public final class RepeatBarlineNoteAliasesTest {
         assertEquals(169, RepeatBarlineNoteAliases.afterRule(labels, ink, ink, W, H,
                 160, 191, 40, 84, 30, 16, 0, 2));
     }
+    private static byte[] incoming(int problem) {
+        var ink=new byte[W*H];
+        Arrays.fill(ink,(byte)245);
+        for (int y=40;y<=104;y++) {
+            Arrays.fill(ink,y*W+68,y*W+77,(byte)25);
+            Arrays.fill(ink,y*W+86,y*W+89,(byte)25);
+            if ((y-40)%16==0) Arrays.fill(ink,y*W+12,y*W+335,(byte)60);
+        }
+        for (int v:new int[]{64,80}) for (int y=v-3;y<=v+3;y++)
+            if (problem!=1 || v==64) Arrays.fill(ink,y*W+100,y*W+107,(byte)25);
+        for (int y=89;y<=103;y++) {
+            if (problem==2) Arrays.fill(ink,y*W+58,y*W+76,(byte)25);
+            if (problem==3) Arrays.fill(ink,y*W+74,y*W+92,(byte)25);
+            if (problem==4) Arrays.fill(ink,y*W+86,y*W+102,(byte)25);
+        }
+        return ink;
+    }
+
+    @Test public void openingRepeatMustHaveBareRulesOnBothPlanes() {
+        var staff=List.of(new PlayingTechniqueDetector.Staff(40,104,16,0,1));
+        var region=List.of(new MeasureRegion(81f/W,330f/W,6f/H,138f/H));
+        var suspect=new ScoreNoteEvent(0,0,1,0,1,96f/H,false).withBeamAndStem(0,0,1);
+        var first=new ScoreNoteEvent(0,.21f,1,0,1,96f/H,false).withBeamAndStem(1,1,0);
+        var page=new ScorePageInterpretation(region,List.of(suspect,first));
+        var ink=incoming(0);
+        var fixed=RepeatBarlineNoteAliases.remove(page,staff,ink,ink.clone(),W,H);
+        assertEquals(List.of(first),fixed.notes());
+        assertSame(fixed,RepeatBarlineNoteAliases.remove(fixed,staff,ink,ink.clone(),W,H));
+        for (int i=1;i<=4;i++) {
+            var dev=incoming(i);
+            assertSame(page,RepeatBarlineNoteAliases.remove(page,staff,ink,dev,W,H));
+            assertSame(page,RepeatBarlineNoteAliases.remove(page,staff,dev,dev.clone(),W,H));
+        }
+        for (var real:List.of(suspect.withBoundaryTies(1),suspect.withBeamAndStem(0,-1,1),
+                suspect.withBeamAndStem(1,1,0),suspect.withWrittenAccidental(0))) {
+            var tied=new ScorePageInterpretation(region,List.of(real,first));
+            assertSame(tied,RepeatBarlineNoteAliases.remove(tied,staff,ink,ink.clone(),W,H));
+        }
+    }
 }

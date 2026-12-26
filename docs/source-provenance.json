@@ -8889,21 +8889,21 @@
     },
     "PairedTremoloInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedTremoloInk.java",
-      "source_sha256": "cb3a6b3db3279d5f213d4932a21bb8686409a04678525597e6399848b452fe63",
-      "source_normalized_sha256": "cb3a6b3db3279d5f213d4932a21bb8686409a04678525597e6399848b452fe63",
-      "standalone_sha256": "3c5a7387598f8a24651079cfa7fdb10681ecd592d89556a6520d0f2acbda1ec6",
+      "source_sha256": "36de1193f46ee873833c4020c25fdb6150bf861cdd35ec020df28e72142f187a",
+      "source_normalized_sha256": "36de1193f46ee873833c4020c25fdb6150bf861cdd35ec020df28e72142f187a",
+      "standalone_sha256": "99125de66c055a8c6d71b9d113a0bc1ecb30bbb0fe93a3681356d10b8328a07e",
       "reviewed_source_state": "Committed source; 10458 Java and 584 Python tests passed (44 skipped). Paired deployment and whole-library accuracy acceptance pending.",
       "review_note": "Match flank continuity rejection to the minimum admitted stroke thickness, preventing thin staff rules from becoming floating tremolo rails. Original mirrored staff/beam and true floating-stroke fixtures.",
-      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
+      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedTremoloInk.java",
-      "standalone_normalized_sha256": "3c5a7387598f8a24651079cfa7fdb10681ecd592d89556a6520d0f2acbda1ec6",
+      "standalone_normalized_sha256": "99125de66c055a8c6d71b9d113a0bc1ecb30bbb0fe93a3681356d10b8328a07e",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "license": "Apache-2.0",
       "recognition133_review": "Reviewed global ordinary-beam proof, fixed existing interior ray and continuous shaft identity. Original procedural regressions only; standalone adapters retained, no private captures, models or record-layout changes.",
       "curve_performance_review": "Reviewed public decoder optimizations ported to the app and native worker. App-specific callers and processing contracts are preserved.",
       "optimization_port_review": "Reuses packed labels and row extents in the same tremolo envelope.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
-      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
+      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
     },
     "PaleBeamRecovery.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PaleBeamRecovery.java",
@@ -10284,16 +10284,17 @@
     "PrintedRepeatDocument.java": {
       "physical_page_review": "Printed repeats and endings are assembled only within consecutive physical pages. Conversion supplies the selected page roster and playback uses retained source identity. The existing traversal validation still governs admission.",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatDocument.java",
-      "source_sha256": "622b95c85ece7ae0101dcde263be458770f4f2ba84673e648c0a2ab5809b121e",
-      "source_normalized_sha256": "622b95c85ece7ae0101dcde263be458770f4f2ba84673e648c0a2ab5809b121e",
-      "standalone_sha256": "506207bc4548bcabee42ed4dcde2ff791f35f1330f7120455df5e78a7f83322d",
+      "source_sha256": "839f4ea071b0343e8d8b9425a764421882e660a52005f9963e60de89e36536d0",
+      "source_normalized_sha256": "839f4ea071b0343e8d8b9425a764421882e660a52005f9963e60de89e36536d0",
+      "standalone_sha256": "0b694485fd5e015231aa478df36f7ef0506995e4ddf5c8de284cace2cd0c6f7f",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
-      "reviewed_app_commit": "b707e0632f0d730e53c5b70b2ebdda5172b31f1f",
+      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatDocument.java",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
-      "standalone_normalized_sha256": "506207bc4548bcabee42ed4dcde2ff791f35f1330f7120455df5e78a7f83322d",
-      "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures."
+      "standalone_normalized_sha256": "0b694485fd5e015231aa478df36f7ef0506995e4ddf5c8de284cace2cd0c6f7f",
+      "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures.",
+      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
     },
     "PrintedRepeatGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphs.java",
@@ -19959,35 +19960,37 @@
     },
     "RepeatBarlineNoteAliases.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliases.java",
-      "source_sha256": "ad377602b7cf9b6feb7dfab10aedd206f88ec318299115dec0f393549c9459b1",
-      "source_normalized_sha256": "714b0a68e05d84dba0bb8f20cbbee94b0b83318775e988e929eb43e70b9c1e05",
+      "source_sha256": "7febc2a0537af4fc9ee7c9bf9bc3dca4a37493fe25641f57719724c563da3812",
+      "source_normalized_sha256": "7febc2a0537af4fc9ee7c9bf9bc3dca4a37493fe25641f57719724c563da3812",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliases.java",
-      "standalone_sha256": "4ef49f6120b3534b98870462f1e6d15027c18a4fb0330c65c65dd06a6605a29b",
-      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
+      "standalone_sha256": "9c96efd4099e4bcd8cd661f6ad978051b884752367e762714eec4f43a6d28110",
+      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
       "license": "Apache-2.0",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
-      "standalone_normalized_sha256": "83727520c6092d49ab36337e8f8bcfbfed9ff190972a5568cf287892916be5d3",
+      "standalone_normalized_sha256": "9c96efd4099e4bcd8cd661f6ad978051b884752367e762714eec4f43a6d28110",
       "reviewed_source_state": "committed-app-source",
       "terminal_rule_and_full_chord_review": "Require aligned paired terminal rules, raw and prepared ink continuity, and absence of a notehead shoulder.",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
-      "sequence91_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases."
+      "sequence91_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
+      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
     },
     "RepeatBarlineNoteAliasesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliasesTest.java",
-      "source_sha256": "186f44e42b8a24cd934022e1670bddde7f7202736237e01c67afeef68593ad54",
-      "source_normalized_sha256": "879c0831dd96a19dca110ff5054ba271ad4d0c285c1c6e8098dadbf702b8d50f",
+      "source_sha256": "f09a35dd689a13585090ad11ec73dc24d60a6ded5a8ece8b4898feb45125ec3f",
+      "source_normalized_sha256": "f09a35dd689a13585090ad11ec73dc24d60a6ded5a8ece8b4898feb45125ec3f",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliasesTest.java",
-      "standalone_sha256": "18bb0036dfddfc10b5e5f7073f1078f4ec431be786456cb71de077be76bcaebb",
-      "reviewed_app_commit": "2ea0af3e1a853a6ecabe9d2c10f85033b4ca6446",
+      "standalone_sha256": "76aa33f863a24cb2cc092c8023219c494d723835060e0b7969fa97225ba42333",
+      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
       "license": "Apache-2.0",
       "review_note": "Procedural paired controls for RepeatBarlineNoteAliases.",
-      "standalone_normalized_sha256": "2a9b037729884d4c93dc2ed2e51f0f780c2170e24ec41ea84dca3f1e197f47d8",
+      "standalone_normalized_sha256": "76aa33f863a24cb2cc092c8023219c494d723835060e0b7969fa97225ba42333",
       "reviewed_source_state": "committed-app-source",
       "terminal_rule_and_full_chord_review": "Synthetic positive paired terminal rule and independent negative controls.",
       "sequence34_review": "Procedural paired controls for RepeatBarlineNoteAliases.",
       "sequence44_review": "Procedural paired controls for RepeatBarlineNoteAliases.",
-      "sequence91_review": "Procedural paired controls for RepeatBarlineNoteAliases."
+      "sequence91_review": "Procedural paired controls for RepeatBarlineNoteAliases.",
+      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
     },
     "FadedLowerLedgerAdmissionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedLowerLedgerAdmissionTest.java",
@@ -28295,15 +28298,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedFlagClosure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedFlagClosure.java",
       "license": "Apache-2.0",
-      "source_sha256": "afd19e3f726ec8eea9292f43bc9598b9278c9f7801e9da42db6afca9e6fa4782",
-      "source_normalized_sha256": "afd19e3f726ec8eea9292f43bc9598b9278c9f7801e9da42db6afca9e6fa4782",
-      "standalone_sha256": "0f6d6c51ddc226d8810a0f901ffcedd91506d00a44b3ec64be7ca08869911320",
-      "standalone_normalized_sha256": "0f6d6c51ddc226d8810a0f901ffcedd91506d00a44b3ec64be7ca08869911320",
-      "reviewed_app_commit": "ddd9c28f76228e7e2c6ce53744080cca1f5a6317",
+      "source_sha256": "a9a389bb2e3a4c4e905b79bcc4af1cfedb792cb20030e0de914538275bf8caa5",
+      "source_normalized_sha256": "a9a389bb2e3a4c4e905b79bcc4af1cfedb792cb20030e0de914538275bf8caa5",
+      "standalone_sha256": "507f43551f7a37819f3d5354ed617e3440afcedbef3419b640d622704c089994",
+      "standalone_normalized_sha256": "507f43551f7a37819f3d5354ed617e3440afcedbef3419b640d622704c089994",
+      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
       "reviewed_source_state": "committed-app-source",
       "sequence50_review": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
     },
     "DottedFlagClosureTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedFlagClosureTest.java",
@@ -33725,12 +33728,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TwinFlagContrastTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TwinFlagContrastTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "48dfc3028dadd1e8305b239e5ab97c6c8aca4beff5fdb9ffe353e2b6aeb4390e",
-      "source_normalized_sha256": "48dfc3028dadd1e8305b239e5ab97c6c8aca4beff5fdb9ffe353e2b6aeb4390e",
-      "standalone_sha256": "d23a8c1470963a040d9c2240f3bf7f7cb31a92bdfe872d71a723b823082c50e3",
-      "standalone_normalized_sha256": "d23a8c1470963a040d9c2240f3bf7f7cb31a92bdfe872d71a723b823082c50e3",
-      "reviewed_app_commit": "ee68fd58814fce9bdea005822e494ea7b302e468",
-      "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps."
+      "source_sha256": "fb308081d030c338f280b3c3ac2ffbe83862c6bb72df6dd922b5688c0a6ed730",
+      "source_normalized_sha256": "fb308081d030c338f280b3c3ac2ffbe83862c6bb72df6dd922b5688c0a6ed730",
+      "standalone_sha256": "c7ac59a507ceddd46eaeee0c294a36f628e649d567862cb2769d2743340764aa",
+      "standalone_normalized_sha256": "c7ac59a507ceddd46eaeee0c294a36f628e649d567862cb2769d2743340764aa",
+      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
+      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
     },
     "CompactHalfPairTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactHalfPairTest.java",
@@ -34267,6 +34270,28 @@
       "standalone_normalized_sha256": "cbb0447af3787a764e7dbc013033dfb1c42b56e348f71bf55124ca707a0555ed",
       "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
       "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
+    },
+    "DenseFlagClosure.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/DenseFlagClosure.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DenseFlagClosure.java",
+      "license": "Apache-2.0",
+      "source_sha256": "b5fa759716fbdf30dd1ebe47610ab296f274e75ee93b64fdb61092bf268d1a34",
+      "source_normalized_sha256": "b5fa759716fbdf30dd1ebe47610ab296f274e75ee93b64fdb61092bf268d1a34",
+      "standalone_sha256": "ce16379116650ffa2fbb001180bee4cebaa47241e921a9eace20ded1639d9bc4",
+      "standalone_normalized_sha256": "ce16379116650ffa2fbb001180bee4cebaa47241e921a9eace20ded1639d9bc4",
+      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
+      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
+    },
+    "PrintedRepeatDocumentContinuityTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRepeatDocumentContinuityTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedRepeatDocumentContinuityTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "35cb2379cdcdadb024acbcc7c86ee276a150b8d184685c148995762d14282b3a",
+      "source_normalized_sha256": "35cb2379cdcdadb024acbcc7c86ee276a150b8d184685c148995762d14282b3a",
+      "standalone_sha256": "4123c72d2c2d86bb747c9ac298024bf9da34f20dff1e0634c60266b3345809e4",
+      "standalone_normalized_sha256": "4123c72d2c2d86bb747c9ac298024bf9da34f20dff1e0634c60266b3345809e4",
+      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
+      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
     }
   },
   "finite_curved_approach_review": {

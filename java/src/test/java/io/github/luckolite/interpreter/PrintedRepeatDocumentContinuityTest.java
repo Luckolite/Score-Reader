@@ -29,6 +29,47 @@ public final class PrintedRepeatDocumentContinuityTest {
             assertTrue(PrintedRepeatDocument.assemble(rejected).directions().isEmpty());
     }
 
+    private static ScoreExpressiveEvent closingMark(int page, int from) {
+        String id = "unresolved-printed-repeat:" + page + ":" + from + ":true";
+        return new ScoreExpressiveEvent(id, ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION,
+                Optional.of(new ScoreAnchor(from, 0)), Optional.empty(),
+                ScoreExpressiveEvent.Scope.UNRESOLVED, 0, 1, Optional.empty(),
+                ScoreExpressiveEvent.Strength.UNSPECIFIED, "unresolved",
+                List.of(new ScoreExpressiveEvent.Evidence("printed-repeat-end:v1:" + id, page, .5f, 0, 1, "")));
+    }
+
+    @Test public void isolatedBackwardSignReturnsToCorroboratedBeginning() {
+        var first = page(1, 0, DOCUMENT, true);
+        var middle = page(5, 1, DOCUMENT, true);
+        var close = closingMark(2, 2);
+        var last = page(9, 2, DOCUMENT, true, close);
+        var full = PrintedRepeatDocument.assemble(List.of(first, middle, last));
+        assertEquals(2, full.directions().size());
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
+                ScoreNavigationPlan.create(12, full.directions()).sourceMeasures());
+        var clocks = new ScoreMeterMap(4, List.of());
+        var pages = List.of(first, middle, last);
+        assertEquals(2, PrintedRepeatDocument.validatedTransport(pages, List.of(), 12, clocks,
+                i -> true, i -> true, false).directions().size());
+        assertTrue(PrintedRepeatDocument.validatedTransport(pages, List.of(), 12, clocks,
+                i -> true, i -> i != 1, false).directions().isEmpty());
+        assertTrue(PrintedRepeatDocument.validatedTransport(pages, List.of(), 12, clocks,
+                i -> true, i -> false, true).directions().isEmpty());
+        var earlier = new ScorePlaybackDirection(1, ScorePlaybackDirection.Kind.REPEAT_START);
+        assertTrue(PrintedRepeatDocument.validated(List.of(first, middle, last), List.of(earlier),
+                12, new ScoreMeterMap(4, List.of())).directions().isEmpty());
+        for (var selection : List.of(List.of(first, last),
+                List.of(first, middle, page(9, 2, DOCUMENT, true,
+                        closingMark(1, 2))), List.of(middle, last),
+                List.of(page(0, 0, DOCUMENT, true), middle, last),
+                List.of(first, page(5, 1, DOCUMENT, false), last),
+                List.of(first, page(5, 1, "b".repeat(64), true), last),
+                List.of(first, page(6, 1, DOCUMENT, true), last),
+                List.of(first, middle, page(9, 2, DOCUMENT, true, close,
+                        closingMark(2, 3)))))
+            assertTrue(PrintedRepeatDocument.assemble(selection).directions().isEmpty());
+    }
+
     private static List<ScorePageInterpretation> pages(int first, int index, String other, boolean bound) {
         var a = page(1, 0, DOCUMENT, bound, sign("printed-repeat-start:v1:", 0, 1, -1, ""));
         var b = page(first, index, other, bound,

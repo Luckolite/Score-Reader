@@ -10,7 +10,7 @@ final class PrintedRepeatDocument {
     record Result(List<ScorePlaybackDirection> directions, Set<String> resolvedIds) {}
 
     private record Witness(ScoreExpressiveEvent event, int page, int pageStart, int pageEnd,
-            boolean sharesPrintedOpening) {}
+            boolean sharesPrintedOpening, boolean numberedOpening) {}
 
     /** Recover document witnesses when playback has the same contiguous page offsets. */
     static Result validatedPlayback(
@@ -46,7 +46,7 @@ final class PrintedRepeatDocument {
             int count,
             ScoreMeterMap meter,
             IntPredicate adjacent) {
-        return validateCandidates(assemble(pages, adjacent, null, false), existing, count, meter);
+        return validateCandidates(assemble(pages, adjacent, null, false, existing), existing, count, meter);
     }
 
     /** Transport can carry authenticated adjacency without the original page witnesses. */
@@ -55,7 +55,7 @@ final class PrintedRepeatDocument {
             int count, ScoreMeterMap meter, IntPredicate adjacent, IntPredicate boundAdjacent,
             boolean legacySharedContinuity) {
         return validateCandidates(assemble(pages, adjacent, Objects.requireNonNull(boundAdjacent),
-                legacySharedContinuity), existing, count, meter);
+                legacySharedContinuity, existing), existing, count, meter);
     }
 
     private static Result validateCandidates(
@@ -299,11 +299,12 @@ final class PrintedRepeatDocument {
     }
 
     static Result assemble(List<ScorePageInterpretation> pages) {
-        return assemble(pages, ScorePageTimeline.physicalAdjacency(pages, null), null, false);
+        return assemble(pages, ScorePageTimeline.physicalAdjacency(pages, null), null, false, List.of());
     }
 
     private static Result assemble(List<ScorePageInterpretation> pages, IntPredicate adjacent,
-            IntPredicate boundAdjacent, boolean legacySharedContinuity) {
+            IntPredicate boundAdjacent, boolean legacySharedContinuity,
+            List<ScorePlaybackDirection> existing) {
         boolean transported = boundAdjacent != null;
         var directions = new ArrayList<ScorePlaybackDirection>();
         var resolved = new HashSet<String>();
@@ -311,8 +312,19 @@ final class PrintedRepeatDocument {
         var group = new ArrayList<Witness>();
         ScorePageInterpretation previous = null;
         boolean runStartsDocumentMusic = false;
+        boolean numberedOpening = true;
+        int firstDirection = Integer.MAX_VALUE;
+        for (var direction : existing)
+            firstDirection = Math.min(firstDirection, direction.measureBoundary());
         for (int page = 0; page < pages.size(); page++) {
             var score = pages.get(page);
+            // A lone backward repeat can return to written bar one only when every page
+            // from that opening has a bound source and an exact successive number.
+            numberedOpening = numberedOpening && !score.measures().isEmpty() && score.firstMeasureNumber() == offset + 1
+                    && (transported ? page == 0 || boundAdjacent.test(page)
+                            : score.clockContextSource().origin().boundDocument()
+                                    && (page == 0 || ScorePageTimeline.compatiblePageOrigins(
+                                            previous.clockContextSource(), score.clockContextSource())));
             boolean transmittedOpening = legacySharedContinuity && runStartsDocumentMusic
                     && previous != null && previous.firstMeasureNumber() == 0
                     && score.firstMeasureNumber() == 0 && group.isEmpty()
@@ -324,6 +336,7 @@ final class PrintedRepeatDocument {
                 flush(group, directions, resolved, runStartsDocumentMusic, transported);
                 group.clear();
                 runStartsDocumentMusic = false;
+                numberedOpening = false;
             }
             if (offset == 0 && !score.measures().isEmpty() && score.firstMeasureNumber() <= 1)
                 runStartsDocumentMusic = true;
@@ -337,13 +350,28 @@ final class PrintedRepeatDocument {
                                     page,
                                     offset,
                                     offset + score.measures().size(),
-                                    sharesPrintedOpening(event, score.playbackDirections(), transported)));
+                                    sharesPrintedOpening(event, score.playbackDirections(), transported),
+                                    numberedOpening && page > 0 && numberedClose(event, page, offset,
+                                            firstDirection, transported ? -1
+                                                    : score.clockContextSource().origin().physicalPageIndex())));
             }
             offset += score.measures().size();
             previous = score;
         }
         flush(group, directions, resolved, runStartsDocumentMusic, transported);
         return new Result(List.copyOf(directions), Set.copyOf(resolved));
+    }
+
+    private static boolean numberedClose(ScoreExpressiveEvent event, int page, int offset,
+            int firstDirection, int physicalPage) {
+        if (!PrintedRepeatNavigation.isRepeatBarlineWitness(event) || event.evidence().size() != 1)
+            return false;
+        var proof = event.evidence().get(0);
+        int local = event.start().orElseThrow().measureIndex();
+        return offset + local < firstDirection && proof.pageIndex() >= page
+                && (physicalPage < 0 || proof.pageIndex() == physicalPage)
+                && event.eventId().equals("unresolved-printed-repeat:" + proof.pageIndex() + ":" + local + ":true")
+                && proof.sourceId().equals("printed-repeat-end:v1:" + event.eventId());
     }
 
     private static boolean sharesPrintedOpening(
@@ -564,7 +592,8 @@ final class PrintedRepeatDocument {
     private static boolean appendImplicitOpening(List<Witness> group,
             List<ScorePlaybackDirection> directions, Set<String> resolved) {
         var closing = group.get(0);
-        if (closing.pageStart() <= 0 || !closing.sharesPrintedOpening()) return false;
+        if (closing.pageStart() <= 0 || !closing.sharesPrintedOpening()
+                && !(group.size() == 1 && closing.numberedOpening())) return false;
         int boundary = closing.event().start().orElseThrow().measureIndex();
         if (boundary <= closing.pageStart() || boundary >= closing.pageEnd()
                 || group.stream().skip(1).anyMatch(w -> w.event().start().isEmpty()

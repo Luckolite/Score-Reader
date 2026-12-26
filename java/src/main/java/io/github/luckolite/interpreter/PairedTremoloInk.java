@@ -1868,6 +1868,44 @@ final class PairedTremoloInk {
         return false;
     }
 
+    /** The segmentation can return the paler tip of a curved flag as a dot. */
+    static boolean thirdFlagReturnOwns(byte[] prepared, byte[] source, int width, int height,
+            float headX, float headY, float markX, float markY, float gap) {
+        if (!valid(prepared, width, height, gap) || !valid(source, width, height, gap)
+                || markX - headX < 1.26f * gap || markX - headX > 1.7f * gap) return false;
+        int x = Math.round(markX), y = Math.round(markY), head = Math.round(headX);
+        if (head < Math.max(1, Math.round(gap * .16f)) || x - gap < 0
+                || x + gap >= width || y < 2 * gap || y >= height
+                || (source[y * width + x] & 255) < 110) return false;
+
+        // A detached print dot cannot supply a sustained vertical track above
+        // itself. Skip staff rules that also exist on both sides of the mark.
+        int reach = Math.max(1, Math.round(gap * .16f));
+        int support = 0, core = 0;
+        for (int dy = Math.round(gap * .45f); dy <= Math.round(gap * 1.85f); dy++) {
+            int row = (y - dy) * width;
+            if ((source[row + head - reach] & 255) < 190
+                    && (source[row + x + 2 * reach] & 255) < 190) continue;
+            int darkest = 255;
+            for (int col = x - reach; col <= x + reach; col++)
+                darkest = Math.min(darkest, source[row + col] & 255);
+            if (darkest < 170) support++;
+            if (darkest < 120) core++;
+        }
+        if (support < gap * 1.03f || core < gap * .58f) return false;
+        var a = stem(prepared, width, height, headX, headY, gap, 1);
+        var b = stem(source, width, height, headX, headY, gap, 1);
+        if (a == null || b == null || Math.abs(a.x() - b.x()) > gap * .22f
+                || Math.abs(a.endY() - b.endY()) > gap * .22f) return false;
+        for (int phase = -1; phase <= 1; phase++) {
+            var first = new Stem(a.x(), a.headY(), a.endY() + phase);
+            var second = new Stem(b.x(), b.headY(), b.endY() + phase);
+            if (flagRibbons(prepared, width, height, first, gap, 1, 2, true)
+                    && flagRibbons(source, width, height, second, gap, 1, 2, true)) return true;
+        }
+        return false;
+    }
+
     static Stem stem(byte[] gray, int w, int h, double cx, double cy, double gap, int direction) {
         return stem(gray, w, h, cx, cy, gap, direction, 185);
     }
