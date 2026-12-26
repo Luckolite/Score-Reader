@@ -10284,17 +10284,17 @@
     "PrintedRepeatDocument.java": {
       "physical_page_review": "Printed repeats and endings are assembled only within consecutive physical pages. Conversion supplies the selected page roster and playback uses retained source identity. The existing traversal validation still governs admission.",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatDocument.java",
-      "source_sha256": "839f4ea071b0343e8d8b9425a764421882e660a52005f9963e60de89e36536d0",
-      "source_normalized_sha256": "839f4ea071b0343e8d8b9425a764421882e660a52005f9963e60de89e36536d0",
-      "standalone_sha256": "0b694485fd5e015231aa478df36f7ef0506995e4ddf5c8de284cace2cd0c6f7f",
+      "source_sha256": "05332231fd5d8b5bb65ccfecd373a91c97296e088c6ea1448cf4e43f1e918ec5",
+      "source_normalized_sha256": "05332231fd5d8b5bb65ccfecd373a91c97296e088c6ea1448cf4e43f1e918ec5",
+      "standalone_sha256": "a9067ed4e5c469a0b2c8a0e6a91939d40f6adf568339247fa5be51b879fa5dbf",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
-      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
+      "reviewed_app_commit": "fe0d725f25ad994ac62080f08b6eb3f7397789d0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatDocument.java",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
-      "standalone_normalized_sha256": "0b694485fd5e015231aa478df36f7ef0506995e4ddf5c8de284cace2cd0c6f7f",
+      "standalone_normalized_sha256": "a9067ed4e5c469a0b2c8a0e6a91939d40f6adf568339247fa5be51b879fa5dbf",
       "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures.",
-      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
     },
     "PrintedRepeatGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphs.java",
@@ -14569,11 +14569,11 @@
         "integrated_app_normalized_sha256": "821fa7e9ac4f4c29bd00821cc39c86648178705533281574dadf7db6c70e37bc"
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TripletRhythmDetector.java",
-      "source_sha256": "57870506e0c90090c43d4681d341fe824382a5b900c777fa03ced0627ed357c6",
-      "source_normalized_sha256": "57870506e0c90090c43d4681d341fe824382a5b900c777fa03ced0627ed357c6",
+      "source_sha256": "f1fa991273d3f05f91c9bba81784175c13cd91aed0e93be3a5cba6484e4b3564",
+      "source_normalized_sha256": "f1fa991273d3f05f91c9bba81784175c13cd91aed0e93be3a5cba6484e4b3564",
       "review_note": "Shared compound duplet call only. Retained platform-specific rest adapters.",
-      "standalone_sha256": "01b2af7ddbaf092edf353a93af3c42e14d3821fc9e08662d2cdf6f4d9d3f728f",
-      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
+      "standalone_sha256": "04d190fc3df051ec32bd11ee9b4d9be1a1bebd4c283b7fef708f31fc07e52597",
+      "reviewed_app_commit": "fe0d725f25ad994ac62080f08b6eb3f7397789d0",
       "reviewed_app_base_commit": "e9ed7bb25697a8d657285ebd9bdef7bb8df15880",
       "scoped_reviewed_app_commit": "cb837eed837cdbe6f36214e34e0079053adae02c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TripletRhythmDetector.java",
@@ -14607,7 +14607,7 @@
         "reviewed_app_commit": "c8206f732dbc4b1e09f8f4e184c252560a2712a2"
       },
       "recognition151_review_note": "Both include complete bracket and beam ownership, evidence-gated neutral pairs, source rest offsets, and correct chord/voice clocks. Standalone retains indexed groups and work reuse while preserving source note fields in ratio and rest copies.",
-      "standalone_normalized_sha256": "01b2af7ddbaf092edf353a93af3c42e14d3821fc9e08662d2cdf6f4d9d3f728f",
+      "standalone_normalized_sha256": "04d190fc3df051ec32bd11ee9b4d9be1a1bebd4c283b7fef708f31fc07e52597",
       "dense_decode_performance_review": "Retains slope order, ink thresholds, shape and ownership. Both bracket searches share bounded call-local pixel probes and reject a slope only when remaining columns cannot meet a threshold.",
       "app_optimization_port_review": "Raw four eligibility and middle-band proof preserve app numeral callback order, including repeated observations needed by literal fallback.",
       "optimization_port_review": "Ports packed next-ink scanning using portable byte loads without replacing Android's existing component traversal.",
@@ -14627,7 +14627,7 @@
       },
       "integrated_source_review": "Both check repeated seven-note runs against the source raster through readRepeatedSevens and BoundedTupletBeam. Staff geometry and enclosing bar evidence remain local to the two adapters.",
       "sequence44_review": "Shared compound duplet call only. Retained platform-specific rest adapters.",
-      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
     },
     "TupletConsensusFont.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TupletConsensusFont.java",
@@ -18808,16 +18808,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenAttackClock.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreWrittenAttackClock.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a28ce6db74ef5d9434a4656f69faddeed56089a1",
+      "reviewed_app_commit": "fe0d725f25ad994ac62080f08b6eb3f7397789d0",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared missing-slot timing and dense attack grouping, verified after package and line-ending normalization.",
-      "source_sha256": "393081c3960806e38c9ffd32b189f02dd4c8b72d0d5cd599a760ef31d29ff98c",
-      "source_normalized_sha256": "393081c3960806e38c9ffd32b189f02dd4c8b72d0d5cd599a760ef31d29ff98c",
-      "standalone_sha256": "57c241a5371f8c503cab87b25d23bb5e6418e71b7dc026038c380f6ec21285a2",
-      "standalone_normalized_sha256": "57c241a5371f8c503cab87b25d23bb5e6418e71b7dc026038c380f6ec21285a2",
+      "source_sha256": "b715b7d64a6625d0dcd7c56363f60629d6b1708df140b78cfec097068cb734d8",
+      "source_normalized_sha256": "b715b7d64a6625d0dcd7c56363f60629d6b1708df140b78cfec097068cb734d8",
+      "standalone_sha256": "57b84af38037eb73b4931a9082d8ff9f9f86dede2074f7eacf104cb1237e0cec",
+      "standalone_normalized_sha256": "57b84af38037eb73b4931a9082d8ff9f9f86dede2074f7eacf104cb1237e0cec",
       "review_note": "Shared missing-slot timing and dense attack grouping, verified after package and line-ending normalization.",
       "piano_voice_review": "Preserve ordered attacks before the barline on the same written subdivisions in both readers.",
-      "release_integration_review": "App/worker additionally supports the 35:4 dense optical tuplet. A complete terminal run after an independently confirmed dotted-half opening gets a bounded exact attack clock; the rule requires all 35 encoded members and rejects ambiguous voice structure. Standalone ScoreNoteSourcePolicy disables extended printed tuplets and writer policy excludes divisor 35, so its corresponding clock retains existing supported-ratio behavior. App-only dense fixture passed 4/4."
+      "release_integration_review": "App/worker additionally supports the 35:4 dense optical tuplet. A complete terminal run after an independently confirmed dotted-half opening gets a bounded exact attack clock; the rule requires all 35 encoded members and rejects ambiguous voice structure. Standalone ScoreNoteSourcePolicy disables extended printed tuplets and writer policy excludes divisor 35, so its corresponding clock retains existing supported-ratio behavior. App-only dense fixture passed 4/4.",
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
     },
     "ScoreWrittenDurationRepair.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenDurationRepair.java",
@@ -33041,14 +33042,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "6473ec86bf63dd471ba217bef9eb1751b26bd8626f736a0d3faa8851d18ddb30",
-      "source_normalized_sha256": "6473ec86bf63dd471ba217bef9eb1751b26bd8626f736a0d3faa8851d18ddb30",
+      "source_sha256": "c21996bb7aac66691bfa7103ff36630801c88d3a9fe6ede305ba578d61e66d40",
+      "source_normalized_sha256": "c21996bb7aac66691bfa7103ff36630801c88d3a9fe6ede305ba578d61e66d40",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "1f731d67579e288fcaad92ab5a62df3a3a63cb27",
+      "reviewed_app_commit": "fe0d725f25ad994ac62080f08b6eb3f7397789d0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
@@ -34149,12 +34150,12 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NestedSextupletPrint.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NestedSextupletPrint.java",
       "license": "Apache-2.0",
-      "source_sha256": "3822916d19c43df7fb968657802a40876fe0dfbdfff165a941fa398f877ac766",
-      "source_normalized_sha256": "3822916d19c43df7fb968657802a40876fe0dfbdfff165a941fa398f877ac766",
-      "standalone_sha256": "a7697909e49ebdd963a47c908131a1dff0621d8c5b3c3206d04fa0c5b0f912d1",
-      "standalone_normalized_sha256": "a7697909e49ebdd963a47c908131a1dff0621d8c5b3c3206d04fa0c5b0f912d1",
-      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
-      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
+      "source_sha256": "180d19cbd5d3b193fe686c21ad6b6b4c4e8a7896d44234509996bfc8e6f54d36",
+      "source_normalized_sha256": "180d19cbd5d3b193fe686c21ad6b6b4c4e8a7896d44234509996bfc8e6f54d36",
+      "standalone_sha256": "c7106c1a4ab0caf878dea098d988d69ad254fdfcbb744fd028d9b8708091bae5",
+      "standalone_normalized_sha256": "c7106c1a4ab0caf878dea098d988d69ad254fdfcbb744fd028d9b8708091bae5",
+      "reviewed_app_commit": "fe0d725f25ad994ac62080f08b6eb3f7397789d0",
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
     },
     "NestedTupletOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/NestedTupletOwnershipTest.java",
@@ -34286,12 +34287,61 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRepeatDocumentContinuityTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedRepeatDocumentContinuityTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "35cb2379cdcdadb024acbcc7c86ee276a150b8d184685c148995762d14282b3a",
-      "source_normalized_sha256": "35cb2379cdcdadb024acbcc7c86ee276a150b8d184685c148995762d14282b3a",
-      "standalone_sha256": "4123c72d2c2d86bb747c9ac298024bf9da34f20dff1e0634c60266b3345809e4",
-      "standalone_normalized_sha256": "4123c72d2c2d86bb747c9ac298024bf9da34f20dff1e0634c60266b3345809e4",
-      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
-      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
+      "source_sha256": "9f164fbd2f229eb8d8a6a121d8e3efb3eb403cf7835c1abf0ec44d5ce8bdc59b",
+      "source_normalized_sha256": "9f164fbd2f229eb8d8a6a121d8e3efb3eb403cf7835c1abf0ec44d5ce8bdc59b",
+      "standalone_sha256": "c95a43e02569684b265f34f7b5ddb8dc9c82af7ae3b65276fd85080a885e1f63",
+      "standalone_normalized_sha256": "c95a43e02569684b265f34f7b5ddb8dc9c82af7ae3b65276fd85080a885e1f63",
+      "reviewed_app_commit": "fe0d725f25ad994ac62080f08b6eb3f7397789d0",
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
+    },
+    "IsolatedTupletClockTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/IsolatedTupletClockTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/IsolatedTupletClockTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9be70a9da226851b1819052f45df193b57b8bafcd07525de066c3b1228c4e39c",
+      "source_normalized_sha256": "9be70a9da226851b1819052f45df193b57b8bafcd07525de066c3b1228c4e39c",
+      "standalone_sha256": "ccf785913996c8e3763271c31b4a4e351a27e1e5592439679a749a055751cb60",
+      "standalone_normalized_sha256": "ccf785913996c8e3763271c31b4a4e351a27e1e5592439679a749a055751cb60",
+      "reviewed_app_commit": "fe0d725f25ad994ac62080f08b6eb3f7397789d0",
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
+    },
+    "PrintedTupletRatio.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTupletRatio.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTupletRatio.java",
+      "license": "Apache-2.0",
+      "source_sha256": "3f16b4e784d6c02c1830c7fdb374fccf32f110c6a53cc3ecf4c49f62eb9992e1",
+      "source_normalized_sha256": "3f16b4e784d6c02c1830c7fdb374fccf32f110c6a53cc3ecf4c49f62eb9992e1",
+      "standalone_sha256": "bba965de476495faf57c5d010bcfe447d76154e349be4a6f7486754e34d2de22",
+      "standalone_normalized_sha256": "bba965de476495faf57c5d010bcfe447d76154e349be4a6f7486754e34d2de22",
+      "reviewed_app_commit": "fe0d725f25ad994ac62080f08b6eb3f7397789d0",
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
+    },
+    "PrintedTupletRatioTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedTupletRatioTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedTupletRatioTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "3e77351e9a630cf52784d5a36db1224714ca3a8930d85b8d3b37efda10dc18be",
+      "source_normalized_sha256": "3e77351e9a630cf52784d5a36db1224714ca3a8930d85b8d3b37efda10dc18be",
+      "standalone_sha256": "1e0fbf5f1fbcea180cef030987b593ac17215906b4d8d1da7e759aeaaa54291f",
+      "standalone_normalized_sha256": "1e0fbf5f1fbcea180cef030987b593ac17215906b4d8d1da7e759aeaaa54291f",
+      "reviewed_app_commit": "fe0d725f25ad994ac62080f08b6eb3f7397789d0",
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
+    },
+    "src/sheet_music_recognition/musicxml_notation.py": {
+      "standalone_path": "src/sheet_music_recognition/musicxml_notation.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone notation and regression, reviewed against the paired application output.",
+      "standalone_sha256": "674acd7dd7aae88ac2f6b6922bbb450d19614eb49f9f4336f6fa01666126deb2",
+      "standalone_normalized_sha256": "674acd7dd7aae88ac2f6b6922bbb450d19614eb49f9f4336f6fa01666126deb2",
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
+    },
+    "tests/test_musicxml_tuplet_parts.py": {
+      "standalone_path": "tests/test_musicxml_tuplet_parts.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone notation and regression, reviewed against the paired application output.",
+      "standalone_sha256": "8727dc120655cc2be932817849e2c0f9461d300190cdb1b2ad5aa5d12a0092ac",
+      "standalone_normalized_sha256": "8727dc120655cc2be932817849e2c0f9461d300190cdb1b2ad5aa5d12a0092ac",
+      "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback."
     }
   },
   "finite_curved_approach_review": {

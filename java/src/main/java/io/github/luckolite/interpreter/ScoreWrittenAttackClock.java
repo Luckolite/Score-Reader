@@ -14,6 +14,32 @@ import static io.github.luckolite.interpreter.ScoreNoteTiming.MAX_ORDINARY_MEASU
 final class ScoreWrittenAttackClock {
     private ScoreWrittenAttackClock() {}
 
+    /** A complete written tuplet cannot acquire internal rests from stretched x positions. */
+    private static boolean isolatedTuplet(ScoreNoteEvent target, List<ScoreNoteEvent> voice,
+            List<RhythmGroup> groups, double beats) {
+        int count = target.tupletDivisor();
+        if (count < 3 || count > 7 || target.staffCount() != 1 || target.beamCount() != 2
+                || target.stemDirection() == 0 || voice.size() != count || groups.size() != count
+                || count * ScoreNoteTiming.writtenDurationBeats(target) > beats + 1e-7) return false;
+        float start = voice.get(0).positionInMeasure(), last = voice.get(count - 1).positionInMeasure();
+        if (start > MAX_ORDINARY_MEASURE_INSET && Math.abs(start + last - 1) > .1f) return false;
+        float minimum = 1, maximum = 0;
+        for (int i = 0; i < count; i++) {
+            var n = voice.get(i);
+            if (n.tupletDivisor() != count || n.tupletNormalNotes() != target.tupletNormalNotes()
+                    || n.augmentationDots() != 0 || n.beamCount() != 2 || n.crossStaffBeam()
+                    || n.stemDirection() != target.stemDirection() || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                    || ScoreNoteTiming.hasIndependentSustain(n) || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) return false;
+            if (i == 0) continue;
+            float delta = n.positionInMeasure() - voice.get(i - 1).positionInMeasure();
+            minimum = Math.min(minimum, delta);
+            maximum = Math.max(maximum, delta);
+        }
+        return minimum > 0 && maximum <= minimum * 1.6f;
+    }
+
     static double uncachedVoiceBeat(
             ScoreNoteEvent target, List<ScoreNoteEvent> notes, double safeBeats) {
         List<ScoreNoteEvent> voice = ScoreNoteTiming.measureVoice(target, notes);
@@ -71,6 +97,7 @@ final class ScoreWrittenAttackClock {
         }
         if (ScoreRhythmGeometry.completePrintedRestRhythm(groups, safeBeats)
                 || ScoreWrittenVoiceClocks.sharedShortRestRhythm(target, notes, groups, safeBeats)
+                || isolatedTuplet(target, voice, groups, safeBeats)
                 || repeatedParallelChordClock(target, notes, groups, safeBeats)) {
             double onset = ScoreRhythmGeometry.leadingRest(groups);
             for (RhythmGroup group : groups) {

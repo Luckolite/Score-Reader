@@ -354,7 +354,8 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             var marked = apply(notes, measures, gray, width, height);
             marked = PrintedTupletGroups.recover(marked, measures, notes.size(), sourceGray, width, height);
             marked = markMovingSeptuplets(marked, notes.size(), measures, gray, sourceGray, width, height);
-            return new Rhythm(singlePianoRails(notes, marked, measures, gray, sourceGray, width, height), rests);
+            marked = singlePianoRails(notes, marked, measures, gray, sourceGray, width, height);
+            return new Rhythm(PrintedTupletRatio.recover(notes, marked, measures, sourceGray, width, height, rests), rests);
         }
         var printedStaffs = new PrintedStaffs();
         var aliases = new java.util.HashSet<>(septupletNumeralRests(notes, rests, measures, gray, width, height));
@@ -476,8 +477,10 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             result.add(withAdjustedRests(note, before, after));
         }
         var retained = scaled.stream().filter(r -> !aliases.contains(r)).toList();
-        return new Rhythm(singlePianoRails(notes, List.copyOf(result), measures, gray, sourceGray,
-                width, height, retained), retained);
+        var withRails = singlePianoRails(notes, List.copyOf(result), measures, gray, sourceGray,
+                width, height, retained);
+        return new Rhythm(PrintedTupletRatio.recover(notes, withRails, measures, sourceGray,
+                width, height, rests), retained);
     }
 
     /** An eighth rest plus a quarter chord fills one triplet beat. Preserve the

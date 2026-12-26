@@ -61,6 +61,20 @@ class CompositeTupletTests(unittest.TestCase):
         rests.pop(1)
         self.assertEqual([], spans())
 
+    def test_explicit_uniform_ratio_owns_both_endpoints(self):
+        for actual, normal in ((3, 4), (4, 3), (6, 5), (6, 4), (6, 7)):
+            span = normal / (4 * actual)
+            root = self.export([event(span, actual, normal, 60+i, span*i) for i in range(actual)])
+            notes = root.findall('.//note[pitch]')
+            self.assertEqual(actual, len(notes))
+            self.assert_ratio(notes, actual, normal)
+            self.assertEqual(['16th'] * actual, [n.findtext('type') for n in notes])
+            self.assertEqual([(0, 'start'), (actual-1, 'stop')],
+                             [(i, t.get('type')) for i, n in enumerate(notes)
+                              for t in n.findall('notations/tuplet')])
+            self.assertEqual('actual' if normal == 4 and actual == 6 else 'both',
+                             notes[0].find('notations/tuplet').get('show-number'))
+
     def test_complete_mixed_value_groups_export_visual_endpoints(self):
         root = self.export([event(5/3), event(1, 5, 4, 62, 2)])
         notes = root.findall('.//note')

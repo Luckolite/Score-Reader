@@ -263,6 +263,11 @@ final class NestedSextupletPrint {
                 || TupletSixGlyph.crossedItalicSix(glyph, w, 0, 0, w, h);
     }
 
+    static int[][] doubleRail(byte[] gray, int w, int h, float[] x, float[] y, float gap, int dir) {
+        int[][] t = tips(gray, w, h, x, y, gap, dir);
+        return t != null && rails(gray, w, h, t, gap * dir) ? t : null;
+    }
+
     private static int[][] tips(byte[] gray, int w, int h, float[] xs, float[] ys, float gap, int direction) {
         int[][] out = new int[xs.length][2];
         for (int i = 0; i < xs.length; i++) {

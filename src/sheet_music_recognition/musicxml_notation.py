@@ -202,7 +202,7 @@ def write_inferred_tuplets(elements, eligible):
     ratio = None
     elapsed = 0
     printed = False
-    for note in elements:
+    for index, note in enumerate(elements):
         if note.tag == 'note' and (note.find('chord') is not None or note.find('grace') is not None):
             continue
         mark = note.find('notations/tuplet')
@@ -229,6 +229,22 @@ def write_inferred_tuplets(elements, eligible):
         # that unit, including tied fragments and rests.
         if (len(group) >= 2 and not remainder and denominator in _BINARY_TYPES
                 and any(member in eligible for member in group)):
+            # Half of a run of four or six can also total an exact binary
+            # pulse. Prefer a complete equal-value group when it is present.
+            actual, normal = candidate
+            if actual in (4, 6) and len(group) * 2 == actual:
+                run = group + elements[index + 1:index + 1 + len(group)]
+                if len(run) == actual and all(
+                        member in eligible and member.find('pitch') is not None
+                        and member.find('chord') is None and member.find('tie') is None
+                        and member.find('notations/tuplet') is None and member.find('dot') is None
+                        and member.findtext('duration') == note.findtext('duration')
+                        and member.findtext('time-modification/actual-notes') == str(actual)
+                        and member.findtext('time-modification/normal-notes') == str(normal)
+                        for member in run):
+                    continue
+            show_ratio = (actual == 3 and normal != 2 or actual == 4 and normal == 3
+                          or actual in (5, 6, 7) and normal != 4)
             normal_type = _BINARY_TYPES[denominator]
             for member in group:
                 if member.findtext('type') != normal_type or member.find('dot') is not None:
@@ -237,7 +253,7 @@ def write_inferred_tuplets(elements, eligible):
                 notations = endpoint.find('notations')
                 if notations is None:
                     notations = element(endpoint, 'notations')
-                attrs = {'bracket': 'yes', 'show-number': 'actual'} if kind == 'start' else {}
+                attrs = {'bracket': 'yes', 'show-number': 'both' if show_ratio else 'actual'} if kind == 'start' else {}
                 element(notations, 'tuplet', type=kind, number=1, **attrs)
             group.clear()
             elapsed = 0

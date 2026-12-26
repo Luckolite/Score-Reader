@@ -38,6 +38,18 @@ public final class PrintedRepeatDocumentContinuityTest {
                 List.of(new ScoreExpressiveEvent.Evidence("printed-repeat-end:v1:" + id, page, .5f, 0, 1, "")));
     }
 
+    @Test public void numberedReturnAtTheLastBarNeedsNoFollowingSystem() {
+        var first = page(1, 0, DOCUMENT, true);
+        var last = page(5, 1, DOCUMENT, true, closingMark(1, 4));
+        var result = PrintedRepeatDocument.assemble(List.of(first, last));
+        assertEquals(2, result.directions().size());
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7),
+                ScoreNavigationPlan.create(8, result.directions()).sourceMeasures());
+        assertTrue(PrintedRepeatDocument.assemble(List.of(last)).directions().isEmpty());
+        assertTrue(PrintedRepeatDocument.assemble(List.of(first,
+                page(5, 2, DOCUMENT, true, closingMark(2, 4)))).directions().isEmpty());
+    }
+
     @Test public void isolatedBackwardSignReturnsToCorroboratedBeginning() {
         var first = page(1, 0, DOCUMENT, true);
         var middle = page(5, 1, DOCUMENT, true);
