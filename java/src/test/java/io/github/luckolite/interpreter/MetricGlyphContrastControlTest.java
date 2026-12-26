@@ -5,6 +5,7 @@ package io.github.luckolite.interpreter;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.ArrayList;
 import javax.imageio.ImageIO;
@@ -187,5 +188,37 @@ public final class MetricGlyphContrastControlTest {
         ink.fillRect(132, 126, 16, 10);
         ink.dispose();
         assertTrue(detect(image, true).expressiveEvents().isEmpty());
+    }
+
+    private static boolean contradicts(int printed, int template, boolean up, boolean speck) {
+        int width = 32;
+        byte[] image = new byte[width * 40];
+        Arrays.fill(image, (byte) 255);
+        int stem = up ? 13 : 3;
+        for (int y = 0; y < 34; y++) {
+            int row = (up ? y : 39 - y) * width;
+            image[row + stem] = 0;
+            if (y >= 27) Arrays.fill(image, row + (up ? 2 : 3), row + (up ? 14 : 15), (byte) 0);
+        }
+        for (int flag = 0; flag < printed; flag++)
+            for (int x = 1; x <= 12; x++)
+                for (int dy = 0; dy < 3; dy++) {
+                    int y = flag * 8 + x / 2 + dy;
+                    image[(up ? y : 39 - y) * width + stem + x] = 0;
+                }
+        if (speck) image[22 * width + stem + 3] = 0;
+        return PrintedExpressionGlyphs.extraFlags(
+                new PortableNoteOrnaments.Bounds(up ? 2 : 3, 0, stem + 13, 40),
+                image, width, 155, 5 + 2 * template + (up ? 0 : 1));
+    }
+
+    @Test
+    public void repeatedFlagBranchesContradictShorterTemplates() {
+        for (boolean up : new boolean[] {true, false}) {
+            assertTrue(contradicts(2, 1, up, false));
+            assertTrue(contradicts(3, 2, up, false));
+            assertFalse(contradicts(1, 1, up, true));
+            assertFalse(contradicts(2, 2, up, true));
+        }
     }
 }

@@ -568,13 +568,15 @@ public final class Main {
                 beats[bar] = Math.max(beats[bar], span.floatValue()));
         double[] starts = new double[beats.length + 1];
         for (int i = 0; i < beats.length; i++) starts[i + 1] = starts[i] + beats[i];
+        var pendingTies = ScoreTiePitchGuard.pendingOpening(score.notes());
         var events = new ArrayList<Map<String, Object>>();
         try (var timing = ScoreNoteTiming.beginTimingSession(score)) {
             for (int noteIndex = 0; noteIndex < score.notes().size(); noteIndex++) {
                 var note = score.notes().get(noteIndex);
                 int bar = note.measureIndex();
                 var region = score.measures().get(bar);
-                var identity = HarmonicEventNotation.noteIdentity(note, keys[bar]);
+                int soundingBar = pendingTies != null && pendingTies.get(noteIndex) ? 0 : bar;
+                var identity = HarmonicEventNotation.noteIdentity(note, keys[soundingBar]);
                 int timingOwner = writtenSpanEdit.sourceOwner(noteIndex);
                 var harmonic = timingOwner < 0 ? null : harmonicPitches.get(timedNotes.get(timingOwner));
                 if (harmonic != null) {

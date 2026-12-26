@@ -159,4 +159,13 @@ public final class MetricModulationTextTest {
             assertTrue(MetricModulationText.decode("metric-pulse-v1:1:" + invalid).isEmpty());
         }
     }
+
+    @Test
+    public void unfinishedPulseChainsCannotSetThePlaybackRate() {
+        assertTrue(MetricModulationText.parse("quarter = eighth =").isEmpty());
+        assertTrue(MetricModulationText.parse("half=quarter==").isEmpty());
+        assertTrue(MetricModulationText.decode("metric-pulse-v1:1.0:2.0:").isEmpty());
+        assertTrue(MetricModulationText.decode("metric-pulse-v1:1.0:2.0:::").isEmpty());
+        assertEquals(2, MetricModulationText.parse("quarter = half").orElseThrow().ratio(), 0);
+    }
 }

@@ -381,13 +381,16 @@ final class PrintedExpressionGlyphs {
             if (part.height() >= gap * .65f
                     && part.height() <= gap * 4.2f
                     && part.width() <= gap * 2.5f) {
-                var match = pulses.templateMatch(gray, width, part.bounds());
+                var bounds = part.bounds();
+                var match = pulses.templateMatch(gray, width, bounds);
                 boolean supportedQuarter = (match.kind() == 5 || match.kind() == 6)
                         && match.score() >= .52f && match.margin() >= .16f
                         && plainQuarterInk(part, gray, width, gap, threshold, match.kind() == 5);
                 if (match.kind() > 0 && (match.score() >= .66f && match.margin() >= .018f
                         || supportedQuarter)) {
                     double value = Math.scalb(4, -((match.kind() - 1) / 2));
+                    if (match.kind() >= 7 && match.kind() <= 10
+                            && extraFlags(bounds, gray, width, threshold, match.kind())) continue;
                     notes.add(new Pulse(part, match.kind(), value));
                 }
             }
@@ -413,6 +416,40 @@ final class PrintedExpressionGlyphs {
             }
         }
         return notes;
+    }
+
+    /** A second hook can resemble a single curled tip in a different music font.
+     * Require repeated, separate branches near the stem before vetoing the template. */
+    static boolean extraFlags(PortableNoteOrnaments.Bounds part, byte[] gray,
+            int width, int threshold, int kind) {
+        boolean up = (kind & 1) != 0;
+        int stem = -1, longest = 0;
+        int depth = part.height() * 2 / 3;
+        int top = up ? part.top : part.bottom - depth;
+        for (int x = part.left; x < part.right; x++) {
+            int ink = 0;
+            for (int y = top; y < top + depth; y++)
+                if ((gray[y * width + x] & 255) < threshold) ink++;
+            if (ink >= longest) {
+                stem = x;
+                longest = ink;
+            }
+        }
+        if (longest < part.height() / 2) return false;
+        int expected = kind <= 8 ? 1 : 2;
+        int proof = 0;
+        int edge = stem + (part.right - stem) / 2;
+        for (int x = stem + 2; x <= edge; x++) {
+            boolean ink = false;
+            int runs = 0;
+            for (int y = top; y < top + depth; y++) {
+                boolean here = (gray[y * width + x] & 255) < threshold;
+                if (here && !ink) runs++;
+                ink = here;
+            }
+            if (runs > expected && ++proof == 2) return true;
+        }
+        return false;
     }
 
     private static boolean plainQuarterInk(

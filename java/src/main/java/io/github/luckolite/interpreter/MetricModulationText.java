@@ -40,7 +40,7 @@ public final class MetricModulationText {
     public static Optional<Pulses> decode(String encoded) {
         if (encoded == null || !encoded.startsWith(PREFIX)) return Optional.empty();
         try {
-            var values = encoded.substring(PREFIX.length()).split(":");
+            var values = encoded.substring(PREFIX.length()).split(":", 3);
             if (values.length != 2) return Optional.empty();
             return Optional.of(
                     new Pulses(Double.parseDouble(values[0]), Double.parseDouble(values[1])));
@@ -51,7 +51,7 @@ public final class MetricModulationText {
 
     public static Optional<Pulses> parse(String printed) {
         if (printed == null) return Optional.empty();
-        var parts = printed.trim().split("=");
+        var parts = printed.trim().split("=", 3);
         if (parts.length != 2) return Optional.empty();
         double left = pulse(parts[0]), right = pulse(parts[1]);
         return supported(left) && supported(right)

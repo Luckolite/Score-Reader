@@ -56,4 +56,29 @@ public class PrintedPulseTest {
             }
         }
     }
+
+    @Test
+    public void letterAndNumeralCountersDoNotSetPlaybackRate() {
+        int w = 320, h = 180;
+        for (boolean doubleLoop : new boolean[]{false, true}) {
+            byte[] page = new byte[w * h];
+            Arrays.fill(page, (byte) 255);
+            // A short upright with a closed right loop, or two stacked counters.
+            for (int y = 40; y <= 59; y++) {
+                int start = y * w + 68;
+                Arrays.fill(page, start, start + 3, (byte) 0);
+                if (doubleLoop || y >= 48) {
+                    Arrays.fill(page, start + 11, start + 14, (byte) 0);
+                    if (y < 42 || y >= 48 && y <= 50 || y >= 58)
+                        Arrays.fill(page, start, start + 14, (byte) 0);
+                }
+            }
+            for (int y : new int[]{46, 47, 53, 54})
+                Arrays.fill(page, y*w + 92, y*w + 105, (byte) 0);
+            var token = new MeasureNumberReconciler.NumberToken(
+                    128, 110f/w, 42f/h, 140f/w, 60f/h);
+            var measures = List.of(new MeasureRegion(.15f, .9f, .4f, .82f));
+            assertTrue(TempoChangeDetector.detect(List.of(token), page, w, h, measures).isEmpty());
+        }
+    }
 }

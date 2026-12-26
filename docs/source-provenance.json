@@ -7451,12 +7451,15 @@
     },
     "MetricModulationText.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MetricModulationText.java",
-      "source_sha256": "3fb75578e42a558da5b644d1b07ce1bf47d6ef887d24838df28fc4c2350db90f",
-      "source_normalized_sha256": "3fb75578e42a558da5b644d1b07ce1bf47d6ef887d24838df28fc4c2350db90f",
-      "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
+      "source_sha256": "2a123fb23b273993b97f0ff35748e9b67cf4c9be8b62e7090609ba79ac74f706",
+      "source_normalized_sha256": "2a123fb23b273993b97f0ff35748e9b67cf4c9be8b62e7090609ba79ac74f706",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
       "reviewed_source_state": "Expressive candidate on frozen871 guide276/audio60 plus guide277/audio61 extension",
       "review_note": "Whole-file executable token parity after package-only adaptation. Shared detection/ownership/performance or semantic validation; original generated regressions and licensed OFL glyphs. JDK only, no private score/model/signing/history data. Reuse private lazy read-only supported-pulse base/factor tables; preserve finite guard, nested multiplication/equality order, parsing and pulse record validation. Original synthetic accepted-value and adjacent-rejection regression. Apache-2.0/JDK-only; no model or record-layout changes.",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MetricModulationText.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MetricModulationText.java",
+      "standalone_sha256": "0adeae64fbadb56c7166329bf87d226923b67c432d04200b94849411a4f1ab05",
+      "standalone_normalized_sha256": "0adeae64fbadb56c7166329bf87d226923b67c432d04200b94849411a4f1ab05",
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
     },
     "MordentContour.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MordentContour.java",
@@ -8885,21 +8888,21 @@
     },
     "PairedTremoloInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedTremoloInk.java",
-      "source_sha256": "b2062f29dd9e71968536e536ee9ca3dc9f1b4e913c6efaa5d16dfea2defbdcc4",
-      "source_normalized_sha256": "b2062f29dd9e71968536e536ee9ca3dc9f1b4e913c6efaa5d16dfea2defbdcc4",
-      "standalone_sha256": "1f02a38a6777bfbd4a72bf496b09e152ee05db240d10d49965b31f76c497c70f",
+      "source_sha256": "cb3a6b3db3279d5f213d4932a21bb8686409a04678525597e6399848b452fe63",
+      "source_normalized_sha256": "cb3a6b3db3279d5f213d4932a21bb8686409a04678525597e6399848b452fe63",
+      "standalone_sha256": "3c5a7387598f8a24651079cfa7fdb10681ecd592d89556a6520d0f2acbda1ec6",
       "reviewed_source_state": "Committed source; 10458 Java and 584 Python tests passed (44 skipped). Paired deployment and whole-library accuracy acceptance pending.",
       "review_note": "Match flank continuity rejection to the minimum admitted stroke thickness, preventing thin staff rules from becoming floating tremolo rails. Original mirrored staff/beam and true floating-stroke fixtures.",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedTremoloInk.java",
-      "standalone_normalized_sha256": "1f02a38a6777bfbd4a72bf496b09e152ee05db240d10d49965b31f76c497c70f",
+      "standalone_normalized_sha256": "3c5a7387598f8a24651079cfa7fdb10681ecd592d89556a6520d0f2acbda1ec6",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "license": "Apache-2.0",
       "recognition133_review": "Reviewed global ordinary-beam proof, fixed existing interior ray and continuous shaft identity. Original procedural regressions only; standalone adapters retained, no private captures, models or record-layout changes.",
       "curve_performance_review": "Reviewed public decoder optimizations ported to the app and native worker. App-specific callers and processing contracts are preserved.",
       "optimization_port_review": "Reuses packed labels and row extents in the same tremolo envelope.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
     },
     "PaleBeamRecovery.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PaleBeamRecovery.java",
@@ -9976,21 +9979,22 @@
     },
     "PrintedExpressionGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionGlyphs.java",
-      "source_sha256": "a952f6f65dc98e08620af964e47c487b569015f21129800f8b0a7cb375cb2394",
-      "source_normalized_sha256": "a952f6f65dc98e08620af964e47c487b569015f21129800f8b0a7cb375cb2394",
-      "reviewed_app_commit": "a66b5524f8d92b1737215cc9752b0da4a8a28df6",
+      "source_sha256": "8e8258470426c5336554713bc82912efc8ae9a1f9e41adbfe207998b4a975e6e",
+      "source_normalized_sha256": "8e8258470426c5336554713bc82912efc8ae9a1f9e41adbfe207998b4a975e6e",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
       "reviewed_source_state": "Committed reviewed source; scoped paired Java token/literal or documented OCR adapter parity verified.",
       "review_note": "Read complete metric pulse equations that extend beyond the terminal barline and courtesy meter.",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedExpressionGlyphs.java",
-      "standalone_sha256": "66c2840a6f4636dcb8d9fa619b1320a3263ebd285f93b8f13ec1dbdd0ff8e232",
-      "standalone_normalized_sha256": "66c2840a6f4636dcb8d9fa619b1320a3263ebd285f93b8f13ec1dbdd0ff8e232",
+      "standalone_sha256": "35c784cad49df845cae883f1e456a515a1a598bfa654eb32283a15fdeb2ba1c1",
+      "standalone_normalized_sha256": "35c784cad49df845cae883f1e456a515a1a598bfa654eb32283a15fdeb2ba1c1",
       "app_optimization_port_review": "Scans printed expression components with shared crop scratch while preserving the app's pulse and note selection.",
       "ruled_caesura_review": {
         "reviewed_app_commit": "a34debddeef8f59129d9b370024394e89c813fd8",
         "scope": "Mirrors optical recognition of the ruled two-stroke caesura; prior differences keep their existing provenance."
       },
-      "parallel_interpreter_review": "Namespace-identical glyph detection with both original metric-pulse scans selected at compile time."
+      "parallel_interpreter_review": "Namespace-identical glyph detection with both original metric-pulse scans selected at compile time.",
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
     },
     "PrintedFallOffContours.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedFallOffContours.java",
@@ -12761,16 +12765,16 @@
     },
     "ScoreTiePitchGuard.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreTiePitchGuard.java",
-      "source_sha256": "fe593449bf4046827b7638a7bda8404661ac128c26ae8b5090d1c41fe900624b",
-      "source_normalized_sha256": "fe593449bf4046827b7638a7bda8404661ac128c26ae8b5090d1c41fe900624b",
+      "source_sha256": "c54a52d248bd68f1971522f989f32a40f0349729e8e5667cd9b875b8be02d973",
+      "source_normalized_sha256": "c54a52d248bd68f1971522f989f32a40f0349729e8e5667cd9b875b8be02d973",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_sha256": "0a0bacc5168a14afaa07721e4ba85ef122878dcc0e3840239c4868f3f27b2c18",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
+      "standalone_sha256": "b872f3beec9551d12671000bc12dba911758ef34bc38af6918723e88e50316f7",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreTiePitchGuard.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
-      "standalone_normalized_sha256": "0a0bacc5168a14afaa07721e4ba85ef122878dcc0e3840239c4868f3f27b2c18",
+      "standalone_normalized_sha256": "b872f3beec9551d12671000bc12dba911758ef34bc38af6918723e88e50316f7",
       "current_source_review": "Namespace-only port including retained harmonic evidence and legacy neutral-field controls.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -12779,7 +12783,7 @@
       "reviewed_source_state": "Committed.",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "4c32c4e9ee67ef85031e025810b0d0dac7c7006e08381299af85d91f0b90e3cd",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
     },
     "ScoreTremoloOccurrences.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreTremoloOccurrences.java",
@@ -15060,10 +15064,10 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "1ce092b92b8ae9120fc5209226cd4629f591ab03f130f121f55c20a9480a0fa6",
+      "reviewed_sha256": "79d86a73ea5c342fdf55e0543680165c649a33dbdc6fd939c909acd0b4582d1b",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "1ce092b92b8ae9120fc5209226cd4629f591ab03f130f121f55c20a9480a0fa6",
+      "standalone_sha256": "79d86a73ea5c342fdf55e0543680165c649a33dbdc6fd939c909acd0b4582d1b",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -15078,9 +15082,9 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "b79530410f935830ef4d0456c7ff8037366965011ceed3503bc3629937ea75f8",
+      "standalone_normalized_sha256": "79d86a73ea5c342fdf55e0543680165c649a33dbdc6fd939c909acd0b4582d1b",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
-      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules.",
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
@@ -19283,15 +19287,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoEquationInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TempoEquationInk.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
       "reviewed_source_state": "committed-app-source",
       "shared_detector_review": "Shared tempo equation, digit range, and beat-glyph evidence.",
-      "source_sha256": "de275a00c8b270cd8872812cb2b937a13abfd2af5c85967cbdf20de7281d8ec0",
-      "source_normalized_sha256": "de275a00c8b270cd8872812cb2b937a13abfd2af5c85967cbdf20de7281d8ec0",
-      "standalone_sha256": "67072e41b15f29db967ccc7899e496de71b21658e55fef2c58a0eb33dd98cbfd",
-      "standalone_normalized_sha256": "67072e41b15f29db967ccc7899e496de71b21658e55fef2c58a0eb33dd98cbfd",
+      "source_sha256": "ed0f19daad49b3b84bf8d2184db1f466f40a6656b19d458491f4434c5960bab2",
+      "source_normalized_sha256": "ed0f19daad49b3b84bf8d2184db1f466f40a6656b19d458491f4434c5960bab2",
+      "standalone_sha256": "0b8987b8dce5f02161aab96bfdc65770a5d57671a44f5f6ed582ca28b91c7309",
+      "standalone_normalized_sha256": "0b8987b8dce5f02161aab96bfdc65770a5d57671a44f5f6ed582ca28b91c7309",
       "shared_rest_and_cache_review": "Shared partial-read label rejection for printed tempo numerals.",
-      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
     },
     "TempoHeadingOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoHeadingOwnership.java",
@@ -22610,14 +22614,14 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "35d21c15682c08ea59388d0b2630ee17de2479a3",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "1ce092b92b8ae9120fc5209226cd4629f591ab03f130f121f55c20a9480a0fa6",
-      "standalone_normalized_sha256": "b79530410f935830ef4d0456c7ff8037366965011ceed3503bc3629937ea75f8",
+      "standalone_sha256": "79d86a73ea5c342fdf55e0543680165c649a33dbdc6fd939c909acd0b4582d1b",
+      "standalone_normalized_sha256": "79d86a73ea5c342fdf55e0543680165c649a33dbdc6fd939c909acd0b4582d1b",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
-      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules.",
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review."
     },
     "PenultimateHarmonicQuarterClock.java": {
@@ -33899,12 +33903,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlagAndRuleTremoloTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FlagAndRuleTremoloTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "054c0d6933329bd9daa55d55c898c997201afa4a206554de71d7f3767dea4aef",
-      "source_normalized_sha256": "054c0d6933329bd9daa55d55c898c997201afa4a206554de71d7f3767dea4aef",
-      "standalone_sha256": "3061e86095d70b6ab3af8bdcc160db2bf9385d521710ee97ff9433fbec17d4f0",
-      "standalone_normalized_sha256": "3061e86095d70b6ab3af8bdcc160db2bf9385d521710ee97ff9433fbec17d4f0",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "source_sha256": "99ec47264143f88271733d56f2be1f28654ea1f5f04f33c4cd5179e88edc7f31",
+      "source_normalized_sha256": "99ec47264143f88271733d56f2be1f28654ea1f5f04f33c4cd5179e88edc7f31",
+      "standalone_sha256": "0cd636b914bf21906f0f795a96091b835b08aee276408a890a1aacc8c0376732",
+      "standalone_normalized_sha256": "0cd636b914bf21906f0f795a96091b835b08aee276408a890a1aacc8c0376732",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
     },
     "AccidentalFragmentOrderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AccidentalFragmentOrderTest.java",
@@ -34056,12 +34060,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedPulseTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedPulseTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "7888bf470c133b28c3a0122a555d2a921ef36bd3743d26097c73f486e5898b4c",
-      "source_normalized_sha256": "7888bf470c133b28c3a0122a555d2a921ef36bd3743d26097c73f486e5898b4c",
-      "standalone_sha256": "2e962e10911130dbae06b4ebd439ed6fe95beed5b88d787dd7ddb397d0bcae4f",
-      "standalone_normalized_sha256": "2e962e10911130dbae06b4ebd439ed6fe95beed5b88d787dd7ddb397d0bcae4f",
-      "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
-      "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
+      "source_sha256": "ed9c403da3cdf24002df4d9fc75ab3503928463d11dadb5c21864ffc2e82a6ad",
+      "source_normalized_sha256": "ed9c403da3cdf24002df4d9fc75ab3503928463d11dadb5c21864ffc2e82a6ad",
+      "standalone_sha256": "37e9c3458dc1b51d6a97d306db2266d39f981bc2259024c8b8cff66c7d728532",
+      "standalone_normalized_sha256": "37e9c3458dc1b51d6a97d306db2266d39f981bc2259024c8b8cff66c7d728532",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
     },
     "TempoStaffOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TempoStaffOwnershipTest.java",
@@ -34073,6 +34077,39 @@
       "standalone_normalized_sha256": "67e9eaa99d26a08342f25e4cea3e304158dfc8539463eee040f379cdb806e6ff",
       "reviewed_app_commit": "56f082160874429a9083e49df38f9b1b0770aa9f",
       "accuracy_review": "Require source evidence for numeric metronome beat units and dotted values. Preserve explicit BPM text without guessing a pulse from missing ink."
+    },
+    "MetricGlyphContrastControlTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MetricGlyphContrastControlTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MetricGlyphContrastControlTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "4fc55d99d94ec0c322c4365194cc0d73f5b3899a1dfa597bedab0e1a57c03235",
+      "source_normalized_sha256": "4fc55d99d94ec0c322c4365194cc0d73f5b3899a1dfa597bedab0e1a57c03235",
+      "standalone_sha256": "7fa2f57da7b1d0d4b765aa3463b02a5947fceacfb72a768b17f22abac43a9484",
+      "standalone_normalized_sha256": "7fa2f57da7b1d0d4b765aa3463b02a5947fceacfb72a768b17f22abac43a9484",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
+    },
+    "MetricModulationTextTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MetricModulationTextTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MetricModulationTextTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "60e1ef8c9ccbed3f1e3a090e37472d5a40d0917b51e58555c9055bf280e8cdfe",
+      "source_normalized_sha256": "60e1ef8c9ccbed3f1e3a090e37472d5a40d0917b51e58555c9055bf280e8cdfe",
+      "standalone_sha256": "459601ace73eca66a6bd73b53e6186f3fdfa20a3b22e128da796616955c77676",
+      "standalone_normalized_sha256": "459601ace73eca66a6bd73b53e6186f3fdfa20a3b22e128da796616955c77676",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
+    },
+    "ProvisionalTiePitchTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ProvisionalTiePitchTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ProvisionalTiePitchTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "416a8987f71b405126ceaf6430bca79d1bcff59dafc2cafa5032ea28104b8db4",
+      "source_normalized_sha256": "416a8987f71b405126ceaf6430bca79d1bcff59dafc2cafa5032ea28104b8db4",
+      "standalone_sha256": "cec7f5269f6278376bb8433f5fdaa5d3af70ff7ff5d968ecdd6eb2841e7a73e3",
+      "standalone_normalized_sha256": "cec7f5269f6278376bb8433f5fdaa5d3af70ff7ff5d968ecdd6eb2841e7a73e3",
+      "reviewed_app_commit": "3b77fcf4e97ae550dbffc674d10db1012d00553f",
+      "accuracy_review": "Preserve melody pitch across page and key boundaries. Verify real printed interval bands, flag branches and noteheads before applying playback changes."
     }
   },
   "finite_curved_approach_review": {

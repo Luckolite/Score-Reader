@@ -3,6 +3,7 @@
 package io.github.luckolite.interpreter;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 
 /** Keeps a decoded tie only when its earlier same-pitch note is present. */
@@ -14,14 +15,14 @@ final class ScoreTiePitchGuard {
     private ScoreTiePitchGuard() {}
 
     static List<ScoreNoteEvent> apply(List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys) {
-        return apply(notes, keys, false);
+        return apply(notes, keys, false, true);
     }
 
     /** Resolve a held alteration or an evidenced contradiction after pages are assembled.
      * Do not rerun page-local absence checks or infer C major for an unknown key. */
     static List<ScoreNoteEvent> recheckWithKeyContext(
             List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys) {
-        return apply(notes, keys, true);
+        return apply(notes, keys, true, false);
     }
 
     /** Caller-supplied inherited key is evaluation context, not a new printed mark.
@@ -31,7 +32,7 @@ final class ScoreTiePitchGuard {
         var keys = new ArrayList<ScoreKeyChange>();
         keys.add(new ScoreKeyChange(0, fifths));
         keys.addAll(score.keyChanges());
-        var notes = recheckWithKeyContext(score.notes(), keys);
+        var notes = apply(score.notes(), keys, true, true);
         if (notes == score.notes()) return score;
         return new ScorePageInterpretation(
                         score.measures(),
@@ -53,8 +54,9 @@ final class ScoreTiePitchGuard {
     }
 
     private static List<ScoreNoteEvent> apply(
-            List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys, boolean contextOnly) {
+            List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys, boolean contextOnly, boolean pageLocal) {
         List<ScoreNoteEvent> result = contextOnly ? null : new ArrayList<>(notes);
+        boolean carried = false;
         PitchCache pitches = null;
         boolean mayCarry = false;
         for (int i = 0; i < notes.size(); i++) {
@@ -76,6 +78,7 @@ final class ScoreTiePitchGuard {
             if (accidental != Integer.MIN_VALUE) {
                 if (accidental != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
                     if (result == null) result = new ArrayList<>(notes);
+                    carried = true;
                     result.set(i, current.withWrittenAccidental(accidental));
                     pitches.invalidate(i);
                 }
@@ -104,7 +107,35 @@ final class ScoreTiePitchGuard {
             if (result == null) result = new ArrayList<>(notes);
             result.set(i, current.withoutIncomingTie());
         }
+        if (pageLocal && carried) {
+            // Use the local pitch for comparisons, then restore the unmarked source.
+            // Assembly must be free to replace it when the preceding page arrives.
+            BitSet pending = pendingOpening(notes);
+            if (pending != null)
+                for (int i = pending.nextSetBit(0); i >= 0; i = pending.nextSetBit(i + 1))
+                    result.set(i, notes.get(i));
+        }
         return result == null ? notes : result;
+    }
+
+    /** Only unmarked ties from an unresolved page edge use the opening key provisionally.
+     * Follow each link once. A printed sign, reattack or ambiguous voice ends that chain. */
+    static BitSet pendingOpening(List<ScoreNoteEvent> notes) {
+        BitSet pending = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            if (pending == null && note.measureIndex() > 0) break;
+            if (note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
+            if (note.measureIndex() == 0 && !note.tiedFromPrevious()
+                    && (note.boundaryTies() & 3) != 0 && ordinary(note)) {
+                if (pending == null) pending = new BitSet();
+                pending.set(i);
+            } else if (pending != null && note.tiedFromPrevious()) {
+                int source = heldSource(notes, i);
+                if (source >= 0 && pending.get(source)) pending.set(i);
+            }
+        }
+        return pending;
     }
 
     /**

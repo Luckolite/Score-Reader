@@ -1735,15 +1735,19 @@ final class PairedTremoloInk {
             return insideDetachedFlag(mark, a, b, gray, w, h, gap)
                     && insideDetachedFlag(mark, a, b, raw, w, h, gap);
         int previous = -1;
+        boolean labelledRule = false;
         for (Band band : mark.bands) {
             int row = (int) Math.round((band.center - a.staffTop) / gap);
             if (row < 0 || row > 4 || previous >= 0 && row != previous + 1
-                    || band.thickness > .36f * gap
-                    || !continuesRule(gray, raw, labels, w, h, mark.left, mark.right,
-                            band.center, a.staffTop + row * gap, gap)) return false;
+                    || band.thickness > .36f * gap) return false;
+            double expected = a.staffTop + row * gap;
+            if (continuesRule(gray, raw, labels, w, h, mark.left, mark.right,
+                    band.center, expected, gap)) labelledRule = true;
+            else if (!continuesOccludedRule(gray, raw, w, h, mark.left, mark.right,
+                    band.center, expected, gap)) return false;
             previous = row;
         }
-        return true;
+        return labelledRule;
     }
 
     private static boolean continuesRule(byte[] gray, byte[] raw, byte[] labels, int w, int h,
@@ -1776,6 +1780,34 @@ final class PairedTremoloInk {
             if (longest >= .4f * gap && clear >= .33f * (right - left + 1)) return true;
         }
         return false;
+    }
+
+    /** Near flanks can be occupied by a notehead or flag on both sides of a rule. */
+    private static boolean continuesOccludedRule(byte[] gray, byte[] raw, int w, int h,
+            int left, int right, double center, double rule, float gap) {
+        int reach = Math.round(3.1f * gap), outside = Math.round(1.5f * gap);
+        int margin = Math.max(1, Math.round(.25f * gap));
+        int y = (int) Math.round(center);
+        if (left < reach || right + reach >= w || right <= left
+                || y < margin || y + margin >= h || Math.abs(y - rule) > .23f * gap) return false;
+        int top = (y - margin) * w, middle = y * w, bottom = (y + margin) * w;
+        int flank = Math.min(paleRuleRun(gray, raw, top, middle, bottom, left - reach, left - outside),
+                paleRuleRun(gray, raw, top, middle, bottom, right + outside, right + reach));
+        return flank >= Math.round(.85f * gap)
+                && paleRuleRun(gray, raw, top, middle, bottom, left, right) >= (right - left + 1) * .72f;
+    }
+
+    private static int paleRuleRun(byte[] gray, byte[] raw, int top, int middle, int bottom,
+            int first, int last) {
+        int longest = 0, run = 0;
+        for (int x = first; x <= last; x++) {
+            int tone = raw[middle + x] & 255;
+            if (tone >= 82 && tone <= 195 && (gray[middle + x] & 255) < 210
+                    && (raw[top + x] & 255) >= 208 && (raw[bottom + x] & 255) >= 208)
+                longest = Math.max(longest, ++run);
+            else run = 0;
+        }
+        return longest;
     }
 
     /** A detached flag is wholly to the right of a single shaft. */

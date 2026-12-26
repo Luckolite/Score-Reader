@@ -587,6 +587,21 @@ final class TempoEquationInk {
             boolean flagged = flaggedRows >= Math.max(3, Math.round(unit * .25f))
                     && firstFlagRow - note[2] <= nh * .4f;
             if (hollow && flagged) continue;
+            // The head of an upright pulse extends left of the shaft. Letter counters
+            // surround the shaft or occupy its upper half, even when a paper pocket closes.
+            int headWidth = stem - note[0] + 1;
+            if (headWidth > nh * .58f || hollow && nw > nh * .58f
+                    || (flagged || nw < nh * .32f) && stem - headLeft < nh * .16f) continue;
+            int leftInk = 0;
+            for (int y = note[2]; y < note[2] + nh / 2; y++) {
+                for (int x = note[0]; x < stem - Math.max(2, Math.round(nh * .13f)); x++) {
+                    if ((gray[y * width + x] & 255) <= inkLimit) {
+                        leftInk++;
+                        break;
+                    }
+                }
+            }
+            if (leftInk > nh * .1f) continue;
             if (!hollow && (gray[cy * width + cx] & 255) > 125) {
                 if (!flagged || stem <= headLeft) continue;
                 cx = (headLeft + stem) / 2;
