@@ -218,6 +218,11 @@ public final class Main {
                     physicalPage, initial, key, violin, false, null);
             if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()) return null;
             var alternate = (ScorePageInterpretation) candidate.get("score");
+            var retained = physicalPage > 0 ? alternate : RecognitionReview.keepOpeningKey(primary, alternate, request, key);
+            if (retained != alternate) {
+                alternate = retained;
+                candidate.put("score", alternate);
+            }
             if (reduced > 0) {
                 if (!LargeStaffReview.accepts(alternate)) return null;
             } else if (!(request.rhythm() && RecognitionReview.preferRetry(primary, alternate, initial,

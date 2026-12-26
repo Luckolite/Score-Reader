@@ -132,7 +132,7 @@ public class StaffPairReviewTest {
     }
 
     @Test public void independentOutlineDistinguishesTwoHeadsFromOne() {
-        var frame = new StaffGeometryReview.Pair(60f / H, 140f / H, 10f / H, 10f / W, 70);
+        var frame = new StaffGeometryReview.Pair(60f / H, 140f / H, 10f / H, 10f / W, 70, W, raw);
         Arrays.fill(raw, (byte) 250);
         for (int y = 35; y <= 45; y++) {
             Arrays.fill(raw, y * W + 594, y * W + 607, (byte) 40);
@@ -147,6 +147,43 @@ public class StaffPairReviewTest {
         }
         assertFalse(StaffGeometryReview.outline(frame, labels, raw, W, H, .5f, .25f, 4, 0, 0));
         assertTrue(StaffGeometryReview.outline(frame, labels, raw, W, H, .5f, .25f, 4, 0, 1));
+    }
+
+
+    @Test public void retainOnlyAnOpeningThatAgreesWithTheStartingKey() {
+        print(true, true);
+        var empty = page(-1, -1, -1);
+        var primary = page(0, -1, -1).withKeyChanges(List.of(new ScoreKeyChange(0, 0)));
+        var request = RecognitionReview.plan(primary, null, W, 0, null, labels, raw, H);
+        assertNotNull(request.pair());
+        var retained = RecognitionReview.keepOpeningKey(primary, empty, request, 0);
+        assertEquals(primary.keyChanges(), retained.keyChanges());
+        assertEquals(empty.notes(), retained.notes());
+        assertSame(empty, RecognitionReview.keepOpeningKey(primary, empty, request, 2));
+        assertSame(empty, RecognitionReview.keepOpeningKey(primary, empty, null, 0));
+        var changed = empty.withKeyChanges(List.of(new ScoreKeyChange(1, 2)));
+        assertSame(changed, RecognitionReview.keepOpeningKey(primary, changed, request, 0));
+        assertSame(empty, RecognitionReview.keepOpeningKey(changed, empty, request, 0));
+    }
+
+    @Test public void enlargementNeedsOriginalInkAndBothSidesOfTheRecoveredHead() {
+        int w = W * 2, h = H * 2;
+        var original = new StaffGeometryReview.Pair(.375f, .875f, 6f / H, 6f / W, 70, W, raw);
+        var frame = new StaffGeometryReview.Pair(.375f, .875f, 12f / h, 12f / w, 9, w, new byte[w * h]);
+        var paper = frame.source();
+        byte[] mask = new byte[paper.length];
+        Arrays.fill(raw, (byte) 255);
+        Arrays.fill(paper, (byte) 255);
+        var n = page(0, -1, -1).notes().get(0);
+        for (int y = 91; y <= 101; y++) {
+            Arrays.fill(paper, y * w + 1193, y * w + 1208, (byte) 60);
+            Arrays.fill(mask, y * w + 1193, y * w + 1208, OmrMeasurePostProcessor.NOTEHEAD);
+        }
+        assertFalse(StaffGeometryReview.supported(original, frame, paper, mask, w, h, .5f, n));
+        for (int y = 37; y <= 43; y++) Arrays.fill(raw, y * W + 596, y * W + 605, (byte) 55);
+        assertTrue(StaffGeometryReview.supported(original, frame, paper, mask, w, h, .5f, n));
+        Arrays.fill(mask, 96 * w, 102 * w, (byte) 0);
+        assertFalse(StaffGeometryReview.supported(original, frame, paper, mask, w, h, .5f, n));
     }
 
 }

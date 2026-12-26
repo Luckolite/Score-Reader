@@ -1,0 +1,108 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/** Original asymmetric strokes. No font, model or score is needed. */
+public class DetachedArticulationTest {
+    private static final int W = 180, H = 150, X = 90, Y = 75, G = 10;
+    private static final NoteArticulationDetector.Anchor HEAD =
+            new NoteArticulationDetector.Anchor(X, Y, G, 0, null, 55, 95, 0, 2);
+    private static final ScoreNoteEvent NOTE =
+            new ScoreNoteEvent(0, .5f, 4, 0, 2, .5f, false, 0, 0,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(1);
+
+    private static byte[] paper() {
+        var image = new byte[W * H];
+        Arrays.fill(image, (byte) 255);
+        return image;
+    }
+
+    private static void sign(byte[] ink, int side, boolean accent) {
+        int y = Y + side * 34;
+        int length = accent ? 14 : 10;
+        for (int i = 0; i <= length; i++) {
+            int delta = Math.round(5f * i / length);
+            int x = accent ? X + 7 - i : X;
+            int row = accent ? y : y + side * (5 - i);
+            for (int d : new int[]{delta, -delta, Math.min(0, 1 - delta)}) {
+                if (accent) ink[(row + d) * W + x] = 0;
+                else ink[row * W + x + d] = 0;
+            }
+        }
+    }
+
+    private static int read(byte[] prepared, byte[] raw) {
+        var notes = new ArrayList<>(List.of(NOTE));
+        NoteArticulationDetector.recoverShaftMarks(notes, List.of(HEAD), prepared, raw, W, H);
+        return notes.get(0).articulations();
+    }
+
+    @Test public void openAnglesFollowThePrintedSide() {
+        for (int side : new int[]{-1, 1}) {
+            for (boolean accent : new boolean[]{true, false}) {
+                byte[] ink = paper();
+                sign(ink, side, accent);
+                assertEquals(accent ? NoteArticulation.ACCENT : NoteArticulation.MARCATO,
+                        read(ink, ink.clone()));
+                assertEquals(0, read(ink, paper()));
+                assertEquals(0, read(paper(), ink));
+            }
+        }
+    }
+
+    @Test public void aBowInvertedCaretAndFilledWedgeDoNotQualify() {
+        var ink = paper();
+        sign(ink, -1, false);
+        for (int j = 0; j < 5; j++) {
+            for (int x = X - 5; x <= X + 5; x++) {
+                int a = (36 + j) * W + x, b = (46 - j) * W + x;
+                byte tmp = ink[a];
+                ink[a] = ink[b];
+                ink[b] = tmp;
+            }
+        }
+        assertEquals(0, read(ink, ink.clone()));
+        var filled = paper();
+        sign(filled, -1, false);
+        var open = filled.clone();
+        for (int j = 0; j <= 10; j++) {
+            int pos = (36 + j) * W + X;
+            Arrays.fill(filled, pos - j / 2, pos + j / 2 + 1, (byte) 0);
+        }
+        assertEquals(0, read(filled, filled.clone()));
+        assertEquals(0, read(open, filled));
+    }
+
+    @Test public void ambiguousAndExistingMarksArePreserved() {
+        byte[] ink = paper();
+        sign(ink, -1, true);
+        var notes = new ArrayList<>(List.of(NOTE, NOTE));
+        NoteArticulationDetector.recoverShaftMarks(notes, List.of(HEAD, HEAD), ink, ink.clone(), W, H);
+        assertEquals(List.of(NOTE, NOTE), notes);
+        var marked = NOTE.withArticulations(NoteArticulation.TENUTO);
+        notes = new ArrayList<>(List.of(marked));
+        NoteArticulationDetector.recoverShaftMarks(notes, List.of(HEAD), ink, ink.clone(), W, H);
+        assertSame(marked, notes.get(0));
+        sign(ink, 1, false);
+        assertEquals(0, read(ink, ink.clone()));
+    }
+
+    @Test public void dotsNeedAnAttachedShaftAndWhitespaceInBothRasters() {
+        var ink = paper();
+        for (int y = 34; y <= 36; y++)
+            for (int x = X + 5; x <= X + 7; x++) ink[y * W + x] = 0;
+        var dot = ink.clone();
+        assertEquals(0, read(ink, ink.clone()));
+        for (int y = 41; y <= Y; y++) ink[y * W + X + 6] = 0;
+        assertEquals(NoteArticulation.STACCATO, read(ink, ink.clone()));
+        assertEquals(0, read(ink, dot));
+        for (int y = 37; y < 41; y++) ink[y * W + X + 6] = 0;
+        assertEquals(0, read(ink, ink.clone()));
+    }
+}

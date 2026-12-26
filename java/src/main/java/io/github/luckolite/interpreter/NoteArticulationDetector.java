@@ -2821,6 +2821,7 @@ final class NoteArticulationDetector {
                 mark = NoteArticulation.STACCATO;
             if (mark != 0) notes.set(i, n.withArticulations(mark));
         }
+        DetachedArticulation.recover(notes, anchors, gray, raw, width, height);
     }
 
     private static boolean shortAccent(byte[] gray, byte[] raw, int width, PairedTremoloInk.Stem shaft, float g) {

@@ -13613,8 +13613,10 @@ final class OmrScoreInterpreter {
                             samples++;
                             int p = y * width + x;
                             int ink = gray[p] & 255;
-                            if (ink < 165 || fringe && ink < 205 && (gray[p + inward] & 255) < 110)
-                                count++;
+                            // On a resampled edge, evaluate both pixels of the
+                            // stroke together. A white seam still separates attacks.
+                            if (ink < 165 || fringe && ink < 205
+                                    && ink + (gray[p + inward] & 255) < 2 * 165) count++;
                         }
                         if (samples >= gap * 1.6f && count >= samples * .92f) shared = true;
                     }

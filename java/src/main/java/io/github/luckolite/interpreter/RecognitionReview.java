@@ -645,7 +645,7 @@ final class RecognitionReview {
         var first = b.measures().get(0);
         var last = b.measures().get(b.measures().size() - 1);
         var frame = StaffGeometryReview.frame(gray, width, height, first.left(), last.right());
-        if (frame == null || frame.contrast() < Math.max(36, original.contrast() + 5)
+        if (frame == null
                 || Math.abs(frame.upper() - original.upper()) > .3f * original.step()
                 || Math.abs(frame.lower() - original.lower()) > .3f * original.step()
                 || Math.abs(frame.step() - original.step()) > .12f * original.step()
@@ -665,11 +665,14 @@ final class RecognitionReview {
                             && plainOwner(n.withBoundaryTies(0)))) return false;
         }
         // Index by horizontal position so a long system need not compare every pair.
+        boolean enlarged = frame.contrast() < Math.max(36, original.contrast() + 5);
         int[] heads = new int[width], links = new int[b.notes().size()];
         float[] xs = new float[links.length];
         for (int i = 0; i < links.length; i++) {
             float x = site(b, i).x;
             if (!(x >= 0 && x < 1)) return false;
+            if (enlarged && !StaffGeometryReview.supported(original, frame, gray, labels,
+                    width, height, x, b.notes().get(i))) return false;
             xs[i] = x;
             int column = (int) (x * width);
             links[i] = heads[column];
@@ -852,5 +855,16 @@ final class RecognitionReview {
                 && a.beamCount() == b.beamCount() && a.beamCount() == owner.beamCount()
                 && a.beamCount() > 0 && StaffGeometryReview.outline(frame, labels, gray,
                         width, height, x, owner.pageY(), owner.staffStep(), owner.staffIndex(), 0);
+    }
+
+    // A retry can lose the explicit neutral signature near a blurred clef.
+    // Keep that opening only when it agrees with the caller's starting key.
+    static ScorePageInterpretation keepOpeningKey(ScorePageInterpretation primary,
+            ScorePageInterpretation retry, ReviewRequest request, int initialKey) {
+        if (request == null || request.pair() == null || initialKey != 0 || retry == null
+                || !retry.keyChanges().isEmpty() || primary.keyChanges().size() != 1) return retry;
+        var key = primary.keyChanges().get(0);
+        return key.measureIndex() == 0 && key.fifths() == initialKey
+                ? retry.withKeyChanges(primary.keyChanges()) : retry;
     }
 }

@@ -37,11 +37,13 @@ public class SharedStemFringeTest extends IndependentTieVoiceTest {
 
     @Test public void darkShaftJustInsideBothTouchingHalves() throws Exception {
         assertTrue(joined(172, 60, -1, 42));
+        assertTrue(new SharedStemFringeTest().joined(177, 121, 1, 42));
         assertTrue(new SharedStemFringeTest().joined(174, 48, 1, 42));
     }
 
     @Test public void hazeWhiteSeamAndShortMarksAreInsufficient() throws Exception {
         assertFalse(joined(172, 179, -1, 42));
+        assertFalse(new SharedStemFringeTest().joined(178, 156, 1, 42));
         assertFalse(new SharedStemFringeTest().joined(255, 30, -1, 42));
         assertFalse(new SharedStemFringeTest().joined(172, 60, 1, 24));
     }

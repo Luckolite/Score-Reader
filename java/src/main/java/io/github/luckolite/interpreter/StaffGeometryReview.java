@@ -122,7 +122,7 @@ final class StaffGeometryReview {
 
     // Small staves can lose most of a voice yet leave a plausible clock.
     // Use the original paper for both frames, independently of segmented lines.
-    record Pair(float upper, float lower, float step, float unitX, float contrast) {}
+    record Pair(float upper, float lower, float step, float unitX, float contrast, int width, byte[] source) {}
 
     static Pair frame(byte[] gray, int w, int h, float start, float end) {
         if (w < 1024 || w > 2048 || !Float.isFinite(start + end) || h < 48 || gray == null || gray.length != (long) w * h) return null;
@@ -151,8 +151,8 @@ final class StaffGeometryReview {
             return null;
         for (int i = 1; i < rows.length; i++)
             if (i != 5 && Math.abs(rows[i] - rows[i - 1] - gap) > .25f * gap) return null;
-        // Blowing up a preview blurs these narrow strokes. Require an
-        // independent gain in rule contrast before replacing a reading.
+        // A sharper rule is independent source evidence. An enlarged
+        // preview without that gain needs per-head confirmation.
         int contrast = 0, samples = 0;
         for (int row : rows) {
             for (int x = left; x < right; x += stride) {
@@ -161,7 +161,7 @@ final class StaffGeometryReview {
                 samples++;
             }
         }
-        return new Pair((float) rows[4] / h, (float) rows[9] / h, gap / h, gap / w, (float) contrast / samples);
+        return new Pair((float) rows[4] / h, (float) rows[9] / h, gap / h, gap / w, (float) contrast / samples, w, gray);
     }
 
     static Pair undersampled(ScorePageInterpretation score, byte[] labels, byte[] gray, int w, int h) {
@@ -281,6 +281,42 @@ final class StaffGeometryReview {
                 && peak < (companion == 0 ? 1.52f : 2.6f) * gap
                 && Math.abs(first - Math.min(cy, other) + .45f * gap) < .2f * gap
                 && Math.abs(last - Math.max(cy, other) - .45f * gap) < .2f * gap;
+    }
+
+
+    // Enlargement can separate touching labels but supplies no new ink.
+    // Every proposed head needs a broad footprint at its original location
+    // and a segmented body above and below the fitted center on the retry.
+    static boolean supported(Pair original, Pair frame, byte[] gray, byte[] labels, int w, int h,
+            float x, ScoreNoteEvent n) {
+        if (w < 1.5f * original.width() || frame.unitX() * w < 9
+                || frame.contrast() < 3 || !Float.isFinite(n.pageY())) return false;
+        float bottom = n.staffIndex() == 0 ? frame.upper() : frame.lower();
+        float center = bottom - n.staffStep() * frame.step() * .5f;
+        return footprint(original.source(), null, original.width(), original.unitX(), x, n.pageY())
+                && footprint(gray, labels, w, frame.unitX(), x, center);
+    }
+
+    private static boolean footprint(byte[] gray, byte[] labels, int w, float spacing, float x, float y) {
+        int h = gray.length / w;
+        float gap = w * spacing;
+        int r = Math.round(.95f * gap), cx = Math.round(x * w);
+        int top = Math.round(y * h - .43f * gap), bottom = Math.round(y * h + .43f * gap);
+        if (top < 0 || bottom >= h || cx < r || cx + r >= w) return false;
+        int total = 0, rows = 0, wings = 0;
+        for (int j = top; j <= bottom; j++) {
+            int ink = 0;
+            for (int i = cx - r; i <= cx + r; i++) {
+                int p = j * w + i;
+                if ((gray[p] & 255) < 155 && (labels == null || labels[p] == OmrMeasurePostProcessor.NOTEHEAD))
+                    ink++;
+            }
+            total += ink;
+            if (ink >= .4f * gap) rows++;
+            if (ink >= 2 && Math.abs(j - y * h) >= .12f * gap) wings |= j < y * h ? 1 : 2;
+        }
+        float minimum = labels == null ? .55f : .35f;
+        return wings == 3 && total >= minimum * gap * gap && rows >= minimum * gap;
     }
 
 }
