@@ -123,6 +123,10 @@ final class FlaggedRestContourEvidence {
                 || minY > staff.top() + gap * 1.55f) return false;
         List<Integer> lobes =
                 restBulbs(ink, line, top, minY, maxY, gap, faintShapes, quarterBudget);
+        if (faintShapes && sixteenth && !eighth && !thirtySecond && !lowered && !deepLowered
+                && quarterBudget == null && lobes.size() == 1) {
+            lobes = faintLowerBulb(gray, width, left, right, top, minY, maxY, gap, ink, line, lobes);
+        }
         if (thirtySecond
                 ? lobes.size() != 3
                         || lobes.get(1) - lobes.get(0) < gap * .7f
@@ -185,6 +189,39 @@ final class FlaggedRestContourEvidence {
             return false;
 
         return true;
+    }
+
+    /** Tone can leave a one-pixel seam in two shoulder rows of an otherwise intact lower bulb. */
+    static List<Integer> faintLowerBulb(byte[] gray, int width, int left, int right, int top,
+            int minY, int maxY, float gap, int[] ink, boolean[] line, List<Integer> lobes) {
+        int bulbWidth = Math.max(2, Math.round(gap * .50f));
+        int upper = lobes.get(0);
+        int first = Math.max(minY + 2, upper + (int) Math.ceil(gap * .7f));
+        int last = Math.min(maxY, upper + (int) Math.floor(gap * 1.3f) + 1);
+        for (int y = first; y <= last; y++) {
+            int row = y - top;
+            if (line[row] || line[row - 1] || line[row - 2] || ink[row] < bulbWidth + 1
+                    || ink[row - 1] != bulbWidth - 1 || ink[row - 2] != bulbWidth - 1) continue;
+            for (int x = left + 1; x < right; x++) {
+                if ((gray[y * width + x] & 255) >= 170
+                        || !faintBulbSeam(gray, width, left, right, x, y - 1)
+                        || !faintBulbSeam(gray, width, left, right, x, y - 2)) continue;
+                int[] contrast = ink.clone();
+                contrast[row - 1]++;
+                contrast[row - 2]++;
+                var supported = restBulbs(contrast, line, top, minY, maxY, gap, true);
+                if (supported.size() == 2 && supported.get(0) == upper) return supported;
+            }
+        }
+        return lobes;
+    }
+
+    private static boolean faintBulbSeam(byte[] gray, int width, int left, int right, int x, int y) {
+        int row = y * width;
+        int tone = gray[row + x] & 255;
+        int flank = Math.max(gray[row + left] & 255, gray[row + right] & 255);
+        return tone >= 170 && tone <= 208 && flank - tone >= 14
+                && (gray[row + x - 1] & 255) < 170 && (gray[row + x + 1] & 255) < 170;
     }
 
     /** A separate upward quarter shaft cannot be the tail of the complete rest below it. */

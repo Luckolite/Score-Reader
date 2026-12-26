@@ -8386,15 +8386,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "5c639be731b1635f6320caba5782272ab7a0e8383064add5921c40280907f8de",
+      "source_sha256": "5a7c46fb771c8f632961f29664523f9db9ec08b5da1f55fb800771336af018fa",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "5c639be731b1635f6320caba5782272ab7a0e8383064add5921c40280907f8de",
+      "source_normalized_sha256": "5a7c46fb771c8f632961f29664523f9db9ec08b5da1f55fb800771336af018fa",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "4357febcfccfcf841feb68c4bf54d5e67bb7b382de3c1f4b4ef1c301fd099090",
+      "standalone_sha256": "d9937839d7d48efc37c965428572147f1490c2f5439ddee38d240f686b7ce6d5",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "f84915feb69dc0e5408e3f671cc376e4fd8fe7f4",
+      "reviewed_app_commit": "fce25698a9d7a60233c298a6558ba9c4e57097ef",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8405,7 +8405,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "4357febcfccfcf841feb68c4bf54d5e67bb7b382de3c1f4b4ef1c301fd099090",
+      "standalone_normalized_sha256": "d9937839d7d48efc37c965428572147f1490c2f5439ddee38d240f686b7ce6d5",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8626,7 +8626,7 @@
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
-      "contrary_evidence_review": "Require the same short crossing ledger and two filled lobes in the source and prepared planes near pitch rounding boundaries."
+      "contrary_evidence_review": "Confirm fragmented half notes with an attached downstem and a single slanted counter in both planes."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -14774,18 +14774,19 @@
     },
     "WholeHeadPocketEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WholeHeadPocketEvidence.java",
-      "source_sha256": "21aec204c8bf27cde5806d9b83983e6dc50522c3922885316f65ec2049195673",
-      "source_normalized_sha256": "21aec204c8bf27cde5806d9b83983e6dc50522c3922885316f65ec2049195673",
-      "standalone_sha256": "48b86e4a4612530c050aa7f2bbe97f4c71f865f27fe786542b0e600a12882d0f",
-      "reviewed_app_commit": "5ba5f6f428e21fcfae8f1dac27ecad6e05cabcd8",
+      "source_sha256": "256b8db2512015d953c3d6763ed40935faa6c7e3523ae14813ed62e6f0f35dde",
+      "source_normalized_sha256": "256b8db2512015d953c3d6763ed40935faa6c7e3523ae14813ed62e6f0f35dde",
+      "standalone_sha256": "7c4fc7b33695b4b63baf77eb43c7655c70b5ae9ac3363d0aafc44162cc8c199d",
+      "reviewed_app_commit": "fce25698a9d7a60233c298a6558ba9c4e57097ef",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of WholeHeadPocketEvidence.",
       "reviewed_source_state": "committed-app-source",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WholeHeadPocketEvidence.java",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
-      "standalone_normalized_sha256": "48b86e4a4612530c050aa7f2bbe97f4c71f865f27fe786542b0e600a12882d0f",
+      "standalone_normalized_sha256": "7c4fc7b33695b4b63baf77eb43c7655c70b5ae9ac3363d0aafc44162cc8c199d",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "sequence35_review": "Reviewed corresponding optical and timing changes in both implementations of WholeHeadPocketEvidence.",
-      "tiny_open_glyph_review": "Namespace-equivalent bounded dark glyph connectivity and open-counter evidence."
+      "tiny_open_glyph_review": "Namespace-equivalent bounded dark glyph connectivity and open-counter evidence.",
+      "contrary_evidence_review": "Confirm fragmented half notes with an attached downstem and a single slanted counter in both planes."
     },
     "WholeHeadStackMeterGuardTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/WholeHeadStackMeterGuardTest.java",
@@ -19009,13 +19010,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FlaggedRestContourEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FlaggedRestContourEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "3e6a18f83f5b708fd7376a26ab88711ea049255c",
+      "reviewed_app_commit": "fce25698a9d7a60233c298a6558ba9c4e57097ef",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Existing shared flagged rest helper now owns matching contour checks.",
-      "source_sha256": "fa7daab7d28af642954b0a596d586f20550747d80188cf3664da84d0ccd16477",
-      "source_normalized_sha256": "fa7daab7d28af642954b0a596d586f20550747d80188cf3664da84d0ccd16477",
-      "standalone_sha256": "5d9fdc23281ce5953ce8da3372ec0bc6f9c22e583aa7756e43f172bb2ad6bab7",
-      "standalone_normalized_sha256": "5d9fdc23281ce5953ce8da3372ec0bc6f9c22e583aa7756e43f172bb2ad6bab7"
+      "source_sha256": "f3fec46ece634822ebbc0cc5b31267b9de40897762b035670e54efc9cef032fc",
+      "source_normalized_sha256": "f3fec46ece634822ebbc0cc5b31267b9de40897762b035670e54efc9cef032fc",
+      "standalone_sha256": "4dff445690ab2f6eeac44d4e7a0869339d27f088c2d63809693f3f193e2c0724",
+      "standalone_normalized_sha256": "4dff445690ab2f6eeac44d4e7a0869339d27f088c2d63809693f3f193e2c0724",
+      "contrary_evidence_review": "Confirm two faint shoulder rows against a connected lower rest bulb before rerunning the full contour check."
     },
     "PrintedRestFrameEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestFrameEvidence.java",
@@ -32453,6 +32455,28 @@
       "standalone_sha256": "7842896deb4a99f28663a743633995e9d269ba226c885fc2731e136558a42f1b",
       "standalone_normalized_sha256": "7842896deb4a99f28663a743633995e9d269ba226c885fc2731e136558a42f1b",
       "reviewed_app_commit": "f84915feb69dc0e5408e3f671cc376e4fd8fe7f4",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+    },
+    "ClippedHollowDownstemTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClippedHollowDownstemTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClippedHollowDownstemTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "45d86688429ff6a4db7ec002f6842071dc49fbf7a35bba3c0c17b8900469a40f",
+      "source_normalized_sha256": "45d86688429ff6a4db7ec002f6842071dc49fbf7a35bba3c0c17b8900469a40f",
+      "standalone_sha256": "9575d6e16238d7cbe5f2dfbed65533ba831440ca3e17d3fb7c86874fbfbca216",
+      "standalone_normalized_sha256": "9575d6e16238d7cbe5f2dfbed65533ba831440ca3e17d3fb7c86874fbfbca216",
+      "reviewed_app_commit": "fce25698a9d7a60233c298a6558ba9c4e57097ef",
+      "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
+    },
+    "FaintFlaggedRestShoulderTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FaintFlaggedRestShoulderTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FaintFlaggedRestShoulderTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "38a8e38e54051acd2be925f85367895188452d4725649c6840d76f0c5b166dff",
+      "source_normalized_sha256": "38a8e38e54051acd2be925f85367895188452d4725649c6840d76f0c5b166dff",
+      "standalone_sha256": "2d4f5175c0e0ef844f7dddd0358a93eb515db87d1f5efb2aa4d081ac1ffcfdf7",
+      "standalone_normalized_sha256": "2d4f5175c0e0ef844f7dddd0358a93eb515db87d1f5efb2aa4d081ac1ffcfdf7",
+      "reviewed_app_commit": "fce25698a9d7a60233c298a6558ba9c4e57097ef",
       "contrary_evidence_review": "Paired synthetic regression for interpretation evidence arbitration."
     }
   },

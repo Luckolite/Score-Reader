@@ -278,8 +278,25 @@ final class WholeHeadPocketEvidence {
                 && pocket(gray, width, left, top, w, h, gap, 205, true);
     }
 
+    static boolean clippedHalf(
+            byte[] gray, int width, int height, float centerX, float centerY, float gap) {
+        int x = Math.round(centerX + gap * .22f), y = Math.round(centerY);
+        int radius = Math.round(gap * .64f), depth = Math.round(gap * .64f);
+        int left = x - radius, top = y - depth, w = radius * 2 + 1, h = depth * 2 + 1;
+        return gray != null && gray.length == (long) width * height && gap >= 12 && gap <= 32
+                && left >= 0 && top >= 0 && left + w <= width && top + h <= height
+                && pocket(gray, width, left, top, w, h, gap, 170, true, true)
+                && pocket(gray, width, left, top, w, h, gap, 205, true, true);
+    }
+
     private static boolean pocket(
             byte[] gray, int stride, int left, int top, int w, int h, float gap, int threshold, boolean slantedHalf) {
+        return pocket(gray, stride, left, top, w, h, gap, threshold, slantedHalf, false);
+    }
+
+    private static boolean pocket(
+            byte[] gray, int stride, int left, int top, int w, int h, float gap, int threshold,
+            boolean slantedHalf, boolean clipped) {
         boolean[] seen = new boolean[w * h];
         int[] queue = new int[w * h];
         double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
@@ -325,6 +342,11 @@ final class WholeHeadPocketEvidence {
                 vx = sxx / total - mx * mx,
                 vy = syy / total - my * my,
                 cov = sxy / total - mx * my;
+        if (clipped)
+            return parts == 1 && total >= gap * gap * .13f && total <= gap * gap * .35f
+                    && mx > w * .3 && mx < w * .65 && my > h * .32 && my < h * .65
+                    && vx > 0 && vy >= vx * .45 && vy <= vx * 1.55
+                    && cov <= -Math.sqrt(vx * vy) * .65;
         return mx > w * .25
                 && mx < w * .75
                 && my > h * .2

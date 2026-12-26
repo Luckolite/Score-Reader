@@ -3333,6 +3333,12 @@ final class OmrScoreInterpreter {
                 provedHalfShaft = -1;
                 admissions.add("COMPACT_BASS_HOLLOW_SECOND");
             }
+            if (!unpitched && provedHalfShaft == 0 && beamCount == 0
+                    && printedValue.exit() == PrintedValueExit.OPAQUE_DEFAULT_QUARTER
+                    && clippedHollowDownstem(gray, annotationGray, width, height, head, staff.gap)) {
+                provedHalfShaft = -1;
+                admissions.add("FRAGMENTED_HOLLOW_BODY_WITH_ATTACHED_DOWNSHAFT");
+            }
             float unbeamedDuration = !unpitched && beamCount == 0 && provedHalfShaft != 0
                     ? ScoreNoteEvent.DURATION_HALF : printedValue.value();
             if (!unpitched
@@ -6180,6 +6186,8 @@ final class OmrScoreInterpreter {
                 printedDirection = tiedNotes.get(i).stemDirection();
             if (printedValueAdmissions.getOrDefault(printed.head, List.of())
                     .contains("OWNED_INTERRUPTED_HIGH_BASS_TRIPLE")) printedDirection = -1;
+            if (printedValueAdmissions.getOrDefault(printed.head, List.of())
+                    .contains("FRAGMENTED_HOLLOW_BODY_WITH_ATTACHED_DOWNSHAFT")) printedDirection = -1;
             if (openingBassFlagHeads.containsKey(printed.head)) printedDirection = -1;
             if (splitTripleGraceHeads.contains(printed.head)) printedDirection = 1;
             var compactChord = compactChords.get(printed.head);
@@ -41481,6 +41489,25 @@ final class OmrScoreInterpreter {
             members[i] = (head.minY + p / w) * width + head.minX + p % w;
         }
         return members;
+    }
+
+    /** A narrow model fragment can cover the attached edge rather than the center of a printed half. */
+    private static boolean clippedHollowDownstem(
+            byte[] gray, byte[] raw, int width, int height, Component head, float gap) {
+        int w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
+        if (!sameRaster(gray, raw) || gray == raw || gap < 12 || gap > 32
+                || w < gap * .25f || w > gap * .60f || h < gap * .45f || h > gap * .90f)
+            return false;
+        int[] preparedShaft = attachedRawStem(gray, width, height, head, gap, 0, 170, 4, null, 1.8f);
+        if (preparedShaft == null || preparedShaft[2] != 1
+                || Math.abs(preparedShaft[0] - head.minX) > gap * .18f
+                || preparedShaft[1] - head.centerY > gap * 3.5f) return false;
+        int[] printedShaft = attachedRawStem(raw, width, height, head, gap, 0, 170, 4, null, 1.8f);
+        return printedShaft != null && printedShaft[2] == 1
+                && Math.abs(preparedShaft[0] - printedShaft[0]) <= gap * .1f
+                && Math.abs(preparedShaft[1] - printedShaft[1]) <= gap * .22f
+                && WholeHeadPocketEvidence.clippedHalf(gray, width, height, head.centerX, head.centerY, gap)
+                && WholeHeadPocketEvidence.clippedHalf(raw, width, height, head.centerX, head.centerY, gap);
     }
 
     private static boolean hasOpenCenter(
