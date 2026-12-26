@@ -4,6 +4,10 @@ package io.github.luckolite.interpreter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.BitSet;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 
 /** Detached, upward returning flags in manuscript. Both arms and the bend must be visible. */
 final class LoopedDownFlags {
@@ -81,6 +85,169 @@ final class LoopedDownFlags {
             }
             return bars == 2;
         }
+    }
+
+    // A centered manuscript shaft may have a thin returning flag well
+    // outside a printed flag box. Require an open interior, outer arm and
+    // bottom turn on both rasters. A straight quarter has neither arm.
+    private static int centered(Ink z,int x,int y,boolean raw) {
+        int stem=0,open=0,outer=0,turn=0,upper=0;
+        for (int d=z.dx(.65);d<=z.dx(2.35);d++) {
+            int row=y+d;
+            if (z.band(row,x-z.dx(.28),x+z.dx(.84),156)>0) stem++;
+            if (z.band(row,x+z.dx(.98),x+z.dx(1.42),145)==0) open++;
+            int right=z.band(row,x+z.dx(1.48),x+z.dx(2.68),185);
+            if (right>0 && right<=z.dx(.56)) outer++;
+        }
+        if (stem<1.3f*z.gap || open<1.1f*z.gap) return -1;
+        for (int d=z.dx(2.18);d<=z.dx(3.25);d++) {
+            int row=y+d;
+            if (z.band(row,x+z.dx(.42),x+z.dx(1.8),raw?171:145)>=z.dx(.4)
+                    && z.band(row,x-z.dx(.5),x+z.dx(.07),135)<z.dx(.22)) turn++;
+        }
+        if (outer<.35f*z.gap && (turn==0 || raw && LedgerDividedOval.plainShaft(z,x,y))) return 0;
+        if (outer<z.gap || turn<(raw?1:z.dx(.16))) return -1;
+        for (int d=-z.dx(1.2);d<z.dx(.55);d++)
+            if (z.band(y+d,x+z.dx(1.62),x+z.dx(2.77),151)>0) upper++;
+        return upper>=.75f*z.gap?1:-1;
+    }
+
+    // Ordinary quarters have no narrow returning arm away from the
+    // shaft. Sample at the existing owners before scanning the full lane.
+    private static boolean possibleTurns(Ink source,List<Integer> ids,List<ScoreNoteEvent> notes,
+            float left,float width) {
+        int turns=0;
+        for (int k=0;k<ids.size();k++) {
+            var n=notes.get(ids.get(k));
+            int x=Math.round(left+n.positionInMeasure()*width),y=Math.round(source.h*n.pageY());
+            if (!source.dark(x,y,145)) return false;
+            int right=x+source.dx(3.15);
+            if (k+1<ids.size()) right=Math.min(right,Math.round(left+notes.get(ids.get(k+1)).positionInMeasure()*width)-source.dx(.8));
+            int samples=0;
+            for (int j=0;j<8;j++) {
+                int band=source.band(y+source.dx(.63+j*.22),x+source.dx(1.05),right,185);
+                if (band>0 && band<source.gap*.75f) samples++;
+            }
+            if (samples>=4 && ++turns==3) return true;
+        }
+        return false;
+    }
+
+    private record Lane(int measure,int index,int count) {}
+
+    static ScorePageInterpretation ensemble(ScorePageInterpretation score,ScoreMeterChange inherited,
+            byte[] gray,byte[] raw,int w,int h,List<PlayingTechniqueDetector.Staff> rows) {
+        if (rows==null || rows.size()<3 || gray==null || raw==null || raw==gray || gray.length!=(long)w*h
+                || raw.length!=gray.length || score.notes().size()>2048 || !score.multiRestGroups().isEmpty()) return score;
+        var notes=score.notes();
+        var context=score.clockContextSource();
+        if (context.noteCount()!=notes.size() || !context.meters().isEmpty()) return score;
+        int defaults=0;
+        for (var n:notes) if (n.staffCount()>=3 && n.stemDirection()==0 && n.beamCount()==0 && ++defaults==3) break;
+        if (defaults<3) return score;
+        var lanes=new HashMap<Lane,List<Integer>>();
+        for (int i=0;i<notes.size();i++) {
+            var n=notes.get(i);
+            if (n.staffCount()<3) continue;
+            lanes.computeIfAbsent(new Lane(n.measureIndex(),n.staffIndex(),n.staffCount()),k -> new ArrayList<>()).add(i);
+        }
+        var changed=new HashSet<Integer>();
+        ArrayList<ScoreNoteEvent> out=null;
+        var additions=new ArrayList<ScoreNoteEvent>();
+        BitSet bound=null;
+        for (var entry:lanes.entrySet()) {
+            var lane=entry.getKey();var ids=entry.getValue();
+            int m=lane.measure();
+            if (ids.size()<4 || ids.size()>6 || m<0 || m>=score.measures().size() || m==0 && score.openingPickup()
+                    || score.measures().get(m).cadenceQuarterBeats()!=0) continue;
+            var meter=inherited;
+            for (var change:score.meterChanges()) if (change.measureIndex()<=m) meter=change;
+            if (meter!=null && (meter.numerator()!=4 || meter.denominator()!=4)) continue;
+            int opaque=0;
+            for (int id:ids) {
+                var n=notes.get(id);
+                if (n.beamCount()>1 || n.stemDirection()>0 || n.unbeamedDurationBeats()>1 || n.tupletDivisor()!=1
+                        || n.tiedFromPrevious() || n.boundaryTies()!=0 || n.augmentationDots()>1 || n.crossStaffBeam()
+                        || (n.articulations() & ~NoteArticulation.STACCATO)!=0 || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || n.compactOpening()
+                        || n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0
+                        || n.harmonicSemitones()!=0 || n.openStringTouch()!=null) {opaque=0;break;}
+                if (n.stemDirection()==0 && n.beamCount()==0) opaque++;
+            }
+            if (opaque<3 || score.rests().stream().anyMatch(r -> r.measureIndex()==m && r.staffIndex()==lane.index())) continue;
+            ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var region=score.measures().get(m);
+            float left=region.left()*w,width=(region.right()-region.left())*w;
+            var first=notes.get(ids.get(0));
+            scan: for (var row:rows) {
+                float gap=row.gap();
+                if (row.index()!=lane.index() || row.count()!=lane.count() || gap<9 || gap>26
+                        || Math.abs(first.pageY()*h-row.top()-2*gap)>3*gap || width<17*gap) continue;
+                var ink=new Ink(gray,w,h,gap);
+                var source=new Ink(raw,w,h,gap);
+                float span=notes.get(ids.get(ids.size()-1)).positionInMeasure()-first.positionInMeasure();
+                if (span*width<(3*(ids.size()-1)-1.06f)*gap || !possibleTurns(source,ids,notes,left,width)) continue;
+                if (bound==null) {
+                    bound=new BitSet();
+                    var resolved=score.beamSource().resolve();
+                    for (var group:resolved.groups()) for (var col:group.columns()) col.owners().forEach(bound::set);
+                    for (var col:resolved.detachedColumns()) col.owners().forEach(bound::set);
+                }
+                if (ids.stream().anyMatch(bound::get) || ids.stream().anyMatch(context::ownsNote)) continue;
+                var reader=new ScriptRailGroups.Reader(ink,row.top(),gap,true);
+                var original=new ScriptRailGroups.Reader(source,row.top(),gap,true);
+                var heads=reader.read(Math.round(left+.7f*gap),Math.round(left+width-1.4f*gap));
+                if (heads.size()<5 || heads.size()>6 || heads.size()<ids.size() || heads.size()>ids.size()+1) continue;
+                int added=-1;
+                int flags=0,dots=0;
+                var result=new ArrayList<ScoreNoteEvent>();
+                for (int j=0;j<heads.size();j++) {
+                    var head=heads.get(j);
+                    int x=head.x(),y=head.y();
+                    int step=ink.localStep(x,y,row.top());
+                    if (head.dir()!=1 || source.mass(x,y)<55 || step<0 || step>8) continue scan;
+                    var next=j+1<heads.size()?heads.get(j+1):null;
+                    if (next!=null && (next.x()-x<3*gap || original.bridges(head,next,true)!=0)) continue scan;
+                    int beam=centered(ink,x,y,false);
+                    if (beam<0 || beam!=centered(source,x,y,true)) continue scan;
+                    int dot=beam==0 && next!=null && reader.dot(head,next,original)?1:0;
+                    int k=added<0?j:j-1;
+                    if (k>=ids.size()) continue scan;
+                    var n=notes.get(ids.get(k));
+                    if (Math.abs(left+n.positionInMeasure()*width-x)>.53f*gap) {
+                        // Admit a missing interior quarter only with its own
+                        // dot and an independently registered staff position.
+                        if (added>=0 || j==0 || dot==0 || heads.size()==ids.size()
+                                || Math.abs(row.top()+gap*(8-step)/2-y)>.38f*gap
+                                || n.clefBottomDiatonic()!=first.clefBottomDiatonic()) continue scan;
+                        added=j;
+                        n=new ScoreNoteEvent(m,(x-left)/width,step,lane.index(),lane.count(),y/(float)h,false)
+                                .withClef(first.clefBottomDiatonic());
+                    } else if (Math.abs(n.pageY()*h-y)>.43f*gap || n.staffStep()!=step) continue scan;
+                    if (n.augmentationDots()>dot || beam==0 && n.beamCount()!=0 && dot==0) continue scan;
+                    flags+=beam;
+                    dots+=dot;
+                    result.add(n.withBeamDotsAndStem(beam,dot,-1,beam==0?1:0));
+                }
+                if (flags<3 || dots!=1 || 2*heads.size()-flags+dots!=8) continue;
+                if (added>=0) additions.add(result.remove(added));
+                if (out==null) out=new ArrayList<>(notes);
+                for (int j=0;j<ids.size();j++) out.set(ids.get(j),result.get(j));
+                changed.addAll(ids);
+                break;
+            }
+        }
+        if (out==null) return score;
+        var owners=new ArrayList<Integer>(out.size()+additions.size());
+        for (int i=0;i<out.size();i++) owners.add(i);
+        for (var n:additions) {
+            int i=0;
+            while (i<out.size() && (out.get(i).measureIndex()<n.measureIndex()
+                    || out.get(i).measureIndex()==n.measureIndex() && out.get(i).positionInMeasure()<n.positionInMeasure())) i++;
+            out.add(i,n);
+            owners.add(i,-1);
+        }
+        var revised=context.withoutNoteObservations(changed);
+        return score.withNotes(out,owners).withClockContextSource(additions.isEmpty()?revised:revised.afterNoteInsertions(owners));
     }
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] gray, int w, int h,

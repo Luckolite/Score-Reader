@@ -1683,6 +1683,28 @@ final class PairedTremoloInk {
     }
 
     /** direction is the note's stem direction: +1 up, -1 down. */
+    /** Verify two sloping ribbons separated by an open seam on one stem. */
+    static boolean doubleHook(byte[] ink, int w, int h, Stem stem, float gap, int sign, double minimum) {
+        if (stem.x() < 0 || stem.x() + gap >= w || stem.endY() < 0 || stem.endY() >= h) return false;
+        int drift = Math.round(.15f * gap);
+        int last = Math.round(.76f * gap);
+        int farRow = stem.endY() + sign * (last + drift + Math.round(1.06f * gap));
+        if (farRow < 0 || farRow >= h) return false;
+        int first = sign * Math.round(.27f * gap) * w;
+        int seam = sign * Math.round(.67f * gap) * w;
+        int second = sign * Math.round(1.06f * gap) * w;
+        for (int shift = -drift; shift <= drift; shift++) {
+            int support = 0;
+            for (int c = Math.round(.25f * gap); c <= last; c++) {
+                int at = (stem.endY() + sign * (c + shift)) * w + stem.x() + c;
+                if ((ink[at] & 255) > 165 && (ink[at + first] & 255) < 150
+                        && (ink[at + seam] & 255) > 175 && (ink[at + second] & 255) < 150) support++;
+            }
+            if (support >= minimum) return true;
+        }
+        return false;
+    }
+
     static Stem stem(byte[] gray, int w, int h, double cx, double cy, double gap, int direction) {
         return stem(gray, w, h, cx, cy, gap, direction, 185);
     }

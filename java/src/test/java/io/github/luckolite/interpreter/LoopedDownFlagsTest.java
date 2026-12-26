@@ -63,4 +63,64 @@ public final class LoopedDownFlagsTest {
         box(185,86,22,4);
         assertTrue(ink.sharp(200,80));
     }
+
+    private static final List<PlayingTechniqueDetector.Staff> ROWS=List.of(
+            new PlayingTechniqueDetector.Staff(50,130,20,0,3),
+            new PlayingTechniqueDetector.Staff(136,164,7,1,3),
+            new PlayingTechniqueDetector.Staff(170,198,7,2,3));
+
+    private ScorePageInterpretation centeredFlags(boolean turn,boolean dot) {
+        Arrays.fill(gray,(byte)255);
+        for (int j=0;j<5;j++) box(0,50+j*20,W,1);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        int[] xs={110,245,424,566,720};
+        for (int j=0;j<xs.length;j++) {
+            int x=xs[j],y=70;
+            box(x-8,y-8,17,17);
+            box(x+1,y,3,60);
+            if (j>=2) {
+                box(x+42,y-20,3,77);
+                if (turn) box(x+2,y+52,42,6);
+            }
+            if (j==1 && dot) box(x+77,y-13,7,7);
+            notes.add(new ScoreNoteEvent(0,x/(float)W,6,0,3,y/(float)H,false,0,0,2,1));
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),notes);
+    }
+
+    @Test public void centeredTurnsAndDotMustCloseWithoutAConnectingBeam() {
+        var input=centeredFlags(true,true);
+        var result=LoopedDownFlags.ensemble(input,null,gray,gray.clone(),W,H,ROWS);
+        assertNotSame(input,result);
+        double[] expected={1,1.5,.5,.5,.5};
+        for (int i=0;i<expected.length;i++) assertEquals(expected[i],ScoreNoteTiming.writtenDurationBeats(result.notes().get(i)),0);
+        assertSame(input,LoopedDownFlags.ensemble(input,new ScoreMeterChange(0,6,8),gray,gray.clone(),W,H,ROWS));
+        assertSame(input,LoopedDownFlags.ensemble(input,null,gray,gray,W,H,ROWS));
+        box(425,122,144,8);
+        assertSame(input,LoopedDownFlags.ensemble(input,null,gray,gray.clone(),W,H,ROWS));
+    }
+
+    @Test public void straightShaftMissingDotAndOwnedRestStayUnchanged() {
+        var input=centeredFlags(false,true);
+        assertSame(input,LoopedDownFlags.ensemble(input,null,gray,gray.clone(),W,H,ROWS));
+        input=centeredFlags(true,false);
+        byte[] raw=gray.clone();
+        input=centeredFlags(true,true);
+        assertSame(input,LoopedDownFlags.ensemble(input,null,gray,raw,W,H,ROWS));
+        input=input.withRests(List.of(new ScoreRestEvent(0,.4f,.5f,.1f,0,3,.5)));
+        assertSame(input,LoopedDownFlags.ensemble(input,null,gray,gray.clone(),W,H,ROWS));
+    }
+
+    @Test public void missingInteriorQuarterNeedsItsOwnDotAndBothPhysicalArms() {
+        var full=centeredFlags(true,true);
+        var notes=new ArrayList<>(full.notes());
+        notes.remove(1);
+        var page=new ScorePageInterpretation(full.measures(),notes);
+        var result=LoopedDownFlags.ensemble(page,null,gray,gray.clone(),W,H,ROWS);
+        assertEquals(5,result.notes().size());
+        assertEquals(5,result.clockContextSource().noteCount());
+        assertEquals(1.5,ScoreNoteTiming.writtenDurationBeats(result.notes().get(1)),0);
+        centeredFlags(true,false);
+        assertSame(page,LoopedDownFlags.ensemble(page,null,gray,gray.clone(),W,H,ROWS));
+    }
 }

@@ -47140,6 +47140,22 @@ final class OmrScoreInterpreter {
             byte[] labels, byte[] gray, int width, int height, Component glyph,
             Component target, List<Component> heads, float gap) {
         if (gray == null || heads == null) return false;
+        if (gap >= 6 && gap <= 24 && glyph.maxX - glyph.minX <= 1.4f * gap
+                && glyph.maxY - glyph.minY >= 1.7f * gap && glyph.maxY - glyph.minY <= 3.2f * gap) {
+            for (var prior : heads) {
+                if (prior == target || prior.centerX >= target.centerX - gap
+                        || Math.abs(prior.centerX - glyph.minX) > gap) continue;
+                int sign = prior.centerY > glyph.maxY ? 1 : -1;
+                int tip = sign > 0 ? glyph.minY : glyph.maxY;
+                float length = sign * (prior.centerY - tip);
+                if (length < 2.8f * gap || length > 4.5f * gap) continue;
+                var stem = PairedTremoloInk.stem(gray, width, height, prior.centerX, prior.centerY, gap, sign, 205);
+                if (stem != null && Math.abs(stem.x() - glyph.minX) <= .22f * gap
+                        && Math.abs(stem.endY() - tip) <= .25f * gap
+                        && PairedTremoloInk.doubleHook(gray, width, height, stem, gap, sign,
+                                Math.max(2, Math.round(.31f * gap)))) return true;
+            }
+        }
         if (glyph.maxY - glyph.minY < gap * 2.6f)
             return naturalOnCompactGraceFlag(gray, width, height, glyph, target, heads, gap);
         for (var prior : heads) {

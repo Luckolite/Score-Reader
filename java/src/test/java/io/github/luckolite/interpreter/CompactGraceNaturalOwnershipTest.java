@@ -76,4 +76,31 @@ public class CompactGraceNaturalOwnershipTest {
         for (int y = top; y < top + height; y++)
             Arrays.fill(gray, y * WIDTH + left, y * WIDTH + left + width, (byte) value);
     }
+
+    @Test public void fullSizeHooksRequireATraceToThePrecedingHead() throws ReflectiveOperationException {
+        for (int gap : new int[]{7, 9, 12, 16}) {
+            for (int direction : new int[]{-1, 1}) {
+                Arrays.fill(gray, (byte) 255);
+                int x = 78, y = 90, tip = y - direction * 4 * gap;
+                int cx = x - direction * Math.round(.55f * gap);
+                fill(x, Math.min(tip, y), 1, 4 * gap + 1, 0);
+                fill(cx - gap / 2, y - gap / 3, gap, gap * 2 / 3, 0);
+                for (int dx = 1; dx <= gap; dx++)
+                    for (float offset : new float[]{.27f, 1.06f}) {
+                        int row = tip + direction * (dx + Math.round(offset * gap));
+                        fill(x + dx, row, 1, 1, 0);
+                    }
+                int end = tip + direction * Math.round(2.3f * gap);
+                var glyph = component.newInstance(50, x, x + gap, Math.min(tip, end), Math.max(tip, end),
+                        x + .5f * gap, (tip + end) * .5f);
+                var head = component.newInstance(60, cx - 4, cx + 4, y - 3, y + 3, (float) cx, (float) y);
+                var next = component.newInstance(60, 126, 136, 71, 78, 131f, 74f);
+                assertTrue((boolean) borrowedFlag.invoke(null, labels, gray, WIDTH, HEIGHT, glyph,
+                        next, List.of(head, next), (float) gap));
+                fill(x, y - direction * gap - 2, 1, 5, 255);
+                assertFalse((boolean) borrowedFlag.invoke(null, labels, gray, WIDTH, HEIGHT, glyph,
+                        next, List.of(head, next), (float) gap));
+            }
+        }
+    }
 }

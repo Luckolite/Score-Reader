@@ -653,23 +653,7 @@ final class RecognitionReview {
                 || Math.abs(stem.endY() - stem.headY()) > 4.8 * gap
                 || stem.x() + gap >= w || stem.endY() < .25 * gap || stem.endY() + .25 * gap >= h)
             return false;
-        int drift = Math.round(.15f * gap);
-        int last = Math.round(.76f * gap);
-        int farRow = stem.endY() + sign * (last + drift + Math.round(1.06f * gap));
-        if (farRow < 0 || farRow >= h) return false;
-        int first = sign * Math.round(.27f * gap) * w;
-        int seam = sign * Math.round(.67f * gap) * w;
-        int second = sign * Math.round(1.06f * gap) * w;
-        for (int shift = -drift; shift <= drift; shift++) {
-            int support = 0;
-            for (int c = Math.round(.25f * gap); c <= last; c++) {
-                int at = (stem.endY() + sign * (c + shift)) * w + stem.x() + c;
-                if ((ink[at] & 255) > 165 && (ink[at + first] & 255) < 150
-                        && (ink[at + seam] & 255) > 175 && (ink[at + second] & 255) < 150) support++;
-            }
-            if (support >= .31 * gap) return true;
-        }
-        return false;
+        return PairedTremoloInk.doubleHook(ink, w, h, stem, gap, sign, .31 * gap);
     }
 
     // For a second, the head at the opposite end of the chord from

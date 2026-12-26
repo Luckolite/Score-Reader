@@ -2691,16 +2691,16 @@
       "source_sha256": "54a654f79d9a3d0f0de9d1a12c11c1ba1fdab4f431fc711dd0b030f91d040cdb",
       "source_normalized_sha256": "408dad301533dc6c9d137f610d839f37a4acdecd2f7a8722854f58d1c52b4a18",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
-      "standalone_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "standalone_normalized_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
+      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both generated guides and inline standalone prefer the existing opening meter before considering the registered pair.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
       "layout_sync_review": "Both select registered origins then paired-header evidence only if no earlier opening meter is present. The guide template supplies its own list insertion prefix.",
       "integrated_source_review": "Both recover partial paired signatures and use overlapping voice evidence for opening measure lengths. Standalone inlines the generated step. Both select registered origins then paired-header evidence only if no earlier opening meter is present. The guide template supplies its own list insertion prefix.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
@@ -8403,15 +8403,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "41d705e2085801920818bf46d3cb41d71245fedccbf0e261ba9c9b1dd78cd8e1",
+      "source_sha256": "55aed5ab242dc582eaaac59ee61cd15c76eb17f6b0df8c33e946c6f1f01cc896",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "41d705e2085801920818bf46d3cb41d71245fedccbf0e261ba9c9b1dd78cd8e1",
+      "source_normalized_sha256": "55aed5ab242dc582eaaac59ee61cd15c76eb17f6b0df8c33e946c6f1f01cc896",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "c5cee02833e9209073a37a59c46573626da26d97d790d6fa7db84300af0bb74b",
+      "standalone_sha256": "74cf15c229351c08a38137e309b04b02e781fc2ec0bc35c9e69386c8f012fd3e",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "7f6a41da4d67774ccc20355e4beb723236be33bd",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8422,7 +8422,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "c5cee02833e9209073a37a59c46573626da26d97d790d6fa7db84300af0bb74b",
+      "standalone_normalized_sha256": "74cf15c229351c08a38137e309b04b02e781fc2ec0bc35c9e69386c8f012fd3e",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8644,7 +8644,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Register ambiguous seconds by printed position, common shaft and flag before rechecking the full pair. Verify both planes before joining a manuscript run and keep hollow chord stems separate from barlines."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -8880,20 +8880,21 @@
     },
     "PairedTremoloInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedTremoloInk.java",
-      "source_sha256": "72c3e0a3e94a8ee3ba8f0b4a6edfd63aaba3cad5ca6d9b260a5b3c7315c15ef5",
-      "source_normalized_sha256": "72c3e0a3e94a8ee3ba8f0b4a6edfd63aaba3cad5ca6d9b260a5b3c7315c15ef5",
-      "standalone_sha256": "33c199f78f26eb661131b7e2953ad87594dcd9378c9e0ed9833277956d3ce544",
+      "source_sha256": "eea1a589e68cbf0ed4646774fd95402460c277290f549ff1901211b9c470afd5",
+      "source_normalized_sha256": "eea1a589e68cbf0ed4646774fd95402460c277290f549ff1901211b9c470afd5",
+      "standalone_sha256": "04e1ae78d20d5038f8cf1fbdfff286069d4ec2e11a921205bceda862dfd74edf",
       "reviewed_source_state": "Committed source; 10458 Java and 584 Python tests passed (44 skipped). Paired deployment and whole-library accuracy acceptance pending.",
       "review_note": "Match flank continuity rejection to the minimum admitted stroke thickness, preventing thin staff rules from becoming floating tremolo rails. Original mirrored staff/beam and true floating-stroke fixtures.",
-      "reviewed_app_commit": "fbe70be1a8c0c88f77f0e8922974f67b74bf125f",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedTremoloInk.java",
-      "standalone_normalized_sha256": "7cd6d4e00eecd186f2237d320f04f221196e67069bbd3eeb7b4c09ed61560d75",
+      "standalone_normalized_sha256": "04e1ae78d20d5038f8cf1fbdfff286069d4ec2e11a921205bceda862dfd74edf",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "license": "Apache-2.0",
       "recognition133_review": "Reviewed global ordinary-beam proof, fixed existing interior ray and continuous shaft identity. Original procedural regressions only; standalone adapters retained, no private captures, models or record-layout changes.",
       "curve_performance_review": "Reviewed public decoder optimizations ported to the app and native worker. App-specific callers and processing contracts are preserved.",
       "optimization_port_review": "Reuses packed labels and row extents in the same tremolo envelope.",
-      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace."
+      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "PaleBeamRecovery.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PaleBeamRecovery.java",
@@ -13405,10 +13406,10 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "72c8c1ef9e126e1232895e62f9cf16dd7524ef877852a79f6281b10c0795fb30",
       "source_normalized_sha256": "72c8c1ef9e126e1232895e62f9cf16dd7524ef877852a79f6281b10c0795fb30",
-      "standalone_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
+      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
       "license": "Apache-2.0",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13420,7 +13421,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
+      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13652,7 +13653,7 @@
       "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
       "sequence105_review": "The repeated opening clock runs before secondary beam reconciliation on both paths. The guide generator includes the hook from its shared completion fragment. Standalone also checks the supplied meter.",
       "local_integration_review": "Retain app/worker guide template and standalone inline adapter. Run retained beam consensus on later pages, then B108 closing-rest and ledger-tuplet stages.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -20451,11 +20452,11 @@
       "source_path": "tools/guide-sources/fragments/note-rhythm.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "source_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
       "source_normalized_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
-      "standalone_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "standalone_normalized_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
+      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
       "historical_piano_voice_review": "The generated Android and Windows guide callers and standalone use the same low ledger half-rest call after pedal-alias removal and before triplet handling.",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "The same header reader and meter ownership run between multi-rest projection and whole-meter handling in the two templates and inline standalone.",
@@ -20467,7 +20468,7 @@
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
       "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "BeamedNaturalRestOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamedNaturalRestOwnership.java",
@@ -20645,10 +20646,13 @@
     "CompactGraceNaturalOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactGraceNaturalOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactGraceNaturalOwnershipTest.java",
-      "source_sha256": "28af6c0508a6600da4d2062a7fe0fdb2bc04e0b8de210f21a50a409e845750c7",
-      "source_normalized_sha256": "28af6c0508a6600da4d2062a7fe0fdb2bc04e0b8de210f21a50a409e845750c7",
-      "standalone_sha256": "1a580171ea1247628fef0713c78e021f9c31ab35b3480fbedbc1a267ef123120",
-      "license": "Apache-2.0"
+      "source_sha256": "c05ba464c04628ec5d9389f4bbb3df8f769a12a4ca3a8cec01854f10fec3e565",
+      "source_normalized_sha256": "c05ba464c04628ec5d9389f4bbb3df8f769a12a4ca3a8cec01854f10fec3e565",
+      "standalone_sha256": "f97e95893c8bb0e8c862d251cf27bc9d46ad13bc5d305d0e27e42485a4dd18a0",
+      "license": "Apache-2.0",
+      "standalone_normalized_sha256": "f97e95893c8bb0e8c862d251cf27bc9d46ad13bc5d305d0e27e42485a4dd18a0",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "DescendingRuledSlurOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DescendingRuledSlurOwnershipTest.java",
@@ -21016,19 +21020,19 @@
     },
     "PianoSharpCarry.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoSharpCarry.java",
-      "source_sha256": "ffb893bcf5a6bb19ab66a0d72bd41e9fdca7a9bdfc3d6560b83e79d76030b3c3",
-      "source_normalized_sha256": "ffb893bcf5a6bb19ab66a0d72bd41e9fdca7a9bdfc3d6560b83e79d76030b3c3",
+      "source_sha256": "364894b3c3aa00c3f22b17f0770db0f40534491713f582bf35167cc5980c9cc0",
+      "source_normalized_sha256": "364894b3c3aa00c3f22b17f0770db0f40534491713f582bf35167cc5980c9cc0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PianoSharpCarry.java",
-      "standalone_sha256": "b0bc1c1c0df67cacdca434c7dec68d2d1fb971d6d0de4e107d4c6ca8917bdfbb",
-      "standalone_normalized_sha256": "b0bc1c1c0df67cacdca434c7dec68d2d1fb971d6d0de4e107d4c6ca8917bdfbb",
-      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
+      "standalone_sha256": "f8cbbfaa86d09180a1bc6f35601709257cb84997d0c3ca8f56a96228720d3960",
+      "standalone_normalized_sha256": "f8cbbfaa86d09180a1bc6f35601709257cb84997d0c3ca8f56a96228720d3960",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
       "reviewed_source_state": "committed-app-source",
       "piano_octave_review": "Require separate printed sharps on both planes for a staggered octave.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
       "sequence46_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
-      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "PianoVoiceHandoffs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoVoiceHandoffs.java",
@@ -22305,15 +22309,15 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "source_sha256": "d959f3f78fcd9c46b11aaa448fb68e3f86341d469c9b21ddab08a6f11563459a",
       "source_normalized_sha256": "325ab53b867c59fc9e584d57241d5415602d1f60b3b9588c9d4942d003a16bb8",
-      "standalone_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "standalone_normalized_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
+      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
       "layout_sync_review": "The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "integrated_source_review": "Android and Windows generate the alias filters from this fragment. SheetInterpreter invokes the whole and paired filters and delegates harmonic and staff cleanup to FingeringAnnotationFilter. The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "OctaveFloodFillTraversalParityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OctaveFloodFillTraversalParityTest.java",
@@ -22501,41 +22505,41 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "source_sha256": "099933708232fe7ec73734f7394043ef50da6344bc9201a96fa27525a88a1812",
       "source_normalized_sha256": "43dff697fcd129b3e0be423957a9bbf4b9fd142c70c529973b39e9dd2e2dfe90",
-      "standalone_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "standalone_normalized_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
+      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
       "layout_sync_review": "Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "integrated_source_review": "Both run the shared printed beam recovery with raw and prepared images. The app uses a generated phase and standalone calls the decoder directly. Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "prepare-expression.java.inc": {
       "source_path": "tools/guide-sources/fragments/prepare-expression.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "source_sha256": "306a08a3335d75eef25dce2d9467af86fdb605fbbfbc67ad5d6ea24a17a4d963",
       "source_normalized_sha256": "6d64d5ec7ae7f487df8d7f45f05e99bd0a36b78b635aa3d7c9d64b336ba648cd",
-      "standalone_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "standalone_normalized_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
+      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
       "layout_sync_review": "The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "integrated_source_review": "The generated guide prepares expression inputs for the app page model. The standalone page pipeline builds the corresponding observations inline and exports them through Main. The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "measure-boundaries.java.inc": {
       "source_path": "tools/guide-sources/fragments/measure-boundaries.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "source_sha256": "d2d0c73898343ef203351b12c966431cf78c99ef652943ec41e5e66d995701ff",
       "source_normalized_sha256": "1d73e8ed33cbfc7fc9be56c26e5f7943032fac99a12b75af79a14ad9e2282cb1",
-      "standalone_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "standalone_normalized_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
+      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
       "layout_sync_review": "Both restore clipped openings and closings and recover interrupted header meters. Standalone performs its ledger and overlapping-row checks before evaluating interrupted openings. The guides provide a boundary reader.",
       "integrated_source_review": "Both call PairedBeamDivider and ContinuousBeamDivider before assigning the remaining boundaries. The generated fragment serves Android and the Windows worker. Standalone inlines these calls in SheetInterpreter.",
       "sequence48_review": "HeaderMeterBoundary runs after FingeringGuideBarlines in both the shared fragment and standalone recognition path.",
@@ -22543,7 +22547,7 @@
       "sequence49_review": "Preserve header removal evidence across meter inference and printed system start checks.",
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of measure-boundaries.java.",
       "sequence90_review": "Retain the original header for independent bracket recovery. Never restore a dismissed instrument-name column.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "PenultimateHarmonicQuarterClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClockTest.java",
@@ -22819,13 +22823,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "9b5c381b17d635a5d618cbb8acb9bfb60732e61030a8daa5e6b1037ed9a278c4",
-      "standalone_normalized_sha256": "9b5c381b17d635a5d618cbb8acb9bfb60732e61030a8daa5e6b1037ed9a278c4",
-      "source_sha256": "c1a8a2b1dbb8612aa084cbc4930592d6cdc5259112732c935b9f773008b0b39d",
-      "source_normalized_sha256": "c1a8a2b1dbb8612aa084cbc4930592d6cdc5259112732c935b9f773008b0b39d",
-      "reviewed_app_commit": "7f6a41da4d67774ccc20355e4beb723236be33bd",
+      "standalone_sha256": "c7d3cbefc2a872b90d172393773f75c2d896d84eca5e649c58813a6ea0d65d25",
+      "standalone_normalized_sha256": "c7d3cbefc2a872b90d172393773f75c2d896d84eca5e649c58813a6ea0d65d25",
+      "source_sha256": "7148ddb6baa40f1d433743eef0d3bc498f1be796090a17f8f760b9fa60ad2480",
+      "source_normalized_sha256": "7148ddb6baa40f1d433743eef0d3bc498f1be796090a17f8f760b9fa60ad2480",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Register ambiguous seconds by printed position, common shaft and flag before rechecking the full pair. Verify both planes before joining a manuscript run and keep hollow chord stems separate from barlines."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -31395,12 +31399,12 @@
       "license": "Apache-2.0",
       "source_sha256": "a1385026c8759b1770c48d818ada80a9475cdc3da62027677fae8070f6d39f58",
       "source_normalized_sha256": "7db504f10921da91c05e74037bb6c5d74fd6a42e66a78214de75a2068cae4166",
-      "standalone_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "standalone_normalized_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "AlignedAugmentations.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedAugmentations.java",
@@ -31598,25 +31602,27 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LoopedDownFlags.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LoopedDownFlags.java",
       "license": "Apache-2.0",
-      "source_sha256": "798409e720097a698558760d73c3719df729797448fd248b12cd08f4c460cf62",
-      "source_normalized_sha256": "e5e0087dbd7157e3701fb7cf83f6760a6079dfa01597c64f3e21d58eb3fb16fd",
-      "standalone_sha256": "92b2ca625e6e2f34ff08f6772b1b9b92c59a6f4d69bd0761315fa3944a7bacb7",
-      "standalone_normalized_sha256": "11d8b546c608c0c47fa7e922dc36e2585bdb36bfa1aac59bc7664e4832c7910a",
-      "reviewed_app_commit": "1cc35afb7fd086995c63d529110d91979fc9de98",
+      "source_sha256": "1a49cd5ef18ad820dcff7bf5e154c879ff15790c3adc2eecbc56b6b0aa2c7232",
+      "source_normalized_sha256": "1a49cd5ef18ad820dcff7bf5e154c879ff15790c3adc2eecbc56b6b0aa2c7232",
+      "standalone_sha256": "72845e325f4b3b4195e661ee78a3990779e7359823f9a204037526d868f88f05",
+      "standalone_normalized_sha256": "72845e325f4b3b4195e661ee78a3990779e7359823f9a204037526d868f88f05",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters."
+      "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "LoopedDownFlagsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LoopedDownFlagsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LoopedDownFlagsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "90392bb2f39d04305d892368fa6d0195c14183b6abc4206c414dbd6e931ea7f7",
-      "source_normalized_sha256": "9e9c73715212ab0fa1d9ccb282f8ca9a5f7f231542b2886c89a032f8eafa3a6e",
-      "standalone_sha256": "5018471f9bf32e73d64cf534bfdfbd02d340e198c6f43b7935e0e8dbbc4cadaa",
-      "standalone_normalized_sha256": "820eaa4d8de9ebd820fd0268631a9035526a85f1510ed375f3eadb88be7bf2c5",
-      "reviewed_app_commit": "1cc35afb7fd086995c63d529110d91979fc9de98",
+      "source_sha256": "e276925a4d2dbffbeba2372c6d91e09074ecba9163c445aca3422e69f0e4be0c",
+      "source_normalized_sha256": "e276925a4d2dbffbeba2372c6d91e09074ecba9163c445aca3422e69f0e4be0c",
+      "standalone_sha256": "eae051344cfbe7e5e8fa6ada1497a3201ec088b6e21df5ef832abe67780d921b",
+      "standalone_normalized_sha256": "eae051344cfbe7e5e8fa6ada1497a3201ec088b6e21df5ef832abe67780d921b",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters."
+      "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "ScriptRailGroups.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScriptRailGroups.java",
@@ -32631,14 +32637,14 @@
       "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "source_sha256": "90617e2016c42946b6a2d7b4764bfdcb0765d95f40462927fa702f780b0866d6",
-      "source_normalized_sha256": "90617e2016c42946b6a2d7b4764bfdcb0765d95f40462927fa702f780b0866d6",
-      "standalone_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "standalone_normalized_sha256": "db0102571f55d4d5f82638757ee24c093e0d688f7b1e4fc6f5cb34ee5d08c40c",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "source_sha256": "c42c41ff4c87d7392519c72bf780f63550123ac930b38ab6cf695a7a9c7b2771",
+      "source_normalized_sha256": "c42c41ff4c87d7392519c72bf780f63550123ac930b38ab6cf695a7a9c7b2771",
+      "standalone_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "standalone_normalized_sha256": "802b20767b887af9bbee3c09c8175c2d93789db1ab2e9d353b2f4beb7f1028ef",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
@@ -33588,6 +33594,17 @@
       "standalone_normalized_sha256": "34dadf1c33d80a558f2e353938752dd60ea23785e6b57fd8b715e0c356f62240",
       "reviewed_app_commit": "6860fccd4153f6493f0a434917643cedac783357",
       "accuracy_review": "Check the printed flag returns and paired clocks before accepting a fuller view. Quantize the staff crossing height to raster samples. Distinguish a single ledger-divided oval from two hollow heads. Align identical rest numeral coverage."
+    },
+    "ChordNaturalCarryTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ChordNaturalCarryTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ChordNaturalCarryTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e6a8b19b712a458d83937c5de0110b49a7e64c6bab474102a1dca6e8e33b3409",
+      "source_normalized_sha256": "e6a8b19b712a458d83937c5de0110b49a7e64c6bab474102a1dca6e8e33b3409",
+      "standalone_sha256": "ed86f5b1616e5e19fe33cb8080b4766e00e4599aa268dd9043ae9820e2e3fa99",
+      "standalone_normalized_sha256": "ed86f5b1616e5e19fe33cb8080b4766e00e4599aa268dd9043ae9820e2e3fa99",
+      "reviewed_app_commit": "45af0147f08b8b8b0bf048bde19312fb3cca0aa8",
+      "accuracy_review": "Verify two diagonal hooks and a physical stem before excluding false natural signs. Restore cancellation on the upper head of a second only with printed spines. Recheck looped manuscript flags after beam resolution."
     }
   },
   "finite_curved_approach_review": {

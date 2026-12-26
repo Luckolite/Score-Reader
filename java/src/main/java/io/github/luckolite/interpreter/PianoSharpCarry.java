@@ -23,6 +23,13 @@ final class PianoSharpCarry {
             if (!eligible(n) || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()) continue;
             var bar = score.measures().get(n.measureIndex());
             int mark = n.writtenAccidental();
+            if (cancelledSecond(original, i, bar, labels, raw, gray, width, height)) {
+                if (edits == null) edits = new ArrayList<>(original);
+                var fixed = n.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL);
+                edits.set(i, fixed);
+                printed.accept(new SourceLocalAccidental.ProvedMark(fixed, fixed.writtenAccidental(), false));
+                continue;
+            }
             if (mark != ScoreNoteEvent.ACCIDENTAL_SHARP) {
                 float gap = staggeredSharpGap(original, i, bar, labels, raw, gray, width, height);
                 boolean displaced = gap == 0;
@@ -78,6 +85,83 @@ final class PianoSharpCarry {
         return edits == null || edits.equals(original) ? score : score.withNotes(edits,
                 java.util.stream.IntStream.range(0, original.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // A carried sign can survive on the upper note of a displaced second
+    // because the natural is printed to the left of the displaced lower head.
+    private static boolean cancelledSecond(List<ScoreNoteEvent> notes, int i, MeasureRegion bar,
+            byte[] labels, byte[] raw, byte[] gray, int w, int h) {
+        var n = notes.get(i);
+        if (Math.abs(n.writtenAccidental()) != 1) return false;
+        float gap = (bar.bottom() - bar.top()) * h / 20;
+        float cx = x(n, bar, w), cy = n.pageY() * h;
+        if (!(gap >= 5 && gap < 13 && cx >= 3 * gap && cx + gap < w
+                && cy >= 2 * gap && cy + 2 * gap < h)) return false;
+        int y = Math.round(cy), edge = Math.round(cx - 2.55f * gap);
+        int marked = 0, nearby = 0;
+        for (int row = y - Math.round(gap); row <= y + gap; row++)
+            for (int col = edge; col <= cx - 1.4f * gap; col++)
+                if (labels[row * w + col] == OmrMeasurePostProcessor.CLEF_OR_KEY) marked++;
+                else if (labels[row * w + col] == OmrMeasurePostProcessor.SYMBOL) nearby++;
+        if (marked < .1f * gap * gap || marked + nearby < .24f * gap * gap) return false;
+        boolean prior = false, lower = false;
+        for (int j = 0; j < notes.size(); j++) {
+            var other = notes.get(j);
+            if (i == j || n.measureIndex() != other.measureIndex() || n.staffIndex() != other.staffIndex())
+                continue;
+            float dx = x(other, bar, w) - cx;
+            if (Math.abs(dx) < .3f * gap) {
+                if (lower || !eligible(other) || n.staffStep() - other.staffStep() != 1
+                        || n.clefBottomDiatonic() != other.clefBottomDiatonic()
+                        || other.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || n.stemDirection() * other.stemDirection() < 0
+                        || n.stemDirection() + other.stemDirection() == 0
+                        || Math.abs(other.pageY() * h - cy - .5f * gap) > .18f * gap) return false;
+                lower = true;
+            } else if (n.staffStep() == other.staffStep()) {
+                if (dx > -3 * gap || !eligible(other) || n.clefBottomDiatonic() != other.clefBottomDiatonic()
+                        || other.writtenAccidental() != n.writtenAccidental()) return false;
+                prior = true;
+            }
+        }
+        if (!prior || !lower) return false;
+        // A natural extends above the box only on the left, below only on the right.
+        for (int left = edge; left <= cx - 2.05f * gap; left++) {
+            int right = left + Math.round(.56f * gap);
+            int upper = 0, bottom = 0;
+            for (int row = Math.round(.8f * gap); row <= 1.45f * gap; row++) {
+                int a = (y - row) * w, b = (y + row) * w;
+                if ((gray[a + left] & 255) < 195 && (gray[b + left] & 255) > 215) upper++;
+                if ((gray[b + right] & 255) < 195 && (gray[a + right] & 255) > 215) bottom++;
+            }
+            if (upper < .31f * gap || bottom < .31f * gap) continue;
+            // Rounding both uprights inward can make the whole symbol
+            // taller than the generic contour limit. Require a closed box
+            // and both full rails in that case, on both planes.
+            if (right - left + 1 < .65f * gap
+                    && narrowBox(raw, w, left, right, y, gap) && narrowBox(gray, w, left, right, y, gap))
+                return true;
+            for (int offset = 2; offset <= 8; offset += 3)
+                if (PrintedLocalAccidentalInk.provesCloseNatural(raw, gray, w, h,
+                        cx - offset * .1f * gap, cy, gap, cx - 3 * gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean narrowBox(byte[] ink, int w, int left, int right, int y, float gap) {
+        int mid = (left + right) / 2;
+        for (int side = -1; side <= 1; side += 2) {
+            int rail = side < 0 ? left : right;
+            for (int i = 0; i <= 1.25f * gap; i++)
+                if ((ink[(y + side * i) * w + rail] & 255) > 150) return false;
+            for (int i = 0; i <= .2f * gap; i++)
+                if ((ink[(y + side * i) * w + mid] & 255) < 210) return false;
+            for (int x = left; x <= right; x++) {
+                int row = y + Math.round(side * .5f * gap - (x - mid) * .5f);
+                if ((ink[row * w + x] & 255) > 145) return false;
+            }
+        }
+        return true;
     }
 
     // In a packed chord the upper sharp sits one column farther left. Require both
