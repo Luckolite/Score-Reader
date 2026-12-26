@@ -569,6 +569,11 @@ final class PairedStaffHeader {
     private static boolean pairedRails(byte[] gray, int w, int start, int stop, int edge, float unit,
             float[] lines) {
         int left = Math.max(0, edge - Math.round(5 * unit)), right = Math.min(w, edge + Math.round(unit));
+        return pairedRails(gray, w, start, stop, left, right, unit, lines);
+    }
+
+    private static boolean pairedRails(byte[] gray, int w, int start, int stop,
+            int left, int right, float unit, float[] lines) {
         int count = 0, best = 0, last = -1;
         for (int y = start; y < stop; y++) {
             int ink = 0;
@@ -666,8 +671,11 @@ final class PairedStaffHeader {
         boolean localRails = n < 8;
         if (localRails) {
             if (!missingKey || !pairedRails(gray, w, start, stop, x, unit, lines)) return null;
+        } else if (n > 9) {
+            // A short beam can add an eleventh semantic rule. Require ten
+            // long printed rails across the whole opening before proceeding.
+            if (!pairedRails(gray, w, start, stop, lo, hi, unit, lines)) return null;
         } else {
-            if (n > 9) return null;
             lines[n] = .5f * (first + last);
             if (n == 8 && !completeStaff(lines, gray, w, lo, hi, start, stop)) return null;
         }
@@ -683,6 +691,22 @@ final class PairedStaffHeader {
             if (ink > longest) {
                 longest = ink;
                 origin = i;
+            }
+        }
+        // The first measure may start inside a clef. Only a continuous
+        // barline linking both staves can move the search nearer that edge.
+        if (longest < .55f * (lines[9] - lines[0])) {
+            int firstRow = Math.round(lines[0]), lastRow = Math.round(lines[9]);
+            for (int i = Math.max(0, (int) Math.ceil(x - gap * 3)); i < x - gap * 2; i++) {
+                int ink = 0;
+                for (int y = firstRow; y < lastRow; y++) {
+                    int p = y * w + i;
+                    if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST && (gray[p] & 255) < 160) ink++;
+                }
+                if (ink >= (lastRow - firstRow) * .85f && ink > longest) {
+                    origin = i;
+                    longest = ink;
+                }
             }
         }
         if (origin < 0 || longest < .55f * (lines[9] - lines[0])) return null;
@@ -718,7 +742,8 @@ final class PairedStaffHeader {
             var inset = insetDigits(a, b, origin, gap, w, bar, notes);
             if (inset != null) return inset;
         }
-        if (a.clef < 0 && b.clef < 0)
+        boolean noClefs = a.clef < 0 && b.clef < 0;
+        if (noClefs && (x - origin >= 3 * gap || notes.isEmpty()))
             return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         boolean complete = a.clef >= 0 && b.clef >= 0;
         int limit = Math.min(COLS - 1, Math.round((x - origin) * 10 / gap) + 24);
@@ -727,8 +752,10 @@ final class PairedStaffHeader {
             var common = common(a, b, origin, gap, w, bar, notes);
             if (common != null) return common;
         }
-        for (int i = from; i <= limit + 4; i++) {
-            if (i <= limit && Math.min(a.density[i], b.density[i]) >= 3) {
+        // The start limit must not clip the right half of a numeral.
+        for (int i = from; i <= Math.min(COLS - 1, limit + 23) + 4; i++) {
+            if (right < 0 && i > limit) break;
+            if (i < COLS && Math.min(a.density[i], b.density[i]) >= 3) {
                 if (right < 0) from = i;
                 right = i;
             } else if (right >= 0 && i - right > 3) {
@@ -739,6 +766,20 @@ final class PairedStaffHeader {
                 if (num == 0) continue;
                 int den = a.digit(from, TOP + 30, true).agreed(b.digit(from, TOP + 30, true));
                 if (den == 0) continue;
+                if (noClefs) {
+                    // Without clefs the numeral may claim its own ink only.
+                    // Require matching printed copies, aliases in both hands
+                    // and independent music following in both hands.
+                    float left = origin + from * gap / 10;
+                    float end = left + (size + 1) * gap / 10;
+                    if (!clippedMeterOwners(notes, bar, w, left, end, gap)) continue;
+                    var top = meterCopy(left, end, lines[0], gap);
+                    var bottom = meterCopy(left, end, lines[5], gap);
+                    if (MeterChangeDetector.samePrintedMeterPair(gray, w, h, top, bottom))
+                        return new Evidence(-1, -1, 0, new ScoreMeterChange(0, num, den),
+                                bassInkStart(b, notes, bar, w, origin, gap, left, end), end);
+                    continue;
+                }
                 int flats = complete ? signature(a, b, from, true, false) : 0;
                 int sharps = complete ? signature(a, b, from, false, false) : 0;
                 int key = flats != 0 && sharps != 0 ? 0 : sharps - flats;
@@ -753,8 +794,9 @@ final class PairedStaffHeader {
                         if (rawFlats == 0 || rawSharps == 0) key = rawSharps - rawFlats;
                     }
                 }
-                return new Evidence(a.clef, b.clef, key, new ScoreMeterChange(0, num, den),
-                        origin + from * gap / 10, origin + (from + size + 1) * gap / 10);
+                float left = origin + from * gap / 10, end = origin + (from + size + 1) * gap / 10;
+                if (key == 0) left = bassInkStart(b, notes, bar, w, origin, gap, left, end);
+                return new Evidence(a.clef, b.clef, key, new ScoreMeterChange(0, num, den), left, end);
             }
         }
         // Interior systems normally repeat the key without repeating the meter.
@@ -764,6 +806,69 @@ final class PairedStaffHeader {
         if ((flats > 0 && sharps > 0) || Math.max(flats, sharps) < 2)
             return rawKey(labels, gray, w, h, origin, lines, gap, bar, notes);
         return new Evidence(a.clef, b.clef, sharps - flats, null, x, x);
+    }
+
+    // A clipped bass clef can leave a single predicted head on the
+    // curve or either dot. Only claim it alongside a printed meter alias.
+    private static float bassInkStart(Strip lower, List<ScoreNoteEvent> notes, MeasureRegion bar,
+            int width, int origin, float gap, float left, float right) {
+        if (lower.clef == ScoreNoteEvent.CLEF_TREBLE || left - origin > 5 * gap) return left;
+        float candidate = -1;
+        boolean numeral = false;
+        for (var n : notes) {
+            if (n.measureIndex() != 0) continue;
+            float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width;
+            if (x >= left) {
+                if (x <= right) numeral = true;
+                continue;
+            }
+            if (candidate >= 0 || n.staffIndex() != 1 || n.staffStep() < 5 || n.staffStep() > 7
+                    || n.tiedFromPrevious() || (n.boundaryTies() & 12) != 0 || n.stemDirection() != 0
+                    || n.beamCount() != 0 || n.tupletDivisor() != 1 || n.augmentationDots() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL)
+                return left;
+            candidate = x;
+        }
+        if (!numeral || candidate < 0) return left;
+        var bass = match(lower.ink, F, 7, TOP + 10, 5, 3, 23, 32, 1);
+        float x = (candidate - origin) * 10 / gap;
+        if (bass.score < .62f || x < bass.right - 11 || x >= bass.right) return left;
+        // Require both separated dots at the measured staff spaces.
+        for (int row : new int[] {TOP + 5, TOP + 15}) {
+            int dots = lower.ink[bass.right - 7][row] & 255;
+            if ((dots & 129) != 0 || Integer.bitCount(dots) < 3) return left;
+        }
+        return candidate;
+    }
+
+    private static MeterChangeDetector.Crop meterCopy(float left, float right, float top, float gap) {
+        return new MeterChangeDetector.Crop(Math.round(left), Math.round(top), Math.round(right),
+                Math.round(top + 4 * gap), Math.round(top), gap);
+    }
+
+    private static boolean clippedMeterOwners(List<ScoreNoteEvent> notes, MeasureRegion bar,
+            int width, float left, float right, float gap) {
+        int upper = 0, lower = 0, music = 0;
+        for (var n : notes) {
+            if (n.measureIndex() != 0) continue;
+            float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width;
+            if (x < left) continue;
+            if (x > right) {
+                if (x > right + gap && n.stemDirection() != 0) music |= 1 << n.staffIndex();
+                continue;
+            }
+            // The left edge of a digit can look like an incoming tie.
+            // Preserve an actual tie, an outgoing arc or a stemmed attack.
+            if (n.tiedFromPrevious() || (n.boundaryTies() & 12) != 0 || n.stemDirection() != 0
+                    || n.tupletDivisor() != 1 || n.staffStep() < 0 || n.staffStep() > 8
+                    || n.augmentationDots() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) return false;
+            if (n.staffIndex() == 0) upper |= 1 << n.staffStep();
+            else lower |= 1 << n.staffStep();
+        }
+        // Require two distinct lobes occupying the same staff positions
+        // in both copies. One shared note position is inconclusive.
+        return Integer.bitCount(upper & lower) >= 2 && music == 3;
     }
 
     /** Narrow historical numerals can lie outside the font template's width range.

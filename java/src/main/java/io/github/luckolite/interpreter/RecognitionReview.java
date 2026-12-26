@@ -167,7 +167,7 @@ final class RecognitionReview {
         if (score == null || score.notes().size() < 6 || score.measures().size() < 2
                 || !score.multiRestGroups().isEmpty()) return false;
         var review = inspect(score, initial);
-        if (review.alignedConflict()) return true;
+        if (review.alignedConflict() || crowdedChords(score, initial)) return true;
         var over = review.excess();
         if (over.isEmpty()) return false;
         int[] suspect = flags == null ? suspectMeasures(score, initial) : flags;
@@ -280,6 +280,131 @@ final class RecognitionReview {
         }
         return true;
     }
+
+    // A chord consumes one duration. Keep independent voices out of this test:
+    // opposing stems, different values at one position, rests and grace marks
+    // all prevent an unambiguous sum.
+    private static final class ChordLine {
+        final List<ScoreNoteEvent> starts = new ArrayList<>();
+        double sum, previous;
+        float last = -1;
+        int stem, columns;
+        boolean chord, ambiguous;
+        void add(ScoreNoteEvent n) {
+            double value = ScoreNoteTiming.writtenDurationBeats(n);
+            float x = n.positionInMeasure();
+            if (!metrical(n) || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || !Float.isFinite(x) || x < 0 || x > 1
+                    || !Double.isFinite(value) || value <= 0 || x < last - .006f) ambiguous = true;
+            if (Math.abs(x - last) <= .006f) {
+                if (previous != value || stem * n.stemDirection() < 0) ambiguous = true;
+                if (stem == 0) stem = n.stemDirection();
+                chord = true;
+            } else {
+                if (x - last < .025f) ambiguous = true;
+                sum += value;
+                stem = n.stemDirection();
+                previous = value;
+                last = x;
+                starts.add(n);
+                columns++;
+            }
+        }
+    }
+
+    private static boolean samePulse(ChordLine a, ChordLine b) {
+        if (a == null || b == null || a.columns < 3 || a.columns != b.columns) return false;
+        for (int i = 0; i < a.columns; i++) {
+            var x = a.starts.get(i);
+            var y = b.starts.get(i);
+            if (Math.abs(x.positionInMeasure() - y.positionInMeasure()) > .06f
+                    || ScoreNoteTiming.writtenDurationBeats(x) != ScoreNoteTiming.writtenDurationBeats(y))
+                return false;
+        }
+        return true;
+    }
+
+    private static Map<Lane, ChordLine> chordLines(ScorePageInterpretation score) {
+        var lines = new HashMap<Lane, ChordLine>();
+        for (var n : score.notes()) {
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() >= 2
+                    || n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()) return Map.of();
+            lines.computeIfAbsent(new Lane(n.measureIndex(), n.staffIndex()), k -> new ChordLine()).add(n);
+        }
+        for (var r : score.rests()) lines.remove(new Lane(r.measureIndex(), r.staffIndex()));
+        return lines;
+    }
+
+    private static boolean crowdedChords(ScorePageInterpretation score, ScoreMeterChange initial) {
+        if (score.openingPickup() || score.meterChanges().isEmpty()
+                || !score.multiRestGroups().isEmpty() || score.notes().size() < 12) return false;
+        var lines = chordLines(score);
+        var spans = measureSpans(score, initial);
+        for (var entry : lines.entrySet()) {
+            var k = entry.getKey();
+            var line = entry.getValue();
+            if (!line.chord || line.ambiguous || line.columns < 3 || line.sum < spans[k.bar()] + .49) continue;
+            var peer = lines.get(new Lane(k.bar(), 1 - k.staff()));
+            if (peer != null && !peer.ambiguous && Math.abs(peer.sum - spans[k.bar()]) < .001) return true;
+        }
+        return false;
+    }
+
+    private static final Comparator<ScoreNoteEvent> WRITTEN_ORDER = Comparator
+            .comparingInt(ScoreNoteEvent::measureIndex).thenComparingInt(ScoreNoteEvent::staffIndex)
+            .thenComparingInt(ScoreNoteEvent::staffStep).thenComparingDouble(ScoreNoteEvent::positionInMeasure);
+
+    // Two separate reads must preserve the physical owner of every pitch.
+    // Accept new eighths only in overfull lines, when the opposite staff agrees and the
+    // entire alternate closes both hands and retains every other written value.
+    private static boolean closesChords(ScorePageInterpretation a, ScorePageInterpretation b,
+            ScoreMeterChange initial) {
+        if (a.notes().size() != b.notes().size() || !a.meterChanges().equals(b.meterChanges())
+                || !a.rests().isEmpty() || !crowdedChords(a, initial)) return false;
+        var first = new ArrayList<>(a.notes());
+        var second = new ArrayList<>(b.notes());
+        first.sort(WRITTEN_ORDER);
+        second.sort(WRITTEN_ORDER);
+        if (!sameWrittenNotes(first, second)) return false;
+        var before = chordLines(a);
+        var after = chordLines(b);
+        var spans = measureSpans(a, initial);
+        if (!before.keySet().equals(after.keySet())) return false;
+        boolean changed = false;
+        for (var entry : after.entrySet()) {
+            var key = entry.getKey();
+            var old = before.get(key);
+            var next = entry.getValue();
+            if (old.sum > next.sum) {
+                var peer = new Lane(key.bar(), 1 - key.staff());
+                if (!samePulse(next, after.get(peer)) || !samePulse(after.get(peer), before.get(peer))
+                        || a.measures().get(key.bar()).cadenceQuarterBeats() != 0) return false;
+            }
+            if (old.ambiguous || next.ambiguous || old.columns != next.columns
+                    || Math.abs(next.sum - spans[key.bar()]) > .001 || old.sum < next.sum
+                    || !after.containsKey(new Lane(key.bar(), 1 - key.staff()))) return false;
+        }
+        for (int i = 0; i < first.size(); i++) {
+            var x = first.get(i);
+            var y = second.get(i);
+            var left = a.measures().get(x.measureIndex());
+            var right = b.measures().get(y.measureIndex());
+            double xa = left.left() + (left.right() - left.left()) * x.positionInMeasure();
+            double xb = right.left() + (right.right() - right.left()) * y.positionInMeasure();
+            if (Math.abs(xa - xb) > .004 || Math.abs(x.pageY() - y.pageY()) > .012
+                    || x.stemDirection() * y.stemDirection() < 0 || x.augmentationDots() != y.augmentationDots())
+                return false;
+            if (x.beamCount() == y.beamCount() && x.unbeamedDurationBeats() == y.unbeamedDurationBeats()) continue;
+            var key = new Lane(x.measureIndex(), x.staffIndex());
+            if (before.get(key).sum <= after.get(key).sum || x.beamCount() != 0 || y.beamCount() != 1
+                    || x.unbeamedDurationBeats() != 1 || y.unbeamedDurationBeats() != 0
+                    || y.augmentationDots() != 0 || x.tiedFromPrevious() || x.boundaryTies() != 0) return false;
+            changed = true;
+        }
+        return changed && suspectMeasures(b, initial).length == 0;
+    }
+
 
     private static boolean improvesRhythm(ScorePageInterpretation a, ScorePageInterpretation b,
             ScoreMeterChange initial) {
@@ -424,7 +549,7 @@ final class RecognitionReview {
                     || Math.abs(p.left() - q.left()) > .045 || Math.abs(p.right() - q.right()) > .045
                     || Math.abs(p.top() - q.top()) > .045 || Math.abs(p.bottom() - q.bottom()) > .045) return false;
         }
-        if (!openingReview || !eligible(primary, initial)) return improvesRhythm(primary, retry, initial);
+        if (!openingReview || !eligible(primary, initial)) return improvesRhythm(primary, retry, initial) || closesChords(primary, retry, initial);
         if (!grandStaff(retry)) return false;
         if (retry.meterChanges().isEmpty()) {
             if (!sameWrittenNotes(primary.notes(), retry.notes())) return false;

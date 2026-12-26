@@ -10,8 +10,8 @@ from pathlib import Path
 from .boundary_ties import resolve_boundary_ties
 from .page_extent import performed_extent
 from .printed_tab_capo import apply_capo
-from .navigation import project_navigation
-from .source_tempo_clock import onset as tempo_onset
+from .navigation import _project_navigation
+from .source_tempo_clock import timed_changes
 from .typed_events import event_kind, validate_unpitched
 from .tie_owners import releasing_links, sound_lanes
 from .typed_performance import unpitched_intervals
@@ -95,7 +95,7 @@ def performed_document(document, bpm=120):
     from .performance import perform_expressions
     expressive_document = perform_expressions(document, bpm)
     if expressive_document is None:
-        document = project_navigation(document, bpm)
+        document = _project_navigation(document, bpm, join_sustains=True)
     else:
         document, bpm = expressive_document, 120
     document = resolve_slides(document)
@@ -161,9 +161,8 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
         starts = [0.0]
         for beats in page["measureBeats"]:
             starts.append(starts[-1] + beats)
-        for change in page["score"]["tempoChanges"]:
+        for change, written in timed_changes(page):
             bar = change["measureIndex"]
-            written = tempo_onset(page, change)
             if written is None:
                 written = page["measureBeats"][bar] * change["positionInMeasure"]
             beat = offset + starts[bar] + written

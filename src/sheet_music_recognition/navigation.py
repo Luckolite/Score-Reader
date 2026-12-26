@@ -9,7 +9,7 @@ from bisect import bisect_left, bisect_right
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
 from .semantic_wire import encode
 from .slide_performance import mark_linear_slide_visits
-from .typed_events import event_kind, validate_unpitched
+from .typed_events import event_kind, validate_unpitched, unique_event_indexes
 
 
 def _bridge(data):
@@ -121,13 +121,38 @@ def _auxiliary_staff_continuations(pages):
 def _second_only_owners(page):
     score = page.get('score', {})
     roster = score.get('notes', [])
+    marks = score.get('expressiveEvents', [])
+    if not any(isinstance(mark.get('eventId'), str) and mark['eventId'].startswith(
+            (_AUXILIARY_SECOND_ONLY, _SECOND_ONLY, _BOTTOM_NOTE_SECOND_ONLY))
+               for mark in marks):
+        return set()
+    indexes = unique_event_indexes(page['events'])
+    boundaries = [0.]
+    for duration in page['measureBeats']:
+        boundaries.append(boundaries[-1] + duration)
+
+    def owned(index):
+        # Source indices survive some edits. Never silence a reassigned or
+        # duplicated head, or a head that no longer starts in its marked bar.
+        target = indexes.get(index)
+        if target is None:
+            return False
+        raw, note = roster[index], page['events'][target]
+        if (event_kind(raw) != event_kind(note)
+                or any(type(note.get(field)) is not int or note[field] != raw.get(field)
+                       for field in ('staffIndex', 'staffCount', 'measureIndex'))):
+            return False
+        bar, beat = note['measureIndex'], note.get('startBeat')
+        return (0 <= bar < len(boundaries) - 1 and type(beat) in (int, float)
+                and boundaries[bar] <= beat < boundaries[bar + 1])
+
     muted = set()
-    for mark in score.get('expressiveEvents', []):
+    for mark in marks:
         if _auxiliary_span(mark, _AUXILIARY_SECOND_ONLY, len(page['measureBeats'])):
             first, last = mark['start']['measureIndex'], mark['end']['measureIndex']
             muted.update(index for index, note in enumerate(roster)
                          if first <= note['measureIndex'] < last and note['staffIndex'] == mark['staffIndex']
-                         and note['staffCount'] == mark['staffCount'])
+                         and note['staffCount'] == mark['staffCount'] and owned(index))
             continue
         proof = mark.get('evidence', [])
         first, last = mark.get('start'), mark.get('end')
@@ -137,6 +162,8 @@ def _second_only_owners(page):
                 or (bottom and mark.get('scope') != 'NOTE')
                 or not mark.get('eventId', '').startswith(source+':')
                 or len(proof) != 1 or proof[0].get('sourceId') != source
+                or any(field in proof[0] and proof[0][field] != mark.get(field)
+                       for field in ('staffIndex', 'staffCount'))
                 or first is None or first.get('quarterBeatOffset') != 0
                 or last != dict(measureIndex=first['measureIndex']+1, quarterBeatOffset=0)):
             continue
@@ -156,8 +183,7 @@ def _second_only_owners(page):
                 candidates[position] = i if position not in candidates else -1
         if len(candidates) != len(positions) or -1 in candidates.values():
             continue
-        matches = [note for note in page['events'] if note.get('sourceNoteIndex') in candidates.values()]
-        if len(matches) == len(positions) and len({note['sourceNoteIndex'] for note in matches}) == len(positions):
+        if all(owned(index) for index in candidates.values()):
             muted.update(candidates.values())
     return muted
 
@@ -173,11 +199,27 @@ def _first_full_repeat_visits(occurrences):
     return {bar: ids[0] for bar, ids in visits.items() if len(ids) == 2}
 
 
+def _page_origin(page):
+    return (page.get('score', {}).get('clockContextSource') or {}).get('origin') or {}
+
+
 def source_pages_adjacent(previous, following):
-    if 'sourcePage' not in previous and 'sourcePage' not in following:
+    """Legacy ordinals are usable only in the absence of contradictory provenance."""
+    if 'sourcePage' in previous or 'sourcePage' in following:
+        first, second = previous.get('sourcePage'), following.get('sourcePage')
+        if type(first) is not int or type(second) is not int or first < 0 or second != first + 1:
+            return False
+    left, right = _page_origin(previous), _page_origin(following)
+    if not left or not right:
         return True
-    first, second = previous.get('sourcePage'), following.get('sourcePage')
-    return type(first) is int and type(second) is int and first >= 0 and second == first + 1
+    a, b = left.get('documentSha256'), right.get('documentSha256')
+    if a and b and a != b:
+        return False
+    total, other = left.get('physicalPageCount', 0), right.get('physicalPageCount', 0)
+    if total and other and total != other:
+        return False
+    i, j = left.get('physicalPageIndex', -1), right.get('physicalPageIndex', -1)
+    return type(i) is int and type(j) is int and (i == -1 or j == -1 or 0 <= i == j - 1)
 
 
 def _digest(value):
@@ -185,10 +227,7 @@ def _digest(value):
 
 
 def _bound_source_adjacent(previous, following):
-    def origin(page):
-        return page.get('score', {}).get('clockContextSource', {}).get('origin', {})
-
-    first, second = origin(previous), origin(following)
+    first, second = _page_origin(previous), _page_origin(following)
     page = first.get('physicalPageIndex')
     page_count = first.get('physicalPageCount')
     document = first.get('documentSha256')
@@ -380,6 +419,10 @@ def _navigation_pages(pages):
 
 
 def project_navigation(document, bpm=120):
+    return _project_navigation(document, bpm, join_sustains=False)
+
+
+def _project_navigation(document, bpm, *, join_sustains):
     pages = _navigation_pages(document['pages'])
     if pages is not document['pages']:
         document = dict(document, pages=pages)
@@ -393,26 +436,27 @@ def project_navigation(document, bpm=120):
         return dict(document, pages=[dict(page, _resetInitialTempo=True) if i in restarts else page
                                      for i, page in enumerate(pages)])
     if len(pages)<=1:
-        return _project_one(document,bpm)
+        return _project_one(document, bpm, join_sustains=join_sustains)
     ranges=arrangement_ranges(pages)
     output,diagnostics,occurrences=[],[],[]
     for index, part in enumerate(ranges):
         first,last=part['firstPage'],part['pageAfterLast']
-        played=_project_one(dict(document,pages=pages[first:last]),bpm,first,reset_tempo=index > 0)
+        played = _project_one(dict(document, pages=pages[first:last]), bpm, first,
+                              reset_tempo=index > 0, join_sustains=join_sustains)
         output.extend(played['pages']);diagnostics.extend(played.get('navigationDiagnostics',[]))
         occurrences.extend(dict(occurrence,arrangementIndex=index,sourceFirstPage=first)
                            for occurrence in played.get('navigationOccurrences',[]))
     return dict(document,pages=output,navigationDiagnostics=diagnostics,navigationOccurrences=occurrences)
 
 
-def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
+def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, join_sustains=False):
     pages = document['pages']
     if not any(_requires_route(page) for page in pages):
         pages = mark_linear_slide_visits(pages, f'linear:{source_page_offset}')
         if reset_tempo and pages:
             pages[0] = dict(pages[0], _resetInitialTempo=True)
         return dict(document, pages=pages)
-    from .source_tempo_clock import onset as tempo_onset
+    from .source_tempo_clock import timed_changes
     beats, directions, notes, tempos = [], [], [], []
     offset = 0.0
     for page_index, page in enumerate(pages):
@@ -437,16 +481,16 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
                     or row['durationBeats'] <= 0 or row['startBeat'] < offset
                     or row['startBeat'] >= offset+starts[-1]):
                 raise ValueError('Invalid decoded note span')
-            if note.get('sourceNoteIndex') in second_only:
+            row.pop('_secondOnlyBar', None)
+            if type(note.get('sourceNoteIndex')) is int and note['sourceNoteIndex'] in second_only:
                 row['_secondOnlyBar'] = len(beats)+note['measureIndex']
             notes.append(row)
-        for change in page.get('score', {}).get('tempoChanges', []):
+        for change, written in timed_changes(page):
             m = change['measureIndex']; position = change['positionInMeasure']
             if not 0 <= m < len(local) or not math.isfinite(position) or not 0 <= position <= 1:
                 raise ValueError('Invalid decoded tempo anchor')
             if not math.isfinite(change['bpm']) or not 15 <= change['bpm'] <= 1600:
                 raise ValueError('Invalid decoded tempo')
-            written = tempo_onset(page, change)
             tempos.append((offset+starts[m]+(local[m]*position if written is None else written),
                            change['bpm']))
         beats.extend(local); offset += starts[-1]
@@ -484,7 +528,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
     prior_end = None
     run_predecessors = {}
     unpitched_visits = {}
-    open_glides = {}
+    sustains = {}
     run_visit = None
     slide_run_visit = None
     first_visits = _first_full_repeat_visits(route['occurrences'])
@@ -500,7 +544,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
         if not contiguous:
             run_predecessors.clear()
             unpitched_visits.clear()
-            open_glides.clear()
+            sustains.clear()
             run_visit = occurrence["occurrenceId"]
         for note in sorted(note_buckets[first['measureIndex']], key=lambda row: row['startBeat']):
             if occurrence['occurrenceId'] == first_visits.get(note.get('_secondOnlyBar')):
@@ -518,19 +562,20 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
                     _unpitchedContinuation=continuation, clippedEntry=onset < a))
                 unpitched_visits[owner] = b
                 continue
-            # Bar slicing must not restart a single written glissando. Distinct
-            # glissando heads cannot use ordinary pitch-based tie coalescing.
-            glide = note.get('glissando') is not None
-            if glide:
-                pending = open_glides.pop(id(note), None)
+            # Resolve bar slices by exact source identity before comparing
+            # pitches. Simultaneous unisons need independent release times.
+            # Continuous slides have their own occurrence-aware resolver.
+            join = join_sustains and not note.get('_slideOrigins')
+            if join and onset < a:
+                pending = sustains.pop(id(note), None)
                 if pending and math.isclose(pending[0], a, abs_tol=1e-8):
                     head = pending[1]
                     head['durationBeats'] = performed + b - source_start - head['startBeat']
                     if b < finish:
-                        open_glides[id(note)] = b, head
+                        sustains[id(note)] = b, head
                     continue
             tied = bool(note['tiedFromPrevious'])
-            if onset < source_start: tied = contiguous
+            if onset < source_start: tied = contiguous and not join
             elif tied:
                 # A jump can land just before a jittered tied onset. Its old
                 # predecessor may have been skipped, even when a same-pitch
@@ -543,8 +588,8 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False):
             output_notes.append(dict(note, measureIndex=index, startBeat=performed+a-source_start,
                 durationBeats=b-a, tiedFromPrevious=tied, boundaryTies=0,
                 occurrenceId=occurrence['occurrenceId']))
-            if glide and b < finish:
-                open_glides[id(note)] = b, output_notes[-1]
+            if join and b < finish:
+                sustains[id(note)] = b, output_notes[-1]
             if onset < a and not tied:
                 output_notes[-1].pop('_trillUpperMidi', None)
                 output_notes[-1].pop('_articulationGate', None)

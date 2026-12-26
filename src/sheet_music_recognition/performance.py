@@ -48,7 +48,41 @@ def _anchor(beat, starts):
     return dict(measureIndex=len(starts)-1, quarterBeatOffset=0)
 
 
-def _column_members(expression, page):
+class _ColumnIndex:
+    """Index a page lazily. No projected owner is retained beyond this export."""
+
+    def __init__(self, page):
+        self.raw = page.get('score', {}).get('notes', ())
+        self.events = page['events']
+        self.by_staff = None
+
+    def at(self, bar, staff, count):
+        if self.by_staff is None:
+            self.by_staff = defaultdict(list)
+            self.conflicts = set()
+            for i, source in enumerate(self.raw):
+                key = source.get('measureIndex'), source.get('staffIndex'), source.get('staffCount')
+                self.by_staff[key].append(i)
+            for i, event in enumerate(self.events):
+                owner = event.get('sourceNoteIndex')
+                if type(owner) is int and owner != i:
+                    self.conflicts.add(owner)
+        return self.by_staff.get((bar, staff, count), ())
+
+    def owns(self, indices):
+        # Reject stale slots as a whole. Older guides can omit explicit indices.
+        for i in indices:
+            source, event = self.raw[i], self.events[i]
+            owner = event.get('sourceNoteIndex', i)
+            if (type(owner) is not int or owner != i or i in self.conflicts
+                    or any(field in event and (type(event[field]) is not int or event[field] != source[field])
+                           for field in ('measureIndex', 'staffIndex', 'staffCount'))
+                    or 'kind' in source and event_kind(event) != event_kind(source)):
+                return False
+        return True
+
+
+def _column_members(expression, page, column_index=None):
     from . import cue_caption
     if cue_caption.owns(expression):
         return cue_caption.members(expression, page)
@@ -67,18 +101,19 @@ def _column_members(expression, page):
         return []
     if not math.isfinite(position) or not 0 <= position <= 1:
         return []
-    if expression['kind'] in ('PEDAL_DOWN', 'PEDAL_UP') and (
-            staff != expression['staffIndex'] or count != expression['staffCount']
+    if (not 0 <= staff < count or staff != expression['staffIndex'] or count != expression['staffCount']
             or any(not -2147483648 <= value <= 2147483647 for value in (m, staff, count, bits))
-            or m < 0):
+            or m < 0 or any(e.get('staffIndex', staff) != staff or e.get('staffCount', count) != count
+                            for e in expression['evidence'] if e.get('sourceId') in sources)):
         return []
     notes = page.get('score', {}).get('notes', [])
     # Main exports each decoded head in the same order. Refuse any missing correspondence.
     if len(notes) != len(page['events']):
         return []
-    return [index for index, note in enumerate(notes) if note['measureIndex'] == m
-            and note['staffIndex'] == staff and note['staffCount'] == count
-            and abs(note['positionInMeasure']-position) <= .018]
+    columns = column_index or _ColumnIndex(page)
+    indices = [i for i in columns.at(m, staff, count)
+               if abs(notes[i]['positionInMeasure']-position) <= .018]
+    return indices if columns.owns(indices) else []
 
 
 def _rest_owned(expression):
@@ -101,7 +136,7 @@ def _rest_identity(expression, prefix='printed-rest:'):
     return m, staff, count, position
 
 
-def _rest_span(expression, page):
+def _rest_span(expression, page, column_index=None):
     """Owned full silent voice, or the same exact literal-slot proof as the Java detector."""
     identity = _rest_identity(expression) if _rest_owned(expression) else None
     if identity is None:
@@ -114,21 +149,21 @@ def _rest_span(expression, page):
                    and r.get('staffIndex') == staff and r.get('staffCount') == count
                    for r in page.get('score', {}).get('rests', [])):
             return None
-    return _rest_column_span(page, m, staff, count, position, .018)
+    return _rest_column_span(page, m, staff, count, position, .018, column_index)
 
 
-def _tempo_rest_start(expression, page):
+def _tempo_rest_start(expression, page, column_index=None):
     if expression['kind'] != 'TEMPO_MARKING' or not any(
             e.get('sourceId') == 'printed-expression-word' for e in expression.get('evidence', [])):
         return None
     identity = _rest_identity(expression, 'expression-rest-column:')
     if identity is None or not 0 <= identity[0] < len(page['measureBeats']):
         return None
-    span = _rest_column_span(page, *identity, .018)
+    span = _rest_column_span(page, *identity, .018, column_index)
     return span[0] if span else None
 
 
-def _rest_column_span(page, m, staff, count, position, tolerance):
+def _rest_column_span(page, m, staff, count, position, tolerance, column_index=None):
     belongs = lambda row: row['measureIndex'] == m and row['staffIndex'] == staff and row['staffCount'] == count
     rests = [r for r in page.get('score', {}).get('rests', []) if belongs(r)]
     for row in rests:
@@ -147,7 +182,11 @@ def _rest_column_span(page, m, staff, count, position, tolerance):
     duration = target['durationBeats']; beats = page['measureBeats'][m]
     if not math.isfinite(duration) or not 0 < duration <= beats:
         return None
-    columns = [(r, n) for r, n in zip(raw, page['events']) if belongs(r)]
+    column_index = column_index or _ColumnIndex(page)
+    indices = column_index.at(m, staff, count)
+    if not column_index.owns(indices):
+        return None
+    columns = [(raw[i], page['events'][i]) for i in indices]
     if any(abs(r['positionInMeasure']-position) <= tolerance or n.get('durationFallback', False) for r, n in columns):
         return None
     before = max((r['positionInMeasure'] for r, _ in columns if r['positionInMeasure'] < position), default=-1)
@@ -167,7 +206,7 @@ def _rest_column_span(page, m, staff, count, position, tolerance):
     return dict(measureIndex=m, quarterBeatOffset=onset), dict(measureIndex=m, quarterBeatOffset=onset+duration)
 
 
-def _pedal_span(expression, page):
+def _pedal_span(expression, page, column_index=None):
     """Resolve persisted hook columns using the final exported musical clock, never page spacing."""
     target = expression.get('targetEventId') or ''
     single = target.startswith('pedal-glyph-column-v1:')
@@ -202,17 +241,20 @@ def _pedal_span(expression, page):
             if m == len(page['measureBeats']) or len(raw) != len(page['events']):
                 return None
             if kind == 2:
-                span = _rest_column_span(page, m, staff, count, position, max(tolerance, .018))
+                span = _rest_column_span(page, m, staff, count, position, max(tolerance, .018), column_index)
                 if span is None:
                     return None
                 anchors.append(span[0])
                 continue
-            notes = [n for r, n in zip(raw, page['events']) if r['measureIndex'] == m
-                     and r['staffIndex'] == staff and r['staffCount'] == count
-                     and not r.get('articulations', 0) & (1 << 15)
-                     and abs(r['positionInMeasure']-position) <= tolerance]
-            if not notes or any(n.get('durationFallback', False) or not math.isfinite(n['startBeat'])
-                                or not math.isclose(n['startBeat'], notes[0]['startBeat'], abs_tol=.001) for n in notes):
+            column_index = column_index or _ColumnIndex(page)
+            indices = [i for i in column_index.at(m, staff, count)
+                       if not raw[i].get('articulations', 0) & (1 << 15)
+                       and abs(raw[i]['positionInMeasure']-position) <= tolerance]
+            if not indices or not column_index.owns(indices):
+                return None
+            notes = [page['events'][i] for i in indices]
+            if any(n.get('durationFallback', False) or not math.isfinite(n['startBeat'])
+                   or not math.isclose(n['startBeat'], notes[0]['startBeat'], abs_tol=.001) for n in notes):
                 return None
             beat = notes[0]['startBeat']
             if not starts[m] <= beat <= starts[m+1]:
@@ -228,7 +270,7 @@ def _pedal_span(expression, page):
         return None
 
 
-def _resolve_pedal(expression, page):
+def _resolve_pedal(expression, page, column_index=None):
     if expression['kind'] in ('PEDAL_DOWN', 'PEDAL_UP') \
             and (expression.get('targetEventId') or '').startswith('expression-column:') \
             and any(e['sourceId'] == 'printed-expression-word' for e in expression.get('evidence', [])):
@@ -237,7 +279,7 @@ def _resolve_pedal(expression, page):
     # Revalidate cached columns even when old anchors claim to be resolved.
     if (expression.get('targetEventId') or '').startswith(('pedal-hooks-v1:', 'pedal-glyph-column-v1:')) \
             and expression['kind'] in ('PEDAL_DOWN', 'PEDAL_UP'):
-        span = _pedal_span(expression, page)
+        span = _pedal_span(expression, page, column_index)
         down = expression['kind'] == 'PEDAL_DOWN'
         expression['start'] = span[0 if down else 1] if span else None
         expression['end'] = span[1] if span and down and not (expression.get('targetEventId') or '').startswith('pedal-glyph-column-v1:') else None
@@ -376,6 +418,11 @@ def _perform_one(pages, bpm, slide_group=0):
             if not math.isfinite(start) or not math.isfinite(end) or start < offset or end <= start or end > offset+starts[-1]+1e-6:
                 raise ValueError('Invalid expressive note span')
             validate_unpitched(note)
+            if type(note.get('sourceNoteIndex')) is int and note['sourceNoteIndex'] in second_only:
+                note = dict(note, _secondOnlyBar=len(beats)+note['measureIndex'])
+            elif '_secondOnlyBar' in note:
+                note = dict(note)
+                note.pop('_secondOnlyBar')
             if event_kind(note) == 'UNPITCHED':
                 old = len(sounds)
                 sounds.append(dict(id=identifier, start=start, end=end,
@@ -410,23 +457,22 @@ def _perform_one(pages, bpm, slide_group=0):
             else:
                 old = len(sounds); sounds.append(dict(id=identifier, start=start, end=end,
                     staff=note['staffIndex'], count=note['staffCount']))
-                payload = dict(note)
-                if note.get('sourceNoteIndex') in second_only:
-                    payload['_secondOnlyBar'] = len(beats)+note['measureIndex']
-                payloads.append(payload); aliases[identifier] = old
+                payloads.append(dict(note)); aliases[identifier] = old
             if index in paired:
                 paired_sounds[old] = dict(paired[index], start=start, end=end)
+        column_index = _ColumnIndex(page)
         for supplied in page.get('score', {}).get('expressiveEvents', []):
             if supplied['kind'] not in SUPPORTED:
                 continue
-            expression = _resolve_pedal(copy.deepcopy(supplied), page); members = _column_members(expression, page)
+            expression = _resolve_pedal(copy.deepcopy(supplied), page, column_index)
+            members = _column_members(expression, page, column_index)
             expression['eventId'] = f'page:{page_index}/'+expression['eventId']
             if _rest_owned(expression):
-                span = _rest_span(expression, page)
+                span = _rest_span(expression, page, column_index)
                 expression['start'], expression['end'] = span if span else (None, None)
                 expression['scope'] = 'REST' if span else 'UNRESOLVED'
             if expression['start'] is None:
-                tempo_start = _tempo_rest_start(expression, page)
+                tempo_start = _tempo_rest_start(expression, page, column_index)
                 if tempo_start is not None:
                     expression['start'], expression['scope'] = tempo_start, 'SCORE'
             if members:

@@ -233,6 +233,7 @@ final class PolyphonicHalfRests {
                                         minimumRows, plateRows);
                                 if (bounds == null
                                         || hy >= bounds[0] - g * .2f && hy <= bounds[1] + g * .2f
+                                        || sharesHeadCore(hx, hy, g, left, right, bounds[0], bounds[1], rule)
                                         || bounds[0] < measureTop
                                         || bounds[1] > measureBottom) continue;
                                 float cy = (bounds[0] + bounds[1]) * .5f / h,
@@ -314,6 +315,13 @@ final class PolyphonicHalfRests {
             }
         }
         return result;
+    }
+
+    // A staff rule can cut a flat edge into the owner's own filled oval.
+    // A second voice needs a separate rectangle, even on a small raster.
+    static boolean sharesHeadCore(float x, float y, float gap, int left, int right, int top, int bottom, int rule) {
+        return x >= left && x <= right && Math.abs(y - rule) <= gap * .20f + .5f
+                && Math.abs(y - (top + bottom) * .5f) < gap * .46f + .5f;
     }
 
     private static boolean noteBeamOwnsPlate(

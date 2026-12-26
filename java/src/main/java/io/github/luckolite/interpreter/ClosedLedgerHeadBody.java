@@ -193,4 +193,137 @@ final class ClosedLedgerHeadBody {
                 && Math.abs((p.left + p.right - left - right) * .5f) <= gap * .2f
                 && Math.abs((p.top + p.bottom - top - bottom) * .5f) <= gap * .2f;
     }
+
+    /** A wide ledger may own all but the crown of a filled head in the symbol mask.
+     * Require continuous bilateral ink, a solid cap and a separate descending shaft. */
+    static int crossedCrown(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int x, int y, float gap) {
+        if (labels == null || gray == null || raw == null || gray == raw
+                || labels.length != (long) w * h || raw.length != labels.length || gray.length != labels.length
+                || !(gap >= 9 && gap <= 36) || x < 2.6f * gap || x + 2.6f * gap >= w
+                || y < gap || y + 6 * gap >= h) return -1;
+        int wing = Math.round(gap * 1.1f);
+        int first = -1, last = -1;
+        for (int row = y; row <= y + .75f * gap; row++) {
+            int at = row * w + x, k = -wing;
+            for (; k <= wing; k++) {
+                if ((raw[at + k] & 255) >= 155 || (gray[at + k] & 255) >= 150) break;
+            }
+            if (k <= wing) continue;
+            if (first < 0) first = row;
+            else if (row != last + 1) return -1;
+            last = row;
+        }
+        if (first <= y || last - first + 1 < gap * .15f || last - first + 1 > gap * .4f) return -1;
+        int cy = Math.round((first + last) * .5f), border = Math.round(gap * 2.3f);
+        if (cy - y < .15f * gap || cy - y > .55f * gap) return -1;
+        for (int side : new int[] {-1, 1}) {
+            int k = wing;
+            while (k < border && (raw[cy * w + x + side * k] & 255) < 166) k++;
+            if (k == border) return -1;
+        }
+        int radius = Math.round(.10f * gap), head = 0;
+        for (int row = y; row <= cy; row++) {
+            int at = row * w + x;
+            for (int k = -radius; k <= radius; k++) {
+                if ((raw[at + k] & 255) > 150 || (gray[at + k] & 255) > 145) return -1;
+                if (labels[at + k] == OmrMeasurePostProcessor.NOTEHEAD) head++;
+            }
+        }
+        if (head < .02f * gap * gap) return -1;
+        int flank = Math.round(.62f * gap);
+        for (int row = cy - Math.round(.95f * gap); row < cy - Math.round(.65f * gap); row++) {
+            for (int k = -flank; k <= flank; k++)
+                if ((raw[row * w + x + k] & 255) < 170) return -1;
+        }
+        // A single cap above a line is insufficient without a body below the crossing.
+        int body = (last + Math.round(gap * .15f)) * w + x, thickness = 0;
+        for (int k = -flank; k <= flank; k++)
+            if ((raw[body + k] & 255) < 120 && (gray[body + k] & 255) < 120) thickness++;
+        if (thickness < gap * .22f || thickness > gap * 1.05f) return -1;
+        return connectedShaft(labels, gray, raw, w, x, cy, gap, Math.round(2.9f * gap), 0) ? cy : -1;
+    }
+
+    private static boolean connectedShaft(byte[] labels, byte[] gray, byte[] raw, int w, int x,
+            int cy, float gap, int depth, int direction) {
+        int flank = Math.round(.65f * gap);
+        // Propagate connected source pixels. Unrelated staff segments must
+        // not bridge a missing shaft merely by appearing on successive rows.
+        long active = -1L;
+        int stems = 0;
+        for (int row = cy + Math.round(.5f * gap); row <= cy + depth; row++) {
+            int at = row * w + x;
+            long ink = 0, marked = 0, rail = 0;
+            for (int k = -flank; k <= flank; k++) {
+                if ((raw[at + k] & 255) > 190 || (gray[at + k] & 255) > 165) continue;
+                if (labels[at + k] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+                long bit = 1L << (k + flank);
+                ink |= bit;
+                if ((raw[at + k] & 255) < 135 && (gray[at + k] & 255) < 145) rail |= bit;
+                if (labels[at + k] == OmrMeasurePostProcessor.STEM_OR_REST) marked |= bit;
+            }
+            active = ink & (active | (active << 1) | (active >>> 1));
+            if (active == 0) return false;
+            if ((active & marked) != 0) stems++;
+            if (direction != 0 && row >= cy + 2.6f * gap) {
+                // A near-horizontal rail runs along a row before the next row.
+                long previous;
+                do {
+                    previous = active;
+                    active |= rail & ((previous << 1) | (previous >>> 1));
+                } while (previous != active);
+            }
+        }
+        return stems >= gap && (direction == 0 || (active & (1L << (flank + flank * direction))) != 0);
+    }
+
+    /** Require one continuous beam on one side and a clear opposite side.
+     * Leave complex rhythms to normal decoding. */
+    static boolean singleRail(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y, float gap) {
+        if (labels == null || raw == null || gray == null || labels.length != raw.length
+                || gray.length != raw.length || !(gap >= 9 && gap <= 36) || w <= 0
+                || x < 2 * gap || x + 2 * gap >= w || y < 0 || y + 5 * gap >= raw.length / w)
+            return false;
+        int sides = 0;
+        for (int side = -1; side <= 1; side += 2) {
+            int near = Math.round(.65f * gap), far = Math.round(1.15f * gap);
+            int seen = 0, previous = -1;
+            for (int dx = near; dx <= far; dx++) {
+                int first = -1, last = -1, marks = 0, fringe = -1;
+                for (int dy = Math.round(1.6f * gap); dy <= Math.round(4.9f * gap); dy++) {
+                    int at = (y + dy) * w + x + side * dx;
+                    if ((raw[at] & 255) >= 135) {
+                        if ((raw[at] & 255) < 165 && labels[at] == OmrMeasurePostProcessor.SYMBOL) {
+                            if (last >= 0 && dy > last + 2) return false;
+                            if (fringe < 0) fringe = dy;
+                        }
+                        continue;
+                    }
+                    if ((gray[at] & 255) > 145) return false;
+                    if (first < 0) {
+                        if (fringe >= 0 && dy > fringe + 2) return false;
+                        first = dy;
+                    } else if (dy != last + 1) return false;
+                    last = dy;
+                    if (labels[at] == OmrMeasurePostProcessor.SYMBOL) marks++;
+                }
+                if (first < 0) {
+                    if (fringe >= 0) return false;
+                    continue;
+                }
+                int depth = last - first + 1;
+                if (depth < gap * .24f || depth > gap * .85f || marks < depth * .5f
+                        || first < 2.6f * gap || last > 4.6f * gap
+                        || previous > 0 && Math.abs(first - previous) > .24f * gap) return false;
+                if (dx == near && !connectedShaft(
+                        labels, gray, raw, w, x, y, gap, (first + last) / 2, side)) return false;
+                previous = first;
+                seen++;
+            }
+            if (seen == 0) continue;
+            if (seen != far - near + 1) return false;
+            sides++;
+        }
+        return sides == 1;
+    }
 }

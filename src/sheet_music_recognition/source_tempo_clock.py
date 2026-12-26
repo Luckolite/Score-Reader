@@ -1,6 +1,8 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Numeric tempo clocks from an existing, uniquely owned inline source caption."""
+from collections import defaultdict
+from itertools import accumulate
 import math
 import struct
 from .technique_export import position
@@ -18,10 +20,49 @@ def _visual(region, p):
 
 
 def onset(page, tempo):
+    """Only an existing numeric record may claim an inline caption."""
+    return next((at for change, at in timed_changes(page) if change == tempo), None)
+
+
+def timed_changes(page):
+    """Resolve all numeric records once, preserving source order and unmatched values."""
+    score = page.get('score', {})
+    changes = score.get('tempoChanges', ())
+    if not changes:
+        return
+    # A visual X can recur on every system. The retained target identifies
+    # the physical bar, including when the cached start anchor is absent.
+    captions = defaultdict(list)
+    for expression in score.get('expressiveEvents', ()):
+        target = expression.get('targetEventId')
+        if (expression.get('kind') != 'UNRESOLVED_DIRECTION'
+                or expression.get('scope') not in ('SCORE', 'UNRESOLVED')
+                or not isinstance(target, str) or not target.startswith('expression-column:')):
+            continue
+        try:
+            measure = int(target.split(':', 2)[1])
+        except ValueError:
+            continue
+        captions[measure].append(expression)
+    if not captions:
+        for change in changes:
+            yield change, None
+        return
+    from .performance import _ColumnIndex
+    columns = _ColumnIndex(page)
+    starts = list(accumulate(page.get('measureBeats', ()), initial=0))
+    by_bar = defaultdict(list)
+    for change in changes:
+        by_bar[change.get('measureIndex')].append(change)
+    for change in changes:
+        m = change.get('measureIndex')
+        at = _onset(page, change, by_bar[m], captions[m], starts, columns) if m in captions else None
+        yield change, at
+
+
+def _onset(page, tempo, changes, captions, starts, columns):
     from .performance import _column_members
     score, events = page.get('score', {}), page.get('events', [])
-    if not score.get('expressiveEvents') or tempo not in score.get('tempoChanges', []):
-        return None
     notes, regions = score.get('notes', []), score.get('measures', [])
     m, p = tempo.get('measureIndex'), position(tempo.get('positionInMeasure'))
     beats = page.get('measureBeats', [])
@@ -34,16 +75,12 @@ def onset(page, tempo):
         return None
     bits = struct.unpack('>I', struct.pack('>f', x))[0]
     tolerance = (struct.unpack('>f', struct.pack('>I', bits+1))[0]-x)*4
-    marks = [c for c in score.get('tempoChanges', []) if c.get('measureIndex') == m
-             and (q := position(c.get('positionInMeasure'))) is not None
+    marks = [c for c in changes if (q := position(c.get('positionInMeasure'))) is not None
              and abs(_visual(regions[m], q)-x) <= tolerance]
     if len(marks) != 1:
         return None
-    result, bar_start = None, sum(beats[:m])
-    for expression in score.get('expressiveEvents', []):
-        if (expression.get('kind') != 'UNRESOLVED_DIRECTION'
-                or expression.get('scope') not in ('SCORE', 'UNRESOLVED')):
-            continue
+    result, bar_start = None, starts[m]
+    for expression in captions:
         words = [e for e in expression.get('evidence', []) if e.get('sourceId') == 'printed-expression-word']
         if len(words) != 1:
             continue
@@ -52,7 +89,7 @@ def onset(page, tempo):
                 or word.get('staffCount') != expression.get('staffCount')
                 or visual is None or abs(visual-x) > tolerance or not word.get('printedText', '').strip()):
             continue
-        owners = _column_members(expression, page)
+        owners = _column_members(expression, page, columns)
         if not owners:
             continue
         at = None
@@ -86,8 +123,7 @@ def onset(page, tempo):
 
 def rhythmic_changes(page):
     result = []
-    for change in page.get('score', {}).get('tempoChanges', []):
-        at = onset(page, change)
+    for change, at in timed_changes(page):
         result.append(change if at is None else dict(change,
             positionInMeasure=_f32(at/page['measureBeats'][change['measureIndex']])))
     return result

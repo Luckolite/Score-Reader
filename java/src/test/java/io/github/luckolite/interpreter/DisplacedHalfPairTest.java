@@ -44,4 +44,23 @@ public class DisplacedHalfPairTest {
         Arrays.fill(labels, (byte) 0);
         assertFalse((boolean) check.invoke(null, labels, hollow, hollow.clone(), W, W, joined, 20f));
     }
+
+    @Test public void bothHollowCoresAndOneCentralStemProveTheHalfValue() throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = component.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        Object a = ctor.newInstance(368, 36, 59, 60, 80, 48f, 70f);
+        Object b = ctor.newInstance(368, 60, 84, 50, 70, 72f, 60f);
+        var pair = java.util.List.of(a, b);
+        var check = OmrScoreInterpreter.class.getDeclaredMethod("sharedHalfShaft",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, java.util.List.class, float.class);
+        check.setAccessible(true);
+        byte[] hollow = draw(false), filled = draw(true);
+        assertTrue((boolean) check.invoke(null, labels, hollow, hollow.clone(), W, W, pair, 20f));
+        assertFalse((boolean) check.invoke(null, labels, filled, hollow, W, W, pair, 20f));
+        assertFalse((boolean) check.invoke(null, labels, hollow, filled, W, W, pair, 20f));
+        byte[] detached = hollow.clone();
+        Arrays.fill(detached, 0, W * 48, (byte) 255);
+        assertFalse((boolean) check.invoke(null, labels, hollow, detached, W, W, pair, 20f));
+    }
 }

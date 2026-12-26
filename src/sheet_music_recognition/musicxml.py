@@ -462,8 +462,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
         keys = {change['measureIndex']: change for change in score.get('keyChanges', [])}
         meters = {change['measureIndex']: change for change in score.get('meterChanges', [])}
         tempos_by_measure = defaultdict(list)
-        for change in score.get('tempoChanges', []):
-            tempos_by_measure[change['measureIndex']].append(change)
+        for change, onset in source_tempo_clock.timed_changes(page):
+            tempos_by_measure[change['measureIndex']].append(dict(change, _sourceTempoOnset=onset))
         forward_repeats, backward_repeats = navigation_export.repeat_barlines(score, len(page['measureBeats']))
         if any(edge in forward_repeats or edge in backward_repeats for edge in continuation_rows):
             raise ValueError('MusicXML system continuation conflicts with a printed repeat boundary')
@@ -509,8 +509,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                        endingStart=ending_starts.get(index), endingStop=ending_stops.get(index+1),
                        leftRepeat=index in forward_repeats, rightRepeat=backward_repeats.get(index + 1),
                        resetTempo=index == 0 and page_index in tempo_restarts,
-                       tempos=[dict(c, _sourceTempoOnset=source_tempo_clock.onset(page, c))
-                               for c in tempos_by_measure.get(index, ())])
+                       tempos=tempos_by_measure.get(index, []))
             if index in barline_styles:
                 bar['rightBarline'] = barline_styles[index]
             bars.append(bar)
@@ -527,7 +526,8 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                        start=bar['start'], end=bar['start']+bar['length'],
                                        restIdentity=len(full_rests), releaseSymbols=[]))
         # Literal rest columns retain their written subdivisions in proved silence slots.
-        from .performance import _rest_column_span
+        from .performance import _ColumnIndex, _rest_column_span
+        column_index = _ColumnIndex(page)
         for row in score.get('rests', []):
             if rest_kind(row) != 'LITERAL' or not all(key in row for key in
                     ('measureIndex', 'staffIndex', 'staffCount', 'positionInMeasure', 'durationBeats')):
@@ -536,7 +536,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
             if not isinstance(m, int) or not 0 <= m < len(page['measureBeats']):
                 continue
             span = _rest_column_span(page, m, row['staffIndex'], row['staffCount'],
-                                     row['positionInMeasure'], 0)
+                                     row['positionInMeasure'], 0, column_index)
             if span is None:
                 continue
             bar = bars[first_bar+m]
@@ -929,13 +929,13 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                                         startTick=start_tick, endTick=None, _printedPedal=printed_pedal,
                                         _pedalBarStart=bar_start))
                 continue
-            mark = _resolve_pedal(dict(supplied), page)
+            mark = _resolve_pedal(dict(supplied), page, column_index)
             mark.pop('_printedPedal', None)
             mark.pop('_neutralRestCaption', None)
             string_caption = is_staff_technique(mark)
             if string_caption and (mark.get('targetEventId') or '').startswith('expression-rest-column:'):
                 identity = _rest_identity(mark, 'expression-rest-column:')
-                span = (_rest_column_span(page, *identity, .018)
+                span = (_rest_column_span(page, *identity, .018, column_index)
                         if identity is not None and 0 <= identity[0] < len(page['measureBeats']) else None)
                 mark['start'], mark['end'] = (span[0] if span else None), None
                 mark['scope'] = 'PART' if span else 'UNRESOLVED'
@@ -944,7 +944,7 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                 mark['scope'] = 'PART' if mark['start'] is not None else 'UNRESOLVED'
                 mark['_neutralRestCaption'] = mark['start'] is not None
             elif _rest_owned(mark):
-                span = _rest_span(mark, page)
+                span = _rest_span(mark, page, column_index)
                 mark['start'], mark['end'] = span if span else (None, None)
                 mark['scope'] = 'REST' if span else 'UNRESOLVED'
                 if span:
@@ -955,13 +955,13 @@ def write_musicxml(document, path, *, meter=(4, 4), key_fifths=0, bpm=None):
                     if len(owned_full) == 1:
                         mark['fullRestIdentity'] = owned_full[0]['restIdentity']
             if mark.get('start') is None:
-                tempo_start = _tempo_rest_start(mark, page)
+                tempo_start = _tempo_rest_start(mark, page, column_index)
                 if tempo_start is not None:
                     mark['start'], mark['scope'] = tempo_start, 'SCORE'
             if cue_caption.owns(mark):
                 mark['start'], mark['end'], mark['scope'] = None, None, 'UNRESOLVED'
             mark['identity'] = f'page:{page_index}/'+mark['eventId']
-            members = _column_members(mark, page)
+            members = _column_members(mark, page, column_index)
             mark['ownerIds'] = [first_event+i for i in members]
             owned = [events[first_event+i] for i in members]
             exact_column = owned and all(

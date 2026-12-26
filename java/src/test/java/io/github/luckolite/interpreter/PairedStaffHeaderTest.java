@@ -567,4 +567,90 @@ public class PairedStaffHeaderTest {
             else assertEquals(new ScoreMeterChange(0, 6, 8), header.meter());
         }
     }
+
+    @Test public void clippedOpeningKeepsTheWholePrintedNumeral() {
+        header(false, false);
+        for (int y = 40; y <= 180; y++) gray[W * y + 40] = 0;
+        var h = PairedStaffHeader.read(labels, gray, W, H, bar(65));
+        assertNotNull(h);
+        assertEquals(new ScoreMeterChange(0, 3, 4), h.meter());
+        assertTrue(h.right() >= 103);
+    }
+
+    @Test public void clippedOpeningNeedsAnActualConnectedBarline() {
+        header(false, false);
+        assertNull(PairedStaffHeader.read(labels, gray, W, H, bar(65)));
+        header(false, true);
+        for (int y = 40; y <= 180; y++) gray[W * y + 40] = 0;
+        assertNull(PairedStaffHeader.read(labels, gray, W, H, bar(65)));
+    }
+
+    @Test public void spuriousSemanticRuleNeedsTenIndependentPrintedLines() {
+        header(false, false);
+        Arrays.fill(labels, 165 * W + 100, 165 * W + 150, (byte) 4);
+        var h = PairedStaffHeader.read(labels, gray, W, H, bar(120));
+        assertNotNull(h);
+        assertEquals(new ScoreMeterChange(0, 3, 4), h.meter());
+        Arrays.fill(gray, 165 * W + 40, 166 * W, (byte) 0);
+        assertNull(PairedStaffHeader.read(labels, gray, W, H, bar(120)));
+    }
+
+    @Test public void matchingMeterAloneCanOnlyOwnStemlessAliasesInBothHands() {
+        header(false, false);
+        for (int y = 40; y <= 180; y++) gray[W * y + 40] = 0;
+        for (int top : new int[] {40, 140}) {
+            for (int y = top - 1; y <= top + 40; y++) {
+                if ((y - top) % 10 == 0) continue;
+                Arrays.fill(gray, y * W + 47, y * W + 80, (byte) 255);
+                Arrays.fill(labels, y * W + 47, y * W + 80, (byte) 0);
+            }
+        }
+        var m = bar(65);
+        var a = event(0, 0, .08f, 0).withStemDirection(0);
+        var b = event(0, 1, .08f, 0).withStemDirection(0);
+        var c = event(0, 0, .3f, 0);
+        var d = event(0, 1, .4f, 0);
+        var e = a.withStaffStep(6).withBoundaryTies(1);
+        var f = b.withStaffStep(6);
+        var notes = List.of(a, b, e, f, c, d);
+        var score = new OmrScoreInterpreter.Analysis(notes, List.of(), List.of());
+        var evidence = PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H);
+        assertNotNull(evidence);
+        assertTrue(evidence.upper() < 0 && evidence.lower() < 0);
+        assertEquals(new ScoreMeterChange(0, 3, 4), evidence.meter());
+        var original = new MeterChangeDetector.OpeningMeterOwnership(notes, null);
+        assertEquals(List.of(c, d), PairedStaffHeader.own(original, evidence, m, W).notes());
+        for (var protectedNotes : List.of(List.of(a, b, e, f, c), List.of(a, b, c, d),
+                List.of(a, b, e, f.withStaffStep(5), c, d),
+                List.of(a, b, e.withBoundaryTies(4), f, c, d),
+                List.of(a, b.withStemDirection(1), e, f, c, d))) {
+            var other = new OmrScoreInterpreter.Analysis(protectedNotes, List.of(), List.of());
+            assertNull(PairedStaffHeader.opening(other, List.of(m), labels, gray, W, H));
+        }
+    }
+
+
+    @Test public void clippedBassCurveNeedsBothDotsAndANumeralAlias() {
+        header(false, false);
+        for (int y = 40; y <= 180; y++) gray[W * y + 40] = 0;
+        var m = bar(65);
+        var dot = event(0, 1, .02f, 0).withStemDirection(0).withStaffStep(7);
+        var digit = event(0, 0, .08f, 0).withStemDirection(0);
+        var music = event(0, 1, .3f, 0);
+        var notes = List.of(dot, digit, music);
+        var score = new OmrScoreInterpreter.Analysis(notes, List.of(), List.of());
+        var evidence = PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H);
+        var original = new MeterChangeDetector.OpeningMeterOwnership(notes, null);
+        assertEquals(List.of(music), PairedStaffHeader.own(original, evidence, m, W).notes());
+        for (var control : List.of(List.of(dot, music), List.of(dot.withStemDirection(1), digit, music),
+                List.of(dot.withStaffStep(4), digit, music), List.of(dot.withBoundaryTies(4), digit, music))) {
+            var other = new OmrScoreInterpreter.Analysis(control, List.of(), List.of());
+            var header = PairedStaffHeader.opening(other, List.of(m), labels, gray, W, H);
+            var prior = new MeterChangeDetector.OpeningMeterOwnership(control, null);
+            assertTrue(PairedStaffHeader.own(prior, header, m, W).notes().contains(control.get(0)));
+        }
+        for (int y = 153; y <= 157; y++) Arrays.fill(gray, y * W + 70, y * W + 77, (byte) 255);
+        var partial = PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H);
+        assertEquals(List.of(dot, music), PairedStaffHeader.own(original, partial, m, W).notes());
+    }
 }

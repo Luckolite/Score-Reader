@@ -1625,8 +1625,9 @@ final class OmrScoreInterpreter {
         rejectedBeamHeads.addAll(terminalTrebleBeamBodyAliases(
                 labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads));
         var closedEighthOwners = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
-        var taperedOwners = rejectTaperedBeamEnds(
+        var knownDownstems = rejectTaperedBeamEnds(
                 labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads);
+        closedEighthOwners.addAll(knownDownstems);
         var closedQuartetOwners = closedDoubleBeamQuartets(
                 labels, gray, annotationGray, width, height, heads, staffs, measures, rejectedBeamHeads,
                 closedEighthOwners);
@@ -2359,6 +2360,8 @@ final class OmrScoreInterpreter {
         recoverMixedMaskLowerThirds(labels, gray, annotationGray, width, height, staffs, heads,
                 recoveredFilledFragmentHeads);
         recoverEnsembleInk(staffs, heads, recoveredFilledFragmentHeads, measures, labels, gray, annotationGray, width, height);
+        recoverCrossedCrowns(staffs, heads, recoveredFilledFragmentHeads, rawHeadComponents,
+                knownDownstems, closedEighthOwners, labels, gray, annotationGray, width, height);
         recoverLedgerCrossings(staffs, heads, recoveredFilledFragmentHeads, measures, labels, gray, annotationGray, width, height);
         recoverChordBand(staffs, heads, recoveredFilledFragmentHeads, symbolComponents, labels, gray, annotationGray, width, height);
         recoverDoubleRailEnds(symbolComponents, heads, recoveredFilledFragmentHeads, staffs, gray, annotationGray, width, height);
@@ -3643,7 +3646,7 @@ final class OmrScoreInterpreter {
                 unbeamedDuration = 0;
                 admissions.add("CLOSED_DOUBLE_BEAM_QUARTET");
             }
-            if (!unpitched && (closedEighthOwners.contains(head) || taperedOwners.contains(head))) {
+            if (!unpitched && closedEighthOwners.contains(head)) {
                 beamCount = 1;
                 unbeamedDuration = 0;
                 admissions.add("CLOSED_SINGLE_BEAM_PAIR");
@@ -4958,6 +4961,9 @@ final class OmrScoreInterpreter {
                     secondStem = pair.stem();
                 }
             }
+            if (secondStem == 0 && beamCount == 0 && unbeamedDuration == ScoreNoteEvent.DURATION_QUARTER
+                    && sharedHalfShaft(labels, gray, annotationGray, width, height, seconds, staff.gap))
+                unbeamedDuration = ScoreNoteEvent.DURATION_HALF;
             if (secondStem != 0) {
                 var owner = seconds.get(secondStem > 0 ? 0 : 1);
                 var ownMeasure = measures.get(measureIndex);
@@ -6183,7 +6189,7 @@ final class OmrScoreInterpreter {
                     .contains("OWNED_INTERRUPTED_HIGH_BASS_TRIPLE")) printedDirection = -1;
             if (printedValueAdmissions.getOrDefault(printed.head, List.of())
                     .contains("FRAGMENTED_HOLLOW_BODY_WITH_ATTACHED_DOWNSHAFT")) printedDirection = -1;
-            if (openingBassFlagHeads.containsKey(printed.head) || taperedOwners.contains(printed.head))
+            if (openingBassFlagHeads.containsKey(printed.head) || knownDownstems.contains(printed.head))
                 printedDirection = -1;
             if (splitTripleGraceHeads.contains(printed.head)) printedDirection = 1;
             var compactChord = compactChords.get(printed.head);
@@ -42306,6 +42312,37 @@ final class OmrScoreInterpreter {
         }
     }
 
+    // A displaced second can survive as a single component when a staff or
+    // ledger line divides one counter. Read its value from both ovals and
+    // their shared shaft, never from the dark centre of the combined box.
+    private static boolean sharedHalfShaft(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, List<Component> pair, float gap) {
+        if (pair.size() != 2 || gray == raw || !sameRaster(gray, raw) || gap < 9) return false;
+        Component left = pair.get(0), right = pair.get(1);
+        if (Math.abs(left.centerY - right.centerY) > .68f * gap
+                || right.centerX - left.centerX < .86f * gap
+                || right.centerX - left.centerX > 1.43f * gap) return false;
+        for (var part : pair)
+            if (!printedOpenOval(labels, raw, width, height, part, gap)
+                    || !enclosedHollowInk(raw, width, part, true)
+                    || !enclosedHollowInk(gray, width, part, true)) return false;
+        int joint = (left.maxX + right.minX) / 2;
+        for (var part : pair) {
+            int[] a = attachedRawStem(raw, width, height, part, gap);
+            int[] b = attachedRawStem(gray, width, height, part, gap);
+            int direction = part == left ? -1 : 1;
+            if (a == null || b == null || a[2] != direction || b[2] != direction
+                    || Math.abs(a[0] - joint) > gap * .18f || Math.abs(b[0] - joint) > gap * .18f
+                    || Math.abs(a[1] - b[1]) > gap * .20f || (a[1] - part.centerY) * direction < gap * 2.45f)
+                continue;
+            Component peer = part == left ? right : left;
+            if (attachedRawStem(raw, width, height, peer, gap) == null
+                    && attachedRawStem(gray, width, height, peer, gap) == null) return true;
+        }
+        return false;
+    }
+
+
     // The centroid of two displaced notes can fall within half a space of one
     // shaft. A replacement for a partial rim must not consume the other oval.
     private static boolean printedSecondPair(byte[] labels, byte[] gray, byte[] raw,
@@ -72132,6 +72169,36 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+
+    private static void recoverCrossedCrowns(List<Staff> staffs, List<Component> heads, List<Component> filled,
+            List<Component> fragments, java.util.Set<Component> downstems, java.util.Set<Component> eighths,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        for (var part : fragments) {
+            Staff staff = nearestHeadStaff(staffs, part.centerY);
+            if (staff == null) continue;
+            float g = staff.pitchGap;
+            if (part.area < g * g * .03f || part.area > g * g * .28f
+                    || part.maxX - part.minX + 1 > g || part.maxY - part.minY + 1 > .65f * g) continue;
+            int x = Math.round(part.centerX), y = Math.round(part.centerY);
+            float expected = staff.pitchBottom + (x - w * .5f) * staff.pitchSlope - g * 5;
+            if (Math.abs(expected - y) > g) continue;
+            int cy = ClosedLedgerHeadBody.crossedCrown(labels, gray, raw, w, h, x, y, g);
+            if (cy < 0 || Math.abs(cy - expected) > .24f * g) continue;
+            boolean occupied = false;
+            for (var other : heads)
+                if (Math.abs(other.centerX - x) < g && Math.abs(other.centerY - cy) < 3 * g) {
+                    occupied = true;
+                    break;
+                }
+            if (occupied) continue;
+            int radius = Math.round(.42f * g);
+            var head = new Component(Math.round(g * g * .56f), x - radius, x + radius, cy - radius, cy + radius, x, cy);
+            downstems.add(head);
+            if (ClosedLedgerHeadBody.singleRail(labels, gray, raw, w, x, cy, g)) eighths.add(head);
+            heads.add(head);
+            filled.add(head);
+        }
+    }
 
     /** A first ledger below the staff can merge into a filled head and be classified as a symbol.
      * Only consider a gap between two first-line notes with a corroborated shaft and broad crossbar. */

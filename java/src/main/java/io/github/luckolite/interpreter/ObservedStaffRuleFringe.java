@@ -48,6 +48,8 @@ final class ObservedStaffRuleFringe {
     /** A single prepared row beside a staff rule needs its own source stroke to count as a beam. */
     static int withoutPreparationFringes(byte[] labels, byte[] prepared, byte[] original,
             int width, int height, float gap, Observation observation, int count) {
+        int supported = ruledTerminal(labels, prepared, original, width, height, gap, observation, count);
+        if (supported >= 0) return supported;
         if (count == 0 || original == null || original == prepared || original.length != labels.length
                 || observation == null || !observation.valid || observation.attached
                 || count != observation.bands.size()) return count;
@@ -548,5 +550,137 @@ final class ObservedStaffRuleFringe {
                 maximum = Math.max(maximum, count);
             }
         return Math.min(3, maximum);
+    }
+
+    /** Cross-check a suspected extra beam against the staff on both sides.
+     * A shaft must actually pass through the darkened rule. */
+    private static int ruledTerminal(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            float gap, Observation frame, int count) {
+        if (frame == null || !frame.valid || labels == null || raw == null || gray == null
+                || raw == gray || raw.length != gray.length || raw.length != labels.length
+                || raw.length != (long) w * h || !(gap >= 10 && gap <= 36)) return -1;
+        boolean primary = frame.attached && frame.upward && count == 2 && frame.bands.size() == 1;
+        if (!primary && (frame.attached || frame.upward || count < 1 || count > 2
+                || count != frame.bands.size())) return -1;
+        int x = frame.stemX, tip = frame.stemEnd;
+        if (x < gap * 2 || x + gap * 2 >= w || tip < gap * 3 || tip + gap * 3 >= h) return -1;
+        int inner;
+        if (primary) {
+            var band = frame.bands.get(0);
+            if (band.size() < gap * .33f || band.size() > gap * .8f
+                    || band.get(0) < tip || band.get(band.size() - 1) - tip > gap * .7f
+                    || band.get(band.size() - 1) + 1 - band.get(0) != band.size()) return -1;
+            int middle = (band.get(0) + band.get(band.size() - 1)) / 2;
+            inner = ruleCenter(labels, raw, w, gap, x, middle + Math.round(1.25f * gap));
+            if (inner < 0 || !soleTerminalRail(labels, gray, raw, w, gap, x, tip, inner)) return -1;
+        } else {
+            for (var band : frame.bands) if (band.size() != 1) return -1;
+            int suspect = frame.bands.get(0).get(0);
+            if (Math.abs(tip - suspect - gap) > .25f * gap) return -1;
+            inner = ruleCenter(labels, raw, w, gap, x, tip - Math.round(gap));
+            int last = ruleCenter(labels, raw, w, gap, x, tip);
+            if (inner < 0 || last < 0 || Math.abs(last - inner - gap) > gap * .15f
+                    || Math.abs(last - tip) > gap * .12f || !onPaleEdge(suspect, inner, gap)
+                    || count == 2 && !onPaleEdge(frame.bands.get(1).get(0), last, gap)) return -1;
+        }
+        int top = primary ? tip : inner - Math.round(.45f * gap);
+        int bottom = primary ? inner + Math.round(.38f * gap) : tip;
+        int radius = Math.round(.25f * gap), marked = 0;
+        int connected = -1;
+        for (int y = top; y <= bottom; y++) {
+            int at = y * w + x;
+            int ink = 0, stem = 0;
+            for (int dx = 1 - radius; dx < radius; dx++) {
+                if ((raw[at + dx] & 255) > 185 || (gray[at + dx] & 255) > 165) continue;
+                int bit = 1 << (radius + dx);
+                ink |= bit;
+                if (labels[at + dx] == OmrMeasurePostProcessor.STEM_OR_REST) stem |= bit;
+            }
+            connected = ink & (connected | (connected << 1) | (connected >>> 1));
+            if (connected == 0) return -1;
+            if ((connected & stem) != 0) marked++;
+        }
+        if (marked < gap) return -1;
+        return primary ? 1 : 0;
+    }
+
+    private static boolean onPaleEdge(int row, int center, float gap) {
+        return row < center && center - row <= gap * .17f;
+    }
+
+    private static int ruleCenter(byte[] labels, byte[] raw, int w, float gap, int x, int seed) {
+        int reach = Math.round(.2f * gap), radius = Math.round(.25f * gap), wing = Math.round(1.5f * gap);
+        int best = -1, light = Integer.MAX_VALUE;
+        for (int y = seed - reach; y <= seed + reach; y++) {
+            int sum = 0;
+            boolean valid = true;
+            for (int side = -1; side <= 1; side += 2) {
+                int support = 0;
+                for (int dx = radius; dx <= wing; dx++) {
+                    int at = y * w + x + side * dx;
+                    int level = raw[at] & 255;
+                    if (level > 190) valid = false;
+                    if (labels[at] == OmrMeasurePostProcessor.STAFF) support++;
+                    sum += level;
+                }
+                if (support < .6f * (wing - radius + 1)) valid = false;
+            }
+            if (valid && sum < light) {
+                best = y;
+                light = sum;
+            }
+        }
+        if (best < 0) return -1;
+        // An independent stroke, hook or additional branch must survive.
+        int limit = Math.round(.5f * gap);
+        for (int side = -1; side <= 1; side += 2) {
+            int separation = 0, longest = 0;
+            for (int dx = radius; dx <= wing; dx++) {
+                int depth = 0;
+                boolean symbol = false;
+                for (int dy = -limit; dy <= limit; dy++) {
+                    int at = (best + dy) * w + x + side * dx;
+                    int level = raw[at] & 255;
+                    if (labels[at] == OmrMeasurePostProcessor.SYMBOL && level < 170) symbol = true;
+                    if (level < 115 || Math.abs(dy) > gap * .18f && level < 170
+                            || labels[at] == OmrMeasurePostProcessor.NOTEHEAD) return -1;
+                    if (level < 155) depth++;
+                }
+                if (depth > gap * .24f) return -1;
+                if (dx <= gap * .7f) {
+                    separation = symbol ? 0 : separation + 1;
+                    longest = Math.max(longest, separation);
+                }
+            }
+            if (longest < .2f * gap) return -1;
+        }
+        return best;
+    }
+
+    private static boolean soleTerminalRail(byte[] labels, byte[] gray, byte[] raw, int w,
+            float gap, int x, int tip, int line) {
+        int radius = Math.round(.25f * gap), wing = Math.round(1.4f * gap), sides = 0;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int present = 0;
+            for (int dx = radius; dx <= wing; dx++) {
+                int first = -1, last = -1, mask = 0;
+                for (int y = tip - Math.round(.2f * gap); y < line - Math.round(.45f * gap); y++) {
+                    int at = y * w + x + sign * dx;
+                    if ((raw[at] & 255) >= 140) continue;
+                    if ((gray[at] & 255) > 155 || last >= 0 && y != last + 1) return false;
+                    if (first < 0) first = y;
+                    last = y;
+                    if (labels[at] == OmrMeasurePostProcessor.SYMBOL) mask++;
+                }
+                if (first < 0) continue;
+                int size = last - first + 1;
+                if (size < gap * .27f || size > gap * .85f || mask < size * .6f) return false;
+                present++;
+            }
+            if (present == 0) continue;
+            if (present != wing - radius + 1) return false;
+            sides++;
+        }
+        return sides == 1;
     }
 }
