@@ -1042,8 +1042,10 @@ class Interpreter:
         result["modelSha256"] = self.model_sha256
         result["initialMeter"] = list(meter)
         result["initialKeyFifths"] = key_fifths
+        printed_warnings = result.get("warnings", [])
         result["warnings"] = ["Experimental recognition: review pitches, accidentals, ties and timing.",
                               "OCR can miss small or faint text; the initial meter is an argument, not an automatic reading."]
+        result["warnings"].extend(printed_warnings)
         result["warnings"].extend(result.get("tablatureWarnings", []))
         if inferred_meter is not None:
             result["warnings"].append(f"Opening meter inferred as {inferred_meter[0]}/{inferred_meter[1]} "

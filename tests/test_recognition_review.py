@@ -115,7 +115,7 @@ class RecognitionReviewTest(unittest.TestCase):
             self.assertEqual(review.size if "--review-raster" in args else gray.size, pixels)
             self.assertEqual("single", args[args.index("--layout") + 1])
             output = dict(events=[dict(x=100, y=40)], width=1024, height=48, timingReviewMeasures=[0, 2],
-                          tempoReviewMeasures=[1])
+                          tempoReviewMeasures=[1], warnings=["Check the printed tuplet brackets in page measures 1."])
             if "--review-raster" in args:
                 self.assertNotIn("--request-crop", args)
                 self.assertEqual(hashlib.sha256(gray).digest() + struct.pack(">i", 96)
@@ -133,6 +133,7 @@ class RecognitionReviewTest(unittest.TestCase):
         self.assertNotIn("reviewRequest", result)
         self.assertNotIn("reviewAccepted", result)
         self.assertTrue(any("tempo unit" in w and "2" in w for w in result["warnings"]))
+        self.assertIn("Check the printed tuplet brackets in page measures 1.", result["warnings"])
         self.assertIn("1, 3", result["warnings"][-1])
         self.assertEqual((1024, 48), (result["width"], result["height"]))
         return len(calls), result

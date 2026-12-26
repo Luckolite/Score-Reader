@@ -1092,6 +1092,13 @@ public final class Main {
         }
         var tempoReview = decoded.tempoReview().stream().map(PrintedTempoReview.Mark::measureIndex).toList();
         if (!tempoReview.isEmpty()) result.put("tempoReviewMeasures", tempoReview);
+        // Diagnostic only. The meter and raster selectors consume timingReviewMeasures.
+        var tuplets = new NestedSextupletPrint.Review();
+        tuplets.observe(score, gray, width, height);
+        var ambiguous = tuplets.selected(score);
+        if (!ambiguous.isEmpty())
+            result.put("warnings", List.of("Check the printed tuplet brackets in page measures "
+                    + String.join(", ", ambiguous.stream().map(i -> Integer.toString(i + 1)).toList()) + "."));
         int[] reviewBars = RecognitionReview.suspectMeasures(score, events, starts);
         if (reviewBars.length > 0) result.put("timingReviewMeasures", reviewBars);
         if (initialMeter.quarterBeats() == 4 && (physicalPage == -1 || physicalPage == 0)) {

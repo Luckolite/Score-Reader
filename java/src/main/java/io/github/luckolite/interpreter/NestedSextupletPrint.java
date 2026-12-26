@@ -100,6 +100,95 @@ final class NestedSextupletPrint {
         return bracket;
     }
 
+    // A warning has no authority to change a clock. Require both numeral shapes
+    // above two continuous rails, both bracket arms and at least one printed end.
+    private static boolean uncertainStack(byte[] gray, int w, int h, float[] x, float[] y, float rest, float gap) {
+        var window = window(gray, w, h, x, y, rest, gap, true);
+        if (window == null) return false;
+        for (int cutoff : new int[] {155, 165}) {
+            var components = window.capture(gray, w, h, cutoff);
+            boolean found = false;
+            for (var six : components) {
+                if (!digit(six, gap) || Math.abs((x[0] + x[5]) / 2 - center(six)) > gap * .85f
+                        || !normalizedSix(six, w)
+                        || OctaveClefDigit.holes(gray, w, six.left, six.top,
+                                six.right - six.left + 1, six.bottom - six.top + 1) != 1) continue;
+                for (var three : components) {
+                    if (!digit(three, gap) || three.bottom >= six.top - gap * .15f
+                            || six.top - three.top > gap * 2.25f
+                            || Math.abs(center(three) - (rest + x[5]) / 2) > gap * 1.05f
+                            || !TripletRhythmDetector.isIsolatedThree(three, w)) continue;
+                    int a = three.left - 2, b = three.right + 2, t = three.top, end = three.bottom;
+                    if (TupletBracketEvidence.bracketArm(gray, w, h, Math.round(rest), a, t, end, gap * .25f)
+                            && TupletBracketEvidence.bracketArm(gray, w, h, b, window.endpoint(), t, end, gap * .25f)
+                            && (TupletBracketEvidence.connectedBracketHook(gray, w, h, rest, a, t, end, gap)
+                            || TupletBracketEvidence.connectedBracketHook(gray, w, h, window.endpoint(), b, t, end, gap))) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) break;
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    /** Transient source evidence. Rejected raster attempts have distinct measure instances. */
+    static final class Review {
+        private final java.util.Set<MeasureRegion> bars =
+                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+        void observe(ScorePageInterpretation page, byte[] gray, int width, int height) {
+            if (page.rests().isEmpty() || page.rests().size() > 128
+                    || page.notes().size() < 6 || page.notes().size() > 2048
+                    || gray == null || width <= 0 || height <= 0 || gray.length != (long) width * height) return;
+            int inspected = 0;
+            for (var rest : page.rests()) {
+                int index = rest.measureIndex();
+                if (rest.durationBeats() != .5 || rest.staffCount() != 1 || rest.staffIndex() != 0
+                        || index < 0 || index >= page.measures().size()
+                        || !(rest.positionInMeasure() >= 0 && rest.positionInMeasure() < 1)) continue;
+                if (++inspected > 32) break;
+                var bar = page.measures().get(index);
+                if (bars.contains(bar) || page.rests().stream().anyMatch(r -> r != rest && r.measureIndex() == index))
+                    continue;
+                var run = new java.util.ArrayList<ScoreNoteEvent>(6);
+                for (var n : page.notes()) {
+                    if (n.measureIndex() != index || n.positionInMeasure() <= rest.positionInMeasure()) continue;
+                    if (run.size() == 6 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.staffCount() != 1
+                            || n.staffIndex() != 0 || n.crossStaffBeam() || n.stemDirection() != 1 || n.beamCount() != 2
+                            || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
+                            || !(n.positionInMeasure() <= 1 && n.pageY() >= 0 && n.pageY() < 1)) {
+                        run.clear();
+                        break;
+                    }
+                    run.add(n);
+                }
+                if (run.size() != 6) continue;
+                run.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+                float start = bar.left() * width, span = (bar.right() - bar.left()) * width;
+                float gap = (bar.bottom() - bar.top()) * height / 8;
+                if (!(start >= 0 && span > 0 && bar.right() <= 1 && gap >= 6 && gap <= 40)) continue;
+                float[] xs = new float[6], ys = new float[6];
+                for (int i = 0; i < 6; i++) {
+                    xs[i] = start + span * run.get(i).positionInMeasure();
+                    ys[i] = run.get(i).pageY() * height;
+                }
+                if (uncertainStack(gray, width, height, xs, ys, start + span * rest.positionInMeasure(), gap))
+                    bars.add(bar);
+            }
+        }
+
+        java.util.List<Integer> selected(ScorePageInterpretation page) {
+            if (bars.isEmpty()) return java.util.List.of();
+            var out = new java.util.ArrayList<Integer>();
+            for (int i = 0; i < page.measures().size() && out.size() < 8; i++)
+                if (bars.contains(page.measures().get(i))) out.add(i);
+            return java.util.List.copyOf(out);
+        }
+    }
+
     private static boolean digit(RawNumeralComponents.Component c, float gap) {
         int w = c.right - c.left + 1, h = c.bottom - c.top + 1;
         return w >= gap * .65f && w <= gap * 1.45f && h >= gap * .85f && h <= gap * 1.7f;

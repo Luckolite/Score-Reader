@@ -13416,12 +13416,12 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "b30938d7d43325231c25ae8aba510393330207f9c8590021e3ef90ad0756afca",
-      "source_normalized_sha256": "b30938d7d43325231c25ae8aba510393330207f9c8590021e3ef90ad0756afca",
+      "source_sha256": "9891dbe89483521449c706ece5071c51e076158583e7af2f364ff4f36505207e",
+      "source_normalized_sha256": "9891dbe89483521449c706ece5071c51e076158583e7af2f364ff4f36505207e",
       "standalone_sha256": "0c8073e7570358838a059b7dc87cd1c6187a4b93aa317e5050dfd7ad64b7f608",
       "license": "Apache-2.0",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "reviewed_app_commit": "bbb5f52192f9bf371f241b8d0fdd3a25e1efbd54",
+      "reviewed_app_commit": "d7318f802e641f08dea1e1c471e8a7c64a20fcaf",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13665,7 +13665,7 @@
       "sequence104_review": "Native entry passes the exact provisional crop meter to the paired pulse resolver. Standalone SheetInterpreter already resolves pulse before Main suggests a cropped meter. Verified identical score fields with 6/8 in both decoders.",
       "sequence105_review": "The repeated opening clock runs before secondary beam reconciliation on both paths. The guide generator includes the hook from its shared completion fragment. Standalone also checks the supplied meter.",
       "local_integration_review": "Retain app/worker guide template and standalone inline adapter. Run retained beam consensus on later pages, then B108 closing-rest and ledger-tuplet stages.",
-      "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane."
+      "accuracy_review": "Report ambiguous supported tuplet brackets without changing recorded clocks or raster selection."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -15065,10 +15065,10 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "43acf264665d5359f74e379e3038fea96ba265deb8cf82c3c56dfb27e516b502",
+      "reviewed_sha256": "fa3d5aa804de6caf9284e99b232499d3a7118283528c8a0446ed41c372704d48",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "43acf264665d5359f74e379e3038fea96ba265deb8cf82c3c56dfb27e516b502",
+      "standalone_sha256": "fa3d5aa804de6caf9284e99b232499d3a7118283528c8a0446ed41c372704d48",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -15083,9 +15083,9 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "43acf264665d5359f74e379e3038fea96ba265deb8cf82c3c56dfb27e516b502",
+      "standalone_normalized_sha256": "fa3d5aa804de6caf9284e99b232499d3a7118283528c8a0446ed41c372704d48",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
-      "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane.",
+      "accuracy_review": "Report ambiguous supported tuplet brackets without changing recorded clocks or raster selection.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
@@ -22616,14 +22616,14 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "bbb5f52192f9bf371f241b8d0fdd3a25e1efbd54",
+      "reviewed_app_commit": "d7318f802e641f08dea1e1c471e8a7c64a20fcaf",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "43acf264665d5359f74e379e3038fea96ba265deb8cf82c3c56dfb27e516b502",
-      "standalone_normalized_sha256": "43acf264665d5359f74e379e3038fea96ba265deb8cf82c3c56dfb27e516b502",
+      "standalone_sha256": "fa3d5aa804de6caf9284e99b232499d3a7118283528c8a0446ed41c372704d48",
+      "standalone_normalized_sha256": "fa3d5aa804de6caf9284e99b232499d3a7118283528c8a0446ed41c372704d48",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
-      "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane.",
+      "accuracy_review": "Report ambiguous supported tuplet brackets without changing recorded clocks or raster selection.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review."
     },
     "PenultimateHarmonicQuarterClock.java": {
@@ -25895,12 +25895,12 @@
       "source_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "source_normalized_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "827dfeb5f6dcb77ef54e21a9b3e070c01172d7d86ae1d3d501c3a40b445daa43",
-      "standalone_normalized_sha256": "827dfeb5f6dcb77ef54e21a9b3e070c01172d7d86ae1d3d501c3a40b445daa43",
-      "reviewed_app_commit": "bbb5f52192f9bf371f241b8d0fdd3a25e1efbd54",
+      "standalone_sha256": "0d0557b9f6d90a8b35a84f3584dbda9949d5d2105d0b3b12838ba690fc9ca51a",
+      "standalone_normalized_sha256": "0d0557b9f6d90a8b35a84f3584dbda9949d5d2105d0b3b12838ba690fc9ca51a",
+      "reviewed_app_commit": "d7318f802e641f08dea1e1c471e8a7c64a20fcaf",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
-      "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane.",
+      "accuracy_review": "Report ambiguous supported tuplet brackets without changing recorded clocks or raster selection.",
       "review_preview_performance": "Use the decoder pipe for automatic review of large pages. Keep qualified short-page launch and fallback behavior."
     },
     "LocalStaffAssignmentTest.java": {
@@ -32669,14 +32669,14 @@
       "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "source_sha256": "b5786b6bfe3f14f693329d7cc33f0cb08d974ea80548239f78891077c92159d5",
-      "source_normalized_sha256": "b5786b6bfe3f14f693329d7cc33f0cb08d974ea80548239f78891077c92159d5",
+      "source_sha256": "530dd45a5e146a5008390fdf7e95bdc267b88d6a4316b1608bf8029c64701a34",
+      "source_normalized_sha256": "530dd45a5e146a5008390fdf7e95bdc267b88d6a4316b1608bf8029c64701a34",
       "standalone_sha256": "0c8073e7570358838a059b7dc87cd1c6187a4b93aa317e5050dfd7ad64b7f608",
       "standalone_normalized_sha256": "0c8073e7570358838a059b7dc87cd1c6187a4b93aa317e5050dfd7ad64b7f608",
-      "reviewed_app_commit": "bbb5f52192f9bf371f241b8d0fdd3a25e1efbd54",
+      "reviewed_app_commit": "d7318f802e641f08dea1e1c471e8a7c64a20fcaf",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane."
+      "accuracy_review": "Report ambiguous supported tuplet brackets without changing recorded clocks or raster selection."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
@@ -34140,23 +34140,23 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NestedSextupletPrint.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NestedSextupletPrint.java",
       "license": "Apache-2.0",
-      "source_sha256": "f842c2704f358c6f48e6ef30444e81ee4039d9acf8821a1adcdceb6c6b00d4df",
-      "source_normalized_sha256": "f842c2704f358c6f48e6ef30444e81ee4039d9acf8821a1adcdceb6c6b00d4df",
-      "standalone_sha256": "ffba30965aa60e800c91959c6a3332b1e70454e961001c5c7504ee53da15c652",
-      "standalone_normalized_sha256": "ffba30965aa60e800c91959c6a3332b1e70454e961001c5c7504ee53da15c652",
-      "reviewed_app_commit": "780166dc0e7dbc1cd1fd7631a5d94368d2902ac2",
-      "accuracy_review": "Verify nested tuplet numeral ownership and require local staff, stem and hollow-head evidence for manuscript half notes."
+      "source_sha256": "0174cdc2003f54b35679297d835144eaf6c649817aac93b903ebbd927ce9c55b",
+      "source_normalized_sha256": "0174cdc2003f54b35679297d835144eaf6c649817aac93b903ebbd927ce9c55b",
+      "standalone_sha256": "3377bbf8bd8be16b0c598b7021df16331801cd33fe536518b3e54da149e672fb",
+      "standalone_normalized_sha256": "3377bbf8bd8be16b0c598b7021df16331801cd33fe536518b3e54da149e672fb",
+      "reviewed_app_commit": "d7318f802e641f08dea1e1c471e8a7c64a20fcaf",
+      "accuracy_review": "Report ambiguous supported tuplet brackets without changing recorded clocks or raster selection."
     },
     "NestedTupletOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/NestedTupletOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/NestedTupletOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "9d60e5d80d232f5acd1865a442e86543439bb72425ad05053350129cbc9e84ba",
-      "source_normalized_sha256": "9d60e5d80d232f5acd1865a442e86543439bb72425ad05053350129cbc9e84ba",
-      "standalone_sha256": "c3c4a1451fc068586c95ff6cd0668f792010459126699bbbd9e931975e915cc5",
-      "standalone_normalized_sha256": "c3c4a1451fc068586c95ff6cd0668f792010459126699bbbd9e931975e915cc5",
-      "reviewed_app_commit": "780166dc0e7dbc1cd1fd7631a5d94368d2902ac2",
-      "accuracy_review": "Verify nested tuplet numeral ownership and require local staff, stem and hollow-head evidence for manuscript half notes."
+      "source_sha256": "5e145afaf0cbaaff1279c3580f95afb5392ad94ebd342e4227a3b1f8c94d3c25",
+      "source_normalized_sha256": "5e145afaf0cbaaff1279c3580f95afb5392ad94ebd342e4227a3b1f8c94d3c25",
+      "standalone_sha256": "65f2e9d60909d994165c4c6a2a0a36dec02f0b8239a9b8b4c975a92c0a112898",
+      "standalone_normalized_sha256": "65f2e9d60909d994165c4c6a2a0a36dec02f0b8239a9b8b4c975a92c0a112898",
+      "reviewed_app_commit": "d7318f802e641f08dea1e1c471e8a7c64a20fcaf",
+      "accuracy_review": "Report ambiguous supported tuplet brackets without changing recorded clocks or raster selection."
     },
     "SubdivisionDigitTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SubdivisionDigitTest.java",

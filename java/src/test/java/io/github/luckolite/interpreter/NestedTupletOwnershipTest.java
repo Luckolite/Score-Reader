@@ -80,4 +80,42 @@ public class NestedTupletOwnershipTest {
         three(246, 98);
         assertTrue(read().notes().stream().anyMatch(n -> n.tupletDivisor() == 3));
     }
+
+    private ScorePageInterpretation page() {
+        var r = read();
+        var bar = new MeasureRegion(40f/W, 560f/W, 133f/H, 293f/H);
+        return new ScorePageInterpretation(List.of(bar), r.notes(), 1, List.of(),
+                List.of(), List.of(), r.rests(), List.of(), List.of());
+    }
+
+    @Test public void competingNestedNumeralsOnlyFlagTheSelectedRaster() {
+        draw();
+        six(262);
+        six(320);
+        var score = page();
+        var review = new NestedSextupletPrint.Review();
+        var inkBefore = ink.clone();
+        review.observe(score, ink, W, H);
+        assertEquals(List.of(0), review.selected(score));
+        assertTrue(review.selected(page()).isEmpty());
+        assertArrayEquals(inkBefore, ink);
+        for (var note : score.notes()) assertEquals(1, note.tupletDivisor());
+        assertEquals(.5, score.rests().get(0).durationBeats(), 1e-6);
+    }
+
+    @Test public void resolvedStackAndSingleFigureStayQuiet() {
+        draw();
+        var outer = page();
+        var review = new NestedSextupletPrint.Review();
+        review.observe(outer, ink, W, H);
+        assertTrue(review.selected(outer).isEmpty());
+        six(262);
+        var complete = page();
+        review.observe(complete, ink, W, H);
+        assertTrue(review.selected(complete).isEmpty());
+        six(320);
+        var disputed = page();
+        review.observe(disputed, ink, W-1, H);
+        assertTrue(review.selected(disputed).isEmpty());
+    }
 }
