@@ -81,4 +81,25 @@ public class CompetingTupletNumeralOwnershipTest {
     public void ordinarySingleOwnedNumeralKeepsItsExistingResult() {
         assertTrue(apply(false, true).subList(0, 3).stream().allMatch(x -> x.tupletDivisor() == 3));
     }
+
+    @Test
+    public void sharedMidpointNeedsMoreThanStaffProximity() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int staff = 0; staff < 2; staff++)
+            for (int x : new int[] {140, 180, 220, 260})
+                notes.add(new ScoreNoteEvent(0, x / (float) W, 4, staff, 2, (154 + staff * 192f) / H,
+                        false, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0)
+                        .withBeamAndStem(2, staff == 0 ? -1 : 1));
+        var bar = new MeasureRegion(0, 1, .2f, .8f);
+        var center = new TripletRhythmDetector.Glyph(194, 240, 206, 260);
+        for (int row : new int[] {0, 4}) {
+            var first = notes.get(row);
+            assertFalse(TupletNumeralOwnership.ownsNumeral(center, first, notes, bar, 16, W, H));
+            int y = row == 0 ? 236 : 264;
+            var local = new TripletRhythmDetector.Glyph(194, y - 10, 206, y + 10);
+            assertTrue(TupletNumeralOwnership.ownsNumeral(local, first, notes, bar, 16, W, H));
+            assertTrue(TupletNumeralOwnership.ownsNumeral(center, first, notes.subList(row, row + 4),
+                    bar, 16, W, H));
+        }
+    }
 }

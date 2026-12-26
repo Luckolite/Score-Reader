@@ -58,4 +58,27 @@ public class IsolatedSextupletTest {
             for (var n : read()) assertEquals(1, n.tupletDivisor());
         }
     }
+
+    @Test public void lowerNumberNeedsBothContinuousRails() {
+        Arrays.fill(ink, (byte) 255);
+        rect(118, 147, 163, 7, 0);
+        rect(118, 135, 163, 7, 0);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 6; i++) {
+            rect(118 + i*32, 90, 3, 64, 0);
+            rect(118 + i*32, 84, 18, 12, 0);
+            notes.add(new ScoreNoteEvent(0, (96+i*32)/416f, 4, 0, 1, 90f/H,
+                    false, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withBeamAndStem(2, -1));
+        }
+        for (int i = 0; i < 10; i++) rect(201-i, 162+i, 5, 1, 0);
+        rect(190, 170, 14, 11, 0);
+        rect(192, 181, 10, 1, 0);
+        rect(195, 172, 3, 7, 255);
+        var bar = new MeasureRegion(32f/W, 448f/W, 26f/H, 154f/H);
+        for (var n : TripletRhythmDetector.withRests(notes, List.of(), List.of(bar), ink, W, H).notes())
+            assertEquals(6, n.tupletDivisor());
+        rect(188, 135, 22, 7, 255);
+        for (var n : TripletRhythmDetector.withRests(notes, List.of(), List.of(bar), ink, W, H).notes())
+            assertEquals(1, n.tupletDivisor());
+    }
 }

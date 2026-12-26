@@ -24,7 +24,7 @@ final class NestedSextupletPrint {
             float rest, float gap, boolean requireRails) {
         if (gray == null || gray.length != (long) w * h || gap < 6 || gap > 40
                 || x.length != 6 || y.length != 6 || x[0] - rest < gap || x[0] - rest > 4 * gap) return null;
-        int[][] tips = tips(gray, w, h, x, y, gap);
+        int[][] tips = tips(gray, w, h, x, y, gap, 1);
         if (tips == null || (requireRails && !rails(gray, w, h, tips, gap))) return null;
         int left = Math.max(0, Math.round((rest + x[0]) / 2));
         int right = Math.min(w - 1, Math.round(x[5] + gap));
@@ -191,17 +191,21 @@ final class NestedSextupletPrint {
         }
     }
 
-    /** Isolated six-attack group with a compact italic numeral above the stems. */
-    static TripletRhythmDetector.Glyph aboveBeam(byte[] gray, int width, int height,
-            float[] xs, float[] ys, float gap) {
+    /** Isolated six-attack group with a compact italic numeral beside the outer beam. */
+    static TripletRhythmDetector.Glyph outsideBeam(byte[] gray, int width, int height,
+            float[] xs, float[] ys, float gap, int direction, int limit) {
         if (gray == null || gray.length != (long) width * height || gap < 6 || gap > 40
-                || xs.length != 6 || ys.length != 6) return null;
-        var tips = tips(gray, width, height, xs, ys, gap);
-        if (tips == null || !rails(gray, width, height, tips, gap)) return null;
+                || xs.length != 6 || ys.length != 6 || (direction != 1 && direction != -1)) return null;
+        var tips = tips(gray, width, height, xs, ys, gap, direction);
+        if (tips == null || !rails(gray, width, height, tips, gap * direction)) return null;
         float center = (tips[2][0] + tips[3][0]) * .5f;
         float beam = (tips[2][1] + tips[3][1]) * .5f;
-        int left = Math.max(0, Math.round(xs[0])), right = Math.min(width - 1, Math.round(xs[5] + gap));
-        int top = Math.max(0, Math.round(beam - gap * 3.7f)), bottom = Math.round(beam - gap * .1f);
+        int left = Math.max(0, Math.round(xs[0] - (direction < 0 ? gap : 0)));
+        int right = Math.min(width - 1, Math.round(xs[5] + (direction > 0 ? gap : 0)));
+        int top = Math.max(0, Math.round(beam + gap * (direction > 0 ? -3.7f : .1f)));
+        int bottom = Math.min(height - 1, Math.round(beam + gap * (direction > 0 ? -.1f : 3.7f)));
+        if (direction > 0) top = Math.max(top, limit);
+        else bottom = Math.min(bottom, limit);
         if (left >= right || top >= bottom || bottom >= height) return null;
         var band = new Window(left, top, right, bottom, tips[5][0]);
         TripletRhythmDetector.Glyph prior = null;
@@ -211,14 +215,17 @@ final class NestedSextupletPrint {
             for (var c : band.capture(gray, width, height, cutoff)) {
                 int w = c.right - c.left + 1, h = c.bottom - c.top + 1;
                 if (h < gap * .85f || h > gap * 1.7f || w < gap * .3f || w > gap * 1.45f) continue;
+                // Identical bounds share the same raw-ink checks across thresholds.
+                boolean checked = prior != null && prior.left() == c.left && prior.top() == c.top
+                        && prior.right() == c.right && prior.bottom() == c.bottom;
                 if (figure || !digit(c, gap) || c.top <= top || c.bottom >= bottom
                         || Math.abs(center(c) - center) > gap * .45f
-                        || beam - c.bottom > gap * 1.55f
-                        || TupletSixGlyph.competingFive(gray, width, c.left, c.top, w, h)
-                        || TupletNumeralNeighbors.joinedText(gray, width, height, c.left, c.top, c.right, c.bottom))
+                        || (direction > 0 ? beam - c.bottom : c.top - beam) > gap * 1.55f
+                        || (!checked && TupletSixGlyph.competingFive(gray, width, c.left, c.top, w, h))
+                        || (!checked && TupletNumeralNeighbors.joinedText(gray, width, height, c.left, c.top, c.right, c.bottom)))
                     return null;
                 figure = true;
-                if (normalizedSix(c, width) && OctaveClefDigit.holes(gray, width, c.left, c.top, w, h) == 1)
+                if (normalizedSix(c, width) && (checked || OctaveClefDigit.holes(gray, width, c.left, c.top, w, h) == 1))
                     match = new TripletRhythmDetector.Glyph(c.left, c.top, c.right, c.bottom);
             }
             if (match == null) continue;
@@ -256,24 +263,26 @@ final class NestedSextupletPrint {
                 || TupletSixGlyph.crossedItalicSix(glyph, w, 0, 0, w, h);
     }
 
-    private static int[][] tips(byte[] gray, int w, int h, float[] xs, float[] ys, float gap) {
+    private static int[][] tips(byte[] gray, int w, int h, float[] xs, float[] ys, float gap, int direction) {
         int[][] out = new int[xs.length][2];
         for (int i = 0; i < xs.length; i++) {
             if (i > 0 && (xs[i] - xs[i - 1] < gap * 1.15f || xs[i] - xs[i - 1] > gap * 3.2f))
                 return null;
-            int start = Math.round(ys[i] - gap * .53f), best = 0;
-            int lo = Math.max(0, Math.round(xs[i] + gap * .43f));
-            int hi = Math.min(w - 1, Math.round(xs[i] + gap * .83f));
+            int start = Math.round(ys[i] - direction * gap * .53f), best = 0;
+            int lo = Math.max(0, Math.round(xs[i] + gap * (direction > 0 ? .43f : -.83f)));
+            int hi = Math.min(w - 1, Math.round(xs[i] + gap * (direction > 0 ? .83f : -.43f)));
             if (start < 0 || start >= h) return null;
             for (int x = lo; x <= hi; x++) {
                 int blank = 0;
-                for (int d = 1; d <= gap * 6 && start >= d; d++) {
-                    if ((gray[(start - d) * w + x] & 255) < 165) {
+                for (int d = 1; d <= gap * 6; d++) {
+                    int row = start - direction * d;
+                    if (row < 0 || row >= h) break;
+                    if ((gray[row * w + x] & 255) < 165) {
                         blank = 0;
                         if (d > best) {
                             best = d;
                             out[i][0] = x;
-                            out[i][1] = start - d;
+                            out[i][1] = row;
                         }
                     } else if (++blank > Math.round(gap * .14f)) break;
                 }
@@ -283,20 +292,20 @@ final class NestedSextupletPrint {
         return out;
     }
 
-    private static boolean rails(byte[] gray, int w, int h, int[][] tips, float gap) {
+    private static boolean rails(byte[] gray, int w, int h, int[][] tips, float signedGap) {
         var first = tips[0];
         var last = tips[tips.length - 1];
         float slope = (last[1] - first[1]) / (float) (last[0] - first[0]);
         if (Math.abs(slope) > .38f) return false;
         for (int i = 1; i < tips.length; i++) {
-            if (Math.abs(tips[i][1] - (first[1] + slope * (tips[i][0] - first[0]))) > gap * .25f) return false;
+            if (Math.abs(tips[i][1] - (first[1] + slope * (tips[i][0] - first[0]))) > Math.abs(signedGap) * .25f) return false;
             int proved = 0;
             for (int fraction : new int[] {3, 5, 7}) {
                 int x = tips[i - 1][0] + (tips[i][0] - tips[i - 1][0]) * fraction / 10;
                 float cap = first[1] + slope * (x - first[0]);
-                int upper = band(gray, w, h, x, cap + gap * .16f, cap + gap * .46f, false);
-                int lower = band(gray, w, h, x, cap + gap * .82f, cap + gap * 1.18f, false);
-                int channel = band(gray, w, h, x, cap + gap * .49f, cap + gap * .77f, true);
+                int upper = band(gray, w, h, x, cap + signedGap * .16f, cap + signedGap * .46f, false);
+                int lower = band(gray, w, h, x, cap + signedGap * .82f, cap + signedGap * 1.18f, false);
+                int channel = band(gray, w, h, x, cap + signedGap * .49f, cap + signedGap * .77f, true);
                 if (upper < 110 && lower < 110 && channel >= Math.max(upper, lower) + 55) proved++;
             }
             if (proved < 2) return false;
@@ -306,7 +315,7 @@ final class NestedSextupletPrint {
 
     private static int band(byte[] gray, int w, int h, int x, float first, float last, boolean light) {
         int value = light ? 0 : 255;
-        for (int y = Math.max(0, Math.round(first)); y <= Math.min(h - 1, Math.round(last)); y++) {
+        for (int y = Math.max(0, Math.round(Math.min(first, last))); y <= Math.min(h - 1, Math.round(Math.max(first, last))); y++) {
             int ink = gray[y * w + x] & 255;
             value = light ? Math.max(value, ink) : Math.min(value, ink);
         }

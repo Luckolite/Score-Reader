@@ -113,4 +113,56 @@ public final class AttachedFlagRestTest {
         }
     }
 
+    private static byte[] bowedStem(int g,int variant) {
+        int w=10*g, tip=3*g, x=4*g, cy=tip+Math.round(3.55f*g);
+        int cx=x-Math.round(.5f*g);
+        byte[] data=new byte[w*w];
+        Arrays.fill(data,(byte)245);
+        for (int v=0;v<w;v++) for(int u=2*g;u<6*g;u++) {
+            double a=(u-cx)/(double)g,b=(v-cy)/(double)g;
+            double dx=(u-x)/(double)g,dy=(v-tip)/(double)g;
+            if (variant!=1 && a*a+1.4*b*b<.4 || Math.abs(dx)<.075 && dy>=0 && dy<=3.54)
+                data[v*w+u]=35;
+            if (dy<0 || dy>3.32) continue;
+            if (variant==2) {
+                // A separated rest bulb with a diagonal stroke beside a true stem.
+                if (Math.pow(dx-.56,2)+Math.pow(dy-1.65,2)<.085
+                        || dy>=1.5 && Math.abs(dx-.94+.29*(dy-1.5))<.08) data[v*w+u]=45;
+                continue;
+            }
+            double edge=dy<1.55?.63*dy+.11:dy<2.6?1.06:1.06-.45*(dy-2.6);
+            if (variant==3 && dy>=2.6) edge=1.06;
+            if (variant==4 && dy<1.15) continue;
+            if (dx<=edge && dx>=Math.max(0,edge-(dy<1?.55:dy<1.5?.36:.18))) data[v*w+u]=35;
+            if (variant==5 && Math.pow(dx-.7,2)+Math.pow(dy-2.24,2)<.16) data[v*w+u]=35;
+        }
+        return data;
+    }
+    private static int countNearBow(int g,byte[] paper,byte[] raw) {
+        var n=new ScoreNoteEvent(0,.35f,0,0,1,.655f,false).withBeamAndStem(1,0,0);
+        var r=new ScoreRestEvent(0,.466f,.52f,.21f,0,1,.5);
+        var frame=new SixteenthRestDetector.Staff(3*g,7*g,g,0,1);
+        return PrintedEighthRestRecovery.withoutAttachedFlags(List.of(r),List.of(n),
+                List.of(new MeasureRegion(0,1,0,1)),List.of(frame),paper,raw,g*10,g*10).size();
+    }
+
+    @Test public void longReturnsNeedAHeadShoulderOpenBendAndBothPlanes() {
+        for (int g:new int[]{12,15,18,21}) {
+            var bow=bowedStem(g,0);
+            assertEquals("gap "+g,0,countNearBow(g,bow,bow.clone()));
+            for (int i=1;i<=5;i++) {
+                var control=bowedStem(g,i);
+                assertEquals("gap "+g+" variant "+i,1,countNearBow(g,control,control.clone()));
+                assertEquals("gap "+g+" raw "+i,1,countNearBow(g,bow,control));
+            }
+        }
+    }
+
+    @Test public void faintHeadKeepsAnExistingShallowMatch() {
+        int g=15,w=g*10;
+        var faint=bowedStem(g,1);
+        int cx=Math.round(.35f*w),cy=Math.round(.655f*w);
+        for (int j=cy-4;j<=cy+4;j++) Arrays.fill(faint,j*w+cx-5,j*w+cx+5,(byte)155);
+        assertEquals(0,countNearBow(g,faint,faint.clone()));
+    }
 }

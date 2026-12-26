@@ -2944,8 +2944,14 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                     }
                     if (separated) continue;
                 }
-                Glyph numeral =
-                        TupletNumeralOwnership.findOwnedNumeral(
+                // For a six the location is only used to establish ownership. Try
+                // the bounded beam proof before searching multiple contrast windows.
+                Glyph numeral = null;
+                if (divisor == 6 && first.beamCount() == 2)
+                    numeral = centeredSextupletSix(run, result, virtualStart, first, bar,
+                            measures, gray, width, height, gap, y1);
+                if (numeral == null)
+                    numeral = TupletNumeralOwnership.findOwnedNumeral(
                                 gray,
                                 width,
                                 height,
@@ -2964,9 +2970,6 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                                 result.subList(0, Math.min(virtualStart, result.size())),
                                 bar,
                                 measures);
-                if (numeral == null && divisor == 6 && first.beamCount() == 2)
-                    numeral = centeredSextupletSix(run, result, virtualStart, first, bar,
-                            measures, gray, width, height, gap, y1);
                 if (numeral == null || TupletNumeralOwnership.insideOtherSystem(numeral, bar, measures, width, height))
                     continue;
                 if (rapidQuadruplets
@@ -3218,30 +3221,50 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
     }
 
     /**
-     * Match the number to the middle of a complete beam. For upward stems,
-     * require an isolated six-note measure and a numeral above the beam.
+     * Match the number to the middle of a complete beam. Require independent
+     * beam and staff ownership for each run when both staves have numerals.
      */
     private static Glyph centeredSextupletSix(List<Onset> run, List<ScoreNoteEvent> notes,
             int virtualStart, ScoreNoteEvent first, MeasureRegion bar, List<MeasureRegion> measures,
             byte[] gray, int width, int height, float gap, float highestHead) {
-        boolean above = first.stemDirection() == 1 && first.staffCount() == 1;
+        boolean above = first.stemDirection() == 1 && first.staffCount() <= 2;
+        boolean outside = first.staffCount() <= 2;
         if ((!above && first.stemDirection() != -1) || gap < 6 || gap > 48) return null;
         float[] x = new float[6], y = new float[6];
         for (int i = 0; i < x.length; i++) {
             var onset = run.get(i);
             if (onset.indices().size() != 1 || onset.indices().get(0) >= virtualStart) return null;
             var head = notes.get(onset.indices().get(0));
-            if (above && (head.beamCount() != 2 || head.augmentationDots() != 0 || ScoreNoteTiming.grace(head)))
-                return null;
+            if (head.beamCount() != 2 || head.augmentationDots() != 0 || ScoreNoteTiming.grace(head))
+                outside = false;
             if (head.kind() != ScoreNoteEvent.Kind.PITCHED || head.stemDirection() != first.stemDirection()
                     || head.crossStaffBeam() || head.visualSize() != ScoreNoteEvent.VisualSize.FULL)
                 return null;
             x[i] = (bar.left() + onset.position() * (bar.right() - bar.left())) * width;
             y[i] = head.pageY() * height;
         }
-        if (above) {
-            var digit = NestedSextupletPrint.aboveBeam(gray, width, height, x, y, gap);
-            if (digit == null || notes.stream().filter(n -> n.measureIndex() == first.measureIndex()).count() != 6
+        float center = (x[2] + x[3]) * .5f, localHeight = (y[2] + y[3]) * .5f;
+        if (above || localHeight - highestHead < gap * 1.2f) {
+            if (!outside) return null;
+            int direction = first.stemDirection();
+            int owned = 0, limit = direction > 0 ? 0 : height - 1;
+            float middle = first.pageY() * height + (first.staffStep() * .5f - 2) * gap;
+            for (var n : notes) {
+                if (n.measureIndex() != first.measureIndex()) continue;
+                if (n.staffIndex() == first.staffIndex()) {
+                    if (++owned > 6) return null;
+                } else if (first.staffCount() == 2 && n.staffCount() == 2) {
+                    // Two inward beams may have their own numbers in the inter-staff space.
+                    // Do not let either search reach across the midpoint to the other staff.
+                    float other = n.pageY() * height + (n.staffStep() * .5f - 2) * gap;
+                    int split = Math.round((middle + other) * .5f);
+                    if (direction > 0 && other < middle) limit = Math.max(limit, split);
+                    if (direction < 0 && other > middle) limit = Math.min(limit, split);
+                }
+            }
+            if (owned != 6) return null;
+            var digit = NestedSextupletPrint.outsideBeam(gray, width, height, x, y, gap, direction, limit);
+            if (digit == null
                     || TupletNumeralOwnership.insideOtherSystem(digit, bar, measures, width, height)
                     || TupletNumeralOwnership.numeralCrossedByShaft(digit, gray, width, height, gap)
                     || !TupletNumeralInk.hasGlyphContrast(gray, width, height,
@@ -3250,8 +3273,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                 return null;
             return digit;
         }
-        float center = (x[2] + x[3]) * .5f, localHeight = (y[2] + y[3]) * .5f;
-        if (localHeight - highestHead < gap * 1.2f) return null;
+
         int left = Math.round(center - gap * 1.10f), right = Math.round(center + gap * 1.10f);
         int top = Math.round(localHeight - gap * 2.7f), bottom = Math.round(localHeight - gap * .45f);
         if (left < 0 || right >= width || top < 0 || bottom >= height) return null;

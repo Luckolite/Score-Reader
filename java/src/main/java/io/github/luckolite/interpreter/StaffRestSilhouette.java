@@ -125,6 +125,85 @@ final class StaffRestSilhouette {
         return q > e ? 1 : 2;
     }
 
+    // A broken staff crossing can split a quarter into two apparent bulbs.
+    // Require the zigzag in both rasters and copies in two independent,
+    // complete bars. Never let a proposal serve as another bar's witness.
+    static List<ScoreRestEvent> repeatedQuarters(List<ScoreRestEvent> rests,List<ScoreNoteEvent> notes,
+            List<MeasureRegion> bars,byte[] gray,byte[] raw,int w,int h) {
+        if (rests.size()<3 || rests.size()>256 || notes.size()>1024 || bars.size()<3
+                || rests.stream().noneMatch(r->r.staffCount()==1 && r.durationBeats()==.25)) return rests;
+        // Count in eighths. Changes within each bar are atomic.
+        var pulses=new HashMap<Integer,Integer>();
+        var pending=new java.util.HashSet<Integer>();
+        var blocked=new java.util.HashSet<Integer>();
+        for (var n:notes) {
+            int m=n.measureIndex();
+            if (n.staffIndex()!=0 || n.staffCount()!=1 || n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                    || n.tupletDivisor()!=1 || n.beamCount()==0 && n.unbeamedDurationBeats()!=1 && n.unbeamedDurationBeats()!=2 || n.beamCount()>1 || n.augmentationDots()!=0
+                    || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || (n.articulations()&NoteOrnament.GRACE)!=0)
+                blocked.add(m);
+            else pulses.merge(m,n.beamCount()==1?1:Math.round(2*n.unbeamedDurationBeats()),Integer::sum);
+        }
+        for (var r:rests) {
+            int m=r.measureIndex();
+            if (m<0 || m>=bars.size() || !pulses.containsKey(m) || r.staffIndex()!=0 || r.staffCount()!=1
+                    || r.kind()!=ScoreRestEvent.Kind.LITERAL || bars.get(m).cadenceQuarterBeats()!=0
+                    || r.durationBeats()!=.25 && r.durationBeats()!=.5 && r.durationBeats()!=1) blocked.add(m);
+            else {
+                if (r.durationBeats()==.25) pending.add(m);
+                pulses.merge(m,r.durationBeats()==.5?1:2,Integer::sum);
+            }
+        }
+        if (pending.size()>16) return rests;
+        var found=new ArrayList<Integer>();
+        int budget=160;
+        for (int i=0;i<rests.size();i++) {
+            var a=rests.get(i);
+            int m=a.measureIndex();
+            if (a.durationBeats()!=.25 || blocked.contains(m)) continue;
+            int count=pulses.get(m);
+            if (count<4 || count>12 || count%2!=0) continue;
+            var bar=bars.get(m);
+            float gap=h*(bar.bottom()-bar.top())/8.2f;
+            int x=Math.round(w*(bar.left()+a.positionInMeasure()*(bar.right()-bar.left())));
+            int y=Math.round(h*a.pageY()),g=Math.round(gap);
+            if (!Float.isFinite(gap) || gap<10 || gap>24 || h*a.pageHeight()<2.6f*gap || h*a.pageHeight()>3.3f*gap
+                    || x<4*g || x>=w-4*g || y<3*g || y>=h-3*g
+                    || notes.stream().anyMatch(n->n.measureIndex()==m && Math.abs(n.positionInMeasure()
+                            -a.positionInMeasure())*w*(bar.right()-bar.left())<1.65f*gap)
+                    || classify(gray,w,x,y,gap)!=1 || classify(raw,w,x,y,gap)!=1) {
+                blocked.add(m);
+                continue;
+            }
+            int first=-1;
+            boolean confirmed=false;
+            for (var b:rests) {
+                int j=b.measureIndex();
+                if (b.durationBeats()!=1 || j==first || blocked.contains(j) || pending.contains(j)
+                        || pulses.get(j)!=count || Math.abs(b.pageHeight()-a.pageHeight())*h>.36f*gap) continue;
+                var other=bars.get(j);
+                int u=Math.round(w*(other.left()+b.positionInMeasure()*(other.right()-other.left())));
+                int v=Math.round(h*b.pageY());
+                if (Math.abs(u-x)<4*g && Math.abs(v-y)<4*g) continue;
+                if (--budget<0) return rests;
+                if (!RepeatedQuarterRests.restCopy(gray,w,h,x,y,u,v,g)
+                        || !RepeatedQuarterRests.restCopy(raw,w,h,x,y,u,v,g)) continue;
+                if (first<0) first=j;
+                else {confirmed=true;break;}
+            }
+            if (confirmed) found.add(i);
+            else blocked.add(m);
+        }
+        List<ScoreRestEvent> result=null;
+        for (int i:found) {
+            var a=rests.get(i);
+            if (blocked.contains(a.measureIndex())) continue;
+            if (result==null) result=new ArrayList<>(rests);
+            result.set(i,new ScoreRestEvent(a.measureIndex(),a.positionInMeasure(),a.pageY(),a.pageHeight(),0,1,1));
+        }
+        return result==null?rests:result;
+    }
+
     static List<Claim> find(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
             List<MeasureRegion> measures, List<SixteenthRestDetector.Staff> staffs,
             byte[] prepared, byte[] raw, int w, int h) {

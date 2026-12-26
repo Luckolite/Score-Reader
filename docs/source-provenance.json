@@ -2661,18 +2661,19 @@
     },
     "StaffRestSilhouette.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffRestSilhouette.java",
-      "source_sha256": "938d1b66a1a176d148815c38f5f7418848518cfd3aef6c85c8b220dd0bcd126b",
-      "source_normalized_sha256": "68d6e0a98455f4e797bfd7385b02acf5475fea62a92ec6d3ad8520fe964d54f0",
+      "source_sha256": "b7e50317188583808443beab9c2360fd9650233a5d99e69b05bf256badd5977c",
+      "source_normalized_sha256": "b7e50317188583808443beab9c2360fd9650233a5d99e69b05bf256badd5977c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffRestSilhouette.java",
-      "standalone_sha256": "2b3563441f8fccaaecdc9a9b47e0d1f4967e5885f7b046f9a74cf7f31a0ae44d",
-      "standalone_normalized_sha256": "46a9a4c923e3c3ab4074caedf72e488ae85ad95a35ea30cdad2a6ccb7cc28e14",
+      "standalone_sha256": "85eac8bb73c7745a18d26cbea18b977bbabb36c74b38e3a0e96e1ffdd084fd75",
+      "standalone_normalized_sha256": "85eac8bb73c7745a18d26cbea18b977bbabb36c74b38e3a0e96e1ffdd084fd75",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "23760cc60044bf88cc123aeb8bb9ae932448a0a3",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers require two rasters, preserved rest owners and a closed duration before accepting missing rests.",
       "review_note": "Reuse enclosed rest proof when meter is absent.",
       "opening_sixteenth_rest_review": "Recognize an opening sixteenth-rest stemless-note alias only when two raw and prepared rounded bulbs with descending tail are supported by the next independent double-beamed event. Validate the recovered position.",
-      "sequence108_review": "Reuse enclosed rest proof when meter is absent."
+      "sequence108_review": "Reuse enclosed rest proof when meter is absent.",
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     },
     "ArpeggioBarline.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArpeggioBarline.java",
@@ -13703,13 +13704,13 @@
     },
     "SixteenthRestDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SixteenthRestDetector.java",
-      "source_sha256": "273655ef5d5a767508d1dd1ac65084e32d3ac957d86689cc60679d43a5af80c8",
+      "source_sha256": "0a82939028c1b2b68da14116ccd192682de0ab789601ffdf3a7a0a24c3fddc46",
       "review_note": "Added the same literal rest recovery before reflected quarter rest detection.",
-      "source_normalized_sha256": "273655ef5d5a767508d1dd1ac65084e32d3ac957d86689cc60679d43a5af80c8",
+      "source_normalized_sha256": "0a82939028c1b2b68da14116ccd192682de0ab789601ffdf3a7a0a24c3fddc46",
       "reviewed_app_snapshot": "music-sheets-rest-tuplet-841-source (retained provenance: public4af945db, 2026-10-05)",
       "reviewed_app_state": "Committed recognition130 source integration; cumulative app/Hub worker delivery pending goal completion.",
-      "standalone_sha256": "6e3d08b9508e5e5711e4340e1f380ff220b68a7978b49ca6337f10bffda020d9",
-      "reviewed_app_commit": "ddd9c28f76228e7e2c6ce53744080cca1f5a6317",
+      "standalone_sha256": "bf84123ed85d651799b886b64b65bd8d8871550fbd2e03f327cae32348f0f7c8",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
       "scoped_reviewed_app_commit": "cd5c764f66d068aa543540a8f6ae9aa290cedbd1",
       "license": "Apache-2.0",
       "reviewed_app_base_commit": "ad7ef113893dde7b2ab1aedfe377146525c37c52",
@@ -13744,7 +13745,7 @@
         "original_assertions": 281,
         "boundary": "Genuine head-linked local note-fragment veto; source only, no new models/layouts/authority/caps."
       },
-      "standalone_normalized_sha256": "6e3d08b9508e5e5711e4340e1f380ff220b68a7978b49ca6337f10bffda020d9",
+      "standalone_normalized_sha256": "bf84123ed85d651799b886b64b65bd8d8871550fbd2e03f327cae32348f0f7c8",
       "closed_counter_review": "Exact independently reviewed app source; package adaptation and existing standalone AOSP formatting only. Complete original-source proof, exact accepted-event identity transaction, explicit mapped aliases, unchanged legacy scheduling and whole-legacy funding refusal. Original Apache-2.0 fixtures; no private score assets.",
       "recognition130_review_note": "Recognition130: direct complete untrimmed two-bulb proposals reuse unchanged full flagged-rest validation before coarse quarter-center precedence. Note/voice ownership stays downstream; original OFL Bravura-generated regression and unchanged rest controls.",
       "reviewed_source_state": "committed-app-source",
@@ -13761,7 +13762,7 @@
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of SixteenthRestDetector.",
       "sequence44_review": "Added the same literal rest recovery before reflected quarter rest detection.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
-      "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment."
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     },
     "SlashedGraceFlagInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SlashedGraceFlagInk.java",
@@ -14567,11 +14568,11 @@
         "integrated_app_normalized_sha256": "821fa7e9ac4f4c29bd00821cc39c86648178705533281574dadf7db6c70e37bc"
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TripletRhythmDetector.java",
-      "source_sha256": "7ee0f5cde6cd832b589a0d78cdfd7c7ed6e2e1b04b31515286b4c035b4b88646",
-      "source_normalized_sha256": "7ee0f5cde6cd832b589a0d78cdfd7c7ed6e2e1b04b31515286b4c035b4b88646",
+      "source_sha256": "57870506e0c90090c43d4681d341fe824382a5b900c777fa03ced0627ed357c6",
+      "source_normalized_sha256": "57870506e0c90090c43d4681d341fe824382a5b900c777fa03ced0627ed357c6",
       "review_note": "Shared compound duplet call only. Retained platform-specific rest adapters.",
-      "standalone_sha256": "242958eb742f81302f70512371600f93e9151d8c4351042a5a3a1668c1cacc70",
-      "reviewed_app_commit": "e3a5075fd754ddaddef20c13952cac0756b5c0aa",
+      "standalone_sha256": "01b2af7ddbaf092edf353a93af3c42e14d3821fc9e08662d2cdf6f4d9d3f728f",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
       "reviewed_app_base_commit": "e9ed7bb25697a8d657285ebd9bdef7bb8df15880",
       "scoped_reviewed_app_commit": "cb837eed837cdbe6f36214e34e0079053adae02c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TripletRhythmDetector.java",
@@ -14605,7 +14606,7 @@
         "reviewed_app_commit": "c8206f732dbc4b1e09f8f4e184c252560a2712a2"
       },
       "recognition151_review_note": "Both include complete bracket and beam ownership, evidence-gated neutral pairs, source rest offsets, and correct chord/voice clocks. Standalone retains indexed groups and work reuse while preserving source note fields in ratio and rest copies.",
-      "standalone_normalized_sha256": "242958eb742f81302f70512371600f93e9151d8c4351042a5a3a1668c1cacc70",
+      "standalone_normalized_sha256": "01b2af7ddbaf092edf353a93af3c42e14d3821fc9e08662d2cdf6f4d9d3f728f",
       "dense_decode_performance_review": "Retains slope order, ink thresholds, shape and ownership. Both bracket searches share bounded call-local pixel probes and reject a slope only when remaining columns cannot meet a threshold.",
       "app_optimization_port_review": "Raw four eligibility and middle-band proof preserve app numeral callback order, including repeated observations needed by literal fallback.",
       "optimization_port_review": "Ports packed next-ink scanning using portable byte loads without replacing Android's existing component traversal.",
@@ -14625,7 +14626,7 @@
       },
       "integrated_source_review": "Both check repeated seven-note runs against the source raster through readRepeatedSevens and BoundedTupletBeam. Staff geometry and enclosing bar evidence remain local to the two adapters.",
       "sequence44_review": "Shared compound duplet call only. Retained platform-specific rest adapters.",
-      "accuracy_review": "Recover an isolated six through two complete rails and a source-supported numeral above the center."
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     },
     "TupletConsensusFont.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TupletConsensusFont.java",
@@ -19355,14 +19356,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralOwnership.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TupletNumeralOwnership.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b957eb96d57172e439c57ceccb9f9951f796c917",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "source_sha256": "b12d93d831b4b2d09e830e3338d4f9e039b75236d988e7649428fa66b98cebab",
-      "source_normalized_sha256": "b12d93d831b4b2d09e830e3338d4f9e039b75236d988e7649428fa66b98cebab",
-      "standalone_sha256": "986c712096f4f7035841ec1a66061cda58ce09eb70a00c179ca96787fcac6df6",
-      "standalone_normalized_sha256": "986c712096f4f7035841ec1a66061cda58ce09eb70a00c179ca96787fcac6df6",
-      "accuracy_review": "Verify disputed cuts against printed rules, heads and attached flags on both staves and both exposures. Disambiguate printed words from isolated tuplet digits and cover rest count precedence."
+      "source_sha256": "d60ec748b6912ca1b8faba5b123b3bfc44de8146bea90666bbbf65ab9ffa9db6",
+      "source_normalized_sha256": "d60ec748b6912ca1b8faba5b123b3bfc44de8146bea90666bbbf65ab9ffa9db6",
+      "standalone_sha256": "ecc679090b8fe67cf7bdffec0f05b93acadd387d3afd81fc28bbc95087c1d7dd",
+      "standalone_normalized_sha256": "ecc679090b8fe67cf7bdffec0f05b93acadd387d3afd81fc28bbc95087c1d7dd",
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     },
     "TupletNumeralSearch.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralSearch.java",
@@ -19672,18 +19673,18 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedEighthRestRecovery.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedEighthRestRecovery.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared printed eighth-rest recovery from the existing aligned and lowered rest proofs.",
-      "source_sha256": "45bf466ed881fd9521a3a8277de26a29b0e49afdf6b4a86f4ddb0126e19d066b",
-      "source_normalized_sha256": "45bf466ed881fd9521a3a8277de26a29b0e49afdf6b4a86f4ddb0126e19d066b",
-      "standalone_sha256": "98ec0073aa344da56c0d9f39b9828f137b3135e02090af03c9d052d6acb9de47",
-      "standalone_normalized_sha256": "98ec0073aa344da56c0d9f39b9828f137b3135e02090af03c9d052d6acb9de47",
+      "source_sha256": "fa09585e389f6af19d93beae48d509c498ca29dd14316f9481bd33fc5c4ecba2",
+      "source_normalized_sha256": "fa09585e389f6af19d93beae48d509c498ca29dd14316f9481bd33fc5c4ecba2",
+      "standalone_sha256": "e9ce6874bd39968e1d7ef451065355ed42602b6e0d4c95ad3bbbf1fedfa33796",
+      "standalone_normalized_sha256": "e9ce6874bd39968e1d7ef451065355ed42602b6e0d4c95ad3bbbf1fedfa33796",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "09bf8373d477f5f758be4ab71c967cd16838dff1c39393fb0607be069ff25e08",
       "review_note": "Locate a missing printed eighth rest from a hand exchange and require matching bulb and tail ink. Retain separate pre-existing dotted versus framed recovery helpers.",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     },
     "HarmonicEventNotation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HarmonicEventNotation.java",
@@ -23611,14 +23612,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffRestSilhouetteTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffRestSilhouetteTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "ab076447baccfe7436702b2491b3fac05ee9fa09f51caab6925f2bb511d6ce3c",
-      "source_normalized_sha256": "ab076447baccfe7436702b2491b3fac05ee9fa09f51caab6925f2bb511d6ce3c",
-      "standalone_sha256": "4c9ae520c75c873b3c55f10623127dcf0ff8d6c093895888624b7fe38c55e224",
-      "standalone_normalized_sha256": "4c9ae520c75c873b3c55f10623127dcf0ff8d6c093895888624b7fe38c55e224",
-      "reviewed_app_commit": "d879aab78db5bc3addf140bb8503b8a95abef7b0",
+      "source_sha256": "717434179108268befff48c8c8f9658d7b72c3c8e34e874442add895ced1ffda",
+      "source_normalized_sha256": "717434179108268befff48c8c8f9658d7b72c3c8e34e874442add895ced1ffda",
+      "standalone_sha256": "6789d0047bbb2129232cbd95327e8729cf89706811832426e91d0e840d0be7d6",
+      "standalone_normalized_sha256": "6789d0047bbb2129232cbd95327e8729cf89706811832426e91d0e840d0be7d6",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
       "reviewed_source_state": "committed-app-source",
       "opening_sixteenth_rest_review": "Positive printed opening sixteenth-rest recovery and rejection when the two independent raster silhouettes disagree.",
-      "review_note": "Positive printed opening sixteenth-rest recovery and rejection when the two independent raster silhouettes disagree."
+      "review_note": "Positive printed opening sixteenth-rest recovery and rejection when the two independent raster silhouettes disagree.",
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     },
     "PairedMetricalEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedMetricalEvidence.java",
@@ -32979,12 +32981,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AttachedFlagRestTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AttachedFlagRestTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "badd688f5c0d872201c42b645204941819084792db812701bf0ca516fc2e5503",
-      "source_normalized_sha256": "badd688f5c0d872201c42b645204941819084792db812701bf0ca516fc2e5503",
-      "standalone_sha256": "917214cfac9bef1aa067b22859010f1e8a760788bc2b7be8b0c64d552adddf63",
-      "standalone_normalized_sha256": "917214cfac9bef1aa067b22859010f1e8a760788bc2b7be8b0c64d552adddf63",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "source_sha256": "155a52394121df38ccb17fb6b0fa23dedc44be01b4893f715c647902263f0505",
+      "source_normalized_sha256": "155a52394121df38ccb17fb6b0fa23dedc44be01b4893f715c647902263f0505",
+      "standalone_sha256": "bc4fb99a870c7b68cfaa41560419fd32ed581bc7e3ec2533f22cb2d91d51e46b",
+      "standalone_normalized_sha256": "bc4fb99a870c7b68cfaa41560419fd32ed581bc7e3ec2533f22cb2d91d51e46b",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     },
     "DisplacedHalfPairTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedHalfPairTest.java",
@@ -34144,12 +34146,12 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NestedSextupletPrint.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NestedSextupletPrint.java",
       "license": "Apache-2.0",
-      "source_sha256": "720cb214b167631c0f785c994086f11a883c4f6b6dfc7e85dded653305279a32",
-      "source_normalized_sha256": "720cb214b167631c0f785c994086f11a883c4f6b6dfc7e85dded653305279a32",
-      "standalone_sha256": "fa012bbfe6524b87d8b491193798b4772e293c816e4923d1d0469c34e375767c",
-      "standalone_normalized_sha256": "fa012bbfe6524b87d8b491193798b4772e293c816e4923d1d0469c34e375767c",
-      "reviewed_app_commit": "e3a5075fd754ddaddef20c13952cac0756b5c0aa",
-      "accuracy_review": "Recover an isolated six through two complete rails and a source-supported numeral above the center."
+      "source_sha256": "3822916d19c43df7fb968657802a40876fe0dfbdfff165a941fa398f877ac766",
+      "source_normalized_sha256": "3822916d19c43df7fb968657802a40876fe0dfbdfff165a941fa398f877ac766",
+      "standalone_sha256": "a7697909e49ebdd963a47c908131a1dff0621d8c5b3c3206d04fa0c5b0f912d1",
+      "standalone_normalized_sha256": "a7697909e49ebdd963a47c908131a1dff0621d8c5b3c3206d04fa0c5b0f912d1",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     },
     "NestedTupletOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/NestedTupletOwnershipTest.java",
@@ -34215,12 +34217,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IsolatedSextupletTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/IsolatedSextupletTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "75458041cb52c5f003a029bd3c7f6d3f1960b152f58282182ab5d7008d54ccf9",
-      "source_normalized_sha256": "75458041cb52c5f003a029bd3c7f6d3f1960b152f58282182ab5d7008d54ccf9",
-      "standalone_sha256": "d910c95db58acd6a8cebc9693fd098b536532554fa49c2a4119d87a3616f7f5d",
-      "standalone_normalized_sha256": "d910c95db58acd6a8cebc9693fd098b536532554fa49c2a4119d87a3616f7f5d",
-      "reviewed_app_commit": "e3a5075fd754ddaddef20c13952cac0756b5c0aa",
-      "accuracy_review": "Recover an isolated six through two complete rails and a source-supported numeral above the center."
+      "source_sha256": "131466b1ae21567bc33741453cc19e25cb125e1ab4e82d7a6e086e8a982e48f4",
+      "source_normalized_sha256": "131466b1ae21567bc33741453cc19e25cb125e1ab4e82d7a6e086e8a982e48f4",
+      "standalone_sha256": "d859faead01429aca6ec0d2add64728ffde2bd554c074c587bbe1ebc29afd9ad",
+      "standalone_normalized_sha256": "d859faead01429aca6ec0d2add64728ffde2bd554c074c587bbe1ebc29afd9ad",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     },
     "TupletNumeralNeighborsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TupletNumeralNeighborsTest.java",
@@ -34254,6 +34256,17 @@
       "standalone_normalized_sha256": "317c7d1e8147c990569bbbfbac9702f677d02f9f7ac214228edcc74572c91f22",
       "reviewed_app_commit": "95817ab071e231de5c0cb3ec3b7a81afcf6ca7cd",
       "accuracy_review": "Retain supported straight staff rules across a printed multi-rest before selecting the automatic recognition size."
+    },
+    "CompetingTupletNumeralOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompetingTupletNumeralOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompetingTupletNumeralOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "a2dcd016901a7934765bffb2df464a6060fbf4a5240a8e898c8014a0781ebf51",
+      "source_normalized_sha256": "a2dcd016901a7934765bffb2df464a6060fbf4a5240a8e898c8014a0781ebf51",
+      "standalone_sha256": "cbb0447af3787a764e7dbc013033dfb1c42b56e348f71bf55124ca707a0555ed",
+      "standalone_normalized_sha256": "cbb0447af3787a764e7dbc013033dfb1c42b56e348f71bf55124ca707a0555ed",
+      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
     }
   },
   "finite_curved_approach_review": {

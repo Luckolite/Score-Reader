@@ -549,6 +549,9 @@ final class TupletNumeralOwnership {
         float x = (glyph.left() + glyph.right()) * .5f / width;
         float position = (x - bar.left()) / (bar.right() - bar.left());
         double own = Double.POSITIVE_INFINITY, other = Double.POSITIVE_INFINITY;
+        boolean inward = first.staffCount() == 2 && first.beamCount() > 0
+                && (first.pageY() * height - center) * first.stemDirection() > 0;
+        boolean left = false, right = false;
         for (ScoreNoteEvent note : notes) {
             if (note.measureIndex() != first.measureIndex()
                     || note.staffCount() != first.staffCount()
@@ -557,8 +560,19 @@ final class TupletNumeralOwnership {
             float bottom = note.pageY() * height + note.staffStep() * gap * .5f;
             double distance = Math.max(0, Math.max(bottom - 4 * gap - center, center - bottom));
             if (note.staffIndex() == first.staffIndex()) own = Math.min(own, distance);
-            else other = Math.min(other, distance);
+            else {
+                other = Math.min(other, distance);
+                if (inward && !note.crossStaffBeam() && note.beamCount() == first.beamCount()
+                        && note.stemDirection() == -first.stemDirection()
+                        && (note.pageY() * height - center) * note.stemDirection() > 0) {
+                    left |= note.positionInMeasure() < position;
+                    right |= note.positionInMeasure() > position;
+                }
+            }
         }
+        // A digit midway between facing beams needs positive beam evidence.
+        // Tied staff distances alone cannot give that one digit to both rows.
+        if (left && right && own >= gap && Math.abs(own - other) <= gap * .35) return false;
         return own <= other + gap * .35;
     }
 

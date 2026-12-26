@@ -68,4 +68,50 @@ public class StaffRestSilhouetteTest {
             if ((double) dx * dx / (rx * rx) + (double) dy * dy / (ry * ry) <= 1)
                 gray[(y + dy) * W + x + dx] = 0;
     }
+    private static byte[] patternedRests(int mode) {
+        byte[] paper=new byte[W*H];
+        Arrays.fill(paper,(byte)246);
+        for(int y=80;y<=136;y+=14) Arrays.fill(paper,y*W,y*W+W,(byte)62);
+        for (int m=0;m<3;m++) {
+            int x=70+m*144;
+            if (m==1 && mode==1) {
+                oval(paper,x-2,98,5,4);
+                oval(paper,x-5,112,5,4);
+                for(int j=0;j<37;j++) {
+                    int start=(94+j)*W+x+6-j/4;
+                    Arrays.fill(paper,start,start+2,(byte)45);
+                }
+                continue;
+            }
+            if (m==1 && mode==2) continue;
+            for (int j=0;j<42;j++) {
+                int u=j<11?j-5:j<20?15-j:j<28?j-25:j<32?2:Math.max(-5,j-45);
+                int r=j<7?1:j<18?4:j<25?2:j<32?6:2;
+                oval(paper,x+u,87+j,r,1);
+            }
+        }
+        return paper;
+    }
+
+    @Test public void aTallSixteenthNeedsTwoIndependentQuarterCopiesAndTheSamePulse() {
+        var bars=new ArrayList<MeasureRegion>();
+        var notes=new ArrayList<ScoreNoteEvent>();
+        var rests=new ArrayList<ScoreRestEvent>();
+        for (int m=0;m<3;m++) {
+            bars.add(new MeasureRegion((m*144f)/W,(m*144f+140)/W,51f/H,165f/H));
+            notes.add(new ScoreNoteEvent(m,.17f,3,0,1,110f/H,false).withBeamAndStem(0,1,1));
+            rests.add(new ScoreRestEvent(m,.5f,108f/H,42f/H,0,1,m==1?.25:1));
+        }
+        var image=patternedRests(0);
+        var fixed=StaffRestSilhouette.repeatedQuarters(rests,notes,bars,image,image.clone(),W,H);
+        assertEquals(1,fixed.get(1).durationBeats(),0);
+        assertSame(fixed,StaffRestSilhouette.repeatedQuarters(fixed,notes,bars,image,image.clone(),W,H));
+        for (int mode=1;mode<=2;mode++) {
+            var control=patternedRests(mode);
+            assertSame(rests,StaffRestSilhouette.repeatedQuarters(rests,notes,bars,image,control,W,H));
+            assertSame(rests,StaffRestSilhouette.repeatedQuarters(rests,notes,bars,control,control.clone(),W,H));
+        }
+        notes.set(0,notes.get(0).withBeamAndStem(1,1,0));
+        assertSame(rests,StaffRestSilhouette.repeatedQuarters(rests,notes,bars,image,image.clone(),W,H));
+    }
 }

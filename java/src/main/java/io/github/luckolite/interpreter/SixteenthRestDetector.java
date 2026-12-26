@@ -1135,6 +1135,7 @@ final class SixteenthRestDetector {
         if (prepared == null || original == null || prepared == original || labels == null
                 || prepared.length != (long) width * height || original.length != prepared.length
                 || labels.length != prepared.length) return existing;
+        existing = StaffRestSilhouette.repeatedQuarters(existing, notes, bars, prepared, original, width, height);
         var first = new ScoreNoteEvent[bars.size()];
         var last = new ScoreNoteEvent[bars.size()];
         var attacks = new int[bars.size()];

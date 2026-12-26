@@ -454,14 +454,77 @@ final class PrintedEighthRestRecovery {
                     || n.unbeamedDurationBeats() > 0) continue;
             float dy = h * n.pageY() - ry;
             if (dx < .95f * gap || dx > 1.55f * gap || dy < 1.15f * gap || dy > 2.25f * gap) continue;
+            boolean deep = rest.staffCount()==1 && gap>=10 && gap<=24
+                    && dy<=1.62f*gap && gray!=raw && n.tupletDivisor()==1 && !n.tiedFromPrevious()
+                    && !n.compactOpening() && n.visualSize()==ScoreNoteEvent.VisualSize.FULL;
             for (int x = Math.round(rx - dx + .43f * gap); x <= rx - dx + .75f * gap; x++)
                 if (attachedFlag(gray, w, h, x, Math.round(ry), gap, dy)
-                        && (gray == raw || attachedFlag(raw, w, h, x, Math.round(ry), gap, dy))) return true;
+                        && (gray == raw || attachedFlag(raw, w, h, x, Math.round(ry), gap, dy))) {
+                    // A broken shoulder can pass this test even with the owner entirely absent.
+                    // Keep faint heads eligible. Only blank paper vetoes an existing match.
+                    if (!deep || headInk(gray,w,h,rx-dx,ry+dy,gap)
+                            && headInk(raw,w,h,rx-dx,ry+dy,gap)) return true;
+                }
+            if (deep) {
+                var a=PairedTremoloInk.stem(gray,w,h,rx-dx,ry+dy,gap,1);
+                if (a!=null && deepReturn(gray,w,h,rx-dx,ry+dy,rx,ry,gap,a)) {
+                    var b=PairedTremoloInk.stem(raw,w,h,rx-dx,ry+dy,gap,1);
+                    if (b!=null && Math.abs(a.x()-b.x())<=.18f*gap && Math.abs(a.endY()-b.endY())<=.25f*gap
+                            && deepReturn(raw,w,h,rx-dx,ry+dy,rx,ry,gap,b)) return true;
+                }
+            }
             if (paired && flagPocket(gray, raw, w, h, rx - dx, ry + dy, rx, ry, gap, 1)) return true;
         }
         // Staff suppression can split a down-stem head away from its flag.
         // Only probe a vacant column flanked by nearby attacks in the same lane.
         return left && right && !occupied && flagPocket(gray, raw, w, h, rx, ry - .8f * gap, rx, ry, gap, -1);
+    }
+
+    private static boolean headInk(byte[] image,int w,int h,float x,float y,float gap) {
+        var ink=new LoopedDownFlags.Ink(image,w,h,gap);
+        int u=Math.round(x),v=Math.round(y),r=ink.dx(.25);
+        for (int j=v-r;j<=v+r;j++) if (ink.band(j,u-r,u+r,190)>0) return true;
+        return false;
+    }
+
+    // On a long upstem return the curved stroke nearly reaches the head.
+    // Measure from the stem tip instead of the center of the proposed rest.
+    // An independent bulb has no attached shoulder or continuous open bow.
+    private static boolean deepReturn(byte[] image,int w,int h,float x,float y,float rx,float ry,
+            float gap,PairedTremoloInk.Stem stem) {
+        int sx=stem.x(), tip=stem.endY();
+        if (rx-sx<.4f*gap || rx-sx>.95f*gap || ry-tip<1.8f*gap || ry-tip>2.55f*gap
+                || y-tip<3.2f*gap || y-tip>3.95f*gap || sx-x<.3f*gap || sx-x>.82f*gap) return false;
+        var ink=new LoopedDownFlags.Ink(image,w,h,gap);
+        if (ink.mass(Math.round(x),Math.round(y))<76) return false;
+        int joined=0,open=0,back=0,shaft=0,wide=0,widest=0;
+        for (int v=ink.dx(.45);v<=stem.headY()-tip-ink.dx(.21);v++) {
+            int j=tip+v;
+            if (ink.band(j,sx-1,sx+1,166)==0) continue;
+            shaft++;
+            if (v<=gap) {
+                int edge=ink.dx(.31);
+                if (ink.band(j,sx,sx+edge,160)==edge+1 && ink.band(j,sx+ink.dx(.82),sx+ink.dx(1.2),150)==0)
+                    joined++;
+                continue;
+            }
+            if (v<1.55f*gap) continue;
+            int start=sx+ink.dx(.2),end=sx+ink.dx(1.24);
+            int u=start;
+            while (u<=end && !ink.dark(u,j,170)) u++;
+            int width=ink.band(j,u,end,170);
+            if (width>.38f*gap) {
+                if (ink.band(j,sx+ink.dx(1.3),sx+ink.dx(1.67),170)<.21f*gap) wide++;
+                continue;
+            }
+            if (width==0) continue;
+            if (v<=2.65f*gap && u-sx>=.62f*gap && u-sx<=1.08f*gap) {
+                open++;
+                widest=Math.max(widest,u-sx);
+            }
+            if (v>=2.8f*gap && u-sx>=.32f*gap && widest-(u-sx)>=.11f*gap) back++;
+        }
+        return shaft>=2.52f*gap && joined>=.15f*gap && open>=.6f*gap && back>=.12f*gap && wide<=.3f*gap;
     }
 
     // A flag can close around a pale gap with a rest-sized bounding box.
