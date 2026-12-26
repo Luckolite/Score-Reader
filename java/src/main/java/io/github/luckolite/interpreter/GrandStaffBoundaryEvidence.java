@@ -56,15 +56,19 @@ final class GrandStaffBoundaryEvidence {
                 || Math.abs(left.top() - right.top()) * height > 20
                 || Math.abs(left.bottom() - right.bottom()) * height > 20) return false;
         double a = (left.right() - left.left()) * width, b = (right.right() - right.left()) * width;
-        if (Math.min(a, b) > 155 || Math.max(a, b) < Math.min(a, b) * 2.4) return false;
+        boolean narrow = Math.min(a, b) <= 155 && Math.max(a, b) >= Math.min(a, b) * 2.4;
+        double span = (right.left() - left.right()) * width;
+        boolean aligned = span >= 8 && Math.min(a, b) <= span * 6;
+        if (!narrow && !aligned) return false;
         var grand = grand(new MeasureRegion(left.left(), right.right(), Math.min(left.top(), right.top()),
                 Math.max(left.bottom(), right.bottom())), labels, prepared, width, height);
-        if (grand == null || Math.min(a, b) > grand.gap() * 4.5 || Math.max(a, b) < grand.gap() * 8) return false;
+        if (grand == null) return false;
         float gap = grand.gap();
-        double seamWidth = (right.left() - left.right()) * width;
-        if (seamWidth < gap * .3 || seamWidth > gap * 1.8) return false;
+        if (span < gap * .3 || span > gap * 1.8) return false;
         int seam = Math.round((left.right() + right.left()) * width * .5f);
         if (seam < 4 * gap || seam + 4 * gap >= width) return false;
+        if (aligned && pairedHollowStems(seam, grand, prepared, raw, width, height)) return true;
+        if (!narrow || Math.min(a, b) > gap * 4.5 || Math.max(a, b) < gap * 8) return false;
         for (int x = Math.round(seam - .75f * gap); x <= seam + .75f * gap; x++) {
             if (staffAxis(prepared, raw, width, x, grand.upper()) >= .65
                     && staffAxis(prepared, raw, width, x, grand.lower()) >= .65) return false;
@@ -76,6 +80,27 @@ final class GrandStaffBoundaryEvidence {
                     && stemOwned(x, grand.upper(), grand, labels, prepared, raw, width, height)) return true;
         }
         return false;
+    }
+
+    // Two aligned stems can occupy almost a whole staff, with no connector in between.
+    // A complete pair of displaced half-note bowls must independently own each shaft.
+    private static boolean pairedHollowStems(int seam, Grand grand, byte[] gray, byte[] raw, int width, int height) {
+        float gap = grand.gap();
+        int first = Math.round(grand.upper().bottom() + .45f * gap);
+        int last = Math.round(grand.lower().top() - .45f * gap);
+        if (gap < 12 || last - first < gap) return false;
+        double upper = 0, lower = 0;
+        for (int x = Math.round(seam - .55f * gap); x <= seam + .55f * gap; x++) {
+            int ink = 0;
+            for (int y = first; y <= last; y++)
+                if (axisInk(gray, raw, width, x, y) && ++ink > (last - first + 1) * .2f) return false;
+            upper = Math.max(upper, staffAxis(gray, raw, width, x, grand.upper()));
+            lower = Math.max(lower, staffAxis(gray, raw, width, x, grand.lower()));
+        }
+        double shorter = Math.min(upper, lower);
+        return shorter >= .45 && shorter < .86 && Math.max(upper, lower) >= .9
+                && OmrScoreInterpreter.openSecondOnAxis(gray, raw, width, height, seam, grand.upper())
+                && OmrScoreInterpreter.openSecondOnAxis(gray, raw, width, height, seam, grand.lower());
     }
 
     private static double staffAxis(byte[] prepared, byte[] raw, int width, int x, PlayingTechniqueDetector.Staff staff) {

@@ -426,4 +426,18 @@ public class ParallelManuscriptLanesTest {
             assertSame(page,decode(page,ink.clone()));
         }
     }
+    @Test public void shallowPenOverrunNeedsTwoConnectedRailsAndAnExistingOwner() {
+        var page=dotted(List.of(2,0,1,1,1),true);
+        fill(418,181,3,30,50);
+        var result=decode(page,ink.clone());
+        assertEquals(7,result.notes().size());
+        assertEquals(1,result.notes().get(5).beamCount());
+        byte[] prepared=ink.clone();
+        fill(426,268,19,13,240);
+        var raw=ink;
+        ink=prepared;
+        assertSame(page,decode(page,raw));
+        fill(418,155,3,30,50);
+        assertSame(page,decode(page,ink.clone()));
+    }
 }

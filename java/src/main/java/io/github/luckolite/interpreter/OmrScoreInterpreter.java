@@ -43144,6 +43144,31 @@ final class OmrScoreInterpreter {
         return null;
     }
 
+    /** Only accept a printed second attached to this axis, on both paper planes. */
+    static boolean openSecondOnAxis(byte[] gray, byte[] raw, int width, int height, int axis,
+            PlayingTechniqueDetector.Staff staff) {
+        float gap = staff.gap();
+        int radius = Math.round(.15f * gap);
+        if (!(gap >= 12 && gap <= 36) || axis < gap * 2 || axis >= width - gap * 2) return false;
+        for (int x = axis - radius; x <= axis + radius; x++) {
+            int run = 0;
+            for (int y = Math.round(staff.top()); y <= staff.bottom(); y++) {
+                int at = y * width + x;
+                run = Math.max(gray[at] & 255, raw[at] & 255) < 155 ? run + 1 : 0;
+                if (run >= gap * 1.5f) break;
+            }
+            if (run < gap * 1.5f) continue;
+            for (int step = -4; step <= 11; step++) {
+                float lower = staff.bottom() - step * .5f * gap;
+                if (lower < gap * 2 || lower >= height - gap) continue;
+                if (openSecondMember(gray, raw, width, x - .55f * gap, lower, gap) != null
+                        && openSecondMember(gray, raw, width, x + .55f * gap, lower - .5f * gap, gap) != null)
+                    return true;
+            }
+        }
+        return false;
+    }
+
     private static Component openSecondMember(byte[] gray, byte[] raw, int width, float x, float y, float gap) {
         int cx = Math.round(x), cy = Math.round(y), rx = Math.round(.55f * gap), ry = Math.round(.51f * gap);
         if (miniatureSlit(gray, width, cx, cy, gap) < 78

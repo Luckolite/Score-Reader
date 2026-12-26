@@ -185,7 +185,9 @@ final class ScriptRailGroups {
                 if (Math.abs(y-v)==radius ? row>0 : ink.dark(x-radius,v,tone) || ink.dark(x+radius,v,tone)) return false;
                 inside += row;
             }
-            return inside >= .07*gap*gap && inside < .23*gap*gap;
+            // A matching original can lose one boundary pixel to resampling.
+            // Keep the full dark-area requirement for the prepared mark.
+            return inside+(tone==101?0:1) >= .07*gap*gap && inside < .23*gap*gap;
         }
 
         // Opposed curves are the two old rest forms, not pitched heads.

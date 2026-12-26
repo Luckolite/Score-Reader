@@ -100,4 +100,19 @@ public class DisplacedSecondReviewTest {
         assertFalse(RecognitionReview.restoresPair(initial, level(false, .203f, 3, 0), frame, mask, raw, W, H));
         assertFalse(RecognitionReview.restoresPair(initial, level(false, .203f, -4, 1), frame, mask, raw, W, H));
     }
+
+    @Test public void repeatedPitchRequiresOneLocalOwnerOnTheSameStaff() {
+        var old = new ScoreNoteEvent(0, .75f, 5, 0, 2, .5f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1);
+        var target = old.withStaffStep(6);
+        var peer = new ScoreNoteEvent(0, .75f, 6, 1, 2, .85f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1);
+        var bars = List.of(new MeasureRegion(.1f, .9f, .1f, .9f));
+        var notes = List.of(target.withPositionInMeasure(.2f), peer, target);
+        var page = new ScorePageInterpretation(bars, notes);
+        assertEquals(2, RecognitionReview.uniqueNeighbor(page, old, 6, .7f, .02f));
+        assertEquals(-1, RecognitionReview.uniqueNeighbor(page, old, 6, .4f, .02f));
+        var close = new ScorePageInterpretation(bars, List.of(target, target.withPositionInMeasure(.76f)));
+        assertEquals(-1, RecognitionReview.uniqueNeighbor(close, old, 6, .7f, .02f));
+    }
 }

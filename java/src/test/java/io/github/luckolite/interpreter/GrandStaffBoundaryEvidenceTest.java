@@ -58,6 +58,27 @@ public class GrandStaffBoundaryEvidenceTest {
         var input = List.of(region(105,700),region(715,780));
         assertSame(input, GrandStaffBoundaryEvidence.reconcile(input,page.labels,page.gray,page.gray,W,H));
     }
+    @Test public void alignedHollowSecondsNeedTwoClosedPairsAndNoConnector() {
+        var input = List.of(region(105, 180), region(196, 640));
+        var page = new Page();
+        page.staffs();
+        page.vertical(188, 60, 124, OmrMeasurePostProcessor.STEM_OR_REST);
+        page.vertical(188, 244, 308, OmrMeasurePostProcessor.STEM_OR_REST);
+        page.second(188, 124);
+        byte[] upperOnly = page.gray.clone();
+        assertSame(input, GrandStaffBoundaryEvidence.reconcile(
+                input, page.labels, page.gray, upperOnly, W, H));
+        page.second(188, 308);
+        assertSame(input, GrandStaffBoundaryEvidence.reconcile(
+                input, page.labels, page.gray, upperOnly, W, H));
+        var result = GrandStaffBoundaryEvidence.reconcile(
+                input, page.labels, page.gray, page.gray.clone(), W, H);
+        assertEquals(List.of(region(105, 640)), result);
+        page.vertical(188, 60, 284, OmrMeasurePostProcessor.STEM_OR_REST);
+        assertSame(input, GrandStaffBoundaryEvidence.reconcile(
+                input, page.labels, page.gray, page.gray.clone(), W, H));
+    }
+
     private static MeasureRegion region(int left,int right) {
         return new MeasureRegion((float)left/W,(float)right/W,31f/H,311f/H);
     }
@@ -73,6 +94,15 @@ public class GrandStaffBoundaryEvidenceTest {
         }
         void vertical(int x,int a,int b,byte label) {
             for(int y=a;y<=b;y++)for(int dx=0;dx<2;dx++)ink(x+dx,y,label);
+        }
+        void second(int seam, int lower) {
+            for (int sign : new int[]{-1, 1})
+                for (int x = -9; x <= 9; x++)
+                    for (int y = -8; y <= 8; y++) {
+                        if (x * x / 81f + y * y / 64f > 1
+                                || x * x / 45f + Math.pow(y + .54f * x, 2) / 9f < 1) continue;
+                        ink(seam + sign * 9 + x, lower - 4 - sign * 4 + y, OmrMeasurePostProcessor.SYMBOL);
+                    }
         }
         void head(int x,int y) {
             for(int dy=-5;dy<=5;dy++)for(int dx=-8;dx<=8;dx++)

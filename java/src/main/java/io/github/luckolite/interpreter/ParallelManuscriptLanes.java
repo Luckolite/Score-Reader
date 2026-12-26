@@ -232,8 +232,10 @@ final class ParallelManuscriptLanes {
             var reader=new ScriptRailGroups.Reader(ink,row.top(),gap,true);
             var original=new ScriptRailGroups.Reader(source,row.top(),gap,true);
             var heads=reader.read(Math.round(start+.7f*gap),Math.round(start+width-1.4f*gap));
-            if (heads.size()<=ids.size() || heads.size()>ids.size()+2
-                    || !reader.dot(heads.get(0),heads.get(1),original)) continue;
+            if (heads.size()<ids.size() || heads.size()>ids.size()+2
+                    || !reader.dot(heads.get(0),heads.get(1),original)
+                    || !register(heads,ids,notes,reader,original,start,width,h)
+                    || heads.size()<=ids.size() || heads.size()>ids.size()+2) continue;
             var links=new ArrayList<Integer>();
             var hits=new ArrayList<Hit>();
             for (int j=0;j<heads.size();j++) {
@@ -284,6 +286,53 @@ final class ParallelManuscriptLanes {
             return new Plan(edits,links);
         }
         return null;
+    }
+
+    // A pen stroke may continue above a down-stem head. Keep an existing
+    // owner only when both independent rasters link it on both sides.
+    private static boolean register(List<ScriptRailGroups.Head> heads,List<Integer> ids,List<ScoreNoteEvent> notes,
+            ScriptRailGroups.Reader reader,ScriptRailGroups.Reader original,float left,float width,int h) {
+        float gap=reader.gap();
+        boolean inserted=false;
+        for (int id:ids) {
+            var n=notes.get(id);
+            int x=Math.round(left+width*n.positionInMeasure()),y=Math.round(n.pageY()*h);
+            int k=0;
+            while (k<heads.size() && heads.get(k).x()<x-.58f*gap) k++;
+            if (k<heads.size() && Math.abs(heads.get(k).x()-x)<.58f*gap) continue;
+            if (inserted || k==0 || k==heads.size() || n.beamCount()==0 || n.stemDirection()!=0
+                    || original.ink().mass(x,y)<55 || reader.ink().mass(x,y)<75) return false;
+            int shaft=reader.stem(x,y,1);
+            if (shaft<0 || Math.abs(original.stem(x,y,1)-shaft)>.22f*gap) return false;
+            var head=new ScriptRailGroups.Head(x,y,shaft,1);
+            for (var scan:List.of(reader,original)) {
+                if (scan.bridges(heads.get(k-1),head,true)<1 || scan.bridges(head,heads.get(k),true)<1) return false;
+                int up=0;
+                for (int d=scan.d(2);d<=scan.d(3.35);d++)
+                    if (scan.ink().band(y-d,x-scan.d(.59),x+scan.d(.6),134)>0) up++;
+                if (up>.65f*gap) return false;
+            }
+            heads.add(k,head);
+            inserted=true;
+        }
+        if (!inserted) return true;
+        // A false center on a broad beam has no note owner and lies
+        // inside a continuous strip joining the two surrounding stems.
+        for (int j=1;j+1<heads.size();j++) {
+            var a=heads.get(j-1);var b=heads.get(j+1);var candidate=heads.get(j);
+            if (candidate.y()<Math.max(a.y(),b.y())+gap) continue;
+            int depth=reader.bridges(a,b,true);
+            if (depth<1 || depth>2 || original.bridges(a,b,true)!=depth) continue;
+            if (ids.stream().anyMatch(id -> Math.abs(notes.get(id).pageY()*h-candidate.y())<.44f*gap
+                    && Math.abs(left+width*notes.get(id).positionInMeasure()-candidate.x())<.58f*gap))
+                continue;
+            var trace=new Trace(List.of(a,b),List.of(depth),original.ink(),reader.ink(),reader.top());
+            if (onBeam(trace,candidate.x(),candidate.y())) {
+                heads.remove(j);
+                break;
+            }
+        }
+        return true;
     }
 
     private static Plan ledger(ScorePageInterpretation page,List<PlayingTechniqueDetector.Staff> rows,

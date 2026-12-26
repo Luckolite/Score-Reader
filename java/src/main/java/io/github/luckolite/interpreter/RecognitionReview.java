@@ -582,7 +582,7 @@ final class RecognitionReview {
                 boolean shifted = excess == 2 && xa - xb > .85 * detail.unitX()
                         && xa - xb < 1.5 * detail.unitX() && x.unbeamedDurationBeats() == 2
                         && y.unbeamedDurationBeats() == 2 && x.augmentationDots() == 0;
-                boolean dotted = excess == .25 && Math.abs(xa - xb) < .25 * detail.unitX()
+                boolean dotted = excess >= .25 && Math.abs(xa - xb) < .25 * detail.unitX()
                         && x.augmentationDots() == 1 && x.beamCount() == 1 && y.beamCount() == 1;
                 if (excess > 0 && x.augmentationDots() == 1 && x.beamCount() == 2 && y.beamCount() == 2
                         && Math.abs(xa - xb) < .25 * detail.unitX() && !x.tiedFromPrevious()
@@ -1162,7 +1162,8 @@ final class RecognitionReview {
                             || Math.abs(before.y - n.pageY()) > .48f * original.step()) continue;
                     if (n.staffStep() != old.staffStep()) {
                         if (Math.abs(n.staffStep() - old.staffStep()) == 1
-                                && Math.abs(before.x - xs[j]) < .85f * original.unitX()
+                                && (Math.abs(before.x - xs[j]) < .85f * original.unitX()
+                                        || displacedPartner(a, i, b, j, original, frame, labels, gray, width, height) >= 0)
                                 && Math.abs(before.y - n.pageY()) < .4f * original.step())
                             adjacent = adjacent == -1 ? j : -2;
                         continue;
@@ -1221,6 +1222,56 @@ final class RecognitionReview {
     }
 
 
+    // A small raster can split a second into two successive attacks, with the
+    // outer rim one step out. Require both printed heads and their common flag.
+    private static int displacedPartner(ScorePageInterpretation a, int i, ScorePageInterpretation b, int j,
+            StaffGeometryReview.Pair original, StaffGeometryReview.Pair frame,
+            byte[] labels, byte[] gray, int width, int height) {
+        var x = a.notes().get(i);
+        var y = b.notes().get(j);
+        if (!plainOwner(x) || !plainOwner(y) || x.staffCount() != 2 || x.staffIndex() != y.staffIndex()
+                || x.measureIndex() != y.measureIndex() || x.clefBottomDiatonic() != y.clefBottomDiatonic()
+                || x.stemDirection() * y.stemDirection() < 0 || x.beamCount() != 0 || x.unbeamedDurationBeats() != 1 || x.augmentationDots() != 0
+                || y.beamCount() != 1 || y.augmentationDots() > 1 || x.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || x.writtenAccidental() != y.writtenAccidental() || Math.abs(x.staffStep() - y.staffStep()) != 1
+                || Math.abs(x.pageY() - y.pageY()) >= .4f * original.step()) return -1;
+        int sign = y.staffStep() - x.staffStep();
+        float center = site(b, j).x;
+        float offset = sign * (center - site(a, i).x) / original.unitX();
+        if (offset < .55f || offset > 1.12f
+                || !StaffGeometryReview.supported(original, frame, gray, labels, width, height, center, y)
+                || !printedAttack(b, j, frame, labels, gray, width, height, center, true)
+                || !sharedFlag(b.notes(), y, frame, center)) return -1;
+        int partner = -1;
+        for (int k = 0; k < a.notes().size(); k++) {
+            var n = a.notes().get(k);
+            if (n.staffIndex() != x.staffIndex() || n.measureIndex() != x.measureIndex()
+                    || k == i || Math.abs(site(a, k).x - center) > .55f * original.unitX()) continue;
+            if (partner >= 0 || n.staffStep() != y.staffStep() + sign || !plainOwner(n)
+                    || n.writtenAccidental() != x.writtenAccidental() || n.augmentationDots() != y.augmentationDots()
+                    || n.clefBottomDiatonic() != x.clefBottomDiatonic()
+                    || n.beamCount() > 1 || n.stemDirection() != -sign) return -1;
+            partner = k;
+        }
+        return partner;
+    }
+
+    // A sorted pitch mismatch can point to a different repetition of the target.
+    // Reject competing owners within the same registration window.
+    static int uniqueNeighbor(ScorePageInterpretation page, ScoreNoteEvent old,
+            int step, float x, float radius) {
+        int found = -1;
+        for (int k = 0; k < page.notes().size(); k++) {
+            var candidate = page.notes().get(k);
+            if (candidate.measureIndex() != old.measureIndex() || candidate.staffIndex() != old.staffIndex()
+                    || candidate.staffStep() != step || Math.abs(x - site(page, k).x) > radius) continue;
+            if (found >= 0) return -1;
+            found = k;
+        }
+        return found;
+    }
+
+
     // A flag repair may coexist with one uncertain step. Recheck the clocks
     // only when both images support the same registered, unmarked head.
     private static boolean closesWithPitch(ScorePageInterpretation a, ScorePageInterpretation b,
@@ -1240,6 +1291,18 @@ final class RecognitionReview {
         if (at < 0) return false;
         var x = old.get(at);
         var y = next.get(at);
+        int index = a.notes().indexOf(x);
+        int target = uniqueNeighbor(b, x, y.staffStep(), site(a, index).x, 1.12f * original.unitX());
+        int partner = target < 0 ? -1
+                : displacedPartner(a, index, b, target, original, frame, labels, gray, width, height);
+        if (partner >= 0) {
+            var peer = a.notes().get(partner);
+            var adjusted = new ArrayList<>(a.notes());
+            adjusted.set(index, x.withStaffStep(y.staffStep()).withPositionInMeasure(peer.positionInMeasure())
+                    .withBeamDotsAndStem(1, b.notes().get(target).augmentationDots(), x.stemDirection(), 0));
+            adjusted.set(partner, peer.withBeamAndStem(1, peer.stemDirection(), 0));
+            return recheckChords(a, adjusted, b, frame);
+        }
         if (x.staffCount() != 2 || x.measureIndex() != y.measureIndex() || x.staffIndex() != y.staffIndex()
                 || Math.abs(x.staffStep() - y.staffStep()) != 1 || !plainOwner(x) || !plainOwner(y)
                 || x.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
@@ -1253,6 +1316,11 @@ final class RecognitionReview {
                 || !printedAttack(b, j, frame, labels, gray, width, height, center, false)) return false;
         var copy = new ArrayList<>(a.notes());
         copy.set(i, x.withStaffStep(y.staffStep()));
+        return recheckChords(a, copy, b, frame);
+    }
+
+    private static boolean recheckChords(ScorePageInterpretation a, List<ScoreNoteEvent> copy,
+            ScorePageInterpretation b, StaffGeometryReview.Pair frame) {
         var ids = new ArrayList<Integer>(copy.size());
         for (int id = 0; id < copy.size(); id++) ids.add(id);
         return closesChords(a.withNotes(copy, ids), b, null, frame);
