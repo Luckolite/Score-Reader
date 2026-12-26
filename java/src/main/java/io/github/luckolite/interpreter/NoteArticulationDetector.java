@@ -48,6 +48,22 @@ final class NoteArticulationDetector {
         }
     }
 
+    /** A thin flagged note can leave only its bent end above the threshold. */
+    static boolean flagTip(Anchor note, Glyph glyph, byte[] ink, int width, int height) {
+        float g = note.gap;
+        float distance = Math.abs(glyph.y() - note.y);
+        if (!(g >= 5 && g <= 10) || distance < .75f * g || distance > 2.6f * g
+                || Math.abs(glyph.x() - note.x) > .32f * g
+                || glyph.bottom - glyph.top + 1 > .55f * g
+                || glyph.right - glyph.left + 1 > .55f * g) return false;
+        int side = glyph.y() > note.y ? 1 : -1;
+        int start = side > 0 ? glyph.bottom + 1 : glyph.top - 1;
+        if (!thinContinuation(ink, width, height, glyph, start, side, g)) return false;
+        var stem = PairedTremoloInk.stem(ink, width, height, note.x, note.y, g, -side, 185);
+        return stem != null && (stem.endY() - glyph.y()) * side >= 1.1f * g
+                && Math.abs(stem.x() - glyph.x()) >= .4f * g;
+    }
+
     /** A thin stem or flag becomes a compact dark core where it crosses a staff line.
      * Check the original exposure on both axes before trusting that apparent dot. */
     static boolean compactRuleCrossing(Anchor note, Glyph glyph, byte[] source, int width, int height) {
@@ -2533,6 +2549,7 @@ final class NoteArticulationDetector {
                         continue;
                     if (raw && sourceGray != gray && mark == NoteArticulation.STACCATO
                             && (compactRuleCrossing(notes.get(best), glyph, sourceGray, width, height)
+                                    || flagTip(notes.get(best), glyph, sourceGray, width, height)
                                     || paleRuleFragment(notes.get(best), glyph, labels, sourceGray, width, height)))
                         continue;
                     if (ownedFar) evidence.claim(best);

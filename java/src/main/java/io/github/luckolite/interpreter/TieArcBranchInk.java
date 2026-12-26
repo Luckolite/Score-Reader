@@ -13,7 +13,7 @@ final class TieArcBranchInk {
         // At ten pixels per space or less the usual tenth-space tolerance
         // rounds to a single pixel, shared by many points on the fitted arc.
         if (!(gap >= 4 && gap <= 10) || left < 0 || right >= width
-                || span > 4 * gap || span <= 0 || centers.length <= span) return false;
+                || span > 5 * gap || span <= 0 || centers.length <= span) return false;
         float limit = Math.max(2, .32f * gap);
         int previous = -3, narrow = 0;
         int edge = Math.max(1, Math.round(gap * .32f));
@@ -22,6 +22,7 @@ final class TieArcBranchInk {
             if (!Float.isFinite(centers[i])) continue;
             int x = Math.round((i + .5f) * span / centers.length);
             if (x <= previous + 1 && Math.abs(centers[i] - last) >= (x == previous ? 1.5f : limit)) return true;
+            if (x == previous + 2 && Math.abs(centers[i] - last) >= 2 * limit) return true;
             if (span < gap && x != previous) {
                 int y = Math.round(centers[i]);
                 if (y >= edge && y < ink.length / width - edge) {
@@ -36,6 +37,31 @@ final class TieArcBranchInk {
         // An inset shorter than one space needs independent narrow ink.
         // Otherwise a clipped notehead can stand in for an entire shoulder.
         return span < gap && narrow < .6f * (span + 1);
+    }
+
+    /** A short trace can follow the rim of an open head at the end of a chord. */
+    static boolean hollowRim(byte[] ink, int width, int left, int right, float[] centers, float gap, int side) {
+        if (!(gap >= 6 && gap <= 10) || right - left > 1.65f * gap
+                || left < 1 || right >= width - 1 || Math.abs(side) != 1) return false;
+        float peak = centers[centers.length / 2];
+        if (!Float.isFinite(peak)) return false;
+        int mid = left + (right - left) / 2;
+        int reach = Math.round(gap * .85f);
+        int y = Math.round(peak - side * .42f * gap);
+        if (y < reach || y + reach >= ink.length / width || mid < reach || mid + reach >= width) return false;
+        int facing = 0, near = Math.round(gap * .58f);
+        for (int x = mid - 2; x <= mid + 2; x++) {
+            for (int d = near; d <= gap * 1.1f; d++) {
+                int row = Math.round(peak) - d * side;
+                if ((ink[row * width + x] & 255) <= 105
+                        && (ink[(row + side) * width + x] & 255) <= 170) {
+                    facing++;
+                    break;
+                }
+            }
+        }
+        return facing >= 3 && WholeHeadPocketEvidence.hasEnclosedOpening(ink, width, ink.length / width,
+                mid - reach, y - reach, mid + reach, y + reach, mid, y, gap);
     }
 
     static boolean outwardStems(

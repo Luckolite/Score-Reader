@@ -8118,7 +8118,7 @@ final class OmrScoreInterpreter {
                 || headHeight > gap * .87f || head.area > gap * gap * .60f) return false;
         for (var glyph : glyphs) {
             float start = glyph.minX - head.centerX, end = glyph.maxX - head.centerX;
-            if (start < -gap * .36f || start > gap * .62f || end < gap || end > gap * 1.95f
+            if (start < -gap * .65f || start > gap * .62f || end < gap || end > gap * 1.95f
                     || glyph.minY > head.minY - gap * .37f || glyph.minY < head.minY - gap * 1.65f
                     || glyph.maxY < head.maxY + gap * 1.0f || glyph.maxY > head.maxY + gap * 2.65f
                     || glyph.maxY - glyph.minY > gap * 3.7f) continue;
@@ -8126,6 +8126,14 @@ final class OmrScoreInterpreter {
             float hint = glyph.minY + 4 * gap;
             float[] frame = PrintedDirectionStaff.printedRules(gray, width, height, probe, hint, gap);
             float[] original = PrintedDirectionStaff.printedRules(source, width, height, probe, hint, gap);
+            // A repeated clef can occupy the entire left end of the staff.
+            // Move the sampling window past the glyph only when neither
+            // exposure produced a fit. Never overrule conflicting lines.
+            if (frame == null && original == null) {
+                float inside = glyph.maxX + 4 * gap;
+                frame = PrintedDirectionStaff.printedRules(gray, width, height, inside, hint, gap);
+                original = PrintedDirectionStaff.printedRules(source, width, height, inside, hint, gap);
+            }
             if (frame == null || original == null || Math.abs(frame[0] - original[0]) > gap * .16f
                     || Math.abs(frame[1] - original[1]) > gap * .12f) continue;
             float top = frame[0] - 4 * frame[1];
@@ -38892,7 +38900,8 @@ final class OmrScoreInterpreter {
                 if (extendsMetricalBeam(labels, gray, width, height, detected, i)) break;
                 boolean compactGroup =
                         compactGraceGroup(labels, gray, width, height, detected, prefix, next);
-                if (prefix.size() == 1 && fullPrintedHead(first, gray, source, width, height)) break;
+                if (prefix.size() == 1 && (fullPrintedHead(first, gray, source, width, height)
+                        || metricalSecond(detected, i) || printedHeadNearby(first, gray, source, width, height))) break;
                 if (compactGroup
                         || next.head.area > first.head.area * 1.65f
                                 && next.head.maxX - next.head.minX + 1 > first.staffGap * 1.05f
@@ -39689,7 +39698,8 @@ final class OmrScoreInterpreter {
                 int[] principalStem = attachedRawStem(gray, width, height, principal.head, gap * .65f);
                 if (principalStem == null || principalStem[2] != 1) continue;
             }
-            if (fullPrintedHead(a, gray, source, width, height)) continue;
+            if (fullPrintedHead(a, gray, source, width, height) || metricalSecond(detected, i)
+                    || printedHeadNearby(a, gray, source, width, height)) continue;
             events.set(i, asEngravedGrace(events.get(i), 1));
         }
     }
@@ -40401,6 +40411,39 @@ final class OmrScoreInterpreter {
             area += span;
         }
         return broad >= .65f * gap && area >= .94f * gap * gap;
+    }
+
+    /** A clipped semantic head can put its centre off the printed ellipse.
+     * Seek the full-size body only while the candidate is well inside it. */
+    private static boolean printedHeadNearby(DetectedNote note, byte[] gray, byte[] source,
+            int width, int height) {
+        float gap = note.staffGap, x = note.head.centerX, y = note.head.centerY;
+        if (!(gap >= 5 && gap <= 10) || note.event.beamCount() != 1
+                || note.head.area > gap * gap * .5f) return false;
+        int reach = Math.round(.25f * gap);
+        for (int dx = -reach; dx <= reach; dx += reach)
+            for (int dy = -reach; dy <= reach; dy += reach)
+                if ((dx != 0 || dy != 0)
+                        && fullGraceCandidateInk(gray, width, height, x + dx, y + dy, gap)
+                        && (source == null || fullGraceCandidateInk(source, width, height, x + dx, y + dy, gap)))
+                    return true;
+        return false;
+    }
+
+    /** Opposite sides of one stem can split a second into large and clipped masks. */
+    private static boolean metricalSecond(List<DetectedNote> notes, int index) {
+        int prior = adjacentGraceVoiceIndex(notes, index, -1);
+        if (prior < 0) return false;
+        var a = notes.get(prior);
+        var b = notes.get(index);
+        float gap = b.staffGap;
+        return a.event.positionInMeasure() == b.event.positionInMeasure()
+                && a.event.beamCount() == b.event.beamCount()
+                && Math.abs(a.event.staffStep() - b.event.staffStep()) == 1
+                && Math.abs(a.head.centerX - b.head.centerX) >= .7f * gap
+                && Math.abs(a.head.centerX - b.head.centerX) <= 1.5f * gap
+                && Math.abs(a.head.centerY - b.head.centerY) <= .8f * gap
+                && a.head.area + b.head.area >= 1.08f * gap * gap;
     }
 
     private static boolean smallGraceHead(DetectedNote n) {
@@ -77008,8 +77051,9 @@ final class OmrScoreInterpreter {
                         // A changing stroke width can supply two curved boundaries while
                         // its printed center remains straight. Do not let the search
                         // switch boundaries to manufacture a returning arc.
-                        if (TieArcBranchInk.changesStroke(gray, width, left, right, strokeCenters, gap)) continue;
                         if (hits >= 34 && hasFlatTieStrokeCenter(strokeCenters, gap, residuals)) continue;
+                        if (TieArcBranchInk.changesStroke(gray, width, left, right, strokeCenters, gap)
+                                || TieArcBranchInk.hollowRim(gray, width, left, right, strokeCenters, gap, side)) continue;
                         // Curvature follows the smaller of staff scale and the short arc span.
                         boolean shapeSupported = hits >= 43
                                 && bins[0] >= 7
