@@ -8248,13 +8248,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "6419634e06331523dc3102941547de1d02a8e093654da4f4a9dd6d5d0b42cf38",
+      "source_sha256": "35c6ea5cd8b35a7fcebffa3aa278a2ef518cb0ea0b644b611d60510232f2e3c3",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "6419634e06331523dc3102941547de1d02a8e093654da4f4a9dd6d5d0b42cf38",
+      "source_normalized_sha256": "35c6ea5cd8b35a7fcebffa3aa278a2ef518cb0ea0b644b611d60510232f2e3c3",
       "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters.",
-      "standalone_sha256": "f1b287a3a0474d417f056954debec94e39ae69e4e45edfd1c4a80258abd86e96",
-      "reviewed_app_commit": "ae5e37b7a9e1f1212dcef3ef8e91ea4234eada02",
+      "standalone_sha256": "8b5e2e1bf0bdda78b1164f20adb0a7236a88a95a49febf2bdc5898fde6ebddda",
+      "reviewed_app_commit": "b957eb96d57172e439c57ceccb9f9951f796c917",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8273,7 +8273,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "f1b287a3a0474d417f056954debec94e39ae69e4e45edfd1c4a80258abd86e96",
+      "standalone_normalized_sha256": "8b5e2e1bf0bdda78b1164f20adb0a7236a88a95a49febf2bdc5898fde6ebddda",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8315,7 +8315,7 @@
       "local_integration_review": "Merge the verified detached-staff grouping proof with the separately reviewed staff-angle and barline improvements. Existing platform-specific admission and raster selection remain.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
       "release_gate_review": "Paired barline recovery proves a genuinely missing continuous lower-axis segment before treating a lower bar as covered; interrupted upper connectors require bilateral local dark contrast. Both changed method bodies are identical; existing platform-specific geometry adapters are retained. Nine inherited geometry failures and 40 retained controls passed per runtime.",
-      "accuracy_review": "Require independent notehead clearance before a thin joined bar can be reinstated. Preserve shaft decisions when model labels are incomplete."
+      "accuracy_review": "Verify disputed cuts against printed rules, heads and attached flags on both staves and both exposures. Disambiguate printed words from isolated tuplet digits and cover rest count precedence."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -19328,13 +19328,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralOwnership.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TupletNumeralOwnership.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b1058c2aeee0ac4859b603c5e10f29bab979bb4c",
+      "reviewed_app_commit": "b957eb96d57172e439c57ceccb9f9951f796c917",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "source_sha256": "f4380e4446e84b1c74cf9a7857cfe8376fc69df023563a702f84f1b71e1e7f3c",
-      "source_normalized_sha256": "f4380e4446e84b1c74cf9a7857cfe8376fc69df023563a702f84f1b71e1e7f3c",
-      "standalone_sha256": "7fd794e561284872e796eba41ecdf58e995ac10fd388d88e55f3184042ec7182",
-      "standalone_normalized_sha256": "7fd794e561284872e796eba41ecdf58e995ac10fd388d88e55f3184042ec7182"
+      "source_sha256": "b12d93d831b4b2d09e830e3338d4f9e039b75236d988e7649428fa66b98cebab",
+      "source_normalized_sha256": "b12d93d831b4b2d09e830e3338d4f9e039b75236d988e7649428fa66b98cebab",
+      "standalone_sha256": "986c712096f4f7035841ec1a66061cda58ce09eb70a00c179ca96787fcac6df6",
+      "standalone_normalized_sha256": "986c712096f4f7035841ec1a66061cda58ce09eb70a00c179ca96787fcac6df6",
+      "accuracy_review": "Verify disputed cuts against printed rules, heads and attached flags on both staves and both exposures. Disambiguate printed words from isolated tuplet digits and cover rest count precedence."
     },
     "TupletNumeralSearch.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralSearch.java",
@@ -33530,6 +33531,39 @@
       "standalone_normalized_sha256": "72ef8550340bd3931ff4e4b583fec8897652e4d9ecd094bced9d4ab421b0655d",
       "reviewed_app_commit": "36d5d82ebf0441d342b9bdd88a2c35fd4449d735",
       "accuracy_review": "Guard repeated pitches against disconnected augmentation dots, verify open second outlines, classify cue clefs and attached flags before rest placement and require the complete manuscript clock for distant dots."
+    },
+    "DisplacedChordShaftTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedChordShaftTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedChordShaftTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "0e4b671362ba233b8af51f7ef052e26ca8887c0e2f74d4fc50a05c02f3e1ef48",
+      "source_normalized_sha256": "0e4b671362ba233b8af51f7ef052e26ca8887c0e2f74d4fc50a05c02f3e1ef48",
+      "standalone_sha256": "8741f55762435f5c76dc0f7b544f7f40d0307f3431905b9869f5da80b1de19aa",
+      "standalone_normalized_sha256": "8741f55762435f5c76dc0f7b544f7f40d0307f3431905b9869f5da80b1de19aa",
+      "reviewed_app_commit": "b957eb96d57172e439c57ceccb9f9951f796c917",
+      "accuracy_review": "Verify disputed cuts against printed rules, heads and attached flags on both staves and both exposures. Disambiguate printed words from isolated tuplet digits and cover rest count precedence."
+    },
+    "RestNumeralRecoveryTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RestNumeralRecoveryTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RestNumeralRecoveryTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "a081d3b6e7f5d9cb59fb484a745ac6294acdccc4519f70f36d91467c30fe45da",
+      "source_normalized_sha256": "a081d3b6e7f5d9cb59fb484a745ac6294acdccc4519f70f36d91467c30fe45da",
+      "standalone_sha256": "3fedb91b419e428d7a70ac93f055e871bc7ac5c4617926493f4ef636bea6fdb9",
+      "standalone_normalized_sha256": "3fedb91b419e428d7a70ac93f055e871bc7ac5c4617926493f4ef636bea6fdb9",
+      "reviewed_app_commit": "b957eb96d57172e439c57ceccb9f9951f796c917",
+      "accuracy_review": "Verify disputed cuts against printed rules, heads and attached flags on both staves and both exposures. Disambiguate printed words from isolated tuplet digits and cover rest count precedence."
+    },
+    "TupletWordEvidenceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TupletWordEvidenceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TupletWordEvidenceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "dd94059bfb9997239f58d729bc4918c971c1dd18b8191190f60d0d6d584f8945",
+      "source_normalized_sha256": "dd94059bfb9997239f58d729bc4918c971c1dd18b8191190f60d0d6d584f8945",
+      "standalone_sha256": "a667774628358666aa570777d6e10523a32b58aebfd49a376c705eab9c6bdf1b",
+      "standalone_normalized_sha256": "a667774628358666aa570777d6e10523a32b58aebfd49a376c705eab9c6bdf1b",
+      "reviewed_app_commit": "b957eb96d57172e439c57ceccb9f9951f796c917",
+      "accuracy_review": "Verify disputed cuts against printed rules, heads and attached flags on both staves and both exposures. Disambiguate printed words from isolated tuplet digits and cover rest count precedence."
     }
   },
   "finite_curved_approach_review": {

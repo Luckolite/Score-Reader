@@ -97,7 +97,7 @@ final class OmrMeasurePostProcessor {
         recoverEnsembleRules(systems, labels, gray, width, height);
         recoverWideGrandStaffRepeats(systems, gray, width, height);
         if (gray != null) {
-            removeAlignedChordShafts(systems, labels, gray, width, height);
+            removeAlignedChordShafts(systems, labels, gray, source, width, height);
             if (source != null && source.length == labels.length)
                 removeUnsharedBeamCuts(systems, labels, source, width, height);
         }
@@ -161,13 +161,73 @@ final class OmrMeasurePostProcessor {
         return true;
     }
 
+    /** A displaced chord can cast a bar vote between heads. Require a separate
+     * flagged stem on both staves and no printed rule at the voted column. */
+    static int displacedStem(byte[] labels, byte[] gray, int width, int height,
+            int x, int top, int bottom, float gap) {
+        if (gap < 5 || x < 2 * gap || x + 2 * gap >= width || top < gap
+                || bottom + gap >= height || bottom <= top) return 0;
+        int depth = bottom - top + 1;
+        int radius = Math.round(.26f * gap);
+        for (int col = x - radius; col <= x + radius; col++) {
+            int ink = 0;
+            for (int y = top; y <= bottom; y++)
+                if ((gray[y * width + col] & 255) < RAW_BARLINE_DARK) ink++;
+            if (ink >= depth * .72f) return 0;
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            for (int d = radius + 1; d <= .8f * gap; d++) {
+                int shaft = x + side * d;
+                int ink = 0, stem = 0;
+                for (int at = top * width + shaft; at <= bottom * width + shaft; at += width) {
+                    if ((gray[at] & 255) >= RAW_BARLINE_DARK) continue;
+                    ink++;
+                    if (labels[at] == STEM_OR_REST) stem++;
+                }
+                if (ink < depth * .86f || stem < depth * .4f) continue;
+                int head = side > 0 ? bottom : top;
+                int tip = side > 0 ? top : bottom;
+                int heads = 0, flags = 0;
+                for (int dy = -radius; dy <= gap; dy++) {
+                    for (int dx = 1; dx <= gap; dx++) {
+                        int h = (head - side * dy) * width + shaft - side * dx;
+                        int f = (tip + side * dy) * width + shaft + side * dx;
+                        if (labels[h] == NOTEHEAD && (gray[h] & 255) < RAW_BARLINE_DARK) heads++;
+                        if (labels[f] == SYMBOL && (gray[f] & 255) < RAW_BARLINE_DARK) flags++;
+                    }
+                }
+                if (heads >= gap * gap * .3f && flags >= gap * gap * .12f) return side;
+            }
+        }
+        return 0;
+    }
+
+    private static boolean pairedDisplacedStems(byte[] labels, byte[] gray, int width, int height,
+            StaffRun upper, StaffRun lower, int x) {
+        if (ownsBoundary(upper, x) == ownsBoundary(lower, x)) return false;
+        int side = displacedStem(labels, gray, width, height, x, upper.top, upper.bottom, upper.gap);
+        if (side == 0 || side != displacedStem(labels, gray, width, height,
+                x, lower.top, lower.bottom, lower.gap)) return false;
+        float gap = Math.max(upper.gap, lower.gap);
+        int radius = Math.round(gap);
+        int blank = 0;
+        for (int y = upper.bottom + 1; y < lower.top; y++) {
+            blank++;
+            for (int col = x - radius; col <= x + radius; col++)
+                if ((gray[y * width + col] & 255) < RAW_BARLINE_DARK) { blank = 0; break; }
+            if (blank >= gap) return true;
+        }
+        return false;
+    }
+
+
     /** In an ensemble with a shared bar grid, aligned piano chord shafts are two local events. */
     private static void removeAlignedChordShafts(
-            List<SystemRun> systems, byte[] labels, byte[] gray, int width, int height) {
+            List<SystemRun> systems, byte[] labels, byte[] gray, byte[] source, int width, int height) {
         for (var system : systems) {
             var members = system.members;
             var boundaries = system.boundaries;
-            if (members.size() < 3 || boundaries.size() < 5) continue;
+            if (members.size() < 2 || boundaries.size() < 5) continue;
             int interior = boundaries.size() - 1;
             int sharedBoundaries = 0;
             for (int i = 1; i < interior && sharedBoundaries < 2; i++) {
@@ -181,6 +241,13 @@ final class OmrMeasurePostProcessor {
             retained.add(boundaries.get(0));
             for (int i = 1; i < interior; i++) {
                 int x = boundaries.get(i);
+                if (members.size() == 2) {
+                    if (!pairedDisplacedStems(labels, gray, width, height, upper, lower, x)
+                            || (source != gray && source != null && source.length == gray.length
+                                    && !pairedDisplacedStems(labels, source, width, height, upper, lower, x)))
+                        retained.add(x);
+                    continue;
+                }
                 if (!ownsBoundary(lower, x)
                         || members.subList(0, members.size() - 1).stream()
                                 .anyMatch(staff -> ownsBoundary(staff, x))

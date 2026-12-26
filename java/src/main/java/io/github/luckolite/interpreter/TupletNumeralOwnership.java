@@ -10,6 +10,46 @@ import java.util.List;
 final class TupletNumeralOwnership {
     private TupletNumeralOwnership() {}
 
+    /** An isolated letter can match a digit. Require a connected row of neighboring
+     * letter bodies on its baseline before vetoing a detached numeral. */
+    static boolean inLetterRun(Glyph glyph, byte[] gray, int width, int height) {
+        int h = glyph.bottom() - glyph.top() + 1;
+        if (h < 7 || h > 96 || gray == null || gray.length != (long) width * height) return false;
+        int margin = Math.max(2, Math.round(.2f * h));
+        int left = Math.max(0, glyph.left() - h * 4);
+        int right = Math.min(width, glyph.right() + h * 4);
+        int top = Math.max(0, glyph.top() - margin);
+        int bottom = Math.min(height, glyph.bottom() + margin + 1);
+        record Body(int left, int right, int height) {}
+        var bodies = new java.util.ArrayList<Body>();
+        boolean complete = new PrintedInkComponents().scan(gray, width, left, top, right, bottom, 155,
+                (l, t, r, b, count) -> {
+                    if (t > top && b < bottom && Math.abs(b - glyph.bottom() - 1) <= h * .13f
+                            && b - t >= .42f * h && r - l >= .16f * h && r - l <= 1.38f * h
+                            && count >= .055f * h * h) bodies.add(new Body(l, r, b - t));
+                    return bodies.size() <= 28;
+                });
+        if (!complete || bodies.size() < 4) return false;
+        bodies.sort(java.util.Comparator.comparingInt(Body::left));
+        int start = 0, last = 0, count = 0, shortLetters = 0;
+        boolean includes = false;
+        for (var body : bodies) {
+            if (count == 0 || body.left() - last > .32f * h) {
+                count = shortLetters = 0;
+                includes = false;
+                start = body.left();
+            }
+            includes |= Math.abs(body.left() - glyph.left()) <= .15f * h
+                    && Math.abs(body.right() - glyph.right() - 1) <= .15f * h && body.height() >= .84f * h;
+            last = body.right();
+            count++;
+            if (body.height() <= .83f * h) shortLetters++;
+            if (includes && count >= 4 && shortLetters >= 2 && last - start >= 2.1f * h) return true;
+        }
+        return false;
+    }
+
+
     static boolean numeralCrossedByShaft(
             Glyph glyph, byte[] gray, int width, int height, float gap) {
         int extension = Math.max(3, Math.round(gap * .7f)),
@@ -168,6 +208,12 @@ final class TupletNumeralOwnership {
                                     firstX,
                                     lastX,
                                     gap);
+                    if (!physical && inLetterRun(glyph, gray, width, height)
+                            && !(TupletBracketEvidence.bracketHook(
+                                            gray, width, height, firstX, glyph.top(), glyph.bottom(), gap)
+                                    && TupletBracketEvidence.bracketHook(
+                                            gray, width, height, lastX, glyph.top(), glyph.bottom(), gap)))
+                        return false;
                     if (!physical
                             && !ownsNumeral(glyph, first, soundingHeads, bar, gap, width, height))
                         return false;

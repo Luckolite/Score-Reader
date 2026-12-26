@@ -84,9 +84,32 @@ public class RestNumeralRecoveryTest {
     }
 
     @Test
-    public void callerOcrKeepsPriorityAndTheSameBarIsNotExpandedTwice() {
+    public void callerOcrKeepsPriorityWithoutAnIsolatedPrintedCount() {
+        Page p = new Page(true, false);
+        // A neighboring character rules out an independent single-digit reading.
+        p.rect(211, 70, 3, 18, 5);
+        assertTrue(p.detect(List.of()).isEmpty());
+        var count = new MeasureNumberReconciler.NumberToken(4, .48f, .28f, .52f, .38f);
+        assertEquals(List.of(count), p.detect(List.of(count)));
+    }
+
+    @Test
+    public void printedCountResolvesTheSameSingleDigitOnce() {
         Page p = new Page(true, false);
         var count = new MeasureNumberReconciler.NumberToken(4, .48f, .28f, .52f, .38f);
+        var proved = p.detect(List.of());
+        assertEquals(1, proved.size());
+        assertEquals(2, proved.get(0).value());
+        var result = p.detect(List.of(count));
+        assertEquals(proved, result);
+        assertEquals(result, p.detect(result));
+        assertEquals(2, MeasureNumberReconciler.reconcile(List.of(p.region), List.of(), result).size());
+    }
+
+    @Test
+    public void onePrintedDigitCannotTruncateALongerOcrCount() {
+        Page p = new Page(true, false);
+        var count = new MeasureNumberReconciler.NumberToken(12, .46f, .28f, .52f, .38f);
         assertEquals(List.of(count), p.detect(List.of(count)));
     }
 
