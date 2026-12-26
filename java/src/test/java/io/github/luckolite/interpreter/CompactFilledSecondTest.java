@@ -61,6 +61,30 @@ public final class CompactFilledSecondTest {
         }
     }
 
+    @Test public void compactRidgeNeedsResidualStemLabelsAndBothPlanes() throws Exception {
+        for (int direction : new int[]{-1, 1}) {
+            var s = new Scene(direction);
+            for (int d = 7; d <= 19; d++) {
+                int at = (Y - d * direction) * W + X;
+                if (d > 9) s.labels[at] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+                s.raw[at] = s.gray[at] = 120;
+            }
+            assertNotNull(s.pair());
+            for (int d = 11; d <= 16; d++) s.raw[(Y - d * direction) * W + X] = (byte) 245;
+            assertNull(s.pair());
+            s.raw = s.gray.clone();
+            for (int d = 11; d <= 16; d++) s.gray[(Y - d * direction) * W + X + 1] = 100;
+            assertNull(s.pair());
+            s.gray[(Y - 8 * direction) * W + X] = 100;
+            for (int d = 7; d <= 19; d++) {
+                int at = (Y - d * direction) * W + X;
+                s.labels[at] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+                s.gray[at + 1] = (byte) 255;
+            }
+            assertNull(s.pair());
+        }
+    }
+
     @Test public void supportsBothStemDirectionsAndRequiresBothBodies() throws Exception {
         for (int direction : new int[]{-1, 1}) {
             var s = new Scene(direction);

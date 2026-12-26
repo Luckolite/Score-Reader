@@ -69,4 +69,19 @@ public final class SplitStaffReviewTest {
         assertFalse(StaffGeometryReview.clearApproach(frame, note, .5f));
         assertFalse(StaffGeometryReview.clearApproach(frame, note, 0));
     }
+
+    @Test public void splitHeadNeedsOnePitchOwnerAndCannotSwallowOrnaments() {
+        var lower = new ScoreNoteEvent(0, .25f, 3, 0, 2, .51f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(-1);
+        var upper = new ScoreNoteEvent(0, .26f, 4, 0, 2, .48f, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(-1);
+        var owner = upper.withBeamDotsAndStem(1, 0, -1, 0);
+        assertTrue(RecognitionReview.sameShaft(lower, upper, owner));
+        assertFalse(RecognitionReview.sameShaft(lower.withStemDirection(1), upper, owner));
+        assertFalse(RecognitionReview.sameShaft(lower, upper, owner.withStemDirection(1)));
+        assertFalse(RecognitionReview.sameShaft(lower, upper, owner.withWrittenAccidental(1)));
+        assertFalse(RecognitionReview.sameShaft(lower.withArticulations(NoteOrnament.GRACE), upper, owner));
+        assertFalse(RecognitionReview.sameShaft(lower, upper.withArticulations(NoteArticulation.ACCENT), owner));
+        assertFalse(RecognitionReview.sameShaft(lower, upper, owner.withBoundaryTies(1)));
+    }
 }

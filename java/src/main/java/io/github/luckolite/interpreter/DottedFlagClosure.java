@@ -135,7 +135,7 @@ final class DottedFlagClosure {
         for (var n : notes) {
             if (n.staffCount() != count || n.staffIndex() < 0 || n.staffIndex() >= count
                     || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()) return page;
-            if (n.augmentationDots() == 1 && n.beamCount() <= 2
+            if (n.beamCount() >= 2 || n.augmentationDots() == 1
                     || n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && n.stemDirection() == 1)
                 candidate = true;
         }
@@ -153,6 +153,7 @@ final class DottedFlagClosure {
         for (var group : page.beamSource().resolve().groups())
             for (var column : group.columns()) for (int i : column.owners()) owned.set(i);
         var changes = new BitSet();
+        var thirds = new BitSet();
         var ink = new Raster(raw, w, h);
         for (var ids : rows.values()) {
             var first = notes.get(ids.get(0));
@@ -168,20 +169,20 @@ final class DottedFlagClosure {
             if (bar.cadenceQuarterBeats() != 0 || first.measureIndex() == 0 && page.openingPickup()
                     || line == null
                     || !(line.gap() >= 6 && line.gap() <= 30) || ids.size() < 3 || ids.size() > 48) continue;
-            checkHooks(page, ids, owned, changes, labels, ink, bar,
+            checkHooks(page, ids, owned, changes, thirds, labels, ink, bar,
                     line.gap(), meter.quarterBeats());
         }
         if (changes.isEmpty()) return page;
         var edited = new ArrayList<>(notes);
         for (int i = changes.nextSetBit(0); i >= 0; i = changes.nextSetBit(i + 1))
-            edited.set(i, notes.get(i).withBeamDotsAndStem(notes.get(i).beamCount() + 1,
+            edited.set(i, notes.get(i).withBeamDotsAndStem(thirds.get(i) ? 3 : notes.get(i).beamCount() + 1,
                     notes.get(i).augmentationDots(), notes.get(i).stemDirection(), 0));
         return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(page.clockContextSource());
     }
 
     private static void checkHooks(ScorePageInterpretation page, List<Integer> ids, BitSet owned,
-            BitSet changes, byte[] labels, Raster ink, MeasureRegion bar, float gap, double beats) {
+            BitSet changes, BitSet thirds, byte[] labels, Raster ink, MeasureRegion bar, float gap, double beats) {
         var notes = page.notes();
         float span = (bar.right() - bar.left()) * ink.w;
         double time = 0;
@@ -260,9 +261,62 @@ final class DottedFlagClosure {
             dotted = n.augmentationDots() == 1 && value == .75;
             time += value;
         }
+        // Only inspect additional strokes when the written clock is
+        // still overfull. Never adjust a partial, complete or tied group.
+        long extra = 0;
+        if (time > beats && (time - beats) % .125 == 0 && gap >= 9 && gap <= 24) {
+            for (int j = 0; j < ids.size(); j++) {
+                int id = ids.get(j);
+                var note = notes.get(id);
+                int count = note.beamCount(), sign = note.stemDirection();
+                if (count < 1 || count > 2 || note.augmentationDots() != 0 || Math.abs(sign) != 1
+                        || (mask & (1L << j)) != 0 || owned.get(id) || page.clockContextSource().ownsNote(id)
+                        || note.tiedFromPrevious() || note.boundaryTies() != 0
+                        || j > 0 && (note.positionInMeasure()
+                                - notes.get(ids.get(j - 1)).positionInMeasure()) * span < gap
+                        || j + 1 < ids.size() && (notes.get(ids.get(j + 1)).positionInMeasure()
+                                - note.positionInMeasure()) * span < gap) continue;
+                float x = bar.left() * ink.w + span * note.positionInMeasure();
+                var stem = PairedTremoloInk.stem(ink.gray, ink.w, ink.h, x, note.pageY() * ink.h, gap, sign);
+                if (stem == null || Math.abs(stem.x() - x - sign * .55 * gap) > .22 * gap
+                        || Math.abs(stem.endY() - stem.headY()) > 4.8 * gap) continue;
+                // At small staff sizes a partial column is a substantial
+                // fraction of a hook. Round only for a long shaft and a
+                // separate third return in the symbol mask.
+                boolean extended = Math.abs(stem.endY() - stem.headY()) >= 3.9 * gap
+                        && symbolBands(labels, ink.w, ink.h, stem, gap, sign, true);
+                double support = extended ? Math.max(2, Math.round(.23f * gap)) : .23 * gap;
+                if (PairedTremoloInk.flagRibbons(ink.gray, ink.w, ink.h, stem, gap, sign, support, true)) {
+                    extra |= 1L << j;
+                    time -= count == 1 ? .375 : .125;
+                } else if (count == 1 && symbolBands(labels, ink.w, ink.h, stem, gap, sign, false)
+                        && PairedTremoloInk.doubleHook(ink.gray, ink.w, ink.h, stem, gap, sign, .31 * gap))
+                    time -= .25;
+                else continue;
+                mask |= 1L << j;
+                if (time < beats) return;
+            }
+        }
         if (time != beats || mask == 0) return;
-        for (int j = 0; j < ids.size(); j++)
+        for (int j = 0; j < ids.size(); j++) {
             if ((mask & (1L << j)) != 0) changes.set(ids.get(j));
+            if ((extra & (1L << j)) != 0) thirds.set(ids.get(j));
+        }
+    }
+
+    private static boolean symbolBands(byte[] labels, int width, int height,
+            PairedTremoloInk.Stem stem, float gap, int sign, boolean third) {
+        int first = Math.round(.27f * gap), second = Math.round(1.06f * gap), last = Math.round(1.86f * gap);
+        int hits = 0, reach = Math.round(.76f * gap);
+        int far = stem.endY() + sign * (reach + (third ? last : second));
+        if (far < 0 || far >= height || stem.x() + reach >= width) return false;
+        for (int dx = Math.round(.25f * gap); dx <= reach; dx++) {
+            int at = (stem.endY() + sign * dx) * width + stem.x() + dx;
+            if (labels[at + sign * first * width] == OmrMeasurePostProcessor.SYMBOL
+                    && labels[at + sign * second * width] == OmrMeasurePostProcessor.SYMBOL
+                    && (!third || labels[at + sign * last * width] == OmrMeasurePostProcessor.SYMBOL)) hits++;
+        }
+        return hits >= .18f * gap;
     }
 
     private record Raster(byte[] gray, int w, int h) {

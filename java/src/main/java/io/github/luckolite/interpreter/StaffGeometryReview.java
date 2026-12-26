@@ -215,7 +215,10 @@ final class StaffGeometryReview {
         var last = score.measures().get(score.measures().size() - 1);
         if (Math.abs(last.bottom() - first.top()) * h > 280) return null;
         var frame = frame(gray, w, h, first.left(), last.right());
-        if (frame == null || frame.step() * h > 10
+        // Dense subdivisions can still lose the channel between two
+        // hooks above ten pixels. Only use additional detail if a
+        // clock is disputed and the target staff still fits the raster.
+        if (frame == null || frame.step() * h > Math.max(10f, 22f * w / 2048)
                 || frame.step() * h > 7.5f && !rhythm) return null;
         int gap = Math.round(frame.step() * h);
         for (int hand = 0; hand < 2; hand++) {
@@ -260,16 +263,62 @@ final class StaffGeometryReview {
             if (!(left.left() < left.right() && left.right() <= right.left()
                     && right.left() < right.right())) return false;
             int x = Math.round((left.right() + right.left()) * .5f * w);
-            int peak = 0;
-            for (int j = Math.max(0, x - spread); j <= Math.min(w - 1, x + spread); j++) {
-                int ink = 0;
-                for (int y = top; y < bottom; y++)
-                    if ((gray[y * w + j] & 255) < 238) ink++;
-                peak = Math.max(peak, ink);
-            }
-            if (peak < .9f * (bottom - top)) return false;
+            if (!(ruleCoverage(gray, w, x, spread, top, bottom) >= .9f)) return false;
         }
         return true;
+    }
+
+    private static float ruleCoverage(byte[] gray, int w, int x, int spread, int top, int bottom) {
+        if (gray == null || w <= 0 || top < 0 || bottom <= top || bottom > gray.length / w) return Float.NaN;
+        int peak = 0;
+        for (int j = Math.max(0, x - spread); j <= Math.min(w - 1, x + spread); j++) {
+            int ink = 0;
+            for (int y = top; y < bottom; y++)
+                if ((gray[y * w + j] & 255) < 238) ink++;
+            peak = Math.max(peak, ink);
+        }
+        return (float) peak / (bottom - top);
+    }
+
+    // Aligned stems can be mistaken for a bar. Every retained boundary
+    // must still be joined in both images, with a single unsupported cut.
+    static boolean unsupportedCut(ScorePageInterpretation a, ScorePageInterpretation b,
+            Pair preview, Pair detail) {
+        if (a.measures().size() != b.measures().size() + 1
+                || preview.source() == null || preview.width() <= 0
+                || !joined(b, preview, preview.source(), preview.width(), preview.source().length / preview.width()))
+            return false;
+        boolean skipped = false;
+        for (int i = 1, j = 1; i < a.measures().size(); i++) {
+            var left = a.measures().get(i - 1);
+            var right = a.measures().get(i);
+            if (!(left.left() < left.right() && left.right() <= right.left() && right.left() < right.right()))
+                return false;
+            float cut = (left.right() + right.left()) * .5f;
+            if (j < b.measures().size()) {
+                float next = (b.measures().get(j - 1).right() + b.measures().get(j).left()) * .5f;
+                if (Math.abs(cut - next) < .6f * preview.unitX()) {
+                    j++;
+                    continue;
+                }
+            }
+            if (skipped || !openBetween(preview, cut, .95f) || !openBetween(detail, cut, .85f)) return false;
+            skipped = true;
+        }
+        return skipped;
+    }
+
+    private static boolean openBetween(Pair frame, float cut, float maximum) {
+        byte[] gray = frame.source();
+        if (gray == null || frame.width() <= 0) return false;
+        int w = frame.width(), h = gray.length / w;
+        int x = Math.round(cut * w), spread = Math.round(.8f * frame.unitX() * w);
+        int top = Math.round(frame.upper() * h), bottom = Math.round((frame.lower() - 4 * frame.step()) * h);
+        int span = Math.round(4 * frame.step() * h);
+        return x >= spread && x + spread < w
+                && ruleCoverage(gray, w, x, spread, top + 1, bottom) < .3f
+                && ruleCoverage(gray, w, x, spread, top - span, top) < maximum
+                && ruleCoverage(gray, w, x, spread, bottom, bottom + span) < maximum;
     }
 
     // An explicit cancellation needs ink before the note, independently of pitch carry.
@@ -340,7 +389,7 @@ final class StaffGeometryReview {
         float gap = w * spacing;
         int r = Math.round(.95f * gap), cx = Math.round(x * w);
         int top = Math.round(y * h - .43f * gap), bottom = Math.round(y * h + .43f * gap);
-        if (top < 0 || bottom >= h || cx < r || cx + r >= w) return false;
+        if (gray == null || w <= 0 || top < 0 || bottom >= h || cx < r || cx + r >= w) return false;
         int total = 0, rows = 0, wings = 0;
         for (int j = top; j <= bottom; j++) {
             int ink = 0;

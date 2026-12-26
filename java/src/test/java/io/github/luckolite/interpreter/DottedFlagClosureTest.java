@@ -169,4 +169,36 @@ public class DottedFlagClosureTest {
         var longer = page.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 8)));
         assertSame(longer, DottedFlagClosure.shortFlags(longer, labels, ink, W, H, line));
     }
+
+    @Test public void mixedShortFlagsMustCloseTheEntireLine() {
+        var line = List.of(new PlayingTechniqueDetector.Staff(208, 272, 16, 0, 1));
+        var notes = List.of(
+                new ScoreNoteEvent(0, .1f, 4, 0, 1, .5f, false, 0, 1, 2, 0).withStemDirection(1),
+                new ScoreNoteEvent(0, .3f, 4, 0, 1, .5f, false, 0, 2, 2, 0).withStemDirection(-1),
+                new ScoreNoteEvent(0, .5f, 4, 0, 1, .5f, false, 0, 1, 2, 0).withStemDirection(1),
+                new ScoreNoteEvent(0, .8f, 4, 0, 1, .5f, false, 0, 1, 2, 0).withStemDirection(-1));
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 8)));
+        byte[] labels = new byte[ink.length];
+        for (int k = 0; k < 3; k++) {
+            int sign = k == 1 ? -1 : 1;
+            int end = 240 - sign * 56, axis = 40 + 80 * k + sign * 9;
+            for (int y = end; y != 240; y += sign) ink[y * W + axis] = 0;
+            for (int col = 1; col <= 15; col++)
+                for (int row = 0; row < 48; row++) {
+                    int d = row - col;
+                    if (d >= 2 && d <= 7 || d >= 15 && d <= 20 || k < 2 && d >= 27 && d <= 33) {
+                        int at = (end + sign * row) * W + axis + col;
+                        ink[at] = 0;
+                        labels[at] = OmrMeasurePostProcessor.SYMBOL;
+                    }
+                }
+            if (k < 2) assertSame(page, DottedFlagClosure.shortFlags(page, labels, ink, W, H, line));
+        }
+        var result = DottedFlagClosure.shortFlags(page, labels, ink, W, H, line);
+        assertEquals(List.of(3, 3, 2, 1), result.notes().stream().map(ScoreNoteEvent::beamCount).toList());
+        assertSame(result, DottedFlagClosure.shortFlags(result, labels, ink, W, H, line));
+        var longer = page.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 8)));
+        assertSame(longer, DottedFlagClosure.shortFlags(longer, labels, ink, W, H, line));
+    }
 }

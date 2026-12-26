@@ -8403,15 +8403,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "20e529ffd581403f9807fd89ae41609abd0243efec9a0c8bc00ef2cb3d1a06b4",
+      "source_sha256": "27a8456d9100400723c8b67398d998b90a048a655f12d882e27913dfe3b5f527",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "20e529ffd581403f9807fd89ae41609abd0243efec9a0c8bc00ef2cb3d1a06b4",
+      "source_normalized_sha256": "27a8456d9100400723c8b67398d998b90a048a655f12d882e27913dfe3b5f527",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "5a4a80b0e4b44c038fae46a30e840972e2eac204224cd5df881b1e428674eeef",
+      "standalone_sha256": "7a3677b9eb6d87adfd7ea6f6ff193fd1e23b032b698d7dc7dbdb11546af0013e",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "ee68fd58814fce9bdea005822e494ea7b302e468",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8422,7 +8422,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "5a4a80b0e4b44c038fae46a30e840972e2eac204224cd5df881b1e428674eeef",
+      "standalone_normalized_sha256": "7a3677b9eb6d87adfd7ea6f6ff193fd1e23b032b698d7dc7dbdb11546af0013e",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8644,7 +8644,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps."
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -22825,13 +22825,13 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "2386f91c1ed65646c1a7da2a3fd3e2fdcebf856740801e6cca1a69651cfae622",
-      "standalone_normalized_sha256": "2386f91c1ed65646c1a7da2a3fd3e2fdcebf856740801e6cca1a69651cfae622",
-      "source_sha256": "d245b34caebd8ed5fed2c42e9ef8ee21d846a5eab5eb6d2ebc968d99e2aeb00e",
-      "source_normalized_sha256": "d245b34caebd8ed5fed2c42e9ef8ee21d846a5eab5eb6d2ebc968d99e2aeb00e",
-      "reviewed_app_commit": "ee68fd58814fce9bdea005822e494ea7b302e468",
+      "standalone_sha256": "b9343a42867b83248734b3d9603775e49bb9bcbe2531597a85740c0303c6c970",
+      "standalone_normalized_sha256": "b9343a42867b83248734b3d9603775e49bb9bcbe2531597a85740c0303c6c970",
+      "source_sha256": "4b71af2b2958bcafafe649e47b8de4b9b9b93f0f8418fd6b03d11ba4376ceef0",
+      "source_normalized_sha256": "4b71af2b2958bcafafe649e47b8de4b9b9b93f0f8418fd6b03d11ba4376ceef0",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
-      "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps."
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -28262,29 +28262,29 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedFlagClosure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedFlagClosure.java",
       "license": "Apache-2.0",
-      "source_sha256": "4f027e8d90d4a4a0562ef5d2e99274a7793be1b11cd962171469e6537204ad9f",
-      "source_normalized_sha256": "4f027e8d90d4a4a0562ef5d2e99274a7793be1b11cd962171469e6537204ad9f",
-      "standalone_sha256": "c18cd690812c621e2974336edbba74f3d1606ac39db7f9f76d0e3dd6ac5c4456",
-      "standalone_normalized_sha256": "c18cd690812c621e2974336edbba74f3d1606ac39db7f9f76d0e3dd6ac5c4456",
-      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
+      "source_sha256": "57f1febdf1aaff109489a09581fc948052b21b1128eb10c708367ca59f069e98",
+      "source_normalized_sha256": "57f1febdf1aaff109489a09581fc948052b21b1128eb10c708367ca59f069e98",
+      "standalone_sha256": "b348649e1243f493cbf88e0338f6aa78e4545df18d163063d25bf74e6646bd8a",
+      "standalone_normalized_sha256": "b348649e1243f493cbf88e0338f6aa78e4545df18d163063d25bf74e6646bd8a",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
       "reviewed_source_state": "committed-app-source",
       "sequence50_review": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
-      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
     },
     "DottedFlagClosureTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedFlagClosureTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DottedFlagClosureTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "89c9f7ed02364a298a0ce1a214875167a7ad5dbfc7647ad6c022ff6460b75cde",
-      "source_normalized_sha256": "89c9f7ed02364a298a0ce1a214875167a7ad5dbfc7647ad6c022ff6460b75cde",
-      "standalone_sha256": "0c5a0af6b30fe7004bd9c6919dab1128bc0ee2751c8454d4ed09900e4b8c0c64",
-      "standalone_normalized_sha256": "0c5a0af6b30fe7004bd9c6919dab1128bc0ee2751c8454d4ed09900e4b8c0c64",
-      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
+      "source_sha256": "8e9dfcde42f3de2f56cd3ab5ab4c3def4977b7617ee99e4c5523ac93b0098970",
+      "source_normalized_sha256": "8e9dfcde42f3de2f56cd3ab5ab4c3def4977b7617ee99e4c5523ac93b0098970",
+      "standalone_sha256": "e80e4638049c7b0c7eda17d6cc702437b65df55b2d9141f03657f1be205b88df",
+      "standalone_normalized_sha256": "e80e4638049c7b0c7eda17d6cc702437b65df55b2d9141f03657f1be205b88df",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
       "reviewed_source_state": "committed-app-source",
       "sequence50_review": "Procedural paired controls for DottedFlagClosure.",
       "review_note": "Procedural paired controls for DottedFlagClosure.",
-      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
     },
     "IsolatedBeamEndsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IsolatedBeamEndsTest.java",
@@ -32822,12 +32822,12 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffGeometryReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffGeometryReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "6954e63934c15c85c51fdcc870666af5a9acd922ce58a8f3d52a4722d94be66e",
-      "source_normalized_sha256": "6954e63934c15c85c51fdcc870666af5a9acd922ce58a8f3d52a4722d94be66e",
-      "standalone_sha256": "67ff04c93e3a39d020c6626105d98afbe975db6918ba1478289c4e2118296ebc",
-      "standalone_normalized_sha256": "67ff04c93e3a39d020c6626105d98afbe975db6918ba1478289c4e2118296ebc",
-      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
-      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
+      "source_sha256": "beb84477c3d72676e79be7996a47c2d24aee94e9fcf947d85452c58c144bf047",
+      "source_normalized_sha256": "beb84477c3d72676e79be7996a47c2d24aee94e9fcf947d85452c58c144bf047",
+      "standalone_sha256": "bc99720915162cf36fbd75d5b1b8060e92c71a4a56bf9090aab8693767f9b4ff",
+      "standalone_normalized_sha256": "bc99720915162cf36fbd75d5b1b8060e92c71a4a56bf9090aab8693767f9b4ff",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
     },
     "StaffGeometryReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffGeometryReviewTest.java",
@@ -33394,12 +33394,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactFilledSecondTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactFilledSecondTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "10764c11d6e81917db33d10d3bbeb5749d469eaabfb2b6221862dadf3f2ed3d2",
-      "source_normalized_sha256": "10764c11d6e81917db33d10d3bbeb5749d469eaabfb2b6221862dadf3f2ed3d2",
-      "standalone_sha256": "4465d1e2a613922d94da37008fff3740569795734d82cd6666e10ed76101ec53",
-      "standalone_normalized_sha256": "4465d1e2a613922d94da37008fff3740569795734d82cd6666e10ed76101ec53",
-      "reviewed_app_commit": "d35fc99b29b4cbb5cbbbd58fbbeb872304dc9aa7",
-      "accuracy_review": "Prove inner C clefs locally before inheritance. Verify compact flag and third ownership against both exposures and require both meter copies and visible independent attacks before releasing numeral aliases."
+      "source_sha256": "2c6cb6c36e3371242c194936ec099c99037f748a33b8301332ff1f66209b7984",
+      "source_normalized_sha256": "2c6cb6c36e3371242c194936ec099c99037f748a33b8301332ff1f66209b7984",
+      "standalone_sha256": "fdeef96695f12d65e90b27c61e27a26a418364bc96faebd36917ad8f8ecd8a4e",
+      "standalone_normalized_sha256": "fdeef96695f12d65e90b27c61e27a26a418364bc96faebd36917ad8f8ecd8a4e",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
     },
     "DisplacedSecondReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedSecondReviewTest.java",
@@ -33658,12 +33658,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitStaffReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SplitStaffReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "17918f1e745f4b129a2188c5400bfbaa99420096bf24bd656bb5e6e5e05b7b52",
-      "source_normalized_sha256": "17918f1e745f4b129a2188c5400bfbaa99420096bf24bd656bb5e6e5e05b7b52",
-      "standalone_sha256": "c2ece2b1ec96c3f9a7c636098ce0f145f44a7aa6ed3f60d2241dc684c2f7fef2",
-      "standalone_normalized_sha256": "c2ece2b1ec96c3f9a7c636098ce0f145f44a7aa6ed3f60d2241dc684c2f7fef2",
-      "reviewed_app_commit": "356fc9276c9735fc962bccce953b9b882f80da31",
-      "accuracy_review": "Check the full meter against three visible hooks, preserve separate dots, and verify hand boundaries before accepting a rescan. Confirm isolated open heads and manuscript naturals on both exposures."
+      "source_sha256": "e94516b726afc152204d3032038468ffe6e011cde8d9bfaad2ec67e7e9ccdb00",
+      "source_normalized_sha256": "e94516b726afc152204d3032038468ffe6e011cde8d9bfaad2ec67e7e9ccdb00",
+      "standalone_sha256": "fed146339eab9d3d54319f5433b0e85016f2d8ac54f38f4f5b15573e389d2b18",
+      "standalone_normalized_sha256": "fed146339eab9d3d54319f5433b0e85016f2d8ac54f38f4f5b15573e389d2b18",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
     },
     "RepeatInterveningNoteTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatInterveningNoteTest.java",
@@ -33697,6 +33697,50 @@
       "standalone_normalized_sha256": "d23a8c1470963a040d9c2240f3bf7f7cb31a92bdfe872d71a723b823082c50e3",
       "reviewed_app_commit": "ee68fd58814fce9bdea005822e494ea7b302e468",
       "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps."
+    },
+    "CompactHalfPairTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactHalfPairTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactHalfPairTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "b818f497e812ede1cca365abe356b95ac780857c985d6f3a4fe77f45a94ce3c1",
+      "source_normalized_sha256": "b818f497e812ede1cca365abe356b95ac780857c985d6f3a4fe77f45a94ce3c1",
+      "standalone_sha256": "b58628af0a326b9e2386aa9d6e7ba7812407e6a15335ccd205deac94fa58d669",
+      "standalone_normalized_sha256": "b58628af0a326b9e2386aa9d6e7ba7812407e6a15335ccd205deac94fa58d669",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
+    },
+    "FollowingHeadDotReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FollowingHeadDotReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FollowingHeadDotReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9bb10165c244b7685731a983f1a98fa075d8ab4131dcf7a3f35c6f3d1b6bca4f",
+      "source_normalized_sha256": "9bb10165c244b7685731a983f1a98fa075d8ab4131dcf7a3f35c6f3d1b6bca4f",
+      "standalone_sha256": "f2a84204db3289fc26e541a907d22e5ba0ea033fc0d4d11566ab733fe50bab9a",
+      "standalone_normalized_sha256": "f2a84204db3289fc26e541a907d22e5ba0ea033fc0d4d11566ab733fe50bab9a",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
+    },
+    "HookPocketTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/HookPocketTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HookPocketTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "d13801ade18201fbbbb114b8b28d558642f5e897777f5a7cfb388bb91f31b23f",
+      "source_normalized_sha256": "d13801ade18201fbbbb114b8b28d558642f5e897777f5a7cfb388bb91f31b23f",
+      "standalone_sha256": "bc74555e098e5d075a8bad09b6d2cd8cf6abce4dac89cc89307e21c4225524f1",
+      "standalone_normalized_sha256": "bc74555e098e5d075a8bad09b6d2cd8cf6abce4dac89cc89307e21c4225524f1",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
+    },
+    "UnsupportedBarReviewTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnsupportedBarReviewTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnsupportedBarReviewTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "fc9252109759fdd3ccabe9e8d33c9944ab5d4d005cbb87c33d6ba9c6526e781f",
+      "source_normalized_sha256": "fc9252109759fdd3ccabe9e8d33c9944ab5d4d005cbb87c33d6ba9c6526e781f",
+      "standalone_sha256": "25431aea5e37dc194f2d70a923098c31716b43c81d89ed21f97eaeca2a323ce1",
+      "standalone_normalized_sha256": "25431aea5e37dc194f2d70a923098c31716b43c81d89ed21f97eaeca2a323ce1",
+      "reviewed_app_commit": "977560aabd19d304a25e76a6820088e6a81787e0",
+      "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform."
     }
   },
   "finite_curved_approach_review": {

@@ -584,6 +584,14 @@ final class RecognitionReview {
                         && y.unbeamedDurationBeats() == 2 && x.augmentationDots() == 0;
                 boolean dotted = excess >= .25 && Math.abs(xa - xb) < .25 * detail.unitX()
                         && x.augmentationDots() == 1 && x.beamCount() == 1 && y.beamCount() == 1;
+                if (excess >= (x.beamCount() == 1 ? .625 : .25) && x.augmentationDots() == 1
+                        && (x.beamCount() == 1 || x.beamCount() == 2) && y.beamCount() == 3
+                        && Math.abs(xa - xb) < .25 * detail.unitX() && !x.tiedFromPrevious()
+                        && x.boundaryTies() == 0 && thirdReturn(detail, xb, y, after.get(lane))
+                        && clearDotSpace(detail, xb, y)) {
+                    changed = true;
+                    continue;
+                }
                 if (excess >= (x.beamCount() == 1 ? .5 : .125) && x.augmentationDots() == 1
                         && (x.beamCount() == 1 || x.beamCount() == 2) && y.beamCount() == 2
                         && Math.abs(xa - xb) < .25 * detail.unitX() && !x.tiedFromPrevious()
@@ -605,7 +613,8 @@ final class RecognitionReview {
             if (detail != null && before.get(key).sum > after.get(key).sum
                     && (x.beamCount() == 1 && y.beamCount() == 2 && y.augmentationDots() <= 1
                         || x.beamCount() == 0 && y.beamCount() == 2 && x.unbeamedDurationBeats() == 1
-                            && y.augmentationDots() == 1 && before.get(key).sum - after.get(key).sum >= 1.125
+                            && y.augmentationDots() <= 1 && before.get(key).sum - after.get(key).sum
+                                    >= (y.augmentationDots() == 0 ? .75 : 1.125)
                         || x.beamCount() >= 1 && x.beamCount() < 3 && y.beamCount() == 3 && y.augmentationDots() == 0)
                     && (x.beamCount() == 0 || x.unbeamedDurationBeats() == 0) && y.unbeamedDurationBeats() == 0
                     && !x.tiedFromPrevious() && x.boundaryTies() == 0
@@ -643,7 +652,7 @@ final class RecognitionReview {
     }
 
     // A flag can curve back into the dot space. Accept only clear paper or
-    // one narrow, continuous return stroke entering from the flag side.
+    // a narrow flag return or the continuous rim of the following head.
     static boolean clearDotSpace(StaffGeometryReview.Pair frame, double x, ScoreNoteEvent note) {
         if (frame == null || frame.source() == null || frame.width() <= 0) return false;
         int w = frame.width(), h = frame.source().length / w;
@@ -664,7 +673,8 @@ final class RecognitionReview {
 
     private static boolean noSeparateDot(byte[] paper, int w, int left, int right, int center,
             int band, int direction, float gap) {
-        int last = -1;
+        int last = -1, extent = right + Math.round(.55f * gap);
+        boolean thin = true, rim = extent < w;
         for (int d = -band; d <= band; d++) {
             int at = (center + d * direction) * w;
             int first = -1, end = -1;
@@ -674,12 +684,16 @@ final class RecognitionReview {
                 if (first < 0) first = col;
                 end = col;
             }
-            if (first < 0) {
-                last = -1;
-                continue;
+            // A following head may clip the outer edge. Require a
+            // continuous dark body beyond the window on every row.
+            if (rim) {
+                rim = end == right && right - first <= .3f * gap;
+                for (int col = right + 1; rim && col <= extent; col++)
+                    rim = (paper[at + col] & 255) < 140;
             }
-            if (end - first + 1 > .23f * gap || (d > -band && (last < 0 || Math.abs(last - end) > 1)))
-                return false;
+            if (first >= 0 && (end - first + 1 > .23f * gap
+                    || d > -band && (last < 0 || Math.abs(last - end) > 1))) thin = false;
+            if (!rim && !thin) return false;
             last = end;
         }
         return true;
@@ -1147,13 +1161,17 @@ final class RecognitionReview {
             if (a.measures().size() == bars)
                 return closesChords(a, b, null, frame)
                         || closesWithPitch(a, b, original, frame, labels, gray, width, height);
-            // Two separately read hands can preserve every note but
-            // double the clock. Require two rows and a return to the left.
-            if (a.measures().size() != 2 * bars || a.notes().get(0).staffCount() != 1) return false;
-            var upperEnd = a.measures().get(bars - 1);
-            var lowerStart = a.measures().get(bars);
-            if (!(upperEnd.right() - lowerStart.left() > .5f && upperEnd.bottom() <= lowerStart.top()))
-                return false;
+            if (a.notes().get(0).staffCount() == 2) {
+                if (!StaffGeometryReview.unsupportedCut(a, b, original, frame)) return false;
+            } else {
+                // Two separately read hands can preserve every note but
+                // double the clock. Require two rows and a return to the left.
+                if (a.measures().size() != 2 * bars || a.notes().get(0).staffCount() != 1) return false;
+                var upperEnd = a.measures().get(bars - 1);
+                var lowerStart = a.measures().get(bars);
+                if (!(upperEnd.right() - lowerStart.left() > .5f && upperEnd.bottom() <= lowerStart.top()))
+                    return false;
+            }
         }
         if (original.unitX() * original.width() > 7.501f) return false;
         var lines = chordLines(b);
@@ -1232,7 +1250,11 @@ final class RecognitionReview {
                     return false;
                 match = adjacent;
             }
-            if (grace && !printedAttack(b, match, frame, labels, gray, width, height, xs[match], true))
+            if (grace && !printedAttack(b, match, frame, labels, gray, width, height, xs[match], true)
+                    && !(old.staffCount() == 2 && old.measureIndex() == b.notes().get(match).measureIndex()
+                            && old.stemDirection() * b.notes().get(match).stemDirection() >= 0
+                            && closesPulse(lines.get(new Lane(old.measureIndex(), old.staffIndex())), b.notes().get(match))
+                            && fullFlag(b, match, frame, labels, gray, width, height, xs[match])))
                 return false;
             var next = b.notes().get(match);
             if (old.articulations() == (NoteOrnament.SLIDE | NoteOrnament.STRAIGHT_APPROACH)
@@ -1251,7 +1273,8 @@ final class RecognitionReview {
             if (used[match] != 0) {
                 int prior = used[match] - 1;
                 if (prior < 0) return false;
-                if (splitOval(a.notes().get(prior), old, b.notes().get(match),
+                if (reunitedHead(a, prior, i, b, match, frame, labels, gray, width, height, xs[match])
+                        || splitOval(a.notes().get(prior), old, b.notes().get(match),
                         Math.abs(site(a, prior).x - before.x), frame, labels, gray, width, height, xs[match])
                         || splitFlag(a.notes().get(prior), old, next, Math.abs(site(a, prior).x - before.x),
                                 frame, labels, gray, width, height, b, match, xs[match])
@@ -1464,6 +1487,8 @@ final class RecognitionReview {
     // Only the complete outline of the same chord may overrule that label.
     private static boolean previewOwner(ScoreNoteEvent n, boolean repeatedMeter) {
         if (markedOwner(n)) return true;
+        if (n.staffCount() == 2 && n.articulations() == NoteOrnament.GRACE)
+            return plainOwner(n.withArticulations(0));
         if (n.staffCount() != 1 || !repeatedMeter || n.visualSize() != ScoreNoteEvent.VisualSize.FULL)
             return false;
         return (n.articulations() == NoteOrnament.GRACE || n.beamCount() == 1
@@ -1561,6 +1586,69 @@ final class RecognitionReview {
     // A single oval can split into two pieces after the staves separate.
     // Require the same shaft, a complete head and an independently read
     // flag in the connected system. Never discard a written pitch change.
+    // An isolated grace candidate must have the size and flag of a
+    // regular note and finish the beat started by its printed partner.
+    private static boolean closesPulse(ChordLine line, ScoreNoteEvent note) {
+        if (line == null || line.ambiguous) return false;
+        double time = 0;
+        ScoreNoteEvent previous = null;
+        for (var n : line.starts) {
+            time += ScoreNoteTiming.writtenDurationBeats(n);
+            if (n == note)
+                return time % 1 == 0 && previous != null && previous.beamCount() == 1
+                        && (note.beamCount() == 2 && previous.augmentationDots() == 1
+                                || note.beamCount() == 1 && previous.augmentationDots() == 0);
+            previous = n;
+        }
+        return false;
+    }
+
+    // A rule through a note can separate the upper and lower lobes.
+    // Verify their centre against a single outline on the same shaft.
+    static boolean sameShaft(ScoreNoteEvent a, ScoreNoteEvent b, ScoreNoteEvent owner) {
+        return a.staffCount() == 2 && b.staffCount() == 2 && owner.staffCount() == 2
+                && a.staffIndex() == b.staffIndex() && b.staffIndex() == owner.staffIndex()
+                && a.measureIndex() == b.measureIndex() && b.measureIndex() == owner.measureIndex()
+                && plainOwner(a) && plainOwner(b) && plainOwner(owner)
+                && a.stemDirection() != 0 && a.stemDirection() == b.stemDirection()
+                && b.stemDirection() == owner.stemDirection() && b.staffStep() == owner.staffStep()
+                && Math.abs(a.staffStep() - b.staffStep()) <= 1 && a.beamCount() == b.beamCount()
+                && a.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && b.writtenAccidental() == a.writtenAccidental() && owner.writtenAccidental() == a.writtenAccidental();
+    }
+
+    private static boolean reunitedHead(ScorePageInterpretation preview, int first, int second,
+            ScorePageInterpretation detail, int index, StaffGeometryReview.Pair frame,
+            byte[] labels, byte[] gray, int w, int h, float x) {
+        var a = preview.notes().get(first);
+        var b = preview.notes().get(second);
+        var owner = detail.notes().get(index);
+        if (!sameShaft(a, b, owner) || a.augmentationDots() != 0
+                || Math.abs(a.pageY() - b.pageY()) > .66f * frame.step()) return false;
+        if (b.augmentationDots() == 1 && owner.augmentationDots() == 1)
+            return a.positionInMeasure() == b.positionInMeasure() && a.staffStep() != b.staffStep()
+                    && a.beamCount() == 1 && owner.beamCount() == 1
+                    && printedAttack(detail, index, frame, labels, gray, w, h, x, true)
+                    && sharedFlag(detail.notes(), owner, frame, x);
+        return b.augmentationDots() == 0 && a.beamCount() < owner.beamCount()
+                && Math.abs(site(preview, first).x - site(preview, second).x) < .8f * frame.unitX()
+                && Math.abs(.5f * (a.pageY() + b.pageY()) - owner.pageY()) < .25f * frame.step()
+                && fullFlag(detail, index, frame, labels, gray, w, h, x);
+    }
+
+    private static boolean fullFlag(ScorePageInterpretation page, int index,
+            StaffGeometryReview.Pair frame, byte[] labels, byte[] gray, int w, int h, float x) {
+        var next = page.notes().get(index);
+        if (next.augmentationDots() != 0 || !plainOwner(next)
+                || !StaffGeometryReview.outline(frame, labels, gray, w, h,
+                        x, next.pageY(), next.staffStep(), next.staffIndex(), 0)) return false;
+        if (next.beamCount() == 2) return twinFlag(frame, x, next);
+        if (next.beamCount() != 1 || next.stemDirection() == 0) return false;
+        float gap = frame.unitX() * w;
+        var stem = PairedTremoloInk.stem(gray, w, h, x * w, next.pageY() * h, gap, next.stemDirection());
+        return stem != null && OmrScoreInterpreter.printedFlag(gray, w, h, stem, gap, next.stemDirection() > 0);
+    }
+
     private static boolean splitFlag(ScoreNoteEvent a, ScoreNoteEvent b, ScoreNoteEvent owner, float dx,
             StaffGeometryReview.Pair frame, byte[] labels, byte[] gray, int w, int h,
             ScorePageInterpretation page, int j, float x) {

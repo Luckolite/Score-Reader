@@ -803,6 +803,8 @@ final class OmrScoreInterpreter {
                                 recovered.bottom(),
                                 x,
                                 y);
+                if (recoveredHookPocket(labels, gray, annotationGray, width, height, head, rawHeadComponents, staff.gap))
+                    continue;
                 rawHeadComponents.add(head);
                 recoveredFadedHeads.add(head);
                 // The recovery requires contrasted gray fill, not a white hollow counter.
@@ -1011,7 +1013,9 @@ final class OmrScoreInterpreter {
                         || !independentHollowContours(gray, width, height, candidate, owner.gap))
                     continue;
                 int[] own = attachedRawStem(gray, width, height, candidate, owner.gap);
-                if (own == null || sparseOvalBorrowsDivider(annotationGray, gray, width, height,
+                if (own == null || recoveredHookPocket(labels, gray, annotationGray, width, height,
+                        candidate, rawHeadComponents, owner.gap)
+                        || sparseOvalBorrowsDivider(annotationGray, gray, width, height,
                         measures, staffs, owner, candidate, own)
                         || sparseOvalBorrowsExtendedRule(annotationGray, gray, width, height,
                                 measures, owner, candidate, own)) continue;
@@ -1287,206 +1291,9 @@ final class OmrScoreInterpreter {
         }
         List<Component> recoveredSingleBeamHeads = new ArrayList<>();
         List<CorroboratedFaintBeam.Proof> recoveredFaintBeams = new ArrayList<>();
-        for (Staff owner : staffs) {
-            int bandTop = Math.round(owner.top - owner.gap * 2.5f),
-                    bandBottom = Math.round(owner.bottom + owner.gap * 2.5f);
-            var sparse = sparseHeadsByStaff.get(owner);
-            var extensionSparse =
-                    CorroboratedFaintBeam.outerSparse(
-                            labels, gray, width, height, owner.gap, bandTop, bandBottom);
-            var candidates =
-                    new ArrayList<>(
-                            SymbolStemHeadRecovery.find(
-                                    labels, gray, width, height, owner.gap, bandTop, bandBottom));
-            candidates.addAll(sparse);
-            candidates.addAll(extensionSparse);
-            for (var recovered : candidates) {
-                // A complete owned beam can establish a faded head as filled even when
-                // its surviving rim resembles a hollow note. Preserve ordinary head gates.
-                boolean extensionOnly = extensionSparse.contains(recovered);
-                if (extensionOnly && nearestHeadStaff(staffs, recovered.y()) != owner) continue;
-                boolean sparseCandidate = sparse.contains(recovered) || extensionOnly;
-                Component candidate =
-                        new Component(
-                                recovered.area(),
-                                recovered.left(),
-                                recovered.right(),
-                                recovered.top(),
-                                recovered.bottom(),
-                                recovered.x(),
-                                recovered.y());
-                if (sparseCandidate && hasAccidentalMaskCore(labels, width, candidate)) continue;
-                Component observedCandidate = candidate;
-                Component retained =
-                        heads.stream()
-                                .filter(
-                                        existing ->
-                                                Math.abs(
-                                                                        existing.centerX
-                                                                                - observedCandidate
-                                                                                        .centerX)
-                                                                < owner.gap * .8f
-                                                        && Math.abs(
-                                                                        existing.centerY
-                                                                                - observedCandidate
-                                                                                        .centerY)
-                                                                < owner.gap * .65f)
-                                .findFirst()
-                                .orElse(null);
-                // A complete sparse oval can revalidate a retained head's beam role.
-                // Keep that head's identity and all ordinary duplicate rejection.
-                boolean retainedOrphanExtension = extensionOnly && retained != null
-                        && recoveredOrphanHeads.contains(retained) && !recoveredSingleBeamHeads.contains(retained);
-                if (extensionOnly && retained != null && !retainedOrphanExtension) continue;
-                if (retained != null && !retainedOrphanExtension
-                        && (!sparseCandidate
-                                || !FilledSparseBeamHead.matches(
-                                        gray,
-                                        width,
-                                        height,
-                                        recovered.x(),
-                                        recovered.y(),
-                                        owner.gap))) continue;
-                int[] own =
-                        attachedRawStem(
-                                gray,
-                                width,
-                                height,
-                                candidate,
-                                owner.gap,
-                                Math.max(1, Math.round(owner.gap * .16f)),
-                                205);
-                if (own == null && !sparseCandidate) continue;
-                boolean proved = false;
-                for (Component main : extensionOnly || own == null ? List.<Component>of() : heads) {
-                    // A head beyond the staff's ledger range cannot reach the beam check.
-                    if (retained != null
-                            && ((main.centerY < owner.top
-                                            && owner.top - main.centerY > owner.gap * MAX_HEAD_LEDGER_GAPS)
-                                    || main.centerY > owner.bottom + owner.gap * 6.75f
-                                    || !FilledSparseBeamHead.matches(
-                                            gray, width, height, main.centerX, main.centerY, owner.gap)))
-                        continue;
-                    if (nearestHeadStaff(staffs, main.centerY) != owner
-                            || !sparseCandidate
-                                    && hasOpenCenter(labels, gray, width, height, main, owner.gap)
-                                    && !recoveredFilledFragmentHeads.contains(main)) continue;
-                    int[] other =
-                            attachedRawStem(
-                                    gray,
-                                    width,
-                                    height,
-                                    main,
-                                    owner.gap,
-                                    Math.max(1, Math.round(owner.gap * .16f)),
-                                    205);
-                    if (PrintedSingleBeamPath.connects(gray, width, height, own, other, owner.gap)
-                            && FilledSparseBeamHead.rootedEnds(
-                                    labels, gray, width, height, own, other, owner.gap)
-                            && (retained != null
-                                    || !sparseCandidate
-                                    || FilledSparseBeamHead.completeInterior(
-                                            gray, width, height, recovered, owner.gap))) {
-                        proved = true;
-                        if (sparseCandidate) {
-                            recoveredSingleBeamHeads.add(main);
-                            recoveredFilledFragmentHeads.add(main);
-                        }
-                        break;
-                    }
-                }
-                if (!proved && sparseCandidate && (retained == null || retainedOrphanExtension)) {
-                    var refined =
-                            CorroboratedFaintBeam.refine(gray, width, height, recovered, owner.gap);
-                    if (refined != null) {
-                        Component fitted =
-                                new Component(
-                                        refined.area(),
-                                        refined.left(),
-                                        refined.right(),
-                                        refined.top(),
-                                        refined.bottom(),
-                                        refined.x(),
-                                        refined.y());
-                        int[] pale = paleStemEndpoint(labels, gray, width, height, fitted, owner);
-                        if (pale != null) {
-                            for (Component first : heads) {
-                                if (proved
-                                        || nearestHeadStaff(staffs, first.centerY) != owner
-                                        || Math.abs(first.centerX - fitted.centerX) > owner.gap * 10
-                                        || !FilledSparseBeamHead.matches(
-                                                gray,
-                                                width,
-                                                height,
-                                                first.centerX,
-                                                first.centerY,
-                                                owner.gap)) continue;
-                                int[] firstStem =
-                                        attachedRawStem(
-                                                gray,
-                                                width,
-                                                height,
-                                                first,
-                                                owner.gap,
-                                                Math.max(1, Math.round(owner.gap * .16f)),
-                                                205);
-                                if (firstStem == null) continue;
-                                for (Component second : heads) {
-                                    if (first == second
-                                            || nearestHeadStaff(staffs, second.centerY) != owner
-                                            || Math.abs(second.centerX - fitted.centerX)
-                                                    > owner.gap * 10
-                                            || !FilledSparseBeamHead.matches(
-                                                    gray,
-                                                    width,
-                                                    height,
-                                                    second.centerX,
-                                                    second.centerY,
-                                                    owner.gap)) continue;
-                                    int[] secondStem =
-                                            attachedRawStem(
-                                                    gray,
-                                                    width,
-                                                    height,
-                                                    second,
-                                                    owner.gap,
-                                                    Math.max(1, Math.round(owner.gap * .16f)),
-                                                    205);
-                                    var proof =
-                                            CorroboratedFaintBeam.prove(
-                                                    labels,
-                                                    gray,
-                                                    width,
-                                                    height,
-                                                    pale,
-                                                    firstStem,
-                                                    secondStem,
-                                                    owner.gap);
-                                    if (proof == null) continue;
-                                    candidate = fitted;
-                                    recoveredFaintBeams.add(proof);
-                                    recoveredSingleBeamHeads.add(first);
-                                    recoveredSingleBeamHeads.add(second);
-                                    recoveredFilledFragmentHeads.add(first);
-                                    recoveredFilledFragmentHeads.add(second);
-                                    proved = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-                if (proved) {
-                    Component accepted = retained == null ? candidate : retained;
-                    recoveredSingleBeamHeads.add(accepted);
-                    recoveredFilledFragmentHeads.add(accepted);
-                    if (retained == null) {
-                        heads.add(candidate);
-                        recoveredFadedHeads.add(candidate);
-                    }
-                }
-            }
-        }
+        recoverSingleBeamHeads(labels, gray, width, height, staffs, sparseHeadsByStaff, heads,
+                recoveredFadedHeads, recoveredFilledFragmentHeads, recoveredOrphanHeads,
+                recoveredSingleBeamHeads, recoveredFaintBeams);
         if (!recoveredFaintBeams.isEmpty()) {
             heads.removeIf(
                     head -> {
@@ -6860,6 +6667,213 @@ final class OmrScoreInterpreter {
         List<Integer> copy = new ArrayList<>(pixels.length);
         for (int pixel : pixels) copy.add(pixel);
         return List.copyOf(copy);
+    }
+
+    private static void recoverSingleBeamHeads(byte[] labels, byte[] gray, int width, int height,
+            List<Staff> staffs, Map<Staff, List<SymbolStemHeadRecovery.Head>> sparseHeadsByStaff,
+            List<Component> heads, List<Component> recoveredFadedHeads, List<Component> recoveredFilledFragmentHeads,
+            List<Component> recoveredOrphanHeads, List<Component> recoveredSingleBeamHeads,
+            List<CorroboratedFaintBeam.Proof> recoveredFaintBeams) {
+        for (Staff owner : staffs) {
+            int bandTop = Math.round(owner.top - owner.gap * 2.5f),
+                    bandBottom = Math.round(owner.bottom + owner.gap * 2.5f);
+            var sparse = sparseHeadsByStaff.get(owner);
+            var extensionSparse =
+                    CorroboratedFaintBeam.outerSparse(
+                            labels, gray, width, height, owner.gap, bandTop, bandBottom);
+            var candidates =
+                    new ArrayList<>(
+                            SymbolStemHeadRecovery.find(
+                                    labels, gray, width, height, owner.gap, bandTop, bandBottom));
+            candidates.addAll(sparse);
+            candidates.addAll(extensionSparse);
+            for (var recovered : candidates) {
+                // A complete owned beam can establish a faded head as filled even when
+                // its surviving rim resembles a hollow note. Preserve ordinary head gates.
+                boolean extensionOnly = extensionSparse.contains(recovered);
+                if (extensionOnly && nearestHeadStaff(staffs, recovered.y()) != owner) continue;
+                boolean sparseCandidate = sparse.contains(recovered) || extensionOnly;
+                Component candidate =
+                        new Component(
+                                recovered.area(),
+                                recovered.left(),
+                                recovered.right(),
+                                recovered.top(),
+                                recovered.bottom(),
+                                recovered.x(),
+                                recovered.y());
+                if (sparseCandidate && hasAccidentalMaskCore(labels, width, candidate)) continue;
+                Component observedCandidate = candidate;
+                Component retained =
+                        heads.stream()
+                                .filter(
+                                        existing ->
+                                                Math.abs(
+                                                                        existing.centerX
+                                                                                - observedCandidate
+                                                                                        .centerX)
+                                                                < owner.gap * .8f
+                                                        && Math.abs(
+                                                                        existing.centerY
+                                                                                - observedCandidate
+                                                                                        .centerY)
+                                                                < owner.gap * .65f)
+                                .findFirst()
+                                .orElse(null);
+                // A complete sparse oval can revalidate a retained head's beam role.
+                // Keep that head's identity and all ordinary duplicate rejection.
+                boolean retainedOrphanExtension = extensionOnly && retained != null
+                        && recoveredOrphanHeads.contains(retained) && !recoveredSingleBeamHeads.contains(retained);
+                if (extensionOnly && retained != null && !retainedOrphanExtension) continue;
+                if (retained != null && !retainedOrphanExtension
+                        && (!sparseCandidate
+                                || !FilledSparseBeamHead.matches(
+                                        gray,
+                                        width,
+                                        height,
+                                        recovered.x(),
+                                        recovered.y(),
+                                        owner.gap))) continue;
+                int[] own =
+                        attachedRawStem(
+                                gray,
+                                width,
+                                height,
+                                candidate,
+                                owner.gap,
+                                Math.max(1, Math.round(owner.gap * .16f)),
+                                205);
+                if (own == null && !sparseCandidate) continue;
+                boolean proved = false;
+                for (Component main : extensionOnly || own == null ? List.<Component>of() : heads) {
+                    // A head beyond the staff's ledger range cannot reach the beam check.
+                    if (retained != null
+                            && ((main.centerY < owner.top
+                                            && owner.top - main.centerY > owner.gap * MAX_HEAD_LEDGER_GAPS)
+                                    || main.centerY > owner.bottom + owner.gap * 6.75f
+                                    || !FilledSparseBeamHead.matches(
+                                            gray, width, height, main.centerX, main.centerY, owner.gap)))
+                        continue;
+                    if (nearestHeadStaff(staffs, main.centerY) != owner
+                            || !sparseCandidate
+                                    && hasOpenCenter(labels, gray, width, height, main, owner.gap)
+                                    && !recoveredFilledFragmentHeads.contains(main)) continue;
+                    int[] other =
+                            attachedRawStem(
+                                    gray,
+                                    width,
+                                    height,
+                                    main,
+                                    owner.gap,
+                                    Math.max(1, Math.round(owner.gap * .16f)),
+                                    205);
+                    if (PrintedSingleBeamPath.connects(gray, width, height, own, other, owner.gap)
+                            && FilledSparseBeamHead.rootedEnds(
+                                    labels, gray, width, height, own, other, owner.gap)
+                            && (retained != null
+                                    || !sparseCandidate
+                                    || FilledSparseBeamHead.completeInterior(
+                                            gray, width, height, recovered, owner.gap))) {
+                        proved = true;
+                        if (sparseCandidate) {
+                            recoveredSingleBeamHeads.add(main);
+                            recoveredFilledFragmentHeads.add(main);
+                        }
+                        break;
+                    }
+                }
+                if (!proved && sparseCandidate && (retained == null || retainedOrphanExtension)) {
+                    var refined =
+                            CorroboratedFaintBeam.refine(gray, width, height, recovered, owner.gap);
+                    if (refined != null) {
+                        Component fitted =
+                                new Component(
+                                        refined.area(),
+                                        refined.left(),
+                                        refined.right(),
+                                        refined.top(),
+                                        refined.bottom(),
+                                        refined.x(),
+                                        refined.y());
+                        int[] pale = paleStemEndpoint(labels, gray, width, height, fitted, owner);
+                        if (pale != null) {
+                            for (Component first : heads) {
+                                if (proved
+                                        || nearestHeadStaff(staffs, first.centerY) != owner
+                                        || Math.abs(first.centerX - fitted.centerX) > owner.gap * 10
+                                        || !FilledSparseBeamHead.matches(
+                                                gray,
+                                                width,
+                                                height,
+                                                first.centerX,
+                                                first.centerY,
+                                                owner.gap)) continue;
+                                int[] firstStem =
+                                        attachedRawStem(
+                                                gray,
+                                                width,
+                                                height,
+                                                first,
+                                                owner.gap,
+                                                Math.max(1, Math.round(owner.gap * .16f)),
+                                                205);
+                                if (firstStem == null) continue;
+                                for (Component second : heads) {
+                                    if (first == second
+                                            || nearestHeadStaff(staffs, second.centerY) != owner
+                                            || Math.abs(second.centerX - fitted.centerX)
+                                                    > owner.gap * 10
+                                            || !FilledSparseBeamHead.matches(
+                                                    gray,
+                                                    width,
+                                                    height,
+                                                    second.centerX,
+                                                    second.centerY,
+                                                    owner.gap)) continue;
+                                    int[] secondStem =
+                                            attachedRawStem(
+                                                    gray,
+                                                    width,
+                                                    height,
+                                                    second,
+                                                    owner.gap,
+                                                    Math.max(1, Math.round(owner.gap * .16f)),
+                                                    205);
+                                    var proof =
+                                            CorroboratedFaintBeam.prove(
+                                                    labels,
+                                                    gray,
+                                                    width,
+                                                    height,
+                                                    pale,
+                                                    firstStem,
+                                                    secondStem,
+                                                    owner.gap);
+                                    if (proof == null) continue;
+                                    candidate = fitted;
+                                    recoveredFaintBeams.add(proof);
+                                    recoveredSingleBeamHeads.add(first);
+                                    recoveredSingleBeamHeads.add(second);
+                                    recoveredFilledFragmentHeads.add(first);
+                                    recoveredFilledFragmentHeads.add(second);
+                                    proved = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (proved) {
+                    Component accepted = retained == null ? candidate : retained;
+                    recoveredSingleBeamHeads.add(accepted);
+                    recoveredFilledFragmentHeads.add(accepted);
+                    if (retained == null) {
+                        heads.add(candidate);
+                        recoveredFadedHeads.add(candidate);
+                    }
+                }
+            }
+        }
     }
 
     /** Two full rails across three real shafts own the ink before a two-note tremolo can. */
@@ -24567,7 +24581,22 @@ final class OmrScoreInterpreter {
                         ink += 255 - value;
                     }
                 }
-                if (hits < 1.15f * gap) continue;
+                // A clef mask can cover a one-pixel shaft. Require a surviving
+                // stem seed and a narrow ridge on both source planes.
+                if (hits < 1.15f * gap) {
+                    if (hits < .4f * gap) continue;
+                    int narrow = 0, clef = 0;
+                    for (int d = Math.round(.92f * gap); d <= Math.round(2.7f * gap); d++) {
+                        int at = (mid + d * direction) * width + x;
+                        int value = Math.max(gray[at] & 255, raw[at] & 255);
+                        if (value < 170 && Math.min(gray[at - 1] & 255, raw[at - 1] & 255) >= value + 56
+                                && Math.min(gray[at + 1] & 255, raw[at + 1] & 255) >= value + 56) {
+                            narrow++;
+                            if (labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY) clef++;
+                        }
+                    }
+                    if (clef < .5f * gap || narrow < 1.75f * gap) continue;
+                }
                 if (stem == direction) return null; // Opposed stems belong to separate voices.
                 if (ink > best) {
                     seam = x;
@@ -41070,6 +41099,42 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    /** A double flag may enclose a small white pocket. Keep that ink with its printed stem. */
+    private static boolean recoveredHookPocket(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component pocket, List<Component> heads, float gap) {
+        if (gray == raw || !sameRaster(gray, raw) || !sameRaster(labels, gray)
+                || gray.length != (long) width * height || gap < 6 || gap > 30
+                || pocket.minX < 0 || pocket.maxX >= width || pocket.minY < 0 || pocket.maxY >= height)
+            return false;
+        int symbols = 0, observed = 0;
+        for (int y = pocket.minY; y <= pocket.maxY; y++)
+            for (int x = pocket.minX; x <= pocket.maxX; x++) {
+                int at = y * width + x;
+                if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD) observed++;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL
+                        && Math.max(gray[at] & 255, raw[at] & 255) < 155) symbols++;
+            }
+        if (observed > .08f * gap * gap || symbols < .23f * gap * gap) return false;
+        for (var head : heads) {
+            float distance = Math.abs(head.centerY - pocket.centerY);
+            if (distance < 1.45f * gap || distance > 3.5f * gap
+                    || Math.abs(head.centerX - pocket.centerX) > 1.6f * gap
+                    || !printedFilledOval(gray, width, head, gap)
+                    || !printedFilledOval(raw, width, head, gap)) continue;
+            int sign = head.centerY > pocket.centerY ? 1 : -1;
+            var shaft = PairedTremoloInk.stem(gray, width, height, head.centerX, head.centerY, gap, sign);
+            var source = PairedTremoloInk.stem(raw, width, height, head.centerX, head.centerY, gap, sign);
+            if (shaft == null || source == null || Math.abs(shaft.x() - source.x()) > .18f * gap
+                    || Math.abs(shaft.endY() - source.endY()) > .2f * gap) continue;
+            float dx = pocket.centerX - shaft.x(), dy = sign * (pocket.centerY - shaft.endY());
+            if (dx < .16f * gap || dx > .85f * gap || dy < .52f * gap || dy > 1.65f * gap) continue;
+            int minimum = Math.max(2, Math.round(.31f * gap));
+            if (PairedTremoloInk.doubleHook(gray, width, height, shaft, gap, sign, minimum)
+                    && PairedTremoloInk.doubleHook(raw, width, height, source, gap, sign, minimum)) return true;
+        }
+        return false;
+    }
+
     // Segmentation can leave small islands in the rim of an otherwise
     // complete hollow head. Null protects a competing owner. Only merge
     // fragments after the independent contour and shaft checks pass.
@@ -43102,6 +43167,7 @@ final class OmrScoreInterpreter {
             Map<Component, Integer> shafts, Map<Component, Float> columns) {
         if (!sameRaster(gray, raw) || !sameRaster(gray, labels)
                 || gray.length != (long) width * height) return;
+        compactOpenSeconds(labels, gray, raw, width, height, staffs, heads, reserved, shafts, columns);
         boolean large = false;
         for (var staff : staffs) if (staff.pitchGap >= 16) large = true;
         if (!large || symbols.isEmpty()) return;
@@ -43149,6 +43215,117 @@ final class OmrScoreInterpreter {
                 shafts.put(part, pair.stem());
             }
         }
+    }
+
+    /** Small open seconds can arrive as one rim and one separate head. Refit the pair only
+     * to a single printed shaft, two diagonal openings and surviving ink for both members. */
+    private static void compactOpenSeconds(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            List<Staff> staffs, List<Component> heads, java.util.Set<Component> reserved,
+            Map<Component, Integer> shafts, Map<Component, Float> columns) {
+        if (gray == raw || !hasCompactStaff(staffs)) return;
+        for (Component seed : List.copyOf(heads)) {
+            if (seed.area < 4 || reserved.contains(seed)
+                    || shafts.containsKey(seed) || columns.containsKey(seed)) continue;
+            Staff staff = nearestHeadStaff(staffs, seed.centerY);
+            if (staff == null) continue;
+            float g = staff.pitchGap;
+            if (g < 5 || g > 8 || seed.area > 1.4f * g * g || seed.maxX - seed.minX > 1.65f * g
+                    || seed.centerX < 3 * g || seed.centerX >= width - 3 * g
+                    || seed.centerY < 4.5f * g || seed.centerY >= height - 4.5f * g) continue;
+            float bottom = staff.pitchBottom + staff.pitchSlope * (seed.centerX - width * .5f);
+            int first = Math.round((bottom - seed.centerY) * 2 / g);
+            if (first < -1 || first > 9) continue;
+            var support = compactOpenShaft(labels, gray, raw, width, seed, bottom, g, first);
+            if (support == null) continue;
+            int axis = support.axis(), step = support.step(), stem = support.stem();
+            int offset = Math.round(.56f * g);
+            int left = axis - offset, right = axis + offset;
+            int low = Math.round(bottom - step * .5f * g), high = Math.round(bottom - (step + 1) * .5f * g);
+            if (miniatureSlit(gray, width, left, low, g) < 85 || miniatureSlit(raw, width, left, low, g) < 85
+                    || miniatureSlit(gray, width, right, high, g) < 85
+                    || miniatureSlit(raw, width, right, high, g) < 85) continue;
+            Component a = null, b = null;
+            boolean blocked = false;
+            for (Component near : heads) {
+                if (Math.abs(near.centerX - axis) > 1.4f * g || Math.abs(near.centerY - low) > 1.5f * g) continue;
+                boolean lower = near.centerX < axis;
+                if (reserved.contains(near) || columns.containsKey(near) || shafts.containsKey(near)
+                        || Math.abs(near.centerX - (lower ? left : right)) > .46f * g
+                        || Math.abs(near.centerY - (lower ? low : high)) > .32f * g
+                        || near.maxX - near.minX > 1.65f * g || near.maxY - near.minY > 1.32f * g
+                        || (lower ? a : b) != null) {
+                    blocked = true;
+                    break;
+                }
+                if (lower) a = near;
+                else b = near;
+            }
+            if (blocked || seed != a && seed != b) continue;
+            if (a == null || b == null) {
+                int x = a == null ? left : right, y = a == null ? low : high;
+                int count = 0, r = Math.round(.5f * g);
+                for (int v = y - r; v <= y + r; v++)
+                    for (int u = x - r; u <= x + r; u++) {
+                        int at = v * width + u;
+                        if (labels[at] == OmrMeasurePostProcessor.SYMBOL
+                                && Math.max(gray[at] & 255, raw[at] & 255) < 175) count++;
+                    }
+                if (count < .36f * g * g) continue;
+            }
+            if (a != null) heads.remove(a);
+            if (b != null) heads.remove(b);
+            int ry = Math.round(.44f * g);
+            for (int i = 0; i < 2; i++) {
+                int x = i == 0 ? left : right, y = i == 0 ? low : high;
+                var part = new Component(Math.round(.77f * g * g), x - offset, x + offset, y - ry, y + ry, x, y);
+                heads.add(part);
+                shafts.put(part, stem);
+                columns.put(part, (float) axis);
+            }
+        }
+    }
+
+    private record OpenShaft(int axis, int stem, int step) {}
+
+    // Each seed could be on either side of the shaft. Distinct axes are competing readings.
+    private static OpenShaft compactOpenShaft(byte[] labels, byte[] gray, byte[] raw, int width,
+            Component seed, float bottom, float g, int first) {
+        int axis = 0, stem = 0, step = 0, best = 0;
+        for (int member = 0; member < 2; member++) {
+            int low = first - member;
+            int orientation = member == 0 ? 1 : -1;
+            int y = Math.round(bottom - (low + .5f) * .5f * g);
+            for (int dx = 1; dx <= 1.05f * g; dx++) {
+                int x = Math.round(seed.centerX) + orientation * dx;
+                for (int side = -1; side <= 1; side += 2) {
+                    int shaft = 0, ink = 0;
+                    for (int dy = Math.round(.95f * g); dy <= 3.05f * g; dy++) {
+                        int at = (y - dy * side) * width + x;
+                        int shade = Math.max(gray[at] & 255, raw[at] & 255);
+                        if (shade > 198) {
+                            ink = 0;
+                            break;
+                        }
+                        if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST) shaft++;
+                        ink += 255 - shade;
+                    }
+                    if (shaft < .95f * g || ink == 0) continue;
+                    if (best != 0 && (Math.abs(x - axis) > .3f * g || side != stem || low != step)) {
+                        best = -1;
+                        break;
+                    }
+                    if (ink > best) {
+                        best = ink;
+                        axis = x;
+                        stem = side;
+                        step = low;
+                    }
+                }
+                if (best < 0) break;
+            }
+            if (best < 0) break;
+        }
+        return best <= 0 ? null : new OpenShaft(axis, stem, step);
     }
 
     private static StemmedPair openSecond(byte[] labels, byte[] gray, byte[] raw,
