@@ -14,7 +14,29 @@ final class ClosedHeadFragmentJoiner {
 
     static Box join(byte[] gray, byte[] original, int width, int height, float gap, Box a, Box b) {
         float distance = Math.abs(a.x - b.x);
-        if (distance <= gap * .95f) return join(gray, width, height, gap, a, b);
+        if (distance <= gap * .95f) {
+            Box joined = join(gray, width, height, gap, a, b);
+            if (joined != null || distance > gap * .38f || Math.abs(a.y - b.y) > gap * .38f
+                    || original == null || gray == null || original.length != gray.length
+                    || gap < 10 || gap > 48 || !Float.isFinite(gap)) return joined;
+            // A pair of rim islands can establish a complete pocket before
+            // a third island is visited. Require containment and recover the
+            // same pocket independently before absorbing the last island.
+            Box pocket = a.right - a.left > b.right - b.left ? a : b;
+            Box inner = pocket == a ? b : a;
+            if (pocket.right - pocket.left + 1 < gap * .95f
+                    || pocket.right - pocket.left + 1 > gap * 1.5f
+                    || pocket.bottom - pocket.top + 1 < gap * .65f
+                    || pocket.bottom - pocket.top + 1 > gap * 1.15f
+                    || inner.right - inner.left + 1 > gap * .85f
+                    || inner.bottom - inner.top + 1 > gap * .85f
+                    || inner.left < pocket.left - 1 || inner.right > pocket.right + 1
+                    || inner.top < pocket.top - 1 || inner.bottom > pocket.bottom + 1) return null;
+            Box prepared = scan(gray, width, height, gap, a, b);
+            if (!samePocket(prepared, pocket, gap)) return null;
+            Box raw = gray == original ? prepared : scan(original, width, height, gap, a, b);
+            return samePocket(raw, pocket, gap) ? prepared : null;
+        }
         // Whole-note islands can lie farther apart than ordinary fragments.
         // Require both rims around one upright counter and no projecting shaft.
         if (distance > gap * 1.55f || Math.abs(a.y - b.y) > gap * .45f
@@ -69,6 +91,16 @@ final class ClosedHeadFragmentJoiner {
                 || b.right - b.left + 1 > gap * .85f
                 || a.bottom - a.top + 1 > gap * .95f
                 || b.bottom - b.top + 1 > gap * .95f) return null;
+        return scan(gray, width, height, gap, a, b);
+    }
+
+    private static boolean samePocket(Box found, Box pocket, float gap) {
+        return found != null && !found.filled && Math.abs(found.x - pocket.x) <= gap * .08f
+                && Math.abs(found.y - pocket.y) <= gap * .08f;
+    }
+
+    private static Box scan(byte[] gray, int width, int height, float gap, Box a, Box b) {
+        if (gray.length != (long) width * height) return null;
         int unionLeft = Math.min(a.left, b.left), unionRight = Math.max(a.right, b.right);
         int unionTop = Math.min(a.top, b.top), unionBottom = Math.max(a.bottom, b.bottom);
         if (unionRight - unionLeft + 1 < gap * .95f

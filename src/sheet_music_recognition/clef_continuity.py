@@ -48,11 +48,11 @@ def _stable_clefs(score, lanes):
 def _plain(note):
     return (not note.get('boundaryTies') and not note.get('tiedFromPrevious')
             and not note.get('articulations') and not note.get('harmonicSemitones')
-            and not note.get('octaveShift') and note.get('openStringTouch') is None)
+            and note.get('openStringTouch') is None)
 
 
 def _pitch(note, clef, key):
-    octave, letter = divmod(clef + note['staffStep'], 7)
+    octave, letter = divmod(clef + note['staffStep'] + 7 * note.get('octaveShift', 0), 7)
     accidental = note.get('writtenAccidental', 2)
     if accidental == 2:
         order = (3, 0, 4, 1, 5, 2, 6) if key >= 0 else (6, 2, 5, 1, 4, 0, 3)
@@ -62,20 +62,37 @@ def _pitch(note, clef, key):
 
 def _events_for_lane(score, events, lane, clef, measure_keys):
     edits = []
+    releases = {(n['measureIndex'] - delta, n['staffStep'])
+                for n in (score['notes'][i] for i in lane) if n.get('tiedFromPrevious')
+                for delta in (0, 1)}
     for index in lane:
         event, note = events[index], score['notes'][index]
-        if (event.get('clefInferred') is not True or event.get('sourceNoteIndex') != index
-                or event_kind(event) != 'PITCHED' or not _plain(note)
-                or event.get('writtenMidi') is not None or event.get('boundaryPitch') is not None
-                or event.get('boundaryTies') or event.get('tiedFromPrevious')
+        retained = note.get('clefBottomDiatonic', -1)
+        if (event.get('clefInferred', False) is not (retained == -1)
+                or event.get('clefBottomDiatonic', retained) != retained
+                or event.get('sourceNoteIndex') != index
+                or event_kind(event) != 'PITCHED' or event.get('writtenMidi') is not None
+                or type(note.get('octaveShift', 0)) is not int or abs(note.get('octaveShift', 0)) > 2
+                or event.get('octaveShift', 0) != note.get('octaveShift', 0)
+                or event.get('tiedFromPrevious', False) != note.get('tiedFromPrevious', False)
                 or any(event.get(field) != note[field] for field in ('staffIndex', 'staffCount', 'measureIndex'))):
             return []
         key = measure_keys[note['measureIndex']]
-        old = _pitch(note, 30 if note['staffIndex'] == 0 else 18, key)
         new = _pitch(note, clef, key)
+        if retained != -1:
+            if new != event.get('midi'):
+                return []
+            continue
+        if (not _plain(note) or event.get('boundaryPitch') is not None or event.get('boundaryTies')
+                or (note['measureIndex'], note['staffStep']) in releases):
+            return []
+        old = _pitch(note, 30 if note['staffIndex'] == 0 else 18, key)
         if old != event.get('midi') or not 0 <= new <= 127:
             return []
-        edits.append((index, dict(note, clefBottomDiatonic=clef), dict(event, midi=new, clefInferred=False)))
+        repaired = dict(event, midi=new, clefInferred=False)
+        if 'clefBottomDiatonic' in event:
+            repaired['clefBottomDiatonic'] = clef
+        edits.append((index, dict(note, clefBottomDiatonic=clef), repaired))
     return edits
 
 
@@ -115,9 +132,16 @@ def resolve(pages, initial_key):
             start = mark['measureIndex']
             measure_keys[start:] = [mark['fifths']] * (len(measure_keys) - start)
         changed = False
-        for lane, values, clef in zip(middle, observed, left_clefs):
-            if values:
+        for staff, (lane, clef) in enumerate(zip(middle, left_clefs)):
+            missing = [i for i in lane if notes[i].get('clefBottomDiatonic', -1) == -1]
+            if not missing:
                 continue
+            if any(notes[i].get('octaveShift') for i in missing):
+                shifts = {context['notes'][i].get('octaveShift', 0)
+                          for context, group in ((before, left[staff]), (score, lane), (after, right[staff]))
+                          for i in group}
+                if len(shifts) != 1:
+                    continue
             for index, note, event in _events_for_lane(score, events, lane, clef, measure_keys):
                 notes[index], events[index] = note, event
                 changed = True

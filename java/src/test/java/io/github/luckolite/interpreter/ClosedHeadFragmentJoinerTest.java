@@ -82,4 +82,17 @@ public class ClosedHeadFragmentJoinerTest {
     public void invalidInputDoesNotJoin() {
         assertNull(ClosedHeadFragmentJoiner.join(null, W, H, 20, a(), b()));
     }
+
+    @Test
+    public void thirdIslandNeedsSameEnclosedPocketInBothPlanes() {
+        byte[] plane = gray(240);
+        var pocket = ClosedHeadFragmentJoiner.join(plane, W, H, 22, a(), b());
+        assertNotNull(pocket);
+        var remnant = new ClosedHeadFragmentJoiner.Box(69, 49, 83, 58, 76, 54);
+        assertNotNull(ClosedHeadFragmentJoiner.join(plane, plane.clone(), W, H, 22, pocket, remnant));
+        assertNotNull(ClosedHeadFragmentJoiner.join(plane, plane, W, H, 22, remnant, pocket));
+        assertNull(ClosedHeadFragmentJoiner.join(plane, gray(55), W, H, 22, pocket, remnant));
+        var outside = new ClosedHeadFragmentJoiner.Box(69, 49, 83, 62, 76, 55);
+        assertNull(ClosedHeadFragmentJoiner.join(plane, plane, W, H, 22, pocket, outside));
+    }
 }

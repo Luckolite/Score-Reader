@@ -4353,13 +4353,13 @@
     },
     "ClosedHeadFragmentJoiner.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedHeadFragmentJoiner.java",
-      "source_sha256": "b14f456cb56ad5f91baeb2ff7daf4100feace8d7ed9d4422f41e110e78568e0f",
-      "reviewed_app_commit": "bc97ceb0cf4ef0a16f02afdae188071c7f9c5491",
-      "source_normalized_sha256": "b14f456cb56ad5f91baeb2ff7daf4100feace8d7ed9d4422f41e110e78568e0f",
+      "source_sha256": "18c4011cb3c90f6bd5bad3b941903e9ef834ef7e0a52f8dd57bc47b8cdcb1a58",
+      "reviewed_app_commit": "7d40f91dbe050eb78bb09ee1c6b2eef69bd9622b",
+      "source_normalized_sha256": "18c4011cb3c90f6bd5bad3b941903e9ef834ef7e0a52f8dd57bc47b8cdcb1a58",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosedHeadFragmentJoiner.java",
-      "standalone_sha256": "2104f26039f529979b4e8eaf8c0fb56336499908a653aec66889243b81d262c3",
-      "standalone_normalized_sha256": "2104f26039f529979b4e8eaf8c0fb56336499908a653aec66889243b81d262c3",
-      "accuracy_review": "Unify head joining and test both melody scope policies. Exclude unpitched slur companions. Follow tempo changes in sample conversion and attack ramps."
+      "standalone_sha256": "7fbb93cc088ad73b99f1f9584814d694871a66f19a77d55bb712c50c91f29730",
+      "standalone_normalized_sha256": "7fbb93cc088ad73b99f1f9584814d694871a66f19a77d55bb712c50c91f29730",
+      "accuracy_review": "Bound page clef continuity by known neighboring pages and preserve local naturals. Require coincident enclosed pockets for split hollow heads."
     },
     "ClosedLedgerHeadBody.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedLedgerHeadBody.java",
@@ -33025,12 +33025,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BassClefAccidentalGuardTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BassClefAccidentalGuardTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "bee1856f3b1e23b8270061bf839a4afb9ac2a1ae52d584009f13441e3553ad62",
-      "source_normalized_sha256": "bee1856f3b1e23b8270061bf839a4afb9ac2a1ae52d584009f13441e3553ad62",
+      "source_sha256": "4ffb9cc703b990b803823ce076ab4c045b0f8a9f32446f4b4f1ca250a3efb0c5",
+      "source_normalized_sha256": "4ffb9cc703b990b803823ce076ab4c045b0f8a9f32446f4b4f1ca250a3efb0c5",
       "standalone_sha256": "d205044dc6a53d69f8e252973c39ff62b15db2c85261851d7b41b5db884be835",
       "standalone_normalized_sha256": "d205044dc6a53d69f8e252973c39ff62b15db2c85261851d7b41b5db884be835",
-      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
-      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
+      "reviewed_app_commit": "7d40f91dbe050eb78bb09ee1c6b2eef69bd9622b",
+      "accuracy_review": "Bound page clef continuity by known neighboring pages and preserve local naturals. Require coincident enclosed pockets for split hollow heads."
     },
     "KeyChangeTieOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/KeyChangeTieOwnershipTest.java",
@@ -33064,6 +33064,17 @@
       "standalone_normalized_sha256": "1310a75af1a7c75796670d979a36524bb4f1e5d749513f90e80b0c6662df0f1c",
       "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
       "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
+    },
+    "ClosedHeadFragmentJoinerTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosedHeadFragmentJoinerTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClosedHeadFragmentJoinerTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "fced91d0a787898881a78b0c80629a6adba168acfa01083ef09c3b61a71e072f",
+      "source_normalized_sha256": "fced91d0a787898881a78b0c80629a6adba168acfa01083ef09c3b61a71e072f",
+      "standalone_sha256": "bf3510385aa520d1cc5e4f31de62c92f2f40191ddbdbada237e7f41895aac13a",
+      "standalone_normalized_sha256": "bf3510385aa520d1cc5e4f31de62c92f2f40191ddbdbada237e7f41895aac13a",
+      "reviewed_app_commit": "7d40f91dbe050eb78bb09ee1c6b2eef69bd9622b",
+      "accuracy_review": "Bound page clef continuity by known neighboring pages and preserve local naturals. Require coincident enclosed pockets for split hollow heads."
     }
   },
   "finite_curved_approach_review": {
