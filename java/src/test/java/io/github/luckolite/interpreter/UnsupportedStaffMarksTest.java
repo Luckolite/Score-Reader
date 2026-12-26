@@ -90,4 +90,68 @@ public class UnsupportedStaffMarksTest {
         for (int y = 246; y <= 290; y++) gray[y*W+187] = 0;
         assertEquals(1, run(mark).notes().size());
     }
+
+    private void block(byte[] plane,int x,int y,int width,int height,int shade) {
+        for (int v=y;v<y+height;v++) Arrays.fill(plane,v*W+x,v*W+x+width,(byte)shade);
+    }
+
+    private ScoreNoteEvent noteAt(int x,int y,int step,int beats) {
+        return new ScoreNoteEvent(0,x/(float)W,step,1,3,y/(float)H,false,0,0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY,beats);
+    }
+
+    private List<ScoreNoteEvent> masks(byte[] raw,ScoreNoteEvent... notes) {
+        var page=new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),List.of(notes));
+        return UnsupportedStaffMarks.neighboringMasks(page,labels,gray,raw,W,H,staff).notes();
+    }
+
+    @Test public void oneOpenBodyCanOwnAnExtraMaskOnItsShaft() {
+        var a=noteAt(180,232,5,4);
+        var b=noteAt(196,232,5,1).withStemDirection(-1);
+        block(gray,164,220,38,24,55);
+        block(gray,170,227,21,11,230);
+        block(gray,195,232,3,42,65);
+        block(labels,173,225,14,14,OmrMeasurePostProcessor.NOTEHEAD);
+        block(labels,195,230,4,5,OmrMeasurePostProcessor.NOTEHEAD);
+        var raw=gray.clone();
+        var merged=masks(raw,a,b);
+        assertEquals(1,merged.size());
+        assertEquals(2,merged.get(0).unbeamedDurationBeats(),0);
+        assertEquals(-1,merged.get(0).stemDirection());
+        assertEquals(2,masks(gray,a,b).size());
+        assertEquals(2,masks(raw,a,b.withFollowingRest(.5f)).size());
+        block(raw,189,220,1,24,235);
+        assertEquals(2,masks(raw,a,b).size());
+        raw=gray.clone();
+        block(raw,196,197,3,28,60);
+        assertEquals(2,masks(raw,a,b).size());
+    }
+
+    @Test public void ledgerEdgeNeedsBarePaperUnderTheMask() {
+        var a=noteAt(180,192,10,1);
+        var b=noteAt(196,180,11,1);
+        block(gray,173,188,44,8,70);
+        block(gray,189,173,14,14,50);
+        block(labels,176,188,8,8,OmrMeasurePostProcessor.NOTEHEAD);
+        block(labels,189,173,14,14,OmrMeasurePostProcessor.NOTEHEAD);
+        assertEquals(List.of(b),masks(gray.clone(),a,b));
+        assertEquals(2,masks(gray.clone(),a.withStemDirection(1),b).size());
+        block(gray,174,186,13,13,50);
+        assertEquals(2,masks(gray.clone(),a,b).size());
+    }
+
+    @Test public void darkeningOnePlaneCannotCreateAnExtraChordMember() {
+        var a=noteAt(180,248,3,1);
+        var b=noteAt(197,240,4,1);
+        block(gray,174,244,42,8,55);
+        block(gray,190,233,14,14,55);
+        block(labels,176,244,8,8,OmrMeasurePostProcessor.NOTEHEAD);
+        block(labels,190,233,14,14,OmrMeasurePostProcessor.NOTEHEAD);
+        var raw=gray.clone();
+        block(raw,174,244,16,8,118);
+        assertEquals(List.of(b),masks(raw,a,b));
+        assertEquals(2,masks(gray.clone(),a,b).size());
+        block(raw,180,248,2,35,80);
+        assertEquals(2,masks(raw,a,b).size());
+    }
 }

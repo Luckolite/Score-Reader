@@ -9308,13 +9308,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "48059b8ffbadf7f97ee5f80dec399582f9f06c9e1fa395ed092980c465758995",
-      "source_normalized_sha256": "48059b8ffbadf7f97ee5f80dec399582f9f06c9e1fa395ed092980c465758995",
+      "source_sha256": "357929a4d95ed68d62bf3fae4d3cd9ad39af5d371033e46201c357cb0ccbf9fc",
+      "source_normalized_sha256": "357929a4d95ed68d62bf3fae4d3cd9ad39af5d371033e46201c357cb0ccbf9fc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "57db185c06e1115b060cd5d5469ab2cd54fefb308bb0f8380dae3d9721bdc7c1",
+      "standalone_sha256": "deeec4fa1889ee795bd0bf4d2efb61cf7f197c1807dea6b26509def3933bd427",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
-      "standalone_normalized_sha256": "57db185c06e1115b060cd5d5469ab2cd54fefb308bb0f8380dae3d9721bdc7c1",
+      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
+      "standalone_normalized_sha256": "deeec4fa1889ee795bd0bf4d2efb61cf7f197c1807dea6b26509def3933bd427",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -9329,7 +9329,7 @@
       "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
-      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
+      "accuracy_review": "Preserve independently supported heads, beams, and rests when checking paired masks against the printed rim and stem on both page images."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -15191,13 +15191,13 @@
     },
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "0e21ab6e64b549a690a55e7d723d1856da37ae953c97c8fc5c46b6c6a78f7d6e",
-      "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
+      "reviewed_sha256": "8cd42e61c8fa7e88afb83850a407b6c763d5280b1ea9c5c2439d61ca1e3e348c",
+      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
       "reviewed_source_state": "committed",
-      "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
-      "standalone_sha256": "0e21ab6e64b549a690a55e7d723d1856da37ae953c97c8fc5c46b6c6a78f7d6e",
-      "standalone_normalized_sha256": "0e21ab6e64b549a690a55e7d723d1856da37ae953c97c8fc5c46b6c6a78f7d6e",
-      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
+      "review_note": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
+      "standalone_sha256": "8cd42e61c8fa7e88afb83850a407b6c763d5280b1ea9c5c2439d61ca1e3e348c",
+      "standalone_normalized_sha256": "8cd42e61c8fa7e88afb83850a407b6c763d5280b1ea9c5c2439d61ca1e3e348c",
+      "accuracy_review": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests."
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
@@ -28192,31 +28192,31 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/UnsupportedStaffMarks.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/UnsupportedStaffMarks.java",
       "license": "Apache-2.0",
-      "source_sha256": "21ab222f3e0a7eb56bab02cf6af76cd2c4cbd1a61ae3f7642788c31556ed0ab4",
-      "source_normalized_sha256": "21ab222f3e0a7eb56bab02cf6af76cd2c4cbd1a61ae3f7642788c31556ed0ab4",
-      "standalone_sha256": "d9ddd5b9b5778696159d046e45d645bc7a8ebd0b1fe499e1b1e979e0f75ce29a",
-      "standalone_normalized_sha256": "d9ddd5b9b5778696159d046e45d645bc7a8ebd0b1fe499e1b1e979e0f75ce29a",
-      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
+      "source_sha256": "35a340dc9a527736423a44a5a098b3f38d6a270462fd019198460a63359db9f7",
+      "source_normalized_sha256": "35a340dc9a527736423a44a5a098b3f38d6a270462fd019198460a63359db9f7",
+      "standalone_sha256": "105a0c1b2fa4c3b8a42eb738bb705daa55482e8dd8f2edc7ee1d0ecae195eb79",
+      "standalone_normalized_sha256": "105a0c1b2fa4c3b8a42eb738bb705daa55482e8dd8f2edc7ee1d0ecae195eb79",
+      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of UnsupportedStaffMarks.",
-      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
+      "accuracy_review": "Preserve independently supported heads, beams, and rests when checking paired masks against the printed rim and stem on both page images."
     },
     "UnsupportedStaffMarksTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnsupportedStaffMarksTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnsupportedStaffMarksTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "1378dad46a8c7a6b8ab5f0f4308f97a4048af2000369e679dc8f3c5f5c551cda",
-      "source_normalized_sha256": "1378dad46a8c7a6b8ab5f0f4308f97a4048af2000369e679dc8f3c5f5c551cda",
-      "standalone_sha256": "67173091ee1ec59a58ef9f46db5509a248c99c30f7feb7efcde29f3649c28c52",
-      "standalone_normalized_sha256": "67173091ee1ec59a58ef9f46db5509a248c99c30f7feb7efcde29f3649c28c52",
-      "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
+      "source_sha256": "ea1759de6480776a5613a1625336a4a3709b1d46bf0f8cb4236b20656f12e188",
+      "source_normalized_sha256": "ea1759de6480776a5613a1625336a4a3709b1d46bf0f8cb4236b20656f12e188",
+      "standalone_sha256": "6b91c3edd581a3d3eebb39d94d6a3fd9179b15feda051047f5e78cb6724fa0c4",
+      "standalone_normalized_sha256": "6b91c3edd581a3d3eebb39d94d6a3fd9179b15feda051047f5e78cb6724fa0c4",
+      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
       "reviewed_source_state": "committed-app-source",
       "sequence49_review": "Procedural paired controls for UnsupportedStaffMarks.",
       "review_note": "Procedural paired controls for UnsupportedStaffMarks.",
-      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
+      "accuracy_review": "Preserve independently supported heads, beams, and rests when checking paired masks against the printed rim and stem on both page images."
     },
     "WaveTailTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/WaveTailTest.java",
@@ -33332,6 +33332,30 @@
       "standalone_normalized_sha256": "3ec2cc4cc9a107d9bf85d98aa80ac92c76a1c66b8e5edc6684a004a832bba0ae",
       "reviewed_app_commit": "896b41a760698c3dfe06093a2b7e640436ab9a63",
       "accuracy_review": "Recheck staff lines outside fused bass clefs on both exposures and isolate chord, grace and tie contours at low resolution."
+    },
+    "src/sheet_music_recognition/audio.py": {
+      "origin": "Original standalone implementation and adapter. Apache-2.0.",
+      "standalone_path": "src/sheet_music_recognition/audio.py",
+      "license": "Apache-2.0",
+      "reviewed_sha256": "a5ba041bebfe3b2fb081c1aa8db0aabdc874aa3482a508a4747576d1220d3561",
+      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
+      "reviewed_source_state": "committed",
+      "review_note": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
+      "standalone_sha256": "a5ba041bebfe3b2fb081c1aa8db0aabdc874aa3482a508a4747576d1220d3561",
+      "standalone_normalized_sha256": "a5ba041bebfe3b2fb081c1aa8db0aabdc874aa3482a508a4747576d1220d3561",
+      "accuracy_review": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests."
+    },
+    "src/sheet_music_recognition/dynamic_performance.py": {
+      "origin": "Original standalone implementation and adapter. Apache-2.0.",
+      "standalone_path": "src/sheet_music_recognition/dynamic_performance.py",
+      "license": "Apache-2.0",
+      "reviewed_sha256": "b87a8a3f23e8e813b1c6bd7672c457ae5316c6a2d823b20a5145f683eae92b8f",
+      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
+      "reviewed_source_state": "committed",
+      "review_note": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
+      "standalone_sha256": "b87a8a3f23e8e813b1c6bd7672c457ae5316c6a2d823b20a5145f683eae92b8f",
+      "standalone_normalized_sha256": "b87a8a3f23e8e813b1c6bd7672c457ae5316c6a2d823b20a5145f683eae92b8f",
+      "accuracy_review": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests."
     }
   },
   "finite_curved_approach_review": {

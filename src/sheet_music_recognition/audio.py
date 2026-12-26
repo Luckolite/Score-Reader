@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import tempfile
 
+from .continuous_slide_curve import SlideClock
+from .dynamic_performance import timeline
 from .midi import performance_events, performed_document, _performance_events_prepared
 from .typed_events import event_kind, validate_unpitched
 from .typed_performance import unpitched_intervals
@@ -93,6 +95,8 @@ def _sample_events(document, bpm, *, unpitched_preview=None):
     if not 0 <= duration <= 3600 * scale:
         raise ValueError("Audio preview must be at most one hour")
     if has_unpitched:
+        lanes = timeline(document, SlideClock(tuple(events), ppq))
+
         def sample_at(beat):
             target = round(beat * ppq)
             index = bisect_right(ticks, target) - 1
@@ -105,8 +109,10 @@ def _sample_events(document, bpm, *, unpitched_preview=None):
             dead = (note.get('guitarEffect') or {}).get('type') == 'dead'
             end = sample_at(interval['startBeat']+(interval['endBeat']-interval['startBeat'])*(.12 if dead else 1))
             end = min(max(start+1, end), start+round(.020*SAMPLE_RATE))
+            lane = lanes.get((note['staffCount'], note['staffIndex']))
+            gain = lane.gain(round(interval['startBeat']*ppq)) if lane else 1.
             result.append((start, UnpitchedNoiseAttack(interval['sourceId'], end,
-                          .25 if dead else 1., note.get('performanceAttack'))))
+                          gain*(.25 if dead else 1.), note.get('performanceAttack'))))
         result.sort(key=lambda item: item[0])
     return result, round(duration * SAMPLE_RATE / scale)
 

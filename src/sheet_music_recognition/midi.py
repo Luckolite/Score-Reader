@@ -20,7 +20,7 @@ from .continuous_slide_curve import SlideClock
 from .slide_performance import prepare_slides, resolve_slides
 from .articulation_export import bind_performance_gates
 from .rhythmic_feel import realize as realize_rhythmic_feel
-from . import trill_performance
+from . import dynamic_performance, trill_performance
 
 
 @dataclass(frozen=True)
@@ -93,12 +93,13 @@ def performed_document(document, bpm=120):
     if not math.isfinite(bpm) or not 15 <= bpm <= 400:
         raise ValueError("Initial BPM must be 15..400 quarter notes per minute")
     from .performance import perform_expressions
+    source = document
     expressive_document = perform_expressions(document, bpm)
     if expressive_document is None:
         document = _project_navigation(document, bpm, join_sustains=True)
     else:
         document, bpm = expressive_document, 120
-    document = resolve_slides(document)
+    document = dynamic_performance.bind(source, resolve_slides(document), expressive_document is not None)
     return document, bpm, expressive_document is not None
 
 
@@ -135,6 +136,19 @@ def _attack_controls(clock, start, end, attack, reference):
 
 
 def _performance_events_prepared(document, bpm, expressive_document, unpitched_preview=None):
+    try:
+        return _render(document, bpm, expressive_document, unpitched_preview, True)
+    except _ChannelPressure:
+        # Wide ensembles can exhaust independent CC11 channels. Preserve all attacks
+        # and their levels in that case, with the original pitch/effect allocator.
+        return _render(document, bpm, expressive_document, unpitched_preview, False)
+
+
+class _ChannelPressure(Exception):
+    pass
+
+
+def _render(document, bpm, expressive_document, unpitched_preview, sustain_levels):
     ppq = 480
     tempo = round(60_000_000 / bpm)
     events = [(0, 0, b"\xff\x51\x03" + tempo.to_bytes(3, "big"))]
@@ -153,7 +167,8 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
         gain = reference*(.25 if dead else 1)
         velocity = 0 if gain == 0 else max(1, min(127, round(unpitched_preview.velocity*gain)))
         if velocity:
-            percussion.append((start, end, unpitched_preview.percussion_note, velocity, attack, reference))
+            percussion.append((start, end, unpitched_preview.percussion_note, velocity, attack, reference,
+                               (note['staffCount'], note['staffIndex'])))
     source_rows = []
     for page in document["pages"]:
         if page.get('_resetInitialTempo'):
@@ -218,7 +233,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
             owners[index] = prior
         else:
             tone = [row['start'], row['end'], row['note']['midi'], row['step'], row['effect'], row['gliss'],
-                    row['note'].get('performanceAttack'), row['note']['staffCount'], row['continuous'],
+                    row['note'].get('performanceAttack'), row['lane'][:2], row['continuous'],
                     row['note'].get('_articulationGate', 1.), row['note'].get('_printedCueSilent', False),
                     row['note'].get('_trillUpperMidi')]
             tones.append(tone)
@@ -244,6 +259,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
     performed = []
     gated_written_end = 0
     slide_clock = SlideClock(tuple(events), ppq)
+    lanes = dynamic_performance.timeline(document, slide_clock)
     for start, end, pitch, step, effect, gliss, attack, part, continuous, gate, silent, trill_upper in tones:
         if silent or (attack is not None and not _attack_reference(attack)):
             continue
@@ -274,15 +290,21 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
             end = slide_clock.fractional_end(start, end, .12 if kind == 'dead' else .45)
         spread.append((start, end, pitch, effect, attack, part, continuous))
     shaped_channels = set()
-    for start, end, pitch, effect, attack, part, continuous in sorted(spread, key=lambda n: (n[0], n[2])):
+    for start, end, pitch, effect, attack, owner, continuous in sorted(spread, key=lambda n: (n[0], n[2])):
+        part = owner[0]
+        lane = lanes.get(owner)
+        shape = dynamic_performance.shape(lane, start, end, attack) if lane and sustain_levels else None
         kind = effect.get("type", "none")
         delta = effect.get("semitones", 0)
         expressive = kind in ("slide", "bend", "bend_release", "whammy", "whammy_release", "pre_bend") or effect.get("vibrato", False) or attack is not None or continuous is not None
-        # Pitch bend is channel-wide. Isolate it from every overlapping note, including other pitches.
+        # Bend and expression controls affect every sounding note on a channel.
+        exclusive = expressive or shape is not None
         channel = next((c for c in range(16) if c != 9 and (not has_pedal or channel_parts.get(c, part) == part) and all(
-            stop <= start or (not expressive and not bent and other != pitch)
+            stop <= start or (not exclusive and not bent and other != pitch)
             for stop, other, bent in active.get(c, []))), None)
         if channel is None:
+            if lanes and sustain_levels:
+                raise _ChannelPressure
             raise ValueError("MIDI channel capacity exceeded by overlapping voices/effects")
         if has_pedal:
             channel_parts[channel] = part
@@ -295,12 +317,18 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
             prior = bisect_left(spans, (end,)) - 1
             if prior >= 0:
                 release = max(end, spans[prior][1])
-        active[channel].append((release, pitch, expressive))
+        active[channel].append((release, pitch, exclusive))
         velocity = 20 if kind == "dead" else 62 if kind in ("hammer_on", "pull_off", "tap") else 80
-        if attack is not None:
-            reference = max(attack['gain'], attack['settledGain'])
-            velocity = max(1, round(min(127, velocity * reference)))
-            for tick, expression in _attack_controls(slide_clock, start, end, attack, reference):
+        if shape is None and lane is not None:
+            velocity *= lane.gain(start)
+        if attack is not None or shape is not None:
+            if shape is None:
+                reference = max(attack['gain'], attack['settledGain'])
+                controls = _attack_controls(slide_clock, start, end, attack, reference)
+            else:
+                reference, controls = shape
+            velocity *= reference
+            for tick, expression in controls:
                 events.append((tick, 2, bytes([0xB0 | channel, 11, expression])))
             shaped_channels.add(channel)
         elif expressive_document or channel in shaped_channels:
@@ -340,6 +368,7 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
                     bend = max(0,min(16383,round(8192+pitch_offset/24*8192)))
                     events.append((tick, 2, bytes([0xE0 | channel, bend & 127, bend >> 7])))
             events.append((release, 1, bytes([0xE0 | channel, 0, 64])))
+        velocity = max(1, round(min(127, velocity)))
         events.extend([(start, 3, bytes([0x90 | channel, pitch, velocity])),
                        (end, 0, bytes([0x80 | channel, pitch, 0]))])
     # Pedal is channel-wide too. Keep unrelated parts isolated and release before redepress.
@@ -347,6 +376,8 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
         if part not in channel_parts.values():
             channel = next((c for c in range(16) if c != 9 and c not in channel_parts), None)
             if channel is None:
+                if lanes and sustain_levels:
+                    raise _ChannelPressure
                 raise ValueError('MIDI channel capacity exceeded by pedal parts')
             channel_parts[channel] = part
     for control in pedal_controls:
@@ -358,7 +389,9 @@ def _performance_events_prepared(document, bpm, expressive_document, unpitched_p
     # attacks reliably on one MIDI channel/address, so require a routing decision.
     previous_end = -1
     percussion_expression = 127
-    for start, end, address, velocity, attack, reference in sorted(percussion, key=lambda value: value[:4]):
+    for start, end, address, velocity, attack, reference, owner in sorted(percussion, key=lambda value: value[:4]):
+        if owner in lanes:
+            velocity = max(1, round(min(127, velocity*lanes[owner].gain(start))))
         if start < previous_end:
             raise ValueError('Overlapping unpitched attacks require an explicit multi-address percussion routing policy')
         previous_end = end

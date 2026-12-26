@@ -255,4 +255,134 @@ final class UnsupportedStaffMarks {
         }
         return found;
     }
+
+    // A dense ring or a crossing can produce two adjacent head masks.
+    // Never merge on model geometry alone. Require original ink evidence
+    // identifying both the surviving body and the unsupported second mask.
+    static ScorePageInterpretation neighboringMasks(ScorePageInterpretation page,byte[] labels,byte[] gray,byte[] raw,
+            int w,int h,List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes=page.notes();
+        if (staffs==null || staffs.size()<3 || notes.size()>1024 || raw==gray || labels==null
+                || raw==null || gray==null || raw.length!=(long)w*h || labels.length!=raw.length
+                || gray.length!=raw.length) return page;
+        int[] prior=new int[72];
+        var drop=new BitSet();
+        var half=new BitSet();
+        BitSet claimed=null;
+        for (int i=0;i<notes.size();i++) {
+            var b=notes.get(i);
+            if (b.staffCount()<3 || b.staffCount()>8 || b.staffIndex()<0 || b.staffIndex()>=b.staffCount()) continue;
+            int lane=8*b.staffCount()+b.staffIndex();
+            int j=prior[lane]-1;
+            prior[lane]=i+1;
+            if (j<0 || drop.get(j) || half.get(j) || b.measureIndex()<0 || b.measureIndex()>=page.measures().size() || b.beamCount()!=0 || b.unbeamedDurationBeats()!=1 || b.stemDirection()>0) continue;
+            var a=notes.get(j);
+            if (a.measureIndex()!=b.measureIndex() || a.beamCount()!=0 || a.stemDirection()!=0
+                    || b.staffStep()<a.staffStep() || b.staffStep()>a.staffStep()+1
+                    || !unclaimed(a) || !unclaimed(b) || page.clockContextSource().ownsNote(j)
+                    || page.clockContextSource().ownsNote(i)) continue;
+            var bar=page.measures().get(b.measureIndex());
+            float width=(bar.right()-bar.left())*w;
+            int x=Math.round(bar.left()*w+a.positionInMeasure()*width),y=Math.round(a.pageY()*h);
+            int u=Math.round(bar.left()*w+b.positionInMeasure()*width),v=Math.round(b.pageY()*h);
+            if (u-x<6 || u-x>44) continue;
+            float gap=0;
+            for (var staff:staffs) {
+                if (staff.index()!=a.staffIndex() || staff.count()!=a.staffCount()
+                        || Math.abs(y+staff.gap()*a.staffStep()*.5f-staff.bottom())>.65f*staff.gap()) continue;
+                if (gap!=0) { gap=0; break; }
+                gap=staff.gap();
+            }
+            if (!(gap>=9 && gap<=30) || u-x<.8f*gap || u-x>1.4f*gap || x<2*gap || u+2*gap>=w
+                    || Math.min(y,v)<3*gap || Math.max(y,v)+3*gap>=h) continue;
+            if (claimed==null) {
+                claimed=new BitSet();
+                var bound=page.beamSource().resolve();
+                for (var group:bound.groups()) for (var column:group.columns())
+                    for (int id:column.owners()) claimed.set(id);
+                for (var column:bound.detachedColumns()) for (int id:column.owners()) claimed.set(id);
+            }
+            if (claimed.get(i) || claimed.get(j)) continue;
+            var source=new Mask(raw,w,gap);
+            var clean=new Mask(gray,w,gap);
+            float left=maskArea(labels,w,x,y,gap),right=maskArea(labels,w,u,v,gap);
+            if (a.staffStep()==b.staffStep()) {
+                if (a.unbeamedDurationBeats()!=4 || b.stemDirection()!=-1 || Math.abs(y-v)>.2f*gap
+                        || right<.02f || right>.34f || left<.55f
+                        || !source.ring(x,y,u) || !clean.ring(x,y,u)) continue;
+                drop.set(i);
+                half.set(j);
+            } else if (a.unbeamedDurationBeats()==1 && b.stemDirection()==0
+                    && y-v>.3f*gap && y-v<=gap && left>.12f && left<.49f && right>.55f
+                    && source.shoulder(clean,x,y,u,v,a.staffStep())) drop.set(j);
+        }
+        if (drop.isEmpty()) return page;
+        var fixed=new ArrayList<ScoreNoteEvent>();
+        var owners=new ArrayList<Integer>();
+        for (int i=0;i<notes.size();i++) if (!drop.get(i)) {
+            var note=notes.get(i);
+            fixed.add(half.get(i)?note.withBeamAndStem(0,-1,2):note);
+            owners.add(i);
+        }
+        return page.withNotes(fixed,owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(drop));
+    }
+
+    private static boolean unclaimed(ScoreNoteEvent n) {
+        return !n.tiedFromPrevious() && n.boundaryTies()==0 && n.augmentationDots()==0 && n.articulations()==0
+                && n.tupletDivisor()==1 && n.kind()==ScoreNoteEvent.Kind.PITCHED
+                && n.visualSize()==ScoreNoteEvent.VisualSize.FULL && !n.crossStaffBeam()
+                && n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_FROM_KEY && n.leadingRestBeats()==0
+                && n.followingRestBeats()==0 && n.harmonicSemitones()==0 && n.openStringTouch()==null;
+    }
+
+    private static float maskArea(byte[] labels,int w,int x,int y,float g) {
+        int radius=Math.round(.62f*g),area=0;
+        for (int v=y-radius;v<=y+radius;v++) for (int u=x-radius;u<=x+radius;u++)
+            if (labels[v*w+u]==OmrMeasurePostProcessor.NOTEHEAD) area++;
+        return area/(g*g);
+    }
+
+    private record Mask(byte[] image,int w,float gap) {
+        int d(double value) { return (int)Math.round(value*gap); }
+        float ink(int x,int y,double left,double right,double top,double bottom,int level) {
+            int a=x+d(left),b=x+d(right),c=y+d(top),e=y+d(bottom),count=0;
+            for (int v=c;v<=e;v++) for (int u=a;u<=b;u++) if ((image[v*w+u]&255)<level) count++;
+            return count/(float)((b-a+1)*(e-c+1));
+        }
+
+        boolean ring(int x,int y,int edge) {
+            if (ink(x,y,-.3,.3,-.15,.15,125)>.08f || ink(x,y,-.5,.5,-.7,-.35,125)<.52f
+                    || ink(x,y,-.5,.5,.35,.7,125)<.52f || ink(x,y,-1.15,-.52,-.25,.25,125)<.26f
+                    || ink(x,y,.77,1.4,-.25,.25,125)<.45f) return false;
+            // A real second head can sit beside the rim. Both sides of the
+            // same open body must continue to it with no intervening gap.
+            for (int u=x-d(.52);u<=edge-d(.12);u++)
+                if (ink(u,y,0,0,-.95,0,125)<.18f || ink(u,y,0,0,0,.95,125)<.18f) return false;
+            int hits=0,opposed=0;
+            for (int j=d(.65);j<=d(2);j++) {
+                if (ink(edge,y+j,-.32,.48,0,0,170)>0) hits++;
+                if (j>=d(.95) && (ink(edge,y-j,-.2,.5,0,0,130)>0 || ink(x,y+j,-.55,.42,0,0,130)>0)) opposed++;
+            }
+            return hits>=gap && opposed<.48f*gap;
+        }
+
+        boolean shoulder(Mask clean,int x,int y,int u,int v,int step) {
+            if (ink(u,v,-.2,.2,-.2,.2,95)<.72f || clean.ink(u,v,-.2,.2,-.2,.2,95)<.72f
+                    || ink(x,y,-.25,.25,.35,.68,125)>.06f || ink(x,y,-.25,.25,-.8,-.5,125)>.10f) return false;
+            for (int sign:new int[]{-1,1}) {
+                int vertical=0;
+                for (int j=d(.65);j<=d(1.7);j++)
+                    if (ink(x,y+sign*j,-.33,.33,0,0,132)>0) vertical++;
+                if (vertical>.3f*gap) return false;
+            }
+            // Thick ledger ink extends across the stem. In a washed-out
+            // crossing the dark center only appears after contrast cleanup.
+            if (step>=10 && step%2==0)
+                return ink(x,y,-.16,1.5,-.25,.15,125)>.72f
+                        && clean.ink(x,y,-.16,1.5,-.25,.15,125)>.72f;
+            return step>0 && step<8 && ink(x,y,-.28,.28,-.25,.25,95)<.05f
+                    && clean.ink(x,y,-.28,.28,-.25,.25,95)>.7f
+                    && clean.ink(x,y,-.16,1.5,-.25,.15,125)>.7f;
+        }
+    }
 }
