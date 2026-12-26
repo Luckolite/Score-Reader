@@ -98,4 +98,38 @@ public class CrossStaffClockGuardTest {
             }
         }
     }
+
+    private static List<ScoreNoteEvent> ensemblePulse(float[] positions, int part) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < positions.length; i++)
+            notes.add(new ScoreNoteEvent(0,positions[i],i,part,3,.25f*(part+1),false,0,
+                    part == 0 && (i == 1 || i == 2) || part == 1 && i >= positions.length-2 ? 2 : 1));
+        return notes;
+    }
+
+    @Test public void nearbySixteenthCannotSplitTheEighthPairInAnotherPart() {
+        var notes = ensemblePulse(new float[]{.04f,.10f,.17f,.26f,.36f,.55f,.65f,.76f,.86f},0);
+        var middle = ensemblePulse(new float[]{.08f,.16f,.25f,.35f,.56f,.73f,.82f,.90f},1);
+        notes.addAll(middle);
+        notes.addAll(ensemblePulse(new float[]{.08f,.24f,.33f},2));
+        var target = middle.get(1);
+        try (var session = ScoreNoteTiming.beginTimingSession()) {
+            assertEquals(.75,ScoreNoteTiming.candidateCrossStaffOnset(target,notes,4,.5),.0001);
+            assertEquals(.5,ScoreNoteTiming.beatInMeasure(target,notes,4),.0001);
+            assertEquals(1,ScoreNoteTiming.beatInMeasure(middle.get(2),notes,4),.0001);
+        }
+    }
+
+    @Test public void earlierVoteCannotOccupyThePreviousIndependentEighth() {
+        var notes = ensemblePulse(new float[]{.04f,.10f,.17f,.26f,.36f,.55f,.65f,.76f,.86f},0);
+        var middle = ensemblePulse(new float[]{.18f,.28f,.58f,.76f,.84f,.91f},1);
+        notes.add(new ScoreNoteEvent(0,.04f,3,1,3,.5f,false,1,1));
+        notes.addAll(middle);
+        notes.addAll(ensemblePulse(new float[]{.08f,.24f,.33f},2));
+        try (var session = ScoreNoteTiming.beginTimingSession()) {
+            assertEquals(.75,ScoreNoteTiming.beatInMeasure(middle.get(0),notes,4),.0001);
+            assertEquals(1,ScoreNoteTiming.candidateCrossStaffOnset(middle.get(1),notes,4,1.25),.0001);
+            assertEquals(1.25,ScoreNoteTiming.beatInMeasure(middle.get(1),notes,4),.0001);
+        }
+    }
 }

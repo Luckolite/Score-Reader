@@ -8402,15 +8402,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "7835a47bd2421e51780fc00c6994a848fb7008c9052995b378c647cb5d258257",
+      "source_sha256": "0a04ab309b0f26d885ba893d54d5704b6e814874b233cec5922dafdbf24e5208",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "7835a47bd2421e51780fc00c6994a848fb7008c9052995b378c647cb5d258257",
+      "source_normalized_sha256": "0a04ab309b0f26d885ba893d54d5704b6e814874b233cec5922dafdbf24e5208",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "f1c17339d235113be5e8e84b79e3b12482ff8289a84008484c5fabe722d4ae83",
+      "standalone_sha256": "f8a4f0cfd881f4561b833e2f37276f7d70ef172e49b88616f69161f81e2870b7",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "f8a9a02b97cedbf20ae0ffc8360cb1e5c4317390",
+      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8421,7 +8421,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "f1c17339d235113be5e8e84b79e3b12482ff8289a84008484c5fabe722d4ae83",
+      "standalone_normalized_sha256": "f8a4f0cfd881f4561b833e2f37276f7d70ef172e49b88616f69161f81e2870b7",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8643,7 +8643,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Check miniature hollow seconds on both exposures. Use a connected shaft, two visible hook bands and written duration closure to confirm detached sixteenths. Exclude straight rails from tie sampling and staff/shaft intersections from articulation marks."
+      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -9308,13 +9308,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "ef40421b13fe1de57d4c4fc644b8b6db0e9b4ff43541126ee443ff7ba949cb4b",
-      "source_normalized_sha256": "ef40421b13fe1de57d4c4fc644b8b6db0e9b4ff43541126ee443ff7ba949cb4b",
+      "source_sha256": "48059b8ffbadf7f97ee5f80dec399582f9f06c9e1fa395ed092980c465758995",
+      "source_normalized_sha256": "48059b8ffbadf7f97ee5f80dec399582f9f06c9e1fa395ed092980c465758995",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "887690eccd35f7b4a03170277d03201ce5d89c3a630ddd0b12891a6959aa1553",
+      "standalone_sha256": "57db185c06e1115b060cd5d5469ab2cd54fefb308bb0f8380dae3d9721bdc7c1",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "2f455a4a2803b77d975419f497b864e653b58aeb",
-      "standalone_normalized_sha256": "887690eccd35f7b4a03170277d03201ce5d89c3a630ddd0b12891a6959aa1553",
+      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
+      "standalone_normalized_sha256": "57db185c06e1115b060cd5d5469ab2cd54fefb308bb0f8380dae3d9721bdc7c1",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -9328,7 +9328,8 @@
       "sequence80_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence81_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
-      "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion."
+      "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
+      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -14441,12 +14442,15 @@
     },
     "TieArcBranchInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TieArcBranchInk.java",
-      "source_sha256": "f08c4a91c5c03e5d3549ab17eec4c85cf22eac0cfb06f5f630eeb5d213ea0e29",
-      "source_normalized_sha256": "f08c4a91c5c03e5d3549ab17eec4c85cf22eac0cfb06f5f630eeb5d213ea0e29",
-      "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
+      "source_sha256": "279e7668aa0933d54fa94575a9a4f23280e1f801355d3b596d495512a0511834",
+      "source_normalized_sha256": "279e7668aa0933d54fa94575a9a4f23280e1f801355d3b596d495512a0511834",
+      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
       "reviewed_app_state": "Reviewed source snapshot based on accepted app869 /1.18.396; executable-token parity after standalone package/diagnostic adaptation.",
       "review_note": "Global explicit tuplet ratio, octave endpoint ownership, branched-letter tie rejection and bounded wavy gliss recognition/performance. Original synthetic tests; JDK-only new helpers, unchanged models/dependencies. Source snapshot hash identifies the uncommitted app changes beyond the recorded base commit.",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TieArcBranchInk.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TieArcBranchInk.java",
+      "standalone_sha256": "1c3778ddcbea9af3c7e5968e638c02362327f469a36fe82d2e8ed800328c9296",
+      "standalone_normalized_sha256": "1c3778ddcbea9af3c7e5968e638c02362327f469a36fe82d2e8ed800328c9296",
+      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
     },
     "TieBarlineCorner.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TieBarlineCorner.java",
@@ -18739,15 +18743,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreCrossStaffAttackClock.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreCrossStaffAttackClock.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a63ad76f78941994b6c097fda2bee9c1427a45e8",
+      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared reciprocal cross-staff attack timing with per-build cache rules retained.",
-      "source_sha256": "92dd9033d124d8c4d4f7bb4e9626918843524a1ff4e1c8655db6e5a8638dac9a",
-      "source_normalized_sha256": "8299180419f765e4d797a2bd1c92c3e59aa5891b215ed85357a510050f4e73ee",
-      "standalone_sha256": "dcadc01f57d846ebd2040cb00e7442878bd38b220fd4001b4f7d003e484979bf",
-      "standalone_normalized_sha256": "58a1850eaa60205892037e5efcb4af7dddf6a8d50e956a430d987b3c5bfbe257",
+      "source_sha256": "c641204bf08cfa38e85b596c8e01f4e14f54b1e1b30bbdf8716ff61c0b2db873",
+      "source_normalized_sha256": "c641204bf08cfa38e85b596c8e01f4e14f54b1e1b30bbdf8716ff61c0b2db873",
+      "standalone_sha256": "31528e8f0522fc35a6a29b3327ce2c6b86a375bde8d3647fa669f0c14a8af4e7",
+      "standalone_normalized_sha256": "31528e8f0522fc35a6a29b3327ce2c6b86a375bde8d3647fa669f0c14a8af4e7",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
-      "review_note": "Both runtimes independently confirm the opposed stems and matching written flags in both raster planes before closing a full compound-meter bar. Cross-staff timing allows a near-exact confirmed peer only where the note fits between its own surrounding attacks. The standalone scanner also accepts inherited meter."
+      "review_note": "Both runtimes independently confirm the opposed stems and matching written flags in both raster planes before closing a full compound-meter bar. Cross-staff timing allows a near-exact confirmed peer only where the note fits between its own surrounding attacks. The standalone scanner also accepts inherited meter.",
+      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
     },
     "ScoreCrossStaffClockPolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreCrossStaffClockPolicy.java",
@@ -22272,12 +22277,13 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CrossStaffClockGuardTest.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_normalized_sha256": "e2d74e5aeab8bcdacc8ce0efefefd7470044484f2d4e8b1c2d8951a7e8f22da2",
-      "source_sha256": "e2d74e5aeab8bcdacc8ce0efefefd7470044484f2d4e8b1c2d8951a7e8f22da2",
-      "standalone_normalized_sha256": "8d60d351298e70d21b84f6684e4b4cb3d3d93302bdc28cfbde448d3b86adbbbe",
-      "standalone_sha256": "8d60d351298e70d21b84f6684e4b4cb3d3d93302bdc28cfbde448d3b86adbbbe",
-      "reviewed_app_commit": "84ac60cd618e5ac8ae14eeb518814968b96690ee",
-      "regression_review": "Same recognition changes in both readers, verified on Windows and Android."
+      "source_normalized_sha256": "0e0d57e241e410858b70fe75fdb37eff0c78d847574120e2b85d0df87ec2317f",
+      "source_sha256": "0e0d57e241e410858b70fe75fdb37eff0c78d847574120e2b85d0df87ec2317f",
+      "standalone_normalized_sha256": "d26971248aa19bac1bafa930a90ca74169c3477c2dfd20e4ffca5abcffa6ff53",
+      "standalone_sha256": "d26971248aa19bac1bafa930a90ca74169c3477c2dfd20e4ffca5abcffa6ff53",
+      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
+      "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
+      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
     },
     "octave-fingering.java.inc": {
       "source_path": "tools/guide-sources/fragments/octave-fingering.java.inc",
@@ -27050,11 +27056,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/EnsembleBeamThickness.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/EnsembleBeamThickness.java",
       "license": "Apache-2.0",
-      "source_sha256": "b47036d6d2d4dea3859d25a7f081ee531263d17648721aa0e9a7ae49fe8d3d96",
-      "source_normalized_sha256": "b47036d6d2d4dea3859d25a7f081ee531263d17648721aa0e9a7ae49fe8d3d96",
-      "standalone_sha256": "6c112a0910d67b797f6e239312fb097fb246d04b5b16cadd4c78979759dc0f85",
-      "standalone_normalized_sha256": "6c112a0910d67b797f6e239312fb097fb246d04b5b16cadd4c78979759dc0f85",
-      "reviewed_app_commit": "2ce622f1cb8a13d3ae2467d0b884d74a9dd78065",
+      "source_sha256": "3625f5d485c5acca3f562925be9bb09b6af2b03b6ab70a1b4b547d57cd93f329",
+      "source_normalized_sha256": "3625f5d485c5acca3f562925be9bb09b6af2b03b6ab70a1b4b547d57cd93f329",
+      "standalone_sha256": "eee5511463fe75ee83f0b454c8e70eeaf50e6777f8a065711d77190c6e5516ae",
+      "standalone_normalized_sha256": "eee5511463fe75ee83f0b454c8e70eeaf50e6777f8a065711d77190c6e5516ae",
+      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
       "reviewed_source_state": "committed-app-source",
       "sequence47_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
@@ -27062,7 +27068,7 @@
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
       "sequence94_review": "Reviewed corresponding optical and timing changes in both implementations of EnsembleBeamThickness.",
-      "accuracy_review": "Compare actual flag roots and connected shafts on the reread. Separate shared chord tie ink and reject false incoming arcs on headers and hollow seconds, and distinguish returning flags and beam corners."
+      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
     },
     "EnsembleBeamThicknessTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleBeamThicknessTest.java",
@@ -33028,12 +33034,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MixedBeamEndingTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedBeamEndingTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "7aa7d25380c5bc008d462ee9c6f68c5f373eba3fe77308ebf076b85494087e12",
-      "source_normalized_sha256": "7aa7d25380c5bc008d462ee9c6f68c5f373eba3fe77308ebf076b85494087e12",
-      "standalone_sha256": "ce317f463fa84a9d5ed1993d572e1b02118b22be0cdff319856035ce7d0fd358",
-      "standalone_normalized_sha256": "ce317f463fa84a9d5ed1993d572e1b02118b22be0cdff319856035ce7d0fd358",
-      "reviewed_app_commit": "2ce622f1cb8a13d3ae2467d0b884d74a9dd78065",
-      "accuracy_review": "Compare actual flag roots and connected shafts on the reread. Separate shared chord tie ink and reject false incoming arcs on headers and hollow seconds, and distinguish returning flags and beam corners."
+      "source_sha256": "a57586cf498165388b08f55812bae8752deb77aaa3af9cbc6fcf2857b00ec50e",
+      "source_normalized_sha256": "a57586cf498165388b08f55812bae8752deb77aaa3af9cbc6fcf2857b00ec50e",
+      "standalone_sha256": "786027638c27ec0bf5996078d55d07d1e4858b27ac3a3d566f7fbb21b9bab2a1",
+      "standalone_normalized_sha256": "786027638c27ec0bf5996078d55d07d1e4858b27ac3a3d566f7fbb21b9bab2a1",
+      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
+      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
     },
     "PolyphonicHalfRestsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PolyphonicHalfRestsTest.java",
@@ -33287,6 +33293,17 @@
       "standalone_normalized_sha256": "0d52ac836d0cd3dced0201003979415301491fca13b4c75bf4c5c6bfccdb218e",
       "reviewed_app_commit": "f8a9a02b97cedbf20ae0ffc8360cb1e5c4317390",
       "accuracy_review": "Check miniature hollow seconds on both exposures. Use a connected shaft, two visible hook bands and written duration closure to confirm detached sixteenths. Exclude straight rails from tie sampling and staff/shaft intersections from articulation marks."
+    },
+    "CompactStrokeSupportTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactStrokeSupportTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactStrokeSupportTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "3506f3891fe816e544cd552513482816433cb4308cbb30258bea8de0a05b017c",
+      "source_normalized_sha256": "3506f3891fe816e544cd552513482816433cb4308cbb30258bea8de0a05b017c",
+      "standalone_sha256": "9c09db95f3eaf6bc6ece95c86f625bf685d5f71d466b894c1e1c17914dc2f739",
+      "standalone_normalized_sha256": "9c09db95f3eaf6bc6ece95c86f625bf685d5f71d466b894c1e1c17914dc2f739",
+      "reviewed_app_commit": "e153d86b7450ad9bacc6709b2cbcdd69097b161c",
+      "accuracy_review": "Check continuous tie contours and full chord size before assigning a grace head. Match a shared beam to its shafts and preserve ensemble clocks under cross-staff votes."
     }
   },
   "finite_curved_approach_review": {

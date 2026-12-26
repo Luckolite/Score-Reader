@@ -6,6 +6,38 @@ package io.github.luckolite.interpreter;
 final class TieArcBranchInk {
     private TieArcBranchInk() {}
 
+    /** Adjacent samples can refer to the same pixel column on a compact tie.
+     * A jump between disconnected ridges cannot supply a returning shoulder. */
+    static boolean changesStroke(byte[] ink, int width, int left, int right, float[] centers, float gap) {
+        int span = right - left;
+        // At ten pixels per space or less the usual tenth-space tolerance
+        // rounds to a single pixel, shared by many points on the fitted arc.
+        if (!(gap >= 4 && gap <= 10) || left < 0 || right >= width
+                || span > 4 * gap || span <= 0 || centers.length <= span) return false;
+        float limit = Math.max(2, .32f * gap);
+        int previous = -3, narrow = 0;
+        int edge = Math.max(1, Math.round(gap * .32f));
+        float last = Float.NaN;
+        for (int i = 0; i < centers.length; i++) {
+            if (!Float.isFinite(centers[i])) continue;
+            int x = Math.round((i + .5f) * span / centers.length);
+            if (x <= previous + 1 && Math.abs(centers[i] - last) >= (x == previous ? 1.5f : limit)) return true;
+            if (span < gap && x != previous) {
+                int y = Math.round(centers[i]);
+                if (y >= edge && y < ink.length / width - edge) {
+                    int at = y * width + left + x;
+                    int paper = Math.min(ink[at - edge * width] & 255, ink[at + edge * width] & 255);
+                    if (paper >= 165 && paper >= (ink[at] & 255) + 24) narrow++;
+                }
+            }
+            last = centers[i];
+            previous = x;
+        }
+        // An inset shorter than one space needs independent narrow ink.
+        // Otherwise a clipped notehead can stand in for an entire shoulder.
+        return span < gap && narrow < .6f * (span + 1);
+    }
+
     static boolean outwardStems(
             byte[] gray,
             int width,

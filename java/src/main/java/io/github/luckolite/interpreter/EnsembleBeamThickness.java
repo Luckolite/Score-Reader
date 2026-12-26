@@ -413,6 +413,19 @@ final class EnsembleBeamThickness {
      * the middle shaft. Trace each connection even when stems incline. */
     static boolean mixedEnding(byte[] labels, byte[] gray, byte[] raw, int w, int h,
             int ax, int ay, int bx, int by, int cx, int cy, float g) {
+        return readEnding(labels,gray,raw,w,h,ax,ay,bx,by,cx,cy,g,false);
+    }
+
+    // A low-confidence terminal mask must have three independent filled
+    // bodies. Bound the scan to the immediate stems so other rows of ink
+    // below the occupied beam cannot be interpreted as a third rail.
+    static boolean compactEnding(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int ax, int ay, int bx, int by, int cx, int cy, float g) {
+        return readEnding(labels,gray,raw,w,h,ax,ay,bx,by,cx,cy,g,true);
+    }
+
+    private static boolean readEnding(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int ax, int ay, int bx, int by, int cx, int cy, float g, boolean compact) {
         if (labels == null || gray == null || raw == null || gray == raw || labels.length != (long) w * h
                 || gray.length != labels.length || raw.length != labels.length || !(g >= 9 && g <= 36)
                 || ax < 1.5f * g || cx + 1.5f * g >= w || Math.min(ay, Math.min(by, cy)) < 0
@@ -420,29 +433,33 @@ final class EnsembleBeamThickness {
                 || bx - ax < 1.65f * g || bx - ax > 4 * g || cx - bx < 1.65f * g || cx - bx > 4 * g
                 || Math.abs(by - ay) > 1.2f * g || Math.abs(cy - by) > 1.2f * g) return false;
         int radius = Math.round(.7f * g);
-        int reach = Math.round(1.12f * g);
+        int reach = Math.round((compact ? 1f : 1.12f) * g);
+        if (compact && (Math.min(ay,Math.min(by,cy)) < g
+                || !filledEnd(gray,raw,w,ax,ay,g) || !filledEnd(gray,raw,w,bx,by,g)
+                || !filledEnd(gray,raw,w,cx,cy,g))) return false;
+        float depth = (compact ? 3.95f : 4.8f)*g;
 
-        var incoming = corridor(labels, gray, raw, w, ax + radius, bx - radius, (ay + by) / 2, g, false);
+        var incoming = corridor(labels, gray, raw, w, ax + radius, bx - radius, (ay + by) / 2, g, false, depth);
         if (incoming == null) return false;
-        var closing = corridor(labels, gray, raw, w, bx + radius, cx - radius, (by + cy) / 2, g, true);
+        var closing = corridor(labels, gray, raw, w, bx + radius, cx - radius, (by + cy) / 2, g, true, depth);
         if (closing == null || Math.abs(incoming.end.lower - closing.start.lower) > .55f * g) return false;
         // The first shaft can start a group or continue a single rail.
         // A second rail entering it or a branch leaving the last vetoes the repair.
         Section prior = null;
         var tail = new Section(0, closing.end.lower);
         for (int dx = radius; dx <= reach; dx++) {
-            Section left = railSection(labels, gray, raw, w, ax - dx, ay, g);
+            Section left = railSection(labels, gray, raw, w, ax - dx, ay, g, depth);
             if (left == null || left.upper != 0
                     || prior != null && Math.abs(left.lower - prior.lower) > .22f * g
                     || left != EMPTY && Math.abs(incoming.start.lower - left.lower) > .65f * g
-                    || railSection(labels, gray, raw, w, cx + dx, cy, g) != EMPTY
-                    || competingStroke(labels, raw, w, ax - dx, ay, g, incoming.start)
-                    || competingStroke(labels, raw, w, cx + dx, cy, g, tail)) return false;
+                    || railSection(labels, gray, raw, w, cx + dx, cy, g, depth) != EMPTY
+                    || competingStroke(labels, raw, w, ax - dx, ay, g, incoming.start, depth)
+                    || competingStroke(labels, raw, w, cx + dx, cy, g, tail, depth)) return false;
             prior = left;
         }
         return joins(labels, gray, raw, w, ax, ay, g, EMPTY, incoming.start)
                 && joins(labels, gray, raw, w, bx, by, g, incoming.end, closing.start)
-                && joins(labels, gray, raw, w, cx, cy, g, closing.end, EMPTY);
+                && joins(labels, gray, raw, w, cx, cy, g, closing.end, EMPTY, false, compact);
     }
 
     private record Section(int upper, int lower) {}
@@ -450,14 +467,14 @@ final class EnsembleBeamThickness {
     private static final Section EMPTY = new Section(0, 0);
 
     private static Span corridor(byte[] labels, byte[] gray, byte[] raw, int w,
-            int start, int end, int y, float g, boolean pair) {
+            int start, int end, int y, float g, boolean pair, float depth) {
         Section first = null, previous = null;
         for (int x = start; x <= end; x++) {
-            Section cut = railSection(labels, gray, raw, w, x, y, g);
+            Section cut = railSection(labels, gray, raw, w, x, y, g, depth);
             if (cut == null || cut == EMPTY || (cut.upper != 0) != pair
                     || previous != null && (Math.abs(cut.lower - previous.lower) > .22f * g
                             || Math.abs(cut.upper - previous.upper) > .22f * g)) return null;
-            if (competingStroke(labels, raw, w, x, y, g, cut)) return null;
+            if (competingStroke(labels, raw, w, x, y, g, cut, depth)) return null;
             if (first == null) first = cut;
             previous = cut;
         }
@@ -465,9 +482,9 @@ final class EnsembleBeamThickness {
     }
 
     private static boolean competingStroke(byte[] labels, byte[] raw, int w, int x, int y, float g,
-            Section accepted) {
+            Section accepted, float depth) {
         int count = 0;
-        for (int row = y + Math.round(1.25f * g); row <= y + 4.8f * g; row++) {
+        for (int row = y + Math.round(1.25f * g); row <= y + depth; row++) {
             int at = row * w + x;
             if ((raw[at] & 255) < 165 && labels[at] == OmrMeasurePostProcessor.SYMBOL
                     && Math.abs(row - accepted.upper) > .58f * g && Math.abs(row - accepted.lower) > .58f * g) {
@@ -477,8 +494,8 @@ final class EnsembleBeamThickness {
         return false;
     }
 
-    private static Section railSection(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y, float g) {
-        int end = y + Math.round(4.8f * g);
+    private static Section railSection(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y, float g, float window) {
+        int end = y + Math.round(window);
         int first = -1, marks = 0, upper = 0, lower = 0, paper = 0;
         for (int row = y + Math.round(1.25f * g); row <= end; row++) {
             int at = row * w + x;
@@ -513,6 +530,11 @@ final class EnsembleBeamThickness {
 
     private static boolean joins(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y,
             float g, Section left, Section right, boolean corner) {
+        return joins(labels, gray, raw, w, x, y, g, left, right, corner, false);
+    }
+
+    private static boolean joins(byte[] labels, byte[] gray, byte[] raw, int w, int x, int y,
+            float g, Section left, Section right, boolean corner, boolean inclined) {
         int radius = Math.round(.7f * g), end = Math.max(left.lower, right.lower);
         if (end - y < (corner ? 1.75f : 2.2f) * g || end - y > 4.5f * g || (raw[y * w + x] & 255) > 120) return false;
         long current = 1L << radius;
@@ -538,7 +560,10 @@ final class EnsembleBeamThickness {
             } while (current != previous);
             if ((current & 1L) != 0) {
                 if (row == left.lower) reached |= 1;
-                if (row == left.upper) reached |= 2;
+                // The upper rail can meet a leaning terminal shaft below
+                // the center sampled at the approach to the head.
+                if (row == left.upper || inclined && row > left.upper && row-left.upper <= .30f*g)
+                    reached |= 2;
             }
             if ((current & (1L << (2 * radius))) != 0) {
                 if (row == right.lower) reached |= 4;
@@ -636,5 +661,169 @@ final class EnsembleBeamThickness {
                 || base-first < .6f*g || base-last < .2f*g || base-previous < .28f*g
                 || stop-turn < .42f*g || stop-x < 1.1f*g) return false;
         return joins(labels, gray, raw, w, x, y, g, EMPTY, new Section(0,base), true);
+    }
+
+    static boolean singleSpan(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int ax, int ay, int bx, int by, float g) {
+        if (labels == null || gray == null || raw == null || gray == raw || labels.length != (long)w*h
+                || gray.length != labels.length || raw.length != labels.length || !(g >= 9 && g <= 30)
+                || ax < g || bx+g >= w || Math.min(ay,by) < g || Math.max(ay,by)+4*g >= h
+                || bx-ax < 1.8f*g || bx-ax > 4.4f*g || Math.abs(ay-by) > 1.8f*g
+                || !filledEnd(gray, raw, w, ax, ay, g) || !filledEnd(gray, raw, w, bx, by, g)) return false;
+        int radius = Math.round(.7f*g);
+        int first = 0, last = 0;
+        for (int u = ax+radius; u <= bx-radius; u++) {
+            int top = -1, center = 0, marks = 0;
+            int end = ay+Math.round(3.25f*g);
+            for (int v = ay+Math.round(.95f*g); v <= end; v++) {
+                int at = v*w+u;
+                if ((gray[at]&255) < 145 && (raw[at]&255) < 135) {
+                    if (top < 0) top = v;
+                    if (labels[at] == OmrMeasurePostProcessor.SYMBOL) marks++;
+                    continue;
+                }
+                if (top < 0) continue;
+                int thickness = v-top;
+                if (thickness > .22f*g) {
+                    if (center > 0 || thickness < .36f*g || thickness > 1.03f*g || marks < .5f*thickness) return false;
+                    center = (v+top-1)/2;
+                }
+                top = -1;
+                marks = 0;
+            }
+            if (top >= 0 || center == 0 || last != 0 && Math.abs(center-last) > .22f*g) return false;
+            if (competingStroke(labels, raw, w, u, ay, g, new Section(0, center), 3.25f*g)) return false;
+            if (first == 0) first = center;
+            last = center;
+        }
+        return joins(labels,gray,raw,w,ax,ay,g,EMPTY,new Section(0,first),true)
+                && joins(labels,gray,raw,w,bx,by,g,new Section(0,last),EMPTY,true);
+    }
+
+    // Separate printed attacks from shaft tips before computing an ensemble
+    // clock. Each accepted row must have a closed first pulse and each later
+    // pulse must have its own pair of connected shafts on both image planes.
+    static ScorePageInterpretation closedGroups(ScorePageInterpretation page, byte[] labels,
+            byte[] gray, byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = page.notes();
+        if (staffs == null || staffs.size() < 3 || notes.size() > 1024 || labels == null
+                || labels.length != (long) w*h || raw == null || gray == null || raw == gray
+                || raw.length != labels.length || gray.length != labels.length) return page;
+        boolean mixed = false;
+        for (var n : notes) if (n.staffCount() >= 3 && n.beamCount() == 2 && n.positionInMeasure() < .32f) {
+            mixed = true;
+            break;
+        }
+        if (!mixed) return page;
+        record Lane(int measure, int staff, int count) {}
+        var rows = new java.util.HashMap<Lane,List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() >= 3 && n.staffCount() <= 8)
+                rows.computeIfAbsent(new Lane(n.measureIndex(),n.staffIndex(),n.staffCount()),
+                        ignored -> new ArrayList<>()).add(i);
+        }
+        for (var r : page.rests()) rows.remove(new Lane(r.measureIndex(),r.staffIndex(),r.staffCount()));
+        var removed = new BitSet();
+        var corrected = new BitSet();
+        outer: for (var row : rows.values()) {
+            if (row.size() < 5 || row.size() > 18) continue;
+            row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var first = notes.get(row.get(0));
+            if (first.positionInMeasure() > .13f || first.beamCount() != 1
+                    || notes.get(row.get(1)).beamCount() != 2 || notes.get(row.get(2)).beamCount() != 2)
+                continue;
+            float g = 0;
+            for (var staff : staffs) {
+                if (staff.count() != first.staffCount() || staff.index() != first.staffIndex()
+                        || Math.abs(first.pageY()*h - staff.bottom() + first.staffStep()*.5f*staff.gap()) > .65f*staff.gap())
+                    continue;
+                if (g != 0) continue outer;
+                g = staff.gap();
+            }
+            if (!(g >= 9 && g <= 30)) continue;
+            var bar = page.measures().get(first.measureIndex());
+            int[] x = new int[row.size()], y = new int[row.size()];
+            int count = 0, tip = -1;
+            for (int index : row) {
+                var n = notes.get(index);
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.crossStaffBeam() || n.stemDirection() > 0 || n.tupletDivisor() != 1
+                        || n.augmentationDots() > 1 || n.beamCount() > 2 || n.unbeamedDurationBeats() > 1
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.leadingRestBeats() != 0
+                        || n.followingRestBeats() != 0 || page.clockContextSource().ownsNote(index)) continue outer;
+                int u = Math.round((bar.left()+(bar.right()-bar.left())*n.positionInMeasure())*w);
+                int v = Math.round(n.pageY()*h);
+                if (count >= 3 && u-x[count-1] < g) {
+                    if (tip >= 0 || !weakMask(labels,w,h,u,v,g) || n.staffStep() > -2 || n.beamCount() != 0 || n.stemDirection() != 0
+                            || n.augmentationDots() != 0 || n.articulations() != 0
+                            || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue outer;
+                    tip = count;
+                    x[x.length-1] = u;
+                    y[y.length-1] = v;
+                    continue;
+                }
+                if (n.augmentationDots() != 0 && (count < 3 || strongDot(labels, gray, raw, w, h, u, v, g))) continue outer;
+                x[count] = u;
+                y[count++] = v;
+            }
+            if (count < 5 || count%2 == 0 || !compactEnding(labels,gray,raw,w,h,
+                    x[0],y[0],x[1],y[1],x[2],y[2],g)) continue;
+            int span = 1+(count-3)/2;
+            ScoreMeterChange active = null;
+            for (var meter : page.meterChanges())
+                if (meter.measureIndex() <= first.measureIndex()) active = meter;
+            if (active != null && active.quarterBeats() != span) continue;
+            if (tip >= 0 && (tip < 4 || tip%2 != 0 || tip >= count || !risingCorner(labels,gray,raw,w,h,x[tip-1],y[tip-1],
+                    x[tip],y[tip],x[count],y[count],g))) continue;
+            for (int i = 3; i < count; i += 2) {
+                double position = (x[i]/(double)w-bar.left())/(bar.right()-bar.left());
+                if (Math.abs(position*span - (i-1)*.5) > .32
+                        || !singleSpan(labels,gray,raw,w,h,x[i],y[i],x[i+1],y[i+1],g)) continue outer;
+            }
+            for (int i = 3; i < row.size(); i++)
+                if (i == tip) removed.set(row.get(i));
+                else corrected.set(row.get(i));
+        }
+        if (corrected.isEmpty()) return page;
+        var fixed = new ArrayList<ScoreNoteEvent>();
+        var owners = new ArrayList<Integer>();
+        for (int i=0;i<notes.size();i++) if (!removed.get(i)) {
+            var n = notes.get(i);
+            fixed.add(corrected.get(i) ? n.withBeamDotsAndStem(1,0,-1,0) : n);
+            owners.add(i);
+        }
+        return page.withNotes(fixed, owners).withClockContextSource(page.clockContextSource().withoutUnownedNotes(removed));
+    }
+
+    static boolean weakMask(byte[] labels, int w, int h, int x, int y, float g) {
+        if (x < g || y < g || x+g >= w || y+g >= h) return false;
+        int radius = Math.round(.65f*g), ink = 0;
+        for (int v = y-radius; v <= y+radius; v++)
+            for (int u = x-radius; u <= x+radius; u++)
+                if (labels[v*w+u] == OmrMeasurePostProcessor.NOTEHEAD) ink++;
+        return ink > .16f*g*g && ink < .38f*g*g;
+    }
+
+    static boolean strongDot(byte[] labels, byte[] gray, byte[] raw, int w, int h, int x, int y, float g) {
+        if (x < 0 || x+2.25f*g >= w || y < g || y+g >= h) return true;
+        int ink = 0, columns = 0;
+        int dy = Math.round(.8f*g);
+        for (int u = x+Math.round(.66f*g); u <= x+2.25f*g; u++) {
+            int run = 0;
+            boolean tall = false;
+            for (int v = y-dy; v <= y+dy; v++) {
+                int i = v*w+u;
+                if ((gray[i]&255) < 130 && (raw[i]&255) < 115) ink++;
+                // Even pale ink can be a dot. Require vertical extent so a
+                // single horizontal staff rule cannot preserve a false dot.
+                if (labels[i] == OmrMeasurePostProcessor.SYMBOL
+                        && (gray[i]&255) < 175 && (raw[i]&255) < 165) {
+                    if (++run > .26f*g) tall = true;
+                } else run = 0;
+            }
+            if (tall && ++columns >= .14f*g) return true;
+        }
+        return ink > .02f*g*g;
     }
 }

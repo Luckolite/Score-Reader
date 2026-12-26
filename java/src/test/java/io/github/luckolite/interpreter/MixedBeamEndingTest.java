@@ -8,7 +8,7 @@ import java.util.Arrays;
 import org.junit.Test;
 
 public class MixedBeamEndingTest {
-    private static final int W = 198, H = 161, A = 46, B = 86, C = 126, Y = 49, GAP = 16;
+    private static final int W = 340, H = 161, A = 46, B = 86, C = 126, Y = 49, GAP = 16;
     private final byte[] gray = new byte[W * H], raw = new byte[gray.length], labels = new byte[gray.length];
 
     private void mark(int x, int y, byte label, int level) {
@@ -165,5 +165,91 @@ public class MixedBeamEndingTest {
         drawFlag();
         mark(A+13,Y+33,OmrMeasurePostProcessor.SYMBOL,65);
         assertFalse(EnsembleBeamThickness.returnedFlag(labels, gray, raw, W, H, A, Y, GAP));
+    }
+
+    private void broadHeads() {
+        draw(1);
+        for (int x : new int[]{A,B,C})
+            for (int dx = -7; dx <= 7; dx++) for (int dy = -7; dy <= 7; dy++)
+                if (dx*dx + dy*dy <= 49) mark(x+dx,Y+dy,OmrMeasurePostProcessor.NOTEHEAD,65);
+    }
+
+    private boolean compact() {
+        return EnsembleBeamThickness.compactEnding(labels,gray,raw,W,H,A,Y,B,Y,C,Y,GAP);
+    }
+
+    @Test public void compactMixedEndingNeedsEveryBodyAndNoOtherRail() {
+        broadHeads();
+        assertTrue(compact());
+        rail(B,C,Y+25,150);
+        assertFalse(compact());
+        broadHeads();
+        for (int dx = -7; dx <= 7; dx++) raw[Y*W+B+dx] = (byte)225;
+        assertFalse(compact());
+        draw(1);
+        assertFalse(compact());
+    }
+
+    private boolean single() {
+        return EnsembleBeamThickness.singleSpan(labels,gray,raw,W,H,A,Y,A+48,Y-8,GAP);
+    }
+
+    @Test public void singleAttackPairRejectsPaleBranchAndDetachedShaft() {
+        risingPair();
+        assertTrue(single());
+        rail(A+12,A+18,Y+21,150);
+        assertFalse(single());
+        risingPair();
+        raw[(Y+13)*W+A] = (byte)230;
+        assertFalse(single());
+    }
+
+    @Test public void doNotDiscardAFullHeadAtABeamTip() {
+        risingPair();
+        assertTrue(EnsembleBeamThickness.weakMask(labels,W,H,A+5,Y+40,GAP));
+        assertFalse(EnsembleBeamThickness.weakMask(labels,W,H,A,Y,GAP));
+    }
+
+    @Test public void paleDotHasDepthUnlikeAStaffLine() {
+        risingPair();
+        for (int dx = 12; dx < 34; dx++) for (int dy = -6; dy <= -5; dy++)
+            mark(A+dx,Y+dy,OmrMeasurePostProcessor.SYMBOL,140);
+        assertFalse(EnsembleBeamThickness.strongDot(labels,gray,raw,W,H,A,Y,GAP));
+        for (int dx = 16; dx <= 20; dx++) for (int dy = -2; dy <= 2; dy++)
+            mark(A+dx,Y+dy,OmrMeasurePostProcessor.SYMBOL,155);
+        assertTrue(EnsembleBeamThickness.strongDot(labels,gray,raw,W,H,A,Y,GAP));
+    }
+
+    private ScorePageInterpretation review(ScorePageInterpretation page) {
+        var staves = java.util.List.of(
+                new PlayingTechniqueDetector.Staff(Y-40,Y+24,GAP,0,3),
+                new PlayingTechniqueDetector.Staff(Y+32,Y+96,GAP,1,3),
+                new PlayingTechniqueDetector.Staff(Y+104,Y+168,GAP,2,3));
+        return EnsembleBeamThickness.closedGroups(page,labels,gray,raw,W,H,staves);
+    }
+
+    @Test public void fullRowRequiresMatchingMeterAndNoSecondBranch() {
+        broadHeads();
+        for (int x : new int[]{176,224}) {
+            for (int v = Y; v <= Y+40; v++) mark(x,v,OmrMeasurePostProcessor.STEM_OR_REST,70);
+            for (int dx = -7; dx <= 7; dx++) for (int dy = -7; dy <= 7; dy++)
+                if (dx*dx + dy*dy <= 49) mark(x+dx,Y+dy,OmrMeasurePostProcessor.NOTEHEAD,65);
+        }
+        rail(176,224,Y+40,70);
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        int i = 0;
+        for (int x : new int[]{A,B,C,176,224}) {
+            int beams = new int[]{1,2,2,1,0}[i++];
+            notes.add(new ScoreNoteEvent(0,(x-20)/300f,3,0,3,Y/(float)H,false,0,beams));
+        }
+        var page = new ScorePageInterpretation(java.util.List.of(new MeasureRegion(
+                20f/W,320f/W,.02f,.98f)),notes).withMeterChanges(java.util.List.of(new ScoreMeterChange(0,2,4)));
+        var corrected = review(page);
+        assertEquals(1,corrected.notes().get(4).beamCount());
+        assertEquals(-1,corrected.notes().get(4).stemDirection());
+        var other = page.withMeterChanges(java.util.List.of(new ScoreMeterChange(0,3,4)));
+        assertSame(other,review(other));
+        rail(189,203,Y+24,150);
+        assertSame(page,review(page));
     }
 }

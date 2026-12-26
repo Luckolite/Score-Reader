@@ -36,25 +36,37 @@ final class ScoreCrossStaffAttackClock {
             // cannot collapse two attacks. A conflict in an unrelated third
             // staff must not disable a consistent accompaniment alignment.
             var voice = ScoreNoteTiming.measureVoice(target, allNotes);
+            boolean plain = target.staffCount() >= 3 && ordinaryEighth(target);
             double previous = -1;
             float position = -1;
             for (var n : voice) {
-                double candidate =
-                        ScoreNoteTiming.candidateCrossStaffOnset(
-                                n,
-                                allNotes,
-                                beatsPerMeasure,
-                                ScoreNoteTiming.voiceBeatInMeasure(n, allNotes, beatsPerMeasure));
+                double local = ScoreNoteTiming.voiceBeatInMeasure(n, allNotes, beatsPerMeasure);
+                double candidate = ScoreNoteTiming.candidateCrossStaffOnset(n, allNotes, beatsPerMeasure, local);
                 if (n.positionInMeasure() - position > SAME_ONSET_POSITION
                         && candidate <= previous + .0001) {
                     return confirmedBetweenAdjacentAttacks(target, allNotes, voice, beatsPerMeasure, proposed)
                             ? proposed : voiceOnset;
                 }
+                // A denser part may supply a nearby subdivision. Do not let
+                // it shorten a contiguous pair in a separate ensemble line.
+                if (plain && n != target
+                        && ordinaryEighth(n) && n.stemDirection() * target.stemDirection() >= 0
+                        && Math.abs(n.positionInMeasure() - target.positionInMeasure()) > SAME_ONSET_POSITION
+                        && Math.abs(candidate - proposed) < .5 - .0001
+                        && Math.abs(candidate - local) < .0001
+                        && Math.abs(Math.abs(candidate - voiceOnset) - .5) < .0001) return voiceOnset;
                 previous = candidate;
                 position = n.positionInMeasure();
             }
         }
         return proposed;
+    }
+
+    private static boolean ordinaryEighth(ScoreNoteEvent n) {
+        return n.beamCount() == 1 && n.tupletDivisor() == 1 && n.augmentationDots() == 0
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !n.crossStaffBeam() && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && n.articulations() == 0 && !n.tiedFromPrevious() && n.boundaryTies() == 0;
     }
 
     static double uncachedCrossStaffCandidate(

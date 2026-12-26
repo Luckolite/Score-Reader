@@ -37,6 +37,7 @@ final class PrintedBeamCompletion {
         score = restoreFilledChordBeams(score, planes, staffs);
         score = slurredTriplets(score, planes, staffs);
         score = restoreThreeUpperQuartets(score, planes, staffs);
+        score = EnsembleBeamThickness.closedGroups(score, labels, prepared, raw, width, height, staffs);
         score = EnsembleBeamThickness.singleBridges(score, prepared, raw, width, height, staffs);
         var completed = complete(score, planes, staffs, false);
         var beamed = ParallelSixteenthBeams.capture(dottedHooks(completed, planes), prepared, raw, width, height);

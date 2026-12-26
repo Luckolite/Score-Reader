@@ -20234,7 +20234,9 @@ final class OmrScoreInterpreter {
                         || !EnsembleBeamThickness.mixedEnding(labels, gray, raw, w, h,
                                 Math.round(a.head.centerX), Math.round(a.head.centerY),
                                 Math.round(b.head.centerX), Math.round(b.head.centerY),
-                                Math.round(c.head.centerX), Math.round(c.head.centerY), g)) continue;
+                                Math.round(c.head.centerX), Math.round(c.head.centerY), g)
+                           && !(c.head.area <= .18f*g*g
+                                && compactEnding(a.head,b.head,c.head,labels,gray,raw,w,h,g))) continue;
                 for (int offset = 0; offset < 3; offset++) {
                     int index = row.get(k + offset);
                     var n = notes.get(index);
@@ -38845,6 +38847,7 @@ final class OmrScoreInterpreter {
                 if (extendsMetricalBeam(labels, gray, width, height, detected, i)) break;
                 boolean compactGroup =
                         compactGraceGroup(labels, gray, width, height, detected, prefix, next);
+                if (prefix.size() == 1 && fullPrintedHead(first, gray, source, width, height)) break;
                 if (compactGroup
                         || next.head.area > first.head.area * 1.65f
                                 && next.head.maxX - next.head.minX + 1 > first.staffGap * 1.05f
@@ -39641,6 +39644,7 @@ final class OmrScoreInterpreter {
                 int[] principalStem = attachedRawStem(gray, width, height, principal.head, gap * .65f);
                 if (principalStem == null || principalStem[2] != 1) continue;
             }
+            if (fullPrintedHead(a, gray, source, width, height)) continue;
             events.set(i, asEngravedGrace(events.get(i), 1));
         }
     }
@@ -40326,6 +40330,32 @@ final class OmrScoreInterpreter {
         return head.maxX - head.minX + 1 <= Math.ceil(gap * .83f)
                 && head.maxY - head.minY + 1 <= Math.ceil(gap * .94f)
                 && head.area <= gap * gap * .57f;
+    }
+
+    /** A clipped mask can be small even when a full chord head fills the printed footprint. */
+    private static boolean fullPrintedHead(DetectedNote note, byte[] gray, byte[] source,
+            int width, int height) {
+        return note.event.beamCount() == 1
+                && fullGraceCandidateInk(gray, width, height, note.head.centerX, note.head.centerY, note.staffGap)
+                && (source == null || fullGraceCandidateInk(source, width, height,
+                        note.head.centerX, note.head.centerY, note.staffGap));
+    }
+
+    static boolean fullGraceCandidateInk(byte[] ink, int width, int height, float x, float y, float gap) {
+        if (ink == null || ink.length != (long) width * height || !(gap >= 5 && gap <= 14)) return false;
+        int cx = Math.round(x), cy = Math.round(y), radius = Math.round(.61f * gap);
+        if (cx < radius || cy < radius || cx + radius >= width || cy + radius >= height) return false;
+        int area = 0, broad = 0;
+        for (int row = cy - radius; row <= cy + radius; row++) {
+            int center = row * width + cx;
+            if ((ink[center] & 255) >= 138) continue;
+            int span = 1;
+            for (int i = 1; i <= radius && (ink[center - i] & 255) < 138; i++) span++;
+            for (int i = 1; i <= radius && (ink[center + i] & 255) < 138; i++) span++;
+            if (span >= Math.round(.95f * gap)) broad++;
+            area += span;
+        }
+        return broad >= .65f * gap && area >= .94f * gap * gap;
     }
 
     private static boolean smallGraceHead(DetectedNote n) {
@@ -72597,12 +72627,50 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    private static boolean recoverTerminalMask(Component part, Staff staff, List<Component> heads,
+            List<Component> filled, java.util.Set<Component> eighths,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        float g = staff.pitchGap;
+        if (staff.count < 3 || !(g >= 9 && g <= 30) || part.area < .045f*g*g || part.area > .18f*g*g
+                || part.maxX-part.minX+1 < .2f*g || part.maxY-part.minY+1 < .25f*g
+                || part.maxX-part.minX+1 >= .38f*g || part.maxY-part.minY+1 > .8f*g) return false;
+        int x = Math.round(part.centerX), y = Math.round(part.centerY);
+        int cy = EnsembleBeamThickness.bodyBelowCap(gray, raw, w, h, x, y, g);
+        if (cy < 0 || heads.contains(part)) return false;
+        Component end = new Component(part.area, part.minX, part.maxX, part.minY,
+                Math.max(part.maxY,2*cy-part.minY), part.centerX, cy);
+        Component first = null, middle = null;
+        for (var other : heads) {
+            float dx = part.centerX-other.centerX;
+            if (Math.abs(other.centerY-part.centerY) > 2.4f*g || dx < -g || dx > 8*g) continue;
+            if (dx < 1.6f*g) return false;
+            if (middle == null || other.centerX > middle.centerX) {
+                first = middle;
+                middle = other;
+            } else if (first == null || other.centerX > first.centerX) first = other;
+        }
+        if (first == null || first.area < .36f*g*g || middle.area < .36f*g*g
+                || !compactEnding(first, middle, end, labels, gray, raw, w, h, g)) return false;
+        heads.add(end);
+        filled.add(end);
+        eighths.add(first);
+        return true;
+    }
+
+    private static boolean compactEnding(Component a, Component b, Component c,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h, float g) {
+        return EnsembleBeamThickness.compactEnding(labels, gray, raw, w, h,
+                Math.round(a.centerX),Math.round(a.centerY),Math.round(b.centerX),Math.round(b.centerY),
+                Math.round(c.centerX),Math.round(c.centerY),g);
+    }
+
     private static void recoverCrossedCrowns(List<Staff> staffs, List<Component> heads, List<Component> filled,
             List<Component> fragments, java.util.Set<Component> downstems, java.util.Set<Component> eighths,
             byte[] labels, byte[] gray, byte[] raw, int w, int h) {
         for (var part : fragments) {
             Staff staff = nearestHeadStaff(staffs, part.centerY);
             if (staff == null) continue;
+            if (recoverTerminalMask(part, staff, heads, filled, eighths, labels, gray, raw, w, h)) continue;
             if (recoverSplitBeamEnd(part, staff, heads, fragments, filled, downstems, eighths,
                     labels, gray, raw, w, h)) continue;
             float g = staff.pitchGap;
@@ -76895,6 +76963,7 @@ final class OmrScoreInterpreter {
                         // A changing stroke width can supply two curved boundaries while
                         // its printed center remains straight. Do not let the search
                         // switch boundaries to manufacture a returning arc.
+                        if (TieArcBranchInk.changesStroke(gray, width, left, right, strokeCenters, gap)) continue;
                         if (hits >= 34 && hasFlatTieStrokeCenter(strokeCenters, gap, residuals)) continue;
                         // Curvature follows the smaller of staff scale and the short arc span.
                         boolean shapeSupported = hits >= 43
