@@ -280,6 +280,65 @@ final class PrintedCClef {
         return found == null ? ScoreNoteEvent.CLEF_UNKNOWN : found.clef;
     }
 
+    record OpeningBody(int clef, int left, int right, float center) {}
+
+    // A large C clef may split into individual spines and bowls.
+    // Locate the paired spines directly, then prove both bowls in both rasters.
+    static OpeningBody openingBody(byte[] gray, byte[] source, int w, int h,
+            float bottom, float gap, float first) {
+        if (gray == null || source == null || gray.length != (long) w * h || source.length != gray.length
+                || !Float.isFinite(bottom) || !(gap >= 12 && gap <= 48 && first >= gap && first < w)) return null;
+        int begin = Math.max(0, Math.round(first - 14 * gap));
+        int end = Math.min(Math.round(first - .4f * gap), w - Math.round(3 * gap));
+        for (int line : Probes.CLEF_LINES) {
+            float y = bottom - line * gap;
+            if (y < 2.5f * gap || y + 2.5f * gap >= h) continue;
+            for (int x = begin; x < end; x++) {
+                if ((gray[Math.round(y - 1.25f * gap) * w + x] & 255) >= 160) continue;
+                if (!bodySpines(gray, w, h, x, y, gap)) continue;
+                if (source != gray && !bodySpines(source, w, h, x, y, gap)) continue;
+                for (float sx : new float[] {gap, gap * 1.12f}) {
+                    for (float shift : Probes.COMPRESSED_PHASES) {
+                        float mid = y + shift * gap;
+                        if (!bodyBowls(gray, w, h, x, mid, sx, gap)
+                                || source != gray && !bodyBowls(source, w, h, x, mid, sx, gap)) continue;
+                        int right = x + Math.round(2.45f * sx);
+                        if (!adjacentRules(gray, w, h, right, bottom, gap)) continue;
+                        return new OpeningBody(ScoreNoteEvent.CLEF_SOPRANO - 2 * line, x, right, mid);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean bodySpines(byte[] image, int w, int h, int x, float y, float gap) {
+        int misses = 0;
+        for (int i = -7; i <= 7; i += 2) {
+            int row = Math.round(y + i * .25f * gap) * w + x;
+            if ((image[row] & 255) < 160 && (image[row + Math.round(.3f * gap)] & 255) < 160
+                    && (image[row + Math.round(.59f * gap)] & 255) >= 160
+                    && (image[row + Math.round(.81f * gap)] & 255) < 160) continue;
+            if (++misses > 1) return false;
+        }
+        for (int sign : Probes.SIGNS)
+            if (ink(image, w, h, x + .25f * gap, y + sign * 2.25f * gap, .07f * gap)) return false;
+        return true;
+    }
+
+    private static boolean bodyBowls(byte[] image, int w, int h, int x, float y, float sx, float gap) {
+        for (int sign : Probes.SIGNS) {
+            float dy = sign * gap;
+            if (!ink(image, w, h, x + 1.15f * sx, y + .25f * dy, .10f * gap)
+                    || !ink(image, w, h, x + 1.30f * sx, y + 1.25f * dy, .10f * gap)
+                    || ink(image, w, h, x + 1.61f * sx, y + 1.25f * dy, .05f * gap)
+                    || ink(image, w, h, x + 1.56f * sx, y + .75f * dy, .05f * gap)) return false;
+            for (float p : new float[] {.75f, 1.25f, 1.75f})
+                if (!ink(image, w, h, x + 2.08f * sx, y + p * dy, .11f * gap)) return false;
+        }
+        return true;
+    }
+
     private record Header(int clef, int x, int base) {}
 
     static Header historic(byte[] gray, int w, int h, float bottom, float g, float first) {

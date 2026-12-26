@@ -306,4 +306,30 @@ public class SharedStemBeamOwnershipTest {
         rect(X - 13, X - 11, Y - 96, Y - 32, 1);
         assertEquals(-1, count(true));
     }
+
+    private void interior(boolean disconnected) {
+        gray = new byte[W * H];
+        labels = new byte[W * H];
+        Arrays.fill(gray, (byte) 250);
+        oval(X, Y);
+        rect(X - 18, X - 17, Y - 56, Y + 36, 1);
+        oval(X - 28, Y + 36);
+        rect(X + 11, X + 13, Y - 56, Y, 1);
+        rect(X - 18, X + 82, Y - 56, Y - 49, OmrMeasurePostProcessor.SYMBOL);
+        rect(X - 18, X + (disconnected ? 6 : 13), Y - 44, Y - 37, OmrMeasurePostProcessor.SYMBOL);
+    }
+
+    @Test
+    public void shorterSideRetainsItsConnectedSecondary() {
+        interior(false);
+        assertEquals(2, count(false));
+        assertEquals(2, count(true));
+    }
+
+    @Test
+    public void separateSecondaryCannotBridgeTheGap() {
+        interior(true);
+        assertEquals(1, count(false));
+        assertEquals(1, count(true));
+    }
 }

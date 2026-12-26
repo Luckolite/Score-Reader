@@ -41,6 +41,7 @@ final class ScoreBoundaryTies {
         }
         var result = new ArrayList<>(notes);
         // Resolve in score order so a note can carry an accidental through several page breaks.
+        int firstBar = 0;
         for (int boundary : new TreeSet<>(boundaries)) {
             var outgoing = byMeasure.getOrDefault(boundary - 1, List.of());
             var incoming = byMeasure.getOrDefault(boundary, List.of());
@@ -67,7 +68,8 @@ final class ScoreBoundaryTies {
                         if (currentMidi == null || !currentMidi.equals(sounding.get(earlierIndex))) continue;
                         accidental = current.writtenAccidental();
                     } else {
-                        accidental = accidental(earlier, keys);
+                        accidental = accidental(
+                                ScoreTiePitchGuard.heldOrigin(result, earlierIndex, firstBar), keys);
                         if (accidental == Integer.MIN_VALUE
                                 || (current.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                                         && ScoreNoteEvent.accidentalSemitones(current.writtenAccidental())
@@ -83,6 +85,7 @@ final class ScoreBoundaryTies {
             for (var match : unique)
                 if (claims.get(match.earlier()) == 1)
                     result.set(match.current(), notes.get(match.current()).withIncomingTie(match.accidental()));
+            firstBar = boundary;
         }
         return List.copyOf(result);
     }

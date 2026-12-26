@@ -110,4 +110,17 @@ public class BassClefAccidentalGuardTest {
         assertTrue(check(body, false));
         assertFalse(check(body, true));
     }
+
+
+    @Test public void roundedBassBodyNeedsBothPrintedDots() throws Exception {
+        prepare();
+        rect(100, 81, 18, 26, 3);
+        rect(102, 107, 5, 34, 3);
+        // A height of 3.7 spaces at this scale is 59.2 pixels.
+        var rounded = construct("Component", 638, 100, 117, 81, 140, 109f, 105f);
+        assertTrue(check(rounded, true));
+        assertFalse(check(construct("Component", 643, 100, 117, 81, 141, 109f, 105f), true));
+        for (int y = 102; y < 107; y++) Arrays.fill(gray, y * W + 126, y * W + 131, (byte) 255);
+        assertFalse(check(rounded, true));
+    }
 }

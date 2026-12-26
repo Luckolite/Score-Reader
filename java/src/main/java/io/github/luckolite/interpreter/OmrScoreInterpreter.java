@@ -14255,6 +14255,27 @@ final class OmrScoreInterpreter {
                         && !choir.get(staffs.get(staff.index - 2)).dots();
             }
             if (staff.count == 1 && firstNoteX < width && initial == ScoreNoteEvent.CLEF_UNKNOWN
+                    && (clefs.isEmpty() || clefs.get(0).x > firstNoteX || clefs.get(0).clef == ScoreNoteEvent.CLEF_BASS)) {
+                // Either bowl may look like a bass clef or a detached head.
+                // Only replace overlapping bass evidence, retaining later clefs.
+                var body = PrintedCClef.openingBody(gray, source, width, height, staff.bottom, gap, firstNoteX);
+                if (body != null && clefs.stream().noneMatch(c -> c.x < body.left()
+                        || c.x <= body.right() + .15f * gap && c.clef != ScoreNoteEvent.CLEF_BASS)) {
+                    clefs.removeIf(c -> c.x <= body.right() + .15f * gap);
+                    initial = body.clef();
+                    for (int i = 0; i < result.size(); i++) {
+                        var note = result.get(i);
+                        if (noteStaffs[i] == staff && note.event.measureIndex() == 0
+                                && note.head.centerX >= body.left() && note.head.centerX < body.right()
+                                && Math.abs(note.head.centerY - body.center()) <= 2 * gap
+                                && note.event.kind() == ScoreNoteEvent.Kind.PITCHED
+                                && note.event.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                                && note.event.stemDirection() == 0 && !note.event.tiedFromPrevious()
+                                && (note.event.boundaryTies() & 12) == 0) cueFragments.add(note.head);
+                    }
+                }
+            }
+            if (staff.count == 1 && firstNoteX < width && initial == ScoreNoteEvent.CLEF_UNKNOWN
                     && (clefs.isEmpty() || clefs.get(0).x > firstNoteX)) {
                 int opening = PrintedCClef.opening(gray, width, height, staff.bottom, gap, firstNoteX);
                 if (opening != ScoreNoteEvent.CLEF_UNKNOWN && (source == gray || source == null
@@ -16505,8 +16526,15 @@ final class OmrScoreInterpreter {
         float gh = body.maxY - body.minY + 1, gw = body.maxX - body.minX + 1;
         // Segmentation may lose the left curl of a small bass clef. A narrower
         // seed still needs both printed dots and the descending tail below them.
+        // The inclusive component box can round up by a fraction of a pixel.
+        // Require the stricter dot check for that last row.
+        float limit = gap * maximumBodyHeight;
+        if (gh > limit && maximumBodyHeight == 3.7f) {
+            limit = (float) Math.ceil(limit);
+            verifyDotPair = true;
+        }
         if (gh < gap * 1.3f
-                || gh > gap * maximumBodyHeight
+                || gh > limit
                 || gw < gap * 1.0f
                 || gw > gap * 2.8f
                 || body.area < gap * gap * .5f

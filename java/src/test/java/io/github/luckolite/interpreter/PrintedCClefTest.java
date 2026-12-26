@@ -331,4 +331,25 @@ public class PrintedCClefTest {
             }
         }
     }
+
+
+    @Test public void separatedHeaderPiecesRetainTheCLineAndNeedBothViews() throws Exception {
+        for (float gap : new float[] {17, 23}) for (int line : new int[] {2, 3}) {
+            var r = glyph('\ue05c', gap, line, 0, true);
+            var body = PrintedCClef.openingBody(r.gray, r.gray.clone(), W, H,
+                    r.staffBottom, gap, r.right + 3 * gap);
+            assertNotNull(gap + " line " + line, body);
+            assertEquals(ScoreNoteEvent.CLEF_SOPRANO - 2 * line, body.clef());
+            assertTrue(Math.abs(body.left() - r.left) < .2f * gap);
+            byte[] broken = r.gray.clone();
+            for (int y = r.top; y <= r.bottom; y++)
+                java.util.Arrays.fill(broken, y * W + r.left, y * W + r.left + (int) gap, (byte) 255);
+            assertNull(PrintedCClef.openingBody(r.gray, broken, W, H,
+                    r.staffBottom, gap, r.right + 3 * gap));
+        }
+        for (char code : new char[] {'\ue050', '\ue062', '\ue260', '\ue261', '\ue262', '\ue4e5'}) {
+            var r = glyph(code, 23, 2, 0, true);
+            assertNull(PrintedCClef.openingBody(r.gray, r.gray, W, H, r.staffBottom, 23, r.right + 65));
+        }
+    }
 }

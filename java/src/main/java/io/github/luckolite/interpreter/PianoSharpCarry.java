@@ -288,8 +288,25 @@ final class PianoSharpCarry {
                 if (dark > 130 || dark + 30 > light) return false;
             }
         }
-        int confirmed = 0;
+        // Two adjacent stems can supply both spines, with the staff
+        // supplying thin rules. A printed crossbar also fills the centre.
+        int minRun = Math.max(2, Math.round(.17f * gap));
+        int radius = Math.round(.26f * gap);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int center = y + dir * Math.round(.51f * gap);
+            int run = 0;
+            for (int row = center - radius; row <= center + radius; row++) {
+                int p = row * width + x;
+                if ((plane[p] & 255) < 166) {
+                    if (++run >= minRun) break;
+                } else run = 0;
+            }
+            if (run < minRun) return false;
+        }
+        // A single nearby stem can supply both ends on one side.
+        // A sharp needs independent ink on each side of the crossbars.
         for (int side = -1; side <= 1; side += 2) {
+            boolean spine = false;
             for (int end = -1; end <= 1; end += 2) {
                 int support = 0;
                 for (int i = 0; i < 5; i++) {
@@ -298,9 +315,10 @@ final class PianoSharpCarry {
                     int paper = plane[at - side * wing] & 255;
                     if (dark < 156 && dark + 16 < paper) support++;
                 }
-                if (support >= 3) confirmed++;
+                if (support >= 3) spine = true;
             }
+            if (!spine) return false;
         }
-        return confirmed >= 2;
+        return true;
     }
 }

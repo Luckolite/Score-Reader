@@ -70,6 +70,29 @@ public final class PianoSharpCarryTest {
         assertEquals(1, marks.size());
     }
 
+    @Test public void parallelStemsCrossingThinRulesDoNotMakeASharp() {
+        var original = score(List.of(head(0, 110, 6), head(0, 170, 6)));
+        sharp(82, 130);
+        for (int row = 104; row <= 156; row++)
+            Arrays.fill(ink, row * W + 79, row * W + 86, (byte) (row == 120 || row == 140 ? 50 : 240));
+        assertSame(original, PianoSharpCarry.apply(original, new byte[ink.length], ink,
+                ink.clone(), W, H, mark -> fail("Missing crossbar centres")));
+    }
+
+    @Test public void oneStemCannotProveBothSidesOfASharp() {
+        var original = score(List.of(head(0, 110, 6), head(0, 170, 6)));
+        for (int side : new int[] {-1, 1}) {
+            sharp(82, 130);
+            for (int row = 104; row <= 156; row++) {
+                if (row >= 115 && row <= 145) continue;
+                int x = 82 + 5 * side;
+                Arrays.fill(ink, row * W + x - 2, row * W + x + 3, (byte) 240);
+            }
+            assertSame(original, PianoSharpCarry.apply(original, new byte[ink.length], ink,
+                    ink.clone(), W, H, mark -> fail("Both ends belong to one stem")));
+        }
+    }
+
     @Test public void rejectsNearHeadStemWithAnEmptyOuterSpine() {
         sharp(93, 130);
         var original = score(List.of(head(0, 110, 6), head(0, 170, 6)));

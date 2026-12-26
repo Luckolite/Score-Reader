@@ -8397,15 +8397,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "bb6fcc1d320446463e6d97bca5053204116073fdcbdd4d23bd66cda26c7b6979",
+      "source_sha256": "fa4850b1f817f05767877d5858baa82f6ff50b183ff4f863eada839f13109bc6",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "bb6fcc1d320446463e6d97bca5053204116073fdcbdd4d23bd66cda26c7b6979",
+      "source_normalized_sha256": "fa4850b1f817f05767877d5858baa82f6ff50b183ff4f863eada839f13109bc6",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "1f1032da4c42c80a918ea020c7e6c2abe99f46ca64a1ffcb316b685f0deb73a8",
+      "standalone_sha256": "8868c24279cacea804f5329b811f8a9281b2d01349f71e092b012fa10d693b69",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8416,7 +8416,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "1f1032da4c42c80a918ea020c7e6c2abe99f46ca64a1ffcb316b685f0deb73a8",
+      "standalone_normalized_sha256": "8868c24279cacea804f5329b811f8a9281b2d01349f71e092b012fa10d693b69",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8638,7 +8638,7 @@
       "release_gate_review": "Both retain the identity of a raw-recovered orphan head while permitting independent corroborated single-beam evidence to revalidate its beam role. The extension is restricted to newly raw-recovered, not already single-beam-proved heads and keeps ordinary duplicate rejection; paired focused beam/artifact controls passed.",
       "short_downstem_rest_review": "Paired printed-staff and dual-raster shaft proof resolves a disputed short rest without changing rest detection elsewhere.",
       "contrary_evidence_review": "Check isolated fallback bands against a source-confirmed printed staff and reject only preparation fringes without a distinct stroke.",
-      "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -9730,18 +9730,19 @@
     },
     "PrintedCClef.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedCClef.java",
-      "source_sha256": "624b378fdb0664eea32c823d695e46fcbe3666ba229c41d1784bc9e8c45ab3d7",
-      "source_normalized_sha256": "3e748b1450f4d14a2c5fc630516b626e85d48c3b1778ae114cc14ba9d07897bd",
-      "reviewed_app_commit": "6e4e6dbec4d37d73fdb73282d3eb2524597e291b",
+      "source_sha256": "366a6c3e886f7cb876f12c7378453f77e99e50554efbcaf99d5c23c69ac235a4",
+      "source_normalized_sha256": "458dcf9be4bf507fb3f459cd25403f86c5cb4d0dd2760fd00e22370c897b25c7",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Review paired historical opening connector, accidental and repeated subdivision proofs while retaining existing platform adapters.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedCClef.java",
-      "standalone_sha256": "6280fc4269499a69b9080431d5e4fbe6a390526e60e58148e62360e440eb35e3",
+      "standalone_sha256": "fa910426226ed10ef97b53ae3d1cc9527c8484d3a0d5fc92d4970ca25d949fc4",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Namespace-identical source checked against the previous interpreter paths.",
-      "standalone_normalized_sha256": "de2493b867eef57b72011c32cfcdd02b2044bca0692392f93a34b8c897f4ef12",
+      "standalone_normalized_sha256": "fa910426226ed10ef97b53ae3d1cc9527c8484d3a0d5fc92d4970ca25d949fc4",
       "photo_recognition_review": "Same split opening C-clef verification.",
-      "distant_header_review": "Shared low-resolution C-clef spine, waist and paired bowl checks."
+      "distant_header_review": "Shared low-resolution C-clef spine, waist and paired bowl checks.",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
     },
     "PrintedCoverTitleEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/PrintedCoverTitleEvidence.java",
@@ -11604,18 +11605,19 @@
     },
     "ScoreBoundaryTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryTies.java",
-      "source_sha256": "92eb1d4b79f6f4c73bb08adca648b5c36358fc89d0308da795f16b41c97e2c34",
-      "reviewed_app_commit": "3db1094ffc0958f4c07b55b1d0b53f813de0ce75",
-      "source_normalized_sha256": "92eb1d4b79f6f4c73bb08adca648b5c36358fc89d0308da795f16b41c97e2c34",
+      "source_sha256": "6098464e777dff5e96c7e6b2c1935dbd23ae6bf9009a758ea70fdea8527a7ad5",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
+      "source_normalized_sha256": "6098464e777dff5e96c7e6b2c1935dbd23ae6bf9009a758ea70fdea8527a7ad5",
       "reviewed_app_state": "Android and standalone Java tie matching require unique owners at both ends. Android conversion uses ScorePageTimeline to exclude arrangement starts from eligible page breaks. Standalone Python exports use the same arrangement boundaries through NavigationBridge. Synthetic tests cover both kinds of ambiguity, a restart and a genuine continuation. The app change is committed locally.",
       "review_note": "Reviewed uncommitted 882 worktree based on 650d1b3a312dcd7eb58f83945a6a3be321c9b4dd; full executable-token parity after package/diagnostics adaptation. Original synthetic geometry and framing controls; no private score, log, library, model, dependency or signing material. Reuse private lazy read-only sharp/flat key-order tables; preserve explicit-accidental/key-presence branches, sign selection, letter/fifths arithmetic, traversal and full tied-note construction. Original synthetic all-key/all-letter and early-return regression. Apache-2.0/JDK-only; no model or record-layout changes. Explicit PITCHED/UNPITCHED kind preserves all22 prior fields and source occurrence ownership; unpitched heads do not supply tonal identity. Actual standalone port and original synthetic regression are selected for the same batch. Physical typed analysis marker-23, guide282/80-byte note and recognition revision4 are reviewed separately from the unchanged protocol1. Models and production dependencies are unchanged. App904 resolves a proven predecessor's accidental from the already-resolved source occurrence, so a three-page true-tie chain preserves sharp/flat inheritance. Endpoint/rest/register/staff/kind checks and all23 components remain unchanged outside the correction. An original eighteen-case scalar regression covers true boundaries, breaks, explicit contradictions, key changes, input immutability and prior-field parity; no private score is included.",
-      "standalone_sha256": "79118e1cf06710eaaf280cbae730f4804ff5e801d89500baa8a0648f38ff16ef",
+      "standalone_sha256": "f7ff1dc3391c983c50d049bf03922cfaa7f4f075620228f9c72772f958dbda7c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreBoundaryTies.java",
       "license": "Apache-2.0",
       "shared_dynamics_ties_review": "Namespace-equivalent boundary traversal and unique ownership. Direct same-staff position scans avoid stream allocation. The paired app and native audio caller supply declared-key or sounding-pitch policy through ScoreBoundaryTiePlayback.",
-      "standalone_normalized_sha256": "79118e1cf06710eaaf280cbae730f4804ff5e801d89500baa8a0648f38ff16ef",
+      "standalone_normalized_sha256": "f7ff1dc3391c983c50d049bf03922cfaa7f4f075620228f9c72772f958dbda7c",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
-      "deduplication_app_candidate_sha256": "829eadb2fcf0c512201b7906870fe57e168ccdcd7ec4dd5a36950cc50a40fe35"
+      "deduplication_app_candidate_sha256": "829eadb2fcf0c512201b7906870fe57e168ccdcd7ec4dd5a36950cc50a40fe35",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
     },
     "ScoreClockContextAssembly.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreClockContextAssembly.java",
@@ -12733,16 +12735,16 @@
     },
     "ScoreTiePitchGuard.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreTiePitchGuard.java",
-      "source_sha256": "a914d22e69442e7711c8a927c2de8266c4eb809069d647e111c94257aa01bb40",
-      "source_normalized_sha256": "a914d22e69442e7711c8a927c2de8266c4eb809069d647e111c94257aa01bb40",
+      "source_sha256": "ec1e18573a74858c48dd111f6aae90e70363a4849c98566404ac42c068de648a",
+      "source_normalized_sha256": "ec1e18573a74858c48dd111f6aae90e70363a4849c98566404ac42c068de648a",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_sha256": "467429409495a05657039e3e204fa366ee5b87d04ca8aed6a0df413bd036d0da",
-      "reviewed_app_commit": "1ed8668bcabfcffe7975f31947c1532b679a2d66",
+      "standalone_sha256": "9498ce3bab6939c9fbb2e961557972461dbda5bcd609ed8a385910ef0842e1bb",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreTiePitchGuard.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
-      "standalone_normalized_sha256": "467429409495a05657039e3e204fa366ee5b87d04ca8aed6a0df413bd036d0da",
+      "standalone_normalized_sha256": "9498ce3bab6939c9fbb2e961557972461dbda5bcd609ed8a385910ef0842e1bb",
       "current_source_review": "Namespace-only port including retained harmonic evidence and legacy neutral-field controls.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -12750,7 +12752,8 @@
       },
       "reviewed_source_state": "Committed.",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
-      "deduplication_app_candidate_sha256": "4c32c4e9ee67ef85031e025810b0d0dac7c7006e08381299af85d91f0b90e3cd"
+      "deduplication_app_candidate_sha256": "4c32c4e9ee67ef85031e025810b0d0dac7c7006e08381299af85d91f0b90e3cd",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
     },
     "ScoreTremoloOccurrences.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreTremoloOccurrences.java",
@@ -13108,13 +13111,15 @@
     },
     "SharedStemBeamOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SharedStemBeamOwnership.java",
-      "reviewed_app_commit": "b223c5e47a46340aa7d880d1b15273f6c4907db1",
-      "source_sha256": "8b6f163c84a4aa0c6db62fc27c8d65fa4c540e5a38bb44aa430875ca4a00b782",
-      "source_normalized_sha256": "6bfa98608f83f935b96956da305707d3291b59c9d0da0bca6fdb023fa6758c0e",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
+      "source_sha256": "d8a4bf1888242fd7016d542344510e58c763befab0060d9fa48af6ae28cbd6b2",
+      "source_normalized_sha256": "d8a4bf1888242fd7016d542344510e58c763befab0060d9fa48af6ae28cbd6b2",
       "reviewed_source_state": "working-tree",
       "review_note": "Independently prove printed rule ownership for tremolo/shared chord rails; retain semantic secondary-rail veto and filled-core evidence. Recognize complete thin neighboring header characters and fragmented word continuation. Original procedural and already-public licensed-font regressions; no private scores, model, schema, or dependency changes.",
-      "standalone_sha256": "889262e5ae37e68c3cd98724e5a4aa1d3921c1055bde74a5df656d29bbb946be",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SharedStemBeamOwnership.java"
+      "standalone_sha256": "19ea37918094e3851f246a65aaac00b3e1988ffeda1c15e2b58b465030bdaba3",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SharedStemBeamOwnership.java",
+      "standalone_normalized_sha256": "19ea37918094e3851f246a65aaac00b3e1988ffeda1c15e2b58b465030bdaba3",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
     },
     "SixteenthBeamRailAlias.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SixteenthBeamRailAlias.java",
@@ -20977,18 +20982,19 @@
     },
     "PianoSharpCarry.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoSharpCarry.java",
-      "source_sha256": "494fd6e8e473f4189477c6b819a8885997d1bf65267e2884ceae69a61437fd38",
-      "source_normalized_sha256": "60d74f85c6b5eeaecf5391d8c56bc17bfb58f0ad2a2bec2238ebd9814e82e835",
+      "source_sha256": "ffb893bcf5a6bb19ab66a0d72bd41e9fdca7a9bdfc3d6560b83e79d76030b3c3",
+      "source_normalized_sha256": "ffb893bcf5a6bb19ab66a0d72bd41e9fdca7a9bdfc3d6560b83e79d76030b3c3",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PianoSharpCarry.java",
-      "standalone_sha256": "324b304700a3ecda2141726397fb79a7902b3a32b05a70000cc544ddf287efe8",
-      "standalone_normalized_sha256": "0428c9e855119fa3ad7cde90e6c88f563daccc47e966af600edc30da537c352f",
-      "reviewed_app_commit": "7a177f65be6c6796c9caac3a2e8296fae08a0715",
+      "standalone_sha256": "b0bc1c1c0df67cacdca434c7dec68d2d1fb971d6d0de4e107d4c6ca8917bdfbb",
+      "standalone_normalized_sha256": "b0bc1c1c0df67cacdca434c7dec68d2d1fb971d6d0de4e107d4c6ca8917bdfbb",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
       "reviewed_source_state": "committed-app-source",
       "piano_octave_review": "Require separate printed sharps on both planes for a staggered octave.",
       "sequence44_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
-      "sequence46_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry."
+      "sequence46_review": "Reviewed corresponding optical and timing changes in both implementations of PianoSharpCarry.",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
     },
     "PianoVoiceHandoffs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PianoVoiceHandoffs.java",
@@ -21345,18 +21351,19 @@
     },
     "PianoSharpCarryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PianoSharpCarryTest.java",
-      "source_sha256": "9e12803c0c305bc0147967147f4d1eb02a6c0a153e2551037770fccacf6b23a8",
-      "source_normalized_sha256": "cee26172a61cca7f38481c949b4b84bacd437e2a475d0e4addc4229146882bf6",
+      "source_sha256": "e3728a2dbd804fad509adde687554c66628ee488f69e4eba6a3ef3e60564436d",
+      "source_normalized_sha256": "e3728a2dbd804fad509adde687554c66628ee488f69e4eba6a3ef3e60564436d",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PianoSharpCarryTest.java",
-      "standalone_sha256": "9766121e99538c957cc910f4f0c2bf071bc1a74b10b887900cea02ebf8e32201",
-      "standalone_normalized_sha256": "9e1815edffd7e56d75ead9b0498de113e509535f3896ed384cfae518437d3f4f",
-      "reviewed_app_commit": "7a177f65be6c6796c9caac3a2e8296fae08a0715",
+      "standalone_sha256": "a837901059c4df60b486691d4c684b41a36085dc83cf860106fb24b591602635",
+      "standalone_normalized_sha256": "a837901059c4df60b486691d4c684b41a36085dc83cf860106fb24b591602635",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
       "review_note": "Procedural paired controls for PianoSharpCarry.",
       "reviewed_source_state": "committed-app-source",
       "piano_octave_review": "Include missing-sign, one-plane and beamed controls.",
       "sequence44_review": "Procedural paired controls for PianoSharpCarry.",
       "sequence45_review": "Procedural paired controls for PianoSharpCarry.",
-      "sequence46_review": "Procedural paired controls for PianoSharpCarry."
+      "sequence46_review": "Procedural paired controls for PianoSharpCarry.",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
     },
     "PianoVoiceHandoffsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PianoVoiceHandoffsTest.java",
@@ -33013,6 +33020,50 @@
       "standalone_normalized_sha256": "e4437d8af0c699bfd1abf822072e1ab8318fa7aa620a897126b92aeb43ee6c23",
       "reviewed_app_commit": "985f50475ce0804b77b32bd24b97eccde5fb2c74",
       "accuracy_review": "Verify both shafts of a secondary beam, inclined ensemble stem ownership and single bass clef evidence. Check printed directions over rests against the performed timeline."
+    },
+    "BassClefAccidentalGuardTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BassClefAccidentalGuardTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BassClefAccidentalGuardTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "bee1856f3b1e23b8270061bf839a4afb9ac2a1ae52d584009f13441e3553ad62",
+      "source_normalized_sha256": "bee1856f3b1e23b8270061bf839a4afb9ac2a1ae52d584009f13441e3553ad62",
+      "standalone_sha256": "d205044dc6a53d69f8e252973c39ff62b15db2c85261851d7b41b5db884be835",
+      "standalone_normalized_sha256": "d205044dc6a53d69f8e252973c39ff62b15db2c85261851d7b41b5db884be835",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
+    },
+    "KeyChangeTieOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/KeyChangeTieOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/KeyChangeTieOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "7ba838b55ccbafdf7d769e49ef25203650b758d2163b59b8ff7d859bfafe7ce0",
+      "source_normalized_sha256": "7ba838b55ccbafdf7d769e49ef25203650b758d2163b59b8ff7d859bfafe7ce0",
+      "standalone_sha256": "0f09da8e35adba293662778fc5eabd31feb821df235d80cbbad852d62e6ad02e",
+      "standalone_normalized_sha256": "0f09da8e35adba293662778fc5eabd31feb821df235d80cbbad852d62e6ad02e",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
+    },
+    "PrintedCClefTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedCClefTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedCClefTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "798d27473950a91de6d25bbb22fe973991c17bd75885500d7410e2c87c94f12e",
+      "source_normalized_sha256": "798d27473950a91de6d25bbb22fe973991c17bd75885500d7410e2c87c94f12e",
+      "standalone_sha256": "185b506d75132b49a3a1bff5cf76f868b64535fae361a4f570c4b2deb1ac247c",
+      "standalone_normalized_sha256": "185b506d75132b49a3a1bff5cf76f868b64535fae361a4f570c4b2deb1ac247c",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
+    },
+    "SharedStemBeamOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedStemBeamOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharedStemBeamOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "aba8d56a89d73dbea9162a3637d1a631715b573e73b06e06245b8060dc22659e",
+      "source_normalized_sha256": "aba8d56a89d73dbea9162a3637d1a631715b573e73b06e06245b8060dc22659e",
+      "standalone_sha256": "1310a75af1a7c75796670d979a36524bb4f1e5d749513f90e80b0c6662df0f1c",
+      "standalone_normalized_sha256": "1310a75af1a7c75796670d979a36524bb4f1e5d749513f90e80b0c6662df0f1c",
+      "reviewed_app_commit": "86d85a2d91720642f4aab57546ab7fa97c2a86f2",
+      "accuracy_review": "Review the two spines and both crossbars of sharps, C and F clef shapes and opposing secondary beams. Preserve a tied pitch through key changes and page seams."
     }
   },
   "finite_curved_approach_review": {

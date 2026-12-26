@@ -252,6 +252,7 @@ final class SharedStemBeamOwnership {
                 if (roots.stream().noneMatch(y -> Math.abs(y - railRoot) < gap * .28f))
                     roots.add(railRoot);
             }
+        if (roots.size() == 1 && oppositeSecondary(gray, labels, w, h, gap, first, printedRule)) return 2;
         return Math.min(3, roots.size());
     }
 
@@ -337,5 +338,32 @@ final class SharedStemBeamOwnership {
 
     private static boolean ink(byte[] gray, int w, int h, int x, int y) {
         return x >= 0 && x < w && y >= 0 && y < h && (gray[y * w + x] & 255) < 165;
+    }
+
+    // The longer side establishes the primary slope. At an interior stem,
+    // the short secondary can lie entirely on the opposite side.
+    private static boolean oppositeSecondary(byte[] gray, byte[] labels, int w, int h,
+            float gap, Rail first, PrintedRuleBand printedRule) {
+        if (Math.abs(first.root - first.end) > .45f * gap) return false;
+        int near = Math.round(.5f * gap), far = Math.round(1.12f * gap);
+        int support = 0;
+        for (int d = 0; d <= far; d++) {
+            int x = first.stem - first.side * d;
+            float primary = first.root - first.side * d * first.slope;
+            float secondary = primary - first.direction * .75f * gap;
+            int row = Math.round(secondary);
+            if (!ink(gray, w, h, x, row) || !ink(gray, w, h, x, Math.round(primary))) return false;
+            if (labels[row * w + x] == OmrMeasurePostProcessor.SYMBOL) support++;
+            if (d != near && d != far) continue;
+            int low = Math.round(Math.min(primary, secondary) - .4f * gap);
+            int high = Math.round(Math.max(primary, secondary) + .4f * gap);
+            var local = bands(gray, labels, w, h, x, low, high, gap, printedRule);
+            if (local.size() != 2) return false;
+            var a = nearest(local, primary);
+            var b = nearest(local, secondary);
+            if (a == b || Math.abs(a.center - primary) > gap * .16f
+                    || Math.abs(b.center - secondary) > gap * .16f) return false;
+        }
+        return support >= .65f * gap;
     }
 }
