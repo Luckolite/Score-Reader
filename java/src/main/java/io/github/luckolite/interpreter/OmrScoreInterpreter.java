@@ -3156,6 +3156,9 @@ final class OmrScoreInterpreter {
             if (!unpitched && printedValue.exit() == PrintedValueExit.OPEN_WITHOUT_STEM_WHOLE
                     && tripleFlagWholePocket(gray, annotationGray, width, height, head, heads, localGap))
                 continue;
+            if (!unpitched && printedValue.exit() == PrintedValueExit.OPEN_WITH_STEM_HALF
+                    && doubleFlagChordPocket(gray, annotationGray, width, height, head, heads, localGap))
+                continue;
             printedValueRoutes.put(head, printedValue);
             int provedHalfShaft = unlabelledHalfShafts.getOrDefault(head, 0);
             if (hollowThirdStep != 0) {
@@ -41318,6 +41321,53 @@ final class OmrScoreInterpreter {
             int minimum = Math.max(2, Math.round(.31f * gap));
             if (PairedTremoloInk.doubleHook(gray, width, height, shaft, gap, sign, minimum)
                     && PairedTremoloInk.doubleHook(raw, width, height, source, gap, sign, minimum)) return true;
+        }
+        return false;
+    }
+
+
+    /** Parallel returns on a shared chord shaft can surround a false hollow head. */
+    private static boolean doubleFlagChordPocket(byte[] prepared, byte[] source, int width, int height,
+            Component pocket, List<Component> heads, float gap) {
+        if (prepared == source || !sameRaster(prepared, source) || prepared.length != (long) width * height
+                || gap < 6.5f || gap > 13 || pocket.maxX - pocket.minX + 1 > 1.65f * gap
+                || pocket.maxY - pocket.minY + 1 > 1.5f * gap) return false;
+        int pad = Math.max(1, Math.round(.19f * gap));
+        int first = Math.max(1, pocket.minX - pad);
+        int last = Math.min(width - 2, pocket.minX + Math.round(.42f * gap));
+        int earliest = Math.max(0, Math.round(pocket.centerY - 1.73f * gap));
+        int latest = Math.round(pocket.centerY - .9f * gap);
+        int minimum = Math.max(2, Math.round(.24f * gap));
+        for (var owner : heads) {
+            float distance = owner.centerY - pocket.centerY;
+            int extent = owner.maxX - owner.minX + 1;
+            if (distance < 1.85f * gap || distance > 2.65f * gap || extent < 1.95f * gap
+                    || extent > 2.65f * gap || owner.area < 1.45f * gap * gap
+                    || Math.abs(owner.centerX - pocket.centerX) > gap) continue;
+            int body = Math.round(owner.centerY);
+            for (int x = first; x <= last; x++) {
+                if (x - owner.minX < .40f * gap || owner.maxX - x < .48f * gap
+                        || pocket.maxX - x > 1.44f * gap || pocket.centerX - x < .17f * gap) continue;
+                int dark = 0;
+                for (int dx = -pad * 2; dx <= pad * 2; dx++)
+                    if (Math.max(prepared[body * width + x + dx] & 255,
+                            source[body * width + x + dx] & 255) < 140) dark++;
+                if (dark < pad * 3) continue;
+                int top = body;
+                int breaks = 0;
+                for (int y = body - 1; y >= earliest; y--) {
+                    int at = y * width + x;
+                    int shade = Math.max(prepared[at] & 255, source[at] & 255);
+                    if (shade < 190) {
+                        top = y;
+                        breaks = 0;
+                    } else if (++breaks > 1) break;
+                }
+                if (top > latest || top == earliest) continue;
+                var stem = new PairedTremoloInk.Stem(x, body, top);
+                if (PairedTremoloInk.doubleHook(prepared, width, height, stem, gap, 1, minimum)
+                        && PairedTremoloInk.doubleHook(source, width, height, stem, gap, 1, minimum)) return true;
+            }
         }
         return false;
     }

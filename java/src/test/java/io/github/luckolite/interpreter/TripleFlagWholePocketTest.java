@@ -26,6 +26,30 @@ public final class TripleFlagWholePocketTest {
         assertFalse(isFlagPocket(triple, triple.clone(), separateHead, List.of(owner)));
     }
 
+
+    @Test public void twoFlagReturnsCanEncloseAnApparentHalfHeadOverAChord() throws Exception {
+        byte[] prepared = flag(2);
+        for (int y = 57; y <= 64; y++) {
+            for (int x = 36; x <= 58; x++) prepared[y * WIDTH + x] = 0;
+        }
+        byte[] original = prepared.clone();
+        var chord = component(36, 59, 54, 65, 47, 61, 170);
+        var pocket = component(46, 60, 32, 42, 53, 35);
+        var guard = OmrScoreInterpreter.class.getDeclaredMethod("doubleFlagChordPocket",
+                byte[].class, byte[].class, int.class, int.class, componentType(), List.class, float.class);
+        guard.setAccessible(true);
+        assertTrue((boolean) guard.invoke(null, prepared, original, WIDTH, HEIGHT, pocket, List.of(chord), GAP));
+        var half = component(58, 71, 32, 42, 64, 34);
+        assertFalse((boolean) guard.invoke(null, prepared, original, WIDTH, HEIGHT, half, List.of(chord), GAP));
+        assertFalse((boolean) guard.invoke(null, prepared, original, WIDTH, HEIGHT, pocket, List.of(), GAP));
+        for (int x = 1; x <= 9; x++) {
+            int y = 30 + x;
+            for (int thickness = 0; thickness < 3; thickness++)
+                original[(y + thickness) * WIDTH + 47 + x] = (byte) 255;
+        }
+        assertFalse((boolean) guard.invoke(null, prepared, original, WIDTH, HEIGHT, pocket, List.of(chord), GAP));
+    }
+
     private static byte[] flag(int returns) {
         byte[] ink = new byte[WIDTH * HEIGHT];
         Arrays.fill(ink, (byte) 255);
@@ -52,10 +76,15 @@ public final class TripleFlagWholePocketTest {
 
     private static Object component(int left, int right, int top, int bottom, float x, float y)
             throws Exception {
+        return component(left, right, top, bottom, x, y, 48);
+    }
+
+    private static Object component(int left, int right, int top, int bottom, float x, float y, int area)
+            throws Exception {
         var constructor = componentType().getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
-        return constructor.newInstance(48, left, right, top, bottom, x, y);
+        return constructor.newInstance(area, left, right, top, bottom, x, y);
     }
 
     private static boolean isFlagPocket(byte[] prepared, byte[] original, Object pocket, List<?> heads)

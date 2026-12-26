@@ -186,6 +186,25 @@ final class ScriptRailGroups {
             }
             return false;
         }
+        // A dot isolated on the source may touch a staff line after
+        // contrast correction. Require exactly one registered source mark.
+        boolean sourceDot(Head first,Head next,Reader source) {
+            return sourceDot(first.x+d(1.2),next.x-d(1.2),first.y,source);
+        }
+        boolean sourceDot(int left,int right,int mid,Reader source) {
+            int found=-1,row=-1;
+            boolean registered=false;
+            for (int x=left;x<right;x++) {
+                for (int y=mid-d(.8);y<=mid+d(.8);y++) {
+                    if (!source.dotAt(x,y,117)) continue;
+                    if (found<0) { found=x; row=y; }
+                    if (x-found>d(.4) || Math.abs(y-row)>d(.4)) return false;
+                    if (ink.dark(x,y,91)) registered=true;
+                }
+            }
+            return registered;
+        }
+
         private boolean dotAt(int x, int y, int tone) {
             if (!ink.dark(x,y,91)) return false;
             int inside = 0, radius = d(.34);

@@ -693,4 +693,134 @@ public class ParallelManuscriptLanesTest {
         fill(168,32,20,70,240);
         assertSame(input,ParallelManuscriptLanes.openings(input,raw,ink,W,H,staves,0));
     }
+
+    private ScorePageInterpretation parallelHold() {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)246);
+        for (int line=0;line<5;line++) fill(130,50+line*16,440,1,164);
+        fill(317,114,80,1,182);
+        fill(177,50,35,5,40);
+        fill(177,62,35,5,40);
+        fill(177,50,3,16,40);
+        fill(205,50,7,17,40);
+        fill(207,59,3,55,40);
+        fill(261,79,10,2,120);
+        for (int x:new int[]{350,488}) {
+            fill(x-6,60,13,13,35);
+            fill(x+1,66,3,47,35);
+        }
+        fill(407,70,6,6,40);
+        fill(521,49,3,63,40);
+        fill(489,108,35,5,40);
+        var notes=new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(1,.2f,3,1,3,250f/H,false));
+        notes.add(new ScoreNoteEvent(1,(350-130)/440f,6,0,3,66f/H,false).withBeamAndStem(0,0,1).withLeadingRest(.5f));
+        notes.add(new ScoreNoteEvent(1,(488-130)/440f,6,0,3,66f/H,false).withBeamAndStem(2,0,0));
+        int[] columns={197,350,488};
+        for (int i=0;i<3;i++) {
+            int step=i==0?6:5;
+            var n=new ScoreNoteEvent(1,(columns[i]-130)/440f,step,2,3,(370+(8-step)*8)/(float)H,false);
+            notes.add(n.withBeamDotsAndStem(i==2?1:0,i==1?1:0,-1,i==0?2:i==1?1:0));
+        }
+        notes.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var page=new ScorePageInterpretation(List.of(new MeasureRegion(0,130f/W,.02f,.98f),
+                new MeasureRegion(130f/W,570f/W,.02f,.98f)),notes);
+        return page.withRests(List.of(new ScoreRestEvent(1,(266-130)/440f,82f/H,23f/H,0,3,.5)))
+                .withClockContextSource(page.clockContextSource().withRestCount(1));
+    }
+
+    @Test public void openHoldNeedsBothRimsOneDotAndOnlyOneReturningFlag() {
+        var input=parallelHold();
+        var raw=ink.clone();
+        var fixed=ParallelManuscriptLanes.openings(input,ink,raw,W,H,staves,0);
+        var row=fixed.notes().stream().filter(n -> n.staffIndex()==0).toList();
+        assertEquals(List.of(7,6,6),row.stream().map(ScoreNoteEvent::staffStep).toList());
+        assertEquals(2,row.get(0).unbeamedDurationBeats(),0);
+        assertEquals(1,row.get(1).augmentationDots());
+        assertEquals(1,row.get(2).beamCount());
+        assertEquals(1,fixed.beamSource().detachedColumns().size());
+        assertTrue(fixed.rests().isEmpty());
+        assertSame(fixed,ParallelManuscriptLanes.openings(fixed,ink,raw,W,H,staves,0));
+        for (int[] conflict:new int[][]{{407,70,6,6,245},{447,70,6,6,40},{180,50,25,17,50},
+                {506,80,4,22,40},{259,76,9,9,45},{269,76,2,18,118},{269,76,2,18,151}}) {
+            ink=raw.clone();
+            fill(conflict[0],conflict[1],conflict[2],conflict[3],conflict[4]);
+            assertSame(java.util.Arrays.toString(conflict),input,
+                    ParallelManuscriptLanes.openings(input,raw,ink,W,H,staves,0));
+        }
+    }
+
+    private ScorePageInterpretation pickupControl(boolean alternate) {
+        ink=new byte[W*H];
+        java.util.Arrays.fill(ink,(byte)246);
+        for (int t:new int[]{50,210}) {
+            for (int l=0;l<5;l++) fill(130,t+l*16,440,1,166);
+            fill(153,t-15,5,5,35);
+        }
+        int[] xs={202,274,330,390,445,505};
+        int[] steps={9,10,10,9,8,9};
+        var notes=new ArrayList<ScoreNoteEvent>();
+        for (int i=0;i<xs.length;i++) {
+            int x=xs[i],step=steps[i],y=50+(8-step)*8;
+            fill(x-6,y-6,13,13,35);
+            if (step==10) fill(x-15,y-2,32,4,30);
+            fill(x,y,3,i==5?65:50,35);
+            if (i<5) {
+                fill(x+28,y,3,50,35);
+                fill(x,y+46,31,4,35);
+            }
+            if (i!=1 && i!=2) notes.add(new ScoreNoteEvent(1,(x-130)/440f,step,0,3,y/(float)H,false)
+                    .withBeamAndStem(0,0,1));
+            if (i>=1 && i<=3) notes.add(new ScoreNoteEvent(1,(x-130)/440f,step,1,3,(y+160)/(float)H,false)
+                    .withBeamAndStem(alternate?2:1,-1,0));
+        }
+        fill(248,5,3,38,30);
+        fill(256,26,3,38,30);
+        fill(248,26,11,5,30);
+        fill(248,38,11,5,30);
+        notes.add(new ScoreNoteEvent(1,.2f,6,2,3,386f/H,false).withBeamDotsAndStem(0,1,-1,1));
+        notes.add(new ScoreNoteEvent(1,.7f,7,2,3,378f/H,false).withBeamAndStem(2,0,0));
+        notes.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,130f/W,.02f,.98f),
+                new MeasureRegion(130f/W,570f/W,.02f,.98f)),notes);
+    }
+
+    @Test public void returningLedgerStemsDetermineThePulseIndependentlyOfThePartner() {
+        for (boolean alternate:new boolean[]{false,true}) {
+            var input=pickupControl(alternate);
+            var fixed=ParallelManuscriptLanes.openings(input,ink,ink.clone(),W,H,staves,0);
+            var notes=fixed.notes().stream().filter(n->n.staffIndex()==0).toList();
+            assertEquals(6,notes.size());
+            assertEquals(.5,notes.get(0).leadingRestBeats(),0);
+            assertEquals(ScoreNoteEvent.ACCIDENTAL_NATURAL,notes.get(1).writtenAccidental());
+            assertEquals(List.of(1,1,1,1,1,0),notes.stream().map(ScoreNoteEvent::beamCount).toList());
+            assertEquals(input.notes().stream().filter(n->n.staffIndex()!=0).toList(),
+                    fixed.notes().stream().filter(n->n.staffIndex()!=0).toList());
+            for (int[] area:new int[][]{{293,29,6,6},{274,78,56,6},{287,43,3,31},{533,42,3,50}}) {
+                var raw=ink.clone();
+                for (int y=area[1];y<area[1]+area[3];y++)
+                    java.util.Arrays.fill(raw,y*W+area[0],y*W+area[0]+area[2],(byte)35);
+                assertSame(input,ParallelManuscriptLanes.openings(input,raw,raw.clone(),W,H,staves,0));
+            }
+            for (int[] area:new int[][]{{153,35,5,5},{153,195,5,5},{301,30,5,58},{248,4,11,60},{505,79,5,31}}) {
+                var raw=ink.clone();
+                for (int y=area[1];y<area[1]+area[3];y++)
+                    java.util.Arrays.fill(raw,y*W+area[0],y*W+area[0]+area[2],(byte)245);
+                assertSame(input,ParallelManuscriptLanes.openings(input,ink,raw,W,H,staves,0));
+            }
+        }
+    }
+
+    @Test public void aNewOpeningMustNotMoveAnUnresolvedNeighbor() {
+        var page=parallelHold();
+        var notes=new ArrayList<>(page.notes());
+        var owners=new ArrayList<Integer>();
+        for (int i=0;i<notes.size();i++) {
+            owners.add(i);
+            if (notes.get(i).staffIndex()==1)
+                notes.set(i,new ScoreNoteEvent(1,(200-130)/440f,3,1,3,250f/H,false));
+        }
+        var input=page.withNotes(notes,owners);
+        assertSame(input,ParallelManuscriptLanes.openings(input,ink,ink.clone(),W,H,staves,0));
+    }
 }
