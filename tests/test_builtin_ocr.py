@@ -23,6 +23,29 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class BuiltinOcrTests(unittest.TestCase):
+    def test_header_tempo_retry_needs_equation_and_agreeing_reads(self):
+        from sheet_music_recognition.ocr import _opening_tempo
+        try:
+            import cv2
+        except ImportError:
+            self.skipTest("Optional OCR dependency")
+        gray = np.full((128, 480), 255, np.uint8)
+        gray[20:48, 30:32] = gray[40:48, 21:32] = 0
+        gray[34:36, 37:47] = gray[38:40, 37:47] = 0
+        gray[30:44, 52:59] = gray[30:44, 62:69] = 0
+        read = Mock(return_value=SimpleNamespace(txts=("84", "84"), scores=(.99, .99)))
+        self.assertEqual([84], [t["value"] for t in _opening_tempo(gray, [], read)])
+        self.assertEqual(2, len(read.call_args.args[0]))
+        read.return_value = SimpleNamespace(txts=("84", "94"), scores=(.99, .99))
+        self.assertEqual([], _opening_tempo(gray, [], read))
+        read.reset_mock()
+        word = dict(text="94", left=.10, top=.2, right=.15, bottom=.4)
+        self.assertEqual([], _opening_tempo(gray, [word], read))
+        gray[38:40, 37:47] = 255
+        self.assertEqual([], _opening_tempo(gray, [], read))
+        read.assert_not_called()
+
+
     @unittest.skipUnless(sys.platform == "win32" and platform.machine() == "AMD64",
                          "Windows x64 detector arithmetic")
     def test_detector_restores_callers_denormal_mode_even_after_failure(self):

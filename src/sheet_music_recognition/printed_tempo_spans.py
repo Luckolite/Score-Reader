@@ -23,7 +23,8 @@ def _hint(event, prefix):
 
 
 def has_open(event):
-    return any(e['sourceId'].startswith(OPEN) for e in event['evidence'])
+    return any(isinstance(e.get('sourceId'), str) and e['sourceId'].startswith(OPEN)
+               for e in event.get('evidence', ()))
 
 
 def _measure(event):

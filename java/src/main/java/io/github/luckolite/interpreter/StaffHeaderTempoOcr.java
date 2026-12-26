@@ -22,7 +22,9 @@ final class StaffHeaderTempoOcr {
                 || (long) width * height != gray.length
                 || reader == null) return List.of();
         var result = new ArrayList<PlayingTechniqueDetector.Word>();
-        for (var staff : RawStaffLineDetector.detect(gray, width, height)) {
+        var raw = RawStaffLineDetector.detect(gray, width, height);
+        var staffs = TempoDirectionGeometry.tempoStaffs(gray, width, height, raw);
+        for (var staff : staffs) {
             float gap = staff.gap();
             int top = Math.max(0, Math.round(staff.top() - 8 * gap));
             int bottom = Math.min(height, Math.round(staff.top() - .3f * gap));
@@ -32,7 +34,9 @@ final class StaffHeaderTempoOcr {
             int ch = bottom - top;
             int previousRight = 0;
             int inkColumn = -1;
-            for (int left = 0; left < width; left += step) {
+            // Limit a supplemental opening to the first two overlapping windows.
+            int limit = staffs.size() > raw.size() && staff == staffs.get(0) ? step * 2 : width;
+            for (int left = 0; left < limit; left += step) {
                 int cw = Math.min(window, width - left);
                 if (cw < 8 * gap) break;
                 int right = left + cw;

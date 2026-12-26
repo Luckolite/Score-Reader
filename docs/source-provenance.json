@@ -3676,15 +3676,16 @@
       "license": "Apache-2.0",
       "source_sha256": "3f6a0cf49e32564bbccbfb9165be6a5f3c34df27d11aa63c4e0d3b42241d380c",
       "source_normalized_sha256": "3f6a0cf49e32564bbccbfb9165be6a5f3c34df27d11aa63c4e0d3b42241d380c",
-      "standalone_sha256": "b6fd6e257a0fce6e9159b871550d0f94a28d33b2ad03e46cf2d11054251c0320",
-      "standalone_normalized_sha256": "b6fd6e257a0fce6e9159b871550d0f94a28d33b2ad03e46cf2d11054251c0320",
-      "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
+      "standalone_sha256": "2441faf632bfaf2c46347b82b4d7bd1257ea98ad06826c9b6d7c5e8a6d8c9426",
+      "standalone_normalized_sha256": "2441faf632bfaf2c46347b82b4d7bd1257ea98ad06826c9b6d7c5e8a6d8c9426",
+      "reviewed_app_commit": "e8f2f6de177c88653531d3eb886005ad557e0fb1",
       "app_optimization_port_review": "The app's cadence policy is retained behind a shared physical staff entry; the standalone pipeline retains its separate rejected-ledger handling.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
         "scope": "Optical cadence and hollow-note ownership fixes. The app retains its writer-oriented score composition order."
       },
-      "integrated_source_review": "Both recognize a compact terminal quarter and repeated triple meter. Standalone uses its own repeatedTripleMeter and compactTerminalQuarter gates alongside the existing wide-cadence checks."
+      "integrated_source_review": "Both recognize a compact terminal quarter and repeated triple meter. Standalone uses its own repeatedTripleMeter and compactTerminalQuarter gates alongside the existing wide-cadence checks.",
+      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
     },
     "RestColumnProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RestColumnProjection.java",
@@ -13934,14 +13935,16 @@
     },
     "StaffHeaderTempoOcr.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffHeaderTempoOcr.java",
-      "source_sha256": "9e07c187c0cfac5aa484fc2e1380055bedc257d5a6f2eb81f00f970098889c80",
-      "source_normalized_sha256": "e40666334fa30dfa4de21fb6705c7f3a4e4d49d084c8b9188b787cbddb7582dd",
-      "reviewed_app_commit": "76e7425b947c1208bd3c93347944b88b9826281b",
+      "source_sha256": "631ba25f1029eb7a8fe9275bd48beab39e371c3f3133c60393600ca1e154dbd8",
+      "source_normalized_sha256": "631ba25f1029eb7a8fe9275bd48beab39e371c3f3133c60393600ca1e154dbd8",
+      "reviewed_app_commit": "e8f2f6de177c88653531d3eb886005ad557e0fb1",
       "scoped_reviewed_app_commit": "76e7425b947c1208bd3c93347944b88b9826281b",
-      "standalone_sha256": "7eed63bb9f0ca9434375b062e588778eb3d6064c2d3f6e858eb3a07e1476d16b",
+      "standalone_sha256": "7be1e6910c597b97b12667e72a16b5daff47cf458add9fbab4260c493d711c6c",
       "review_note": "Original shared JDK helper scans overlapping printed staff header crops through caller-owned OCR. Map validated boxes to page coordinates; only tempo callers consume results. Seven original procedural controls; no score-specific coordinates or data.",
       "reviewed_source_state": "Committed paired recognition39 source review; final cumulative package/deployment/runtime checks remain pending.",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffHeaderTempoOcr.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffHeaderTempoOcr.java",
+      "standalone_normalized_sha256": "7be1e6910c597b97b12667e72a16b5daff47cf458add9fbab4260c493d711c6c",
+      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
     },
     "StaffJoinedCompactApproach.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffJoinedCompactApproach.java",
@@ -15218,10 +15221,10 @@
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
-      "reviewed_sha256": "01057d573b37f7d4fede34d3d56753e48b95b34edf73ae2077adef2e18e95883",
+      "reviewed_sha256": "a2e36a10c8c62b6c2dd21c03d22b77e72cdce395badee9464ef3dae545e82727",
       "review_note": "MusicXML retains performed pitch and emits written octave displacement in final note order; grace transitions, mixed voices, independent staves and global object numbering have original source-free controls. Existing MIDI sounding pitch is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "01057d573b37f7d4fede34d3d56753e48b95b34edf73ae2077adef2e18e95883",
+      "standalone_sha256": "a2e36a10c8c62b6c2dd21c03d22b77e72cdce395badee9464ef3dae545e82727",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -15233,22 +15236,22 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "c5fd128f8ea093821470fecaf819c0ca17de060afd1602afeeace528ed9965e1",
+      "standalone_normalized_sha256": "a2e36a10c8c62b6c2dd21c03d22b77e72cdce395badee9464ef3dae545e82727",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Check ordered signatures against opening clef and visible meter. Require stem ownership for tertiary beams and exclude attached rails from half rests. Validate physical tie and courtesy context after page assembly.",
+      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct.",
       "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "5f0e40c64a0a5fcd7ba59056f4b39586c68d3f9a83a348e4caed582a825cfb88",
+      "reviewed_sha256": "31da4d8752bf13282e90835c6d8c6289a7efd9a4fc252a4c57457d52d66afdc4",
       "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
       "reviewed_source_state": "committed",
       "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
-      "standalone_sha256": "5f0e40c64a0a5fcd7ba59056f4b39586c68d3f9a83a348e4caed582a825cfb88",
-      "standalone_normalized_sha256": "5f0e40c64a0a5fcd7ba59056f4b39586c68d3f9a83a348e4caed582a825cfb88",
-      "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings."
+      "standalone_sha256": "31da4d8752bf13282e90835c6d8c6289a7efd9a4fc252a4c57457d52d66afdc4",
+      "standalone_normalized_sha256": "31da4d8752bf13282e90835c6d8c6289a7efd9a4fc252a4c57457d52d66afdc4",
+      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
     },
     "src/sheet_music_recognition/neutral_rest_caption.py": {
       "origin": "Original standalone Python implementation; Apache-2.0.",
@@ -19249,12 +19252,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoDirectionGeometry.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TempoDirectionGeometry.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "92008877ade222263a8c7cbd37f75239a81fb71b",
+      "reviewed_app_commit": "e8f2f6de177c88653531d3eb886005ad557e0fb1",
       "shared_direction_review": "Namespace-equivalent page-local geometry and staff reuse consumed by both tempo detectors. The tempo detector callers retain their existing recognition and ownership admission differences.",
-      "source_sha256": "110ff8a797f2e816d2fdca87d05f31d2171034bc62639d32c107ea4421027a62",
-      "source_normalized_sha256": "110ff8a797f2e816d2fdca87d05f31d2171034bc62639d32c107ea4421027a62",
-      "standalone_sha256": "f7766163dda811254949693be052c9dcaa29a854006f8156c0a5e6e880814cd0",
-      "standalone_normalized_sha256": "f7766163dda811254949693be052c9dcaa29a854006f8156c0a5e6e880814cd0"
+      "source_sha256": "e671c3227068f8404cc61665005b0731d66155f5cbc8a1b8a53882142ad9daeb",
+      "source_normalized_sha256": "e671c3227068f8404cc61665005b0731d66155f5cbc8a1b8a53882142ad9daeb",
+      "standalone_sha256": "0b1d298a8c50676b6730fe80c404960bfa3f10325a7f417d5fa135e41d66dafb",
+      "standalone_normalized_sha256": "0b1d298a8c50676b6730fe80c404960bfa3f10325a7f417d5fa135e41d66dafb",
+      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
     },
     "TempoEquationDetection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TempoEquationDetection.java",
@@ -25878,12 +25882,12 @@
       "source_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "source_normalized_sha256": "5a89f227dfdfd555cc686663b34768d973e6085371289c67c633f2617f7b4f03",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "1ce1c6047989bd741299a75f89ab36c368ceaaac2573dc8e11cf9e672413c0af",
-      "standalone_normalized_sha256": "f30fef9721426e9ad12f7e2b22ea739ef6cd73bac51fbfeb2c9bb71c5f637f6d",
-      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
+      "standalone_sha256": "dbf571620219072aeeb41f50906c546b0cc34fda055b7e605a176690025d0a3f",
+      "standalone_normalized_sha256": "dbf571620219072aeeb41f50906c546b0cc34fda055b7e605a176690025d0a3f",
+      "reviewed_app_commit": "e8f2f6de177c88653531d3eb886005ad557e0fb1",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
-      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback.",
+      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct.",
       "review_preview_performance": "Use the decoder pipe for automatic review of large pages. Keep qualified short-page launch and fallback behavior."
     },
     "LocalStaffAssignmentTest.java": {
@@ -33014,14 +33018,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "021d998cc38e45c7c2f4598e9c6c19c9cc334e12577dcd4161fb1ebca460f69a",
-      "source_normalized_sha256": "021d998cc38e45c7c2f4598e9c6c19c9cc334e12577dcd4161fb1ebca460f69a",
+      "source_sha256": "fd1752c3d7b710518db7c36ef1c74ecffb2c76c7917393e2b9487ddea84cd7f4",
+      "source_normalized_sha256": "fd1752c3d7b710518db7c36ef1c74ecffb2c76c7917393e2b9487ddea84cd7f4",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
+      "reviewed_app_commit": "e8f2f6de177c88653531d3eb886005ad557e0fb1",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Both runtimes retain independently flagged closing compound voices, distinguishing a single shared head from a nearby second body. With preceding literal rest evidence the two MusicXML exporters keep the closing written voices separate.",
-      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
+      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
@@ -33918,9 +33922,10 @@
     "src/sheet_music_recognition/printed_tempo_spans.py": {
       "standalone_path": "src/sheet_music_recognition/printed_tempo_spans.py",
       "license": "Apache-2.0",
-      "standalone_sha256": "e1529d83c4b4b2c0798dfa01c38c4bb40c9b2281ad818b14fc143f8f955ecd0c",
-      "standalone_normalized_sha256": "832310162147601787b5527a846c55b1e8d4d2b55db0cd0f83e6be5de22bc103",
-      "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies."
+      "standalone_sha256": "a98593218de9cadbb720ace201603b85689fb57fb7b0e0069df21af179d7478e",
+      "standalone_normalized_sha256": "a98593218de9cadbb720ace201603b85689fb57fb7b0e0069df21af179d7478e",
+      "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies.",
+      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
     },
     "tests/test_printed_tempo_spans.py": {
       "standalone_path": "tests/test_printed_tempo_spans.py",
@@ -33961,6 +33966,17 @@
       "standalone_normalized_sha256": "4bd366a27d41ac3688d8e29ff913f53c2fd1c44e153f98576744defe762ee36b",
       "reviewed_app_commit": "424e2ecc35efcb19f29e2c7cc82ec69852b403e7",
       "accuracy_review": "Check original and prepared flag returns independently. Preserve separate written attacks and repair manuscript lanes only when the real rest and neighboring heads have visual support."
+    },
+    "StaffHeaderTempoOcrTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffHeaderTempoOcrTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffHeaderTempoOcrTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9a7c5ad016c720e3d9cb05c5b93996be90156399fe43cf3b6b4dbb72d424d5cc",
+      "source_normalized_sha256": "9a7c5ad016c720e3d9cb05c5b93996be90156399fe43cf3b6b4dbb72d424d5cc",
+      "standalone_sha256": "e73b0324c34954f343a489d9b31807b3bfc649dd5be549a0fe6cc61891103513",
+      "standalone_normalized_sha256": "e73b0324c34954f343a489d9b31807b3bfc649dd5be549a0fe6cc61891103513",
+      "reviewed_app_commit": "e8f2f6de177c88653531d3eb886005ad557e0fb1",
+      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
     }
   },
   "finite_curved_approach_review": {

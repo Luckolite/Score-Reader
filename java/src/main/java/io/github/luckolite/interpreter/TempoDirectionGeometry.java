@@ -21,8 +21,47 @@ final class TempoDirectionGeometry {
     }
 
     List<RawStaffLineDetector.StaffLines> staffs() {
-        if (staffs == null) staffs = RawStaffLineDetector.detectPrepared(gray, width, height);
+        if (staffs == null) staffs = tempoStaffs(
+                gray, width, height, RawStaffLineDetector.detectPrepared(gray, width, height));
         return staffs;
+    }
+
+    // An antialiased rule can fall below the ordinary staff threshold on short systems.
+    // Supplement only the first header. Require the same long, high-contrast columns
+    // on all five rules, with white gutters between them.
+    static List<RawStaffLineDetector.StaffLines> tempoStaffs(
+            byte[] gray, int width, int height, List<RawStaffLineDetector.StaffLines> found) {
+        if (gray == null || width < 96 || (long) width * height != gray.length) return found;
+        int limit = Math.min(height, 256);
+        if (!found.isEmpty()) limit = Math.min(limit, found.get(0).top());
+        if (limit < 36) return found;
+        int minimum = width / 4;
+        int strongRows = 0;
+        int[] strength = new int[limit];
+        for (int y = 2; y < limit - 2; y++) {
+            int count = 0;
+            for (int p = y * width; p < (y + 1) * width; p += 2) {
+                if ((gray[p] & 255) < 196 && (gray[p - width * 2] & 255) > 228
+                        && (gray[p + width * 2] & 255) > 228) count += 2;
+            }
+            strength[y] = count;
+            if (count >= minimum) strongRows++;
+        }
+        if (strongRows < 5) return found;
+        for (var staff : RawStaffLineDetector.detectFromStrength(strength, minimum, limit)) {
+            if (staff.gap() < 5 || staff.top() < staff.gap() * 2 || staff.bottom() >= limit - 2) continue;
+            int shared = 0;
+            for (int x = 0; x < width; x += 2) {
+                int rules = 0;
+                for (int y : staff.rows()) if ((gray[y * width + x] & 255) < 196) rules++;
+                if (rules == 5) shared += 2;
+            }
+            if (shared < width * 3 / 8) continue;
+            var result = new ArrayList<>(found);
+            result.add(0, staff);
+            return result;
+        }
+        return found;
     }
 
     List<MeasureRegion> measures() {

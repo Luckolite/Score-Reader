@@ -1011,6 +1011,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None):
         offset += local_start
     if not bars:
         raise ValueError('No interpreted measures to export')
+    navigation_export.document_endings(document['pages'], bars, continuations)
     physical_bars = bars
     physical_to_output = list(range(len(bars)))
     if continuations:

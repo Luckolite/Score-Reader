@@ -151,6 +151,20 @@ def endings(score, count, continuations):
     return left, right
 
 
+def document_endings(pages, bars, continuations):
+    """Place both edges together before joining physical measures across systems."""
+    from .navigation import written_repeat_spans
+    marks = list(written_repeat_spans(pages))
+    if not marks:
+        return
+    starts, stops = endings({'playbackDirections': marks}, len(bars), continuations)
+    for start, end in zip(starts, stops, strict=True):
+        if any(bar['endingStart'] or bar['endingStop'] for bar in bars[start:end]):
+            continue
+        bars[start]['endingStart'] = starts[start]
+        bars[end - 1]['endingStop'] = stops[end]
+
+
 _MUSIC = {'note', 'backup', 'forward'}
 _SPANS = {'tie', 'tied', 'slur', 'glissando', 'slide', 'wavy-line', 'hammer-on', 'pull-off',
           'other-notation', 'octave-shift', 'pedal', 'wedge'}

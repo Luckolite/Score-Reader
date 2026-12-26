@@ -129,4 +129,23 @@ public class StaffHeaderTempoOcrTest {
                 });
         assertArrayEquals(original, gray);
     }
+
+    @Test
+    public void paleOpeningNeedsAllFiveRulesAndKeepsLocalOcrBounded() throws Exception {
+        box(20, 100, W - 40, 2);
+        for (int y = 160; y <= 200; y += 10)
+            Arrays.fill(gray, y * W + 20, y * W + 400, (byte) 185);
+        assertTrue(RawStaffLineDetector.detect(gray, W, H).isEmpty());
+        int[] calls = {0};
+        StaffHeaderTempoOcr.words(gray, W, H, (g, w, h) -> { calls[0]++; return null; });
+        assertEquals(2, calls[0]);
+        var bar = new MeasureRegion(.1f, .6f, 145f / H, 218f / H);
+        var area = new TempoDirectionGeometry(gray, W, H, List.of(bar));
+        assertEquals(160f / H, area.measures().get(0).top(), .0001f);
+
+        Arrays.fill(gray, 180 * W, 181 * W, (byte) 255);
+        StaffHeaderTempoOcr.words(gray, W, H, (g, w, h) -> { fail("four lines"); return null; });
+        area = new TempoDirectionGeometry(gray, W, H, List.of(bar));
+        assertEquals(bar.top(), area.measures().get(0).top(), .0001f);
+    }
 }

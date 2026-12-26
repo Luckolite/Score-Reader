@@ -712,14 +712,18 @@ class Interpreter:
         return words
 
     def _read_annotations(self, gray, annotations):
-        from .ocr import page_annotations
+        from .ocr import LocalOcr, _opening_tempo, page_annotations
 
         if gray[0, 0] == 255 and gray.min() == 255:
             words = []
         else:
             words = self._ocr_words(gray)
         if annotations is None:
-            return page_annotations(words, [])
+            result = page_annotations(words, [])
+            if (not result["tempoNumbers"] and type(self.ocr) is LocalOcr
+                    and getattr(self.ocr.words, "__func__", None) is LocalOcr.words):
+                result["tempoNumbers"] = _opening_tempo(gray, words, self.ocr.engine.recognize_txt)
+            return result
         if annotations.get("_nativeDirections"):
             from .pdf_annotations import prefer_direction_words
             words = prefer_direction_words(words, annotations["_nativeDirections"])

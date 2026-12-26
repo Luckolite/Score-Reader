@@ -419,6 +419,45 @@ def _navigation_pages(pages):
     return _auxiliary_staff_continuations(_same_document_segno(_caption_navigation(pages)))
 
 
+def _page_directions(page, offset):
+    for direction in page.get('score', {}).get('playbackDirections', []):
+        row = copy.deepcopy(direction)
+        row['measureBoundary'] += offset
+        if row.get('details', {}).get('end') is not None:
+            row['details']['end']['measureIndex'] += offset
+        yield row
+
+
+def written_repeat_spans(pages):
+    """Return validated cross-page volta spans in physical document coordinates."""
+    def has_ending(group):
+        return any(event['eventId'].startswith('unresolved-printed-ending:')
+                   for page in group for event in _repeat_witnesses(page))
+
+    if len(pages) < 2 or not has_ending(pages):
+        return
+    pages = _navigation_pages(pages)
+    offset = 0
+    for part in arrangement_ranges(pages):
+        group = pages[part['firstPage']:part['pageAfterLast']]
+        if len(group) > 1 and has_ending(group):
+            directions, beats = [], []
+            try:
+                for page in group:
+                    directions.extend(_page_directions(page, len(beats)))
+                    beats.extend(page['measureBeats'])
+                recovered = _document_route(beats, directions, group)['recoveredDirections']
+            except (ValueError, KeyError, TypeError):
+                # An unqualified route cannot prove a written span. Retain local signs.
+                recovered = []
+            for mark in recovered:
+                if mark['kind'] == 6:
+                    mark['measureBoundary'] += offset
+                    mark['details']['end']['measureIndex'] += offset
+                    yield mark
+        offset += sum(len(page['measureBeats']) for page in group)
+
+
 def project_navigation(document, bpm=120):
     return _project_navigation(document, bpm, join_sustains=False)
 
@@ -468,11 +507,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
             starts.append(starts[-1]+value)
         if not math.isclose(starts[-1], page['totalBeats'], abs_tol=1e-6):
             raise ValueError('Decoded page extent disagrees with its measures')
-        for direction in page.get('score', {}).get('playbackDirections', []):
-            row = copy.deepcopy(direction); row['measureBoundary'] += len(beats)
-            if row.get('details', {}).get('end') is not None:
-                row['details']['end']['measureIndex'] += len(beats)
-            directions.append(row)
+        directions.extend(_page_directions(page, len(beats)))
         second_only = _second_only_owners(page)
         for index, note in enumerate(page['events']):
             validate_unpitched(note)

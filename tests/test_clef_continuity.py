@@ -44,3 +44,31 @@ class DocumentClefContinuityTest(unittest.TestCase):
         corrected = resolve([a,b,c],0)[1]
         self.assertEqual([-1,-1], [corrected['score']['notes'][i]['clefBottomDiatonic'] for i in (1,4)])
         self.assertEqual([18,18], [corrected['score']['notes'][i]['clefBottomDiatonic'] for i in (2,5)])
+
+    def test_pickup_number_and_gap_agree_with_written_bars(self):
+        for number in (0, 1):
+            a, b, c = page(0), page(1, (-1,) * 3), page(2)
+            a['score'].update(firstMeasureNumber=number, openingPickup=True)
+            for following in (2, 3, 17):
+                b['score']['firstMeasureNumber'] = following
+                c['score']['firstMeasureNumber'] = following + 2
+                revised = resolve([a, b, c], 0)
+                self.assertEqual(53 if following == 2 else 43, revised[1]['events'][1]['midi'])
+            a['score'].update(firstMeasureNumber=0, openingPickup=False)
+            self.assertEqual(53, resolve([a, b, c], 0)[1]['events'][1]['midi'])
+
+    def test_only_owned_continuations_reduce_the_written_bar_count(self):
+        a, b, c = page(0), page(1, (-1,) * 3), page(2)
+        a['score'].update(firstMeasureNumber=12, measures=[{}, {'bottom': .4}, {'top': .5}])
+        a.update(printedMeasureContinuations=[2], measureBeats=[4, 2, 2])
+        b['score']['firstMeasureNumber'] = 14
+        self.assertEqual(53, resolve([a, b, c], 0)[1]['events'][1]['midi'])
+        for bad in ([2, 2], [1, 2], [3], [True], [1]):
+            a['printedMeasureContinuations'] = bad
+            self.assertIs(b, resolve([a, b, c], 0)[1])
+        a['printedMeasureContinuations'] = [2]
+        b['score']['firstMeasureNumber'] = 15
+        self.assertIs(b, resolve([a, b, c], 0)[1])
+        b['score']['firstMeasureNumber'] = 14
+        b['sourcePage'] = 3
+        self.assertIs(b, resolve([a, b, c], 0)[1])

@@ -368,11 +368,42 @@ final class PrintedCadenceDurations extends PrintedCadenceEvidence {
             int duration = score.measures().get(i).cadenceQuarterBeats();
             if (duration > 0 && duration < beats[i]) {
                 beats[i] = duration;
-                // The closed three-beat run retains its sequential clock.
-                simultaneous[i] = duration < 3;
+                // The marker shortens the bar. Only a chord needs a common attack.
+                simultaneous[i] = duration < 3 && !closedFlaggedRun(score, i, duration);
             }
         }
         return simultaneous;
+    }
+
+    // Short cadences normally hold one chord. An entire written beam or
+    // tuplet can occupy the same span without sharing the chord's onset.
+    private static boolean closedFlaggedRun(ScorePageInterpretation score, int bar, int beats) {
+        ScoreNoteEvent first = null;
+        int count = 0;
+        double total = 0, previous = 0;
+        for (var note : score.notes()) {
+            if (note.measureIndex() != bar) continue;
+            if (note.staffCount() != 1 || note.staffIndex() != 0 || note.beamCount() < 1
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || note.crossStaffBeam() || ScoreNoteTiming.grace(note)
+                    || note.tiedFromPrevious() || note.boundaryTies() != 0
+                    || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0
+                    || !Float.isFinite(note.positionInMeasure())) return false;
+            double step = ScoreNoteTiming.writtenDurationBeats(note);
+            if (!(step > 0) || total + step > beats + .0001) return false;
+            if (first == null) first = note;
+            else if (note.positionInMeasure() - previous < .25 * step / beats
+                    || note.beamCount() != first.beamCount()
+                    || note.augmentationDots() != first.augmentationDots()
+                    || note.tupletDivisor() != first.tupletDivisor()
+                    || note.tupletNormalNotes() != first.tupletNormalNotes()) return false;
+            previous = note.positionInMeasure();
+            total += step;
+            count++;
+        }
+        return count > 1 && count % first.tupletDivisor() == 0 && Math.abs(total - beats) < .0001
+                && score.rests().stream().noneMatch(rest -> rest.measureIndex() == bar);
     }
 
     private static boolean commonTimeOnBothSides(ScorePageInterpretation score, int bar) {

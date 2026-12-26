@@ -79,6 +79,60 @@ def page_annotations(words, tab_words):
             "measureNumbers": measures, "tempoNumbers": tempo_numbers(words), "restCounts": rests}
 
 
+def _opening_tempo(gray, words, recognize):
+    """Re-read at most one missed opening equation, leaving final ink proof to Java."""
+    import cv2
+    height, width = gray.shape
+    # Limit work to the upper-left header. Require two distinct, aligned rules.
+    patch = gray[:256, :min(512, width // 4)]
+    if min(patch.shape) < 32:
+        return []
+    stats = cv2.connectedComponentsWithStats((patch < 160).astype(np.uint8))[2][1:]
+    if len(stats) > 384:
+        return []
+    parts = stats.tolist()
+    lines = [(x, y, w, h) for x, y, w, h, area in parts
+             if 6 <= w <= 32 and h <= .25*w and area >= .72*w*h]
+    for x, y, size, thick in lines:
+        if not any(abs(u-x) <= 1 and abs(w-size) <= 1 and v > y+thick
+                   and v-y <= .55*size for u, v, w, h in lines):
+            continue
+        # A beat note sits to the left, with a stem above and head below the rules.
+        if not any(0 < x-u-w < 1.2*size and .65*size < w < 2*size
+                   and 1.5*size < h < 4*size and v < y-size and v+h > y+.6*size
+                   for u, v, w, h, area in parts):
+            continue
+        digits = sorted((u, v, w, h) for u, v, w, h, area in parts
+                        if x+size < u < x+5*size and v <= y < v+h
+                        and .25*size <= w <= 1.2*size and .8*size <= h <= 2*size)
+        if len(digits) not in (2, 3) or digits[0][0] > x+2*size:
+            continue
+        if any(not 0 < b[0]-a[0]-a[2] <= .6*size for a, b in zip(digits,digits[1:])):
+            continue
+        left = digits[0][0]
+        right = max(u+w for u, v, w, h in digits)
+        top = min(v for u, v, w, h in digits)
+        bottom = max(v+h for u, v, w, h in digits)
+        if (right+size >= patch.shape[1] or top < 3 or bottom+3 >= len(patch)
+                or np.any(patch[top:bottom, right:right+size] < 160)):
+            continue
+        if any(w['left']*width < right and w['right']*width > left
+               and w['top']*height < bottom and w['bottom']*height > top
+               and any(c.isdigit() for c in w['text']) for w in words):
+            return []
+        crops = [cv2.cvtColor(gray[top-p:bottom+p, left-p:right+p], cv2.COLOR_GRAY2BGR)
+                 for p in (1, 3)]
+        result = recognize(crops)
+        if (result.txts is None or result.scores is None or len(result.txts) != 2
+                or len(result.scores) != 2 or result.txts[0] != result.txts[1]
+                or not all(score >= .97 for score in result.scores) or not re.fullmatch('[0-9]{2,3}', result.txts[0])
+                or len(result.txts[0]) != len(digits) or not 30 <= int(result.txts[0]) <= 400):
+            return []
+        return [dict(value=int(result.txts[0]), left=left/width, top=top/height, right=right/width,
+                     bottom=bottom/height, annotationLeft=x/width)]
+    return []
+
+
 def _byte_detector_input(preprocess):
     import cv2
 

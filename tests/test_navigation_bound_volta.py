@@ -10,6 +10,7 @@ from pathlib import Path
 from sheet_music_recognition.midi import write_midi
 from sheet_music_recognition.navigation import project_navigation
 from test_navigation_midi import note, note_intervals
+from test_musicxml_detail import export
 
 
 def mark(prefix, page, start, end=None, text=''):
@@ -39,6 +40,40 @@ class NavigationBoundVoltaTest(unittest.TestCase):
             page(1, 3, [mark('printed-repeat-end:v1:', 1, 1),
                         mark('printed-ending-span:v1:false:false:', 1, 0, 1, '1.'),
                         mark('printed-ending-span:v1:true:false:', 1, 1, 2, '2.')])])
+
+    def test_written_endings_survive_without_unrolling_measures(self):
+        score = self.score()
+        before = copy.deepcopy(score)
+        bars = export(*score['pages']).findall('part/measure')
+        self.assertEqual(8, len(bars))
+        self.assertEqual([(4, 'left', '1', 'start'), (4, 'right', '1', 'stop'),
+                          (5, 'left', '2', 'start'), (5, 'right', '2', 'discontinue')],
+                         [(i, line.get('location'), end.get('number'), end.get('type'))
+                          for i, bar in enumerate(bars) for line in bar.findall('barline')
+                          for end in line.findall('ending')])
+        self.assertEqual('1.', bars[4].findtext('barline/ending'))
+        self.assertEqual(['ending', 'repeat'],
+                         [node.tag for node in bars[4].find("barline[@location='right']")][-2:])
+        self.assertEqual(score, before)
+
+    def test_unproved_document_endings_stay_unwritten(self):
+        for issue in ('gap', 'bad_span', 'missing_page_index', 'missing_source', 'no_proof'):
+            with self.subTest(issue=issue):
+                pages = self.score()['pages']
+                second = pages[1]
+                first_end = second['score']['expressiveEvents'][1]
+                if issue == 'gap':
+                    second['sourcePage'] += 1
+                    second['score']['clockContextSource']['origin']['physicalPageIndex'] += 1
+                elif issue == 'bad_span':
+                    first_end['end']['measureIndex'] = 0
+                elif issue == 'missing_page_index':
+                    del first_end['evidence'][0]['pageIndex']
+                elif issue == 'missing_source':
+                    del first_end['evidence'][0]['sourceId']
+                else:
+                    first_end['evidence'] = []
+                self.assertFalse(export(*pages).findall('.//ending'))
 
     def test_verified_adjacent_pages_play_both_endings_once(self):
         score = self.score()
