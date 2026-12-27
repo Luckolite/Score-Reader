@@ -14,7 +14,16 @@ final class ClosedHeadFragmentJoiner {
 
     static Box join(byte[] gray, byte[] original, int width, int height, float gap, Box a, Box b) {
         float distance = Math.abs(a.x - b.x);
+        if (distance > gap * 1.55f || Math.abs(a.y - b.y) > gap * .7f) return null;
+        return nearby(gray, original, width, height, gap, a, b, distance);
+    }
+
+    private static Box nearby(byte[] gray, byte[] original, int width, int height,
+            float gap, Box a, Box b, float distance) {
         if (distance <= gap * .95f) {
+            if (gap >= 7 && gap < 10 && distance >= .35f * gap
+                    && Math.abs(a.y - b.y) > .35f * gap)
+                return solidDiagonal(gray, original, width, height, gap, a, b);
             Box joined = join(gray, width, height, gap, a, b);
             if (joined != null || distance > gap * .38f || Math.abs(a.y - b.y) > gap * .38f
                     || original == null || gray == null || original.length != gray.length
@@ -39,7 +48,7 @@ final class ClosedHeadFragmentJoiner {
         }
         // Whole-note islands can lie farther apart than ordinary fragments.
         // Require both rims around one upright counter and no projecting shaft.
-        if (distance > gap * 1.55f || Math.abs(a.y - b.y) > gap * .45f
+        if (Math.abs(a.y - b.y) > gap * .45f
                 || gap < 9 || gap > 48 || !Float.isFinite(gap)
                 || gray == null || original == null || gray.length != (long) width * height
                 || original.length != gray.length) return null;
@@ -58,6 +67,57 @@ final class ClosedHeadFragmentJoiner {
                 || Math.abs(head.y() - raw.y()) > gap * .1f
                 || projectingInk(gray, original, width, height, head, gap)) return null;
         return new Box(head.left(), head.top(), head.right(), head.bottom(), head.x(), head.y());
+    }
+
+    // A slanted stroke can cut the mask of a small filled head in two.
+    // Require one compact core and clear vertical margins in both source planes.
+    private static Box solidDiagonal(byte[] gray, byte[] raw, int width, int height,
+            float gap, Box a, Box b) {
+        Box high = a.y < b.y ? a : b, low = high == a ? b : a;
+        if (high.right - high.left < 2 || low.right - low.left < 2
+                || high.bottom - high.top < 2 || low.bottom - low.top < 2
+                || high.x <= low.x || low.y - high.y > .7f * gap || high.x - low.x > .8f * gap
+                || high.bottom - high.top + 1 > gap * .75f || low.bottom - low.top + 1 > gap * .75f
+                || gray == null || raw == null || gray.length != (long) width * height
+                || raw.length != gray.length) return null;
+        int left = Math.min(a.left, b.left), right = Math.max(a.right, b.right);
+        int top = Math.min(a.top, b.top), bottom = Math.max(a.bottom, b.bottom);
+        int w = right - left + 1, h = bottom - top + 1;
+        int span = Math.round(gap);
+        if (w < 9 || h < 7 || w < gap || w > 1.45f * gap || h < .7f * gap || h > 1.12f * gap
+                || left < 1 || right >= width - 1 || top < span + 1 || bottom >= height - span - 1)
+            return null;
+        int direction = solidCore(gray, width, left, right, top, bottom, span);
+        if (direction == 0 || gray != raw && solidCore(raw, width, left, right, top, bottom, span) != direction)
+            return null;
+        return new Box(left, top, right, bottom, (left + right) * .5f, (top + bottom) * .5f, true);
+    }
+
+    private static int solidCore(byte[] image, int width, int left, int right, int top, int bottom, int span) {
+        // With a two-pixel rim, at least a 5 x 5 core must survive in each image.
+        int ink = 0;
+        for (int x = left; x <= right; x++) {
+            boolean middle = x >= left + 2 && x <= right - 2;
+            if (middle && ((image[(top - 2) * width + x] & 255) < 165
+                    || (image[(bottom + 2) * width + x] & 255) < 165)) return 0;
+            for (int y = top; y <= bottom; y++) {
+                if ((image[y * width + x] & 255) < 165) ink++;
+                else if (middle && y > top && y < bottom) return 0;
+            }
+        }
+        if (ink < .78f * (right - left + 1) * (bottom - top + 1)) return 0;
+        // Opposing shafts can belong to independent voices. Require one shaft direction only.
+        boolean up = false, down = false;
+        for (int x = left - 1; x <= right + 1; x++) {
+            int above = 0, below = 0;
+            for (int d = 2; d <= span + 1; d++) {
+                if ((image[(top - d) * width + x] & 255) < 165) above++;
+                if ((image[(bottom + d) * width + x] & 255) < 165) below++;
+            }
+            up |= above >= span * .8f;
+            down |= below >= span * .8f;
+        }
+        return up == down ? 0 : up ? -1 : 1;
     }
 
     private static boolean rim(Box box, float gap) {

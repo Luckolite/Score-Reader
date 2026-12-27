@@ -8,8 +8,8 @@ from bisect import bisect_left
 from collections import defaultdict
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
 from .navigation import (arrangement_ranges, require_retained_navigation, source_pages_adjacent, _navigation_pages,
-                         _document_route, _first_full_repeat_visits, _repeat_witnesses,
-                         _requires_route, _second_only_owners)
+                         _document_route, _excluded_visits, _repeat_witnesses,
+                         _requires_route, _pass_exclusions)
 from .printed_tempo_spans import preserve_end, resolve_pages, has_open
 from .semantic_wire import TEMPO_MARKING_VERSION, encode
 from .typed_events import event_kind, validate_unpitched
@@ -454,7 +454,7 @@ def _perform_one(pages, bpm, slide_group=0):
             raise ValueError('Expressive page extent disagrees with its measures')
         physical = page.get('sourcePage', page_index)
         paired = page_pairs[page_index]
-        second_only = _second_only_owners(page)
+        exclusions = _pass_exclusions(page, len(beats))
         note_ids = [f'note:{physical}:{index}' for index in range(len(page['events']))]
         for index, note in sorted(enumerate(page['events']), key=lambda entry: (entry[1]['startBeat'], entry[0])):
             identifier = note_ids[index]
@@ -464,11 +464,13 @@ def _perform_one(pages, bpm, slide_group=0):
             if not math.isfinite(start) or not math.isfinite(end) or start < offset or end <= start or end > offset+starts[-1]+1e-6:
                 raise ValueError('Invalid expressive note span')
             validate_unpitched(note)
-            if type(note.get('sourceNoteIndex')) is int and note['sourceNoteIndex'] in second_only:
-                note = dict(note, _secondOnlyBar=len(beats)+note['measureIndex'])
-            elif '_secondOnlyBar' in note:
+            owner = note.get('sourceNoteIndex')
+            if '_secondOnlyBar' in note or '_excludedVisit' in note:
                 note = dict(note)
-                note.pop('_secondOnlyBar')
+                note.pop('_secondOnlyBar', None)
+                note.pop('_excludedVisit', None)
+            if type(owner) is int and owner in exclusions:
+                note = dict(note, _excludedVisit=exclusions[owner])
             if event_kind(note) == 'UNPITCHED':
                 old = len(sounds)
                 sounds.append(dict(id=identifier, start=start, end=end,
@@ -499,7 +501,7 @@ def _perform_one(pages, bpm, slide_group=0):
                         and principal['staffIndex'] == note['staffIndex']
                         and principal['staffCount'] == note['staffCount']
                         and not any(row.get('guitarEffect') or row.get('_slideOrigins')
-                                    or row.get('_printedCueSilent') or '_secondOnlyBar' in row
+                                    or row.get('_printedCueSilent') or '_excludedVisit' in row
                                     for row in (principal, note))):
                     tied_entries[old, start] = note
                 sounds[old]['end'] = max(sounds[old]['end'], end); aliases[identifier] = old
@@ -610,7 +612,7 @@ def _perform_one(pages, bpm, slide_group=0):
             slide_visits[occurrence['occurrenceId']] = visit
             previous_source_end, previous_performed_end = source_end, occurrence['performanceEndBeat']
     events = []
-    first_visits = _first_full_repeat_visits(result.get('navigationOccurrences') or ())
+    excluded = _excluded_visits(result.get('navigationOccurrences') or ())
     for interval in result['notes']:
         payload = payloads[interval['sourceIndex']]
         clipped = interval['clippedEntry']
@@ -621,8 +623,8 @@ def _perform_one(pages, bpm, slide_group=0):
             if head is not None:
                 payload = head
                 clipped = False
-        first = first_visits.get(payload.get('_secondOnlyBar'))
-        if first is not None and interval['navigationOccurrences'][:1] == [first]:
+        muted = excluded.get(payload.get('_excludedVisit'))
+        if muted is not None and interval['navigationOccurrences'][:1] == [muted]:
             continue
         identifier = interval['performanceId']; start, end = interval['startBeat'], interval['endBeat']
         sustained_beats = clock.sustained_beats.get(identifier, ())

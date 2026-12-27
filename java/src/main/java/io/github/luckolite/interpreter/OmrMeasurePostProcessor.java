@@ -2300,7 +2300,8 @@ final class OmrMeasurePostProcessor {
             var repaired = RuledStripDividers.repair(labels, gray, width, height, prior.top,
                     prior.gap, prior.slope, prior.boundaries);
             if (repaired != prior.boundaries) replaceStaff(result, 0, new StaffRun(prior.top, prior.bottom,
-                    prior.gap, repaired.get(0), prior.right, repaired, prior.slope, prior.track), origins);
+                    prior.gap, repaired.get(0), Math.max(prior.right, repaired.get(repaired.size() - 1)),
+                    repaired, prior.slope, prior.track), origins);
         }
         return result;
     }

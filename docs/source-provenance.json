@@ -4363,13 +4363,14 @@
     },
     "ClosedHeadFragmentJoiner.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedHeadFragmentJoiner.java",
-      "source_sha256": "18c4011cb3c90f6bd5bad3b941903e9ef834ef7e0a52f8dd57bc47b8cdcb1a58",
-      "reviewed_app_commit": "7d40f91dbe050eb78bb09ee1c6b2eef69bd9622b",
-      "source_normalized_sha256": "18c4011cb3c90f6bd5bad3b941903e9ef834ef7e0a52f8dd57bc47b8cdcb1a58",
+      "source_sha256": "b3da2e6007867dea3b7cfea490dc1020f2712ef5d9a11b7b9c3ebef54e2b545a",
+      "reviewed_app_commit": "016a077a9e51aa5470d21cb374ffcd8ded7e0050",
+      "source_normalized_sha256": "b3da2e6007867dea3b7cfea490dc1020f2712ef5d9a11b7b9c3ebef54e2b545a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosedHeadFragmentJoiner.java",
-      "standalone_sha256": "7fbb93cc088ad73b99f1f9584814d694871a66f19a77d55bb712c50c91f29730",
-      "standalone_normalized_sha256": "7fbb93cc088ad73b99f1f9584814d694871a66f19a77d55bb712c50c91f29730",
-      "accuracy_review": "Bound page clef continuity by known neighboring pages and preserve local naturals. Require coincident enclosed pockets for split hollow heads."
+      "standalone_sha256": "4ab7cc2b06107c4f80fcfd74037ba28e43c9cbf4363ced0667fbd04e29ea0d3d",
+      "standalone_normalized_sha256": "4ab7cc2b06107c4f80fcfd74037ba28e43c9cbf4363ced0667fbd04e29ea0d3d",
+      "accuracy_review": "Bound page clef continuity by known neighboring pages and preserve local naturals. Require coincident enclosed pockets for split hollow heads.",
+      "review_note": "Paired decoders join severed fragments only with a solid source core, clear margins and consistent stem direction."
     },
     "ClosedLedgerHeadBody.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedLedgerHeadBody.java",
@@ -8263,13 +8264,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "29335e3d2ed9d5e921a20aa7434a853a337f34f6557edaf301b28f93a4b86898",
+      "source_sha256": "4d60df1ee75b0c3b96093ba6c8baed058764ed5cce15498fe0c0b8011af36735",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "29335e3d2ed9d5e921a20aa7434a853a337f34f6557edaf301b28f93a4b86898",
-      "review_note": "Both geometry paths distinguish detached ledger-chord columns from genuine connecting barlines using original and corrected raster evidence.",
-      "standalone_sha256": "43e92fe4f8c99569d9dc6cb89b3bfa89365b7ef5d85e12408fe2178a41330788",
-      "reviewed_app_commit": "7a6d0e885b806552cdcb06e687384f94009dd2fe",
+      "source_normalized_sha256": "4d60df1ee75b0c3b96093ba6c8baed058764ed5cce15498fe0c0b8011af36735",
+      "review_note": "Paired postprocessors propagate the independently corroborated closing edge into subsequent ownership geometry.",
+      "standalone_sha256": "f1eaeeb25210fd905c0dcaed08feabfbd7777f0ec0c713b584d99f5257258436",
+      "reviewed_app_commit": "016a077a9e51aa5470d21cb374ffcd8ded7e0050",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8288,7 +8289,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "43e92fe4f8c99569d9dc6cb89b3bfa89365b7ef5d85e12408fe2178a41330788",
+      "standalone_normalized_sha256": "f1eaeeb25210fd905c0dcaed08feabfbd7777f0ec0c713b584d99f5257258436",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -15332,14 +15333,14 @@
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
       "reviewed_sha256": "17dcdcb5b493f93a7947d5f161000da89323350fc9f5d2f8b61b3d763b388195",
       "reviewed_app_commit": "dbdc5217403ea059b9ac984a2a1c47b3b548107b",
-      "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
+      "review_note": "Standalone expressive playback shares the navigation omission proof and physical source owner with ordinary playback.",
       "standalone_path": "src/sheet_music_recognition/performance.py",
-      "standalone_sha256": "55121d2d6f7530b1183a7f9f6faab22e3ea9d22823539deabdff4be8b77afdba",
+      "standalone_sha256": "1555c20881d8f8d14e1207a8d849cceaf2f7aaf8727dab36564735730c54d7cc",
       "license": "Apache-2.0",
       "recognition107_review_note": "Refresh semantic-only performance projection after 107 caller integration; no app source mapping.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "55121d2d6f7530b1183a7f9f6faab22e3ea9d22823539deabdff4be8b77afdba",
+      "standalone_normalized_sha256": "1555c20881d8f8d14e1207a8d849cceaf2f7aaf8727dab36564735730c54d7cc",
       "deduplication_review": "Share the existing Java export bridge transport and keep the standalone performance payload.",
       "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
@@ -31156,13 +31157,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RuledStripDividers.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RuledStripDividers.java",
       "license": "Apache-2.0",
-      "source_sha256": "d0fcbab72f62199ce1c1ab998d161884f0933a38bf929dea245ad7e339fd3c1f",
-      "source_normalized_sha256": "d0fcbab72f62199ce1c1ab998d161884f0933a38bf929dea245ad7e339fd3c1f",
-      "standalone_sha256": "7dc64895d56410b074672ee78669fc796304e93a30704079a0e22bf0ecb17e69",
-      "standalone_normalized_sha256": "7dc64895d56410b074672ee78669fc796304e93a30704079a0e22bf0ecb17e69",
-      "reviewed_app_commit": "0be14c070c4e25bd991bd8197df5b2060e4f0929",
+      "source_sha256": "733ff71c2be5489180fcbbbea2c90f42992808a7ce867483eeb91107ea4e3322",
+      "source_normalized_sha256": "733ff71c2be5489180fcbbbea2c90f42992808a7ce867483eeb91107ea4e3322",
+      "standalone_sha256": "6d0d8a5ef957560d0a215661865f6a3ed37b9eb76584fc0b0b3b4e2abf0f2ff7",
+      "standalone_normalized_sha256": "6d0d8a5ef957560d0a215661865f6a3ed37b9eb76584fc0b0b3b4e2abf0f2ff7",
+      "reviewed_app_commit": "016a077a9e51aa5470d21cb374ffcd8ded7e0050",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Paired dividers recover an independently corroborated pencil cut without moving the already established interior rules."
+      "review_note": "Paired dividers extend a cropped staff endpoint only when each cut, the visible continuation, and its true closing bar agree."
     },
     "RuledStripDividersTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RuledStripDividersTest.java",
@@ -31798,13 +31799,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HandwrittenDividerTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HandwrittenDividerTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "acdb2af22f52be4076d8ebcca3c6101fee09907ecfb0f1470b21585e4c8b6ebc",
-      "source_normalized_sha256": "acdb2af22f52be4076d8ebcca3c6101fee09907ecfb0f1470b21585e4c8b6ebc",
-      "standalone_sha256": "0c3d79473e76d34cf46ff9c00c1048a59e9c30684070057b69681d9e0ce57969",
-      "standalone_normalized_sha256": "0c3d79473e76d34cf46ff9c00c1048a59e9c30684070057b69681d9e0ce57969",
-      "reviewed_app_commit": "1cc35afb7fd086995c63d529110d91979fc9de98",
+      "source_sha256": "7c87a85c2e244da9485c553500a8f02689294cec0c86d90acc5d864104ee77bf",
+      "source_normalized_sha256": "7c87a85c2e244da9485c553500a8f02689294cec0c86d90acc5d864104ee77bf",
+      "standalone_sha256": "a0d4c89a4a0452e3d1a13739b87369ebdd3169ed7430a0bfb92e281f4f7b8066",
+      "standalone_normalized_sha256": "a0d4c89a4a0452e3d1a13739b87369ebdd3169ed7430a0bfb92e281f4f7b8066",
+      "reviewed_app_commit": "016a077a9e51aa5470d21cb374ffcd8ded7e0050",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters."
+      "review_note": "Paired tests cover pixel rounding in tilt agreement and require multiple independently anchored divisions."
     },
     "BeamStainTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamStainTest.java",
@@ -33240,12 +33241,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosedHeadFragmentJoinerTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClosedHeadFragmentJoinerTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "fced91d0a787898881a78b0c80629a6adba168acfa01083ef09c3b61a71e072f",
-      "source_normalized_sha256": "fced91d0a787898881a78b0c80629a6adba168acfa01083ef09c3b61a71e072f",
-      "standalone_sha256": "bf3510385aa520d1cc5e4f31de62c92f2f40191ddbdbada237e7f41895aac13a",
-      "standalone_normalized_sha256": "bf3510385aa520d1cc5e4f31de62c92f2f40191ddbdbada237e7f41895aac13a",
-      "reviewed_app_commit": "7d40f91dbe050eb78bb09ee1c6b2eef69bd9622b",
-      "accuracy_review": "Bound page clef continuity by known neighboring pages and preserve local naturals. Require coincident enclosed pockets for split hollow heads."
+      "source_sha256": "d5a8e3ab62452a2e2c0ead549a9e14b4cb7ea62440e52cd455ef2bdbc3dc93a4",
+      "source_normalized_sha256": "d5a8e3ab62452a2e2c0ead549a9e14b4cb7ea62440e52cd455ef2bdbc3dc93a4",
+      "standalone_sha256": "ac8c877d36e66d02143c3adfe9202a96aa6ac226e96d5688fd68886ab222667c",
+      "standalone_normalized_sha256": "ac8c877d36e66d02143c3adfe9202a96aa6ac226e96d5688fd68886ab222667c",
+      "reviewed_app_commit": "016a077a9e51aa5470d21cb374ffcd8ded7e0050",
+      "accuracy_review": "Bound page clef continuity by known neighboring pages and preserve local naturals. Require coincident enclosed pockets for split hollow heads.",
+      "review_note": "Paired controls preserve real seconds and opposing voices while joining confirmed single filled heads."
     },
     "OutlinedHookHeadTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OutlinedHookHeadTest.java",
@@ -35058,6 +35060,25 @@
       "standalone_sha256": "9da63d514eda167db7804a52525e81300f3d1fc6ce955a3bbe7da2da1babef7f",
       "standalone_normalized_sha256": "9da63d514eda167db7804a52525e81300f3d1fc6ce955a3bbe7da2da1babef7f",
       "reviewed_app_commit": "0be14c070c4e25bd991bd8197df5b2060e4f0929"
+    },
+    "SlopedGridTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SlopedGridTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SlopedGridTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "6eae77dc5237d2077034ed40159c7ec8b9ca3addb6fff3aff94168b7c9d865d2",
+      "source_normalized_sha256": "6eae77dc5237d2077034ed40159c7ec8b9ca3addb6fff3aff94168b7c9d865d2",
+      "review_note": "Paired original test preserves true cropped endings and validates a continuously ruled extension.",
+      "standalone_sha256": "fb07b7dd0dc0fff5f92d49d8200504078b786465ddf322760ef8a4420ad7c266",
+      "standalone_normalized_sha256": "fb07b7dd0dc0fff5f92d49d8200504078b786465ddf322760ef8a4420ad7c266",
+      "reviewed_app_commit": "016a077a9e51aa5470d21cb374ffcd8ded7e0050"
+    },
+    "tests/test_pass_omission.py": {
+      "standalone_path": "tests/test_pass_omission.py",
+      "origin": "Original playback regressions cover repeats, conflicting instructions and absent or stale source ownership.",
+      "license": "Apache-2.0",
+      "standalone_sha256": "29ec9c6245b1cd69def20216a65b31c8268af7643c0015abaa2981a6f8b3f9a5",
+      "standalone_normalized_sha256": "29ec9c6245b1cd69def20216a65b31c8268af7643c0015abaa2981a6f8b3f9a5",
+      "review_note": "Original playback regressions cover repeats, conflicting instructions and absent or stale source ownership."
     }
   },
   "finite_curved_approach_review": {

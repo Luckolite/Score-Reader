@@ -30,6 +30,7 @@ def _route(beats, directions):
 
 _REPEAT_WITNESS = ('unresolved-printed-repeat:', 'unresolved-printed-ending:')
 _SECOND_ONLY = 'printed-second-pass-only:v1'
+_OMIT_SECOND = 'printed-second-pass-omission:v1'
 _BOTTOM_NOTE_SECOND_ONLY = 'printed-bottom-note-second-pass:v1'
 _AUXILIARY_SECOND_ONLY = 'printed-auxiliary-second-pass:v1'
 _AUXILIARY_OPENING = 'printed-auxiliary-opening:v1'
@@ -119,14 +120,60 @@ def _auxiliary_staff_continuations(pages):
         result[index] = dict(following, score=score)
     return pages if result is None else result
 
-def _second_only_owners(page):
+
+def _position_id(position):
+    return str(struct.unpack('>i', struct.pack('>f', position))[0])
+
+
+def _omitted_tail(page, mark, indexes, owned):
+    """The detector requires a bracket from one beam start to a printed resumption."""
+    proof = mark.get('evidence', [])
+    start = mark.get('start') or {}
+    bar = start.get('measureIndex')
+    staff, count = mark.get('staffIndex'), mark.get('staffCount')
+    physical = page.get('sourcePage')
+    if (type(bar) is not int or not 0 <= bar < len(page['measureBeats'])
+            or type(physical) is not int or physical < 1
+            or _page_origin(page).get('physicalPageIndex', physical - 1) != physical - 1
+            or type(staff) is not int or type(count) is not int or not 0 <= staff < count
+            or mark['eventId'] != f'{_OMIT_SECOND}:{physical-1}:{bar}:{staff}'
+            or mark.get('kind') != 'UNRESOLVED_DIRECTION' or mark.get('scope') != 'UNRESOLVED'
+            or start.get('quarterBeatOffset') != 0
+            or mark.get('end') != dict(measureIndex=bar + 1, quarterBeatOffset=0)
+            or len(proof) != 1 or proof[0].get('sourceId') != _OMIT_SECOND
+            or proof[0].get('pageIndex') != physical - 1
+            or proof[0].get('staffIndex') != staff or proof[0].get('staffCount') != count):
+        return set()
+    words = ' '.join(str(proof[0].get('printedText', '')).casefold().replace('’', "'").split())
+    if words.rstrip('-–—').rstrip() not in ("don't play 2nd time", "don't play second time"):
+        return set()
+    lane = []
+    attack = None
+    for i, note in enumerate(page['score'].get('notes', [])):
+        if (note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount')) != (bar, staff, count):
+            continue
+        if not owned(i):
+            return set()
+        event = page['events'][indexes[i]]
+        position = note.get('positionInMeasure')
+        if type(position) not in (float, int) or not 0 <= position <= 1:
+            return set()
+        if _position_id(position) == mark.get('targetEventId'):
+            if attack is not None or note.get('tiedFromPrevious') or event.get('tiedFromPrevious'):
+                return set()
+            attack = event['startBeat']
+        lane.append((i, event['startBeat']))
+    return {i for i, onset in lane if attack is not None and onset >= attack}
+
+
+def _pass_owners(page):
     score = page.get('score', {})
     roster = score.get('notes', [])
     marks = score.get('expressiveEvents', [])
     if not any(isinstance(mark.get('eventId'), str) and mark['eventId'].startswith(
-            (_AUXILIARY_SECOND_ONLY, _SECOND_ONLY, _BOTTOM_NOTE_SECOND_ONLY))
+            (_AUXILIARY_SECOND_ONLY, _SECOND_ONLY, _BOTTOM_NOTE_SECOND_ONLY, _OMIT_SECOND))
                for mark in marks):
-        return set()
+        return set(), set()
     indexes = unique_event_indexes(page['events'])
     boundaries = [0.]
     for duration in page['measureBeats']:
@@ -147,8 +194,11 @@ def _second_only_owners(page):
         return (0 <= bar < len(boundaries) - 1 and type(beat) in (int, float)
                 and boundaries[bar] <= beat < boundaries[bar + 1])
 
-    muted = set()
+    muted, omissions = set(), set()
     for mark in marks:
+        if mark.get('eventId', '').startswith(_OMIT_SECOND + ':'):
+            omissions.update(_omitted_tail(page, mark, indexes, owned))
+            continue
         if _auxiliary_span(mark, _AUXILIARY_SECOND_ONLY, len(page['measureBeats'])):
             first, last = mark['start']['measureIndex'], mark['end']['measureIndex']
             muted.update(index for index, note in enumerate(roster)
@@ -177,7 +227,7 @@ def _second_only_owners(page):
                     or note['staffIndex'] != mark['staffIndex']
                     or note['staffCount'] != mark['staffCount']):
                 continue
-            position = str(struct.unpack('>i', struct.pack('>f', note['positionInMeasure']))[0])
+            position = _position_id(note['positionInMeasure'])
             if bottom:
                 position += ':' + str(note['staffStep'])
             if position in positions:
@@ -186,18 +236,36 @@ def _second_only_owners(page):
             continue
         if all(owned(index) for index in candidates.values()):
             muted.update(candidates.values())
-    return muted
+    return muted, omissions
 
 
+def _second_only_owners(page):
+    return _pass_owners(page)[0]
 
-def _first_full_repeat_visits(occurrences):
-    visits = {}
+
+def _pass_exclusions(page, offset):
+    second_only, omissions = _pass_owners(page)
+    # Conflicting instructions cannot justify suppressing both visits.
+    return {i: (offset + page['score']['notes'][i]['measureIndex'], 2 if i in omissions else 1)
+            for i in omissions ^ second_only}
+
+
+def _excluded_visits(occurrences):
+    visits, partial = {}, set()
     for occurrence in occurrences:
         first, last = occurrence['start'], occurrence['end']
         measure = first['measureIndex']
         if first['quarterBeatOffset'] == 0 and last == dict(measureIndex=measure+1, quarterBeatOffset=0):
             visits.setdefault(measure, []).append(occurrence['occurrenceId'])
-    return {bar: ids[0] for bar, ids in visits.items() if len(ids) == 2}
+        else:
+            partial.add(measure)
+    excluded = {}
+    for bar, ids in visits.items():
+        if len(ids) == 2:
+            excluded[bar, 1] = ids[0]
+        if len(ids) >= 2 and bar not in partial:
+            excluded[bar, 2] = ids[1]
+    return excluded
 
 
 def _page_origin(page):
@@ -508,7 +576,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
         if not math.isclose(starts[-1], page['totalBeats'], abs_tol=1e-6):
             raise ValueError('Decoded page extent disagrees with its measures')
         directions.extend(_page_directions(page, len(beats)))
-        second_only = _second_only_owners(page)
+        exclusions = _pass_exclusions(page, len(beats))
         for index, note in enumerate(page['events']):
             validate_unpitched(note)
             physical_page=page.get('sourcePage',page_index+source_page_offset)
@@ -518,8 +586,10 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
                     or row['startBeat'] >= offset+starts[-1]):
                 raise ValueError('Invalid decoded note span')
             row.pop('_secondOnlyBar', None)
-            if type(note.get('sourceNoteIndex')) is int and note['sourceNoteIndex'] in second_only:
-                row['_secondOnlyBar'] = len(beats)+note['measureIndex']
+            row.pop('_excludedVisit', None)
+            owner = note.get('sourceNoteIndex')
+            if type(owner) is int and owner in exclusions:
+                row['_excludedVisit'] = exclusions[owner]
             notes.append(row)
         for change, written in timed_changes(page):
             m = change['measureIndex']; position = change['positionInMeasure']
@@ -567,7 +637,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
     sustains = {}
     run_visit = None
     slide_run_visit = None
-    first_visits = _first_full_repeat_visits(route['occurrences'])
+    excluded = _excluded_visits(route['occurrences'])
     for occurrence in route['occurrences']:
         first, last = occurrence['start'], occurrence['end']
         source_start = starts[first['measureIndex']]+first['quarterBeatOffset']
@@ -583,7 +653,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
             sustains.clear()
             run_visit = occurrence["occurrenceId"]
         for note in sorted(note_buckets[first['measureIndex']], key=lambda row: row['startBeat']):
-            if occurrence['occurrenceId'] == first_visits.get(note.get('_secondOnlyBar')):
+            if occurrence['occurrenceId'] == excluded.get(note.get('_excludedVisit')):
                 continue
             onset, finish = note['startBeat'], note['startBeat']+note['durationBeats']
             a, b = max(onset, source_start), min(finish, source_end)

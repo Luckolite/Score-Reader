@@ -92,6 +92,11 @@ final class RuledStripDividers {
         if (bars.size() == 2 && rules.size() >= 3)
             return rakedRow(labels, ink, w, h, top, g, slope, bars, rules);
         if (rules.size() < 3) return pencil(labels, ink, w, h, top, g, slope, bars);
+        if (rules.size() >= 6 && bars.size() >= 4 && rules.size() > bars.size()
+                && rules.size() <= bars.size() + 2) {
+            var enclosed = enclosedGrid(labels, ink, w, h, top, g, slope, bars, rules);
+            if (enclosed != bars) return enclosed;
+        }
         int shared = 0, extensions = 0, left = 0, right = 0;
         for (var rule : rules) {
             if (bars.stream().anyMatch(x -> Math.abs(rule.x - x) < .6f * g)) shared++;
@@ -105,7 +110,7 @@ final class RuledStripDividers {
         for (var rule : rules) {
             int x = rule.x, i = 0;
             while (i < result.size() && result.get(i) < x) i++;
-            if (i > 1 && i + 1 < result.size() && shared >= 4 && !rule.pair
+            if (i > 1 && i + 1 < result.size() && shared >= 3 && !rule.pair
                     && x - result.get(i - 1) >= 4.4f * g && result.get(i) - x >= 4.4f * g
                     && repeatedTilt(rules, bars, rule, g) && isolated(labels, w, h, x, top, slope, g)) {
                 result.add(i, x);
@@ -134,10 +139,13 @@ final class RuledStripDividers {
     // hand. Require repeated agreement with original boundaries, not additions.
     static boolean repeatedTilt(List<Rule> rules, List<Integer> bars, Rule candidate, float gap) {
         if (Math.abs(candidate.tilt) < .03f || Math.abs(candidate.tilt) > .16f) return false;
+        // The two scan lines are three spaces apart. Rounding the two stroke
+        // centers can shift their measured horizontal displacement by a pixel.
+        float tolerance = .105f + 1f / (3 * gap);
         int votes = 0, aligned = 0;
         for (var match : rules) {
             if (match == candidate || match.pair || candidate.tilt * match.tilt <= 0
-                    || Math.abs(candidate.tilt - match.tilt) > .105f) continue;
+                    || Math.abs(candidate.tilt - match.tilt) > tolerance) continue;
             votes++;
             for (int i = 1; i + 1 < bars.size(); i++) {
                 if (Math.abs(match.x - bars.get(i)) >= .6f * gap) continue;
@@ -146,6 +154,52 @@ final class RuledStripDividers {
             }
         }
         return votes >= 6 && aligned >= 3;
+    }
+
+    /** A repeated rake can distinguish genuine rules from the shafts of adjacent notes. */
+    private static List<Integer> enclosedGrid(byte[] labels, byte[] ink, int w, int h, int top, float g,
+            float slope, List<Integer> bars, List<Rule> rules) {
+        if (Math.abs(rules.get(0).x - bars.get(0)) > 2 * g) return bars;
+        int end = bars.get(bars.size() - 1);
+        var closing = rules.get(rules.size() - 1);
+        if (Math.abs(closing.tilt) < .03f || closing.x < end - 2 * g) return bars;
+        var result = new ArrayList<Integer>();
+        result.add(bars.get(0));
+        int next = 1;
+        for (int i = 1; i < rules.size(); i++) {
+            var rule = rules.get(i);
+            if (rule.tilt * closing.tilt <= 0 || Math.abs(rule.tilt - closing.tilt) > .04f
+                    || rule.pair || rule.x - result.get(i - 1) < 8 * g) return bars;
+            if (i == rules.size() - 1) break;
+            if (next + 1 < bars.size() && Math.abs(rule.x - bars.get(next)) < .6f * g)
+                result.add(bars.get(next++));
+            else if (isolated(labels, w, h, rule.x, top, slope, g)) result.add(rule.x);
+            else return bars;
+        }
+        if (next + 1 != bars.size()) return bars;
+        if (closing.x > end + 2 * g) {
+            // A premature edge must be on a head and the staff must still run to the final rule.
+            int penultimate = result.get(result.size() - 1);
+            if (end <= penultimate || end - penultimate > 5 * g || closing.x < .9f * w
+                    || end <= g || end + g >= w
+                    || isolated(labels, w, h, end, top, slope, g)
+                    || !isolated(labels, w, h, closing.x, top, slope, g)) return bars;
+            int[] rows = new int[5];
+            for (int i = 0; i < 5; i++) rows[i] = Math.round(top + i * g);
+            int[] inked = StaffEndpointInk.rawStaffColumns(ink, w, h, rows, g, slope);
+            int support = 0, heads = 0;
+            for (int x = end; x < closing.x; x++) {
+                if (inked[x] >= 3) support++;
+                if (x < end + 2 * g || x > closing.x - g || heads >= g * g) continue;
+                float y = top + slope * (x - w * .5f);
+                for (int j = Math.max(0, Math.round(y - g)); j <= Math.min(h - 1, y + 5 * g); j++)
+                    if (labels[j * w + x] == 2) heads++;
+            }
+            if (support < (closing.x - end) * .75f || heads < g * g) return bars;
+            end = closing.x;
+        }
+        result.add(end);
+        return result;
     }
 
     /** A late opening clef and closing rule must independently anchor an otherwise uncut row. */

@@ -39,4 +39,16 @@ public class HandwrittenDividerTest {
         for(int y=50;y<64;y++)labels[y*w+250]=2;
         assertSame(original,RuledStripDividers.repair(labels,gray,w,h,31,12,0,original));
     }
+
+    @Test public void measuredTiltAllowsOnePixelOfDisplacementOnly() {
+        var rules = new ArrayList<RuledStripDividers.Rule>();
+        for (int x = 100; x <= 600; x += 100)
+            rules.add(new RuledStripDividers.Rule(x, .04f, false, false));
+        var bars = List.of(20,100,200,500,750);
+        var rounded = new RuledStripDividers.Rule(310,.15f,false,false);
+        assertTrue(RuledStripDividers.repeatedTilt(rules,bars,rounded,15));
+        assertFalse(RuledStripDividers.repeatedTilt(rules,List.of(20,100,200,750),rounded,15));
+        assertFalse(RuledStripDividers.repeatedTilt(rules,bars,
+                new RuledStripDividers.Rule(310,.16f,false,false),25));
+    }
 }
