@@ -165,3 +165,26 @@ class PartPitchTest(unittest.TestCase):
                 sounded = part_pitch.sounding(dict(pages=[p]))
                 self.assertEqual([61 if rests == [rest] else 64] * 4,
                                  [e['midi'] for e in sounded['pages'][0]['events']])
+
+    def test_same_index_in_a_different_roster_cannot_supply_a_transposition(self):
+        first, second = page('Clarinet in Bb'), page('Clarinet in A', 1)
+        score = second['score']
+        context = score['clockContextSource']
+        other = page('Flute')['score']['clockContextSource']['partWords'][0]
+        other.update(ordinal=1, bounds=dict(left=.04, top=.57, right=.2, bottom=.63))
+        context['partWords'].append(other)
+        for note in score['notes'] + second['events']:
+            note['staffCount'] = 2
+        score['rests'] = [dict(measureIndex=0, staffIndex=1, staffCount=2, positionInMeasure=.5,
+                               pageY=.6, pageHeight=.04, durationBeats=4, kind='FULL_MEASURE')]
+        context['restCount'] = 1
+        doc = dict(pages=[first, second])
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'parts.musicxml'
+            for written in (False, True):
+                musicxml.write_musicxml(doc, path, written_pitch=written)
+                root = ET.parse(path)
+                values = ('transpose/chromatic' if written else 'key/fifths')
+                for identity, expected in [('P1C1', [-2, 0]), ('P1C2', [0, -3] if written else [0, 3])]:
+                    measures = root.findall(f"part[@id='{identity}']/measure")
+                    self.assertEqual(expected, [int(m.findtext('attributes/' + values, '0')) for m in measures])

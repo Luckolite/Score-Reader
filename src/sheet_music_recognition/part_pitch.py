@@ -270,15 +270,24 @@ def notation(root, bars, pages, written, source_marks, *, maps=None):
     if not any(maps):
         return
     pending = {}
+    owners = None
     for part in root.findall('part'):
-        identity = part.get('id', '').split('C')[0]
+        identity, _, width = part.get('id', '').partition('C')
         if not identity.startswith('P') or not identity[1:].isdigit():
             continue
         staff = int(identity[1:]) - 1
+        count = int(width) if width.isdigit() else None
+        if count is not None and owners is None:
+            # Equal staff indices from different rosters can be distinct XML parts.
+            owners = [{(note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount'))
+                       for note in page['score']['notes']} if mapping else set()
+                      for page, mapping in zip(pages, maps)]
         previous = (0, 0)
         for measure, bar in zip(part.findall('measure'), bars):
-            mapping = maps[bar['sourcePageIndex']]
-            interval = mapping.get((bar['sourceBar'], staff), (0, 0))
+            page = bar['sourcePageIndex']
+            key = bar['sourceBar'], staff
+            interval = (maps[page].get(key, (0, 0))
+                        if count is None or (*key, count) in owners[page] else (0, 0))
             steps, semitones = interval
             attributes = measure.find('attributes')
             if written and previous != interval:
