@@ -23,6 +23,72 @@ def document():
 
 
 class BoundaryTieTests(unittest.TestCase):
+    def test_regrouped_page_uses_explicit_source_permutation_in_both_exports(self):
+        import xml.etree.ElementTree as ET
+        from sheet_music_recognition.musicxml import write_musicxml
+
+        for reverse in (1, 2, 3):
+            with self.subTest(reverse=reverse), tempfile.TemporaryDirectory() as folder:
+                doc = self.two_staff_page_pair()
+                for i, page in enumerate(doc['pages']):
+                    if reverse & (1 << i):
+                        page['events'].reverse()
+                snapshot = copy.deepcopy(doc)
+                result = resolve_boundary_ties(doc)
+                self.assertEqual(result, resolve_boundary_ties(result))
+                for page, prior in zip(result['pages'], snapshot['pages']):
+                    self.assertEqual([e['sourceNoteIndex'] for e in prior['events']],
+                                     [e['sourceNoteIndex'] for e in page['events']])
+                self.assertEqual([True, False], [n['tiedFromPrevious']
+                                                  for n in result['pages'][1]['score']['notes']])
+                xml = Path(folder) / 'ordered.musicxml'
+                mid = Path(folder) / 'ordered.mid'
+                write_musicxml(doc, xml)
+                write_midi(doc, mid)
+                self.assertEqual(['start', 'stop'], [z.get('type') for z in ET.parse(xml).findall('.//tie')])
+                self.assertEqual([(60, 0, 3840), (72, 0, 1920), (72, 1920, 3840)],
+                                 note_intervals(mid.read_bytes()))
+                self.assertEqual(snapshot, doc)
+
+    @staticmethod
+    def two_staff_page_pair():
+        doc = document()
+        for page in doc['pages']:
+            e = page['events'][0]
+            e.update(staffCount=2, measureIndex=0)
+            page['events'].append(dict(e, sourceNoteIndex=1, staffIndex=1, midi=72,
+                                       boundaryPitch=35, boundaryTies=0))
+            page['score']['notes'] = [dict(staffCount=2, staffIndex=i, measureIndex=0,
+                                            writtenAccidental=2, clefBottomDiatonic=30,
+                                            staffStep=7*i-2, tiedFromPrevious=False,
+                                            boundaryTies=event['boundaryTies'])
+                                      for i, event in enumerate(page['events'])]
+        return doc
+
+    def test_conflicting_owner_is_not_repaired_by_event_order(self):
+        for side in (0, 1):
+            for issue in ('duplicate', 'missing', 'measure', 'staff', 'swapped', 'untyped'):
+                for reverse in (False, True):
+                    with self.subTest(side=side, issue=issue, reverse=reverse):
+                        doc = self.two_staff_page_pair()
+                        events = doc['pages'][side]['events']
+                        if issue == 'duplicate':
+                            events[1]['sourceNoteIndex'] = 0
+                        if issue == 'missing':
+                            del events[0]['sourceNoteIndex']
+                        if issue == 'measure':
+                            events[0]['measureIndex'] = 1
+                        if issue == 'staff':
+                            events[0]['staffIndex'] = 1
+                        if issue == 'swapped':
+                            events[0]['sourceNoteIndex'], events[1]['sourceNoteIndex'] = 1, 0
+                        if issue == 'untyped':
+                            events[0]['sourceNoteIndex'] = False
+                        if reverse:
+                            events.reverse()
+                        result = resolve_boundary_ties(doc)
+                        self.assertFalse(any(e['tiedFromPrevious'] for e in result['pages'][1]['events']))
+
     def test_both_shoulders_resolve_without_mutating_input(self):
         original = document()
         snapshot = copy.deepcopy(original)

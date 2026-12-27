@@ -82,7 +82,7 @@ class ReleasingTieTests(unittest.TestCase):
                 self.assertEqual(3, sum(status & 0xf0 == 0x90 for _, status, _, _ in events))
 
     def test_different_staff_cannot_supply_a_tie(self):
-        notes = [note(0, 2, staff=1), note(2, 1, True)]
+        notes = [dict(note(0, 2, staff=1), staffCount=2), dict(note(2, 1, True), staffCount=2)]
         self.assertEqual([], xml(notes).findall('.//tie'))
         self.assertEqual(2, sum(status & 0xf0 == 0x90 for _, status, _, _ in attacks(notes)))
 

@@ -121,6 +121,7 @@ class BoundarySignatureContextTest(unittest.TestCase):
 
     def test_timed_out_retry_leaves_the_next_page_and_source_meter_context_intact(self):
         from contextlib import nullcontext
+        from importlib import import_module
         import json
         import subprocess
         from types import SimpleNamespace
@@ -166,7 +167,8 @@ class BoundarySignatureContextTest(unittest.TestCase):
                   patch(package + 'pdf_annotations.tuning_header', return_value=None),
                   patch(package + 'pdf_annotations.direction_words', return_value=[]),
                   patch(package + 'pdf_annotations.tab_words', return_value=[]),
-                  patch(package + 'inherited_meter.decoder_reports_adjacent_meter', return_value=True)):
+                  patch.object(import_module(package + 'inherited_meter'),
+                               'decoder_reports_adjacent_meter', return_value=True)):
                 result = interpret_document(engine, path, width=64)
         self.assertEqual(3, len(result['pages']))
         self.assertEqual([['4', '4', '0'], ['6', '8', '-2'], ['4', '4', '0']], primary)

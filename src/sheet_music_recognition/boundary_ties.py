@@ -176,20 +176,61 @@ def _local_links(events):
     return releasing_links(rows, lambda row: sound_lanes(row, .125, .04))
 
 
+def _indexed_shoulders(page, notes, owned):
+    """Align a complete typed permutation privately. Never infer an owner by position."""
+    events = page['events']
+    indexes = unique_event_indexes(events)
+    # A second event can claim a shoulder's source without advertising a tie itself.
+    for owner in tuple(owned):
+        if indexes.get(owner) != owner:
+            owned.remove(owner)
+    if len(indexes) != len(events) or len(events) != len(notes):
+        return None
+    ordered = []
+    for owner, note in enumerate(notes):
+        i = indexes.get(owner)
+        if i is None:
+            return None
+        event = events[i]
+        if (event_kind(event) != event_kind(note)
+                or any(type(event.get(k)) is not int or type(note.get(k)) is not int or event[k] != note[k]
+                       for k in ('measureIndex', 'staffIndex', 'staffCount'))
+                or not 0 <= event['staffIndex'] < event['staffCount']
+                or not 0 <= event['measureIndex'] < len(page.get('measureBeats', ()))
+                or 'boundaryTies' in note and event.get('boundaryTies', 0) != note['boundaryTies']):
+            return None
+        ordered.append(event)
+    for owner, event in enumerate(ordered):
+        if event.get('boundaryTies') and _usable_endpoint(event) and _owns_boundary(event, owner, notes):
+            owned.add(owner)
+    return dict(page, events=ordered)
+
+
 def resolve_boundary_ties(document):
     from .part_pitch import intervals
     pages = list(document["pages"])
     eligible = []
-    for page in pages:
+    regrouped = []
+    for position, page in enumerate(pages):
         owned = set()
+        shoulder = False
         eligible.append(owned)
         notes = page.get('score', {}).get('notes', ())
         for number, event in enumerate(page['events']):
             validate_unpitched(event)
-            if not _valid_boundary_ties(event.get('boundaryTies', 0)):
+            flags = event.get('boundaryTies', 0)
+            if type(flags) is int and flags == 0:
+                continue
+            if not _valid_boundary_ties(flags):
                 raise ValueError('Invalid boundary tie identity')
-            if event.get('boundaryTies') and _usable_endpoint(event) and _owns_boundary(event, number, notes):
+            shoulder = True
+            if _usable_endpoint(event) and _owns_boundary(event, number, notes):
                 owned.add(number)
+        if shoulder and notes and any(e.get('sourceNoteIndex', i) != i for i, e in enumerate(page['events'])):
+            aligned = _indexed_shoulders(page, notes, owned)
+            if aligned is not None:
+                regrouped.append((position, page, aligned))
+                pages[position] = aligned
 
     numbered = any(page.get('score', {}).get('firstMeasureNumber', 0) > 0 for page in pages[1:])
     restarts = None
@@ -329,4 +370,11 @@ def resolve_boundary_ties(document):
         if "notes" in score:
             score["notes"] = score_notes
         pages[index] = dict(after, events=events, score=score)
+    for position, original, aligned in regrouped:
+        page = pages[position]
+        if page is aligned:
+            pages[position] = original
+        else:
+            events = [page['events'][e['sourceNoteIndex']] for e in original['events']]
+            pages[position] = dict(page, events=events)
     return dict(document, pages=pages)

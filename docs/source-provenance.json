@@ -34382,13 +34382,14 @@
       "standalone_path": "src/sheet_music_recognition/boundary_ties.py",
       "license": "Apache-2.0",
       "origin": "Original standalone adapter, reviewed against paired application and desktop behavior.",
-      "standalone_sha256": "55d75b81fe740f30e837afb1e1ad6860bc5087f9e9df1eabdefdc6a54b0a62fc",
-      "standalone_normalized_sha256": "55d75b81fe740f30e837afb1e1ad6860bc5087f9e9df1eabdefdc6a54b0a62fc",
-      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
-      "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
-      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
-      "review_note": "Only match a unique owned outgoing shoulder at the effective page boundary. An earlier release cannot carry a stale accidental into the next bar.",
-      "reviewed_app_commit": "55a3fa7f0f74475f0f6a60d3afa34ad38390e8c6"
+      "standalone_sha256": "33ba631e047bf7e8b839a341cd3798bbaa75b443b803faf6adce739e6feb31c4",
+      "standalone_normalized_sha256": "33ba631e047bf7e8b839a341cd3798bbaa75b443b803faf6adce739e6feb31c4",
+      "accuracy_review": "Preserve decoded event order while resolving only unique page tie owners under a complete typed note permutation. Reject duplicate source claims regardless of event ordering.",
+      "accuracy_reviewed_app_base": "1b781b642d6df43aa59131b651b0c10d91016862",
+      "accuracy_reviewed_reader_base": "ef7dbb12959121577ff16fef42baf8e537eb6088",
+      "review_note": "Preserve decoded event order while resolving only unique page tie owners under a complete typed note permutation. Reject duplicate source claims regardless of event ordering.",
+      "reviewed_app_commit": "1b781b642d6df43aa59131b651b0c10d91016862",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     },
     "src/sheet_music_recognition/cli.py": {
       "standalone_path": "src/sheet_music_recognition/cli.py",
@@ -35241,9 +35242,11 @@
       "standalone_path": "tests/test_releasing_tie_owners.py",
       "license": "Apache-2.0",
       "origin": "Original regression coverage for dense tied reattacks and preserved ambiguity with parallel sources.",
-      "standalone_sha256": "6fc3837ecf132af7c2e510cebe5a969b8bcd6cf87bc60119ff44b6510f9bee58",
-      "standalone_normalized_sha256": "6fc3837ecf132af7c2e510cebe5a969b8bcd6cf87bc60119ff44b6510f9bee58",
-      "review_note": "Original regression coverage for dense tied reattacks and preserved ambiguity with parallel sources."
+      "standalone_sha256": "e27ff09f907b8116dc35dd6fe3ed9a02ebe0f101b5cb784738e2dcf9f6879930",
+      "standalone_normalized_sha256": "e27ff09f907b8116dc35dd6fe3ed9a02ebe0f101b5cb784738e2dcf9f6879930",
+      "review_note": "The independent-staff test declares both staves on both events so the typed admission guard reaches the tie check.",
+      "reviewed_app_commit": "1b781b642d6df43aa59131b651b0c10d91016862",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     },
     "CompactAugmentationDotTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactAugmentationDotTest.java",
@@ -35501,10 +35504,11 @@
       "standalone_path": "tests/test_boundary_ties.py",
       "license": "Apache-2.0",
       "origin": "Original standalone page tie continuity and synthetic terminal release controls.",
-      "standalone_normalized_sha256": "445666c5497690bfb68862bd9de81db03034075c163e6e59d554de101f5f0534",
-      "standalone_sha256": "445666c5497690bfb68862bd9de81db03034075c163e6e59d554de101f5f0534",
-      "review_note": "Original terminal-clock tie controls check the held and detached pitches in decoded documents, MIDI and MusicXML and preserve nominal input timing.",
-      "reviewed_app_commit": "55a3fa7f0f74475f0f6a60d3afa34ad38390e8c6"
+      "standalone_normalized_sha256": "0f47caaa667c20f2f1b8f749a2f9dfc200a7eba92585e242d2f2af5d9c95599e",
+      "standalone_sha256": "0f47caaa667c20f2f1b8f749a2f9dfc200a7eba92585e242d2f2af5d9c95599e",
+      "review_note": "Verify full typed regrouping through MIDI and written ties. Preserve input order and reject stale or duplicate event indexes.",
+      "reviewed_app_commit": "1b781b642d6df43aa59131b651b0c10d91016862",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     },
     "ScoreBoundaryTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreBoundaryTiesTest.java",
