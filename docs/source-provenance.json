@@ -33098,13 +33098,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "17eb34082ee3ab4aead36f91f441ea711148add74459e737225f09b3f9ae9dd8",
-      "source_normalized_sha256": "17eb34082ee3ab4aead36f91f441ea711148add74459e737225f09b3f9ae9dd8",
+      "source_sha256": "74bf6766c897dcbd6d1b6d688eb8a1f09815af5525df013d68c3f92128627552",
+      "source_normalized_sha256": "74bf6766c897dcbd6d1b6d688eb8a1f09815af5525df013d68c3f92128627552",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "2b41f3169a372d932a43eaa719e4e31cae23a6ce",
+      "reviewed_app_commit": "11a2a12ac0d277385d3c37d0a712795c859bc6df",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "App Java MusicXML emits explicit route labels and terminal boundary offsets. Standalone implements those directions in its existing Python exporter.",
+      "review_note": "The app retains source measure identity on cloned independent parts for octave stops; the standalone writer constructs those scoped measures directly.",
       "accuracy_review": "App pedal and glissando links respect retained physical source sections. Standalone uses its writer dispatcher and Python pedal sheets; its shared voice-evidence module is unchanged.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
@@ -34817,6 +34817,16 @@
       "standalone_sha256": "bdef9c266c9bcb771f47f7f40ef47f48930bcf3e922fbb67711579466c3655ce",
       "standalone_normalized_sha256": "bdef9c266c9bcb771f47f7f40ef47f48930bcf3e922fbb67711579466c3655ce",
       "reviewed_app_commit": "39ed2a45e77f253941b0f1e7434ea31348f7ed38"
+    },
+    "MusicXmlIndependentStaffs.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/MusicXmlIndependentStaffs.java",
+      "standalone_path": null,
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "3c85a0fbe89999080eb06a00be30c463c2e489994f924da291c6e1af7da14c09",
+      "source_normalized_sha256": "3c85a0fbe89999080eb06a00be30c463c2e489994f924da291c6e1af7da14c09",
+      "review_note": "The app projects only each independent part's own transposition and preserves source page/system breaks; standalone already writes independent parts directly.",
+      "reviewed_app_commit": "11a2a12ac0d277385d3c37d0a712795c859bc6df"
     }
   },
   "finite_curved_approach_review": {
