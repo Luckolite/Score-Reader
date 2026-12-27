@@ -82,6 +82,44 @@ class NavigationAdmissionTest(unittest.TestCase):
                             self.assertFalse(path.exists())
                     self.assertEqual(before, doc)
 
+    def test_only_the_retained_side_of_a_gap_can_supply_a_jump(self):
+        import copy
+
+        for expressive in (False, True):
+            for case in ('adjacent', 'lost', 'full', 'owned', 'duplicate', 'unused', 'command'):
+                with self.subTest(expressive=expressive, case=case):
+                    pages = [document([4, 4], [note(0, p), note(4, p + 1)], [])['pages'][0]
+                             for p in (60, 64)]
+                    pages[0]['sourcePage'] = 1
+                    pages[1]['sourcePage'] = 2 if case == 'adjacent' else 3
+                    left, right = [p['score']['playbackDirections'] for p in pages]
+                    if case == 'command':
+                        right.append(direction(0, 7))
+                    else:
+                        if case != 'unused':
+                            right.append(direction(2, 8))
+                        if case != 'owned':
+                            left.append(dict(direction(1 if case == 'full' else 2, 0),
+                                             details=dict(eventId='sign', printedText='Segno',
+                                                          quarterBeatOffset=4 if case == 'full' else 0)))
+                        if case in ('owned', 'duplicate'):
+                            right.append(dict(direction(0, 0), details=dict(eventId='sign', printedText='Segno')))
+                    if expressive:
+                        pages[0]['score']['expressiveEvents'] = unresolved(True)['pages'][0]['score']['expressiveEvents']
+                    doc = dict(pages=pages)
+                    before = copy.deepcopy(doc)
+                    with tempfile.TemporaryDirectory() as folder:
+                        path = Path(folder) / 'partial.mid'
+                        if case in ('lost', 'full', 'command'):
+                            with self.assertRaisesRegex(ValueError, 'omitted score pages'):
+                                write_midi(doc, path)
+                            self.assertFalse(path.exists())
+                        else:
+                            write_midi(doc, path)
+                            expected = [60, 61, 64, 65] + ([] if case == 'unused' else [64, 65])
+                            self.assertEqual(expected, [p for p, _, _ in note_intervals(path.read_bytes())])
+                    self.assertEqual(before, doc)
+
     def test_partial_score_requires_retained_pages_between_repeat_edges(self):
         for expressive in (False, True):
             for later_page, local_repeat, expected in (

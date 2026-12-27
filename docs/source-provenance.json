@@ -15352,15 +15352,15 @@
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "4796cd69e913f7424539274b00c4295aac199a74c770ee6e1f7ff35df052dbbd",
-      "reviewed_app_commit": "716fb5a291e1e1ba2cca21515532ec9beb430b5d",
+      "reviewed_sha256": "2486132058ffbfdf586653671b521fb3a454265f92d9fff92414295f2ac1cd69",
+      "reviewed_app_commit": "c4cfadd573f1bafda5a9f848f49282bfc880cdd5",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
-      "review_note": "Check page-local direction ownership before joining pages. Both clocks preserve a zero-offset terminal command and an ending span crossing pages. Android and Windows already bound local starts in ScorePageInterpretation and ScoreSemanticWire.",
-      "standalone_sha256": "4796cd69e913f7424539274b00c4295aac199a74c770ee6e1f7ff35df052dbbd",
-      "standalone_normalized_sha256": "4796cd69e913f7424539274b00c4295aac199a74c770ee6e1f7ff35df052dbbd",
-      "accuracy_review": "Check page-local direction ownership before joining pages. Both clocks preserve a zero-offset terminal command and an ending span crossing pages. Android and Windows already bound local starts in ScorePageInterpretation and ScoreSemanticWire.",
-      "accuracy_reviewed_app_base": "716fb5a291e1e1ba2cca21515532ec9beb430b5d",
-      "accuracy_reviewed_reader_base": "fcf9e9cec2c6ae721de2c4c6e86b564f3ffb8cc0"
+      "review_note": "Reader may join a list of physically disconnected pages. At a known gap reject a jump only supported by the opposite edge. Revalidate disputed owners using the same Java traversal in both playback adapters. Keep locally owned duplicates and unused directions.",
+      "standalone_sha256": "2486132058ffbfdf586653671b521fb3a454265f92d9fff92414295f2ac1cd69",
+      "standalone_normalized_sha256": "2486132058ffbfdf586653671b521fb3a454265f92d9fff92414295f2ac1cd69",
+      "accuracy_review": "Reader may join a list of physically disconnected pages. At a known gap reject a jump only supported by the opposite edge. Revalidate disputed owners using the same Java traversal in both playback adapters. Keep locally owned duplicates and unused directions.",
+      "accuracy_reviewed_app_base": "c4cfadd573f1bafda5a9f848f49282bfc880cdd5",
+      "accuracy_reviewed_reader_base": "a6ee5ee43637e09a4dbe51d12218f0f86fb9d1c3"
     },
     "src/sheet_music_recognition/neutral_rest_caption.py": {
       "origin": "Original standalone Python implementation; Apache-2.0.",

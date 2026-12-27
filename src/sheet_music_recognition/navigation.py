@@ -7,7 +7,7 @@ import warnings
 from bisect import bisect_left, bisect_right
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
 from ._written_bars import written_successor
-from .semantic_wire import encode, integer, owned_start
+from .semantic_wire import JUMPS, encode, integer, owned_start
 from .tie_owners import tie_pitch
 from .slide_performance import mark_linear_slide_visits
 from .typed_events import event_kind, validate_unpitched, unique_event_indexes
@@ -313,6 +313,61 @@ def _bound_source_adjacent(previous, following):
             and page + 2 == following.get('sourcePage'))
 
 
+def _verify_gap_owners(pages, gaps, occurrences):
+    """A mark printed across an omitted page cannot be the sole owner of a jump."""
+    missing = set(gaps)
+    omitted, retained_ids = {}, set()
+    count = 0
+    for i, page in enumerate(pages):
+        beats = page['measureBeats']
+        opening = count in missing
+        count += len(beats)
+        closing = count in missing
+        if not (opening or closing):
+            continue
+        for j, mark in enumerate(page.get('score', {}).get('playbackDirections', ())):
+            kind = mark['kind']
+            bar = mark['measureBoundary']
+            beat = mark.get('details', {}).get('quarterBeatOffset', 0)
+            if opening and not bar and not beat:
+                end, position = False, count - len(beats)
+            elif closing and (bar == len(beats) and not beat
+                              or beats and bar == len(beats) - 1 and beat == beats[-1]):
+                end, position = True, count
+            else:
+                continue
+            if kind not in (0, 3, 1, 12, *JUMPS):
+                continue
+            # Java has already checked that equal source ids have equivalent
+            # instructions. Do not re-run traversal for a witnessed duplicate.
+            identity = position, kind, mark.get('details', {}).get('eventId', '')
+            if not beats or end == (kind in (0, 3)):
+                omitted[i, j] = identity
+            else:
+                retained_ids.add(identity)
+    if retained_ids.issuperset(omitted.values()) or not any(
+            mark['kind'] in JUMPS for page in pages
+            for mark in page.get('score', {}).get('playbackDirections', ())):
+        return
+    # Let the same traversal resolve named destinations, pass selectors and
+    # independently printed duplicates. Unused signs do not veto local music.
+    beats, retained = [], []
+    for i, page in enumerate(pages):
+        retained.extend(row for j, row in enumerate(_page_directions(page, len(beats)))
+                        if (i, j) not in omitted)
+        beats.extend(page['measureBeats'])
+    try:
+        route = (_document_route(beats, retained, pages)['route']
+                 if any(_repeat_witnesses(p) for p in pages) else _route(beats, retained))
+    except ValueError as error:
+        raise ValueError('Cannot verify navigation across omitted score pages') from error
+    replay = route['occurrences']
+    if (not route['complete'] or route['diagnostics'] or len(replay) != len(occurrences)
+            or any(a[key] != b[key] for a, b in zip(replay, occurrences)
+                   for key in ('start', 'end', 'phase', 'repeatPasses'))):
+        raise ValueError('Navigation depends on a mark across omitted score pages')
+
+
 def require_retained_navigation(pages, occurrences):
     gaps = []
     boundary = 0
@@ -330,6 +385,7 @@ def require_retained_navigation(pages, occurrences):
         if (gap < len(gaps)
                 and (gaps[gap], 0) < (departure['measureIndex'], departure['quarterBeatOffset'])):
             raise ValueError('A navigation return crosses omitted score pages; include those pages to export playback')
+    _verify_gap_owners(pages, gaps, occurrences)
 
 
 def arrangement_ranges(pages):
