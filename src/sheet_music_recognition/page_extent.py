@@ -88,7 +88,8 @@ def bound_estimated_releases(document):
     return dict(document, pages=bounded)
 
 
-def _terminal_page(page):
+def terminal_page(page):
+    """Use only an owned, explicit final release to extend the page clock."""
     beats = page.get('measureBeats')
     notes = page.get('score', {}).get('notes')
     total = page.get('totalBeats')
@@ -97,7 +98,9 @@ def _terminal_page(page):
     extent = total
     nominal = None
     for event in page['events']:
-        onset, duration = event['startBeat'], event['durationBeats']
+        onset, duration = event.get('startBeat'), event.get('durationBeats')
+        if type(onset) not in (int, float) or type(duration) not in (int, float):
+            return page  # Raw page tie resolution can also see incomplete timing rows.
         end = onset + duration
         if end <= total + 1e-6:
             continue
@@ -134,7 +137,7 @@ def _terminal_page(page):
 def performed_extent(document):
     """Keep attacks and source data untouched when extending the last inferred measure."""
     pages = document['pages']
-    adjusted = [_terminal_page(page) for page in pages]
+    adjusted = [terminal_page(page) for page in pages]
     if all(a is b for a, b in zip(adjusted, pages)):
         return document
     return dict(document, pages=adjusted)

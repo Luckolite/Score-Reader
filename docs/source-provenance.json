@@ -34312,11 +34312,13 @@
       "standalone_path": "src/sheet_music_recognition/boundary_ties.py",
       "license": "Apache-2.0",
       "origin": "Original standalone adapter, reviewed against paired application and desktop behavior.",
-      "standalone_sha256": "3b62eeaeb2c9b1db1d9aa218981a5fa70e46b8845ca44d44e18a98764718ec6b",
-      "standalone_normalized_sha256": "3b62eeaeb2c9b1db1d9aa218981a5fa70e46b8845ca44d44e18a98764718ec6b",
+      "standalone_sha256": "55d75b81fe740f30e837afb1e1ad6860bc5087f9e9df1eabdefdc6a54b0a62fc",
+      "standalone_normalized_sha256": "55d75b81fe740f30e837afb1e1ad6860bc5087f9e9df1eabdefdc6a54b0a62fc",
       "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
-      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
+      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
+      "review_note": "Only match a unique owned outgoing shoulder at the effective page boundary. An earlier release cannot carry a stale accidental into the next bar.",
+      "reviewed_app_commit": "55a3fa7f0f74475f0f6a60d3afa34ad38390e8c6"
     },
     "src/sheet_music_recognition/cli.py": {
       "standalone_path": "src/sheet_music_recognition/cli.py",
@@ -35405,9 +35407,9 @@
       "standalone_path": "src/sheet_music_recognition/page_extent.py",
       "license": "Apache-2.0",
       "origin": "Original standalone terminal clock handling and synthetic page-transition controls.",
-      "standalone_normalized_sha256": "d006e313af7a0f9c017251ec2c71311b3a4f129bd7db749d22d29c496ff71839",
-      "standalone_sha256": "d006e313af7a0f9c017251ec2c71311b3a4f129bd7db749d22d29c496ff71839",
-      "review_note": "Only a uniquely owned terminal estimated note may be shortened to its verified page end. Keep explicit overrun, competing tie owners and disputed source evidence intact.",
+      "standalone_normalized_sha256": "bf21199edcc639119b53b00aa291f25929af7fbad99df4135574c7c9af974ea8",
+      "standalone_sha256": "bf21199edcc639119b53b00aa291f25929af7fbad99df4135574c7c9af974ea8",
+      "review_note": "Use the same explicit terminal extent in playback and page tie matching. Incomplete timing rows do not establish a new edge.",
       "reviewed_app_commit": "55a3fa7f0f74475f0f6a60d3afa34ad38390e8c6"
     },
     "tests/test_terminal_page_clock.py": {
@@ -35417,6 +35419,15 @@
       "standalone_normalized_sha256": "bb26bf347ee138849034666dab646f7ad4504d57ba087244b2174a1766266e5e",
       "standalone_sha256": "bb26bf347ee138849034666dab646f7ad4504d57ba087244b2174a1766266e5e",
       "review_note": "Original short-page controls cover overrun, document immutability, unrelated held ties and ambiguous unison owners across the page seam.",
+      "reviewed_app_commit": "55a3fa7f0f74475f0f6a60d3afa34ad38390e8c6"
+    },
+    "tests/test_boundary_ties.py": {
+      "standalone_path": "tests/test_boundary_ties.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone page tie continuity and synthetic terminal release controls.",
+      "standalone_normalized_sha256": "445666c5497690bfb68862bd9de81db03034075c163e6e59d554de101f5f0534",
+      "standalone_sha256": "445666c5497690bfb68862bd9de81db03034075c163e6e59d554de101f5f0534",
+      "review_note": "Original terminal-clock tie controls check the held and detached pitches in decoded documents, MIDI and MusicXML and preserve nominal input timing.",
       "reviewed_app_commit": "55a3fa7f0f74475f0f6a60d3afa34ad38390e8c6"
     }
   },

@@ -40,6 +40,47 @@ class BoundaryTieTests(unittest.TestCase):
                 doc['pages'][1]['events'][0][field] = value
                 self.assertFalse(resolve_boundary_ties(doc)['pages'][1]['events'][0]['tiedFromPrevious'])
 
+    def test_explicit_extension_moves_the_tie_seam_without_retiming_source(self):
+        for held in (True, False):
+            with self.subTest(held=held), tempfile.TemporaryDirectory() as folder:
+                doc = document()
+                left, right = doc['pages']
+                event = left['events'][0]
+                note = left['score']['notes'][0]
+                event.update(measureIndex=0, midi=61, boundaryAccidental=1,
+                             durationBeats=4.5 if held else 4)
+                note.update(measureIndex=0, staffIndex=0, staffCount=1, writtenAccidental=1)
+                if not held:
+                    left['events'].append(dict(event, midi=67, sourceNoteIndex=1,
+                                               durationBeats=4.5, boundaryTies=0))
+                    left['score']['notes'].append(dict(note, writtenAccidental=2))
+                before = copy.deepcopy(doc)
+                resolved = resolve_boundary_ties(doc)
+                self.assertEqual(left, resolved['pages'][0])
+                self.assertEqual(held, resolved['pages'][1]['events'][0]['tiedFromPrevious'])
+                self.assertEqual(resolved, resolve_boundary_ties(resolved))
+                midi, xml = Path(folder)/'out.mid', Path(folder)/'out.musicxml'
+                write_midi(resolved, midi)
+                write_musicxml(resolved, xml)
+                attacks = sorted(note_intervals(midi.read_bytes()))
+                expected = [(61, 0, 4080)] if held else [(60, 2160, 4080), (61, 0, 1920), (67, 0, 2160)]
+                self.assertEqual(expected, attacks)
+                measures = ET.parse(xml).findall('part/measure')
+                self.assertEqual(['stop'] if held else [],
+                                 [t.get('type') for t in measures[1].findall('note/tie')])
+                self.assertEqual(before, doc)
+
+    def test_ambiguous_or_incomplete_extension_cannot_bind_a_new_owner(self):
+        for row in (dict(durationBeats=1), dict(startBeat=None, durationBeats=1),
+                    dict(startBeat=0, durationBeats=1, sourceNoteIndex=0)):
+            with self.subTest(row=row):
+                doc = document()
+                left = doc['pages'][0]
+                left['events'][0].update(measureIndex=0, durationBeats=4.5)
+                left['score']['notes'][0]['measureIndex'] = 0
+                left['events'].append(row)
+                self.assertFalse(resolve_boundary_ties(doc)['pages'][1]['events'][0]['tiedFromPrevious'])
+
     def test_gap_after_outgoing_note_prevents_tie(self):
         doc = document()
         doc['pages'][0]['events'][0]['durationBeats'] = 3

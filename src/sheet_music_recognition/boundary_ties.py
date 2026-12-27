@@ -6,9 +6,10 @@ import math
 from collections import Counter
 
 from .clef_export import LAYOUT
+from .page_extent import terminal_page
 from .tie_owners import releasing_links, sound_lanes, tie_pitch
 from .navigation import _page_origin, arrangement_ranges, source_pages_adjacent
-from .typed_events import event_kind, validate_unpitched
+from .typed_events import event_kind, unique_event_indexes, validate_unpitched
 from .semantic_wire import valid_boundary_ties as _valid_boundary_ties
 
 
@@ -203,6 +204,7 @@ def resolve_boundary_ties(document):
         candidates = {}
         claims = Counter()
         outgoing = None
+        extended_owners = None
         for number, current in enumerate(events):
             if event_kind(current) == 'UNPITCHED':
                 continue
@@ -223,6 +225,12 @@ def resolve_boundary_ties(document):
             if not adjacent or not _usable_endpoint(current) or abs(current["startBeat"]) > .04:
                 continue
             if outgoing is None:
+                # Match at the same boundary as the written and performed clocks.
+                # Keep the source page and its nominal measure lengths untouched.
+                adjusted = terminal_page(before)
+                if adjusted is not before:
+                    total = adjusted['totalBeats']
+                    extended_owners = unique_event_indexes(before['events'])
                 before_parts, after_parts = intervals(before), intervals(after)
                 outgoing = [(i, event) for i, event in enumerate(before["events"])
                             if event.get("boundaryTies", 0) & 12 and _usable_endpoint(event)]
@@ -270,7 +278,8 @@ def resolve_boundary_ties(document):
         # after counting every physical shoulder at the release and attack.
         matches = [(number, owners[0]) for number, owners in candidates.items()
                    if len(owners) == 1 and claims[owners[0]] == 1
-                   and number in eligible[index] and owners[0] in eligible[index - 1]]
+                   and number in eligible[index] and owners[0] in eligible[index - 1]
+                   and (extended_owners is None or extended_owners.get(owners[0]) == owners[0])]
         if numbered and (matches or (legacy and contiguous)):
             if restarts is None:
                 restarts = {part['firstPage'] for part in arrangement_ranges(pages)}
