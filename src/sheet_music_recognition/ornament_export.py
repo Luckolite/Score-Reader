@@ -11,6 +11,7 @@ MASK = (7 << 5) | (1 << 8) | (3 << 9) | (3 << 11) | (1 << 13) | (1 << 14) | (7 <
 TYPE_MASK = 7 << 5
 TRILL = 1 << 5
 TRILL_WAVE = 1 << 8
+NEIGHBOR_SIGNS = (3 << 9) | (3 << 11)
 LONG_MORDENT = 1 << 8
 
 
@@ -36,7 +37,8 @@ def bind_trill_waves(notes, tie_links):
         while last in successors:
             following = successors[last]
             next_flags = notes[following]['retainedOrnamentFlags']
-            if next_flags & (TYPE_MASK | TRILL_WAVE) != TRILL:
+            # A new auxiliary accidental belongs to this head, even on a tie.
+            if next_flags & (TYPE_MASK | TRILL_WAVE | NEIGHBOR_SIGNS) != TRILL:
                 break
             last = following
             chain.add(last)

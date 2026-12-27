@@ -15321,13 +15321,14 @@
     "src/sheet_music_recognition/ornament_export.py": {
       "origin": "Original standalone Python implementation; Apache-2.0.",
       "standalone_path": "src/sheet_music_recognition/ornament_export.py",
-      "standalone_sha256": "26275262da93e4f612a00397daf9ef42b3d9807cd69a20a65d3f0fb6fc865e1a",
+      "standalone_sha256": "e0312c7c3d354646b1a04aacdba693dc4a6aacd5491032e9fafbaa14a800dbd1",
       "reviewed_sha256": "5c4a27bcb2547c9d7b3dda1174790bfea7a30f63fef563f5719c4d2a09bdb570",
       "license": "Apache-2.0",
       "recognition96_review_note": "Reviewed recognition96: complete raw attached approach branches preserve isolated written scoop/plop through Java and standalone MusicXML; one-pixel raw head-fringe contact closes only beside strict ink inside the same independently proved head. Existing finite cap, contains and contour limits remain unchanged. Original synthetic tests only; Guide292/audio97, models and dependencies unchanged. Cached phrase-stage and derived291 consumer proof are scoped, not full native/device/render validation.",
       "reviewed_app_commit": "752dd264b693113ded7519cb6e9c5358e99362d5",
       "reviewed_app_state": "Reviewed recognition96 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "26275262da93e4f612a00397daf9ef42b3d9807cd69a20a65d3f0fb6fc865e1a"
+      "standalone_normalized_sha256": "e0312c7c3d354646b1a04aacdba693dc4a6aacd5491032e9fafbaa14a800dbd1",
+      "review_note": "Standalone MusicXML stops a carried trill extension before a continuation's explicit accidental."
     },
     "src/sheet_music_recognition/performance.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
@@ -33104,13 +33105,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "7ea5dccfb3f1ff90e5ca74dda22ea235af6689f16f3bcf1e3bc12dfb8331574b",
-      "source_normalized_sha256": "7ea5dccfb3f1ff90e5ca74dda22ea235af6689f16f3bcf1e3bc12dfb8331574b",
+      "source_sha256": "cf6be86f8083d61da76777c4d0d1bcb1b93ab810005b7e9dfce7adef6566fc0a",
+      "source_normalized_sha256": "cf6be86f8083d61da76777c4d0d1bcb1b93ab810005b7e9dfce7adef6566fc0a",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "7004fb643f3b3b77a8077b8d00c44ffa2e1375d2",
+      "reviewed_app_commit": "e733d4cd5a0116c175dde1502f774ce5c77f8ca3",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "App MusicXML writes delayed turn types already emitted by the standalone MusicXML writer.",
+      "review_note": "Android MusicXML retains typed trill extensions and protects explicit neighboring accidentals at simultaneous or tied boundaries.",
       "accuracy_review": "App pedal and glissando links respect retained physical source sections. Standalone uses its writer dispatcher and Python pedal sheets; its shared voice-evidence module is unchanged.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"

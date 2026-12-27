@@ -40,6 +40,19 @@ class MusicXmlOrnamentTests(unittest.TestCase):
         self.assertEqual([('above','flat'),('below','sharp')],[(m.get('placement'),m.text) for m in marks])
         self.assertEqual(['turn','accidental-mark','accidental-mark','tremolo'],[n.tag for n in root.find('.//ornaments')])
 
+    def test_tied_trill_keeps_an_independently_marked_neighbor(self):
+        for sign, expected in ((0, None), (512, 'flat'), (1024, 'natural'), (1536, 'sharp')):
+            doc = document([32 | 256, 32 | sign])
+            page = doc['pages'][0]
+            page['events'][1].update(midi=60, startBeat=1, tiedFromPrevious=True)
+            page['score']['notes'][1].update(tiedFromPrevious=True)
+            notes = self.export(doc).findall('.//note[pitch]')
+            self.assertIsNotNone(notes[1].find("tie[@type='stop']"))
+            self.assertEqual(expected, notes[1].findtext('.//accidental-mark'))
+            self.assertEqual(bool(sign), notes[1].find('.//trill-mark') is not None)
+            stop = notes[0 if sign else 1].find(".//wavy-line[@type='stop']")
+            self.assertIsNotNone(stop)
+
     def test_explicit_natural_is_not_lost(self):
         root=self.export(document([(1<<5)|(2<<9)]))
         self.assertEqual('natural',root.findtext('.//accidental-mark'))
