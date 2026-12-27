@@ -20,7 +20,30 @@ public final class ExpressiveDirectionText {
 
     private static final Rule PEDAL_RING =
             rule(Kind.UNRESOLVED_DIRECTION, "^\\s*let\\s+(?:the\\s+)?pedal\\s+ring[.!]?\\s*$");
-    private static final Rule PEDAL_RELEASE = rule(Kind.PEDAL_UP, "senza\\s+(?:pedale|ped\\.?)");
+    private static final String PEDAL = "ped(?:ale?|\\.?)";
+    private static final Rule PEDAL_RELEASE =
+            rule(Kind.PEDAL_UP, "(?:(?:senza|non(?:\\s+usare)?)\\s+(?:il\\s+)?"
+                    + "|(?:no|not|without|release)\\s+(?:the\\s+)?)" + PEDAL
+                    + "|" + PEDAL + "\\s+(?:no|off|up)");
+    // A different pedal, partial stroke or negated instruction has no safe damper action.
+    private static final Rule OTHER_PEDAL =
+            rule(Kind.UNRESOLVED_DIRECTION,
+                    "(?:mezzo|half|½|1/2|sost\\.?|sostenuto)[\\s-]*" + PEDAL
+                            + "|(?:not|non|never|don['’]t)\\s+(?:release|senza|with|con|without)"
+                            + "\\s+(?:(?:the|il)\\s+)?" + PEDAL
+                            + "|" + PEDAL + "\\s+tonale");
+    private static final Rule WITH_PEDAL = rule(Kind.PEDAL_DOWN, "(?:con|with)\\s+pedal");
+
+    static boolean qualifiedPedal(String printed) {
+        String text = normalized(printed).strip();
+        return PEDAL_RELEASE.pattern().matcher(text).find()
+                || OTHER_PEDAL.pattern().matcher(text).find()
+                || PEDAL_WITH_LABEL.matcher(text).matches();
+    }
+
+    private static final Pattern PEDAL_WITH_LABEL =
+            Pattern.compile("(?:con|with)\\s+" + PEDAL + "[.!]?");
+
     private static final Rule OPENING_CHARACTER =
             rule(Kind.UNRESOLVED_DIRECTION, "^\\s*stately[.!]?\\s*$");
     private static final Pattern PROGRESSION = Pattern.compile("\\b(?:a\\s+)?poco\\s+a\\s+poco\\b");
@@ -100,6 +123,8 @@ public final class ExpressiveDirectionText {
                     rule(Kind.BREATH, "breath(?:\\s+mark)?"),
                     rule(Kind.CAESURA, "caesura"),
                     rule(Kind.PEDAL_DOWN, "ped\\.?|pedale"),
+                    WITH_PEDAL,
+                    OTHER_PEDAL,
                     PEDAL_RELEASE,
                     PEDAL_RING,
                     rule(Kind.UNRESOLVED_DIRECTION, BOW_CAPTION),
@@ -255,9 +280,14 @@ public final class ExpressiveDirectionText {
                     new Direction(Kind.UNRESOLVED_DIRECTION, Strength.UNSPECIFIED, printed, ""));
         var result = new ArrayList<Direction>();
         int progression = -1;
+        boolean hasPedal = normalized.contains("ped");
         for (var rule : RULES) {
+            if (!hasPedal && (rule.kind() == Kind.PEDAL_DOWN || rule == PEDAL_RELEASE
+                    || rule == OTHER_PEDAL || rule == PEDAL_RING)) continue;
             var match = rule.pattern().matcher(normalized);
             if (!match.find()) continue;
+            if ((rule.kind() == Kind.PEDAL_DOWN || rule == PEDAL_RELEASE)
+                    && OTHER_PEDAL.pattern().matcher(normalized).find()) continue;
             if (rule.kind() == Kind.PEDAL_DOWN
                     && PEDAL_RELEASE.pattern().matcher(normalized).find()) continue;
             String before = normalized.substring(0, match.start()),

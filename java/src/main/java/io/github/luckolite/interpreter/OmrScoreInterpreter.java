@@ -5081,7 +5081,7 @@ final class OmrScoreInterpreter {
         accidentalInk.addAll(recoveredInlineFlats.values());
         detachPreMeterOpeningSharps(detected, writtenAccidentalChoices, measures, localAccidentals,
                 labels, gray, annotationGray, width, height);
-        resolveNaturalOnDisplacedHalves(detected, writtenAccidentalChoices, sourceProvedNaturals,
+        resolveSignsOnDisplacedHalves(detected, writtenAccidentalChoices, sourceProvedNaturals,
                 labels, gray, annotationGray, width, height);
         resolveBrokenNaturals(detected, writtenAccidentalChoices, sourceProvedNaturals, labels, gray, annotationGray, width, height);
         for (int i = 0; i < detected.size(); i++) {
@@ -18178,7 +18178,7 @@ final class OmrScoreInterpreter {
         if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .25
                 || rest.staffCount() != 2 || rest.staffIndex() < 0 || rest.staffIndex() > 1
                 || rest.measureIndex() < 0 || rest.measureIndex() >= measures.size()
-                || gray == original || labels.length != gray.length) return false;
+                || !sameRaster(gray, original) || labels == null || labels.length != gray.length) return false;
         var measure = measures.get(rest.measureIndex());
         float rx = width * (measure.left() + rest.positionInMeasure() * (measure.right() - measure.left()));
         float ry = rest.pageY() * height, halfHeight = rest.pageHeight() * height * .5f;
@@ -18190,9 +18190,12 @@ final class OmrScoreInterpreter {
                     || event.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP) continue;
             float gap = n.staffGap, lead = n.head.centerX - rx;
-            if (gap < 12 || gap > 27 || lead < gap * .95f || lead > gap * 1.7f
+            if (gap < 10 || gap > 27 || lead < gap * .95f || lead > gap * 3f
                     || Math.abs(n.head.centerY - ry) > gap * .32f
                     || halfHeight < gap * 1.12f || halfHeight > gap * 1.55f) continue;
+            if (lead > gap * 1.7f) {
+                if (!displacedSharpOwner(n, notes, rx, gray, original, width, height)) continue;
+            } else if (gap < 12 || gray == original) continue;
             if (owner != null) return false;
             owner = n;
         }
@@ -18215,6 +18218,20 @@ final class OmrScoreInterpreter {
         if (sharpPixels < gap * gap * .65f || restPixels > gap * gap * .04f) return false;
         return rawSharpInBounds(gray, width, height, owner.head, gap, left, right, top, bottom, true, true)
                 && rawSharpInBounds(original, width, height, owner.head, gap, left, right, top, bottom, true, true);
+    }
+
+    // The nearer head of a displaced second can push an upper sharp one
+    // head-width farther from its owner. Require both hollow heads at one attack.
+    private static boolean displacedSharpOwner(DetectedNote upper, List<DetectedNote> notes,
+            float restX, byte[] gray, byte[] raw, int w, int h) {
+        if (upper.event.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_HALF) return false;
+        float g = upper.staffGap;
+        for (var lower : notes) {
+            if (lower.head.minX > restX + .58f * g && lower.head.centerX <= restX + 1.7f * g
+                    && lower.event.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    && displacedHollowPair(lower, upper, gray, raw, w, h)) return true;
+        }
+        return false;
     }
 
     /** A recognized key-signature glyph can resemble a rest in the playable rectangle. */
@@ -75191,16 +75208,84 @@ final class OmrScoreInterpreter {
         return paired >= .78f * (last - first + 1) && open >= .82f * (last - first + 1);
     }
 
-    /** One natural cannot alter both displaced half notes when its source aligns with only one. */
-    private static void resolveNaturalOnDisplacedHalves(List<DetectedNote> notes,
+    private static boolean displacedHollowPair(DetectedNote low, DetectedNote high,
+            byte[] gray, byte[] raw, int w, int h) {
+        var a = low.event;
+        var b = high.event;
+        float gap = low.staffGap;
+        if (a.measureIndex() != b.measureIndex() || a.staffIndex() != b.staffIndex()
+                || a.staffCount() != 2 || b.staffCount() != 2 || a.positionInMeasure() != b.positionInMeasure()
+                || a.kind() != ScoreNoteEvent.Kind.PITCHED || b.kind() != ScoreNoteEvent.Kind.PITCHED
+                || a.clefBottomDiatonic() != b.clefBottomDiatonic() || b.staffStep() - a.staffStep() != 1
+                || a.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_HALF
+                || b.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_HALF
+                || a.beamCount() != 0 || b.beamCount() != 0 || a.augmentationDots() != 0
+                || b.augmentationDots() != 0 || a.tiedFromPrevious() || b.tiedFromPrevious()
+                || gap < 9 || gap > 26) return false;
+        float dx = high.head.centerX - low.head.centerX, dy = low.head.centerY - high.head.centerY;
+        return dx >= .8f * gap && dx <= 1.4f * gap && dy >= .35f * gap && dy <= .66f * gap
+                && hollowPairInk(gray, w, h, low.head, high.head, gap)
+                && (raw == gray || hollowPairInk(raw, w, h, low.head, high.head, gap));
+    }
+
+    private static boolean hollowPairInk(byte[] image, int w, int h, Component low, Component high, float gap) {
+        return PrintedCadenceDurations.hollowPocket(image, w, h, low.centerX, low.centerY, gap)
+                && PrintedCadenceDurations.hollowPocket(image, w, h, high.centerX, high.centerY, gap);
+    }
+
+    // Split hollow heads share one attack. Their nearest horizontal neighbour
+    // can be the wrong owner when a flat is printed against the upper head.
+    private static boolean upperHalfOwnsFlat(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            DetectedNote low, DetectedNote high, Component glyph) {
+        float gap = low.staffGap;
+        float tail = glyph.maxY - high.head.centerY;
+        if (high.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || glyph.maxX >= low.head.minX || tail < .4f * gap || tail > .85f * gap
+                || !displacedHollowPair(low, high, gray, raw, w, h)) return false;
+        var seed = new AccidentalCandidate(glyph, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        return isFlatGlyph(labels, w, h, seed, gap)
+                && Math.abs(flatPitchCenter(labels, w, seed, gap) - high.head.centerY) <= .25f * gap
+                && (gray == raw || upperFlatInk(gray, w, h, low.head, high.head, gap, seed))
+                && upperFlatInk(raw, w, h, low.head, high.head, gap, seed);
+    }
+
+    private static boolean upperFlatInk(byte[] image, int w, int h, Component low, Component high,
+            float gap, AccidentalCandidate seed) {
+        float y = displacedAccidentalPitch(image, w, h, seed, low, gap, ScoreNoteEvent.ACCIDENTAL_FLAT);
+        return Math.abs(y - high.centerY) <= .25f * gap && low.centerY - y > .4f * gap;
+    }
+
+    /** Resolve displaced half notes before carrying their signs to later attacks. */
+    private static void resolveSignsOnDisplacedHalves(List<DetectedNote> notes,
             IdentityHashMap<Object, WrittenAccidentalChoice> choices,
             IdentityHashMap<Component, Component> proved, byte[] labels, byte[] gray, byte[] raw,
             int width, int height) {
-        if (gray == raw || !sameRaster(gray, raw)) return;
+        if (!sameRaster(gray, raw) || gray.length != (long) width * height
+                || labels == null || labels.length != gray.length) return;
         var claimants = new IdentityHashMap<Component, List<Integer>>();
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
             var choice = choices.get(note.head);
+            if (note.event.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
+                    && choice != null && choice.accidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
+                    && choice.glyph() instanceof Component glyph
+                    && note.event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF
+                    && i + 1 < notes.size()) {
+                var upper = notes.get(i + 1);
+                var other = choices.get(upper.head);
+                if ((other == null || other.glyph() == null)
+                        && upperHalfOwnsFlat(labels, gray, raw, width, height, note, upper, glyph)) {
+                    notes.set(i, new DetectedNote(note.event.withWrittenAccidental(
+                            ScoreNoteEvent.ACCIDENTAL_FROM_KEY), note.head, note.staffGap));
+                    notes.set(i + 1, new DetectedNote(upper.event.withWrittenAccidental(
+                            ScoreNoteEvent.ACCIDENTAL_FLAT), upper.head, upper.staffGap));
+                    choices.remove(note.head);
+                    choices.put(upper.head, new WrittenAccidentalChoice(
+                            ScoreNoteEvent.ACCIDENTAL_FLAT, glyph, upper.head, 1, 1, false));
+                }
+                continue;
+            }
+            if (gray == raw) continue;
             if (note.event.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL
                     && choice != null && choice.accidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL
                     && choice.glyph() instanceof Component glyph)

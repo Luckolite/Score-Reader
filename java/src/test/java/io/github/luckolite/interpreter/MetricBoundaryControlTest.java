@@ -32,6 +32,16 @@ public final class MetricBoundaryControlTest {
             List<ScoreNoteEvent> notes,
             boolean rails,
             List<MeasureRegion> measures) {
+        return detect(notes, rails, measures, List.of(equation("quarter = dotted quarter", left, right)));
+    }
+
+    private static PlayingTechniqueDetector.Word equation(String text, float left, float right) {
+        return new PlayingTechniqueDetector.Word(text, left / W, 45f / H, right / W, 80f / H);
+    }
+
+    private static ScorePageInterpretation detect(
+            List<ScoreNoteEvent> notes, boolean rails, List<MeasureRegion> measures,
+            List<PlayingTechniqueDetector.Word> words) {
         byte[] gray = new byte[W * H];
         Arrays.fill(gray, (byte) 255);
         if (rails)
@@ -42,9 +52,7 @@ public final class MetricBoundaryControlTest {
                         List.of());
         return ScoreExpressionDetector.apply(
                 page,
-                List.of(
-                        new PlayingTechniqueDetector.Word(
-                                "quarter = dotted quarter", left / W, 45f / H, right / W, 80f / H)),
+                words,
                 List.of(new PlayingTechniqueDetector.Staff(100, 164, 16, 0, 1)),
                 gray,
                 W,
@@ -112,5 +120,29 @@ public final class MetricBoundaryControlTest {
                                         new MeasureRegion(320f / W, 580f / W, .25f, .65f)))
                         .expressiveEvents()
                         .isEmpty());
+    }
+
+    @Test
+    public void sameInkCannotSelectAPulseByInputOrder() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int m = 0; m < 2; m++)
+            for (float x : new float[] {.12f, .35f, .55f, .95f}) notes.add(note(m, x, 0));
+        var measures = List.of(new MeasureRegion(20f / W, 300f / W, .25f, .65f),
+                new MeasureRegion(300f / W, 580f / W, .25f, .65f));
+        var pulse = equation("♩ = ♩.", 270, 340);
+        var rival = equation("♩. = ♩", 271, 341);
+        var same = equation("quarter = dotted quarter", 271, 341);
+        for (var words : List.of(List.of(pulse, rival), List.of(rival, pulse), List.of(pulse, same))) {
+            var page = ScoreExpressionDetector.resolve(detect(notes, true, measures, words), 4);
+            var events = page.expressiveEvents();
+            boolean disputed = words.contains(rival);
+            assertEquals(disputed ? 2 : 1, events.size());
+            for (var e : events)
+                assertEquals(disputed ? ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION
+                        : ScoreExpressiveEvent.Kind.METRIC_MODULATION, e.kind());
+            var result = ScoreExpressivePerformance.resolve(120, new ScoreMeterMap(4, List.of()), 2,
+                    List.of(), events, List.of(), Map.of(), ScoreExpressivePerformance.Policy.preview());
+            assertEquals(disputed ? 4 : 2 + 2 / 1.5, result.timeline().activeSecondsAtBeat(8), 1e-8);
+        }
     }
 }

@@ -3,10 +3,13 @@
 package io.github.luckolite.interpreter;
 
 import java.util.*;
+import java.util.regex.Pattern;
 
 /** An equality preserves pulse duration: new quarter BPM = old quarter BPM * right / left. */
 public final class MetricModulationText {
     private static final String PREFIX = "metric-pulse-v1:";
+
+    private static final Pattern SPACES = Pattern.compile("[\\s\\p{Zs}]+");
 
     private MetricModulationText() {}
 
@@ -50,8 +53,11 @@ public final class MetricModulationText {
     }
 
     public static Optional<Pulses> parse(String printed) {
-        if (printed == null) return Optional.empty();
-        var parts = printed.trim().split("=", 3);
+        if (printed == null || printed.indexOf('=') < 0) return Optional.empty();
+        String equation = SPACES.matcher(printed).replaceAll(" ").trim();
+        if (equation.startsWith("(") && equation.endsWith(")"))
+            equation = equation.substring(1, equation.length() - 1);
+        var parts = equation.split("=", 3);
         if (parts.length != 2) return Optional.empty();
         double left = pulse(parts[0]), right = pulse(parts[1]);
         return supported(left) && supported(right)
@@ -60,7 +66,7 @@ public final class MetricModulationText {
     }
 
     private static double pulse(String raw) {
-        String text = raw.strip().toLowerCase(Locale.ROOT).replace('-', ' ');
+        String text = raw.strip().toLowerCase(Locale.ROOT).replace('-', ' ').replace("𝅭", ".");
         int dots = 0;
         if (text.startsWith("double dotted ")) {
             dots = 2;
@@ -75,12 +81,12 @@ public final class MetricModulationText {
             }
         double base =
                 switch (text) {
-                    case "whole", "𝅝" -> 4;
-                    case "half", "𝅗𝅥" -> 2;
-                    case "quarter", "♩", "𝅘𝅥" -> 1;
-                    case "eighth", "♪", "𝅘𝅥𝅮" -> .5;
-                    case "sixteenth", "𝅘𝅥𝅯" -> .25;
-                    case "32nd", "thirty second", "𝅘𝅥𝅰" -> .125;
+                    case "whole", "whole note", "semibreve", "𝅝" -> 4;
+                    case "half", "half note", "minim", "𝅗𝅥" -> 2;
+                    case "quarter", "quarter note", "crotchet", "♩", "𝅘𝅥" -> 1;
+                    case "eighth", "eighth note", "quaver", "♪", "𝅘𝅥𝅮" -> .5;
+                    case "sixteenth", "sixteenth note", "semiquaver", "𝅘𝅥𝅯" -> .25;
+                    case "32nd", "32nd note", "thirty second note", "demisemiquaver", "thirty second", "𝅘𝅥𝅰" -> .125;
                     default -> Double.NaN;
                 };
         return base * (dots == 0 ? 1 : dots == 1 ? 1.5 : 1.75);

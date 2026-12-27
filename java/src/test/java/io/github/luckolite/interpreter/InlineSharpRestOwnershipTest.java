@@ -55,6 +55,44 @@ public class InlineSharpRestOwnershipTest {
         assertFalse(owns(labels, prepared, original));
     }
 
+    private static void hollow(byte[] image, int x, int y) {
+        for (int j = -9; j <= 9; j++) for (int i = -11; i <= 11; i++) {
+            float dy = j + .36f * i;
+            float radius = i * i / 121f + dy * dy / 52f;
+            if (radius >= .36f && radius <= 1.05f) image[(y + j) * WIDTH + x + i] = 0;
+        }
+    }
+
+    @Test
+    public void displacedSharpNeedsBothHollowHeadsAndAnUndisputedRestBox() throws Exception {
+        var page = sharp();
+        var semantic = labels(page);
+        hollow(page, HEAD_X, SHARP_Y + 10);
+        assertFalse(owns(semantic, page, page.clone(), true));
+        hollow(page, HEAD_X + GAP, SHARP_Y);
+        assertTrue(owns(semantic, page, page, true));
+        assertTrue(owns(semantic, page, page.clone(), true));
+        var missing = page.clone();
+        fill(missing, 99, 124, 94, 105, 255);
+        assertFalse(owns(semantic, page, missing, true));
+        assertFalse(owns(semantic, missing, page, true));
+        // An actual two-bulb sixteenth in the same box must survive even
+        // if the semantic plane mistakenly supplies a sharp there.
+        var sixteenth = page.clone();
+        fill(sixteenth, 99, 125, 81, 139, 255);
+        for (int y = 85; y <= 136; y++) {
+            int x = 119 - (y - 85) * 14 / 51;
+            fill(sixteenth, x, x + 1, y, y, 0);
+        }
+        fill(sixteenth, 109, 119, 87, 91, 0);
+        fill(sixteenth, 103, 113, 107, 111, 0);
+        assertFalse(owns(semantic, sixteenth, sixteenth, true));
+        assertFalse(owns(semantic, page, sixteenth, true));
+        assertFalse(owns(semantic, sixteenth, page, true));
+        fill(semantic, 110, 113, 104, 110, OmrMeasurePostProcessor.STEM_OR_REST);
+        assertFalse(owns(semantic, page, page, true));
+    }
+
     private static byte[] sharp() {
         return SharpStaffBandTest.draw(GAP, 23, 3, 1.5f, 1f, 4);
     }
@@ -72,6 +110,11 @@ public class InlineSharpRestOwnershipTest {
     }
 
     private static boolean owns(byte[] labels, byte[] prepared, byte[] original) throws Exception {
+        return owns(labels, prepared, original, false);
+    }
+
+    private static boolean owns(byte[] labels, byte[] prepared, byte[] original, boolean displaced)
+            throws Exception {
         var interpreter = OmrScoreInterpreter.class;
         var component = Class.forName(interpreter.getName() + "$Component");
         var headConstructor = component.getDeclaredConstructor(
@@ -88,7 +131,21 @@ public class InlineSharpRestOwnershipTest {
                 ScoreRestEvent.class, List.class, List.class, byte[].class, byte[].class, byte[].class,
                 int.class, int.class);
         owns.setAccessible(true);
-        return (boolean) owns.invoke(null, REST, MEASURES, List.of(detected.newInstance(note, head, (float) GAP)),
+        var notes = List.of(detected.newInstance(note, head, (float) GAP));
+        if (displaced) {
+            int x = HEAD_X + GAP;
+            var upper = headConstructor.newInstance(
+                    130, x - 8, x + 8, SHARP_Y - 8, SHARP_Y + 8, (float) x, (float) SHARP_Y);
+            var lower = headConstructor.newInstance(
+                    130, HEAD_X - 8, HEAD_X + 8, SHARP_Y + 2, SHARP_Y + 18,
+                    (float) HEAD_X, SHARP_Y + 10f);
+            var a = new ScoreNoteEvent(0, position(HEAD_X), 4, 0, 2, SHARP_Y / (float) HEIGHT,
+                    false, 0, 0, ScoreNoteEvent.ACCIDENTAL_SHARP, ScoreNoteEvent.DURATION_HALF);
+            var b = new ScoreNoteEvent(0, position(HEAD_X), 3, 0, 2, (SHARP_Y + 10f) / HEIGHT,
+                    false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.DURATION_HALF);
+            notes = List.of(detected.newInstance(b, lower, (float) GAP), detected.newInstance(a, upper, (float) GAP));
+        }
+        return (boolean) owns.invoke(null, REST, MEASURES, notes,
                 labels, prepared, original, WIDTH, HEIGHT);
     }
 

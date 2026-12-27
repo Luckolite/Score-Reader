@@ -168,4 +168,16 @@ public final class MetricModulationTextTest {
         assertTrue(MetricModulationText.decode("metric-pulse-v1:1.0:2.0:::").isEmpty());
         assertEquals(2, MetricModulationText.parse("quarter = half").orElseThrow().ratio(), 0);
     }
+    @Test
+    public void explicitNamesAndUnicodeDotsRetainBothPulseUnits() {
+        var expected = new MetricModulationText.Pulses(1, 1.5);
+        for (String label : List.of("quarter note = dotted quarter note", "crotchet = dotted crotchet",
+                "(♩ = ♩𝅭)", "(quarter = dotted\u00a0 quarter)"))
+            assertEquals(label, expected, MetricModulationText.parse(label).orElseThrow());
+        assertEquals(new MetricModulationText.Pulses(.75, .5),
+                MetricModulationText.parse("dotted quaver = eighth note").orElseThrow());
+        for (String label : List.of("q = q.", "♩ = ♩𝅭𝅭𝅭", "(crotchet = quaver", "quarter note = 120",
+                "quarter = dotted quarter.", "quarter ≈ eighth", "quarter note = half note?"))
+            assertTrue(label, MetricModulationText.parse(label).isEmpty());
+    }
 }

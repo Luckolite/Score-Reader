@@ -162,4 +162,44 @@ public final class PrintedPedalWordTest {
                         .expressiveEvents()
                         .isEmpty());
     }
+
+    private List<PedalPerformance.Span> spans(PlayingTechniqueDetector.Word... words) {
+        var events = detect(List.of(words), 5, true, false).expressiveEvents();
+        return PedalPerformance.resolve(events, new ScoreMeterMap(4, List.of()), 1).spans();
+    }
+
+    @Test
+    public void explicitReleaseClosesAHeldPedalWithoutStartingAnother() {
+        var down = word("Con pedale", .33f, .48f);
+        var up = word("senza pedale", .59f, .74f);
+        for (String label : List.of("senza il pedale!", "Non pedale", "without pedal", "No ped.",
+                "Release ped.", "Ped. off", "Pedal up")) {
+            var release = word(label, .41f, .48f);
+            var actual = spans(down, release, up);
+            assertEquals(label, 1, actual.size());
+            assertEquals(label, 1, actual.get(0).endBeat(), 0);
+            assertTrue(label, spans(release, up).isEmpty());
+        }
+        for (String label : List.of("do not release ped.", "non senza pedale", "mezzo pedale",
+                "sostenuto ped.", "pedale tonale", "½ Ped.", "not with pedal")) {
+            var actual = spans(down, word(label, .41f, .48f), up);
+            assertEquals(label, 1, actual.size());
+            assertEquals(label, 2, actual.get(0).endBeat(), 0);
+        }
+    }
+
+    @Test
+    public void distinctInstructionsSurviveWhileContainedAndContraryWordsNeverReattack() {
+        var down = word("Ped.", .33f, .48f);
+        var rival = word("Senza ped.", .33f, .48f);
+        var up = word("Pedal up", .59f, .74f);
+        assertTrue(spans(down, rival, up).isEmpty());
+        assertTrue(spans(rival, down, up).isEmpty());
+        assertTrue(spans(word("Senza pedale!", .33f, .49f), word("pedale", .41f, .48f), up).isEmpty());
+        var ordered = spans(down, word("Ped. off", .41f, .48f),
+                word("Con pedale", .59f, .74f), word("Senza pedale", .69f, .75f));
+        assertEquals(2, ordered.size());
+        assertEquals(1, ordered.get(0).endBeat(), 0);
+        assertEquals(2, ordered.get(1).startBeat(), 0);
+    }
 }

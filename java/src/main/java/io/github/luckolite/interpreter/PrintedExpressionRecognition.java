@@ -461,6 +461,9 @@ final class PrintedExpressionRecognition {
                             anchor.position(),
                             anchor.rest());
             for (var direction : directions) {
+                if (disputedAction(direction, word, words, symbols))
+                    direction = new ExpressiveDirectionText.Direction(
+                            Kind.UNRESOLVED_DIRECTION, Strength.UNSPECIFIED, direction.printedText(), "");
                 if (anchor.rest()
                         && !PrintedRestDirection.allows(direction.kind())
                         && !PrintedRestDirection.allowsPedalCaption(
@@ -592,11 +595,40 @@ final class PrintedExpressionRecognition {
     }
 
     private static final class CaptionPatterns {
-        private static final Pattern CAPTION_SPACES = Pattern.compile("\\s+");
-        private static final Pattern PEDAL_PHRASE = Pattern.compile("(?:con|senza) ped(?:ale|\\.?)");
         private static final Pattern VIBRATO_WORD = Pattern.compile("(?i)vib\\.?|vibrato");
         private static final Pattern VIBRATO_PHRASE =
                 Pattern.compile("(?i)(?:vib\\.?|vibrato)\\s*\\(abrupt\\s+cut[- ]off\\)");
+    }
+
+    // OCR may offer two readings of the same ink. Keep both literals for review before
+    // event-ID deduplication can turn input order into an audible decision.
+    private static boolean disputedAction(
+            ExpressiveDirectionText.Direction direction, PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Word> words, Set<PlayingTechniqueDetector.Word> symbols) {
+        Kind kind = direction.kind();
+        boolean metric = kind == Kind.METRIC_MODULATION;
+        if ((!metric && kind != Kind.PEDAL_DOWN && kind != Kind.PEDAL_UP)
+                || symbols.contains(word)) return false;
+        float width = word.right() - word.left(), height = word.bottom() - word.top();
+        if (!(width > 0 && height > 0)) return false;
+        for (var other : words) {
+            if (other == word || other.text().equals(word.text())
+                    || Math.min(word.right(), other.right()) - Math.max(word.left(), other.left())
+                            < .8f * Math.max(width, other.right() - other.left())
+                    || Math.min(word.bottom(), other.bottom()) - Math.max(word.top(), other.top())
+                            < .8f * Math.max(height, other.bottom() - other.top())
+                    || !EnglishCharacterOcrContext.admitted(other)) continue;
+            if (metric) {
+                var rival = MetricModulationText.parse(other.text());
+                if (rival.isPresent() && !rival.get().encode().equals(direction.qualifierText()))
+                    return true;
+            } else if (!coveredPedalWord(other, words)) {
+                for (var rival : ExpressiveDirectionText.parse(other.text()))
+                    if (rival.kind() == (kind == Kind.PEDAL_DOWN ? Kind.PEDAL_UP : Kind.PEDAL_DOWN))
+                        return true;
+            }
+        }
+        return false;
     }
 
     private static boolean coveredPedalWord(
@@ -610,24 +642,15 @@ final class PrintedExpressionRecognition {
         float height = word.bottom() - word.top();
         if (!(height > 0) || !(word.right() > word.left())) return false;
         for (var other : words) {
-            String phrase;
-            if (CACHES_CAPTION_PATTERNS) {
-                phrase = CaptionPatterns.CAPTION_SPACES.matcher(other.text().trim().toLowerCase(Locale.ROOT))
-                        .replaceAll(" ");
-                if (!CaptionPatterns.PEDAL_PHRASE.matcher(phrase).matches()) continue;
-            } else {
-                phrase = other.text().trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
-                if (!phrase.matches("(?:con|senza) ped(?:ale|\\.?)")) continue;
-            }
-            if (!phrase.endsWith(" " + token)) continue;
+            if (other == word || !(other.left() <= word.left() && other.right() >= word.right())
+                    || !(other.right() - other.left() > word.right() - word.left())
+                    || !EnglishCharacterOcrContext.admitted(other)) continue;
             float otherHeight = other.bottom() - other.top();
             float overlap =
                     Math.min(word.bottom(), other.bottom()) - Math.max(word.top(), other.top());
             if (otherHeight > 0
                     && overlap >= .8f * Math.min(height, otherHeight)
-                    && word.left() >= other.left()
-                    && word.right() <= other.right()
-                    && other.right() - other.left() > word.right() - word.left()) return true;
+                    && ExpressiveDirectionText.qualifiedPedal(other.text())) return true;
         }
         return false;
     }

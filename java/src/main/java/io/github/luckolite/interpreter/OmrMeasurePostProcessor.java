@@ -89,7 +89,7 @@ final class OmrMeasurePostProcessor {
         }
         if (gray != null && staffs.size() > 1) restoreSlopingOpening(staffs, labels, gray, width, height, origins);
         addClippedStaff(staffs, labels, gray, width, height);
-        List<SystemRun> systems = mergeAlignedStaffs(staffs, labels, gray, width, height);
+        List<SystemRun> systems = mergeAlignedStaffs(staffs, labels, gray, source, width, height);
         if (gray != null) recoverLeadingInsetStack(systems, gray, width, height);
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
         recoverFaintConnectedBars(systems, labels, gray, width, height);
@@ -4417,6 +4417,11 @@ final class OmrMeasurePostProcessor {
 
     private static List<SystemRun> mergeAlignedStaffs(
             List<StaffRun> staffs, byte[] labels, byte[] gray, int width, int height) {
+        return mergeAlignedStaffs(staffs, labels, gray, gray, width, height);
+    }
+
+    private static List<SystemRun> mergeAlignedStaffs(
+            List<StaffRun> staffs, byte[] labels, byte[] gray, byte[] source, int width, int height) {
         List<SystemRun> systems = new ArrayList<>();
         for (StaffRun staff : staffs) {
             if (!systems.isEmpty()) {
@@ -4432,7 +4437,7 @@ final class OmrMeasurePostProcessor {
                                         || (verticalGap <= gap * MAX_ALIGNED_CONNECTED_STAFF_SEPARATION_GAPS
                                                 && sharedInteriorBarlines(previous.lastStaff, staff, gap)))
                                 && connectedByVerticalRule(
-                                        gray, width, height, previous, staff, gap, false);
+                                        gray, width, height, previous, staff, gap, false, labels, source);
                 boolean wideEngraving =
                         gray != null
                                 && verticalGap > gap * MAX_CONNECTED_STAFF_SEPARATION_GAPS
@@ -4585,6 +4590,47 @@ final class OmrMeasurePostProcessor {
         return false;
     }
 
+    /** A photographed sheet edge can be a dark vertical rule on the corrected plane.
+     * Require two long, well-labelled rows before disowning a bare margin. */
+    private static boolean cameraEdgeWithoutStaff(byte[] labels, byte[] source, int width, int height,
+            int x, StaffRun a, StaffRun b, float gap) {
+        if (labels == null || source == null || labels.length != source.length || gap < 6
+                || gap > 32 || width < 48 * gap || Math.min(x, width - 1 - x) > 10 * gap
+                || a.right - a.left < 40 * gap || b.right - b.left < 40 * gap
+                || Math.min(a.gap, b.gap) < .85f * gap) return false;
+        int side = Math.round(4 * gap), inside = x + Math.round((x < width / 2 ? 18 : -18) * gap);
+        int span = Math.round(6 * gap), delta = Math.round(.6f * gap);
+        float area = gap * gap;
+        int first = a.top - Math.round(gap * 2), last = b.top + span;
+        if (first < delta || last + delta >= height) return false;
+        int upper = countLabel(labels, width, height, STAFF, x - side, x + side, first, a.top + span);
+        if (upper > area * 1.5f) return false;
+        int lowerTop = b.top - Math.round(gap * 2);
+        int lower = countLabel(labels, width, height, STAFF, x - side, x + side, lowerTop, last);
+        if (lower > area * 1.5f || Math.min(upper, lower) > area * .5f
+                || countLabel(labels, width, height, STAFF, inside - span, inside + span, first, a.top + span) < area * 2
+                || countLabel(labels, width, height, STAFF, inside - span, inside + span, lowerTop, last) < area * 2)
+            return false;
+        // A real line can survive in the original even where segmentation missed it.
+        int left = Math.max(0, x - side), right = Math.min(width - 1, x + side);
+        return !edgeStaffInk(source, width, left, right, first, a.top + span, delta, gap)
+                && !edgeStaffInk(source, width, left, right, lowerTop, last, delta, gap);
+    }
+
+    private static boolean edgeStaffInk(byte[] source, int width, int left, int right,
+            int top, int bottom, int delta, float gap) {
+        int stride = delta * width, total = 0;
+        for (int y = top; y <= bottom; y++) {
+            int line = 0;
+            for (int p = y * width + left; p <= y * width + right; p++)
+                if ((source[p - stride] & 255) + (source[p + stride] & 255) - 2 * (source[p] & 255) > 90)
+                    line++;
+            total += line;
+            if (line >= 2.5f * gap || total > gap * gap) return true;
+        }
+        return false;
+    }
+
     /**
      * Finds a bracket or a barline that physically crosses the whitespace between two staves.
      * Looking only beside already plausible boundaries avoids treating lyrics, dynamics, or one
@@ -4594,6 +4640,12 @@ final class OmrMeasurePostProcessor {
     private static boolean connectedByVerticalRule(
             byte[] gray, int width, int height, SystemRun upper, StaffRun lower,
             float gap, boolean requireMultipleInteriorRules) {
+        return connectedByVerticalRule(gray, width, height, upper, lower, gap, requireMultipleInteriorRules, null, null);
+    }
+
+    private static boolean connectedByVerticalRule(
+            byte[] gray, int width, int height, SystemRun upper, StaffRun lower,
+            float gap, boolean requireMultipleInteriorRules, byte[] labels, byte[] source) {
         int top = Math.max(0, Math.round(upper.bottom + gap * .12f));
         int bottom = Math.min(height - 1, Math.round(lower.top - gap * .12f));
         if (bottom - top < Math.max(3, Math.round(gap * .45f))) return false;
@@ -4645,6 +4697,8 @@ final class OmrMeasurePostProcessor {
                                 lower.gap,
                                 lower.slope,
                                 lower.track)) {
+                    if (cameraEdgeWithoutStaff(labels, source, width, height, x, upper.lastStaff, lower, gap))
+                        continue;
                     if (!requireMultipleInteriorRules
                             || (firstRule >= 0 && x - firstRule > gap * 4)) return true;
                     if (firstRule < 0) firstRule = x;
