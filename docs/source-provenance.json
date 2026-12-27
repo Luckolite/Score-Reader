@@ -8421,15 +8421,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "8296d26216615125caf4c06ae773c606bbc9af63f357676f2ec00715ceb6199f",
+      "source_sha256": "b538d4394c94c9bafe0e827f7192fe1963292d425b7e74a2b7a26c8a08905d4a",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Paired decoders reject short opening note labels only when a joined staff and all four matching printed numeral shapes prove that the ink belongs to meter.",
-      "source_normalized_sha256": "8296d26216615125caf4c06ae773c606bbc9af63f357676f2ec00715ceb6199f",
+      "review_note": "Both decoders require independent hollow-body evidence for a stack member and preserve detached fragments for separate recognition only when physically supported.",
+      "source_normalized_sha256": "b538d4394c94c9bafe0e827f7192fe1963292d425b7e74a2b7a26c8a08905d4a",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "6cc6b9c36647882d6674f89b4d09f187f3ea4a7f64a847addab5c30ffa9473ca",
+      "standalone_sha256": "8867af3b0f2c543fa184bd850b77d070d1efe62bf360b7e4bad82b74fdfc5b88",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "3c14b751a56dd08d478818fd98786c92060bc00c",
+      "reviewed_app_commit": "42a0c0df25f9594abec069be94764711cad27850",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8440,7 +8440,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "6cc6b9c36647882d6674f89b4d09f187f3ea4a7f64a847addab5c30ffa9473ca",
+      "standalone_normalized_sha256": "8867af3b0f2c543fa184bd850b77d070d1efe62bf360b7e4bad82b74fdfc5b88",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -16617,15 +16617,14 @@
     },
     "RetainedStackLobeOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RetainedStackLobeOriginalTest.java",
-      "source_sha256": "4a50ab58358632383b1ce0470076e0c91a0b7dfb8f1ef252367f37431fefc306",
-      "source_normalized_sha256": "4a50ab58358632383b1ce0470076e0c91a0b7dfb8f1ef252367f37431fefc306",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RetainedStackLobeOriginalTest.java",
-      "standalone_sha256": "c62e5ab89e9413c1881de267c349073b3e564deba06d6cad78812ea5c6d52b74",
-      "standalone_normalized_sha256": "c62e5ab89e9413c1881de267c349073b3e564deba06d6cad78812ea5c6d52b74",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "0580be3893747b7459b2a0dfd96538f1538fdf17",
-      "current_source_review": "A retained tall chord lobe may use one further shrinking exact split after the existing producer partition, only when both resulting raw filled ovals share a proved owned shaft. Existing split thresholds remain unchanged; one refinement bounds the result to four heads. Twelve original partition/rival/budget controls,148 focused tests and private full-page proof; no private score input is ported.",
-      "accuracy_review": "Verify whole-head counters and central stems in staggered chords. Preserve inherited capo keys on continuous pages and validate source ownership in playback. Exclude unpitched events from pitch identities. Bind swing to one staff roster."
+      "source_sha256": "a4cafca44e4d1b2ec7e3db1e94ff55e82c6707924a02c35ee3fbc34815001a96",
+      "source_normalized_sha256": "a4cafca44e4d1b2ec7e3db1e94ff55e82c6707924a02c35ee3fbc34815001a96",
+      "review_note": "Paired original regression tests for unsupported hollow fragments and true chord owners.",
+      "standalone_sha256": "d714384895597060653c321475b6a206bafece9c81a4787b67b782db3d88ea39",
+      "standalone_normalized_sha256": "d714384895597060653c321475b6a206bafece9c81a4787b67b782db3d88ea39",
+      "reviewed_app_commit": "42a0c0df25f9594abec069be94764711cad27850"
     },
     "LedgerHalfUnisonOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerHalfUnisonOriginalTest.java",
@@ -31157,13 +31156,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RuledStripDividers.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RuledStripDividers.java",
       "license": "Apache-2.0",
-      "source_sha256": "0aed8c30365d33df2f9a13fea18f362ed1486131f8bf142625eb7c01b5e220f8",
-      "source_normalized_sha256": "0ded87353f734a7894b2f106d333a6462f8df513ab7f8aa7a24feb1f04051753",
-      "standalone_sha256": "ccf4651452d9d51e8f075272d165dc914f8a7d551588e6dfa30f33b2515ccb54",
-      "standalone_normalized_sha256": "0a27dbd985d2429230e4fb7355f1dd3493247448569490276f0da08142cc45d9",
-      "reviewed_app_commit": "1cc35afb7fd086995c63d529110d91979fc9de98",
+      "source_sha256": "c83a362f49c4a2f3364ba7a64d5c126015be2f2d7178caa5e9e3a7041d891446",
+      "source_normalized_sha256": "c83a362f49c4a2f3364ba7a64d5c126015be2f2d7178caa5e9e3a7041d891446",
+      "standalone_sha256": "9c43d97e14afbf838dcbf49d828eb7a4434759b2d00ad8a77451b588a38b840a",
+      "standalone_normalized_sha256": "9c43d97e14afbf838dcbf49d828eb7a4434759b2d00ad8a77451b588a38b840a",
+      "reviewed_app_commit": "42a0c0df25f9594abec069be94764711cad27850",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Review paired narrow and split ledger ink, long handwritten naturals, aligned augmentation dots and repeated chord subdivision rhythms while preserving platform adapters."
+      "review_note": "Paired geometry recovers independently corroborated manuscript rules on otherwise uncut wide strips while preserving true pickups."
     },
     "RuledStripDividersTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RuledStripDividersTest.java",
@@ -35048,6 +35047,17 @@
       "standalone_sha256": "fd834ac6e616e866ff583160d03bac54ec6c4c7b2eecbce0a08f7bd64a2b87bd",
       "standalone_normalized_sha256": "fd834ac6e616e866ff583160d03bac54ec6c4c7b2eecbce0a08f7bd64a2b87bd",
       "reviewed_app_commit": "7a6d0e885b806552cdcb06e687384f94009dd2fe"
+    },
+    "UncutRowTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/UncutRowTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UncutRowTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "5be76fb321c93d72df5f2f07d93fb9e8be49aa712facc98dcee2940207983808",
+      "source_normalized_sha256": "5be76fb321c93d72df5f2f07d93fb9e8be49aa712facc98dcee2940207983808",
+      "review_note": "Paired negative controls keep true single-bar strips and pencil texture from creating unowned measures.",
+      "standalone_sha256": "ffc7dbe833e67809929e837430178fd3751f2ed9bff9c9d0493f85e989430827",
+      "standalone_normalized_sha256": "ffc7dbe833e67809929e837430178fd3751f2ed9bff9c9d0493f85e989430827",
+      "reviewed_app_commit": "42a0c0df25f9594abec069be94764711cad27850"
     }
   },
   "finite_curved_approach_review": {

@@ -22254,7 +22254,11 @@ final class OmrScoreInterpreter {
                     }
                 }
             }
-            if (!twoLobes
+            // A ragged semantic tail at a staff line can leave most of a hollow dyad
+            // in one slice. Require both printed centres before moving that split.
+            boolean fringe = twoLobes && staff.gap <= 32
+                    && Math.min(upper.maxY - upper.minY, lower.maxY - lower.minY) + 1 < staff.gap * .55f;
+            if ((!twoLobes || fringe)
                     && gray != null
                     && componentHeight >= staff.gap * 1.7f
                     && componentHeight <= staff.gap * 2.6f
@@ -22274,11 +22278,13 @@ final class OmrScoreInterpreter {
                         && plausibleHead(b, staff.gap)
                         && b.centerY - a.centerY >= staff.gap * .75f
                         && ((hasOpenCenter(labels, gray, width, height, a, staff.gap)
-                                        && hasOpenCenter(labels, gray, width, height, b, staff.gap))
-                                || mixedStemmedVerticalVoices(
+                                        && hasOpenCenter(labels, gray, width, height, b, staff.gap)
+                                        && (!fringe || enclosedHollowInk(gray, width, a, true)
+                                                && enclosedHollowInk(gray, width, b, true)))
+                                || !fringe && (mixedStemmedVerticalVoices(
                                         labels, gray, width, height, a, b, staff.gap)
-                                || pairedFilledHeads(
-                                        labels, gray, width, height, component, a, b, staff.gap))) {
+                                        || pairedFilledHeads(
+                                                labels, gray, width, height, component, a, b, staff.gap)))) {
                     upper = a;
                     lower = b;
                     twoLobes = true;
@@ -23642,6 +23648,19 @@ final class OmrScoreInterpreter {
                 if (separation < gap * .75f || separation > gap * 1.4f) return List.of();
             }
             parts.add(part);
+        }
+        // Open air between a pair a fourth apart is not a third head.
+        // Leave a narrow, unprinted central bridge to the ordinary neck split.
+        if (count == 3 && gap <= 32) {
+            var mid = parts.get(1);
+            int row = Math.round(mid.centerY) * width;
+            int marks = 0, ink = 0;
+            for (int x = head.minX; x <= head.maxX; x++) {
+                if (labels[row + x] == OmrMeasurePostProcessor.NOTEHEAD) marks++;
+                if ((gray[row + x] & 255) < 165) ink++;
+            }
+            if (marks <= .4f * gap && ink <= .3f * gap && !enclosedHollowInk(gray, width, mid, true))
+                return List.of();
         }
         return parts;
     }

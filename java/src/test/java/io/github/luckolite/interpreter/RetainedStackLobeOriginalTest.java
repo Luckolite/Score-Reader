@@ -394,4 +394,52 @@ public class RetainedStackLobeOriginalTest {
             Arrays.fill(s.gray, y * s.w + 181, y * s.w + 201, (byte) 255);
         assertTrue(s.split().size() < 4);
     }
+
+    static Scene openPair(int distance, boolean fringe) {
+        Scene s = new Scene();
+        Arrays.fill(s.gray, (byte) 255);
+        Arrays.fill(s.labels, (byte) 0);
+        int bottom = 136, top = bottom - distance;
+        for (int y = 80; y <= 144; y += 16)
+            Arrays.fill(s.gray, y * s.w + 20, y * s.w + 340, (byte) 0);
+        for (int y = 68; y <= bottom; y++) s.gray[y * s.w + 190] = 0;
+        for (int cy : distance == 32 ? new int[] {top, 120, bottom} : new int[] {top, bottom}) {
+            s.ellipse(180, cy, 10, fringe ? 9 : 10);
+            for (int y = -4; y <= 4; y++)
+                for (int x = -6; x <= 6; x++)
+                    if (x * x + 2 * y * y <= 36)
+                        s.gray[(cy + y) * s.w + x + 180] = (byte) 255;
+        }
+        for (int y = top; y <= bottom; y++)
+            Arrays.fill(s.labels, y * s.w + 179, y * s.w + 182, (byte) 2);
+        if (fringe) {
+            for (int y = top; y <= bottom + 11; y++) {
+                int r = y == bottom + 4 ? 3 : y > bottom + 4 ? 6 : 9;
+                Arrays.fill(s.labels, y * s.w + 168, y * s.w + 193, (byte) 0);
+                Arrays.fill(s.labels, y * s.w + 180 - r, y * s.w + 181 + r, (byte) 2);
+            }
+        }
+        return s;
+    }
+
+    @Test public void whiteSpaceBetweenOpenHeadsIsNotAnotherOval() throws Exception {
+        var scene = openPair(24, false);
+        var parts = scene.split();
+        assertEquals(2, parts.size());
+        assertEquals(112, coordinate(parts.get(0), "centerY"), 2);
+        assertEquals(136, coordinate(parts.get(1), "centerY"), 2);
+    }
+
+    @Test public void actualOpenTriadKeepsItsMiddleHead() throws Exception {
+        var scene = openPair(32, false);
+        assertEquals(3, scene.split().size());
+    }
+
+    @Test public void shallowSemanticTailDoesNotDisplaceOpenHeads() throws Exception {
+        var scene = openPair(16, true);
+        var parts = scene.split();
+        assertEquals(2, parts.size());
+        assertEquals(120, coordinate(parts.get(0), "centerY"), 2);
+        assertEquals(136, coordinate(parts.get(1), "centerY"), 2);
+    }
 }

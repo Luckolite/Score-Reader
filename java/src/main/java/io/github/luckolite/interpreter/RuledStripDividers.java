@@ -85,8 +85,12 @@ final class RuledStripDividers {
     }
     static List<Integer> repair(byte[] labels, byte[] ink, int w, int h, int top, float g, float slope,
             List<Integer> bars) {
-        if (bars.size() < 3 || bars.size() > 16) return bars;
+        if (bars.size() < 2 || bars.size() > 16) return bars;
+        if (bars.size() == 2 && (bars.get(0) < 0 || bars.get(1) >= w
+                || bars.get(1) - bars.get(0) < 45 * g)) return bars;
         var rules = scan(labels, ink, w, h, top, g, slope);
+        if (bars.size() == 2 && rules.size() >= 3)
+            return rakedRow(labels, ink, w, h, top, g, slope, bars, rules);
         if (rules.size() < 3) return pencil(labels, ink, w, h, top, g, slope, bars);
         int shared = 0, extensions = 0, left = 0, right = 0;
         for (var rule : rules) {
@@ -144,20 +148,84 @@ final class RuledStripDividers {
         return votes >= 6 && aligned >= 3;
     }
 
+    /** A late opening clef and closing rule must independently anchor an otherwise uncut row. */
+    private static List<Integer> rakedRow(byte[] labels, byte[] ink, int w, int h, int top, float g,
+            float slope, List<Integer> bars, List<Rule> rules) {
+        if (rules.size() < 5 || rules.size() > 16) return bars;
+        var columns = new ArrayList<Integer>();
+        for (var rule : rules) {
+            if (Math.abs(rule.tilt) < .09f || !isolated(labels, w, h, rule.x, top, slope, g)) continue;
+            if (rule.tilt * rules.get(rules.size() - 1).tilt <= 0) return bars;
+            columns.add(rule.x);
+        }
+        if (columns.size() < 5 || Math.abs(columns.get(columns.size() - 1) - bars.get(1)) > g)
+            return bars;
+        int start = -1;
+        float best = 3.2f * g;
+        for (int x = Math.max(bars.get(0), Math.round(.14f * w));
+                x < Math.min(.25f * w, columns.get(0) - 10 * g); x++) {
+            int y = Math.round(top + slope * (x - .5f * w));
+            int dark = 0, clef = 0;
+            for (int i = y * w + x; i <= (y + Math.round(4 * g)) * w + x; i += w) {
+                if ((ink[i] & 255) < 160) dark++;
+                if (labels[i] == 3) clef++;
+            }
+            if (dark > best && clef >= .35f * g) {
+                best = dark;
+                start = x;
+            }
+        }
+        if (start < 0 || !header(labels, w, h, start, top, slope, g, -1)) return bars;
+        // One real pickup can be smaller than the header's aggregate ink budget.
+        for (int x = bars.get(0); x < start - g; x++) {
+            float y = top + slope * (x - w * .5f);
+            int stem = 0;
+            for (int j = Math.max(0, Math.round(y - g)); j <= Math.min(h - 1, y + 5 * g); j++)
+                if (labels[j * w + x] == 1 && ++stem >= g) return bars;
+        }
+        return verifiedRow(columns, bars, start, labels, w, h, top, slope, g);
+    }
+
+    private static List<Integer> verifiedRow(List<Integer> columns, List<Integer> bars, int start,
+            byte[] labels, int w, int h, int top, float slope, float g) {
+        if (columns.size() < 5 || Math.abs(columns.get(columns.size() - 1) - bars.get(1)) > 1.75f * g)
+            return bars;
+        int last = columns.size() - 1;
+        float spacing = (columns.get(last) - columns.get(0)) / (float) last;
+        if (spacing < 9 * g || columns.get(0) - start > 1.55f * spacing) return bars;
+        var result = new ArrayList<Integer>();
+        result.add(start);
+        int occupied = 0;
+        for (int i = 0; i <= last; i++) {
+            int left = result.get(i), right = i == last ? bars.get(1) : columns.get(i);
+            if (right - left < 7 * g || i > 0 && Math.abs(right - left - spacing) > .3f * spacing)
+                return bars;
+            int heads = 0;
+            for (int x = left + Math.round(g); x < right - g && heads < .15f * g * g; x++) {
+                float y = top + slope * (x - w * .5f);
+                for (int j = Math.max(0, Math.round(y - 3 * g)); j <= Math.min(h - 1, y + 7 * g); j++)
+                    if (labels[j * w + x] == 2) heads++;
+            }
+            if (heads >= .15f * g * g) occupied++;
+            result.add(right);
+        }
+        return occupied >= 3 ? result : bars;
+    }
+
     /** Faint pencil rules can extend below the five lines without ever
      * crossing the fixed ink threshold. Require both local contrast and a
      * continuation into the margin at each independently accepted column. */
     static List<Integer> pencil(byte[] labels, byte[] ink, int w, int h, int top, float g, float slope,
             List<Integer> bars) {
-        if (bars.size() != 3 || ink == null || labels == null || ink.length != (long) w * h
+        if ((bars.size() != 2 && bars.size() != 3) || ink == null || labels == null || ink.length != (long) w * h
                 || labels.length != ink.length || g < 10 || g > 32 || w < 6L * h || w > 4608 || h < 96
-                || bars.get(2) - bars.get(0) < 75 * g || Math.abs(slope) > .04f
+                || bars.get(bars.size() - 1) - bars.get(0) < 75 * g || Math.abs(slope) > .04f
                 || top - Math.abs(slope) * w / 2 < 0 || top + 7 * g + Math.abs(slope) * w / 2 + 1 >= h)
             return bars;
         var columns = new ArrayList<Integer>();
         int best = 0;
         for (int x = Math.max(Math.round(g), bars.get(0) + Math.round(8 * g));
-                x <= Math.min(w - Math.round(g) - 1, bars.get(2) + Math.round(g)); x++) {
+                x <= Math.min(w - Math.round(g) - 1, bars.get(bars.size() - 1) + Math.round(g)); x++) {
             int y = Math.round(top + slope * (x - w * .5f));
             int span = Math.round(4 * g), extra = Math.round(3 * g);
             int margin = contrasts(ink, w, x, y + span, extra, g);
@@ -174,6 +242,7 @@ final class RuledStripDividers {
                 best = body + margin;
             }
         }
+        if (bars.size() == 2) return verifiedRow(columns, bars, bars.get(0), labels, w, h, top, slope, g);
         return regularColumns(columns, bars, g);
     }
 
