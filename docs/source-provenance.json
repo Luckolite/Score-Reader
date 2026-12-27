@@ -8422,15 +8422,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "edb20743227b2c7f9216ec37e0291728e9ef3a926c624dd482c42df6d2d1a5ed",
+      "source_sha256": "ebefe043c8f38216bc6773bd5bf96f376af6861ba9f2fa70481efd65f48a77ee",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Paired decoders require source body support before an isolated darkened staff-line pixel can become an eighth-note augmentation dot.",
-      "source_normalized_sha256": "edb20743227b2c7f9216ec37e0291728e9ef3a926c624dd482c42df6d2d1a5ed",
+      "review_note": "Paired accidental decoding uses attached preceding-stem and curved-flag evidence in the original and prepared rasters.",
+      "source_normalized_sha256": "ebefe043c8f38216bc6773bd5bf96f376af6861ba9f2fa70481efd65f48a77ee",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "8427f184bf8f71de6fb730b7f7e70c1b8b733b047c697cc53c96dbaaad598d67",
+      "standalone_sha256": "30b97e90672ff74e858699a461134eb11cc00bd5fa9e86d77603bc2f1c15d0a1",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "ef60f458fda1aa3c05e311ac7e25d938323f4c0d",
+      "reviewed_app_commit": "ef78383d4f7c08b04ed9ad12c5b41a5de3233365",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8441,7 +8441,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "8427f184bf8f71de6fb730b7f7e70c1b8b733b047c697cc53c96dbaaad598d67",
+      "standalone_normalized_sha256": "30b97e90672ff74e858699a461134eb11cc00bd5fa9e86d77603bc2f1c15d0a1",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -35166,6 +35166,17 @@
       "standalone_sha256": "7984f67706b64a3717b8870d5e32eacc1876e54e2b4a3164176cb146d0dee4b7",
       "standalone_normalized_sha256": "7984f67706b64a3717b8870d5e32eacc1876e54e2b4a3164176cb146d0dee4b7",
       "reviewed_app_commit": "a2a50eb9c03fb104a07cdc52085a8dd1d1d22955"
+    },
+    "FlagFlatOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlagFlatOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FlagFlatOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "57dde6625b3e6f470d93e13e8f244e1ac4eaa725fb433bfde75cc22220dbe512",
+      "source_normalized_sha256": "57dde6625b3e6f470d93e13e8f244e1ac4eaa725fb433bfde75cc22220dbe512",
+      "review_note": "Original paired fixture demonstrates flag ownership and retains unsupported or labelled accidental shapes.",
+      "standalone_sha256": "6246868af8dc49f87a41a9bbb1a9a4da786eb0d8152c268b1561d9d6139ba83c",
+      "standalone_normalized_sha256": "6246868af8dc49f87a41a9bbb1a9a4da786eb0d8152c268b1561d9d6139ba83c",
+      "reviewed_app_commit": "ef78383d4f7c08b04ed9ad12c5b41a5de3233365"
     }
   },
   "finite_curved_approach_review": {

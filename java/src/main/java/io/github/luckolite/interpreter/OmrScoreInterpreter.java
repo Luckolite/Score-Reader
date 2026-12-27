@@ -3582,8 +3582,10 @@ final class OmrScoreInterpreter {
                 List<AccidentalCandidate> crossCandidates = localAccidentals;
                 if (writtenChoice.accidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
                         && !writtenChoice.ambiguous() && writtenChoice.glyph() instanceof Component glyph
-                        && priorHeadOwnsFingeringOne(gray, annotationGray, width, height,
-                                glyph, head, heads, accidentalGap, measure)) {
+                        && (priorStemOwnsFlatShapedFlag(labels, gray, annotationGray,
+                                width, height, glyph, head, heads, accidentalGap)
+                            || priorHeadOwnsFingeringOne(gray, annotationGray, width, height,
+                                glyph, head, heads, accidentalGap, measure))) {
                     crossCandidates = localAccidentals.stream().filter(c -> !c.component().equals(glyph)).toList();
                     writtenChoice = chooseWrittenAccidental(labels, width, height,
                             crossCandidates, head, accidentalGap, heads, gray, accidentalFragments);
@@ -47982,6 +47984,38 @@ final class OmrScoreInterpreter {
                                 && (gray[y * width + center + flank] & 255) >= 180) waist++;
                     if (waist >= 2) return true;
                 }
+        }
+        return false;
+    }
+
+    /** Conflicting SYMBOL ink can follow the preceding shaft into its flag. */
+    private static boolean priorStemOwnsFlatShapedFlag(byte[] labels, byte[] gray, byte[] source,
+            int width, int height, Component glyph, Component target, List<Component> heads, float gap) {
+        if (!sameRaster(gray, source) || gap < 5.5 || gap > 16
+                || glyph.maxX - glyph.minX + 1 > 1.32 * gap
+                || glyph.maxY - glyph.minY + 1 < 1.45 * gap
+                || glyph.maxY - glyph.minY + 1 > 2.35 * gap) return false;
+        int symbol = 0;
+        for (int y = glyph.minY; y <= glyph.maxY; ++y) {
+            for (int x = glyph.minX; x <= glyph.maxX; ++x) {
+                int id = labels[y * width + x];
+                if (id == OmrMeasurePostProcessor.CLEF_OR_KEY) return false;
+                if (id == OmrMeasurePostProcessor.SYMBOL) symbol++;
+            }
+        }
+        if (symbol < .28 * gap * gap) return false;
+        for (var prior : heads) {
+            if (prior.centerX >= target.centerX - 1.6 * gap
+                    || prior.centerX < glyph.minX - .90 * gap || prior.centerX > glyph.minX + .25 * gap
+                    || prior.centerY < glyph.maxY || prior.centerY > glyph.maxY + 2.2 * gap) continue;
+            int[] a = attachedRawStem(gray, width, height, prior, gap);
+            int[] b = attachedRawStem(source, width, height, prior, gap);
+            if (a == null || b == null || a[2] >= 0 || b[2] >= 0
+                    || Math.abs(a[0] - glyph.minX) > .21 * gap || Math.abs(b[0] - glyph.minX) > .21 * gap
+                    || Math.abs(glyph.minY - a[1]) > .25 * gap || Math.abs(glyph.minY - b[1]) > .25 * gap
+                    || Math.abs(a[0] - b[0]) > .18 * gap || Math.abs(a[1] - b[1]) > .18 * gap) continue;
+            if (hasCurvedFlag(labels, gray, width, height, prior, gap, a[0], a[1], true)
+                    && hasCurvedFlag(labels, source, width, height, prior, gap, b[0], b[1], true)) return true;
         }
         return false;
     }
