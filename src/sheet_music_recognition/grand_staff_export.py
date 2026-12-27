@@ -22,6 +22,49 @@ def _pair(page):
     return upper, lower, count
 
 
+def _empty_edge(page):
+    """Require a decoded zero clock, with no printed or performance evidence."""
+    if (page.get('measureBeats') != [] or page.get('events') != []
+            or type(page.get('totalBeats')) not in (int, float) or page['totalBeats'] != 0):
+        return False
+    metadata = {'schemaVersion', 'width', 'height', 'score', 'sourcePage', 'initialMeter',
+                'initialKeyFifths', 'modelSha256', 'paperWhitening', 'warnings',
+                'events', 'totalBeats', 'measureBeats', 'tablatureWarnings'}
+    if page.keys() - metadata or page.get('tablatureWarnings', []) != []:
+        return False
+    score = page.get('score')
+    if not isinstance(score, dict) or score.get('notes') != []:
+        return False
+    for key, value in score.items():
+        if key in ('beamSource', 'slurSource', 'tremoloSource', 'clockContextSource'):
+            if not isinstance(value, dict):
+                return False
+            ignored = ('origin', 'missing') if key == 'clockContextSource' else ()
+            if any(item for field, item in value.items() if field not in ignored):
+                return False
+        elif key == 'firstMeasureNumber':
+            if type(value) is not int or value != 0:
+                return False
+        elif key == 'openingPickup':
+            if value is not False:
+                return False
+        elif value != []:
+            return False
+    return True
+
+
+def pairing_context(pages):
+    """Use outer spacers only as page metadata. Never bridge an internal gap."""
+    start, end = 0, len(pages)
+    while start < end and _empty_edge(pages[start]):
+        start += 1
+    while end > start and _empty_edge(pages[end - 1]):
+        end -= 1
+    if start or end != len(pages):
+        pages = pages[start:end]
+    return pages, _common_pair(pages)
+
+
 def _common_pair(pages):
     pair = _pair(pages[0]) if pages else None
     return pair if pair is not None and all(_pair(page) == pair for page in pages[1:]) else None
@@ -51,7 +94,7 @@ def _voice_ids(part):
 
 
 def has_complete_pair(pages):
-    return _common_pair(pages) == (0, 1, 2)
+    return pairing_context(pages)[1] == (0, 1, 2)
 
 
 def _fit_wedges(upper_bars, lower_bars):
@@ -95,7 +138,7 @@ def _fit_wedges(upper_bars, lower_bars):
 
 def join(root, pages, bars, divisions, labels, *, independent_pulses=()):
     """Join complete proven pairs while retaining each lane's independently rendered clock."""
-    pair = _common_pair(pages)
+    _, pair = pairing_context(pages)
     if pair is None:
         return
     upper_index, lower_index, count = pair

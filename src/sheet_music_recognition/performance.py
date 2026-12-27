@@ -419,9 +419,9 @@ def _pedal_pair(pages, controls):
     """Route a mixed system only when the printed brace and opening roster agree."""
     if not controls or controls[0]['staffCount'] < 3:
         return None
-    from .grand_staff_export import _common_pair
+    from .grand_staff_export import pairing_context
     from .printed_staff_labels import owns
-    pair = _common_pair(pages)
+    pages, pair = pairing_context(pages)
     if not pair:
         return None
     upper, lower, count = pair

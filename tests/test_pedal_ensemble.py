@@ -56,3 +56,14 @@ class EnsemblePedalTests(unittest.TestCase):
         later.pop('printedGrandStaff')
         self.assertIsNone(_pedal_pair([first, later], controls))
         self.assertIsNone(_pedal_pair([first], [dict(staffCount=3, staffIndex=0)]))
+
+    def test_empty_edges_use_the_first_audible_roster_without_skipping_gaps(self):
+        page = ensemble()
+        empty = dict(score=dict(measures=[], notes=[], rests=[], firstMeasureNumber=0,
+                                clockContextSource=dict(origin={'physicalPageIndex': 0}, missing=[])),
+                     events=[], measureBeats=[], totalBeats=0.)
+        controls = [dict(staffCount=3, staffIndex=2)]
+        self.assertEqual((1, 2, 3), _pedal_pair([empty, page, empty], controls))
+        self.assertIsNone(_pedal_pair([page, empty, page], controls))
+        self.assertEqual(performance_events(dict(pages=[page])),
+                         performance_events(dict(pages=[page, empty])))

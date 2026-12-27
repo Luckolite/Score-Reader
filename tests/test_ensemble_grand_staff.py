@@ -42,3 +42,17 @@ class EnsembleGrandStaffTest(unittest.TestCase):
         self.assertEqual(before, ET.tostring(self.root))
         join(self.root, [self.page], bars, 4, {}, independent_pulses={'P4'})
         self.assertEqual(before, ET.tostring(self.root))
+
+    def test_empty_edge_is_not_a_lost_brace_or_an_internal_bridge(self):
+        pair = dict(printedGrandStaff=dict(upperStaffIndex=0, lowerStaffIndex=1, staffCount=2),
+                    score=dict(notes=[dict(staffIndex=i, staffCount=2) for i in range(2)]))
+        blank = dict(events=[], measureBeats=[], totalBeats=0,
+                     score=dict(notes=[], rests=[], measures=[], firstMeasureNumber=0))
+        self.assertTrue(has_complete_pair([blank, blank, pair, blank]))
+        self.assertFalse(has_complete_pair([pair, blank, pair]))
+        for other in ({}, dict(blank, totalBeats=False), dict(blank, measureBeats=[4]),
+                      dict(blank, printedGrandStaff=pair['printedGrandStaff']),
+                      dict(blank, score=dict(blank['score'], rests=[{}])),
+                      dict(blank, score=dict(blank['score'], playbackDirections=[{}])),
+                      dict(blank, score=dict(blank['score'], clockContextSource=dict(partWords=[{}])))):
+            self.assertFalse(has_complete_pair([other, pair]))

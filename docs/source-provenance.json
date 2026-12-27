@@ -15351,20 +15351,20 @@
     },
     "src/sheet_music_recognition/performance.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
-      "reviewed_sha256": "7ba0048395fe5c3483e40aa90567f246ea20e88afe1afa4518da2d75c69f03f4",
-      "reviewed_app_commit": "09a502fc0f57fe644ffa3b82a2b5450de6b48ed5",
-      "review_note": "Capture source-only active seconds when hairpins and tempo instructions meet navigation, preserving public performed evidence.",
+      "reviewed_sha256": "e16df79bc6cdefb780e0ae1410e5ac4e1ebcbaf5421b148825232b8d4a68b1e5",
+      "reviewed_app_commit": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce",
+      "review_note": "Verify mixed-piano pedal ownership against the same printed roster as MusicXML. Keep original page order for events, notation and playback routes.",
       "standalone_path": "src/sheet_music_recognition/performance.py",
-      "standalone_sha256": "7ba0048395fe5c3483e40aa90567f246ea20e88afe1afa4518da2d75c69f03f4",
+      "standalone_sha256": "e16df79bc6cdefb780e0ae1410e5ac4e1ebcbaf5421b148825232b8d4a68b1e5",
       "license": "Apache-2.0",
       "recognition107_review_note": "Refresh semantic-only performance projection after 107 caller integration; no app source mapping.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "7ba0048395fe5c3483e40aa90567f246ea20e88afe1afa4518da2d75c69f03f4",
+      "standalone_normalized_sha256": "e16df79bc6cdefb780e0ae1410e5ac4e1ebcbaf5421b148825232b8d4a68b1e5",
       "deduplication_review": "Share the existing Java export bridge transport and keep the standalone performance payload.",
-      "accuracy_review": "Capture source-only active seconds when hairpins and tempo instructions meet navigation, preserving public performed evidence.",
-      "accuracy_reviewed_app_base": "09a502fc0f57fe644ffa3b82a2b5450de6b48ed5",
-      "accuracy_reviewed_reader_base": "c222a9c96882202af52fa8d5515b32861dd5753b"
+      "accuracy_review": "Verify mixed-piano pedal ownership against the same printed roster as MusicXML. Keep original page order for events, notation and playback routes.",
+      "accuracy_reviewed_app_base": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce",
+      "accuracy_reviewed_reader_base": "df6d34c4d49017acc85763534bcc2c9757fc0c19"
     },
     "src/sheet_music_recognition/rest_kinds.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
@@ -35258,10 +35258,10 @@
       "standalone_path": "tests/test_pedal_ensemble.py",
       "license": "Apache-2.0",
       "origin": "Original standalone implementation and regressions.",
-      "standalone_sha256": "51e30a4c897f546f236ec6c0fe2a0be05e364a7d7ec4026ea80034a95fe3c7a5",
-      "standalone_normalized_sha256": "51e30a4c897f546f236ec6c0fe2a0be05e364a7d7ec4026ea80034a95fe3c7a5",
-      "review_note": "Original synthetic repeat, mixed-parts and page-seam controls.",
-      "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c"
+      "standalone_sha256": "28f22d8757a07dcfd2bacbce995f365ff0fd4dd98a903bb6bf89bcf55d43a86b",
+      "standalone_normalized_sha256": "28f22d8757a07dcfd2bacbce995f365ff0fd4dd98a903bb6bf89bcf55d43a86b",
+      "review_note": "Retain an independent flute without piano sustain at a repeated passage beside an empty page.",
+      "reviewed_app_commit": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce"
     },
     "tests/test_hairpin_visit_clock.py": {
       "standalone_path": "tests/test_hairpin_visit_clock.py",
@@ -35296,10 +35296,10 @@
       "standalone_path": "src/sheet_music_recognition/grand_staff_export.py",
       "license": "Apache-2.0",
       "origin": "Original standalone implementation and regressions.",
-      "standalone_sha256": "5a36e9e0f46535fc0b7d09a4bcbbd27ddfbf663a57b91440ad1cdb0755300335",
-      "standalone_normalized_sha256": "5a36e9e0f46535fc0b7d09a4bcbbd27ddfbf663a57b91440ad1cdb0755300335",
-      "review_note": "Allocate joined wedge numbers across physical staffs in XML order and score time after the verified grand staff join.",
-      "reviewed_app_commit": "6924b71d4dc77e0b34957fc50efd2b6a59b70b69"
+      "standalone_sha256": "83c7eb7efbca697fa0f3e5d4b7664a8985ac2b3f50e4229d6731c59715a27538",
+      "standalone_normalized_sha256": "83c7eb7efbca697fa0f3e5d4b7664a8985ac2b3f50e4229d6731c59715a27538",
+      "review_note": "Use the first and last measured pages to check a printed brace only across proven zero-clock outer spacers. Preserve interior gaps and unsupported staff changes.",
+      "reviewed_app_commit": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce"
     },
     "tests/test_ensemble_directions.py": {
       "standalone_path": "tests/test_ensemble_directions.py",
@@ -35467,6 +35467,15 @@
       "review_note": "Original full-voice pulse changes in both source orders and unresolved endpoints on either side of a tie chain.",
       "reviewed_app_commit": "5b1df02b41682b3d7ba96f7b7c3df926b12c8418",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
+    },
+    "tests/test_ensemble_grand_staff.py": {
+      "standalone_path": "tests/test_ensemble_grand_staff.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone grand staff and pedal ownership controls.",
+      "standalone_normalized_sha256": "ec75f671fd717715a373b9adefd5adbe78a269e4650d7b706c8f83428be13f03",
+      "standalone_sha256": "ec75f671fd717715a373b9adefd5adbe78a269e4650d7b706c8f83428be13f03",
+      "review_note": "Original zero-clock spacer and malformed or internally disconnected brace cases.",
+      "reviewed_app_commit": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce"
     }
   },
   "finite_curved_approach_review": {
