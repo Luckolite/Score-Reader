@@ -162,6 +162,10 @@ public class CameraStaffRollTest {
     }
 
     private static Image paddedRow(int width, int left, boolean connected, double slope) {
+        return paddedRow(width, left, connected, slope, 14);
+    }
+
+    private static Image paddedRow(int width, int left, boolean connected, double slope, int firstHead) {
         byte[] labels = new byte[width * 184], gray = new byte[width * 184];
         Arrays.fill(gray, (byte) 255);
         for (int top : new int[] {38, 112}) {
@@ -170,7 +174,7 @@ public class CameraStaffRollTest {
                 Arrays.fill(labels, at, at + 361, OmrMeasurePostProcessor.STAFF);
                 Arrays.fill(gray, at, at + 361, (byte) 25);
             }
-            for (int x = left + 14; x < left + 360; x += 72) {
+            for (int x = left + firstHead; x < left + 360; x += 72) {
                 for (int y = top + 10; y < top + 16; y++) {
                     int at = y * width + x;
                     Arrays.fill(labels, at, at + 8, OmrMeasurePostProcessor.NOTEHEAD);
@@ -246,5 +250,27 @@ public class CameraStaffRollTest {
         assertFalse(Arrays.equals(other.gray(), other.corrected()));
         var relabeled = camera.rectify(pair.labels.clone(), pair.gray, washed, width, 184);
         assertFalse(Arrays.equals(relabeled.gray(), relabeled.corrected()));
+    }
+
+    @Test public void hiddenRailStartsNeedUnbrokenPrintedStaffsWithoutAnAttack() {
+        int width = 2112, left = 832;
+        var image = paddedRow(width, left, true, .009, 50);
+        for (int y = 20; y < 155; y++) {
+            int start = y * width + left;
+            Arrays.fill(image.labels, start, start + 17, (byte) 0);
+            for (int x = 1; x < 17; x++)
+                if ((image.gray[start + x] & 255) < 50) image.gray[start + x] = (byte) 185;
+        }
+        assertNotNull(CameraStaffRoll.detect(image.labels, image.gray, width, 184));
+        byte[] broken = image.gray.clone(), filled = image.gray.clone(), attack = image.labels.clone();
+        for (int y = 20; y < 155; y++) {
+            int start = y * width + left;
+            Arrays.fill(broken, start + 4, start + 8, (byte) 255);
+            Arrays.fill(filled, start + 1, start + 17, (byte) 20);
+            if (y >= 43 && y < 51) Arrays.fill(attack, start + 3, start + 11, OmrMeasurePostProcessor.NOTEHEAD);
+        }
+        assertNull(CameraStaffRoll.detect(image.labels, broken, width, 184));
+        assertNull(CameraStaffRoll.detect(image.labels, filled, width, 184));
+        assertNull(CameraStaffRoll.detect(attack, image.gray, width, 184));
     }
 }

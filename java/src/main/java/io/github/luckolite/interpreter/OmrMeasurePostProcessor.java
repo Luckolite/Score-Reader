@@ -4885,8 +4885,9 @@ final class OmrMeasurePostProcessor {
                 || !sharesEdge(upper, lower, gray, width, upper.left, lower.left, gap, camera)
                 || !sharesEdge(upper, lower, gray, width, upper.right, lower.right, gap, camera)) return null;
         int reach = Math.round(gap * 1.3f);
+        if (!fullFrameRuleNear(gray, width, upper, lower, upper.right, reach, gap)) return null;
         if (!fullFrameRuleNear(gray, width, upper, lower, upper.left, reach, gap)
-                || !fullFrameRuleNear(gray, width, upper, lower, upper.right, reach, gap)) return null;
+                && !(camera && recessedOpening(labels, gray, width, height, upper, lower, gap))) return null;
         var a = isolatedFrame(labels, gray, width, height, upper);
         if (a == null) return null;
         var b = isolatedFrame(labels, gray, width, height, lower);
@@ -4920,13 +4921,55 @@ final class OmrMeasurePostProcessor {
         if (!camera) return false;
         int reach = Math.round(gap * .75f);
         for (int x = Math.max(a, b) - reach; x <= Math.min(a, b) + reach; x++) {
-            int dark = 0;
-            for (int y = upper.top; y <= lower.bottom; y++)
-                if ((gray[y * width + x] & 255) <= RAW_BARLINE_DARK) dark++;
-            if (dark >= (lower.bottom - upper.top + 1) * .9f
-                    && verticalRuleAt(gray, width, x, upper.top, lower.bottom, gap)) return true;
+            if (continuousRule(gray, width, x, upper, lower, gap)) return true;
         }
         return false;
+    }
+
+    private static boolean continuousRule(byte[] gray, int width, int x, StaffRun upper, StaffRun lower, float gap) {
+        if (!verticalRuleAt(gray, width, x, upper.top, lower.bottom, gap)) return false;
+        int ink = 0;
+        for (int y = upper.top; y <= lower.bottom; y++)
+            if ((gray[y * width + x] & 255) <= RAW_BARLINE_DARK) ink++;
+        return ink >= .9f * (lower.bottom - upper.top + 1);
+    }
+
+    // Clefs can hide the start of both label tracks. Verify every column of the
+    // missing header on the camera source before accepting a farther left rule.
+    private static boolean recessedOpening(byte[] labels, byte[] gray, int width, int height,
+            StaffRun upper, StaffRun lower, float gap) {
+        int left = Math.min(upper.left, lower.left);
+        int right = Math.max(upper.left, lower.left);
+        int first = Math.max(0, right - Math.round(4 * gap));
+        for (int x = left - Math.round(gap); x >= first; x--) {
+            if (!continuousRule(gray, width, x, upper, lower, gap)) continue;
+            return countLabel(labels, width, height, NOTEHEAD, x, right, upper.top, lower.bottom) == 0
+                    && continuousHeader(gray, width, height, upper, x)
+                    && continuousHeader(gray, width, height, lower, x);
+        }
+        return false;
+    }
+
+    private static boolean continuousHeader(byte[] gray, int width, int height, StaffRun row, int start) {
+        int open = 0;
+        for (int x = start + 1; x < row.left; x++) {
+            int dark = 0, light = 0;
+            for (int line = 0; line < 5; line++) {
+                int y = Math.round(row.top + line * row.gap);
+                if (y < 1 || y + 1 >= height) return false;
+                int at = y * width + x;
+                if ((gray[at] & 255) <= 220 || (gray[at - width] & 255) <= 220
+                        || (gray[at + width] & 255) <= 220) dark++;
+                if (line < 4) {
+                    int middle = Math.round(y + row.gap * .5f);
+                    if (middle >= height) return false;
+                    if ((gray[middle * width + x] & 255) > 220) light++;
+                }
+            }
+            if (dark < 4) return false;
+            if (light >= 2) open++;
+        }
+        return 2 * open >= row.left - start;
     }
 
     private static CompactStaffRailRecovery.Frame isolatedFrame(
