@@ -48,4 +48,49 @@ public class OpeningSharpBarsTest {
         java.util.Arrays.fill(labels, (byte) 0);
         assertFalse(OmrScoreInterpreter.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
     }
+
+    private static boolean widePair(int upperOffset, int damage) {
+        int w = 800, h = 300;
+        var upper = new OmrScoreInterpreter.Staff(48, 112, 16);
+        var lower = new OmrScoreInterpreter.Staff(176, 240, 16);
+        upper.count = lower.count = 2;
+        lower.index = 1;
+        byte[] ink = new byte[w * h], labels = new byte[ink.length];
+        java.util.Arrays.fill(ink, (byte) 250);
+        for (int y : new int[]{48 + upperOffset, 192}) {
+            for (int i = 0; i < 2; i++) {
+                int x = 144 + i * 27, cy = y + 24 * i;
+                for (int dy = -22; dy <= 22; dy++) {
+                    for (int dx = -9; dx <= 9; dx++) {
+                        int p = (cy + dy) * w + x + dx;
+                        if (Math.abs(dx) == 3 || Math.abs(Math.abs(dy + dx * .45) - 8) <= 2) {
+                            labels[p] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+                            ink[p] = 0;
+                        }
+                    }
+                }
+            }
+        }
+        for (int y : new int[] {48, 176})
+            for (int dy = 0; dy < 64; dy++)
+                for (int x = 207; x < 231; x++)
+                    if (x >= 217 && x <= 224 || dy % 32 >= 14 && dy % 32 <= 21)
+                        ink[(y + dy) * w + x] = 0;
+        byte[] raw = ink.clone();
+        if (damage == 1) java.util.Arrays.fill(raw, 170 * w, 209 * w, (byte) 250);
+        if (damage == 2) for (int y = 176; y < 240; y++)
+            java.util.Arrays.fill(raw, y * w + 207, y * w + 231, (byte) 250);
+        if (damage == 3) for (int y = 30; y < 70; y++) raw[y * w + 196] = 0;
+        if (damage == 4) java.util.Arrays.fill(labels, (byte) 0);
+        return OmrScoreInterpreter.wideOpeningSharps(labels, ink, raw, w, h,
+                new MeasureRegion(.25f, 1, 0, 1), java.util.List.of(upper, lower));
+    }
+
+    @Test public void bothOrderedColumnsAndTheMeterMustBeComplete() {
+        for (int upperOffset : new int[]{0, 8}) {
+            assertTrue(widePair(upperOffset, 0));
+            for (int damage = 1; damage <= 4; damage++) assertFalse("damage " + damage + " upper " + upperOffset, widePair(upperOffset, damage));
+        }
+    }
+
 }

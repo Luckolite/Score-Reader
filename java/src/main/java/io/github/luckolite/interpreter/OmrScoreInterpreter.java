@@ -16540,6 +16540,95 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    // Wide two-sharp signatures can fragment into flat or notehead masks.
+    // Require both complete columns, clear edges and the same meter below.
+    static boolean wideOpeningSharps(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            MeasureRegion measure, List<Staff> staffs) {
+        if (staffs.size() != 2 || gray == raw || !sameRaster(gray, raw)
+                || gray.length != (long) width * height || labels == null || labels.length != gray.length)
+            return false;
+        Staff upper = staffs.get(0), lower = staffs.get(1);
+        float gap = lower.gap, edge = measure.left() * width;
+        if (upper.count != 2 || lower.count != 2 || upper.index != 0 || lower.index != 1
+                || !(gap >= 9 && gap <= 32 && Math.abs(upper.gap - gap) <= gap * .05f)
+                || !(upper.top >= gap * 2 && lower.bottom + 2 * gap < height
+                        && lower.top > upper.bottom + 2 * gap)
+                || !(edge >= gap * 7 && edge < width * .3f && edge + gap * 6 < width)) return false;
+        for (int first = Math.round(edge - 5 * gap); first < edge - 1.75f * gap; first++) {
+            if (!wideSharp(labels, gray, raw, width, first, lower.top + gap, gap)
+                    || !clearSignatureEdge(gray, raw, width, first, -1, upper, lower)) continue;
+            for (int step = 8; step >= 7; step--) {
+                float y = upper.bottom - step * upper.gap * .5f;
+                if (!wideSharp(labels, gray, raw, width, first, y, upper.gap)) continue;
+                for (int last = first + Math.round(gap * 1.42f);
+                        last < first + 1.93f * gap && last < edge - .4f * gap; last++) {
+                    if (!wideSharp(labels, gray, raw, width, last, lower.top + 2.5f * gap, gap)
+                            || !wideSharp(labels, gray, raw, width, last, y + 1.5f * upper.gap, upper.gap)) continue;
+                    if (!clearSignatureEdge(gray, raw, width, last, 1, upper, lower)) continue;
+                    int anchor = last + Math.round(gap * 1.35f);
+                    if (pairedMeterAfterSharps(gray, raw, width, height, upper, lower, anchor, anchor))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean wideSharp(byte[] labels, byte[] gray, byte[] raw, int width, int x, float y, float gap) {
+        int half = Math.round(gap * .35f), first = -1, last = -1, labelled = 0;
+        int top = Math.round(y - 1.4f * gap), bottom = Math.round(y + 1.4f * gap);
+        for (int col = x - half; col <= x + half; col++) {
+            int count = 0;
+            for (int row = top; row <= bottom; row++) {
+                int p = row * width + col;
+                if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) labelled++;
+                if ((gray[p] & 255) < 165 && (raw[p] & 255) < 165) count++;
+            }
+            if (count >= gap * 2.3f) {
+                if (first < 0) first = col;
+                last = col;
+            }
+        }
+        if (labelled < .13f * gap * gap || first < 0 || last - first < gap * .24f
+                || Math.abs(first + last - 2 * x) > gap * .20f) return false;
+        for (int i = Math.round(y - gap * .18f); i <= y + .18f * gap; i++)
+            if (sharpBarInk(null, gray, raw, width, x, i, gap)) return true;
+        return false;
+    }
+
+    private static boolean clearSignatureEdge(byte[] gray, byte[] raw, int width, int x, int side,
+            Staff upper, Staff lower) {
+        float gap = lower.gap;
+        for (Staff staff : List.of(upper, lower)) {
+            for (int i = Math.round(gap); i <= 1.78f * gap; i++) {
+                int col = x + side * i;
+                int count = 0;
+                for (int y = Math.round(staff.top - gap); y <= staff.bottom + gap; y++) {
+                    int p = y * width + col;
+                    if ((gray[p] & 255) < 165 || (raw[p] & 255) < 165) count++;
+                }
+                if (count > gap * 1.25f) return false;
+            }
+        }
+        return true;
+    }
+
+    // A clipped lower stem leaves a flat-shaped mask. The complete sharp-key
+    // cancellation still has to resolve against the actual clef and prior key.
+    static int cancellationNaturalCenter(byte[] gray, byte[] raw, int width, int height,
+            float x, float y, float bottom, float gap) {
+        int match = -1;
+        for (int step = -1; step <= 9; step++) {
+            int row = Math.round(bottom - step * gap * .5f);
+            if (Math.abs(row - y) > gap * .58f) continue;
+            int center = PrintedNaturalStrokes.find(gray, raw, width, height, x + 1.55f * gap, row, gap);
+            if (center < 0 || Math.abs(center - x) > gap * .14f) continue;
+            if (match >= 0) return -1;
+            match = row;
+        }
+        return match;
+    }
+
     /** A clipped playable rectangle can leave both printed bass signatures on its left. */
     private static boolean pairedOpeningBassSharps(
             byte[] gray, byte[] source, int width, int height, MeasureRegion measure,
@@ -17592,6 +17681,21 @@ final class OmrScoreInterpreter {
                                             glyph.maxY,
                                             staff.gap);
                     if (printedFlat) accidental = ScoreNoteEvent.ACCIDENTAL_FLAT;
+                    if (!firstInRow && prior != null && prior > 1 && prior <= 7 && !printedFlat
+                            && accidental == ScoreNoteEvent.ACCIDENTAL_FLAT && glyphs.size() == prior - 1
+                            && glyphs.stream().allMatch(g -> g.accidental == ScoreNoteEvent.ACCIDENTAL_NATURAL)
+                            && firstHead - signatureX > 2 * staff.gap
+                            && sameRaster(gray, repeatedSharpSource) && gray != repeatedSharpSource
+                            && !PrintedFlatGlyph.matches(repeatedSharpSource, width, height, glyph.minX,
+                                    glyph.minY, glyph.maxX, glyph.maxY, staff.gap)) {
+                        int row = cancellationNaturalCenter(gray, repeatedSharpSource, width, height,
+                                signatureX, glyph.centerY, staff.bottom, staff.gap);
+                        if (row >= 0) {
+                            glyphs.add(new SignatureGlyph(signatureX, ScoreNoteEvent.ACCIDENTAL_NATURAL, row, glyph));
+                            recognized.put(candidate, signatureX);
+                            continue;
+                        }
+                    }
                     // A detached clef bowl can resemble a flat in the semantic mask.
                     // Require source evidence before rejecting an overlapping symbol.
                     if (gray != null
@@ -18015,6 +18119,9 @@ final class OmrScoreInterpreter {
                 votes.put(-3, 2);
             if (emptyWideMeterCopies >= 2 && votes.isEmpty())
                 votes.put(0, emptyWideMeterCopies);
+            if (measureIndex == 0 && votes.isEmpty()
+                    && wideOpeningSharps(labels, gray, repeatedSharpSource, width, height, measure, staffs))
+                votes.put(2, 2);
             if (measureIndex == 0 && votes.isEmpty()
                     && pairedOpeningBassSharps(gray, repeatedSharpSource, width, height, measure,
                             staffs, candidates, heads))

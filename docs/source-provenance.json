@@ -2431,16 +2431,16 @@
     },
     "PrintedNaturalStrokesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedNaturalStrokesTest.java",
-      "source_sha256": "4b1930f53f59068af6736bc6b27d815ca78d0d6ca67cc08bc056da7a887eb65e",
-      "source_normalized_sha256": "4b1930f53f59068af6736bc6b27d815ca78d0d6ca67cc08bc056da7a887eb65e",
+      "source_sha256": "bed4c8f8034cb50fba360e36a51caba736af7e98d5e3b2413055c854f59b8a5b",
+      "source_normalized_sha256": "bed4c8f8034cb50fba360e36a51caba736af7e98d5e3b2413055c854f59b8a5b",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedNaturalStrokesTest.java",
-      "standalone_sha256": "f212e2af4f3f4c663e7e7a05e9353c41b8ca8079eb8972ef87080586b0f83e6b",
-      "standalone_normalized_sha256": "f212e2af4f3f4c663e7e7a05e9353c41b8ca8079eb8972ef87080586b0f83e6b",
+      "standalone_sha256": "fc136a835ee52b1d8c2876d12c4b6da0504dbbc690e98ac465df453f7bbff4f5",
+      "standalone_normalized_sha256": "fc136a835ee52b1d8c2876d12c4b6da0504dbbc690e98ac465df453f7bbff4f5",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "56a06ff34a9d543d5395cefdeec679ac942d41cf",
+      "reviewed_app_commit": "77264611ae4ccaf22d49e2eaba757e93d13c19b4",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Matched synthetic regression and negative controls in the two readers."
+      "review_note": "Controls require unique and agreeing cancellation glyph evidence in both raster planes."
     },
     "PrintedNaturalStrokes.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedNaturalStrokes.java",
@@ -8426,15 +8426,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "36efaa96c3e5da49d564a6fc6e1259e79e6625e0c99b07efbfa691af140e4d29",
+      "source_sha256": "cc48be65df62c5d7f2426749eee8e78ebb385cdd018ff5ea5d929fb8c8e1eb1b",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Recognize trimmed and vertically separated open chord masks only with two visible apertures and a shared labelled shaft. Resolve the noteheads before assigning nearby key or local accidentals.",
-      "source_normalized_sha256": "36efaa96c3e5da49d564a6fc6e1259e79e6625e0c99b07efbfa691af140e4d29",
+      "review_note": "Restore wide opening two-sharp signatures only with two complete sharps on both staves and the same following printed meter. Cancellation requires uniquely aligned original and prepared natural stroke evidence.",
+      "source_normalized_sha256": "cc48be65df62c5d7f2426749eee8e78ebb385cdd018ff5ea5d929fb8c8e1eb1b",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "b7bfab808b34754625dfa2218ed50061b9ce47b64d0b05a7a50f0964100a86a4",
+      "standalone_sha256": "739feb641be7f03097b2e086b50350bc9a95c40f6a4b28e9525cd27bbd4d840b",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "fae319c5b57d4550e31cf284ff59786fbdd5c883",
+      "reviewed_app_commit": "77264611ae4ccaf22d49e2eaba757e93d13c19b4",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8445,7 +8445,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "b7bfab808b34754625dfa2218ed50061b9ce47b64d0b05a7a50f0964100a86a4",
+      "standalone_normalized_sha256": "739feb641be7f03097b2e086b50350bc9a95c40f6a4b28e9525cd27bbd4d840b",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -22091,13 +22091,13 @@
     },
     "OpeningSharpBarsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningSharpBarsTest.java",
-      "source_sha256": "3b092a949e874813619f25b614a387912fda04465c66a27b7e17655d2111aefb",
-      "source_normalized_sha256": "3b092a949e874813619f25b614a387912fda04465c66a27b7e17655d2111aefb",
+      "source_sha256": "9565a1b96f1212303c05699bb66ad5eb46f2f89fbfa4819bb65d6a541ac78155",
+      "source_normalized_sha256": "9565a1b96f1212303c05699bb66ad5eb46f2f89fbfa4819bb65d6a541ac78155",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningSharpBarsTest.java",
-      "standalone_sha256": "362400897ba0c5a395974d6240f01cde658374ef876423a247a17d2afe3d4b8f",
-      "standalone_normalized_sha256": "362400897ba0c5a395974d6240f01cde658374ef876423a247a17d2afe3d4b8f",
-      "review_note": "Distinguish stacked meter digits from a true rest.",
-      "reviewed_app_commit": "e3d2faef67ae49c5c0d91ca28be62635cd8bb826"
+      "standalone_sha256": "103b1379102a2b8defecf2594c1b42e8d6ba5d2dd5269081b6285a6e8e58c1f8",
+      "standalone_normalized_sha256": "103b1379102a2b8defecf2594c1b42e8d6ba5d2dd5269081b6285a6e8e58c1f8",
+      "review_note": "Controls require the complete aligned sharp columns, clear margins, and following meter on both staves.",
+      "reviewed_app_commit": "77264611ae4ccaf22d49e2eaba757e93d13c19b4"
     },
     "SlurredLedgerLeadTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SlurredLedgerLeadTest.java",
