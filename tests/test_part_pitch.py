@@ -37,6 +37,27 @@ def page(label, index=0):
 
 
 class PartPitchTest(unittest.TestCase):
+    def test_export_checks_the_final_spelling_without_restricting_midi(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'pitch.musicxml'
+            for alter in (-2, -1, 0):
+                source = page('Clarinet in Bb')
+                for note, event in zip(source['score']['notes'], source['events']):
+                    note.update(staffStep=-30, writtenAccidental=alter)
+                    event.update(midi=12 + alter)
+                doc = dict(pages=[source])
+                musicxml.write_musicxml(doc, path, written_pitch=True)
+                pitch = ET.parse(path).find('.//pitch')
+                self.assertEqual(('C', '0', str(alter)), (pitch.findtext('step'),
+                    pitch.findtext('octave'), pitch.findtext('alter', '0')))
+                before = path.read_bytes()
+                with self.assertRaisesRegex(ValueError, 'Pitch octave'):
+                    musicxml.write_musicxml(doc, path)
+                self.assertEqual(before, path.read_bytes())
+                _, events, _ = midi.performance_events(doc)
+                self.assertEqual([10 + alter] * 4, [e[1] for _, _, e in events
+                                                     if e[0] & 240 == 144 and e[2]])
+
     def test_transposition_boundary_requires_both_written_and_sounding_identity(self):
         for instrument, written, connected in (('Clarinet in Bb', 64, True),
                                                 ('Clarinet in A', 64, False),

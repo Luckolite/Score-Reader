@@ -1759,5 +1759,9 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     # The silent TAB staff copies the already recovered written clock.
     if len(tab_tunings) == 1 and None not in tab_tunings:
         printed_tab_export.project(root, next(iter(tab_tunings)))
+    # Check the final spelling after transposition. C-flat in octave zero
+    # is valid even though its MIDI value is below 12.
+    if any(not 0 <= int(node.text) <= 9 for node in root.iter('octave')):
+        raise ValueError('Pitch octave is outside MusicXML 0..9')
     ET.indent(root)
     ET.ElementTree(root).write(Path(path), encoding='utf-8', xml_declaration=True)
