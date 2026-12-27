@@ -906,8 +906,36 @@ public final class MeterChangeDetector {
         int run = 0, margin = Math.max(1, Math.round(gap * .15f));
         for (int x = crop.left() + margin; x < crop.right() - margin; x++) {
             if (StaffMeterCounterInk.threeOverFourCounters(gray, width, height, x, top, bottom, gap)) {
-                if (++run >= Math.max(2, Math.round(gap * .18f))) return true;
+                if (++run >= Math.max(2, Math.round(gap * .18f)))
+                    return !repeatedNumeralShape(gray, width, height, crop);
             } else run = 0;
+        }
+        return false;
+    }
+
+    // A staff rule can close one triangular counter and open the other.
+    // Identical printed numerals cannot establish a three over a four.
+    private static boolean repeatedNumeralShape(byte[] gray, int width, int height, Crop crop) {
+        float gap = crop.gap();
+        int first = crop.firstLine(), span = Math.round(2 * gap);
+        if (crop.left() < 0 || crop.right() > width || first < 0
+                || first + 2 * span >= height || !(gap >= 8 && gap <= 32)) return false;
+        int margin = Math.round(.15f * gap);
+        for (int shift = span - 1; shift <= span + 1; shift++) {
+            int upper = 0, lower = 0, both = 0;
+            for (int y = margin + 1; y < span - margin; y++) {
+                if (Math.abs(y - gap) <= margin) continue;
+                int top = (first + y) * width, bottom = top + shift * width;
+                for (int x = crop.left(); x < crop.right(); x++) {
+                    boolean a = (gray[top + x] & 255) < 150;
+                    boolean b = (gray[bottom + x] & 255) < 150;
+                    if (a) upper++;
+                    if (b) lower++;
+                    if (a && b) both++;
+                }
+            }
+            if (Math.min(upper, lower) >= gap * gap * .45f && 200 * both >= 87 * (upper + lower))
+                return true;
         }
         return false;
     }

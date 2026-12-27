@@ -134,6 +134,27 @@ public final class RasterMeterReadingsTest {
 
     private static final List<MeasureRegion> MEASURES = List.of(new MeasureRegion(0, 1, 0, 1));
 
+
+    @Test
+    public void staffRuleDamageCannotTurnMatchingFoursIntoDifferentNumerals() throws Exception {
+        var proof = MeterChangeDetector.class.getDeclaredMethod("repeatedNumeralShape",
+                byte[].class, int.class, int.class, MeterChangeDetector.Crop.class);
+        proof.setAccessible(true);
+        for (int gap : new int[] {10, 12, 16, 21})
+            for (int[] pair : new int[][] {{4, 4}, {3, 4}, {6, 8}, {9, 8}}) {
+                var page = new Page(gap);
+                page.digit(pair[0], 0);
+                page.digit(pair[1], 1);
+                page.staff();
+                int left = 7 * gap, right = 10 * gap;
+                int damaged = (page.first + gap) * page.w;
+                Arrays.fill(page.gray, damaged + left, damaged + right, (byte) 255);
+                var crop = new MeterChangeDetector.Crop(left, page.first - 2, right,
+                        page.first + 4 * gap + 2, page.first, gap);
+                assertEquals("gap " + gap + ", " + pair[0] + "/" + pair[1],
+                        pair[0] == pair[1], proof.invoke(null, page.gray, page.w, page.h, crop));
+            }
+    }
     static Page fours(int gap) {
         var p = new Page(gap);
         p.four(0);
