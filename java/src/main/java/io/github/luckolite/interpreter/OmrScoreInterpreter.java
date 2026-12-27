@@ -4859,6 +4859,15 @@ final class OmrScoreInterpreter {
                 secondStem = 1;
                 unbeamedDuration = 0;
             }
+            // A sharp for the next attack can look like two hooks on the
+            // common stem. Only release it when both images show a bare shaft.
+            if (secondBeams == 2 && seconds.size() == 2 && secondStem >= 0 && !unpitched
+                    && augmentationDots == 0 && staff.count == 2
+                    && detachedFollowingSharp(labels, gray, annotationGray, width, height,
+                            head, rhythmStaff, localAccidentals, heads)) {
+                secondBeams = 0;
+                unbeamedDuration = ScoreNoteEvent.DURATION_QUARTER;
+            }
             if (seconds.isEmpty()) detected.add(new DetectedNote(event, head, staff.gap));
             else
                 for (Component part : seconds) {
@@ -67717,6 +67726,51 @@ final class OmrScoreInterpreter {
     }
 
     /** A displaced second chord may attach its upstem between the two filled heads. */
+    private static boolean detachedFollowingSharp(byte[] labels, byte[] ink, byte[] raw, int w, int h,
+            Component head, Staff staff, List<AccidentalCandidate> marks, List<Component> heads) {
+        float g = staff.gap;
+        if (marks.isEmpty() || ink == null || raw == null || labels == null
+                || ink.length != (long) w * h || raw.length != ink.length || labels.length != ink.length
+                || !(g >= 10 && g <= 28 && head.centerY > 3 * g && head.centerY + g < h)
+                || head.maxX - head.minX < 1.75f * g) return false;
+        for (var mark : marks) {
+            var sign = mark.component;
+            if (sign.minX < head.centerX + .36f * g || sign.centerX > head.centerX + 1.8f * g
+                    || head.centerY - sign.centerY < 1.5f * g || head.centerY - sign.centerY > 3.6f * g
+                    || !isSharpGlyph(labels, w, h, mark, g)) continue;
+            for (var next : heads) {
+                if (next.centerX < sign.centerX + g || next.centerX > sign.centerX + 2.65f * g
+                        || Math.abs(next.centerY - sign.centerY) > .4f * g) continue;
+                int radius = Math.round(.2f * g);
+                for (int x = Math.round(head.centerX) - radius; x <= Math.round(head.centerX) + radius; x++) {
+                    if (x < g || x + g >= w || sign.minX - x < .38f * g) continue;
+                    int[] shaft = centeredUpShaft(ink, w, h, head, g, x);
+                    if (shaft == null) continue;
+                    int[] original = centeredUpShaft(raw, w, h, head, g, x);
+                    if (original != null && Math.abs(original[1] - shaft[1]) <= .15f * g
+                            && clearFlagChannel(ink, w, x, shaft[1], staff)
+                            && clearFlagChannel(raw, w, x, original[1], staff)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean clearFlagChannel(byte[] image, int width, int x, int tip, Staff staff) {
+        float g = staff.gap;
+        int inner = Math.round(.21f * g), outer = Math.round(.34f * g);
+        for (int y = tip; y <= tip + Math.round(2.2f * g); y++) {
+            float step = (staff.bottom - y) / g;
+            int line = Math.round(step);
+            if (line >= 0 && line <= 4 && Math.abs(step - line) < .14f) continue;
+            // An incoming beam can attach from the left even when the flag side is clear.
+            for (int j = inner; j <= outer; j++)
+                if ((image[y * width + x + j] & 255) < 175
+                        || (image[y * width + x - j] & 255) < 175) return false;
+        }
+        return true;
+    }
+
     private static boolean displacedSecondDoubleFlag(
             byte[] labels, byte[] gray, byte[] raw, int width, int height, Component head, Staff staff) {
         return displacedSecondDoubleFlag(labels, gray, raw, width, height, head, staff, false);

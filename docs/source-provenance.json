@@ -8421,15 +8421,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "cfb3a4da1e9c6ec2fbf6829f123d27aef5c171fefbaca60853a657b0877221bc",
+      "source_sha256": "94748eecc4bd9d705f5247d0be81e7a91b6f83bc22427b1081f3d753e909117d",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both preserve independently identified manuscript naturals, narrow chord columns, full upper ledger shafts and stroke ownership, and distinguish terminal handwriting and quarter-rest ink using both paper planes.",
-      "source_normalized_sha256": "cfb3a4da1e9c6ec2fbf6829f123d27aef5c171fefbaca60853a657b0877221bc",
+      "source_normalized_sha256": "94748eecc4bd9d705f5247d0be81e7a91b6f83bc22427b1081f3d753e909117d",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "73c2e92690dfded581d2361954f5ef11e2d7c5e786595758ccc929ec498cff1d",
+      "standalone_sha256": "66bd23214e3cff55852b27f2d48c04b93d950e51eb30802044f452d3dcb65b5b",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "bc261429d64628796bd72a65a6f17440686e47dc",
+      "reviewed_app_commit": "809f3a12069d8566635471cc5514b10d26cc68e6",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8440,7 +8440,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "73c2e92690dfded581d2361954f5ef11e2d7c5e786595758ccc929ec498cff1d",
+      "standalone_normalized_sha256": "66bd23214e3cff55852b27f2d48c04b93d950e51eb30802044f452d3dcb65b5b",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8665,7 +8665,8 @@
       "accuracy_review": "Both recover a ledger head on the following system from matched physical staff-track and local ledger ink, while keeping existing note and raster adapters.",
       "speed_review": "Bound accidental unions by source geometry in original greedy order and check pitch alignment before visiting neighboring chord owners.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
-      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
+      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
+      "sharp_or_concert_review": "Both readers exclude a following attack's sharp from detached flag ownership only when the two raster planes show a bare stem with clear left and right channels. The sharp and next note remain intact."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -15267,7 +15268,7 @@
       "reviewed_sha256": "b8253b1664ae1ac644cf8b324ab69791de5b9d9a562908dcf8944e95c2e2ff98",
       "review_note": "MusicXML retains performed pitch and emits written octave displacement in final note order; grace transitions, mixed voices, independent staves and global object numbering have original source-free controls. Existing MIDI sounding pitch is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "d856af188f7f42526ad2bf143eb7f54d87d2c006ad01a196b00fdf973b516d95",
+      "standalone_sha256": "e0e91b158b70b5a9defc303ffc37bf6537f163c9170381973d8708d3c76a4ce1",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -15279,14 +15280,15 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "d856af188f7f42526ad2bf143eb7f54d87d2c006ad01a196b00fdf973b516d95",
+      "standalone_normalized_sha256": "e0e91b158b70b5a9defc303ffc37bf6537f163c9170381973d8708d3c76a4ce1",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
       "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
       "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
-      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
+      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
+      "sharp_or_concert_review": "Standalone concert MusicXML resolves transposed ornament-neighbor signs and preserves written parts, performed pitches, and same-bar accidental carry. The app exports written spelling via its existing policy."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -33954,12 +33956,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecenteredFlagRootTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecenteredFlagRootTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "51e6e4e7121743c3f8032cb805adfea441aa8a9a86654b79525357a369b47977",
-      "source_normalized_sha256": "51e6e4e7121743c3f8032cb805adfea441aa8a9a86654b79525357a369b47977",
-      "standalone_sha256": "99c74b25cdc6de02ae6aab7d1dae3bab8d6519534648780b1f810738d0e7cc91",
-      "standalone_normalized_sha256": "99c74b25cdc6de02ae6aab7d1dae3bab8d6519534648780b1f810738d0e7cc91",
-      "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "source_sha256": "c58baa00975f51a7e4875ab203e7303356881c64833ce174859ab174aae137c2",
+      "source_normalized_sha256": "c58baa00975f51a7e4875ab203e7303356881c64833ce174859ab174aae137c2",
+      "standalone_sha256": "46e942e8dc9fbc7eb3a0b62d8291a61bf246e79261ec9f0a8a6ca1fd0637dd1a",
+      "standalone_normalized_sha256": "46e942e8dc9fbc7eb3a0b62d8291a61bf246e79261ec9f0a8a6ca1fd0637dd1a",
+      "reviewed_app_commit": "809f3a12069d8566635471cc5514b10d26cc68e6",
+      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks.",
+      "sharp_or_concert_review": "Both readers exclude a following attack's sharp from detached flag ownership only when the two raster planes show a bare stem with clear left and right channels. The sharp and next note remain intact."
     },
     "TinyExcessReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TinyExcessReviewTest.java",
@@ -34245,10 +34248,11 @@
       "license": "Apache-2.0",
       "source_sha256": "09aa2c1e6289e482ab2f4bf03f97e8724e10c15fdab640a066f7ac954f0378fa",
       "source_normalized_sha256": "09aa2c1e6289e482ab2f4bf03f97e8724e10c15fdab640a066f7ac954f0378fa",
-      "standalone_sha256": "759080791abb0a0f6879f3b2ac5559b80c37630bd9eaa4b1579ed9618ae44675",
-      "standalone_normalized_sha256": "759080791abb0a0f6879f3b2ac5559b80c37630bd9eaa4b1579ed9618ae44675",
+      "standalone_sha256": "f1b1e16e76755665cdc05114c478db706cc3511781e58c7613a68a32b916011b",
+      "standalone_normalized_sha256": "f1b1e16e76755665cdc05114c478db706cc3511781e58c7613a68a32b916011b",
       "reviewed_app_commit": "1f731d67579e288fcaad92ab5a62df3a3a63cb27",
-      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
+      "sharp_or_concert_review": "Standalone concert MusicXML resolves transposed ornament-neighbor signs and preserves written parts, performed pitches, and same-bar accidental carry. The app exports written spelling via its existing policy."
     },
     "PrintedPartPitchTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedPartPitchTest.java",
@@ -34666,6 +34670,22 @@
       "accuracy_review": "Reviewed paired source ownership and generated regression evidence.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
+    },
+    "src/sheet_music_recognition/spelling_export.py": {
+      "standalone_path": "src/sheet_music_recognition/spelling_export.py",
+      "license": "Apache-2.0",
+      "origin": "Original concert-notation export and synthetic source controls.",
+      "standalone_sha256": "49dc7442c2ea439cc9dd144031e621aff157525fc96c6f096c2d21f533ddf6f3",
+      "standalone_normalized_sha256": "49dc7442c2ea439cc9dd144031e621aff157525fc96c6f096c2d21f533ddf6f3",
+      "sharp_or_concert_review": "Standalone concert MusicXML resolves transposed ornament-neighbor signs and preserves written parts, performed pitches, and same-bar accidental carry. The app exports written spelling via its existing policy."
+    },
+    "tests/test_concert_neighbors.py": {
+      "standalone_path": "tests/test_concert_neighbors.py",
+      "license": "Apache-2.0",
+      "origin": "Original concert-notation export and synthetic source controls.",
+      "standalone_sha256": "7de1c867dbe166f2e615606563f4db3f1f097c5e1b92b4cb510715cc792847d8",
+      "standalone_normalized_sha256": "7de1c867dbe166f2e615606563f4db3f1f097c5e1b92b4cb510715cc792847d8",
+      "sharp_or_concert_review": "Standalone concert MusicXML resolves transposed ornament-neighbor signs and preserves written parts, performed pitches, and same-bar accidental carry. The app exports written spelling via its existing policy."
     }
   },
   "finite_curved_approach_review": {

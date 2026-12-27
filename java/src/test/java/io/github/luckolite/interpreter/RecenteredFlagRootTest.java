@@ -234,4 +234,54 @@ public class RecenteredFlagRootTest {
         rect(111, 115, 110, 112, 35);
         assertFalse(direct(110, 80 + Math.round(16 * 2.1f)));
     }
+
+    private boolean followingSharp(byte[] raw, boolean hasOwner) throws Exception {
+        var type = OmrScoreInterpreter.class;
+        var component = Class.forName(type.getName() + "$Component");
+        var part = component.getDeclaredConstructors()[0];
+        part.setAccessible(true);
+        var candidate = Class.forName(type.getName() + "$AccidentalCandidate");
+        var sign = candidate.getDeclaredConstructor(component, byte.class);
+        sign.setAccessible(true);
+        var staff = Class.forName(type.getName() + "$Staff");
+        var frame = staff.getDeclaredConstructor(float.class, float.class, float.class);
+        frame.setAccessible(true);
+        var method = type.getDeclaredMethod("detachedFollowingSharp", byte[].class, byte[].class, byte[].class,
+                int.class, int.class, component, staff, java.util.List.class, java.util.List.class);
+        method.setAccessible(true);
+        var chord = part.newInstance(480, 91, 129, 136, 158, 110f, 150f);
+        var glyph = part.newInstance(275, 120, 136, 92, 136, 128f, 114f);
+        var owner = part.newInstance(240, 147, 165, 106, 122, 156f, 114f);
+        return (boolean) method.invoke(null, labels, gray, raw, W, H, chord, frame.newInstance(70f, 134f, 16f),
+                java.util.List.of(sign.newInstance(glyph, OmrMeasurePostProcessor.CLEF_OR_KEY)),
+                hasOwner ? java.util.List.of(chord, owner) : java.util.List.of(chord));
+    }
+
+    @Test public void aDetachedSharpNeedsAnOwnerAndBareShaftOnBothImages() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        rect(110, 111, 87, 150, 25);
+        for (int y = 92; y <= 136; y++)
+            for (int x = 120; x <= 136; x++) {
+                int row = y + (x - 128) / 3;
+                if ((x >= 123 && x <= 124) || (x >= 131 && x <= 132)
+                        || Math.abs(row - 106) <= 2 || Math.abs(row - 122) <= 2) {
+                    gray[y * W + x] = 20;
+                    labels[y * W + x] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+                }
+            }
+        byte[] bare = gray.clone();
+        assertTrue(followingSharp(bare, true));
+        assertFalse(followingSharp(bare, false));
+        rect(110, 119, 89, 93, 20);
+        rect(110, 119, 100, 104, 20);
+        assertFalse(followingSharp(bare, true));
+        byte[] flags = gray.clone();
+        System.arraycopy(bare, 0, gray, 0, gray.length);
+        assertFalse(followingSharp(flags, true));
+        rect(98, 110, 89, 93, 20);
+        assertFalse(followingSharp(gray.clone(), true));
+        System.arraycopy(bare, 0, gray, 0, gray.length);
+        Arrays.fill(labels, (byte) 0);
+        assertFalse(followingSharp(bare, true));
+    }
 }

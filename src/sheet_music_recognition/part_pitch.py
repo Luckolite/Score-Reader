@@ -6,6 +6,7 @@ import hashlib
 import xml.etree.ElementTree as ET
 
 from . import clock_context
+from .spelling_export import ACCIDENTAL_NAMES
 
 _EXPLICIT = {
     'clarinet in bb': (-1, -2), 'trumpet in bb': (-1, -2), 'clarinet in a': (-2, -3),
@@ -164,16 +165,27 @@ def sounding(document):
     return dict(document, pages=pages)
 
 
-def _concert(note, steps, semitones):
+_LETTERS = 'CDEFGAB'
+_NATURAL = (0, 2, 4, 5, 7, 9, 11)
+_SIGN = {'flat': -1, 'natural': 0, 'sharp': 1}
+_SIDES = {'above': 1, 'below': -1}
+
+
+def _alteration(letter, alter, steps, semitones):
+    """Transpose a spelled pitch, including B/C crossings at either neighbor."""
+    source_octave, before = divmod(letter, 7)
+    target_octave, after = divmod(letter + steps, 7)
+    return alter + _NATURAL[before] - _NATURAL[after] + semitones + 12 * (source_octave - target_octave)
+
+
+def _concert(note, steps, semitones, wrapped_key, pending):
     pitch = note.find('pitch')
     if pitch is None:
         return
-    letters = 'CDEFGAB'
-    natural = (0, 2, 4, 5, 7, 9, 11)
-    old = letters.index(pitch.findtext('step'))
+    old = _LETTERS.index(pitch.findtext('step'))
     octaves, new = divmod(old + steps, 7)
-    alter = int(pitch.findtext('alter', '0')) + natural[old] + semitones - natural[new] - 12*octaves
-    pitch.find('step').text = letters[new]
+    alter = _alteration(old, int(pitch.findtext('alter', '0')), steps, semitones)
+    pitch.find('step').text = _LETTERS[new]
     pitch.find('octave').text = str(int(pitch.findtext('octave')) + octaves)
     changed = pitch.find('alter')
     if changed is None and alter:
@@ -184,6 +196,37 @@ def _concert(note, steps, semitones):
     mark = note.find('accidental')
     if mark is not None:
         note.remove(mark)
+    notation = note.find('notations')
+    if notation is None:
+        return
+    for group in notation.findall('ornaments'):
+        explicit = set()
+        for mark in group.findall('accidental-mark'):
+            side = mark.get('placement')
+            explicit.add(side)
+            if side in _SIDES and mark.text in _SIGN:
+                value = _alteration(old + _SIDES[side], _SIGN[mark.text], steps, semitones)
+                mark.text = ACCIDENTAL_NAMES[value]
+        if wrapped_key is None or not explicit.issubset(_SIDES):
+            continue
+        # The key was respelled to fit seven signs. A neighbor formerly
+        # implicit in the source key may now need an explicit sign.
+        for i, symbol in enumerate(group):
+            if symbol.tag in ('trill-mark', 'inverted-mordent'):
+                sides = ('above',)
+            elif symbol.tag == 'mordent':
+                sides = ('below',)
+            elif symbol.tag in ('turn', 'inverted-turn', 'delayed-turn', 'delayed-inverted-turn'):
+                sides = ('above', 'below')
+            else:
+                continue
+            for side in sides:
+                if side in explicit:
+                    continue
+                delta = _SIDES[side]
+                neighbor = old + delta
+                value = _alteration(neighbor, wrapped_key.get(_LETTERS[neighbor % 7], 0), steps, semitones)
+                pending.setdefault(note, []).append((group, i + 1, side, delta, value))
 
 
 def notation(root, bars, pages, written, source_marks):
@@ -192,6 +235,7 @@ def notation(root, bars, pages, written, source_marks):
     maps = [intervals(page) for page in pages]
     if not any(maps):
         return
+    pending = {}
     for part in root.findall('part'):
         identity = part.get('id', '').split('C')[0]
         if not identity.startswith('P') or not identity[1:].isdigit():
@@ -215,9 +259,15 @@ def notation(root, bars, pages, written, source_marks):
                     ET.SubElement(shift, 'octave-change').text = str(octaves)
             elif not written and semitones:
                 key = attributes.find('key/fifths')
-                fifths = int(key.text) + 7*semitones - 12*steps
+                source_key = int(key.text)
+                fifths = source_key + 7*semitones - 12*steps
+                wrapped = None
+                if abs(fifths) > 7:
+                    order = 'FCGDAEB' if source_key > 0 else 'BEADGCF'
+                    wrapped = dict.fromkeys(order[:abs(source_key)], 1 if source_key > 0 else -1)
                 key.text = str(fifths if abs(fifths) <= 7 else (fifths + 6) % 12 - 6)
                 for note in measure.findall('note'):
-                    _concert(note, steps, semitones)
+                    _concert(note, steps, semitones, wrapped, pending)
                     source_marks.discard(note)
             previous = interval
+    return pending

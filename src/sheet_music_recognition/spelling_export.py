@@ -11,7 +11,9 @@ PRINTED_ACCIDENTALS = {
     -2: (-2, 'flat-flat'), -1: (-1, 'flat'), 0: (0, 'natural'),
     1: (1, 'sharp'), 3: (2, 'double-sharp'),
 }
-ACCIDENTAL_NAMES = dict(PRINTED_ACCIDENTALS.values())
+# Concert conversion can move a written double accidental one step further.
+# Keep these presentation values out of the source wire (3 means double sharp).
+ACCIDENTAL_NAMES = {**dict(PRINTED_ACCIDENTALS.values()), -3: 'triple-flat', 3: 'triple-sharp'}
 
 
 def printed_accidentals(page):
@@ -50,7 +52,23 @@ def printed_mark(rows, index, spelling, prefixed_accidentals=()):
     return 'natural-' + mark if mark in ('flat', 'sharp') and index in prefixed_accidentals else mark
 
 
-def fill_required_accidentals(root, source_marks, octave_shifts):
+def _implicit_neighbors(heads, slot, pending, carried):
+    """Only an earlier attack can change the default from the written key."""
+    letter, octave, staff = slot
+    letters = 'CDEFGAB'
+    for note, _, _ in heads:
+        for group, index, side, delta, value in reversed(pending.get(note, ())):
+            shift, neighbor = divmod(letters.index(letter) + delta, 7)
+            if (letters[neighbor], octave + shift, staff) in carried:
+                continue
+            if side == 'below' and group.find("accidental-mark[@placement='above']") is not None:
+                index += 1
+            sign = ET.Element('accidental-mark', placement=side)
+            sign.text = ACCIDENTAL_NAMES[value]
+            group.insert(index, sign)
+
+
+def fill_required_accidentals(root, source_marks, octave_shifts, pending=None):
     """Supply visible signs for reconstructed attacks in written time order."""
     for measure in root.findall('part/measure'):
         fifths = int(measure.findtext('attributes/key/fifths', '0'))
@@ -91,6 +109,9 @@ def fill_required_accidentals(root, source_marks, octave_shifts):
             groups[position][letter, written_octave, staff].append((note, alteration, mark is not None))
         carried = {}
         for position in sorted(groups):
+            if pending:
+                for slot, heads in groups[position].items():
+                    _implicit_neighbors(heads, slot, pending, carried)
             for slot, heads in groups[position].items():
                 previous = carried.get(slot, key.get(slot[0], 0))
                 alterations = {alter for _, alter, _ in heads}
