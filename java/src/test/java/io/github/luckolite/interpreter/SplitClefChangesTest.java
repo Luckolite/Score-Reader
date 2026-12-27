@@ -3,6 +3,7 @@
 package io.github.luckolite.interpreter;
 
 import java.util.Arrays;
+import java.util.List;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -78,5 +79,44 @@ public class SplitClefChangesTest {
             Arrays.fill(straight, row * W + 39, row * W + 47, (byte) 255);
         fill(straight, 55, 73, 7, 7);
         assertEquals(-1, returnEnd(straight, ink));
+    }
+
+    private static Object part(String name, Object... args) throws Exception {
+        var ctor = Class.forName(OmrScoreInterpreter.class.getName() + "$" + name).getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        return ctor.newInstance(args);
+    }
+
+    @Test public void aReducedFNeedsBothMarksOwnedToBeVetoed() throws Exception {
+        var frame = new OmrScoreInterpreter.Staff(30, 110, 20);
+        frame.index = 1;
+        frame.count = 2;
+        var ink = staff();
+        fill(ink, 50, 39, 9, 10);
+        fill(ink, 68, 34, 8, 30);
+        fill(ink, 58, 65, 9, 8);
+        fill(ink, 49, 73, 11, 5);
+        fill(ink, 82, 40, 6, 6);
+        fill(ink, 82, 55, 6, 6);
+        var body = part("Component", 200, 61, 79, 32, 76, 70f, 53f);
+        var dots = part("Component", 164, 82, 91, 30, 63, 85f, 45f);
+        var high = part("Component", 164, 82, 91, 9, 37, 85f, 22f);
+        var notes = new java.util.ArrayList<>();
+        for (int x : new int[]{20, 113}) {
+            var head = part("Component", 160, x-7, x+7, 43, 56, (float) x, 50f);
+            var note = new ScoreNoteEvent(0, x / (float) W, 6, 1, 2, 50f / H, false, 0, 0);
+            notes.add(part("DetectedNote", note, head, 20f));
+        }
+        var owners = new OmrScoreInterpreter.Staff[]{frame, frame};
+        var scan = OmrScoreInterpreter.class.getDeclaredMethod("addSplitClefChanges", List.class, List.class,
+                List.class, owners.getClass(), frame.getClass(), int.class, byte[].class, byte[].class,
+                int.class, int.class, List.class);
+        scan.setAccessible(true);
+        for (var registry : List.of(List.of(), List.of(body), List.of(dots), List.of(body, high), List.of(body, dots))) {
+            var clefs = new java.util.ArrayList<>();
+            scan.invoke(null, clefs, List.of(body), notes, owners, frame, ScoreNoteEvent.CLEF_TREBLE,
+                    ink, ink.clone(), W, H, registry);
+            assertEquals(registry.contains(body) && registry.contains(dots) ? 0 : 1, clefs.size());
+        }
     }
 }

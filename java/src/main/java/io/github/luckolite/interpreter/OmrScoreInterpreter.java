@@ -14453,7 +14453,7 @@ final class OmrScoreInterpreter {
                     gray, source, width, height);
             addSplitClefChanges(clefs, glyphs, result, noteStaffs, staff,
                     inherited.getOrDefault(staff.count * 16 + staff.index, ScoreNoteEvent.CLEF_UNKNOWN),
-                    gray, source, width, height);
+                    gray, source, width, height, headerAccidentals);
             pairedClefFragments(clefs, glyphs, result, noteStaffs, staff, gray, source, width, height, cueFragments);
             var cue = splitClefPair(staff, glyphs, result, noteStaffs, clefs, labels, gray, width, height);
             if (cue != null) cueFragments.add(cue);
@@ -15006,7 +15006,7 @@ final class OmrScoreInterpreter {
 
     private static void addSplitClefChanges(List<ClefGlyph> clefs, List<Component> glyphs,
             List<DetectedNote> notes, Staff[] owners, Staff staff, int inherited,
-            byte[] gray, byte[] source, int width, int height) {
+            byte[] gray, byte[] source, int width, int height, List<Component> headerAccidentals) {
         if (staff.count != 2 || gray == null || source == null || gray.length != source.length) return;
         var parts = new ArrayList<Component>();
         for (var c : glyphs) {
@@ -15057,11 +15057,25 @@ final class OmrScoreInterpreter {
                     clefs.add(new ClefGlyph(c.maxX, ScoreNoteEvent.CLEF_TREBLE));
             } else {
                 int end = reducedBassEnd(gray, source, width, height, x, frame);
-                if (end > x + .45f * g) clefs.add(new ClefGlyph(end, ScoreNoteEvent.CLEF_BASS));
+                if (end > x + .45f * g && !signatureOwnsBassReturn(c, end, frame, headerAccidentals))
+                    clefs.add(new ClefGlyph(end, ScoreNoteEvent.CLEF_BASS));
             }
         }
     }
 
+    // A flat bowl and the upright of the next flat can imitate a reduced F clef.
+    // Require independent ownership of the exact curl and the dot column.
+    private static boolean signatureOwnsBassReturn(Component curl, int end, Staff frame,
+            List<Component> signature) {
+        if (signature == null || !signature.contains(curl)) return false;
+        int dot = end - Math.max(1, Math.round(frame.gap * .10f));
+        for (var next : signature) {
+            if (next.minX > curl.maxX && next.minX <= dot && next.maxX >= dot
+                    && next.minY <= frame.top + frame.gap * .75f
+                    && next.maxY >= frame.top + frame.gap * 1.09f) return true;
+        }
+        return false;
+    }
 
     static int reducedBassEnd(byte[] gray, byte[] source, int width, int height, int x, Staff frame) {
         // The dots of a reduced F clef sit closer to the rule and the following bar.

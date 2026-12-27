@@ -8426,15 +8426,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "a947e4ab1889a6383d691d2ff0e641a9a1cdd8338ea3e52dcd57c2039703f7ac",
+      "source_sha256": "d89b2552accb5fe64eb0e216aa41f007ec81410c90b9be51a6318f980731b192",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Use the printed four-copy meter footprint to protect header ownership and paired same-key sharp reprints. Verified local attacks and existing meter interpretation retain their roles.",
-      "source_normalized_sha256": "a947e4ab1889a6383d691d2ff0e641a9a1cdd8338ea3e52dcd57c2039703f7ac",
+      "source_normalized_sha256": "d89b2552accb5fe64eb0e216aa41f007ec81410c90b9be51a6318f980731b192",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "75d30ab7fc3e3d435f9fd32f175bd2d77f596ed3bebaf60b28a7ea2a0563bdba",
+      "standalone_sha256": "e847dd36790580737a030ee65e5a8a803b377926273ccfb38a7ccf023f41b4ec",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "92723f05e3388e761469e6341a371037f2ac1a74",
+      "reviewed_app_commit": "82ca27af5c87398596ff8110ebd06ea22a06ac68",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8445,7 +8445,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "75d30ab7fc3e3d435f9fd32f175bd2d77f596ed3bebaf60b28a7ea2a0563bdba",
+      "standalone_normalized_sha256": "e847dd36790580737a030ee65e5a8a803b377926273ccfb38a7ccf023f41b4ec",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8671,7 +8671,8 @@
       "speed_review": "Bound accidental unions by source geometry in original greedy order and check pitch alignment before visiting neighboring chord owners.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
-      "sharp_or_concert_review": "Both readers exclude a following attack's sharp from detached flag ownership only when the two raster planes show a bare stem with clear left and right channels. The sharp and next note remain intact."
+      "sharp_or_concert_review": "Both readers exclude a following attack's sharp from detached flag ownership only when the two raster planes show a bare stem with clear left and right channels. The sharp and next note remain intact.",
+      "split_clef_signature_ownership_review": "Paired split-bass recognition rejects a reduced-clef candidate only when both its curl and dot position are already independently owned by a printed key signature."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -22138,16 +22139,17 @@
     },
     "SplitClefChangesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitClefChangesTest.java",
-      "source_sha256": "2b4809f5523430eb743fc79a020756823427854e680f10ab40ad54725de9e6c9",
-      "source_normalized_sha256": "70591eb7507fe70462f66d976475dbc3e9ce440eacd645e2c146cc0c650700f8",
+      "source_sha256": "d42c522bb8cfaf93a6d99441acf8923d97aae6a74e35edfb8098339af0a5e560",
+      "source_normalized_sha256": "d42c522bb8cfaf93a6d99441acf8923d97aae6a74e35edfb8098339af0a5e560",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SplitClefChangesTest.java",
-      "standalone_sha256": "40eb939cfadb8a1804c543c29ea1b3dcde7e49d5ae89e2553231966283d0ebae",
-      "standalone_normalized_sha256": "6a08197e0b692fd20c5505eb12a6534b222d637764e6a91c93ff860ba73708eb",
+      "standalone_sha256": "5958780d9a7719bcccab79e50d1ffed1f00d888bde497ad245c90428bd490e8c",
+      "standalone_normalized_sha256": "5958780d9a7719bcccab79e50d1ffed1f00d888bde497ad245c90428bd490e8c",
       "review_note": "Procedural paired controls for SplitClefChanges.",
-      "reviewed_app_commit": "47180d9a0205d05650a5338b24574db12ae5a2da",
+      "reviewed_app_commit": "82ca27af5c87398596ff8110ebd06ea22a06ac68",
       "reviewed_source_state": "committed-app-source",
       "paired_return_review": "Check both planes for a curved return, isolated dots and a closing bar.",
-      "sequence34_review": "Procedural paired controls for SplitClefChanges."
+      "sequence34_review": "Procedural paired controls for SplitClefChanges.",
+      "split_clef_signature_ownership_review": "Original visible reduced F clef controls distinguish exact key-glyph ownership from isolated header overlap."
     },
     "PairedDenseFlatHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedDenseFlatHeaderTest.java",
@@ -33134,16 +33136,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "6c3545f70371aabc0954a634225624410f3a550e0f8baf942a7112793e156ceb",
-      "source_normalized_sha256": "6c3545f70371aabc0954a634225624410f3a550e0f8baf942a7112793e156ceb",
+      "source_sha256": "0e124a4239f5f9644cf2f08c032ffd8f279185a37b921ba608a2c91d5d9d619f",
+      "source_normalized_sha256": "0e124a4239f5f9644cf2f08c032ffd8f279185a37b921ba608a2c91d5d9d619f",
       "standalone_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
       "standalone_normalized_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
-      "reviewed_app_commit": "4a47a5ba0b9fb1c855a3b7a5cb87b0eae484a9cf",
+      "reviewed_app_commit": "82ca27af5c87398596ff8110ebd06ea22a06ac68",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
-      "review_note": "Android preserves paired staff placement through an isolated unresolved clef only when adjacent explicit clefs support its playback register. Standalone already exports separate physical staves and keeps event pitch and timing. The voice evidence helper is unchanged.",
-      "accuracy_review": "Android preserves paired staff placement through an isolated unresolved clef only when adjacent explicit clefs support its playback register. Standalone already exports separate physical staves and keeps event pitch and timing. The voice evidence helper is unchanged.",
-      "accuracy_reviewed_app_base": "4a47a5ba0b9fb1c855a3b7a5cb87b0eae484a9cf",
-      "accuracy_reviewed_reader_base": "396aa7702ec3d5f03015b13871d14e364b3946dc"
+      "review_note": "Collapsed treble export uses the playback register for unresolved pitched heads without asserting a source clef. Standalone already uses the retained typed event pitch.",
+      "accuracy_review": "Collapsed treble export uses the playback register for unresolved pitched heads without asserting a source clef. Standalone already uses the retained typed event pitch.",
+      "accuracy_reviewed_app_base": "82ca27af5c87398596ff8110ebd06ea22a06ac68",
+      "accuracy_reviewed_reader_base": "a4982e9880b9ad8a031b5d89b7ba029bcbb858c3"
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
