@@ -50,6 +50,23 @@ class OversizedStaffScaleTest(unittest.TestCase):
         self.assertTrue(has_oversized_staff_system(score_raster(gap=30, count=1, end=1930)))
         self.assertFalse(has_oversized_staff_system(score_raster(gap=29, count=1, end=1930)))
 
+    def test_separated_windows_require_matching_long_rules(self):
+        image = score_raster(gap=39, end=1930)
+        for x in (576, 1088, 1600):
+            image[72:75, x:x + 96] = 10
+        self.assertTrue(has_oversized_staff_system(image))
+        image[:, 845:1200] = 255
+        self.assertFalse(has_oversized_staff_system(image))
+
+    def test_extreme_spacing_still_requires_a_complete_system(self):
+        self.assertTrue(has_oversized_staff_system(score_raster(gap=51)))
+        self.assertTrue(has_oversized_staff_system(score_raster(gap=46, count=1)))
+        self.assertFalse(has_oversized_staff_system(score_raster(gap=55)))
+        self.assertFalse(has_oversized_staff_system(score_raster(gap=50, end=1350)))
+        image = score_raster(gap=48)
+        image[30:110:16, 450:1100] = 0
+        self.assertFalse(has_oversized_staff_system(image))
+
     def test_fixed_width_retains_the_requested_raster(self):
         image = Image.fromarray(score_raster())
         self.assertEqual(recognition_grayscale(image).shape, (469, 960))
