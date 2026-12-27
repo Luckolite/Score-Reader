@@ -28,6 +28,45 @@ public class InlineSharpAttackAliasTest {
         assertEquals(0, decode(true, true));
     }
 
+    @Test public void ascendingFifthNeedsBothPrintedOwners() throws Exception {
+        assertEquals(true, chordOwnsPair(1, true, 4));
+        assertEquals(false, chordOwnsPair(1, false, 4));
+        assertEquals(false, chordOwnsPair(1, true, 15));
+    }
+
+    @Test public void conventionalKeySurvivesMatchingCompactChord() throws Exception {
+        assertEquals(false, chordOwnsPair(8, true, 4));
+    }
+
+    private boolean chordOwnsPair(int firstStep, boolean both, int clearance) throws Exception {
+        Arrays.fill(labels, (byte) 0);
+        Arrays.fill(prepared, (byte) 255);
+        Arrays.fill(source, (byte) 255);
+        var staff = member("Staff", (float) UPPER, UPPER + GAP * 4f, (float) GAP);
+        var run = new ArrayList<>();
+        var heads = new ArrayList<>();
+        var owners = new java.util.HashMap<Object, Float>();
+        int left = BOUNDARY + 2 * GAP + 7 + clearance;
+        for (int i = 0; i < 2; i++) {
+            int x = BOUNDARY + (1 + i) * GAP;
+            int y = UPPER + GAP * 4 - (i == 0 ? firstStep : 5) * GAP / 2;
+            sharp(x, y, true, true);
+            run.add(member("SignatureGlyph", (float)x, ScoreNoteEvent.ACCIDENTAL_SHARP));
+            owners.put(semanticSharp(x, y), (float)x);
+            for (int dy = -7; dy <= 7; dy++)
+                for (int dx = 0; dx <= 18; dx++)
+                    if ((dx - 9) * (dx - 9) + dy * dy <= 79)
+                        ink(left + dx, y + dy, OmrMeasurePostProcessor.NOTEHEAD, both || i == 0);
+            heads.add(member("Component", 211, left, left + 18, y - 7, y + 7, left + 9f, (float)y));
+        }
+        var check = OmrScoreInterpreter.class.getDeclaredMethod("ascendingChordSharps",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, float.class, float.class,
+                staff.getClass(), List.class, List.class, Map.class);
+        check.setAccessible(true);
+        return (boolean) check.invoke(null, labels, prepared, source, WIDTH, HEIGHT, BOUNDARY, left,
+                staff, heads, run, owners);
+    }
+
     private int decode(boolean originalSharp, boolean realHead) throws Exception {
         Arrays.fill(prepared, (byte) 255);
         Arrays.fill(source, (byte) 255);

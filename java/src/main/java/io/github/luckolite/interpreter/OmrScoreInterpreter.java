@@ -17870,6 +17870,10 @@ final class OmrScoreInterpreter {
                         && flats == 2 && run.size() == 2 && firstHead - run.get(1).x < staff.gap * 1.35f
                         && ledgerFlatAtChord(labels, width, heads, staff, run.get(0).x, firstHead, recognized))
                     continue;
+                if (!firstInRow && staff.count == 2 && clef == null && !doubleBar && !cancelledSignature
+                        && naturals == 0 && run.size() == 2 && sharps == 2
+                        && ascendingChordSharps(labels, gray, annotationRaw, width, height, boundary,
+                                firstHead, staff, heads, run, recognized)) continue;
                 // Close accidentals on a chord are not a new key. Multiple glyphs
                 // need a boundary or the ordered fourth/fifth signature pattern.
                 if (!signatureHeader
@@ -21112,6 +21116,52 @@ final class OmrScoreInterpreter {
             }
         }
         return run;
+    }
+
+    // F then C in a conventional two-sharp signature descends a fourth.
+    // The same pitch classes rising a fifth can belong to a compact chord.
+    private static boolean ascendingChordSharps(byte[] labels, byte[] gray, byte[] source, int width,
+            int height, float boundary, float firstHead, Staff staff, List<Component> heads, List<SignatureGlyph> run,
+            Map<AccidentalCandidate, Float> recognized) {
+        float gap = staff.pitchGap;
+        if (gap < 9 || gap > 40 || gray == null || gray.length != (long) width * height
+                || run.get(0).x - boundary < .74f * gap || run.get(1).x - boundary > 4 * gap)
+            return false;
+        AccidentalCandidate a = null, b = null;
+        for (var e : recognized.entrySet()) {
+            if (Math.abs(e.getValue() - run.get(0).x) < gap * .1f) a = e.getKey();
+            if (Math.abs(e.getValue() - run.get(1).x) < gap * .1f) b = e.getKey();
+        }
+        if (a == null || b == null || a == b) return false;
+        float clearance = firstHead - b.component.maxX;
+        if (clearance < .05f * gap || clearance > .52f * gap) return false;
+        float y1 = sharpPitchCenter(labels, width, height, a, gap);
+        float y2 = sharpPitchCenter(labels, width, height, b, gap);
+        if (!(Math.abs(y1 - y2 - 2 * gap) < .28f * gap)) return false;
+        Component one = null, two = null;
+        for (var h : heads) {
+            if (Math.abs(h.minX - firstHead) > .18f * gap
+                    || h.maxX - h.minX < .75f * gap || h.maxX - h.minX > 1.75f * gap
+                    || h.maxY - h.minY < .58f * gap || h.maxY - h.minY > 1.43f * gap) continue;
+            if (Math.abs(h.centerY - y1) <= .34f * gap) one = h;
+            if (Math.abs(h.centerY - y2) <= .34f * gap) two = h;
+        }
+        if (one == null || two == null || Math.abs(one.centerX - two.centerX) > .18f * gap) return false;
+        return chordBodies(gray, width, one, two, gap) && (source == null || source == gray
+                || source.length == gray.length && chordBodies(source, width, one, two, gap));
+    }
+
+    private static boolean chordBodies(byte[] gray, int width, Component a, Component b, float gap) {
+        return chordBody(gray, width, a, gap) && chordBody(gray, width, b, gap);
+    }
+
+    private static boolean chordBody(byte[] gray, int width, Component h, float gap) {
+        if (h.minX < 0 || h.minY < 0 || h.maxX >= width || h.maxY >= gray.length / width) return false;
+        int n = 0;
+        for (int y = h.minY; y <= h.maxY; y++)
+            for (int x = h.minX; x <= h.maxX; x++)
+                if ((gray[y * width + x] & 255) < 160) n++;
+        return n >= .37f * gap * gap;
     }
 
     private static boolean ledgerFlatAtChord(byte[] labels, int width, List<Component> heads,
