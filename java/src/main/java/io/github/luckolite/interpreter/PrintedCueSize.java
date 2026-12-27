@@ -196,11 +196,19 @@ public final class PrintedCueSize {
                             gray,
                             width,
                             height);
-            if (normal.isEmpty()
-                    || normal.getAsDouble() < staff.gap() * 1.1
-                    || normal.getAsDouble() > staff.gap() * 1.8) continue;
+            if (normal.isEmpty() || normal.getAsDouble() > staff.gap() * 1.8) continue;
+            boolean borderline = normal.getAsDouble() < staff.gap() * 1.1;
+            double limit = normal.getAsDouble() * .8;
+            if (borderline) {
+                if (distant) continue;
+                double pair = principalWidth(principal, heads, score, staff.gap(),
+                        gray, width, height, normal.getAsDouble());
+                if (pair == 0) continue;
+                limit = pair * .75;
+            }
             boolean valid = true;
             var small = new ArrayList<Integer>();
+            float lastCue = first.x();
             float firstMatch = Float.NaN;
             int previousMeasure = -1;
             for (var h : heads) {
@@ -218,7 +226,8 @@ public final class PrintedCueSize {
                         || measured.isEmpty()
                         || measured.getAsDouble() < staff.gap() * .5
                         || measured.getAsDouble() > staff.gap() * 1.1
-                        || measured.getAsDouble() > normal.getAsDouble() * .8) {
+                        || measured.getAsDouble() > limit
+                        || borderline && !filledHead(h.note())) {
                     valid = false;
                     break;
                 }
@@ -231,8 +240,11 @@ public final class PrintedCueSize {
                     }
                 }
                 previousMeasure = h.note().measureIndex();
+                lastCue = h.x();
                 small.add(h.index());
             }
+            if (borderline && (lastCue - first.x() < 1.5f * staff.gap()
+                    || principal.x() - lastCue < 1.5f * staff.gap())) continue;
             if (valid && !small.isEmpty())
                 candidates.add(new Passage(small, principal.index(), cue, play, distant));
         }
@@ -346,6 +358,31 @@ public final class PrintedCueSize {
             small.add(h.index());
         }
         return filled >= 3 && measuresWithFilledHeads.cardinality() >= 2 ? small : List.of();
+    }
+
+    // A fractional-pixel width cutoff can reject an entire cue prefix. Only
+    // two distinct filled attacks after the return can supply the lower bound.
+    private static double principalWidth(
+            Head principal, List<Head> heads, ScorePageInterpretation score,
+            float gap, byte[] gray, int width, int height, double first) {
+        if (gap < 10 || first < 1.1 * gap - 1 || !filledInsideStaff(principal.note())) return 0;
+        for (var h : heads) {
+            if (h.x() < principal.x() || h.index() == principal.index()) continue;
+            if (h.x() - principal.x() < 1.5f * gap || h.x() - principal.x() > 8 * gap
+                    || h.note().measureIndex() != principal.note().measureIndex()
+                    || !ordinary(h.note()) || !filledInsideStaff(h.note())) return 0;
+            var next = width(h.note(), score.measures().get(h.note().measureIndex()),
+                    gap, gray, width, height);
+            if (next.isPresent() && next.getAsDouble() >= gap
+                    && next.getAsDouble() <= gap * 1.4)
+                return Math.min(first, next.getAsDouble());
+            return 0;
+        }
+        return 0;
+    }
+
+    private static boolean filledInsideStaff(ScoreNoteEvent note) {
+        return note.staffStep() >= 0 && note.staffStep() <= 8 && filledHead(note);
     }
 
     // A short ledger can imitate a larger entrance. Compare the ink

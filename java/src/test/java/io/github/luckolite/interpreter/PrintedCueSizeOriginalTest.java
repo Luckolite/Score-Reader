@@ -116,6 +116,38 @@ public final class PrintedCueSizeOriginalTest {
     }
 
 
+    private static Example marginalEntrance(int prefixRadius, int secondRadius) {
+        var fixture = example(true);
+        int[] xs = {150, 210, 270, 370, 440};
+        for (int i = 0; i < xs.length; i++) {
+            int radius = i < 3 ? prefixRadius : i == 3 ? 7 : secondRadius;
+            for (int y = 137; y <= 147; y++) {
+                if (y == 142) continue;
+                int x = y * W + xs[i];
+                Arrays.fill(fixture.gray(), x - 10, x + 11, (byte) 255);
+                if (radius > 0)
+                    Arrays.fill(fixture.gray(), x - radius, x + radius + 1, (byte) 0);
+            }
+        }
+        return fixture;
+    }
+
+    @Test
+    public void twoIndependentFilledHeadsCanConfirmAFractionalPixelEntrance() {
+        var found = detect(marginalEntrance(5, 7));
+        assertEquals(1, found.size());
+        assertEquals(List.of(0, 1, 2), found.get(0).notes());
+        assertEquals(3, found.get(0).playOwner());
+    }
+
+    @Test
+    public void borderlineEntranceRequiresBothClearSizeContrastAndASecondWitness() {
+        assertTrue(detect(marginalEntrance(5, 0)).isEmpty());
+        assertTrue(detect(marginalEntrance(5, 5)).isEmpty());
+        assertTrue(detect(marginalEntrance(6, 7)).isEmpty());
+        assertTrue(detect(marginalEntrance(7, 7)).isEmpty());
+    }
+
     @Test
     public void pairedInstructionsAndSizeTransitionOwnExactlyThreeHeads() {
         var e = example(true);
