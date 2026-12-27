@@ -212,6 +212,8 @@ public final class ScoreNoteTiming {
     /** Bounded, thread-confined reuse while the caller resolves an unchanged score snapshot. */
     public static final class TimingSession implements AutoCloseable {
         private ScorePageInterpretation meteredScore;
+        private final java.util.IdentityHashMap<List<ScoreNoteEvent>, ScoreWrittenAttackClock.RapidRail>
+                rapidRails = new java.util.IdentityHashMap<>();
         private final TimingSession previous = SESSION.get();
         private final java.util.IdentityHashMap<
                         List<ScoreNoteEvent>, java.util.Map<TimingKey, Double>>
@@ -491,6 +493,7 @@ public final class ScoreNoteTiming {
             leadingInsets.clear();
             metricalNotes.clear();
             indexes.clear();
+            rapidRails.clear();
             rhythmGroups.clear();
             independentDurations.clear();
             systemProfiles.clear();
@@ -1163,6 +1166,10 @@ public final class ScoreNoteTiming {
                     target, measureVoice(target, notes), safeBeats);
             if (Double.isFinite(rapid)) return rapid;
         }
+        if (notes.size() >= 10) {
+            double rail = rapidRailOnset(target, measureVoice(target, notes), safeBeats);
+            if (Double.isFinite(rail)) return rail;
+        }
         double opening = ScoreWrittenVoiceClocks.mixedOpeningOnset(target, notes, safeBeats);
         if (Double.isFinite(opening)) return opening;
         double voiceOnset = voiceBeatInMeasure(target, notes, safeBeats);
@@ -1245,6 +1252,20 @@ public final class ScoreNoteTiming {
         return placements;
     }
 
+
+    static double rapidRailOnset(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        if (voice.size() < 10 || !Double.isFinite(beats)) return Double.NaN;
+        var session = SESSION.get();
+        var rail = session == null ? null : session.rapidRails.get(voice);
+        if (rail == null || rail.beats() != beats) {
+            rail = new ScoreWrittenAttackClock.RapidRail(beats, ScoreWrittenAttackClock.rapidRail(voice, beats));
+            if (session != null) {
+                if (session.rapidRails.size() >= 8192) session.rapidRails.clear();
+                session.rapidRails.put(voice, rail);
+            }
+        }
+        return rail.onsets().getOrDefault(target, Double.NaN);
+    }
 
     /** Builds the rhythmic clock for one staff without recursively applying cross-staff anchors. */
     static double voiceBeatInMeasure(
@@ -1373,6 +1394,8 @@ public final class ScoreNoteTiming {
         // Group rhythm repairs describe the attack clock, not that note's sounding length.
         if (target != null && notes != null && Float.isFinite(beatsPerMeasure)) {
             var voice = measureVoice(target, notes);
+            if (Double.isFinite(rapidRailOnset(target, voice, beatsPerMeasure)))
+                return writtenDurationBeats(target);
             if (Double.isFinite(ScoreWrittenVoiceClocks.onsetBesideHold(target, voice, beatsPerMeasure)))
                 return advanceDurationBeats(target);
             var groups = rhythmGroups(voice);

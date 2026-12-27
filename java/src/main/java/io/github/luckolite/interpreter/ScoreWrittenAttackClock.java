@@ -43,6 +43,8 @@ final class ScoreWrittenAttackClock {
     static double uncachedVoiceBeat(
             ScoreNoteEvent target, List<ScoreNoteEvent> notes, double safeBeats) {
         List<ScoreNoteEvent> voice = ScoreNoteTiming.measureVoice(target, notes);
+        double rail = ScoreNoteTiming.rapidRailOnset(target, voice, safeBeats);
+        if (Double.isFinite(rail)) return rail;
         if (ScoreWrittenClockPolicy.KEEP_ANDROID_CLOCK_REPAIRS) {
             double unison = displacedUnisonOnset(target, voice, safeBeats);
             if (Double.isFinite(unison)) return unison;
@@ -431,6 +433,89 @@ final class ScoreWrittenAttackClock {
                     || !(Math.abs(ScoreWrittenVoiceClocks.uniformLiteralDuration(two) - duration) < .001)) return false;
         }
         return true;
+    }
+
+    // A sequence of mixed flags can close the bar even when the usual chord radius
+    // spans several attacks. Demand a complete written clock and a coherent spacing
+    // model. Never infer silence, split an opposing voice or absorb an isolated gap.
+    record RapidRail(double beats, java.util.Map<ScoreNoteEvent, Double> onsets) {}
+
+    static java.util.Map<ScoreNoteEvent, Double> rapidRail(List<ScoreNoteEvent> voice, double beats) {
+        double first = voice.get(0).positionInMeasure();
+        if (first > ScoreNoteTiming.MAX_LEARNABLE_MEASURE_INSET
+                || voice.get(voice.size() - 1).positionInMeasure() - first < .48)
+            return java.util.Map.of();
+        int rapid = 0;
+        for (var n : voice) {
+            if (n.tupletDivisor() != 1 || n.crossStaffBeam() || n.compactOpening()
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
+                    || n.beamCount() != ScoreRhythmGeometry.rhythmicBeamCount(n))
+                return java.util.Map.of();
+            if (n.beamCount() >= 3) rapid++;
+        }
+        if (rapid < 6) return java.util.Map.of();
+        double[] onsets = new double[voice.size()];
+        double time = 0, previous = first;
+        double displacedValue = 0, displacedWidth = 0;
+        // Compare widest to narrowest normalized column, allowing proportional,
+        // square-root (engraved), or equal spacing but no mixture within the bar.
+        double min = Double.POSITIVE_INFINITY, minRoot = min, minEqual = min;
+        double max = 0, maxRoot = 0, maxEqual = 0;
+        for (int i = 0; i < voice.size();) {
+            var attack = voice.get(i);
+            double x = attack.positionInMeasure();
+            double value = ScoreNoteTiming.writtenDurationBeats(attack);
+            double lead = attack.leadingRestBeats(), rest = attack.followingRestBeats();
+            int end = i + 1;
+            while (end < voice.size()) {
+                var next = voice.get(end);
+                double dx = next.positionInMeasure() - x;
+                if (dx > 0) {
+                    double gap = end + 1 < voice.size()
+                            ? voice.get(end + 1).positionInMeasure() - x : x - previous;
+                    // A final second has no following column. An earlier second of
+                    // the same value can confirm its offset after a shorter note.
+                    boolean repeated = end + 1 == voice.size() && value == displacedValue
+                            && Math.abs(dx - displacedWidth) <= .1 * displacedWidth;
+                    if (value != ScoreNoteTiming.writtenDurationBeats(next)
+                            || end != i + 1 || !repeated && dx > .28 * gap || dx > SAME_ONSET_POSITION
+                            || Math.abs(next.staffStep() - attack.staffStep()) != 1) break;
+                    displacedValue = value;
+                    displacedWidth = dx;
+                }
+                if (attack.stemDirection() * next.stemDirection() != 1 || attack.staffStep() == next.staffStep()
+                        || value != ScoreNoteTiming.writtenDurationBeats(next)
+                        || lead != next.leadingRestBeats() && lead > 0 && next.leadingRestBeats() > 0
+                        || rest != next.followingRestBeats() && rest > 0 && next.followingRestBeats() > 0)
+                    return java.util.Map.of();
+                lead = Math.max(lead, next.leadingRestBeats());
+                rest = Math.max(rest, next.followingRestBeats());
+                end++;
+            }
+            if (i > 0 && lead > 0 || !Double.isFinite(value)) return java.util.Map.of();
+            time += lead;
+            java.util.Arrays.fill(onsets, i, end, time);
+            time += value + rest;
+            if (end < voice.size()) {
+                double width = voice.get(end).positionInMeasure() - x;
+                double linear = width / (value + rest);
+                double root = width / (Math.sqrt(value) + Math.sqrt(rest));
+                double equal = rest == 0 ? width : width / 2;
+                min = Math.min(min, linear);
+                max = Math.max(max, linear);
+                minRoot = Math.min(minRoot, root);
+                maxRoot = Math.max(maxRoot, root);
+                minEqual = Math.min(minEqual, equal);
+                maxEqual = Math.max(maxEqual, equal);
+            }
+            previous = x;
+            i = end;
+        }
+        if (time != beats || max > 1.9 * min && maxRoot > 1.9 * minRoot && maxEqual > 1.9 * minEqual)
+            return java.util.Map.of();
+        var clock = new java.util.IdentityHashMap<ScoreNoteEvent, Double>();
+        for (int i = 0; i < voice.size(); i++) clock.put(voice.get(i), onsets[i]);
+        return clock;
     }
 
     // The fixed chord tolerance can exceed a whole pulse in a rapid passage.
