@@ -8,7 +8,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from .boundary_ties import resolve_boundary_ties
-from .page_extent import performed_extent
+from .page_extent import bound_estimated_releases, performed_extent
 from .printed_tab_capo import apply_capo
 from .navigation import _project_navigation
 from .source_tempo_clock import timed_changes
@@ -84,6 +84,7 @@ def variable_length(value):
 def performed_document(document, bpm=120):
     """Resolve the existing source/Java clocks without assigning a backend identity."""
     from .cue_caption import playback_document
+    document = bound_estimated_releases(document)
     document = prepare_slides(trill_performance.bind(bind_performance_gates(apply_capo(playback_document(document)))))
     unpitched_intervals(document)
     from .part_pitch import sounding

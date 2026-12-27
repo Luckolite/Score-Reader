@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exercise page offsets through the written and performed clocks."""
 import copy
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,6 +29,76 @@ def attacks(document):
 
 
 class TerminalPageClockTests(unittest.TestCase):
+    def test_estimate_cannot_extend_a_page_or_ring_over_the_next_attack(self):
+        for length in (1, 2, 4):
+            with self.subTest(length=length), tempfile.TemporaryDirectory() as folder:
+                first = page(length, (length - .25, .5))
+                first['events'][0]['durationFallback'] = True
+                following = page(1, (0, 1))
+                following['events'][0]['midi'] = 72
+                doc = dict(pages=[first, following])
+                before = json.dumps(doc).encode()
+                path = Path(folder)/'estimate.musicxml'
+                write_musicxml(doc, path)
+                bar = ET.parse(path).find('part/measure')
+                self.assertEqual(length * DIVISIONS, sum(int(n.findtext('duration')) for n in bar.findall('note')))
+                ppq, events, _ = performance_events(doc)
+                self.assertEqual([length * ppq], [t for t, _, m in events if m[0] & 240 == 128 and m[1] == 65])
+                self.assertEqual([length * ppq], [t for t, _, m in events if m[0] & 240 == 144 and m[1] == 72])
+                self.assertEqual(before, json.dumps(doc).encode())
+
+    def test_unrelated_estimate_preserves_a_real_cross_page_tie(self):
+        from test_boundary_ties import document
+        doc = document()
+        first = doc['pages'][0]
+        tail = page(4, (3.75, .5))
+        first['events'].append(dict(tail['events'][0], durationFallback=True, sourceNoteIndex=1))
+        first['score']['notes'].append(tail['score']['notes'][0])
+        before = json.dumps(doc).encode()
+        ppq, events, end = performance_events(doc)
+        self.assertEqual(8 * ppq, end)
+        self.assertEqual([0], [t for t, _, m in events if m[0] & 240 == 144 and m[1] == 60])
+        self.assertEqual([8 * ppq], [t for t, _, m in events if m[0] & 240 == 128 and m[1] == 60])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/'tie.musicxml'
+            write_musicxml(doc, path)
+            self.assertEqual(['start', 'stop'], [t.get('type') for t in ET.parse(path).findall('.//tie')])
+        self.assertEqual(before, json.dumps(doc).encode())
+
+    def test_estimated_unison_cannot_acquire_or_break_a_page_tie(self):
+        from sheet_music_recognition.page_extent import bound_estimated_releases
+        from test_boundary_ties import document
+        for legacy in (True, False):
+            with self.subTest(legacy=legacy):
+                tail = page(4, (3.75, .5))
+                tail['events'][0]['durationFallback'] = True
+                if legacy:
+                    next_page = page(1, (0, 1))
+                    next_page['events'][0]['tiedFromPrevious'] = True
+                    doc = dict(pages=[tail, next_page])
+                else:
+                    doc = document()
+                    first = doc['pages'][0]
+                    first['events'].append(dict(tail['events'][0], midi=60, sourceNoteIndex=1))
+                    first['score']['notes'].extend(tail['score']['notes'])
+                before = json.dumps(doc).encode()
+                self.assertIs(doc, bound_estimated_releases(doc))
+                self.assertEqual([3.75, 4] if legacy else [0, 3.75], attacks(doc))
+                self.assertEqual(before, json.dumps(doc).encode())
+
+    def test_mixed_or_disputed_estimates_cannot_be_rewritten(self):
+        from sheet_music_recognition.page_extent import bound_estimated_releases
+        for edits in (dict(sourceNoteIndex=True), dict(sourceNoteIndex=1),
+                      dict(boundaryTies=8), dict(tiedFromPrevious=True), dict(grace=True)):
+            first = page(2, (1.75, .5))
+            first['events'][0].update(edits, durationFallback=True)
+            doc = dict(pages=[first])
+            self.assertIs(doc, bound_estimated_releases(doc))
+        mixed = page(2, (1.5, 1), (1.75, .5))
+        mixed['events'][1]['durationFallback'] = True
+        doc = dict(pages=[mixed])
+        self.assertIs(doc, bound_estimated_releases(doc))
+
     def test_source_owned_release_preserves_page_two_offset(self):
         doc = dict(pages=[page(3, (2.5, .5), (3, .25)), page(4, (0, 1))])
         before = copy.deepcopy(doc)

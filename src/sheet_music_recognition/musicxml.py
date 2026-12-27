@@ -27,7 +27,7 @@ from ._musicxml_voice_evidence import (
     rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices, tied_half_voices,
 )
 from .beam_source import checked as checked_beams
-from .page_extent import owns_terminal_span
+from .page_extent import bound_estimated_releases, owns_terminal_span
 from .fall_off_notation import MARK as FALL_OFF_MARK
 from .musicxml_notation import (
     DIVISIONS, duration_parts, element, exact_written_parts as exact_written_parts,
@@ -389,7 +389,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         for row in page.get('score', {}).get('rests', []):
             if rest_kind(row) == 'FULL_MEASURE':
                 full_measure_span(page, row)
-    document = resolve_boundary_ties(document)
+    document = resolve_boundary_ties(bound_estimated_releases(document))
     from .printed_tempo_spans import resolve_pages, preserve_end, GRADUAL
     document = dict(document, pages=resolve_pages(document['pages'], copy_input=False))
     single_shared_direction = grand_staff_export.has_complete_pair(document['pages'])
