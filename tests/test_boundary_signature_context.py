@@ -42,6 +42,52 @@ def export(doc):
 
 
 class BoundarySignatureContextTest(unittest.TestCase):
+    def test_courtesies_do_not_cross_numbered_restarts_or_empty_pages(self):
+        for first in (1, 4, 9, 10, 0):
+            doc = example()
+            before, after = doc['pages']
+            before['score']['firstMeasureNumber'] = 9
+            after['score']['firstMeasureNumber'] = first
+            _, bar = export(doc)
+            if first in (1, 4):
+                self.assertIsNone(bar.find('attributes/key'))
+                self.assertIsNone(bar.find('attributes/time'))
+            else:
+                self.assertEqual('-2', bar.findtext('attributes/key/fifths'))
+                self.assertEqual('6', bar.findtext('attributes/time/beats'))
+        after['sourcePage'] = 3
+        doc['pages'].insert(1, dict(sourcePage=2, measureBeats=[], totalBeats=0,
+                                    score=dict(measures=[], notes=[]), events=[]))
+        _, bar = export(doc)
+        self.assertIsNone(bar.find('attributes/key'))
+        self.assertIsNone(bar.find('attributes/time'))
+
+    def test_restated_key_and_active_values_remain_authoritative(self):
+        from sheet_music_recognition.signature_context import openings
+        doc = example()
+        before, after = doc['pages']
+        before['score']['firstMeasureNumber'] = 9
+        before['score']['keyChanges'].insert(0, dict(measureIndex=0, fifths=1))
+        after['score']['firstMeasureNumber'] = 1
+        self.assertEqual(1, list(openings(doc['pages'], 0))[1][1])
+        after['initialKeyFifths'] = 2
+        self.assertEqual(2, list(openings(doc['pages'], 0, page_keys=True))[1][1])
+
+    def test_only_ambiguous_unnumbered_openings_need_arrangement_resolution(self):
+        from sheet_music_recognition.signature_context import openings
+        before, after = example()['pages']
+        before['score']['firstMeasureNumber'] = 9
+        legacy = dict(sourcePage=2, events=after['events'])
+        with patch('sheet_music_recognition.navigation.arrangement_ranges') as resolve:
+            self.assertEqual(-2, list(openings([before, legacy], 0))[1][1])
+            self.assertEqual(-2, list(openings([before, after], 0))[1][1])
+            resolve.assert_not_called()
+        tail = dict(sourcePage=3, measureBeats=[4], score=dict(firstMeasureNumber=2))
+        with patch('sheet_music_recognition.navigation.arrangement_ranges',
+                   return_value=[dict(firstPage=0), dict(firstPage=1)]) as resolve:
+            self.assertEqual(0, list(openings([before, after, tail], 0))[1][1])
+            resolve.assert_called_once()
+
     def test_courtesy_signatures_apply_to_next_page_only(self):
         first, second = export(example())
         self.assertEqual('0', first.findtext('attributes/key/fifths'))

@@ -27,7 +27,21 @@ def outgoing(score, count, adjacent, key, meter):
     return (keys[0] if keys else key), (meters or meter)
 
 
+def printed_restart(previous, following):
+    """The same numbered resets as ScorePageTimeline, excluding overlapping bar numbers."""
+    left = previous.get('score', {}).get('firstMeasureNumber', 0)
+    right = following.get('score', {}).get('firstMeasureNumber', 0)
+    return type(right) is int and (right == 1 or type(left) is int and 0 < right < left)
+
+
+def _empty(page):
+    # Older events-only documents may not carry a measure roster.
+    measures = page.get('measureBeats', page.get('score', {}).get('measures'))
+    return measures is not None and not measures
+
+
 def openings(pages, key, meter=None, *, page_keys=False):
+    inferred = None
     for i, page in enumerate(pages):
         if page_keys:
             key = page.get('initialKeyFifths', key)
@@ -35,4 +49,20 @@ def openings(pages, key, meter=None, *, page_keys=False):
         if i + 1 < len(pages):
             score = page.get('score', {})
             count = len(page.get('measureBeats', score.get('measures', ())))
-            key, meter = outgoing(score, count, source_pages_adjacent(page, pages[i+1]), key, meter)
+            following = pages[i + 1]
+            adjacent = (not _empty(following) and source_pages_adjacent(page, following)
+                        and not printed_restart(page, following))
+            # An unnumbered system can start a second arrangement only with later
+            # corroboration. Consult the shared resolver lazily for actual previews.
+            if (adjacent and count and not following.get('score', {}).get('firstMeasureNumber')
+                    and i + 2 < len(pages)
+                    and any(row.get('measureIndex') == count for field in ('keyChanges', 'meterChanges')
+                            for row in score.get(field, ()))):
+                if inferred is None:
+                    inferred = set()
+                    if (all('measureBeats' in p for p in pages)
+                            and sum(bool(p.get('score', {}).get('firstMeasureNumber')) for p in pages) >= 2):
+                        from .navigation import arrangement_ranges
+                        inferred = {part['firstPage'] for part in arrangement_ranges(pages)[1:]}
+                adjacent = i + 1 not in inferred
+            key, meter = outgoing(score, count, adjacent, key, meter)

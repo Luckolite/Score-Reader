@@ -156,6 +156,11 @@ public class SingleBarMixedSignatureTest {
 
     private List<Integer> reversal(boolean intoFlats, boolean missing, int shift,
             int erasure, boolean sourceOnly) {
+        return reversal(intoFlats, missing, shift, erasure, sourceOnly, 0);
+    }
+
+    private List<Integer> reversal(boolean intoFlats, boolean missing, int shift,
+            int erasure, boolean sourceOnly, int trim) {
         var f = new JoinedSignatureSharpTest();
         int w = JoinedSignatureSharpTest.W, h = JoinedSignatureSharpTest.H;
         for (int top : new int[] {100, 300}) {
@@ -174,6 +179,12 @@ public class SingleBarMixedSignatureTest {
                         if (x * x * 49 + y * y * 100 <= 4900) f.ink(x + 295, top + dy + y, 2);
             for (int y = top - 16; y <= top + 48; y++) f.ink(305, y, 1);
             natural(f, 199, top + (intoFlats ? 0 : 32));
+            if (top == 300 && trim > 0) {
+                int middle = top + (intoFlats ? 0 : 32);
+                for (int y = -22; y <= 22; y++)
+                    if (Math.abs(y) > 22 - trim)
+                        for (int x = 194; x <= 204; x++) f.labels[(middle + y) * w + x] = 0;
+            }
             int position = 216 + (top == 100 ? 0 : shift);
             if (intoFlats) {
                 if (top == 100 || !missing) flat(f, position, top + 32);
@@ -197,6 +208,16 @@ public class SingleBarMixedSignatureTest {
             for (int x = left; x <= right; x++) plane[y * w + x] = (byte) 255;
         var keys = OmrScoreInterpreter.analyze(f.labels, f.gray, w, h, f.measures, source).keyChanges();
         return keys.stream().map(ScoreKeyChange::fifths).toList();
+    }
+
+    @Test public void clippedNaturalLabelRequiresOriginalStrokesAndOtherCopy() {
+        for (boolean flats : new boolean[] {true, false}) {
+            int prior = flats ? 1 : -1;
+            assertEquals(List.of(prior, -prior), reversal(flats, false, 0, 0, false, 12));
+            assertEquals(List.of(prior), reversal(flats, false, 0, 1, true, 12));
+            assertEquals(List.of(prior), reversal(flats, false, 0, 1, false, 12));
+            assertEquals(List.of(prior), reversal(flats, false, 0, 0, false, 14));
+        }
     }
 
     @Test public void oneOpposingSignAndLocalAccidentalsRequireAlignedCopies() {

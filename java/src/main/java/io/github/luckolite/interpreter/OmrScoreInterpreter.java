@@ -18166,6 +18166,15 @@ final class OmrScoreInterpreter {
                     }
                 }
                 boolean needsPair = false;
+                if (pendingReplacement != null && !singleBarCancellation && !firstInRow
+                        && staff.count == 2 && clef == null && courtesy == null && prior != null
+                        && !hasDoubleBar(labels, gray, width, height, boundary, staff)
+                        && sameRaster(gray, repeatedSharpSource)
+                        && pendingReplacement.recover(glyphs, recognized, candidates, labels, gray,
+                                repeatedSharpSource, width, height, staff, boundary, firstHead, prior, rawCourtesy)) {
+                    run = glyphs.subList(0, 2);
+                    needsPair = singleBarCancellation = true;
+                }
                 // The first chord's accidentals can follow a complete change.
                 // Keep them out of the header only when the isolated prefix
                 // cancels the actual key and passes the same printed-bar proof.
@@ -22924,12 +22933,63 @@ final class OmrScoreInterpreter {
             return seen == 3;
         }
 
+        // A complete printed natural can lose the upper or lower end of its
+        // label. Search just the matching column of a proved opposite copy.
+        boolean recover(List<SignatureGlyph> glyphs, Map<AccidentalCandidate, Float> recognized,
+                List<AccidentalCandidate> candidates, byte[] labels, byte[] gray, byte[] raw,
+                int width, int height, Staff row, float boundary, float head, int prior, RawCourtesyBudget budget) {
+            int prefix = glyphs.size() - 3;
+            if (prefix < 0 || prefix > 1 || budget == null || budget.exhausted || staff == row.index
+                    || prefix == 1 && (glyphs.get(0).accidental == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                            || Math.abs(glyphs.get(0).x - natural) > .2f * gap)
+                    || glyphs.get(prefix).accidental != -prior
+                    || Math.abs(glyphs.get(prefix).x - replacement) > .2f * gap
+                    || Math.abs(head - firstHead) > .25f * gap) return false;
+            AccidentalCandidate seed = null;
+            for (var candidate : candidates) {
+                var c = candidate.component;
+                if (Math.abs(c.centerX - natural) > .20f * gap || c.centerY < row.top - gap
+                        || c.centerY > row.bottom + gap || c.area < .4f * gap * gap) continue;
+                if (seed != null) return false;
+                seed = candidate;
+            }
+            if (seed == null) return false;
+            var c = seed.component;
+            var body = rawCourtesyNaturalBody(gray, width, height, c, row.gap, budget);
+            if (body == null || !matches(row.index, row.gap, c.centerX, glyphs.get(prefix).x, head)) return false;
+            if (gray != raw) {
+                var source = rawCourtesyNaturalBody(raw, width, height, c, row.gap, budget);
+                if (source == null || Math.abs(source.pitchY - body.pitchY) > .2f * gap) return false;
+            }
+            var mark = new SignatureGlyph(c.centerX, ScoreNoteEvent.ACCIDENTAL_NATURAL, body.pitchY, c);
+            var run = List.of(mark, glyphs.get(prefix));
+            var trial = new ArrayList<>(glyphs);
+            if (prefix == 0) trial.add(0, mark);
+            else trial.set(0, mark);
+            if (!separatedReplacement(trial, run, prior, row.gap, head)
+                    || !cancellationEvidence(labels, gray, width, height, List.of(mark), row, candidates)
+                            .cancels(prior)) return false;
+            var before = recognized.put(seed, c.centerX);
+            if (singleBarCancellationRun(labels, gray, width, height, run, recognized, row, boundary, head).isEmpty()) {
+                if (before == null) recognized.remove(seed);
+                else recognized.put(seed, before);
+                return false;
+            }
+            glyphs.clear();
+            glyphs.addAll(trial);
+            return true;
+        }
+
         boolean matches(SingleReplacement other) {
-            float unit = Math.min(gap, other.gap);
-            return staff != other.staff && Math.abs(gap - other.gap) <= unit * .10f
-                    && Math.abs(natural - other.natural) <= unit * .20f
-                    && Math.abs(replacement - other.replacement) <= unit * .20f
-                    && Math.abs(firstHead - other.firstHead) <= unit * .25f;
+            return matches(other.staff, other.gap, other.natural, other.replacement, other.firstHead);
+        }
+
+        private boolean matches(int index, float size, float cancel, float sign, float head) {
+            float unit = Math.min(gap, size);
+            return staff != index && Math.abs(gap - size) <= unit * .10f
+                    && Math.abs(natural - cancel) <= unit * .20f
+                    && Math.abs(replacement - sign) <= unit * .20f
+                    && Math.abs(firstHead - head) <= unit * .25f;
         }
     }
 
