@@ -158,4 +158,51 @@ public final class OpeningChordFlatOwnershipTest {
         constructor.setAccessible(true);
         return constructor;
     }
+
+    @Test public void alignedLocalFlatsRequireIncompatiblePrintedIntervals() throws Exception {
+        var upper = column(0, 4, false);
+        var lower = column(1, 3, false);
+        assertNotNull(upper);
+        assertNotNull(lower);
+        var different = upper.getClass().getDeclaredMethod("contradicts", upper.getClass());
+        different.setAccessible(true);
+        assertEquals(true, different.invoke(upper, lower));
+        assertEquals(false, different.invoke(lower, column(0, 3, false)));
+        assertEquals(false, different.invoke(upper, column(0, 3, false)));
+        assertNull(column(1, 3, true));
+    }
+
+    private Object column(int index, int steps, boolean missingHead) throws Exception {
+        Arrays.fill(labels, (byte) 0);
+        Arrays.fill(prepared, (byte) 255);
+        Arrays.fill(source, (byte) 255);
+        Class<?> root = OmrScoreInterpreter.class;
+        Class<?> component = nested(root, "Component");
+        Class<?> staff = nested(root, "Staff");
+        var row = cons(staff, float.class, float.class, float.class).newInstance(96f, 160f, GAP);
+        var field = staff.getDeclaredField("index");
+        field.setAccessible(true);
+        field.setInt(row, index);
+        var owner = cons(nested(root, "AccidentalCandidate"), component, byte.class);
+        var glyph = cons(nested(root, "SignatureGlyph"), float.class, int.class, float.class, component);
+        var run = new ArrayList<>();
+        var recognized = new LinkedHashMap<>();
+        var heads = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            int y = 136 - i * steps * 8;
+            var ink = flat(component, 66 + i * 17, y);
+            float x = centerX(component, ink);
+            run.add(glyph.newInstance(x, ScoreNoteEvent.ACCIDENTAL_FLAT, Float.NaN, null));
+            recognized.put(owner.newInstance(ink, GLYPH), x);
+            heads.add(head(component, 100, y));
+            fill(100, 119, y - 6, y + 6);
+            if (missingHead && i == 1)
+                for (int line = y - 6; line <= y + 6; line++)
+                    Arrays.fill(source, line * WIDTH + 100, line * WIDTH + 120, (byte) 255);
+        }
+        var read = root.getDeclaredMethod("localFlatColumn", byte[].class, byte[].class, byte[].class,
+                int.class, List.class, staff, float.class, List.class, Map.class);
+        read.setAccessible(true);
+        return read.invoke(null, labels, prepared, source, WIDTH, heads, row, 100f, run, recognized);
+    }
 }

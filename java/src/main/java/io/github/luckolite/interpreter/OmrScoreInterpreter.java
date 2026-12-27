@@ -17351,6 +17351,8 @@ final class OmrScoreInterpreter {
         for (int measureIndex = 0; measureIndex < measures.size(); measureIndex++) {
             MeasureRegion measure = measures.get(measureIndex);
             Map<Integer, Integer> votes = new HashMap<>();
+            LocalFlatColumn localFlats = null;
+            boolean incompatibleFlats = false;
             var inlineSharpVotes = new ArrayList<InlineSharpVote>(2);
             var unprovedSharpAliases = new IdentityHashMap<InlineSharpVote, Component>();
             var completeInlineSharpOwners = new ArrayList<InlineSharpVote>(3);
@@ -17848,6 +17850,15 @@ final class OmrScoreInterpreter {
                         if (full == -prior) flats = full;
                     }
                 }
+                if (staff.count == 2 && !firstInRow && clef == null && !doubleBar && !cancelledSignature
+                        && flats == 2 && run.size() == 2 && courtesy == null && (prior == null || prior == 0)) {
+                    var pair = localFlatColumn(labels, gray, repeatedSharpSource, width, heads, staff, firstHead,
+                            run, recognized);
+                    if (pair != null) {
+                        incompatibleFlats |= pair.contradicts(localFlats);
+                        localFlats = pair;
+                    }
+                }
                 int strongest = Math.max(naturals, Math.max(flats, sharps));
                 if (strongest > 7
                         || (flats > 0 ? sharps + naturals > 0 : sharps > 0 ? naturals > 0 : false))
@@ -18020,6 +18031,9 @@ final class OmrScoreInterpreter {
                 votes.remove(2);
                 votes.put(4, 1);
             }
+            // The two aligned dyads have different written intervals, so the flats
+            // cannot be copies of one signature. Preserve all independent votes.
+            if (incompatibleFlats && votes.size() == 1 && votes.getOrDefault(-2, 0) == 1) votes.clear();
             if (courtesy == null && inlineSharpVotes.size() == 2
                     && (votes.size() == 2 || unprovedSharpAliases.size() == 1)) {
                 var provisional = inlineSharpVotes.stream().filter(unprovedSharpAliases::containsKey)
@@ -21211,6 +21225,53 @@ final class OmrScoreInterpreter {
                 if ((gray[y * width + x] & 255) < 160) n++;
         return n >= .37f * gap * gap;
     }
+
+    private record LocalFlatColumn(int staff, int steps, float first, float second, float head, float gap) {
+        boolean contradicts(LocalFlatColumn other) {
+            if (other == null || other.staff == staff || Math.abs(gap - other.gap) > gap * .10f) return false;
+            float tolerance = Math.min(gap, other.gap) * .18f;
+            return steps != other.steps && Math.abs(first - other.first) <= tolerance
+                    && Math.abs(second - other.second) <= tolerance && Math.abs(head - other.head) <= tolerance;
+        }
+    }
+
+    private static LocalFlatColumn localFlatColumn(byte[] labels, byte[] gray, byte[] raw, int width,
+            List<Component> heads, Staff staff, float firstHead, List<SignatureGlyph> run,
+            Map<AccidentalCandidate, Float> recognized) {
+        float gap = staff.pitchGap;
+        if (!sameRaster(gray, raw) || !(gap >= 9 && gap <= 40)
+                || firstHead - run.get(1).x < gap * .35f || firstHead - run.get(1).x > gap * .96f) return null;
+        Component low = null, high = null;
+        for (int i = 0; i < 2; i++) {
+            AccidentalCandidate flat = null;
+            for (var entry : recognized.entrySet()) {
+                if (Math.abs(entry.getValue() - run.get(i).x) > gap * .10f) continue;
+                if (flat != null) return null;
+                flat = entry.getKey();
+            }
+            if (flat == null || firstHead <= flat.component.maxX
+                    || i == 1 && firstHead - flat.component.maxX > .42f * gap
+                    || !chordAccidentalInk(labels, gray, raw, width, flat, gap, false)) return null;
+            float center = flatPitchCenter(labels, width, flat, gap);
+            Component owner = null;
+            for (var h : heads) {
+                if (Math.abs(h.minX - firstHead) > gap * .17f || Math.abs(h.centerY - center) > gap * .34f
+                        || h.maxX - h.minX < gap * .8f || h.maxY - h.minY < gap * .7f) continue;
+                if (owner != null) return null;
+                owner = h;
+            }
+            if (owner == null) return null;
+            if (i == 0) low = owner;
+            else high = owner;
+        }
+        float interval = (low.centerY - high.centerY) * 2 / gap;
+        int steps = Math.round(interval);
+        if ((steps != 3 && steps != 4) || Math.abs(interval - steps) > .20f
+                || Math.abs(low.centerX - high.centerX) > gap * .14f
+                || !chordBodies(gray, width, low, high, gap) || !chordBodies(raw, width, low, high, gap)) return null;
+        return new LocalFlatColumn(staff.index, steps, run.get(0).x, run.get(1).x, low.centerX, gap);
+    }
+
 
     private static boolean ledgerFlatAtChord(byte[] labels, int width, List<Component> heads,
             Staff staff, float x, float firstHead, Map<AccidentalCandidate, Float> recognized) {
