@@ -77,7 +77,7 @@ final class OmrMeasurePostProcessor {
         if (origins != null) origins.begin(labels, gray, width, height);
         List<StaffRun> staffs = findStaffs(labels, gray, width, height, origins);
         if (source != gray && source != null && source.length == labels.length)
-            removeExteriorArtworkStaffs(staffs, gray, source, width, height);
+            removeExteriorArtworkStaffs(staffs, labels, gray, source, width, height);
         if (staffs.isEmpty()) return new StaffSystems(List.of(), gray, width, height);
         if (gray != null && staffs.size() > 1) {
             byte[] raster = gray;
@@ -579,11 +579,12 @@ final class OmrMeasurePostProcessor {
 
     /** Paper correction can lighten image texture enough to admit unsupported edge rows. */
     private static void removeExteriorArtworkStaffs(
-            List<StaffRun> staffs, byte[] prepared, byte[] original, int width, int height) {
+            List<StaffRun> staffs, byte[] labels, byte[] prepared, byte[] original, int width, int height) {
         if (staffs.size() < 4 || prepared == null) return;
         int first = Integer.MAX_VALUE, last = Integer.MIN_VALUE, printed = 0;
         for (var staff : staffs) {
-            if (!hasPrintedStaff(original, width, height, staff)) continue;
+            if (!hasPrintedStaff(original, width, height, staff)
+                    || exteriorHeaderBand(staffs, staff, labels, width, height)) continue;
             first = Math.min(first, staff.top);
             last = Math.max(last, staff.bottom);
             printed++;
@@ -606,6 +607,29 @@ final class OmrMeasurePostProcessor {
                     prepared, width, height, staff.left, staff.right, staff.gap, rules);
             return !corrected.printed();
         });
+    }
+
+    // Dark, textured margins can satisfy the sparse horizontal-ink probe. A dense band
+    // of header labels across mid-page must still pass the existing physical checks.
+    private static boolean exteriorHeaderBand(List<StaffRun> rows, StaffRun row,
+            byte[] labels, int width, int height) {
+        if (row.gap < 4 || row.top < 0 || row.bottom >= height || row.bottom <= row.top
+                || width < 24 * row.gap) return false;
+        if (row == rows.get(0)) {
+            if (row.top > 4 * row.gap || rows.get(1).top - row.bottom < 12 * row.gap) return false;
+        } else if (row == rows.get(rows.size() - 1)) {
+            if (height - row.bottom > 4 * row.gap
+                    || row.top - rows.get(rows.size() - 2).bottom < 12 * row.gap) return false;
+        } else return false;
+        int samples = 0, headers = 0, rules = 0;
+        for (int y = row.top; y <= row.bottom; y += 2)
+            for (int x = width / 4; x < width * 3 / 4; x += 3) {
+                byte label = labels[y * width + x];
+                samples++;
+                if (label == CLEF_OR_KEY) headers++;
+                if (label == STAFF) rules++;
+            }
+        return headers > .25f * samples && rules < .04f * samples;
     }
 
     private static boolean hasPrintedStaff(byte[] gray, int width, int height, StaffRun staff) {

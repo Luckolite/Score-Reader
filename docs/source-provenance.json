@@ -8263,13 +8263,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "d23e61c899071727d9c47bac206100697d3c9336204cd967c8f6f11b3021fd87",
+      "source_sha256": "aafdc0feee586e74c95324b0fce73b72ff191fb40d8a0b4a2773d1e4fa29f232",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "d23e61c899071727d9c47bac206100697d3c9336204cd967c8f6f11b3021fd87",
-      "review_note": "Both readers use original staff ink to reject false camera border connectors within guarded geometry.",
-      "standalone_sha256": "23d52b06a7fc4b1068c0735cf9b221e6237e92b500e5118f15535028378da685",
-      "reviewed_app_commit": "138af081ff924ce6962bb8ab3354301badad1656",
+      "source_normalized_sha256": "aafdc0feee586e74c95324b0fce73b72ff191fb40d8a0b4a2773d1e4fa29f232",
+      "review_note": "Both runtimes recheck sparse outer staff-like bands with physical line evidence when header labels dominate a photographed margin.",
+      "standalone_sha256": "dbad537d2e816b0622497599674d3d7f2c0557c38b444dde12c5812a7f9610ad",
+      "reviewed_app_commit": "c39626df95059b30b77ccc3b44cb347ef60b0938",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8288,7 +8288,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "23d52b06a7fc4b1068c0735cf9b221e6237e92b500e5118f15535028378da685",
+      "standalone_normalized_sha256": "dbad537d2e816b0622497599674d3d7f2c0557c38b444dde12c5812a7f9610ad",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -34739,6 +34739,19 @@
       "standalone_sha256": "7e8a29855c7e30ec8b96a8133f1122b2acfcbc8bf004a3f94de0a5466425c769",
       "standalone_normalized_sha256": "7e8a29855c7e30ec8b96a8133f1122b2acfcbc8bf004a3f94de0a5466425c769",
       "reviewed_app_commit": "138af081ff924ce6962bb8ab3354301badad1656"
+    },
+    "ExteriorPhotoBandTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ExteriorPhotoBandTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ExteriorPhotoBandTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "origin": "Original synthetic regression coverage.",
+      "source_sha256": "cb4476241e7bcb3a16757791e22771255a6844dd4e41d69d80ebce0952fb4bc3",
+      "source_normalized_sha256": "cb4476241e7bcb3a16757791e22771255a6844dd4e41d69d80ebce0952fb4bc3",
+      "review_note": "Paired original synthetic margin texture, real staff and localized header controls.",
+      "standalone_sha256": "ea2ce567481110b53b11d5160df2c39cf4ea8ba63a1d305770f7c1dd8bbd26d2",
+      "standalone_normalized_sha256": "ea2ce567481110b53b11d5160df2c39cf4ea8ba63a1d305770f7c1dd8bbd26d2",
+      "reviewed_app_commit": "c39626df95059b30b77ccc3b44cb347ef60b0938"
     }
   },
   "finite_curved_approach_review": {
