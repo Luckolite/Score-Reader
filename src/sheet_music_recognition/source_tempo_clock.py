@@ -25,11 +25,15 @@ def onset(page, tempo):
 
 
 def timed_changes(page):
-    """Resolve all numeric records once, preserving source order and unmatched values."""
+    """Resolve all numeric records once, preserving within-bar source order and unmatched values."""
     score = page.get('score', {})
     changes = score.get('tempoChanges', ())
     if not changes:
         return
+    # A bar-end change and the next downbeat share a tick. Apply the earlier
+    # measure first, keeping co-located changes in one bar in source order.
+    if len(changes) > 1 and all(type(c.get('measureIndex')) is int for c in changes):
+        changes = sorted(changes, key=lambda c: c['measureIndex'])
     # A visual X can recur on every system. The retained target identifies
     # the physical bar, including when the cached start anchor is absent.
     captions = defaultdict(list)

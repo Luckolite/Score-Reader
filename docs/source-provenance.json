@@ -15397,15 +15397,16 @@
     },
     "src/sheet_music_recognition/source_tempo_clock.py": {
       "standalone_path": "src/sheet_music_recognition/source_tempo_clock.py",
-      "standalone_sha256": "75cc55d5646b4e9bdda3d28224592460b9d978fe7d5130f2aeb4ef13bae785e7",
-      "reviewed_sha256": "75cc55d5646b4e9bdda3d28224592460b9d978fe7d5130f2aeb4ef13bae785e7",
+      "standalone_sha256": "8fca73baa95681a2c12389c5deecfa988af6633a2c39679c1b6abf45ae5cf054",
+      "reviewed_sha256": "8fca73baa95681a2c12389c5deecfa988af6633a2c39679c1b6abf45ae5cf054",
       "license": "Apache-2.0",
       "origin": "Original standalone Apache-2.0 source/test.",
       "recognition107_review_note": "Standalone written-tempo clock mirror; unknown or ambiguous clocks retain legacy fraction.",
-      "reviewed_app_commit": "fb7ced7a50c09b01afb50a50fab945f7d30d9319",
+      "reviewed_app_commit": "6430d309078354e9e6b9b57a6359d1f3a2ab91cd",
       "reviewed_app_state": "Reviewed recognition107 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "75cc55d5646b4e9bdda3d28224592460b9d978fe7d5130f2aeb4ef13bae785e7",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "standalone_normalized_sha256": "8fca73baa95681a2c12389c5deecfa988af6633a2c39679c1b6abf45ae5cf054",
+      "accuracy_review": "Resolve numeric changes in written bar order at shared ticks, preserving source order within each bar. Android already orders by measure before rendering.",
+      "review_note": "Resolve numeric changes in written bar order at shared ticks, preserving source order within each bar. Android already orders by measure before rendering."
     },
     "src/sheet_music_recognition/straight_slide.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -35446,6 +35447,15 @@
       "review_note": "Original detached and competing owner tests use the same source pitches. App tests also cover printed durations and incomplete clock context.",
       "reviewed_app_commit": "39647fd9590b725e0b20ff8708c8b3b7d1b7dc6f",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
+    },
+    "tests/test_visit_tempo.py": {
+      "standalone_path": "tests/test_visit_tempo.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone tempo order and synthetic navigation controls.",
+      "standalone_normalized_sha256": "4d5665a74703a85557d3822a1afd17fdcea60fc58683b80b56e647891b4e86a8",
+      "standalone_sha256": "4d5665a74703a85557d3822a1afd17fdcea60fc58683b80b56e647891b4e86a8",
+      "review_note": "Original equal-tick bar-end and next-bar numeric tempo cases cover direct and repeated MIDI, dynamic source clocks, record order and input immutability.",
+      "reviewed_app_commit": "6430d309078354e9e6b9b57a6359d1f3a2ab91cd"
     }
   },
   "finite_curved_approach_review": {
