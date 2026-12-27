@@ -9803,27 +9803,27 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedCueSize.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedCueSize.java",
       "license": "Apache-2.0",
-      "review_note": "Require three consistent in-staff filled heads to support a quantized entrance after three smaller printed cue heads.",
-      "source_sha256": "9c88796750a38da6f22e3d8305fa44db28f4bc3c187e6483c0fc6277c8de36cb",
-      "source_normalized_sha256": "9c88796750a38da6f22e3d8305fa44db28f4bc3c187e6483c0fc6277c8de36cb",
-      "standalone_sha256": "f7f3dd8540597aeca8cb6bd7c14f00dfd72718613116cb0f516dd220118d4400",
+      "review_note": "Compare row-normalized ink before assigning a compact cue to an otherwise full-size printed attack.",
+      "source_sha256": "641d8e796f86c0b087c7a62cd16e82b0fc4a62ce7534a1ef28e9964ff7ebd9ca",
+      "source_normalized_sha256": "641d8e796f86c0b087c7a62cd16e82b0fc4a62ce7534a1ef28e9964ff7ebd9ca",
+      "standalone_sha256": "adc9a5dae2c314cc9a8c7253f33de5e052d06d3336c2b0e138435d22028cb1a3",
       "reviewed_app_commit": "142902cf5ea2cfeb9b475d8e5e57f75e1b74da9f",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
-      "standalone_normalized_sha256": "f7f3dd8540597aeca8cb6bd7c14f00dfd72718613116cb0f516dd220118d4400"
+      "standalone_normalized_sha256": "adc9a5dae2c314cc9a8c7253f33de5e052d06d3336c2b0e138435d22028cb1a3"
     },
     "PrintedCueSizeOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedCueSizeOriginalTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedCueSizeOriginalTest.java",
       "license": "Apache-2.0",
-      "review_note": "Authored size transitions require a complete entrance run, a third normal head and a smaller prefix.",
-      "source_sha256": "fae1978a890fb780ed58c6e706694ade1f33eb773b87c2a5bf37bba286df2eb8",
-      "source_normalized_sha256": "fae1978a890fb780ed58c6e706694ade1f33eb773b87c2a5bf37bba286df2eb8",
-      "standalone_sha256": "f337d2c3d013e8cd2ca936a83d9699eec1387d1bfb2ad66aeec1469bed8de073",
+      "review_note": "Checks a small true cue and a fuller prefix attack at equal pixel widths.",
+      "source_sha256": "63c59da1f1da53efef687506323b8e82df66dc74b526d9741bbdcc34cb5fc6d1",
+      "source_normalized_sha256": "63c59da1f1da53efef687506323b8e82df66dc74b526d9741bbdcc34cb5fc6d1",
+      "standalone_sha256": "c54700f77943685aa5dc612f2921bd742d2bf31f4e6525a3f9fdb7b8a8141d3b",
       "reviewed_app_commit": "142902cf5ea2cfeb9b475d8e5e57f75e1b74da9f",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
-      "standalone_normalized_sha256": "f337d2c3d013e8cd2ca936a83d9699eec1387d1bfb2ad66aeec1469bed8de073"
+      "standalone_normalized_sha256": "c54700f77943685aa5dc612f2921bd742d2bf31f4e6525a3f9fdb7b8a8141d3b"
     },
     "PrintedCurveJointRoles.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedCurveJointRoles.java",

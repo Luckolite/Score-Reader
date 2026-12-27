@@ -167,6 +167,33 @@ public final class PrintedCueSizeOriginalTest {
         assertTrue(detect(quantizedEntrance(5, 14)).isEmpty());
     }
 
+    private static int compactPrefix(int height) {
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 100; y <= 132; y += 8) Arrays.fill(gray, y * W + 64, y * W + 608, (byte) 0);
+        var staff = new PlayingTechniqueDetector.Staff(100, 132, 8, 0, 1);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 6; i++) {
+            int x = 150 + 40 * i;
+            int radius = i < 3 ? 3 : 4;
+            int rows = i == 1 ? height : i < 3 ? 5 : 7;
+            for (int y = 116 - rows / 2; y <= 116 + rows / 2; y++)
+                Arrays.fill(gray, y * W + x - radius, y * W + x + radius + 1, (byte) 0);
+            notes.add(new ScoreNoteEvent(0, (x / (float) W - REGION.left()) / (REGION.right() - REGION.left()),
+                    4, 0, 1, 116f / H, false, 0, 1, 2, 0, 1, 0));
+        }
+        var score = new ScorePageInterpretation(List.of(REGION), notes, 1, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 4, 4)));
+        var words = List.of(word("Guitar", 140, 170), word("Play", 262, 284));
+        return PrintedCueSize.detect(score, words, List.of(staff), gray, W, H).size();
+    }
+
+    @Test
+    public void compactWidthCannotMuteAFullBodyAmongSmallerHeads() {
+        assertEquals(1, compactPrefix(5));
+        assertEquals(0, compactPrefix(9));
+    }
+
     @Test
     public void twoIndependentFilledHeadsCanConfirmAFractionalPixelEntrance() {
         var found = detect(marginalEntrance(5, 7));

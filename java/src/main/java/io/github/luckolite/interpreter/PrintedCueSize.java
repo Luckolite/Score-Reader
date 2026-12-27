@@ -233,6 +233,16 @@ public final class PrintedCueSize {
                     valid = false;
                     break;
                 }
+                // At small scale a single rounded pixel can turn a full-size
+                // attack into a cue. Compare body ink above each row's local rail.
+                if (staff.gap() < 10 && measured.getAsDouble() > .75 * normal.getAsDouble()
+                        && filledInsideStaff(principal.note()) && filledInsideStaff(h.note())) {
+                    int full = bodyInk(principal, staff.gap(), gray, width, height);
+                    if (full > 0 && bodyInk(h, staff.gap(), gray, width, height) * 5 >= full * 4) {
+                        valid = false;
+                        break;
+                    }
+                }
                 if (normal.getAsDouble() > staff.gap() * 1.4
                         && sameLedgerBody(principal, h, staff.gap(), gray, width, height)) {
                     if (Float.isNaN(firstMatch)) firstMatch = h.x();
@@ -413,6 +423,20 @@ public final class PrintedCueSize {
                     && sameLedgerBody(entry, h, gap, gray, width, height);
         }
         return false;
+    }
+
+    private static int bodyInk(Head head, float gap, byte[] gray, int width, int height) {
+        int x = Math.round(head.x()), y = Math.round(head.note().pageY() * height);
+        int radius = Math.round(.7f * gap), side = Math.round(gap);
+        if (x < side || x + side >= width || y < radius || y + radius >= height) return 0;
+        int ink = 0;
+        for (int row = y - radius; row <= y + radius; row++) {
+            int center = row * width + x;
+            int paper = Math.min(220, Math.max(gray[center - side] & 255, gray[center + side] & 255));
+            for (int dx = -radius; dx <= radius; dx++)
+                ink += Math.max(0, paper - (gray[center + dx] & 255));
+        }
+        return ink;
     }
 
     private static boolean filledInsideStaff(ScoreNoteEvent note) {
