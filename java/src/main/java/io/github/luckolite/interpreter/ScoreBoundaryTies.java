@@ -30,6 +30,13 @@ final class ScoreBoundaryTies {
     static List<ScoreNoteEvent> resolve(
             List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys, List<Integer> boundaries,
             Map<Integer, Integer> sounding) {
+        return resolve(notes, keys, boundaries, sounding, java.util.Set.of());
+    }
+
+    static List<ScoreNoteEvent> resolve(
+            List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys, List<Integer> boundaries,
+            Map<Integer, Integer> sounding,
+            java.util.Set<Integer> detached) {
         var result = new ArrayList<>(notes);
         var byMeasure = new HashMap<Integer, List<Integer>>();
         for (int index = 0; index < notes.size(); index++) {
@@ -87,7 +94,7 @@ final class ScoreBoundaryTies {
                 if (candidateCount == 1) unique.add(candidate);
             }
             for (var match : unique)
-                if (claims.get(match.earlier()) == 1)
+                if (claims.get(match.earlier()) == 1 && !detached.contains(match.earlier()))
                     result.set(match.current(), notes.get(match.current()).withIncomingTie(match.accidental()));
             firstBar = boundary;
         }

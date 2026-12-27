@@ -11655,19 +11655,22 @@
     },
     "ScoreBoundaryTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryTies.java",
-      "source_sha256": "a51bab0abee83d014806525090d365022334029e1933bd0d9de612c491683924",
-      "reviewed_app_commit": "1f731d67579e288fcaad92ab5a62df3a3a63cb27",
-      "source_normalized_sha256": "a51bab0abee83d014806525090d365022334029e1933bd0d9de612c491683924",
+      "source_sha256": "e0092e070883a07abac6f4bbbd9c992a36482bda17368897800ce98aeec6d9fa",
+      "reviewed_app_commit": "39647fd9590b725e0b20ff8708c8b3b7d1b7dc6f",
+      "source_normalized_sha256": "e0092e070883a07abac6f4bbbd9c992a36482bda17368897800ce98aeec6d9fa",
       "reviewed_app_state": "Android and standalone Java tie matching require unique owners at both ends. Android conversion uses ScorePageTimeline to exclude arrangement starts from eligible page breaks. Standalone Python exports use the same arrangement boundaries through NavigationBridge. Synthetic tests cover both kinds of ambiguity, a restart and a genuine continuation. The app change is committed locally.",
-      "review_note": "Reviewed uncommitted 882 worktree based on 650d1b3a312dcd7eb58f83945a6a3be321c9b4dd; full executable-token parity after package/diagnostics adaptation. Original synthetic geometry and framing controls; no private score, log, library, model, dependency or signing material. Reuse private lazy read-only sharp/flat key-order tables; preserve explicit-accidental/key-presence branches, sign selection, letter/fifths arithmetic, traversal and full tied-note construction. Original synthetic all-key/all-letter and early-return regression. Apache-2.0/JDK-only; no model or record-layout changes. Explicit PITCHED/UNPITCHED kind preserves all22 prior fields and source occurrence ownership; unpitched heads do not supply tonal identity. Actual standalone port and original synthetic regression are selected for the same batch. Physical typed analysis marker-23, guide282/80-byte note and recognition revision4 are reviewed separately from the unchanged protocol1. Models and production dependencies are unchanged. App904 resolves a proven predecessor's accidental from the already-resolved source occurrence, so a three-page true-tie chain preserves sharp/flat inheritance. Endpoint/rest/register/staff/kind checks and all23 components remain unchanged outside the correction. An original eighteen-case scalar regression covers true boundaries, breaks, explicit contradictions, key changes, input immutability and prior-field parity; no private score is included.",
-      "standalone_sha256": "ff2d961cdd8a397c690da36ee390ff413c97ebdfd1cb4b58d8632caf189eff1a",
+      "review_note": "A detached outgoing release can veto a unique cross-page tie after every shoulder has contributed to the ownership check. The standalone document resolver checks the explicit event release at its effective terminal clock.",
+      "standalone_sha256": "4a8001b8abc30d63133e7a88bf8b5b5f30b64646d30229bb234e79ecfd2fdc5f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreBoundaryTies.java",
       "license": "Apache-2.0",
       "shared_dynamics_ties_review": "Namespace-equivalent boundary traversal and unique ownership. Direct same-staff position scans avoid stream allocation. The paired app and native audio caller supply declared-key or sounding-pitch policy through ScoreBoundaryTiePlayback.",
-      "standalone_normalized_sha256": "ff2d961cdd8a397c690da36ee390ff413c97ebdfd1cb4b58d8632caf189eff1a",
+      "standalone_normalized_sha256": "4a8001b8abc30d63133e7a88bf8b5b5f30b64646d30229bb234e79ecfd2fdc5f",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "829eadb2fcf0c512201b7906870fe57e168ccdcd7ec4dd5a36950cc50a40fe35",
-      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
+      "accuracy_review": "A detached outgoing release can veto a unique cross-page tie after every shoulder has contributed to the ownership check. The standalone document resolver checks the explicit event release at its effective terminal clock.",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
+      "accuracy_reviewed_app_base": "77264611ae4ccaf22d49e2eaba757e93d13c19b4",
+      "accuracy_reviewed_reader_base": "976d05ac5cb3c1b4862b7d1b7bcac7438ef25906"
     },
     "ScoreClockContextAssembly.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreClockContextAssembly.java",
@@ -35431,6 +35434,18 @@
       "standalone_sha256": "445666c5497690bfb68862bd9de81db03034075c163e6e59d554de101f5f0534",
       "review_note": "Original terminal-clock tie controls check the held and detached pitches in decoded documents, MIDI and MusicXML and preserve nominal input timing.",
       "reviewed_app_commit": "55a3fa7f0f74475f0f6a60d3afa34ad38390e8c6"
+    },
+    "ScoreBoundaryTiesTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreBoundaryTiesTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreBoundaryTiesTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "c71c060dd169cc667079dcab4fc5d1d84df09f855a39f2c08b59894a398afa58",
+      "source_normalized_sha256": "c71c060dd169cc667079dcab4fc5d1d84df09f855a39f2c08b59894a398afa58",
+      "standalone_sha256": "07a81e3f6cad82042ecd957c5c8897cbe15016bcfe2c7288121a5cd8907db1e6",
+      "standalone_normalized_sha256": "07a81e3f6cad82042ecd957c5c8897cbe15016bcfe2c7288121a5cd8907db1e6",
+      "review_note": "Original detached and competing owner tests use the same source pitches. App tests also cover printed durations and incomplete clock context.",
+      "reviewed_app_commit": "39647fd9590b725e0b20ff8708c8b3b7d1b7dc6f",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     }
   },
   "finite_curved_approach_review": {

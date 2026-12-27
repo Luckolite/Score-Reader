@@ -243,4 +243,19 @@ public final class ScoreBoundaryTiesTest {
             assertEquals(incomingShift, tied.octaveShift());
         }
     }
+
+    @Test
+    public void detachedReleaseVetoCannotPickBetweenCompetingShoulders() {
+        var sharp = note(0, 2, 8, 1);
+        var other = note(0, 2, 8, -1);
+        var attack = note(1, 2, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+        for (var notes : List.of(List.of(sharp, attack), List.of(sharp, other, attack))) {
+            var result = ScoreBoundaryTies.resolve(notes, List.of(), List.of(1),
+                    null, java.util.Set.of(0));
+            assertEquals(notes, result);
+        }
+        var tied = ScoreBoundaryTies.resolve(List.of(sharp, attack), List.of(), List.of(1),
+                null, java.util.Set.of());
+        assertTrue(tied.get(1).tiedFromPrevious());
+    }
 }
