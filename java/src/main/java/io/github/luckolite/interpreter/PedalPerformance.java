@@ -11,7 +11,12 @@ public final class PedalPerformance {
     private PedalPerformance() {}
 
     public record Span(
-            String sourceId, double startBeat, double endBeat, int staffIndex, int staffCount) {
+            String sourceId, double startBeat, double endBeat, int staffIndex, int staffCount,
+            int pianoUpperStaff) {
+        public Span(String sourceId, double startBeat, double endBeat, int staffIndex, int staffCount) {
+            this(sourceId, startBeat, endBeat, staffIndex, staffCount, -1);
+        }
+
         public Span {
             if (sourceId == null
                     || sourceId.isBlank()
@@ -20,7 +25,10 @@ public final class PedalPerformance {
                     || !Double.isFinite(endBeat)
                     || endBeat <= startBeat
                     || staffIndex < 0
-                    || staffCount <= staffIndex)
+                    || staffCount <= staffIndex
+                    || pianoUpperStaff < -1
+                    || pianoUpperStaff >= 0 && (pianoUpperStaff >= staffCount - 1
+                            || staffIndex < pianoUpperStaff || staffIndex > pianoUpperStaff + 1))
                 throw new IllegalArgumentException("Invalid finite pedal span");
         }
     }
@@ -170,6 +178,59 @@ public final class PedalPerformance {
         return new Result(spans, diagnostics);
     }
 
+    /** A part caption over a piano pair leaves the immediately lower staff unnamed.
+     * Require a complete, stable roster of independent instruments on all other staves. */
+    public static List<Span> scopedSpans(
+            List<Span> spans, List<ScoreExpressiveEvent> events, List<ScoreNoteEvent> notes) {
+        if (spans.isEmpty() || spans.get(0).staffCount() < 3) return spans;
+        int count = spans.get(0).staffCount();
+        if (count > 16) return spans;
+        var names = new HashMap<Integer, String>();
+        for (var event : events) {
+            if (!PrintedStaffLabels.owns(event)) continue;
+            var ink = event.evidence().get(0);
+            int staff = event.staffIndex();
+            if (event.staffCount() != count || event.scope() != ScoreExpressiveEvent.Scope.PART
+                    || ink.staffIndex() != staff || ink.staffCount() != count || event.start().isEmpty())
+                return spans;
+            String name = ink.printedText().trim().toLowerCase(Locale.ROOT);
+            var anchor = event.start().get();
+            if (anchor.measureIndex() == 0 && anchor.quarterBeatOffset() == 0) names.putIfAbsent(staff, name);
+            if (!name.equals(names.get(staff))) return spans;
+        }
+        if (names.size() != count - 1) return spans;
+        int upper = -1;
+        for (var entry : names.entrySet()) {
+            switch (entry.getValue()) {
+                case "piano" -> {
+                    if (upper != -1) return spans;
+                    upper = entry.getKey();
+                }
+                case "violin", "viola", "violoncello", "cello", "double bass", "flute",
+                        "piccolo", "clarinet", "oboe", "bassoon", "horn", "trumpet", "trombone", "tuba" -> {}
+                default -> { return spans; }
+            }
+        }
+        if (upper < 0 || upper >= count - 1 || names.containsKey(upper + 1)) return spans;
+        int observed = 0;
+        for (var note : notes) {
+            if (note.staffCount() != count || note.staffIndex() < 0 || note.staffIndex() >= count) return spans;
+            observed |= 1 << note.staffIndex();
+        }
+        if (observed != (1 << count) - 1) return spans;
+        for (var event : events)
+            if (pedal(event) && (event.staffCount() != count || event.staffIndex() < upper
+                    || event.staffIndex() > upper + 1)) return spans;
+        var result = new ArrayList<Span>(spans.size());
+        for (var span : spans) {
+            if (span.staffCount() != count || span.staffIndex() < upper
+                    || span.staffIndex() > upper + 1) return spans;
+            result.add(new Span(span.sourceId(), span.startBeat(), span.endBeat(), span.staffIndex(),
+                    span.staffCount(), upper));
+        }
+        return List.copyOf(result);
+    }
+
     /** Navigation closes outgoing resonance and restores the target's printed pedal state. */
     public static List<Span> project(
             List<Span> source, ScoreNavigationPlan plan, ScoreMeterMap meter) {
@@ -209,7 +270,8 @@ public final class PedalPerformance {
                                     previous.startBeat(),
                                     end,
                                     span.staffIndex(),
-                                    span.staffCount());
+                                    span.staffCount(),
+                                    span.pianoUpperStaff());
                     result.set(result.size() - 1, joined);
                     previous = joined;
                 } else {
@@ -219,7 +281,8 @@ public final class PedalPerformance {
                                     begin,
                                     end,
                                     span.staffIndex(),
-                                    span.staffCount());
+                                    span.staffCount(),
+                                    span.pianoUpperStaff());
                     result.add(previous);
                 }
                 prior = occurrence;

@@ -10,6 +10,10 @@ import java.util.*;
 public final class PerformanceBridge {
     private PerformanceBridge() {}
 
+    // Keep the performed document schema independent from playback-only staff routing.
+    record PedalSpan(String sourceId, double startBeat, double endBeat, int staffIndex, int staffCount) {}
+
+
     private static int count(DataInputStream in, int max) throws IOException {
         int value = in.readInt();
         if (value < 0 || value > max) throw new IOException("Invalid performance count");
@@ -127,7 +131,8 @@ public final class PerformanceBridge {
             output.put("holds", performed.timeline().holds());
             output.put("attacks", attacks);
             output.put("pedalPolicy", PedalPerformance.POLICY);
-            output.put("pedalSpans", pedalSpans);
+            output.put("pedalSpans", pedalSpans.stream().map(s -> new PedalSpan(
+                    s.sourceId(), s.startBeat(), s.endBeat(), s.staffIndex(), s.staffCount())).toList());
             output.put("pedalControls", PedalPerformance.controls(pedalSpans));
             output.put("notes", notes.notes());
             output.put("navigationOccurrences", plan.traversal().occurrences());

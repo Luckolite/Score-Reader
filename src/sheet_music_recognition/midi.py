@@ -218,6 +218,7 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
             beat = offset + starts[bar] + written
             micros = round(60_000_000 / change["bpm"])
             events.append((round(beat * ppq), 0, b"\xff\x51\x03" + micros.to_bytes(3, "big")))
+        pedal_pair = page.get('_pedalPair') if expressive_document else None
         for note in sorted(page["events"], key=lambda n: n["startBeat"]):
             if event_kind(note) == 'UNPITCHED':
                 continue
@@ -247,7 +248,11 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                         or gliss is not None or step or note.get('guitarEffect')
                         or note.get('tiedFromPrevious')):
                     raise ValueError('Unsupported conflicting continuous slide performance')
-            source_rows.append(dict(start=start, end=end, lane=lane, tied=note['tiedFromPrevious'],
+            # Dynamics belong to the staff. Pedal controllers belong to the instrument.
+            controller = lane[0]
+            if pedal_pair and lane[0] == pedal_pair[2] and lane[1] not in pedal_pair[:2]:
+                controller = 0  # Shared dry channels never receive the piano controller.
+            source_rows.append(dict(start=start, end=end, lane=lane, controller=controller, tied=note['tiedFromPrevious'],
                                     eligible=not note.get('grace', False), step=step,
                                     effect=note.get('guitarEffect', {}), gliss=gliss, continuous=continuous, note=note))
         offset += page["totalBeats"]
@@ -268,7 +273,7 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
             owners[index] = prior
         else:
             tone = [row['start'], row['end'], row['note']['midi'], row['step'], row['effect'], row['gliss'],
-                    row['note'].get('performanceAttack'), row['lane'][:2], row['continuous'],
+                    row['note'].get('performanceAttack'), (row['lane'][:2], row['controller']), row['continuous'],
                     row['note'].get('_articulationGate', 1.), row['note'].get('_printedCueSilent', False),
                     row['note'].get('_trillUpperMidi'), row['note'].get('_writtenFigure'),
                     row['note'].get('_writtenEmphasis', 0.)]
@@ -351,8 +356,8 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
     shaped_channels = set()
     marked_channels = False
     for start, end, pitch, effect, attack, owner, continuous, emphasis in sorted(spread, key=lambda n: (n[0], n[2])):
-        part = owner[0]
-        lane = lanes.get(owner)
+        staff, part = owner
+        lane = lanes.get(staff)
         if emphasis and sustain_levels and shape_emphasis:
             curve = _EmphasizedLane(lane, slide_clock, start, emphasis)
             shape = dynamic_performance.shape(curve, start, end, None)

@@ -9157,20 +9157,20 @@
     },
     "PedalPerformance.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PedalPerformance.java",
-      "source_sha256": "c647c941755445b9d40a11abbefbb26dee46b01bf434a7ccd5553c93c698e6d4",
-      "source_normalized_sha256": "c647c941755445b9d40a11abbefbb26dee46b01bf434a7ccd5553c93c698e6d4",
-      "reviewed_app_commit": "bc261429d64628796bd72a65a6f17440686e47dc",
+      "source_sha256": "1fc394dc94a293d25d9e0441392bba6d28307c197c842a49a635b54e87f6dd8a",
+      "source_normalized_sha256": "1fc394dc94a293d25d9e0441392bba6d28307c197c842a49a635b54e87f6dd8a",
+      "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c",
       "reviewed_source_state": "Committed app959 literal pedal cue and finite-bracket corroboration batch. Models, dependencies and physical guide layout unchanged.",
-      "review_note": "A same-onset unknown-end cue corroborates a finite bracket; a separate release remains mandatory, and contradictory finite endpoints or later repeated downs remain diagnostic. Exact package/import-adapted executable parity reviewed. Prior mapped origins retained in literal_pedal_word_review and Git history.",
+      "review_note": "Scope pedal spans to an adjacent keyboard pair when consistent printed part labels establish the roster.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PedalPerformance.java",
-      "standalone_sha256": "ac13cc361d84e0e0358d4d0d7f9025237dd42309ac3105597ab5e0576edd0b87",
+      "standalone_sha256": "bc7a509df28497539e25a1e01efe97aabc62303215ce394122eb37bcb963848a",
       "navigation_performance_admission_review": {
         "documentation": "docs/notation/navigation-performance-admission.md",
         "reviewed_app_base_commit": "7686b5630f35e029c1e94ca4ecfd6345d2e0219a",
         "scope": "Terminated diagnostic routes remain inspectable but cannot perform; shared constant-time complete and empty-diagnostic gate; no wire or limit change.",
         "reviewed_app_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53"
       },
-      "standalone_normalized_sha256": "ac13cc361d84e0e0358d4d0d7f9025237dd42309ac3105597ab5e0576edd0b87",
+      "standalone_normalized_sha256": "bc7a509df28497539e25a1e01efe97aabc62303215ce394122eb37bcb963848a",
       "accuracy_review": "Reviewed paired source ownership and generated regression evidence.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
@@ -15129,10 +15129,13 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "85a3ebc6219aff631245c68bd49bf1217b084276a354891d5442ded974231c6b",
-      "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
+      "reviewed_sha256": "d19696f786f7b9acf2432d8c1f757597ec0d498516d2b2704c79be1db18319c7",
+      "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c",
       "reviewed_source_state": "committed",
-      "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim."
+      "review_note": "Validate release ownership while preserving the five-field standalone bridge response.",
+      "standalone_sha256": "d19696f786f7b9acf2432d8c1f757597ec0d498516d2b2704c79be1db18319c7",
+      "standalone_normalized_sha256": "d19696f786f7b9acf2432d8c1f757597ec0d498516d2b2704c79be1db18319c7",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java"
     },
     "java/src/test/java/io/github/luckolite/interpreter/MainForeignOwnerOriginalTest.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
@@ -15257,14 +15260,15 @@
     },
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "1dbbac6623aa6a11165afa9fc8844091a62420e389e4491c0cf6e6eda5f6c89c",
-      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
+      "reviewed_sha256": "78076911b7621507d7b304e5b50101ee3ea6976a08a04c43e06e75241fdefebc",
+      "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c",
       "reviewed_source_state": "committed",
-      "review_note": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
-      "standalone_sha256": "1dbbac6623aa6a11165afa9fc8844091a62420e389e4491c0cf6e6eda5f6c89c",
-      "standalone_normalized_sha256": "1dbbac6623aa6a11165afa9fc8844091a62420e389e4491c0cf6e6eda5f6c89c",
+      "review_note": "Keep pedal release gates within the verified pair during the existing MIDI scheduling pass.",
+      "standalone_sha256": "78076911b7621507d7b304e5b50101ee3ea6976a08a04c43e06e75241fdefebc",
+      "standalone_normalized_sha256": "78076911b7621507d7b304e5b50101ee3ea6976a08a04c43e06e75241fdefebc",
       "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
-      "midi_performance_review": "Use the existing first-compatible pitched channel and bypass effect processing for the ordinary empty effect. Android uses its existing direct pitch-end channel table."
+      "midi_performance_review": "Use the existing first-compatible pitched channel and bypass effect processing for the ordinary empty effect. Android uses its existing direct pitch-end channel table.",
+      "standalone_path": "src/sheet_music_recognition/midi.py"
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
@@ -15334,16 +15338,16 @@
     },
     "src/sheet_music_recognition/performance.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
-      "reviewed_sha256": "17dcdcb5b493f93a7947d5f161000da89323350fc9f5d2f8b61b3d763b388195",
-      "reviewed_app_commit": "dbdc5217403ea059b9ac984a2a1c47b3b548107b",
-      "review_note": "Standalone expressive playback shares the navigation omission proof and physical source owner with ordinary playback.",
+      "reviewed_sha256": "a548af090da7eee9b6734cce0f9fff6af4beb63b5d6dc3c293520f7b704459d8",
+      "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c",
+      "review_note": "Require written part labels and a stable printed brace before scoping standalone ensemble pedal.",
       "standalone_path": "src/sheet_music_recognition/performance.py",
-      "standalone_sha256": "1555c20881d8f8d14e1207a8d849cceaf2f7aaf8727dab36564735730c54d7cc",
+      "standalone_sha256": "a548af090da7eee9b6734cce0f9fff6af4beb63b5d6dc3c293520f7b704459d8",
       "license": "Apache-2.0",
       "recognition107_review_note": "Refresh semantic-only performance projection after 107 caller integration; no app source mapping.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "1555c20881d8f8d14e1207a8d849cceaf2f7aaf8727dab36564735730c54d7cc",
+      "standalone_normalized_sha256": "a548af090da7eee9b6734cce0f9fff6af4beb63b5d6dc3c293520f7b704459d8",
       "deduplication_review": "Share the existing Java export bridge transport and keep the standalone performance payload.",
       "accuracy_review": "Keep paired and single-staff openings separate, protect stem-bearing notes from clef aliases and require shared secondary ink. Verify written pitch owners at ties, repeats and harmonic page crossings.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
@@ -35203,6 +35207,27 @@
       "standalone_sha256": "1d23604e4255c1adaeae546728eee43bb065358b96c148d0295f0a675e61e144",
       "standalone_normalized_sha256": "1d23604e4255c1adaeae546728eee43bb065358b96c148d0295f0a675e61e144",
       "reviewed_app_commit": "7eba5633af63451d6a769245e4653933864eeda7"
+    },
+    "EnsemblePedalTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsemblePedalTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EnsemblePedalTest.java",
+      "license": "Apache-2.0",
+      "origin": "Original paired ensemble ownership regressions.",
+      "source_sha256": "09b9ed04f4fd54fb5a00e3a9d46a826a2124544d8d5d81abdff397590264ea76",
+      "source_normalized_sha256": "09b9ed04f4fd54fb5a00e3a9d46a826a2124544d8d5d81abdff397590264ea76",
+      "review_note": "Original generated ensemble regressions verify piano ownership and ambiguous caption abstention.",
+      "standalone_sha256": "9b0483788d694ce6e4dcb898b586fca95ae70678b8537da43c3cbea12ddf9aeb",
+      "standalone_normalized_sha256": "9b0483788d694ce6e4dcb898b586fca95ae70678b8537da43c3cbea12ddf9aeb",
+      "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c"
+    },
+    "tests/test_pedal_ensemble.py": {
+      "standalone_path": "tests/test_pedal_ensemble.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone implementation and regressions.",
+      "standalone_sha256": "51e30a4c897f546f236ec6c0fe2a0be05e364a7d7ec4026ea80034a95fe3c7a5",
+      "standalone_normalized_sha256": "51e30a4c897f546f236ec6c0fe2a0be05e364a7d7ec4026ea80034a95fe3c7a5",
+      "review_note": "Original synthetic repeat, mixed-parts and page-seam controls.",
+      "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c"
     }
   },
   "finite_curved_approach_review": {

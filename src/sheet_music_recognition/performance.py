@@ -414,6 +414,49 @@ def _close_pedal_section(expressions, begin):
                 event['scope'] = 'UNRESOLVED'
 
 
+def _pedal_pair(pages, controls):
+    """Route a mixed system only when the printed brace and opening roster agree."""
+    if not controls or controls[0]['staffCount'] < 3:
+        return None
+    from .grand_staff_export import _common_pair
+    from .printed_staff_labels import owns
+    pair = _common_pair(pages)
+    if not pair:
+        return None
+    upper, lower, count = pair
+    if any(c['staffCount'] != count or c['staffIndex'] not in (upper, lower) for c in controls):
+        return None
+    names = {}
+    for index, page in enumerate(pages):
+        for mark in page['score'].get('expressiveEvents', ()):
+            if mark.get('kind') in ('PEDAL_DOWN', 'PEDAL_UP'):
+                if mark.get('staffCount') != count or mark.get('staffIndex') not in (upper, lower):
+                    return None
+            if not owns(mark):
+                continue
+            staff = mark.get('staffIndex')
+            ink = mark['evidence'][0]
+            text = ink.get('printedText')
+            anchor = mark.get('start')
+            if (mark.get('staffCount') != count or type(staff) is not int or not 0 <= staff < count
+                    or ink.get('staffIndex') != staff or ink.get('staffCount') != count
+                    or mark.get('scope') != 'PART' or staff == lower
+                    or not isinstance(anchor, dict) or not isinstance(text, str)):
+                return None
+            name = text.strip().lower()
+            if index == 0 and anchor.get('measureIndex') == anchor.get('quarterBeatOffset') == 0:
+                names.setdefault(staff, name)
+            if names.get(staff) != name:
+                return None
+    if names.get(upper) != 'piano' or len(names) != count - 1:
+        return None
+    if any(name not in ('violin', 'viola', 'violoncello', 'cello', 'double bass', 'flute',
+                         'piccolo', 'clarinet', 'oboe', 'bassoon', 'horn', 'trumpet', 'trombone', 'tuba')
+           for staff, name in names.items() if staff != upper):
+        return None
+    return pair
+
+
 def _perform_one(pages, bpm, slide_group=0):
     pages = resolve_pages(pages)
     beats, numeric, expressions, bindings, sounds, aliases, payloads, directions = [], [], [], {}, [], {}, [], []
@@ -677,9 +720,14 @@ def _perform_one(pages, bpm, slide_group=0):
                     note['performanceAttack'] = attack
             events.append(note)
     duration = result['durationSeconds']*2
-    return dict(events=events, measureBeats=[duration] if duration else [], totalBeats=duration,
-                score=dict(tempoChanges=[]), pedalControls=[dict(control,
-                    beat=clock.seconds(control['beat'], True)*2) for control in result['pedalControls']]), result
+    controls = [dict(control, beat=clock.seconds(control['beat'], True)*2)
+                for control in result['pedalControls']]
+    page = dict(events=events, measureBeats=[duration] if duration else [], totalBeats=duration,
+                score=dict(tempoChanges=[]), pedalControls=controls)
+    pair = _pedal_pair(pages, result['pedalControls'])
+    if pair:
+        page['_pedalPair'] = pair
+    return page, result
 
 
 def perform_expressions(document, bpm):
