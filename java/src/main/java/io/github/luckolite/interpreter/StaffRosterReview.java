@@ -230,8 +230,13 @@ final class StaffRosterReview {
 
     static boolean corroboratesEmpty(ScorePageInterpretation a, Crop first, ScorePageInterpretation b, Crop second,
             Evidence source, byte[] labels, byte[] gray, int width, int height) {
+        return corroboratesComplete(a, first, b, second, source, labels, gray, width, height, 2, null);
+    }
+
+    static boolean corroboratesComplete(ScorePageInterpretation a, Crop first, ScorePageInterpretation b, Crop second,
+            Evidence source, byte[] labels, byte[] gray, int width, int height, int minimumBars, int[] continuedClefs) {
         int count = a.measures().size();
-        if (count < 2 || count != b.measures().size() || a.notes().isEmpty() || a.notes().size() != b.notes().size()
+        if (count < minimumBars || count != b.measures().size() || a.notes().isEmpty() || a.notes().size() != b.notes().size()
                 || a.firstMeasureNumber() != b.firstMeasureNumber()
                 || !a.keyChanges().equals(b.keyChanges()) || !a.meterChanges().equals(b.meterChanges())
                 || a.openingPickup() != b.openingPickup()
@@ -266,25 +271,33 @@ final class StaffRosterReview {
         for (int i = 0; i < b.notes().size(); i++) {
             var note = b.notes().get(i);
             if (!eligibleHead(note)) return false;
-            candidates.computeIfAbsent(rehome(note, note.staffIndex(), 0, 0), k -> new ArrayList<>()).add(i);
+            var identity = rehome(note, note.staffIndex(), 0, 0);
+            if (continuedClefs != null) {
+                int clef = continuedClefs[note.staffIndex()];
+                if (note.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN && note.clefBottomDiatonic() != clef)
+                    return false;
+                identity = identity.withClef(clef);
+            }
+            candidates.computeIfAbsent(identity, k -> new ArrayList<>()).add(i);
         }
         for (var one : a.notes()) {
             if (!eligibleHead(one)) return false;
             var bar = a.measures().get(one.measureIndex());
             float x = first.sourceX(bar.left() + (bar.right() - bar.left()) * one.positionInMeasure());
-            float y = one.pageY() * height;
+            float y = first.sourceY(one.pageY(), height);
             int owner = source.owner(y);
             if (owner != one.staffIndex()) return false;
             Rail rail = owner == 0 ? source.upper() : source.lower();
             if (!noteInk(labels, gray, width, height, Math.round(x), Math.round(y), rail)) return false;
             int match = -1;
+            if (continuedClefs != null && one.clefBottomDiatonic() != continuedClefs[owner]) return false;
             var identity = rehome(one, owner, 0, 0);
             for (int i : candidates.getOrDefault(identity, List.of())) {
                 if (matches.get(i)) continue;
                 var two = b.notes().get(i);
                 var otherBar = b.measures().get(two.measureIndex());
                 float rx = second.sourceX(otherBar.left() + (otherBar.right() - otherBar.left()) * two.positionInMeasure());
-                if (Math.abs(rx - x) > .75f * gap || Math.abs(two.pageY() * height - y) > .5f * gap) continue;
+                if (Math.abs(rx - x) > .75f * gap || Math.abs(second.sourceY(two.pageY(), height) - y) > .5f * gap) continue;
                 if (match >= 0) return false;
                 match = i;
             }

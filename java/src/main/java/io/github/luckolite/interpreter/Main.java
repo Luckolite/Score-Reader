@@ -269,15 +269,18 @@ public final class Main {
                             : StaffRosterReview.crops(evidence, empty, width, height);
                     var system = crops.isEmpty()
                             ? SystemStaffRosterReview.plan(before, labels, gray, width, height) : null;
+                    var tail = crops.isEmpty() && system == null
+                            ? TrailingStaffSystemReview.plan(before, labels, gray, width, height) : null;
                     if (system != null) crops = system.crops();
+                    if (tail != null) crops = tail.crops();
                     if (!crops.isEmpty()) {
                         if (rosterPacket == null) {
                             result.put("staffRosterRequest", crops.stream().map(StaffRosterReview.Crop::message).toList());
                         } else {
-                            var restored = system == null
+                            var restored = system == null && tail == null
                                     ? rosterDetail(rosterPacket, crops, evidence, annotations, physicalPage,
                                             initialMeter, initialKey, standardViolin, base, result, width, height)
-                                    : systemRosterDetail(rosterPacket, system, annotations, physicalPage,
+                                    : systemRosterDetail(rosterPacket, system, tail, crops, annotations, physicalPage,
                                             initialMeter, initialKey, standardViolin, base, result, width, height);
                             if (restored != null) {
                                 restored.put("staffRosterAccepted", true);
@@ -347,12 +350,13 @@ public final class Main {
     }
 
     private static Map<String,Object> systemRosterDetail(Path response, SystemStaffRosterReview.Plan plan,
+            TrailingStaffSystemReview.Plan tail, List<StaffRosterReview.Crop> crops,
             SheetInterpreter.Annotations annotations, int page, ScoreMeterChange opening, int key, boolean violin,
             ReadFrame base, Map<String,Object> original, int width, int height) throws Exception {
         var primary = base.decoded().score();
-        var first = plan.crops().get(0);
-        var second = plan.crops().get(1);
-        int firstBar = plan.bars().first();
+        var first = crops.get(0);
+        var second = crops.get(1);
+        int firstBar = tail == null ? plan.bars().first() : primary.measures().size() - 1;
         int localKey = measureKeys(primary.measures().size(), key, primary.keyChanges())[firstBar];
         ScoreMeterChange localMeter = opening;
         for (var meter : primary.meterChanges()) {
@@ -368,20 +372,37 @@ public final class Main {
             var secondAnnotations = second.perspective(width, height).rectify(annotations);
             var b = readStaffRoster(in, second, secondAnnotations, page, localMeter, localKey, violin);
             if (b == null || in.read() != -1) return null;
-            var merged = SystemStaffRosterReview.recover(primary, a.decoded().score(), b.decoded().score(), plan,
-                    base.labels(), base.gray(), width, height, key, opening);
+            var merged = tail == null
+                    ? SystemStaffRosterReview.recover(primary, a.decoded().score(), b.decoded().score(), plan,
+                            base.labels(), base.gray(), width, height, key, opening)
+                    : TrailingStaffSystemReview.append(primary, a.decoded().score(), b.decoded().score(), tail,
+                            base.labels(), base.gray(), width, height);
             if (merged == primary) return null;
             var detail = finishPage(a, first.width(), first.height(), firstAnnotations, page, localMeter, localKey,
                     violin, null, a.decoded().score());
             var check = finishPage(b, second.width(), second.height(), secondAnnotations, page, localMeter, localKey,
                     violin, null, b.decoded().score());
             var beats = (float[]) original.get("measureBeats");
-            var span = Arrays.copyOfRange(beats, firstBar, plan.bars().afterLast());
-            if (!Arrays.equals(span, (float[]) detail.get("measureBeats"))
-                    || !Arrays.equals(span, (float[]) check.get("measureBeats"))
-                    || !sameRosterEvents(detail, check)) return null;
+            var detailBeats = (float[]) detail.get("measureBeats");
+            if (tail == null) {
+                if (!Arrays.equals(Arrays.copyOfRange(beats, firstBar, plan.bars().afterLast()), detailBeats)
+                        || !sameRosterEvents(detail, check)) return null;
+            } else {
+                float expectedBeats = localMeter.quarterBeats();
+                if (beats.length != primary.measures().size() || beats[firstBar] != expectedBeats
+                        || !completeTailClock(detail, detailBeats, expectedBeats)
+                        || !rosterEventCounts((List<?>) detail.get("events"), true).equals(
+                                rosterEventCounts((List<?>) check.get("events"), true))) return null;
+            }
+            if (!Arrays.equals(detailBeats, (float[]) check.get("measureBeats"))) return null;
             var updated = finishPage(base, width, height, annotations, page, opening, key, violin, null, merged);
-            return stableSystemRoster(original, updated, detail, plan) ? updated : null;
+            boolean stable = tail == null ? stableSystemRoster(original, updated, detail, plan)
+                    : stableTrailingRoster(original, updated, detail);
+            if (!stable) return null;
+            // The original physical staff list ends before the recovered system.
+            if (tail != null && original.containsKey("printedGrandStaff"))
+                updated.put("printedGrandStaff", original.get("printedGrandStaff"));
+            return updated;
         } catch (IOException unusableDetail) {
             return null;
         }
@@ -414,6 +435,65 @@ public final class Main {
         for (Object item : eventsOnStaff(detail, missing))
             expected.merge(localClockEvent((Map<?,?>) item, bars.first(), offset), 1, Integer::sum);
         return expected.equals(added);
+    }
+
+    private static boolean completeTailClock(Map<String,Object> detail, float[] beats, float expected) {
+        if (beats.length == 0) return false;
+        long barTicks = Math.round(expected * 48_000d);
+        var coverage = new long[beats.length][2];
+        for (float beat : beats) if (beat != expected) return false;
+        var ordered = ((List<?>) detail.get("events")).stream().map(item -> (Map<?,?>) item)
+                .sorted(Comparator.comparingDouble(event -> ((Number) event.get("startBeat")).doubleValue()))
+                .toList();
+        for (var event : ordered) {
+            int bar = (int) event.get("measureIndex"), staff = (int) event.get("staffIndex");
+            if (bar < 0 || bar >= beats.length || staff < 0 || staff > 1
+                    || Boolean.TRUE.equals(event.get("durationFallback"))) return false;
+            double at = ((Number) event.get("startBeat")).doubleValue();
+            double duration = ((Number) event.get("durationBeats")).doubleValue();
+            long start = Math.round(at * 48_000d) - bar * barTicks;
+            long end = Math.round((at + duration) * 48_000d) - bar * barTicks;
+            if (start < 0 || end <= start || start > coverage[bar][staff] || end > barTicks) return false;
+            coverage[bar][staff] = Math.max(end, coverage[bar][staff]);
+        }
+        for (long[] staffEnds : coverage)
+            if (staffEnds[0] != barTicks || staffEnds[1] != barTicks) return false;
+        return true;
+    }
+
+    private static boolean stableTrailingRoster(Map<String,Object> original, Map<String,Object> updated,
+            Map<String,Object> detail) {
+        var before = (ScorePageInterpretation) original.get("score");
+        var after = (ScorePageInterpretation) updated.get("score");
+        if (!sameRosterContext(before, after) || before.openingPickup() != after.openingPickup()
+                || !preservedPrefix(before.measures(), after.measures())
+                || !preservedPrefix(before.notes(), after.notes())) return false;
+        var oldBeats = (float[]) original.get("measureBeats");
+        var newBeats = (float[]) updated.get("measureBeats");
+        var addedBeats = (float[]) detail.get("measureBeats");
+        int bars = oldBeats.length;
+        if (newBeats.length != bars + addedBeats.length
+                || !Arrays.equals(oldBeats, Arrays.copyOf(newBeats, bars))
+                || !Arrays.equals(addedBeats, Arrays.copyOfRange(newBeats, bars, newBeats.length))) return false;
+
+        Map<Map<?,?>,Integer> prior = new HashMap<>(), retained = new HashMap<>(),
+                expected = new HashMap<>(), added = new HashMap<>();
+        for (Object item : (List<?>) original.get("events"))
+            prior.merge(systemEvent((Map<?,?>) item, false), 1, Integer::sum);
+        for (Object item : (List<?>) updated.get("events")) {
+            var event = (Map<?,?>) item;
+            if ((int) event.get("measureIndex") < bars) retained.merge(systemEvent(event, false), 1, Integer::sum);
+            else added.merge(localClockEvent(event, 0, 0), 1, Integer::sum);
+        }
+        double offset = 0;
+        for (float beats : oldBeats) offset += beats;
+        for (Object item : (List<?>) detail.get("events"))
+            expected.merge(localClockEvent((Map<?,?>) item, bars, offset), 1, Integer::sum);
+        return prior.equals(retained) && !added.isEmpty() && expected.equals(added);
+    }
+
+    private static boolean preservedPrefix(List<?> before, List<?> after) {
+        return after.size() >= before.size() && before.equals(after.subList(0, before.size()));
     }
 
     private static Map<?,?> systemEvent(Map<?,?> event, boolean local) {
@@ -455,10 +535,15 @@ public final class Main {
     }
 
     private static Map<Map<?,?>,Integer> rosterEventCounts(List<?> events) {
+        return rosterEventCounts(events, false);
+    }
+
+    private static Map<Map<?,?>,Integer> rosterEventCounts(List<?> events, boolean allowClefInference) {
         var counts = new HashMap<Map<?,?>,Integer>();
         for (Object item : events) {
             var identity = new HashMap<>((Map<?,?>) item);
             identity.keySet().removeAll(Set.of("x", "y", "sourceNoteIndex"));
+            if (allowClefInference) identity.remove("clefInferred");
             counts.merge(identity, 1, Integer::sum);
         }
         return counts;

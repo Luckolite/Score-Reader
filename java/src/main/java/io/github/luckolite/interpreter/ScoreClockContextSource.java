@@ -28,6 +28,12 @@ public record ScoreClockContextSource(
                 meters, printedValues, glyphLedgers, restValues, voiceGroups, syncAnchors, missing);
     }
 
+    ScoreClockContextSource withMeasureCount(int count) {
+        if (count < measureCount) throw new IllegalArgumentException("Existing measure owners must remain");
+        return new ScoreClockContextSource(origin, noteCount, count, restCount, partWords, numbers, meters,
+                printedValues, glyphLedgers, restValues, voiceGroups, syncAnchors, missing);
+    }
+
     ScoreClockContextSource withRestCount(int count) {
         if (count < restCount) throw new IllegalArgumentException("Existing rest owners must remain");
         return new ScoreClockContextSource(origin, noteCount, measureCount, count, partWords, numbers,
