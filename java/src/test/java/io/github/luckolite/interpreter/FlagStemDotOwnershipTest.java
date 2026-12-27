@@ -165,4 +165,40 @@ public class FlagStemDotOwnershipTest {
         for (int p : r.body) r.labels[p] = OmrMeasurePostProcessor.STAFF;
         assertFalse(owned(r));
     }
+
+    private static boolean ownsReturn(boolean stem, boolean gap, boolean missingLabel, boolean separate) throws Exception {
+        byte[] labels = new byte[W * H], ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        int tip = X + 6;
+        for (int y = 79; y <= 97; y++) {
+            if (stem) {
+                labels[y * W + X - 1] = OmrMeasurePostProcessor.STEM_OR_REST;
+                ink[y * W + X - 1] = (byte) 150;
+            }
+            int at = y * W + X + Math.min(6, (y - 79) / 2);
+            labels[at] = OmrMeasurePostProcessor.SYMBOL;
+            ink[at] = 40;
+        }
+        int end = 96 * W + tip;
+        ink[end - 1] = 50;
+        labels[end - 1] = OmrMeasurePostProcessor.SYMBOL;
+        if (separate) ink[end - W] = (byte) 255;
+        if (missingLabel) labels[end - 2 * W] = 0;
+        byte[] raw = ink.clone();
+        if (gap) raw[end - 2 * W] = (byte) 255;
+        Object head = IncomingTieGridScenes.make("Component", 48, X - 8, X, 97, 103, X - 4f, 100f);
+        Object dot = IncomingTieGridScenes.make("Component", 3, tip - 1, tip, 96, 97, tip - .33f, 96.33f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("returningFlagTip", byte[].class,
+                byte[].class, byte[].class, int.class, int.class, head.getClass(), dot.getClass(), float.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, labels, ink, raw, W, H, head, dot, 7f);
+    }
+
+    @Test public void tinyCoreMustTraceContinuouslyToItsOwnStem() throws Exception {
+        assertTrue(ownsReturn(true, false, false, false));
+        assertFalse(ownsReturn(false, false, false, false));
+        assertFalse(ownsReturn(true, true, false, false));
+        assertFalse(ownsReturn(true, false, true, false));
+        assertFalse(ownsReturn(true, false, false, true));
+    }
 }

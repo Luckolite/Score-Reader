@@ -44882,7 +44882,7 @@ final class OmrScoreInterpreter {
             Staff staff = nearestHeadStaff(staffs, seed.centerY);
             if (staff == null) continue;
             float g = staff.pitchGap;
-            if (g < 5 || g > 8 || seed.area > 1.4f * g * g || seed.maxX - seed.minX > 1.65f * g
+            if (g < 5 || g > 8 || seed.area > 1.7f * g * g || seed.maxX - seed.minX > 1.9f * g
                     || seed.centerX < 3 * g || seed.centerX >= width - 3 * g
                     || seed.centerY < 4.5f * g || seed.centerY >= height - 4.5f * g) continue;
             float bottom = staff.pitchBottom + staff.pitchSlope * (seed.centerX - width * .5f);
@@ -44894,9 +44894,11 @@ final class OmrScoreInterpreter {
             int offset = Math.round(.56f * g);
             int left = axis - offset, right = axis + offset;
             int low = Math.round(bottom - step * .5f * g), high = Math.round(bottom - (step + 1) * .5f * g);
-            if (miniatureSlit(gray, width, left, low, g) < 85 || miniatureSlit(raw, width, left, low, g) < 85
-                    || miniatureSlit(gray, width, right, high, g) < 85
-                    || miniatureSlit(raw, width, right, high, g) < 85) continue;
+            boolean fringe = seed.area > 1.4f * g * g || seed.maxX - seed.minX > 1.65f * g;
+            int lowerContrast = pairedAperture(gray, raw, width, left, low, g);
+            if (lowerContrast < 85) continue;
+            int upperContrast = pairedAperture(gray, raw, width, right, high, g);
+            if (upperContrast < 85) continue;
             Component a = null, b = null;
             boolean blocked = false;
             for (Component near : heads) {
@@ -44905,7 +44907,8 @@ final class OmrScoreInterpreter {
                 if (reserved.contains(near) || columns.containsKey(near) || shafts.containsKey(near)
                         || Math.abs(near.centerX - (lower ? left : right)) > .46f * g
                         || Math.abs(near.centerY - (lower ? low : high)) > .32f * g
-                        || near.maxX - near.minX > 1.65f * g || near.maxY - near.minY > 1.32f * g
+                        || (near != seed && near.maxX - near.minX > 1.65f * g)
+                        || near.maxY - near.minY > 1.32f * g
                         || (lower ? a : b) != null) {
                     blocked = true;
                     break;
@@ -44914,16 +44917,23 @@ final class OmrScoreInterpreter {
                 else b = near;
             }
             if (blocked || seed != a && seed != b) continue;
+            if (fringe && a != null && b != null) continue;
             if (a == null || b == null) {
                 int x = a == null ? left : right, y = a == null ? low : high;
-                int count = 0, r = Math.round(.5f * g);
+                int count = 0, accidental = 0, r = Math.round(.5f * g);
                 for (int v = y - r; v <= y + r; v++)
                     for (int u = x - r; u <= x + r; u++) {
                         int at = v * width + u;
-                        if (labels[at] == OmrMeasurePostProcessor.SYMBOL
-                                && Math.max(gray[at] & 255, raw[at] & 255) < 175) count++;
+                        if (Math.max(gray[at] & 255, raw[at] & 255) >= 175) continue;
+                        if (labels[at] == OmrMeasurePostProcessor.SYMBOL) count++;
+                        if (labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY) accidental++;
                     }
-                if (count < .36f * g * g) continue;
+                // A partial merge or a bowl labeled as an accidental needs stronger
+                // contrast on both heads. A second shaft could be a real flat or voice.
+                if ((count < .36f * g * g || fringe)
+                        && (Math.max(count, accidental) < .36f * g * g
+                                || Math.min(lowerContrast, upperContrast) < 110
+                                || outerHalfStroke(gray, raw, width, x, y, g, a == null ? -1 : 1))) continue;
             }
             if (a != null) heads.remove(a);
             if (b != null) heads.remove(b);
@@ -44936,6 +44946,34 @@ final class OmrScoreInterpreter {
                 columns.put(part, (float) axis);
             }
         }
+    }
+
+    // At a radius rounding boundary, a staff line can mask one rim on the
+    // corrected plane. Both images must independently confirm the inner slit.
+    private static int pairedAperture(byte[] gray, byte[] raw, int width, int x, int y, float gap) {
+        int corrected = miniatureSlit(gray, width, x, y, gap);
+        if (corrected < 70 || raw == gray) return corrected;
+        int source = miniatureSlit(raw, width, x, y, gap);
+        int lower = Math.min(corrected, source);
+        if (lower >= 85 || lower < 70 || Math.max(source, corrected) < 85) return lower;
+        int radius = Math.round(.32f * gap) - 1;
+        return radius >= 2 && miniatureSlitAtRadius(gray, width, x, y, radius) >= 100
+                && miniatureSlitAtRadius(raw, width, x, y, radius) >= 100 ? 85 : lower;
+    }
+
+    private static boolean outerHalfStroke(
+            byte[] gray, byte[] raw, int width, int x, int y, float gap, int side) {
+        for (int dx = Math.round(.3f * gap); dx <= .9f * gap; dx++) {
+            for (int direction = -1; direction <= 1; direction += 2) {
+                int ink = 0;
+                for (int dy = Math.round(.65f * gap); dy <= 1.85f * gap; dy++) {
+                    int at = (y + direction * dy) * width + x + side * dx;
+                    if (Math.min(gray[at] & 255, raw[at] & 255) < 190) ink++;
+                }
+                if (ink >= gap) return true;
+            }
+        }
+        return false;
     }
 
     private record OpenShaft(int axis, int stem, int step) {}
@@ -45277,8 +45315,11 @@ final class OmrScoreInterpreter {
     // A hollow notehead has a bright diagonal opening between two dark edges.
     // A solid head or a bright patch along just one edge cannot establish a companion.
     private static int miniatureSlit(byte[] gray, int width, int x, int y, float gap) {
+        return miniatureSlitAtRadius(gray, width, x, y, Math.round(.32f * gap));
+    }
+
+    private static int miniatureSlitAtRadius(byte[] gray, int width, int x, int y, int r) {
         int best = 0;
-        int r = Math.round(.32f * gap);
         for (int ox = -1; ox <= 1; ox++) {
             for (int oy = -1; oy <= 1; oy++) {
                 int light = 0, above = 0, below = 0;
@@ -60050,6 +60091,48 @@ final class OmrScoreInterpreter {
         return bows;
     }
 
+    // At a staff rule, a dark-core threshold can sever the tip of an eighth
+    // flag. Follow only continuous, jointly printed symbol ink back to the
+    // head's own upstem. A detached mark or a competing stroke stays separate.
+    private static boolean returningFlagTip(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component head, Component dot, float gap) {
+        if (!(gap >= 5 && gap <= 12) || dot.area > .10f * gap * gap
+                || dot.maxX - dot.minX > .35f * gap || dot.maxY - dot.minY > .35f * gap
+                || dot.centerY > head.centerY - .2f * gap || dot.centerY < head.centerY - .8f * gap
+                || dot.centerX < head.maxX + .35f * gap || dot.centerX > head.maxX + 1.2f * gap
+                || !sameRaster(gray, raw) || !sameRaster(gray, labels)
+                || gray.length != (long) width * height) return false;
+        int top = Math.round(head.centerY - 3 * gap);
+        int edge = Math.round(head.centerY - .65f * gap);
+        if (top < 0 || head.maxX < 2 || dot.maxY >= height || dot.maxX + 1 >= width) return false;
+        int trace = Math.round(dot.centerX);
+        for (int y = dot.maxY; y >= top; y--) {
+            int best = -1, tone = 120;
+            for (int x = Math.max(head.maxX - 1, trace - 1); x <= Math.min(dot.maxX + 1, trace + 1); x++) {
+                int at = y * width + x;
+                if (labels[at] != OmrMeasurePostProcessor.SYMBOL) continue;
+                int shade = Math.max(gray[at] & 255, raw[at] & 255);
+                if (shade < tone) {
+                    best = x;
+                    tone = shade;
+                }
+            }
+            if (best < 0 || y >= dot.minY && (best < dot.minX || best > dot.maxX)) return false;
+            trace = best;
+        }
+        if (Math.abs(trace - head.maxX) > .25f * gap) return false;
+        for (int x = trace - 1; x <= trace + 1; x++) {
+            int shaft = 0;
+            for (int y = top; y <= edge; y++) {
+                int at = y * width + x;
+                if (Math.max(gray[at] & 255, raw[at] & 255) >= 200) break;
+                if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST) shaft++;
+                if (y == edge && shaft >= gap) return true;
+            }
+        }
+        return false;
+    }
+
     // Paper correction can darken a single pixel on a fine line. A printed
     // dot at this scale should have a body in both axes in the original.
     private static boolean correctedDotSpeck(byte[] gray, byte[] raw, int width, int height,
@@ -60348,7 +60431,9 @@ final class OmrScoreInterpreter {
         if (aligned.size() == 1) {
             if (hollowHead || gray == null) return 1;
             if (eighthSource != null
-                    && correctedDotSpeck(gray, eighthSource.original, width, height, first, gap)) return 0;
+                    && (correctedDotSpeck(gray, eighthSource.original, width, height, first, gap)
+                            || returningFlagTip(eighthSource.labels, gray, eighthSource.original,
+                                    width, height, head, first, gap))) return 0;
             if (adjacentDescendingStaccato(gray, width, height, head, first, neighboringHeads, gap)
                     || adjacentAscendingStaccato(
                             gray, width, height, head, first, neighboringHeads, gap)

@@ -109,4 +109,74 @@ public final class CompactHalfPairTest {
         filled.apply(false);
         assertTrue(filled.stems.isEmpty());
     }
+
+    private static Page occludedLowerHead(int direction, boolean merged) throws Exception {
+        var page = new Page(direction);
+        page.heads.remove(0);
+        if (merged) page.heads.set(0, IncomingTieGridScenes.make(
+                "Component", 54, X - 4, X + 6, Y - 6, Y + 1, X + 2.5f, Y - 3f));
+        for (int d = -2; d <= 2; d++) {
+            for (int dy : new int[]{-3, -2, 2, 3}) {
+                int at = (Y + dy - Math.round(.54f * d)) * W + X - 3 + d;
+                page.ink[at] = 0;
+                page.labels[at] = merged ? OmrMeasurePostProcessor.SYMBOL : OmrMeasurePostProcessor.CLEF_OR_KEY;
+            }
+        }
+        page.raw = page.ink.clone();
+        return page;
+    }
+
+    @Test public void sharedShaftAndSeparateSlitsRecoverAnOccludedLowerBowl() throws Exception {
+        for (int direction : new int[]{-1, 1}) for (boolean merged : new boolean[]{false, true}) {
+            var page = occludedLowerHead(direction, merged);
+            page.apply(false);
+            assertEquals(2, page.columns.size());
+            for (var head : page.heads) {
+                assertEquals(Float.valueOf(X), page.columns.get(head));
+                assertEquals(Integer.valueOf(direction), page.stems.get(head));
+            }
+        }
+    }
+
+    @Test public void independentStrokeOrMissingOpeningVetoesTheDisplacedPair() throws Exception {
+        for (boolean merged : new boolean[]{false, true}) {
+            var flat = occludedLowerHead(1, merged);
+            for (int y = Y - 12; y <= Y; y++) flat.raw[y * W + X - 6] = 0;
+            flat.apply(false);
+            assertTrue(flat.columns.isEmpty());
+            var solid = occludedLowerHead(-1, merged);
+            for (int y = Y - 5; y <= Y + 5; y++)
+                Arrays.fill(solid.raw, y * W + X - 6, y * W + X, (byte) 0);
+            solid.apply(false);
+            assertTrue(solid.columns.isEmpty());
+            var opposed = occludedLowerHead(-1, merged);
+            opposed.stem(1);
+            opposed.raw = opposed.ink.clone();
+            opposed.apply(false);
+            assertTrue(opposed.columns.isEmpty());
+        }
+    }
+
+    private static byte[] hollowInk(int outer, int inner) {
+        var image = new byte[W * H];
+        Arrays.fill(image, (byte) 255);
+        for (int d = -3; d <= 3; d++) for (int side : new int[]{-1, 1}) {
+            int at = (Y - Math.round(d * .54f)) * W + X + d;
+            image[at + side * 3 * W] = (byte) outer;
+            image[at + side * 2 * W] = (byte) inner;
+        }
+        return image;
+    }
+
+    @Test public void weakRimNeedsIndependentInnerSlitsAndOneStrongOuterRim() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedAperture",
+                byte[].class, byte[].class, int.class, int.class, int.class, float.class);
+        method.setAccessible(true);
+        byte[] weak = hollowInk(180, 120);
+        byte[] strong = hollowInk(160, 120);
+        assertEquals(85, method.invoke(null, weak, strong, W, X, Y, 8f));
+        assertEquals(85, method.invoke(null, strong, weak, W, X, Y, 8f));
+        assertTrue((int) method.invoke(null, weak, weak.clone(), W, X, Y, 8f) < 85);
+        assertTrue((int) method.invoke(null, hollowInk(180, 190), strong, W, X, Y, 8f) < 85);
+    }
 }

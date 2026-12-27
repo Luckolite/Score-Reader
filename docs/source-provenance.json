@@ -8448,13 +8448,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "c576d8f84a4233d0c76138ac3c99766e97c1c2489257bded4dabf33607d5f5b1",
+      "source_sha256": "a77d5c2b969186bba96e3b96b6214451590927eca4afacc4f182fed2e8e4f33c",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Use both printed interlocked flat spines on a delayed first attack only when the two full-size components are distinct and neither overlaps a key signature.",
-      "source_normalized_sha256": "c576d8f84a4233d0c76138ac3c99766e97c1c2489257bded4dabf33607d5f5b1",
+      "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
+      "source_normalized_sha256": "a77d5c2b969186bba96e3b96b6214451590927eca4afacc4f182fed2e8e4f33c",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "588d3f46ca6df4cc2221205aef0982ccacb76355d8a44ff81fa8e52ef08cef0b",
+      "standalone_sha256": "35a48fd293570ef9531e018eb257fa53bd20090ce70d20862e0c96baebc498d3",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
       "reviewed_app_commit": "63c380ed40edff737368f2982dd9602d97776f73",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
@@ -8467,7 +8467,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "588d3f46ca6df4cc2221205aef0982ccacb76355d8a44ff81fa8e52ef08cef0b",
+      "standalone_normalized_sha256": "35a48fd293570ef9531e018eb257fa53bd20090ce70d20862e0c96baebc498d3",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -33912,13 +33912,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactHalfPairTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactHalfPairTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "ea51f9d11b3848e5f034c17bd23069452ca05ad093fe7cbba96d1f9fc1151a64",
-      "source_normalized_sha256": "ea51f9d11b3848e5f034c17bd23069452ca05ad093fe7cbba96d1f9fc1151a64",
-      "standalone_sha256": "a0f52215017745862f1152b11cafbb95c8d832b5e2236396340b64635e48d95e",
-      "standalone_normalized_sha256": "a0f52215017745862f1152b11cafbb95c8d832b5e2236396340b64635e48d95e",
+      "source_sha256": "5cb3f726d7c5fae1667d8d93be5627d4aec9143c461656c72a37bb187ea5ae88",
+      "source_normalized_sha256": "5cb3f726d7c5fae1667d8d93be5627d4aec9143c461656c72a37bb187ea5ae88",
+      "standalone_sha256": "0c113a767d732af547d65b2892a78897b21048f1be77aeca377b90cf25503f7b",
+      "standalone_normalized_sha256": "0c113a767d732af547d65b2892a78897b21048f1be77aeca377b90cf25503f7b",
       "reviewed_app_commit": "ba9689be51f856ef416eaefe324ac31f582f5576",
       "accuracy_review": "Evaluate all unowned flag strokes on overfull lanes, retain full clocks, reject unsupported bar cuts using two staff images, and exclude enclosed flag pockets from oval recovery. Review split head and grace evidence against full size noteheads. Move beam recovery intact into a helper on each platform.",
-      "review_note": "Both suites verify the same reference, a byte-equal copy and a genuinely toned second plane, rejecting opposed stems, closed heads and dissenting pixels."
+      "review_note": "Original two-direction fixtures exercise merged and mislabeled hollow seconds plus independent shaft, opaque partner, opposed voice and weak inner-rim vetoes."
     },
     "FollowingHeadDotReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FollowingHeadDotReviewTest.java",
@@ -35738,6 +35738,18 @@
       "standalone_normalized_sha256": "4cf8542aa0f54667b750865f49160ba0848d73c10d8e0f89fb2caac3b774d571",
       "license": "Apache-2.0",
       "review_note": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
+    },
+    "FlagStemDotOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlagStemDotOwnershipTest.java",
+      "source_sha256": "ba996b3b7da55c448d59f7188953ae98f3da529e2cc3c2aca0c9231790d8ae4b",
+      "source_normalized_sha256": "ba996b3b7da55c448d59f7188953ae98f3da529e2cc3c2aca0c9231790d8ae4b",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FlagStemDotOwnershipTest.java",
+      "standalone_sha256": "c6899c046b3ec73bdecb59237cca56d88f18ab1a12d077e96dd022fdb1d6ceb6",
+      "standalone_normalized_sha256": "c6899c046b3ec73bdecb59237cca56d88f18ab1a12d077e96dd022fdb1d6ceb6",
+      "license": "Apache-2.0",
+      "reviewed_app_commit": "716fb5a291e1e1ba2cca21515532ec9beb430b5d",
+      "accuracy_review": "Paired original test sources agree after package and whitespace normalization, including shaft continuity and independent dot controls.",
+      "review_note": "Both adapters confirm the return reaches its own shaft and preserve detached dots when either raster, symbol continuity or the stem contradicts ownership."
     }
   },
   "finite_curved_approach_review": {
