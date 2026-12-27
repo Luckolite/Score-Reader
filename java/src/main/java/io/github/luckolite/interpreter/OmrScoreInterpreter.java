@@ -24610,14 +24610,33 @@ final class OmrScoreInterpreter {
             Component top, Component bottom, float gap) {
         int w = stack.maxX - stack.minX + 1, h = stack.maxY - stack.minY + 1;
         float separation = bottom.centerY - top.centerY;
-        if (h < gap * 2f || h > gap * 2.45f || w < gap * 1.15f || w > gap * 1.72f
+        if (h < gap * 2f || h > gap * 2.6f || w < gap * 1.15f || w > gap * 1.72f
                 || stack.area < w * h * .68f || stack.area > w * h * .90f
                 || separation < gap * .83f || separation > gap * 1.25f
                 || Math.abs(top.centerX - bottom.centerX) > gap * .22f
                 || !filledThirdCore(labels, gray, width, top, gap)
                 || !filledThirdCore(labels, gray, width, bottom, gap)) return false;
+        // A thin antialiased tip can add one mask row at either end of a filled
+        // pair. Discount it only for the height test, retaining both original lobes.
+        if (h > 2.45f * gap) {
+            int body = h;
+            if (sparseHeadTip(labels, gray, width, stack, stack.minY)) body--;
+            if (sparseHeadTip(labels, gray, width, stack, stack.maxY)) body--;
+            if (body > 2.45f * gap) return false;
+        }
         int[] stem = attachedRawStem(gray, width, height, stack, gap);
         return stem != null && (stem[2] < 0 ? stack.minY - stem[1] : stem[1] - stack.maxY) >= gap;
+    }
+
+    private static boolean sparseHeadTip(byte[] labels, byte[] gray, int width, Component stack, int y) {
+        int size = stack.maxX - stack.minX + 1;
+        int heads = 0, dark = 0;
+        for (int x = stack.minX; x <= stack.maxX; x++) {
+            int i = y * width + x;
+            if (labels[i] == OmrMeasurePostProcessor.NOTEHEAD) heads++;
+            if ((gray[i] & 255) <= 150) dark++;
+        }
+        return heads * 4 <= size && dark * 3 <= size;
     }
 
     private static boolean filledThirdCore(byte[] labels, byte[] gray, int width, Component head, float gap) {

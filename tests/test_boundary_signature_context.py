@@ -119,6 +119,127 @@ class BoundarySignatureContextTest(unittest.TestCase):
         self.assertIsNone(bar.find('attributes/key'))
         self.assertIsNone(bar.find('attributes/time'))
 
+    def test_timed_out_retry_leaves_the_next_page_and_source_meter_context_intact(self):
+        from contextlib import nullcontext
+        import json
+        import subprocess
+        from types import SimpleNamespace
+        import numpy as np
+        from sheet_music_recognition.reader import Interpreter
+
+        engine = Interpreter.__new__(Interpreter)
+        engine.jar = "mock.jar"
+        engine.model_sha256 = '1' * 64
+        engine._validate_decode_context = Mock()
+        pixels = np.zeros((64, 64), dtype=np.uint8)
+        paper = SimpleNamespace(changed=False, raw_sha256='a' * 64, decoder_sha256='a' * 64)
+        engine._prepare_page = Mock(return_value=(pixels, pixels, {}, paper))
+        first, second = example()['pages']
+        first['score']['firstMeasureNumber'] = 10
+        second['score']['firstMeasureNumber'] = 1
+        third = copy.deepcopy(second)
+        third['score']['firstMeasureNumber'] = 2
+        primary = []
+
+        def run(args, pixels):
+            index = int(args[args.index('--page-index') + 1])
+            self.assertIn('--report-meter-evidence', args)
+            self.assertEqual(len(primary), index)
+            primary.append(args[2:5])
+            Path(args[1]).write_text(json.dumps((first, second, third)[index]), encoding='utf-8')
+
+        pdf = MagicMock()
+        pdf.__len__.return_value = 3
+        source = pdf.__getitem__.return_value
+        source.get_size.return_value = (100, 100)
+        source.render.return_value.to_pil.side_effect = lambda: Image.new('L', (64, 64))
+        package = 'sheet_music_recognition.'
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'original.pdf'
+            path.write_bytes(b'original test input')
+            with (patch.dict(sys.modules, {'pypdfium2': Mock(PdfDocument=Mock(return_value=pdf))}),
+                  patch(package + 'document._decoder_pipe', return_value=nullcontext((None, run))),
+                  patch(package + 'runtime.java_executable', return_value='java'),
+                  patch(package + 'runtime.run_page_decoder', side_effect=subprocess.TimeoutExpired('java', 1)) as retry,
+                  patch(package + 'pdf_annotations.tuning_header', return_value=None),
+                  patch(package + 'pdf_annotations.direction_words', return_value=[]),
+                  patch(package + 'pdf_annotations.tab_words', return_value=[]),
+                  patch(package + 'inherited_meter.decoder_reports_adjacent_meter', return_value=True)):
+                result = interpret_document(engine, path, width=64)
+        self.assertEqual(3, len(result['pages']))
+        self.assertEqual([['4', '4', '0'], ['6', '8', '-2'], ['4', '4', '0']], primary)
+        retry.assert_called_once()
+        self.assertNotIn('--report-meter-evidence', retry.call_args.args[-1])
+        self.assertEqual(['4', '4', '0'], retry.call_args.args[-1][2:5])
+
+    def test_proved_numbered_reset_reuses_prepared_page_for_unresolved_hints(self):
+        from sheet_music_recognition.reader import Interpreter
+
+        for mode in ('restart', 'backward', 'adjacent', 'blank', 'both', 'key',
+                     'meter', 'error', 'moved', 'renumbered', 'header', 'altered'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / 'selection.pdf'
+                path.write_bytes(b'original test input')
+                pdf = MagicMock()
+                pdf.__len__.return_value = 3
+                source = pdf.__getitem__.return_value
+                source.get_size.return_value = (100, 100)
+                source.render.return_value.to_pil.side_effect = lambda: Image.new('L', (64, 64))
+                first, middle = example()['pages']
+                first['score']['firstMeasureNumber'] = 9
+                first['score']['keyChanges'].insert(0, dict(measureIndex=0, fifths=1))
+                end = copy.deepcopy(middle)
+                current = middle['score']
+                current['firstMeasureNumber'] = {'adjacent': 10, 'backward': 4}.get(mode, 1)
+                if mode in ('both', 'key'):
+                    current['keyChanges'].append(dict(measureIndex=0, fifths=2))
+                if mode in ('both', 'meter'):
+                    current['meterChanges'].append(dict(measureIndex=0, numerator=3, denominator=4))
+                if mode == 'blank':
+                    middle = dict(measureBeats=[], events=[], totalBeats=0, score=dict(notes=[], measures=[]))
+                engine = Interpreter.__new__(Interpreter)
+                engine._decoder_scope = True
+                engine._prepare_page = Mock(side_effect=[0, 1, 2])
+                engine._validate_decode_context = Mock()
+                calls = []
+
+                def decode(self, prepared, meter, key, index, instrument, *, run_decoder=None):
+                    assert prepared == index
+                    calls.append((index, key, meter))
+                    page = copy.deepcopy((first, middle, end)[index])
+                    page.update(initialKeyFifths=key, initialMeter=list(meter))
+                    if index == 1 and len(calls) == 3:
+                        assert run_decoder is not None
+                        if mode == 'error':
+                            raise RuntimeError('Retry unavailable')
+                        if mode == 'moved':
+                            page['score']['measures'][0]['left'] = .2
+                        if mode == 'renumbered':
+                            page['score']['firstMeasureNumber'] = 10
+                        if mode == 'header':
+                            page['score']['keyChanges'].append(dict(measureIndex=0, fifths=3))
+                        if mode == 'altered':
+                            page['score']['notes'][0]['staffStep'] = 7
+                    return page
+
+                progress = Mock()
+                with patch.dict(sys.modules, {'pypdfium2': Mock(PdfDocument=Mock(return_value=pdf))}), \
+                        patch.object(Interpreter, '_decode_page', decode):
+                    result = interpret_document(engine, path, annotations=[{}, {}, {}], width=64,
+                                                meter=(2, 2), key_fifths=-1, progress=progress)
+                self.assertEqual(3, engine._prepare_page.call_count)
+                self.assertEqual(3, progress.call_count)
+                self.assertEqual((1, -2, (6, 8)), calls[1])
+                if mode in ('adjacent', 'both', 'blank'):
+                    self.assertEqual(3, len(calls))
+                else:
+                    self.assertEqual((1, 1, (2, 2)), calls[2])
+                recovered = mode in ('restart', 'backward', 'key', 'meter')
+                self.assertEqual(1 if recovered else -2, result['pages'][1]['initialKeyFifths'])
+                key = {'key': 2, 'both': 2, 'adjacent': -2}.get(mode, 1)
+                meter = {'meter': (3, 4), 'both': (3, 4), 'adjacent': (6, 8)}.get(mode, (2, 2))
+                self.assertEqual((2, key, meter), calls[-1])
+
     def test_decoder_receives_context_only_for_the_intended_page(self):
         pdf = MagicMock()
         pdf.__len__.return_value = 3

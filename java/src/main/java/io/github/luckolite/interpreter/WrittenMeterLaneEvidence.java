@@ -98,6 +98,38 @@ final class WrittenMeterLaneEvidence {
         return current;
     }
 
+    /** A conflicting short read may omit part of the printed numerator. Require the
+     * complete alternative to fit repeated closed bars before changing the opening. */
+    static ScoreMeterChange reviewShortOpening(ScoreMeterChange current, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height, List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int openingLimit) {
+        int sample = Math.min(6, openingLimit);
+        if (current == null || current.quarterBeats() > 4 || sample < 3 || notes.isEmpty()
+                || notes.stream().anyMatch(note -> note.staffCount() != 2 || note.crossStaffBeam()
+                        || note.kind() != ScoreNoteEvent.Kind.PITCHED)
+                || rests.stream().anyMatch(rest -> rest.measureIndex() < sample)) return current;
+        double old = current.quarterBeats();
+        var starts = new ArrayList<Double>();
+        for (int bar = 0; bar < sample; bar++) {
+            var complete = barTotals(notes, bar).complete();
+            if (complete.size() == 2 && Math.min(complete.get(0), complete.get(1)) >= old + 1)
+                starts.add(Math.min(complete.get(0), complete.get(1)));
+        }
+        if (starts.size() < 3 || starts.size() * 2 <= sample) return current;
+        var raw = openingGlyphs(labels, source, width, height, measures, notes);
+        if (raw == null || raw.quarterBeats() < old + 1) return current;
+        var clean = source == prepared ? raw : openingGlyphs(labels, prepared, width, height, measures, notes);
+        if (clean != null && !raw.equals(clean)) return current;
+        double alternative = raw.quarterBeats();
+        int compatible = 0, exact = 0;
+        for (double beats : starts) {
+            if (closeDuration(beats, alternative)) exact++;
+            if (Math.abs(beats - alternative) <= .5) compatible++;
+        }
+        if (compatible < 3 || compatible * 2 <= sample) return current;
+        return exact >= (clean == null ? 3 : 2) ? raw : current;
+    }
+
     private static ScoreMeterChange openingGlyphs(byte[] labels, byte[] gray,
             int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
         for (var meter : MeterFontMatcher.standaloneReadings(labels, gray, width, height, measures, notes)) {

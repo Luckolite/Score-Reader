@@ -21,7 +21,7 @@ from .clef_continuity import resolve as resolve_document_clefs
 from .clock_context import bind_document
 from .page_processing_budget import decoder_timeout_seconds
 from .reader import _DEFAULT_METER
-from .signature_context import outgoing
+from .signature_context import outgoing, printed_restart
 
 
 class _DecoderPipeError(RuntimeError):
@@ -125,14 +125,21 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
     initial_meter = list(meter)
     key = key_fifths
     results = []
+    before_preview = None
 
     def check_annotations(count):
         if annotations is not None and len(annotations) != count:
             raise ValueError("Annotation count must match the number of selected pages")
 
     def accept(page, page_number, source_count, selected_count):
-        nonlocal key, meter
+        nonlocal key, meter, before_preview
         score = page["score"]
+        count = len(score["measures"])
+        if before_preview and (not count or printed_restart(results[-1], page)):
+            # Reject only the preview. A saved fallback or earlier active signature
+            # still applies unless the new score has its own declaration.
+            key, meter = before_preview
+        before_preview = None
         # An embedded reader may have rendered a single page into a temporary
         # PNG. Only the enclosing reader knows its real document and page.
         if not _rendered_raster:
@@ -144,7 +151,13 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
         results.append(page)
         if len(results) < selected_count:
             adjacent = selected[len(results)] == page_number + 1
-            key, meter = outgoing(score, len(score["measures"]), adjacent, key, meter)
+            active = outgoing(score, count, False, key, meter)
+            key, meter = active
+            if adjacent and count:
+                preview = outgoing(score, count, True, key, meter)
+                if preview != active:
+                    before_preview = active
+                key, meter = preview
         if progress is not None:
             progress(len(results), selected_count, page_number)
 
@@ -268,13 +281,53 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                                  and decoder_reports_adjacent_meter(getattr(engine, "jar", None))
                                  else None)
                 document_options = {} if meter_context is None else {"meter_context": meter_context}
+
+                def isolated_retry(arguments, pixels):
+                    from .runtime import java_executable, run_page_decoder
+                    run = run_page_decoder(java_executable(), engine.jar, pixels, arguments)
+                    if run.returncode:
+                        raise RuntimeError("Decoder failed: " + run.stderr.strip())
+
+                def decode_ordered(prepared, index):
+                    page = decode(prepared, meter, key, index, instrument, **document_options)
+                    if (not before_preview or not page["score"]["measures"]
+                            or not printed_restart(results[-1], page)
+                            or getattr(engine, "_inprocess_decoder", None) is not None
+                            or getattr(engine._decode_page, "__func__", None) is not Interpreter._decode_page):
+                        return page
+                    # A printed reset is first visible after decoding. Reuse the
+                    # existing raster and labels only for unresolved opening hints.
+                    active_key, active_meter = before_preview
+                    score = page["score"]
+                    if ((active_key == key or any(c["measureIndex"] == 0 for c in score.get("keyChanges", ())))
+                            and (active_meter == meter or any(c["measureIndex"] == 0
+                                                             for c in score.get("meterChanges", ())))):
+                        return page
+                    # The first decode has already recorded this source's meter.
+                    # A reset cannot import a preceding page's optical proof.
+                    try:
+                        retry = engine._decode_page(prepared, active_meter, active_key, index, instrument,
+                                                    run_decoder=isolated_retry)
+                    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+                        return page
+                    second = retry["score"]
+                    if any(second.get(k) != score.get(k) for k in (
+                            "firstMeasureNumber", "measures", "keyChanges", "meterChanges")):
+                        return page
+                    identity = ("measureIndex", "positionInMeasure", "staffIndex", "staffCount",
+                                "staffStep", "writtenAccidental")
+                    if (len(second["notes"]) != len(score["notes"])
+                            or any(a.get(k) != b.get(k) for a, b in zip(score["notes"], second["notes"])
+                                   for k in identity)):
+                        return page
+                    return retry
+
                 prepared = prepare(selected[0], 0)
                 with _document_page_decoder(engine) as decode, ThreadPoolExecutor(
                         max_workers=1, thread_name_prefix="score-decoder") as worker:
                     for index, number in enumerate(selected):
                         engine._validate_decode_context(meter, key, number - 1, instrument)
-                        pending = worker.submit(
-                            decode, prepared, meter, key, number - 1, instrument, **document_options)
+                        pending = worker.submit(decode_ordered, prepared, number - 1)
                         try:
                             if index + 1 < selected_count:
                                 prepared = prepare(selected[index + 1], index + 1)

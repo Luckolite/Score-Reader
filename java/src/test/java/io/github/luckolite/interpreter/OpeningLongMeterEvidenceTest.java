@@ -30,6 +30,15 @@ public final class OpeningLongMeterEvidenceTest {
         assertEquals(LONG, review(labels, gray, notes(28, 2), 3));
     }
 
+    @Test public void longerClosedClockCannotReplaceAnUnreadPrintedSignature() {
+        var labels = new byte[WIDTH * HEIGHT];
+        var gray = new byte[labels.length];
+        Arrays.fill(gray, (byte) 255);
+        var shortReading = new ScoreMeterChange(0, 3, 8);
+        assertEquals(shortReading, WrittenMeterLaneEvidence.reviewShortOpening(
+                shortReading, labels, gray, gray, WIDTH, HEIGHT, BARS, notes(12, 2), List.of(), 3));
+    }
+
     @Test public void declinedHeaderSurvivesRecordingAsAnUnboundedRival() throws Exception {
         var labels = new byte[WIDTH * HEIGHT];
         var gray = new byte[labels.length];

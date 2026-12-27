@@ -676,19 +676,22 @@ public final class SheetInterpreter {
                 && annotations.meters.stream().noneMatch(meter -> meter.measureIndex() == 0)) {
             var current = meters.stream().filter(meter -> meter.measureIndex() == 0).findFirst().orElse(null);
             var paired = pairedHeader == null ? null : pairedHeader.meter();
-            if (current == null || current.equals(paired)) {
-                int openingLimit = meters.stream().mapToInt(ScoreMeterChange::measureIndex)
-                        .filter(bar -> bar > 0).min().orElse(measures.size());
-                var reviewed = WrittenMeterLaneEvidence.reviewLongOpening(current, labels, gray, annotationGray,
+            int openingLimit = meters.stream().mapToInt(ScoreMeterChange::measureIndex)
+                    .filter(bar -> bar > 0).min().orElse(measures.size());
+            var reviewed = current == null || current.equals(paired)
+                    ? WrittenMeterLaneEvidence.reviewLongOpening(current, labels, gray, annotationGray,
+                            width, height, measures, notes, rhythm.rests(), openingLimit)
+                    : current;
+            if (reviewed == current)
+                reviewed = WrittenMeterLaneEvidence.reviewShortOpening(current, labels, gray, annotationGray,
                         width, height, measures, notes, rhythm.rests(), openingLimit);
-                if (reviewed != current) {
-                    if (current != null) {
-                        meters.remove(current);
-                        meterEvidence = new MeterEvidence(meterEvidence.changes(), meterEvidence.headers(),
-                                meterEvidence.provenance().withContraryOpening(labels, gray, width, height, current));
-                    }
-                    meters.add(reviewed);
+            if (reviewed != current) {
+                if (current != null) {
+                    meters.remove(current);
+                    meterEvidence = new MeterEvidence(meterEvidence.changes(), meterEvidence.headers(),
+                            meterEvidence.provenance().withContraryOpening(labels, gray, width, height, current));
                 }
+                meters.add(reviewed);
             }
         }
         meters.sort(java.util.Comparator.comparingInt(ScoreMeterChange::measureIndex));
