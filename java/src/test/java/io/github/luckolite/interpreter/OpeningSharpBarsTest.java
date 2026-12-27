@@ -99,6 +99,10 @@ public class OpeningSharpBarsTest {
     }
 
     private static int inlinePair(int count, int damage, int prior) {
+        return inlinePair(count, damage, prior, false);
+    }
+
+    private static int inlinePair(int count, int damage, int prior, boolean shared) {
         int w = 360, h = 300;
         var upper = new OmrScoreInterpreter.Staff(48, 112, 16);
         var lower = new OmrScoreInterpreter.Staff(176, 240, 16);
@@ -125,7 +129,7 @@ public class OpeningSharpBarsTest {
                 }
             }
         }
-        byte[] raw = ink.clone();
+        byte[] raw = shared ? ink : ink.clone();
         if (damage == 4) java.util.Arrays.fill(raw, 170 * w, 209 * w, (byte) 250);
         if (damage == 5) java.util.Arrays.fill(labels, (byte) 0);
         if (damage == 6) {
@@ -135,6 +139,18 @@ public class OpeningSharpBarsTest {
         return OmrScoreInterpreter.pairedSharpChange(labels, ink, raw, w, h,
                 new MeasureRegion(128f / w, 1, 0, 1), java.util.List.of(upper, lower),
                 java.util.List.of(), null, java.util.List.of(), null, prior);
+    }
+
+    @Test public void unchangedPaperUsesTheSameEvidenceAsAnIdenticalCopy() {
+        for (int count : new int[]{2, 3}) {
+            assertEquals(count, inlinePair(count, 0, 0, true));
+            assertEquals(count, inlinePair(count, 0, count, true));
+            assertEquals(0, inlinePair(count, 0, -count, true));
+            for (int damage = 1; damage <= 6; damage++)
+                assertEquals(0, inlinePair(count, damage, 0, true));
+        }
+        assertEquals(0, inlinePair(1, 0, 0, true));
+        assertEquals(0, inlinePair(4, 0, 0, true));
     }
 
     @Test public void bothCompleteColumnsMustFollowTheSameBarAndEndBeforeTheAttack() {
@@ -164,6 +180,7 @@ public class OpeningSharpBarsTest {
                     if (x >= 219 && x <= 224 || dy >= 3 && dy <= 9)
                         page[(y + dy) * w + x] = 0;
         }
+        assertTrue(OmrScoreInterpreter.tallMeterWing(232, 52, 40, 8, 7, 200, page, page, w, h, upper, lower));
         byte[] raw = page.clone();
         for (int y : new int[]{52, 116, 180, 244})
             assertTrue(OmrScoreInterpreter.tallMeterWing(232, y, 40, 8, 7, 200, page, raw, w, h, upper, lower));

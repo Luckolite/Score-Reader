@@ -16591,7 +16591,9 @@ final class OmrScoreInterpreter {
             MeasureRegion bar, List<Staff> staffs, List<Component> heads, List<Component> aliases,
             List<AccidentalCandidate> candidates, List<Component> registered, int prior) {
         if (prior != 0 && prior != 2 && prior != 3) return 0;
-        if (staffs.size() != 2 || gray == raw || !sameRaster(gray, raw)
+        // A clean page can reuse its source array. Require both physical
+        // staves and the semantic mask regardless of raster storage.
+        if (staffs.size() != 2 || !sameRaster(gray, raw)
                 || gray.length != (long) width * height || labels == null || labels.length != gray.length) return 0;
         Staff a = staffs.get(0), b = staffs.get(1);
         float gap = b.gap, edge = bar.left() * width;
@@ -18421,7 +18423,7 @@ final class OmrScoreInterpreter {
             if (emptyWideMeterCopies >= 2 && votes.isEmpty())
                 votes.put(0, emptyWideMeterCopies);
             if (measureIndex == 0 && inlineSharpAliases != null && staffs.size() == 2
-                    && sameRaster(gray, repeatedSharpSource) && gray != repeatedSharpSource)
+                    && sameRaster(gray, repeatedSharpSource))
                 reserveTallMeterTips(heads, inlineSharpAliases, measure.left() * width, gray,
                         repeatedSharpSource, width, height, staffs.get(0), staffs.get(1));
             if (measureIndex == 0 && votes.isEmpty()

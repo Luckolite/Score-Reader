@@ -301,4 +301,22 @@ public class ScoreDynamicContinuationTest {
                         .get(0)
                         .endMeasureIndex());
     }
+
+    @Test public void aMiddlePageCanOwnBothEdgesOfOnePrintedHairpin() {
+        var pages = new ArrayList<ScorePageInterpretation>();
+        for (int i = 0; i < 3; i++) {
+            var wedge = new ScoreDynamicChange(0, i == 0 ? .25f : 0, 0, 1, 0,
+                    i == 2 ? .75f : 1, 0, 1);
+            var events = new ArrayList<ScoreExpressiveEvent>();
+            if (i > 0) ScoreDynamicContinuation.addHairpinEdge(events, wedge, true, 1, .1f);
+            if (i < 2) ScoreDynamicContinuation.addHairpinEdge(events, wedge, false, 1, .9f);
+            pages.add(page(1 + i, 1, 1, List.of(wedge), false).withExpressiveEvents(events));
+        }
+        var offsets = new int[]{0, 1, 2};
+        var joined = ScoreDynamicContinuation.forPlayback(pages, offsets, i -> true);
+        assertEquals(List.of(new ScoreDynamicChange(0, .25f, 0, 1, 2, .75f, 0, 1)), joined);
+        var gap = ScoreDynamicContinuation.forPlayback(pages, offsets, i -> i != 2);
+        assertEquals(1, gap.get(0).endMeasureIndex());
+        assertTrue(gap.contains(pages.get(2).dynamicChanges().get(0).offset(2)));
+    }
 }

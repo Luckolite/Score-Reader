@@ -322,13 +322,17 @@ public final class ScoreDynamicContinuation {
         if (offsets.length != pages.size())
             throw new IllegalArgumentException("Page offset count differs");
         var result = new ArrayList<ScoreDynamicChange>();
-        var resumed = new HashSet<ScoreDynamicChange>();
+        // A joined fragment may itself own a proved exit on the next edge.
+        // Carry the output index so only the original entrance survives in the result.
+        var resumed = new HashMap<ScoreDynamicChange, Integer>();
+        final int disputed = -1;
         for (int p = 0; p < pages.size(); p++) {
             var page = pages.get(p);
             if (offsets[p] < 0) throw new IllegalArgumentException("Negative page offset");
             for (var change : page.dynamicChanges()) {
                 var global = change.offset(offsets[p]);
-                if (resumed.remove(global)) continue;
+                Integer slot = resumed.remove(global);
+                if (slot != null && slot == disputed) continue;
                 if (change.direction() != 0 && !change.fixedTarget()
                         && change.endMeasureIndex() == page.measures().size() - 1
                         && change.endPosition() >= .95f && p + 1 < pages.size()
@@ -338,17 +342,25 @@ public final class ScoreDynamicContinuation {
                     var next = incoming(page, pages.get(p + 1), change);
                     if (next != null) {
                         var arrival = next.offset(offsets[p + 1]);
-                        if (resumed.add(arrival)) {
-                            result.add(new ScoreDynamicChange(
-                                    global.measureIndex(), global.positionInMeasure(),
-                                    global.staffIndex(), global.staffCount(),
+                        int index = slot == null ? result.size() : slot;
+                        if (resumed.putIfAbsent(arrival, index) == null) {
+                            var first = slot == null ? global : result.get(index);
+                            var joined = new ScoreDynamicChange(
+                                    first.measureIndex(), first.positionInMeasure(),
+                                    first.staffIndex(), first.staffCount(),
                                     arrival.endMeasureIndex(), arrival.endPosition(),
-                                    global.decibels(), global.direction(), global.sharedStaffs(),
-                                    global.fixedTarget(), global.sharedTiming()));
+                                    first.decibels(), first.direction(), first.sharedStaffs(),
+                                    first.fixedTarget(), first.sharedTiming());
+                            if (slot == null) result.add(joined);
+                            else result.set(index, joined);
                             continue;
                         }
+                        // Keep the existing two-fragment link, but competing entrances
+                        // cannot prove a longer chain through that arrival.
+                        resumed.put(arrival, disputed);
                     }
                 }
+                if (slot != null) continue;
                 if (change.direction() != 0
                         && !change.fixedTarget()
                         && change.endMeasureIndex() == page.measures().size() - 1
