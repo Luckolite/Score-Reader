@@ -12347,11 +12347,11 @@
       "source_normalized_sha256": "3713a1e405f70ed76f838203c9b39e720ea83606e46c1632feb05748a14291ff",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "review_note": "Both carry all five movable C-clef line positions. App guide 322 accepts the three added anchors, and older guide records retain their existing validation.",
-      "standalone_sha256": "fffc8610fa4953a52e58f2ec08262bb305d7e90b4e55d5f8307fdaca341acab5",
-      "reviewed_app_commit": "21927267bbb01cd4a620c79f788d29b5d1dabef1",
+      "standalone_sha256": "268162ac20a5f38b31506a8ae2d1987f0223de4bd378be49e4b03a74ba08c043",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteEvent.java",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "fffc8610fa4953a52e58f2ec08262bb305d7e90b4e55d5f8307fdaca341acab5",
+      "standalone_normalized_sha256": "268162ac20a5f38b31506a8ae2d1987f0223de4bd378be49e4b03a74ba08c043",
       "current_source_review": "Namespace-only port including retained harmonic evidence and legacy neutral-field controls.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -12368,7 +12368,9 @@
       "deduplication_app_candidate_sha256": "3c701f68973e8515b11c53b4ed179a1aff0ed1326a537c9f0addd61a641b0337",
       "paired_source_review": "The guide reader also checks the same-head open-string touch and retains the guide 316 and 320 version constants. Both beam-copy routes pass the same original unbeamed duration. The app enables additional printed tuplet divisors in ScoreNoteSourcePolicy. Each validates the normal count of its supported divisions.",
       "printed_nonuplet_review": "Accept explicit 9:8 alongside nested 9:4. App additionally declares compatible guide321; standalone retains its existing legacy binary formats.",
-      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback."
+      "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback.",
+      "accuracy_reviewed_reader_base": "9f1ac7638dbd358bfb1008b2213c2b7701545fdb",
+      "omitted_system_insertion_review": "The shared printed V4 decoder can shift written measure ownership without changing a retained note’s physical or musical fields. Legacy app rows do not use system insertion."
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
@@ -15114,13 +15116,13 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "17333585565c19c8750b85660f11e3f07e23836042c805abcfff57855983648a",
+      "reviewed_sha256": "471b27537caf6baf50803be94d3cfb3e48664543422480cd4e2bd73655c36f94",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "17333585565c19c8750b85660f11e3f07e23836042c805abcfff57855983648a",
+      "standalone_sha256": "471b27537caf6baf50803be94d3cfb3e48664543422480cd4e2bd73655c36f94",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
-      "reviewed_app_commit": "142902cf5ea2cfeb9b475d8e5e57f75e1b74da9f",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
       "reviewed_app_state": "Reviewed recognition99 source committed; cumulative matched rollout deferred during active goal.",
       "tablature_platform_owner_review": {
         "baseline_sha256": "12075e4c958c8fc3a8a1552f8e538912a915a3bfb33f01964dfd96cbe8d0c1aa",
@@ -15132,12 +15134,13 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "17333585565c19c8750b85660f11e3f07e23836042c805abcfff57855983648a",
+      "standalone_normalized_sha256": "471b27537caf6baf50803be94d3cfb3e48664543422480cd4e2bd73655c36f94",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
       "accuracy_reviewed_app_base": "142902cf5ea2cfeb9b475d8e5e57f75e1b74da9f",
-      "accuracy_reviewed_reader_base": "d03b5582989bc3b003c073f059b178f90629ed0c"
+      "accuracy_reviewed_reader_base": "9f1ac7638dbd358bfb1008b2213c2b7701545fdb",
+      "omitted_system_insertion_review": "Normal V4 processing can reread a missing paired system before an already read row. Accept only a stable insertion with both physical and complete performed-time corroboration."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -22702,18 +22705,19 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "142902cf5ea2cfeb9b475d8e5e57f75e1b74da9f",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "17333585565c19c8750b85660f11e3f07e23836042c805abcfff57855983648a",
-      "standalone_normalized_sha256": "17333585565c19c8750b85660f11e3f07e23836042c805abcfff57855983648a",
+      "standalone_sha256": "471b27537caf6baf50803be94d3cfb3e48664543422480cd4e2bd73655c36f94",
+      "standalone_normalized_sha256": "471b27537caf6baf50803be94d3cfb3e48664543422480cd4e2bd73655c36f94",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
       "accuracy_reviewed_app_base": "142902cf5ea2cfeb9b475d8e5e57f75e1b74da9f",
-      "accuracy_reviewed_reader_base": "d03b5582989bc3b003c073f059b178f90629ed0c",
-      "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending."
+      "accuracy_reviewed_reader_base": "9f1ac7638dbd358bfb1008b2213c2b7701545fdb",
+      "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
+      "omitted_system_insertion_review": "Normal V4 processing can reread a missing paired system before an already read row. Accept only a stable insertion with both physical and complete performed-time corroboration."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -35517,11 +35521,13 @@
     "java/src/main/java/io/github/luckolite/interpreter/SystemStaffRosterReview.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SystemStaffRosterReview.java",
       "license": "Apache-2.0",
-      "standalone_sha256": "c1343f707ee1b23272de76fe9329760c8de090c66026872edac0200e2399d33e",
-      "standalone_normalized_sha256": "c1343f707ee1b23272de76fe9329760c8de090c66026872edac0200e2399d33e",
-      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "standalone_sha256": "543ff4f957ccb04845e1657ed1ae94602b213444baa114825d519149c9171aaa",
+      "standalone_normalized_sha256": "543ff4f957ccb04845e1657ed1ae94602b213444baa114825d519149c9171aaa",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
       "origin": "Original portable implementation and synthetic tests.",
-      "review_note": "Original system-local V4 staff recovery shared by Android, Windows and standalone."
+      "review_note": "Original system-local V4 staff recovery shared by Android, Windows and standalone.",
+      "accuracy_reviewed_reader_base": "9f1ac7638dbd358bfb1008b2213c2b7701545fdb",
+      "omitted_system_insertion_review": "Reuse the existing row grouping for physical gaps between decoded systems."
     },
     "java/src/test/java/io/github/luckolite/interpreter/SystemStaffRosterReviewTest.java": {
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SystemStaffRosterReviewTest.java",
@@ -35535,11 +35541,13 @@
     "java/src/main/java/io/github/luckolite/interpreter/TrailingStaffSystemReview.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TrailingStaffSystemReview.java",
       "license": "Apache-2.0",
-      "standalone_sha256": "986fb2d3f3d3b283f6edce0098cd23a6cc0f0e2d8b200ccf5df4e3da34c4b7e4",
-      "standalone_normalized_sha256": "986fb2d3f3d3b283f6edce0098cd23a6cc0f0e2d8b200ccf5df4e3da34c4b7e4",
-      "reviewed_app_commit": "142902cf5ea2cfeb9b475d8e5e57f75e1b74da9f",
+      "standalone_sha256": "1251873a9befeaaf3302fbbb0c0ae5350e98ed4a92191a2f1f28eeb1023439c3",
+      "standalone_normalized_sha256": "1251873a9befeaaf3302fbbb0c0ae5350e98ed4a92191a2f1f28eeb1023439c3",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
       "origin": "Original portable implementation and synthetic tests.",
-      "review_note": "Original source-gated V4 recovery of an omitted final grand staff, shared by Android, Windows and standalone."
+      "review_note": "Original source-gated V4 recovery of an omitted final grand staff, shared by Android, Windows and standalone.",
+      "accuracy_reviewed_reader_base": "9f1ac7638dbd358bfb1008b2213c2b7701545fdb",
+      "omitted_system_insertion_review": "Reuse restrictions on an independently corroborated complete system for an insertion as well as a trailing append."
     },
     "java/src/test/java/io/github/luckolite/interpreter/TrailingStaffSystemReviewTest.java": {
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TrailingStaffSystemReviewTest.java",
@@ -35549,6 +35557,51 @@
       "reviewed_app_commit": "142902cf5ea2cfeb9b475d8e5e57f75e1b74da9f",
       "origin": "Original portable implementation and synthetic tests.",
       "review_note": "Original synthetic trailing-system merge, printed-source and rejection controls."
+    },
+    "java/src/main/java/io/github/luckolite/interpreter/GapStaffSystemReview.java": {
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GapStaffSystemReview.java",
+      "license": "Apache-2.0",
+      "standalone_sha256": "4f16671facc6067678198e7011b87704b804b96bbafc2bd069e62cf4235b5c1c",
+      "standalone_normalized_sha256": "4f16671facc6067678198e7011b87704b804b96bbafc2bd069e62cf4235b5c1c",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
+      "origin": "Original portable Score-Reader implementation and independently authored test sources.",
+      "review_note": "Original bounded V4 recovery of one omitted paired staff system, with relative raw-raster support and independent local rereads."
+    },
+    "java/src/main/java/io/github/luckolite/interpreter/ScoreMeasureInsertion.java": {
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreMeasureInsertion.java",
+      "license": "Apache-2.0",
+      "standalone_sha256": "5bc51b48ca6b037a5e50d00b57d74c79c1ca6a9dcf26448c40c1b60fd2bb622f",
+      "standalone_normalized_sha256": "5bc51b48ca6b037a5e50d00b57d74c79c1ca6a9dcf26448c40c1b60fd2bb622f",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
+      "origin": "Original portable Score-Reader implementation and independently authored test sources.",
+      "review_note": "Original written score insertion with stable playback anchors and retained note identities."
+    },
+    "java/src/main/java/io/github/luckolite/interpreter/ScoreInsertionSource.java": {
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreInsertionSource.java",
+      "license": "Apache-2.0",
+      "standalone_sha256": "8d74055dc8c5bc8d80b865dc74f6daad1e95197b512b4f89e0bd179d9d89f9f8",
+      "standalone_normalized_sha256": "8d74055dc8c5bc8d80b865dc74f6daad1e95197b512b4f89e0bd179d9d89f9f8",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
+      "origin": "Original portable Score-Reader implementation and independently authored test sources.",
+      "review_note": "Original source-evidence remap that preserves retained observations and marks unverified inserted clock facts."
+    },
+    "java/src/test/java/io/github/luckolite/interpreter/GapStaffSystemReviewTest.java": {
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GapStaffSystemReviewTest.java",
+      "license": "Apache-2.0",
+      "standalone_sha256": "cdff94e70d9b9a7f60ea4677afc99cd42ba5a0f88aa4d0dcec33deb17d640e9d",
+      "standalone_normalized_sha256": "cdff94e70d9b9a7f60ea4677afc99cd42ba5a0f88aa4d0dcec33deb17d640e9d",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
+      "origin": "Original portable Score-Reader implementation and independently authored test sources.",
+      "review_note": "Original paired raster gap, contrast and negative source witnesses."
+    },
+    "java/src/test/java/io/github/luckolite/interpreter/ScoreMeasureInsertionTest.java": {
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreMeasureInsertionTest.java",
+      "license": "Apache-2.0",
+      "standalone_sha256": "45d3be0daabd5b9acb5477e1b184d1853b0e25582ec8359863fe107065a541e0",
+      "standalone_normalized_sha256": "45d3be0daabd5b9acb5477e1b184d1853b0e25582ec8359863fe107065a541e0",
+      "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
+      "origin": "Original portable Score-Reader implementation and independently authored test sources.",
+      "review_note": "Original typed insertion, score wire and inconsistent source controls."
     }
   },
   "finite_curved_approach_review": {

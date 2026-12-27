@@ -1,0 +1,89 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.*;
+
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+
+public final class GapStaffSystemReviewTest {
+    private static final int WIDTH = 1088;
+    private static final int HEIGHT = 400;
+    private static final int LEFT = 48;
+    private static final int RIGHT = 340;
+
+    @Test
+    public void darkAndFadedSourceCanRequestTheSameInteriorSystem() {
+        var source = new Raster();
+        var complete = source.plan(ScoreNoteEvent.CLEF_BASS);
+        assertNotNull(complete);
+        assertNull(complete.tone());
+        assertEquals(1, complete.before());
+        assertEquals(1, complete.system());
+        assertEquals(2, complete.crops().size());
+
+        source.fade();
+        var faded = source.plan(ScoreNoteEvent.CLEF_BASS);
+        assertNotNull(faded);
+        assertNotNull(faded.tone());
+        assertEquals(complete.before(), faded.before());
+        assertEquals(complete.evidence(), faded.evidence());
+    }
+
+    @Test
+    public void brokenConnectorOrConflictingAdjacentClefVetoesRetry() {
+        var raw = new Raster();
+        assertNull(raw.plan(ScoreNoteEvent.CLEF_TREBLE));
+        for (int y = 169; y < 200; y++) {
+            Arrays.fill(raw.gray, y * WIDTH + LEFT, y * WIDTH + LEFT + 8, (byte) 250);
+        }
+        assertNull(raw.plan(ScoreNoteEvent.CLEF_BASS));
+    }
+
+    private static final class Raster {
+        final byte[] labels = new byte[WIDTH * HEIGHT];
+        final byte[] gray = new byte[labels.length];
+
+        Raster() {
+            Arrays.fill(gray, (byte) 250);
+            for (int top : new int[] {140, 207}) {
+                for (int y = top; y <= top + 28; y += 7) {
+                    Arrays.fill(gray, y * WIDTH + LEFT, y * WIDTH + RIGHT + 1, (byte) 85);
+                    Arrays.fill(labels, y * WIDTH + LEFT, y * WIDTH + RIGHT + 1, OmrMeasurePostProcessor.STAFF);
+                }
+            }
+            for (int y = 140; y <= 235; y++) {
+                gray[y * WIDTH + 50] = 80;
+                gray[y * WIDTH + RIGHT] = 80;
+            }
+            for (int x : new int[] {90, 159, 228, 288}) {
+                for (int y : new int[] {157, 220}) {
+                    for (int row = y - 2; row <= y + 2; row++) {
+                        Arrays.fill(gray, row * WIDTH + x - 4, row * WIDTH + x + 5, (byte) 60);
+                        Arrays.fill(labels, row * WIDTH + x - 4, row * WIDTH + x + 5, OmrMeasurePostProcessor.NOTEHEAD);
+                    }
+                }
+            }
+        }
+
+        void fade() {
+            for (int i = 0; i < gray.length; i++) gray[i] = (byte) (250 - .48f * (250 - (gray[i] & 255)));
+        }
+
+        GapStaffSystemReview.Plan plan(int followingClef) {
+            var page = new ScorePageInterpretation(List.of(new MeasureRegion(.05f, .8f, .04f, .24f),
+                    new MeasureRegion(.05f, .8f, .75f, .96f)),
+                    List.of(note(0, 0, ScoreNoteEvent.CLEF_TREBLE, .1f),
+                            note(0, 1, ScoreNoteEvent.CLEF_BASS, .2f),
+                            note(1, 0, ScoreNoteEvent.CLEF_TREBLE, .8f),
+                            note(1, 1, followingClef, .9f)));
+            return GapStaffSystemReview.plan(page, labels, gray, WIDTH, HEIGHT);
+        }
+
+        private static ScoreNoteEvent note(int bar, int staff, int clef, float y) {
+            return new ScoreNoteEvent(bar, .5f, 5, staff, 2, y, false, 0, 0).withClef(clef);
+        }
+    }
+}

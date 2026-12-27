@@ -87,7 +87,7 @@ final class TrailingStaffSystemReview {
                 primary.clockContextSource().afterNoteInsertions(owners).withMeasureCount(measures.size()));
     }
 
-    private static boolean simpleTail(ScorePageInterpretation score) {
+    static boolean simpleTail(ScorePageInterpretation score) {
         return !score.openingPickup() && score.firstMeasureNumber() <= 0
                 && score.keyChanges().isEmpty() && score.meterChanges().isEmpty()
                 && score.beamSource().detachedColumns().isEmpty()

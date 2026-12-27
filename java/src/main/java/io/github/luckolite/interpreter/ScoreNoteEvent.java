@@ -157,6 +157,15 @@ public record ScoreNoteEvent(
                 VisualSize.FULL);
     }
 
+    ScoreNoteEvent withMeasureIndex(int measure) {
+        if (measure == measureIndex) return this;
+        return new ScoreNoteEvent(measure, positionInMeasure, staffStep, staffIndex, staffCount, pageY,
+                tiedFromPrevious, augmentationDots, beamCount, writtenAccidental, unbeamedDurationBeats,
+                tupletDivisor, followingRestBeats, articulations, clefBottomDiatonic, crossStaffBeam,
+                leadingRestBeats, compactOpening, octaveShift, boundaryTies, tupletNormalNotes, stemDirection,
+                kind, visualSize, harmonicSemitones, openStringTouch);
+    }
+
     ScoreNoteEvent withPositionInMeasure(float position) {
         return new ScoreNoteEvent(
                 measureIndex, position, staffStep, staffIndex, staffCount, pageY, tiedFromPrevious,

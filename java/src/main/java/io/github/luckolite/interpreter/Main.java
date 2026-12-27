@@ -271,16 +271,20 @@ public final class Main {
                             ? SystemStaffRosterReview.plan(before, labels, gray, width, height) : null;
                     var tail = crops.isEmpty() && system == null
                             ? TrailingStaffSystemReview.plan(before, labels, gray, width, height) : null;
+                    var gap = crops.isEmpty() && system == null && tail == null
+                            && result.containsKey("printedGrandStaff")
+                            ? GapStaffSystemReview.plan(before, labels, gray, width, height) : null;
                     if (system != null) crops = system.crops();
                     if (tail != null) crops = tail.crops();
+                    if (gap != null) crops = gap.crops();
                     if (!crops.isEmpty()) {
                         if (rosterPacket == null) {
                             result.put("staffRosterRequest", crops.stream().map(StaffRosterReview.Crop::message).toList());
                         } else {
-                            var restored = system == null && tail == null
+                            var restored = system == null && tail == null && gap == null
                                     ? rosterDetail(rosterPacket, crops, evidence, annotations, physicalPage,
                                             initialMeter, initialKey, standardViolin, base, result, width, height)
-                                    : systemRosterDetail(rosterPacket, system, tail, crops, annotations, physicalPage,
+                                    : systemRosterDetail(rosterPacket, system, tail, gap, crops, annotations, physicalPage,
                                             initialMeter, initialKey, standardViolin, base, result, width, height);
                             if (restored != null) {
                                 restored.put("staffRosterAccepted", true);
@@ -350,14 +354,16 @@ public final class Main {
     }
 
     private static Map<String,Object> systemRosterDetail(Path response, SystemStaffRosterReview.Plan plan,
-            TrailingStaffSystemReview.Plan tail, List<StaffRosterReview.Crop> crops,
+            TrailingStaffSystemReview.Plan tail, GapStaffSystemReview.Plan gap, List<StaffRosterReview.Crop> crops,
             SheetInterpreter.Annotations annotations, int page, ScoreMeterChange opening, int key, boolean violin,
             ReadFrame base, Map<String,Object> original, int width, int height) throws Exception {
         var primary = base.decoded().score();
         var first = crops.get(0);
         var second = crops.get(1);
-        int firstBar = tail == null ? plan.bars().first() : primary.measures().size() - 1;
-        int localKey = measureKeys(primary.measures().size(), key, primary.keyChanges())[firstBar];
+        int firstBar = plan != null ? plan.bars().first()
+                : gap != null ? gap.before() - 1 : primary.measures().size() - 1;
+        int localKey = firstBar < 0 ? key
+                : measureKeys(primary.measures().size(), key, primary.keyChanges())[firstBar];
         ScoreMeterChange localMeter = opening;
         for (var meter : primary.meterChanges()) {
             if (meter.measureIndex() > firstBar) break;
@@ -372,9 +378,11 @@ public final class Main {
             var secondAnnotations = second.perspective(width, height).rectify(annotations);
             var b = readStaffRoster(in, second, secondAnnotations, page, localMeter, localKey, violin);
             if (b == null || in.read() != -1) return null;
-            var merged = tail == null
+            var merged = plan != null
                     ? SystemStaffRosterReview.recover(primary, a.decoded().score(), b.decoded().score(), plan,
                             base.labels(), base.gray(), width, height, key, opening)
+                    : gap != null ? GapStaffSystemReview.recover(primary, a.decoded().score(), b.decoded().score(), gap,
+                            base.labels(), base.gray(), width, height)
                     : TrailingStaffSystemReview.append(primary, a.decoded().score(), b.decoded().score(), tail,
                             base.labels(), base.gray(), width, height);
             if (merged == primary) return null;
@@ -384,23 +392,24 @@ public final class Main {
                     violin, null, b.decoded().score());
             var beats = (float[]) original.get("measureBeats");
             var detailBeats = (float[]) detail.get("measureBeats");
-            if (tail == null) {
+            if (plan != null) {
                 if (!Arrays.equals(Arrays.copyOfRange(beats, firstBar, plan.bars().afterLast()), detailBeats)
                         || !sameRosterEvents(detail, check)) return null;
             } else {
                 float expectedBeats = localMeter.quarterBeats();
-                if (beats.length != primary.measures().size() || beats[firstBar] != expectedBeats
+                if (beats.length != primary.measures().size() || firstBar >= 0 && beats[firstBar] != expectedBeats
                         || !completeTailClock(detail, detailBeats, expectedBeats)
                         || !rosterEventCounts((List<?>) detail.get("events"), true).equals(
                                 rosterEventCounts((List<?>) check.get("events"), true))) return null;
             }
             if (!Arrays.equals(detailBeats, (float[]) check.get("measureBeats"))) return null;
             var updated = finishPage(base, width, height, annotations, page, opening, key, violin, null, merged);
-            boolean stable = tail == null ? stableSystemRoster(original, updated, detail, plan)
+            boolean stable = plan != null ? stableSystemRoster(original, updated, detail, plan)
+                    : gap != null ? stableGapRoster(original, updated, detail, gap)
                     : stableTrailingRoster(original, updated, detail);
             if (!stable) return null;
             // The original physical staff list ends before the recovered system.
-            if (tail != null && original.containsKey("printedGrandStaff"))
+            if (plan == null && original.containsKey("printedGrandStaff"))
                 updated.put("printedGrandStaff", original.get("printedGrandStaff"));
             return updated;
         } catch (IOException unusableDetail) {
@@ -459,6 +468,57 @@ public final class Main {
         for (long[] staffEnds : coverage)
             if (staffEnds[0] != barTicks || staffEnds[1] != barTicks) return false;
         return true;
+    }
+
+    private static boolean stableGapRoster(Map<String,Object> original, Map<String,Object> updated,
+            Map<String,Object> detail, GapStaffSystemReview.Plan plan) {
+        var before = (ScorePageInterpretation) original.get("score");
+        var after = (ScorePageInterpretation) updated.get("score");
+        int cut = plan.before();
+        var localBeats = (float[]) detail.get("measureBeats");
+        int count = localBeats.length, end = cut + count;
+        var oldBeats = (float[]) original.get("measureBeats");
+        var newBeats = (float[]) updated.get("measureBeats");
+        if (newBeats.length != oldBeats.length + count || before.measures().size() != oldBeats.length
+                || after.measures().size() != newBeats.length
+                || !Arrays.equals(Arrays.copyOf(oldBeats, cut), Arrays.copyOf(newBeats, cut))
+                || !Arrays.equals(localBeats, Arrays.copyOfRange(newBeats, cut, end))
+                || !Arrays.equals(Arrays.copyOfRange(oldBeats, cut, oldBeats.length),
+                        Arrays.copyOfRange(newBeats, end, newBeats.length))) return false;
+        var restoredNotes = after.notes().stream()
+                .filter(note -> note.measureIndex() >= cut && note.measureIndex() < end).toList();
+        var projected = ScoreMeasureInsertion.insert(before, cut, plan.system(),
+                after.measures().subList(cut, end), restoredNotes);
+        if (projected == before || !projected.equals(after)) return false;
+
+        double beforeOffset = 0, insertedBeats = 0;
+        for (int i = 0; i < cut; i++) beforeOffset += oldBeats[i];
+        for (float beats : localBeats) insertedBeats += beats;
+        Map<Map<?,?>,Integer> expected = new HashMap<>(), seen = new HashMap<>(), added = new HashMap<>();
+        for (Object item : (List<?>) original.get("events")) {
+            var event = (Map<?,?>) item;
+            boolean following = (int) event.get("measureIndex") >= cut;
+            expected.merge(shiftedRosterEvent(event, following ? count : 0, following ? insertedBeats : 0),
+                    1, Integer::sum);
+        }
+        for (Object item : (List<?>) updated.get("events")) {
+            var event = (Map<?,?>) item;
+            int bar = (int) event.get("measureIndex");
+            if (bar >= cut && bar < end) added.merge(localClockEvent(event, 0, 0), 1, Integer::sum);
+            else seen.merge(shiftedRosterEvent(event, 0, 0), 1, Integer::sum);
+        }
+        if (!expected.equals(seen) || added.isEmpty()) return false;
+        expected.clear();
+        for (Object item : (List<?>) detail.get("events"))
+            expected.merge(localClockEvent((Map<?,?>) item, cut, beforeOffset), 1, Integer::sum);
+        return expected.equals(added);
+    }
+
+    private static Map<?,?> shiftedRosterEvent(Map<?,?> event, int barOffset, double beatOffset) {
+        var shifted = localClockEvent(event, barOffset, beatOffset);
+        shifted.put("x", event.get("x"));
+        shifted.put("y", event.get("y"));
+        return shifted;
     }
 
     private static boolean stableTrailingRoster(Map<String,Object> original, Map<String,Object> updated,

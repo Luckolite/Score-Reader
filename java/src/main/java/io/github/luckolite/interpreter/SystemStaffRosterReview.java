@@ -64,7 +64,7 @@ final class SystemStaffRosterReview {
         return candidate;
     }
 
-    private static List<Bars> systems(List<MeasureRegion> measures) {
+    static List<Bars> systems(List<MeasureRegion> measures) {
         var systems = new ArrayList<Bars>();
         int first = 0;
         while (first < measures.size()) {
