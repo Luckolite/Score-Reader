@@ -65,6 +65,36 @@ public final class CompactHalfPairTest {
     }
 
     @Test
+    public void compactPairsFollowPrintedInkRegardlessOfRasterIdentity() throws Exception {
+        for (int stem : new int[]{-1, 1}) {
+            for (String source : List.of("single", "clone", "shaded")) {
+                var page = new Page(stem);
+                if (source.equals("single")) page.raw = page.ink;
+                if (source.equals("shaded"))
+                    for (int i = 0; i < page.raw.length; i++)
+                        if ((page.raw[i] & 255) == 255) page.raw[i] = (byte) 238;
+                page.apply(false);
+                assertEquals(source, 2, page.columns.size());
+                for (Object head : page.heads) {
+                    assertEquals(Float.valueOf(X), page.columns.get(head));
+                    assertEquals(Integer.valueOf(stem), page.stems.get(head));
+                }
+            }
+            var opposed = new Page(stem);
+            opposed.stem(-stem);
+            opposed.raw = opposed.ink;
+            opposed.apply(false);
+            assertTrue(opposed.columns.isEmpty());
+            var closed = new Page(stem);
+            for (int y = Y - 4; y <= Y; y++)
+                Arrays.fill(closed.ink, y * W + X + 1, y * W + X + 6, (byte) 0);
+            closed.raw = closed.ink;
+            closed.apply(false);
+            assertTrue(closed.columns.isEmpty());
+        }
+    }
+
+    @Test
     public void neverReplaceAProtectedOrAmbiguousPair() throws Exception {
         var protectedPage = new Page(1);
         protectedPage.apply(true);

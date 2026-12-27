@@ -43795,7 +43795,9 @@ final class OmrScoreInterpreter {
     private static void compactOpenSeconds(byte[] labels, byte[] gray, byte[] raw, int width, int height,
             List<Staff> staffs, List<Component> heads, java.util.Set<Component> reserved,
             Map<Component, Integer> shafts, Map<Component, Float> columns) {
-        if (gray == raw || !hasCompactStaff(staffs)) return;
+        // A single source raster can show the same shaft and both openings.
+        // A supplied second plane must still agree at every sampled location.
+        if (!hasCompactStaff(staffs)) return;
         for (Component seed : List.copyOf(heads)) {
             if (seed.area < 4 || reserved.contains(seed)
                     || shafts.containsKey(seed) || columns.containsKey(seed)) continue;
