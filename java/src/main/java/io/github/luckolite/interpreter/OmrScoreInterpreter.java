@@ -5043,9 +5043,13 @@ final class OmrScoreInterpreter {
                 detected, clefOrKeyComponents, clefKeyMembers, gray, annotationGray, width, height, flatBowls);
         var pairedFlats = joinedFlatBowlsOnBeamedSixths(
                 detected, clefOrKeyComponents, clefKeyMembers, gray, annotationGray, width, height);
-        addInterlockedFourths(detected, rawClefGlyphs, clefKeyMembers, initialKeys, headerAccidentals,
+        var dyadSharps = new IdentityHashMap<Component, Component>();
+        addOpeningDyadSigns(detected, rawClefGlyphs, clefKeyMembers, initialKeys, headerAccidentals,
                 writtenAccidentalChoices,
-                labels, gray, annotationGray, width, height, pairedFlats);
+                labels, gray, annotationGray, width, height, pairedFlats, dyadSharps);
+        sharpFragments.putAll(dyadSharps);
+        dyadSharps.forEach((head, glyph) -> writtenAccidentalChoices.put(head,
+                new WrittenAccidentalChoice(ScoreNoteEvent.ACCIDENTAL_SHARP, glyph, head, 1, 1, false)));
         flatBowls.putAll(pairedFlats);
         pairedFlats.forEach((head, glyph) -> writtenAccidentalChoices.put(head,
                 new WrittenAccidentalChoice(ScoreNoteEvent.ACCIDENTAL_FLAT, glyph, head, 1, 1, false)));
@@ -5058,6 +5062,7 @@ final class OmrScoreInterpreter {
         upperFlatsBesideNatural.forEach((head, glyph) -> writtenAccidentalChoices.put(head,
                 new WrittenAccidentalChoice(ScoreNoteEvent.ACCIDENTAL_FLAT, glyph, head, 1, 1, false)));
         var ownedDyadAccidentals = new IdentityHashMap<>(flatBowls);
+        ownedDyadAccidentals.putAll(dyadSharps);
         ownedDyadAccidentals.putAll(lowerSharps);
         ownedDyadAccidentals.putAll(dividerSharps);
         ownedDyadAccidentals.putAll(staggeredSharps);
@@ -51475,11 +51480,11 @@ final class OmrScoreInterpreter {
 
     // Optical x order can interleave a simultaneous chord from the other staff.
     // Restrict recovery to the first attack on unmarked, paired interior measures.
-    private static void addInterlockedFourths(
+    private static void addOpeningDyadSigns(
             List<DetectedNote> notes, List<Component> signs, ExactComponentMembers.Collector members,
             List<ScoreKeyChange> keys, List<Component> headers, Map<?, WrittenAccidentalChoice> choices,
             byte[] labels, byte[] gray, byte[] raw,
-            int width, int height, Map<Component, Component> flats) {
+            int width, int height, Map<Component, Component> flats, Map<Component, Component> sharps) {
         if (raw == null || members == null || !headers.isEmpty() || signs.isEmpty() || notes.isEmpty()
                 || raw.length != gray.length || raw.length != labels.length || raw.length != (long) width * height)
             return;
@@ -51503,16 +51508,18 @@ final class OmrScoreInterpreter {
                     if (count++ == 0) first = note;
                     last = note;
                 }
-                if (count != 2 || !sharesAccidentalAttack(first, last)
-                        || !unmarkedFourth(first, choices) || !unmarkedFourth(last, choices)) continue;
+                if (count != 2 || !sharesAccidentalAttack(first, last)) continue;
                 var high = first.head.centerY < last.head.centerY ? first : last;
                 var low = high == first ? last : first;
-                if (high.event.staffStep() - low.event.staffStep() != 3) continue;
-                float g = (low.head.centerY - high.head.centerY) / 1.5f;
+                int steps = high.event.staffStep() - low.event.staffStep();
+                if ((steps != 3 && steps != 4) || !unmarkedDyadNote(low, choices)) continue;
+                float g = (low.head.centerY - high.head.centerY) * 2 / steps;
                 float x = (low.head.centerX + high.head.centerX) * .5f;
                 float y = high.head.centerY, z = low.head.centerY;
                 if (g < gap * .90f || g > gap * 1.10f || x < 3 * g || x >= width
                         || y < 2 * g || z >= height - 1.5f * g) continue;
+                if (wideDyadSharps(high, low, g, signs, members, choices, labels, gray, raw, width, height, sharps)
+                        || steps != 3 || !unmarkedDyadNote(high, choices)) continue;
                 spines: for (int right = Math.round(x - 1.78f * g); right <= Math.round(x - 1.31f * g); right++) {
                     if (!interlockedFlat(labels, gray, width, right, y, g, true)
                             || !interlockedFlat(labels, raw, width, right, y, g, true)) continue;
@@ -51532,7 +51539,7 @@ final class OmrScoreInterpreter {
         }
     }
 
-    private static boolean unmarkedFourth(DetectedNote note, Map<?, WrittenAccidentalChoice> choices) {
+    private static boolean unmarkedDyadNote(DetectedNote note, Map<?, WrittenAccidentalChoice> choices) {
         var event = note.event;
         var prior = choices.get(note.head);
         if (prior != null && (prior.accidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
@@ -51540,6 +51547,56 @@ final class OmrScoreInterpreter {
         return event.kind() == ScoreNoteEvent.Kind.PITCHED && event.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && (event.articulations() & NoteOrnament.GRACE) == 0 && event.beamCount() == 0
                 && event.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+    }
+
+    // The lower sharp sits farther left than the upper one, opposite to a
+    // two-sharp signature. Require both actual components and both crossed bars.
+    private static boolean wideDyadSharps(DetectedNote high, DetectedNote low, float gap,
+            List<Component> signs, ExactComponentMembers.Collector members, Map<?, WrittenAccidentalChoice> choices,
+            byte[] labels, byte[] gray, byte[] raw, int width, int height, Map<Component, Component> sharps) {
+        boolean missingUpper = unmarkedDyadNote(high, choices);
+        if (!missingUpper && (high.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP
+                || high.event.kind() != ScoreNoteEvent.Kind.PITCHED || high.event.beamCount() != 0
+                || high.event.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || (high.event.articulations() & NoteOrnament.GRACE) != 0)) return false;
+        if (high.head.centerY < 2 * gap || low.head.centerY + 2 * gap >= height
+                || low.head.centerX < 5 * gap) return false;
+        Component upper = null, lower = null;
+        for (var glyph : signs) {
+            float w = glyph.maxX - glyph.minX + 1, h = glyph.maxY - glyph.minY + 1;
+            if (w < 1.3f * gap || w > 1.9f * gap || h < 2.65f * gap || h > 3.35f * gap) continue;
+            if (Math.abs(high.head.centerX - glyph.centerX - 1.7f * gap) <= .25f * gap
+                    && Math.abs(high.head.centerY - glyph.centerY) <= .24f * gap) {
+                if (upper != null) return false;
+                upper = glyph;
+            }
+            if (Math.abs(low.head.centerX - glyph.centerX - 3.5f * gap) <= .29f * gap
+                    && Math.abs(low.head.centerY - glyph.centerY) <= .24f * gap) {
+                if (lower != null) return false;
+                lower = glyph;
+            }
+        }
+        if (upper == null || lower == null || lower.maxX >= upper.minX || upper.maxX >= high.head.minX) return false;
+        var prior = choices.get(high.head);
+        if (prior != null && (prior.ambiguous() || prior.glyph() != null && prior.glyph() != upper
+                || prior.accidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && prior.accidental() != ScoreNoteEvent.ACCIDENTAL_SHARP)) return false;
+        if (!confirmedDyadSharp(upper, high.head.centerY, gap, members, labels, gray, raw, width)
+                || !confirmedDyadSharp(lower, low.head.centerY, gap, members, labels, gray, raw, width)) return false;
+        sharps.put(low.head, lower);
+        if (missingUpper) sharps.put(high.head, upper);
+        return true;
+    }
+
+    private static boolean confirmedDyadSharp(Component glyph, float y, float gap,
+            ExactComponentMembers.Collector members, byte[] labels, byte[] gray, byte[] raw, int width) {
+        var footprint = members.producerFootprint(glyph, new ExactComponentMembers.Budget(4096, 16384));
+        if (footprint == null || footprint.originalIdentity() != glyph || footprint.parentIdentity() != null)
+            return false;
+        int middle = Math.round(glyph.centerX);
+        for (int col = middle - 1; col <= middle + 1; col++)
+            if (wideSharp(labels, gray, raw, width, col, y, gap)) return true;
+        return false;
     }
 
     private static Component markedSpine(List<Component> signs, ExactComponentMembers.Collector members,

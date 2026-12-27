@@ -257,7 +257,36 @@ public final class OpeningChordFlatOwnershipTest {
         fill(x + 1, x + 2, y + 3, y + 3);
     }
 
+    @Test public void wideSharpPairRequiresBothPrintedCrossbars() throws Exception {
+        wideSharp(86, 70);
+        wideSharp(72, 82);
+        assertEquals(2, recoveredSigns(false, true));
+        assertEquals(0, recoveredSigns(true, true));
+        Arrays.fill(source, 82 * WIDTH, 94 * WIDTH, (byte) 255);
+        assertEquals(0, recoveredSigns(false, true));
+    }
+
+    @Test public void twoSharpsInSignatureOrderDoNotBecomeLocal() throws Exception {
+        wideSharp(72, 70);
+        wideSharp(86, 82);
+        assertEquals(0, recoveredSigns(false, true));
+    }
+
+    private void wideSharp(int x, int y) {
+        for (int side : new int[]{-1, 1}) {
+            fill(x + 2 * side, x + 2 * side, y - 11, y + 11);
+            for (int dx = -6; dx <= 6; dx++) {
+                int row = y + Math.round(side * 4 - dx * .45f);
+                fill(x + dx, x + dx, row - 1, row + 1);
+            }
+        }
+    }
+
     private int recoveredFourth(boolean keyed) throws Exception {
+        return recoveredSigns(keyed, false);
+    }
+
+    private int recoveredSigns(boolean keyed, boolean sharp) throws Exception {
         var root = OmrScoreInterpreter.class;
         var type = nested(root, "Component");
         var note = cons(nested(root, "DetectedNote"), ScoreNoteEvent.class, type, float.class);
@@ -276,13 +305,16 @@ public final class OpeningChordFlatOwnershipTest {
         scan.setAccessible(true);
         var signs = scan.invoke(null, labels, WIDTH, HEIGHT, GLYPH, source, null, members);
         assertTrue(members.seal(new ExactComponentMembers.Budget(1000000, 1000000)));
-        var method = root.getDeclaredMethod("addInterlockedFourths", List.class, List.class,
+        var method = root.getDeclaredMethod("addOpeningDyadSigns", List.class, List.class,
                 ExactComponentMembers.Collector.class, List.class, List.class, Map.class, byte[].class, byte[].class,
-                byte[].class, int.class, int.class, Map.class);
+                byte[].class, int.class, int.class, Map.class, Map.class);
         method.setAccessible(true);
-        var result = new IdentityHashMap<>();
+        var flats = new IdentityHashMap<>();
+        var sharps = new IdentityHashMap<>();
+        var result = sharp ? sharps : flats;
         method.invoke(null, notes, signs, members, keyed ? List.of(new ScoreKeyChange(1, -2)) : List.of(),
-                List.of(), Map.of(), labels, prepared, source, WIDTH, HEIGHT, result);
+                List.of(), Map.of(), labels, prepared, source, WIDTH, HEIGHT, flats, sharps);
+        assertTrue((sharp ? flats : sharps).isEmpty());
         if (!result.isEmpty()) {
             var first = result.keySet().iterator().next();
             var owner = nested(root, "WrittenAccidentalChoice");
@@ -294,7 +326,7 @@ public final class OpeningChordFlatOwnershipTest {
                     counts ? 1 : List.of(result.get(first)), counts ? 1 : List.of(first), false);
             var guarded = new IdentityHashMap<>();
             method.invoke(null, notes, signs, members, List.of(), List.of(), Map.of(first, previous),
-                    labels, prepared, source, WIDTH, HEIGHT, guarded);
+                    labels, prepared, source, WIDTH, HEIGHT, guarded, guarded);
             assertTrue(guarded.isEmpty());
         }
         return result.size();
