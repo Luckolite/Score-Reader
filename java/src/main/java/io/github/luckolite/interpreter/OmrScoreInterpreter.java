@@ -17737,6 +17737,9 @@ final class OmrScoreInterpreter {
             MeasureRegion measure = measures.get(measureIndex);
             Map<Integer, Integer> votes = new HashMap<>();
             LocalFlatColumn localFlats = null;
+            LocalFlatColumn cancelledChord = null;
+            float cancellationX = Float.NaN;
+            LocalFlatColumn pairedChord = null;
             boolean incompatibleFlats = false, interlockedFlats = false;
             var inlineSharpVotes = new ArrayList<InlineSharpVote>(2);
             var unprovedSharpAliases = new IdentityHashMap<InlineSharpVote, Component>();
@@ -18144,6 +18147,20 @@ final class OmrScoreInterpreter {
                         singleBarCancellation
                                 ? singleBarRun
                                 : densestSignatureRun(glyphs, staff.gap);
+                if (!singleBarCancellation && !firstInRow && clef == null && courtesy == null
+                        && staff.count == 2 && prior != null && Math.abs(prior) == 1 && glyphs.size() == 3) {
+                    var chord = cancellationBeforeChord(labels, gray, repeatedSharpSource, width, height,
+                            staff, boundary, firstHead, heads, glyphs, recognized, candidates, prior, rawCourtesy);
+                    if (chord != null) {
+                        float x = glyphs.get(0).x;
+                        if (chord.aligns(cancelledChord) && Math.abs(x - cancellationX) <= .25f * staff.gap)
+                            pairedChord = chord;
+                        else {
+                            cancellationX = x;
+                            cancelledChord = chord;
+                        }
+                    }
+                }
                 // The first chord's accidentals can follow a complete change.
                 // Keep them out of the header only when the isolated prefix
                 // cancels the actual key and passes the same printed-bar proof.
@@ -18481,6 +18498,13 @@ final class OmrScoreInterpreter {
             if (fullOpeningSharps && votes.size() == 1 && votes.containsKey(2)) {
                 votes.remove(2);
                 votes.put(4, 1);
+            }
+            if (votes.isEmpty() && pairedChord != null) {
+                votes.put(0, 2);
+                if (openingChordFlats != null) {
+                    pairedChord.assignTo(openingChordFlats);
+                    cancelledChord.assignTo(openingChordFlats);
+                }
             }
             if (votes.isEmpty() && prior != null && (Math.abs(prior) == 2 || Math.abs(prior) == 3)
                     && upperHead < width && lowerHead < width && staffs.get(0).index == 0) {
@@ -21736,7 +21760,12 @@ final class OmrScoreInterpreter {
     }
 
     private record LocalFlatColumn(int staff, int steps, float first, float second, float head, float gap,
-            boolean interlocked) {
+            boolean interlocked, Component low, Component lowFlat, Component high, Component highFlat) {
+        void assignTo(Map<Component, Component> owners) {
+            owners.put(low, lowFlat);
+            owners.put(high, highFlat);
+        }
+
         boolean contradicts(LocalFlatColumn other) {
             return aligns(other) && steps != other.steps;
         }
@@ -21753,13 +21782,42 @@ final class OmrScoreInterpreter {
         }
     }
 
+    // A cancellation can precede two flats attached to the first chord.
+    // Require both local owners and the printed natural at the active key pitch.
+    private static LocalFlatColumn cancellationBeforeChord(
+            byte[] labels, byte[] gray, byte[] raw, int width, int height, Staff staff,
+            float boundary, float firstHead, List<Component> heads, List<SignatureGlyph> glyphs,
+            Map<AccidentalCandidate, Float> recognized, List<AccidentalCandidate> candidates,
+            int prior, RawCourtesyBudget budget) {
+        var natural = glyphs.get(0);
+        float gap = staff.gap;
+        if (natural.accidental != ScoreNoteEvent.ACCIDENTAL_NATURAL || natural.printedBody == null
+                || !Float.isFinite(natural.pitchY) || natural.x < boundary - .12f * gap
+                || natural.x > boundary + gap || glyphs.get(1).x - natural.x < gap * 1.35f
+                || glyphs.get(1).accidental != ScoreNoteEvent.ACCIDENTAL_FLAT
+                || glyphs.get(2).accidental != ScoreNoteEvent.ACCIDENTAL_FLAT
+                || glyphs.get(2).x - glyphs.get(1).x >= .65f * gap) return null;
+        var pair = localFlatColumn(labels, gray, raw, width, heads, staff, firstHead,
+                glyphs.subList(1, 3), recognized);
+        if (pair == null || !pair.interlocked || !cancellationBar(gray, width, height, staff, boundary)
+                || !cancellationEvidence(labels, gray, width, height, glyphs.subList(0, 1),
+                        staff, candidates).cancels(prior)) return null;
+        var body = rawCourtesyNaturalBody(gray, width, height, natural.printedBody, gap, budget);
+        if (body == null || Math.abs(body.pitchY - natural.pitchY) > .3f * gap) return null;
+        if (gray != raw) {
+            var original = rawCourtesyNaturalBody(raw, width, height, natural.printedBody, gap, budget);
+            if (original == null || Math.abs(body.pitchY - original.pitchY) > .2f * gap) return null;
+        }
+        return pair;
+    }
+
     private static LocalFlatColumn localFlatColumn(byte[] labels, byte[] gray, byte[] raw, int width,
             List<Component> heads, Staff staff, float firstHead, List<SignatureGlyph> run,
             Map<AccidentalCandidate, Float> recognized) {
         float gap = staff.pitchGap;
         if (!sameRaster(gray, raw) || !(gap >= 7 && gap <= 40)
                 || firstHead - run.get(1).x < gap * .35f || firstHead - run.get(1).x > gap * .96f) return null;
-        Component low = null, high = null;
+        Component low = null, high = null, lowFlat = null, highFlat = null;
         int overlap = 0;
         for (int i = 0; i < 2; i++) {
             AccidentalCandidate flat = null;
@@ -21782,8 +21840,13 @@ final class OmrScoreInterpreter {
                 owner = h;
             }
             if (owner == null) return null;
-            if (i == 0) low = owner;
-            else high = owner;
+            if (i == 0) {
+                low = owner;
+                lowFlat = flat.component;
+            } else {
+                high = owner;
+                highFlat = flat.component;
+            }
         }
         float interval = (low.centerY - high.centerY) * 2 / gap;
         int steps = Math.round(interval);
@@ -21794,7 +21857,7 @@ final class OmrScoreInterpreter {
                 || !chordBodies(gray, width, low, high, gap) || !chordBodies(raw, width, low, high, gap)) return null;
         float spacing = run.get(1).x - run.get(0).x;
         return new LocalFlatColumn(staff.index, steps, run.get(0).x, run.get(1).x, low.centerX, gap,
-                overlap >= .18f * gap && spacing >= .2f * gap && spacing < .65f * gap);
+                overlap >= .18f * gap && spacing >= .2f * gap && spacing < .65f * gap, low, lowFlat, high, highFlat);
     }
 
 

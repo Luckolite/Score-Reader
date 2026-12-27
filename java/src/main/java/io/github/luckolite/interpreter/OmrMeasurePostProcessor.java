@@ -75,7 +75,7 @@ final class OmrMeasurePostProcessor {
             return new StaffSystems(List.of(), null, width, height);
         if (gray != null && gray.length != labels.length) gray = null;
         if (origins != null) origins.begin(labels, gray, width, height);
-        List<StaffRun> staffs = findStaffs(labels, gray, width, height, origins);
+        List<StaffRun> staffs = findStaffs(labels, gray, source, width, height, origins);
         if (source != gray && source != null && source.length == labels.length)
             removeExteriorArtworkStaffs(staffs, labels, gray, source, width, height);
         if (staffs.isEmpty()) return new StaffSystems(List.of(), gray, width, height);
@@ -1355,6 +1355,16 @@ final class OmrMeasurePostProcessor {
     }
 
     record StaffSystems(List<SystemRun> systems, byte[] gray, int width, int height) {
+        // Preserve the selected pitch rows when blank margins defeat the page-wide pitch threshold.
+        CompactStaffRailRecovery.Pair isolatedPair(byte[] labels, byte[] source, List<MeasureRegion> bars) {
+            if (systems.size() != 1 || bars.size() < 3) return null;
+            var system = systems.get(0);
+            var upper = system.firstStaff;
+            var lower = system.lastStaff;
+            if (system.members.size() != 2 || upper.right - upper.left > width / 2) return null;
+            return isolatedPrintedPair(labels, source, width, height, upper, lower, bars);
+        }
+
         boolean canRecoverCompactPair() {
             return systems.size() <= 2 && systems.stream().allMatch(s -> s.members.size() == 1);
         }
@@ -1652,11 +1662,11 @@ final class OmrMeasurePostProcessor {
     }
 
     private static List<StaffRun> findStaffs(byte[] labels, byte[] gray, int width, int height) {
-        return findStaffs(labels, gray, width, height, null);
+        return findStaffs(labels, gray, gray, width, height, null);
     }
 
     private static List<StaffRun> findStaffs(
-            byte[] labels, byte[] gray, int width, int height, SelectedMeasureOrigins origins) {
+            byte[] labels, byte[] gray, byte[] source, int width, int height, SelectedMeasureOrigins origins) {
         var restBoundaries = PrintedQuarterRestBoundary.forRaster(gray, width, height);
         float slope = StaffLabelProjection.estimateStaffSlope(labels, width, height);
         int[] rowStrength = new int[height];
@@ -1800,6 +1810,12 @@ final class OmrMeasurePostProcessor {
         // A tilted system may lose every staff label while retaining clear printed rules.
         if (gray != null && Math.abs(slope) > .001f)
             recoverRawStaffs(labels, gray, width, height, result, slope, semanticGray, origins);
+        if (result.isEmpty() && shortCandidates.size() == 2
+                && isolatedPrintedPair(labels, source, width, height,
+                        shortCandidates.get(0), shortCandidates.get(1), null) != null) {
+            result.addAll(shortCandidates);
+            shortCandidates.clear();
+        }
         StaffRun terminal = shortCandidates.isEmpty() ? null
                 : result.stream().max(Comparator.comparingInt(staff -> staff.bottom)).orElse(null);
         for (StaffRun cue : shortCandidates) {
@@ -4781,6 +4797,60 @@ final class OmrMeasurePostProcessor {
         var rows = new float[5];
         for (int i = 0; i < rows.length; i++) rows[i] = bottom - (4 - i) * step;
         return rows;
+    }
+
+    // A large paper margin can put both long staves below the page-relative width floor.
+    // Require two playable rows joined at both ends and at independent printed dividers.
+    private static CompactStaffRailRecovery.Pair isolatedPrintedPair(
+            byte[] labels, byte[] gray, int width, int height,
+            StaffRun upper, StaffRun lower, List<MeasureRegion> bars) {
+        float gap = Math.max(upper.gap, lower.gap);
+        int space = lower.top - upper.bottom;
+        if (gray == null || gray.length != labels.length || upper.slope != 0 || lower.slope != 0
+                || gap < 5 || space < gap * 2 || space > MAX_CONNECTED_STAFF_SEPARATION_GAPS * gap
+                || Math.abs(upper.gap - lower.gap) > gap * .12f
+                || Math.abs(upper.left - lower.left) > gap || Math.abs(upper.right - lower.right) > gap
+                // Wider page-relative cut spacing can already have merged separate short measures.
+                || MeasureBoundaryColumns.minimumMeasureGap(width, gap) > 4 * gap) return null;
+        int reach = Math.round(gap * 1.3f);
+        if (!fullFrameRuleNear(gray, width, upper, lower, upper.left, reach, gap)
+                || !fullFrameRuleNear(gray, width, upper, lower, upper.right, reach, gap)) return null;
+        var a = isolatedFrame(labels, gray, width, height, upper);
+        if (a == null) return null;
+        var b = isolatedFrame(labels, gray, width, height, lower);
+        if (b == null) return null;
+        var connectors = new ArrayList<Integer>();
+        int radius = Math.round(.65f * gap);
+        if (bars == null) {
+            int previous = upper.left;
+            for (int x : upper.boundaries) {
+                if (x - previous < 3 * gap || upper.right - x < 3 * gap || !ownsBoundary(lower, x)
+                        || !fullFrameRuleNear(gray, width, upper, lower, x, radius, gap)) continue;
+                connectors.add(x);
+                previous = x;
+            }
+        } else {
+            // Only check emitted cuts. A header numeral may have been discarded as a raw divider.
+            for (int i = 1; i < bars.size(); i++) {
+                int x = Math.round((bars.get(i - 1).right() + bars.get(i).left()) * .5f * width);
+                if (!fullFrameRuleNear(gray, width, upper, lower, x, radius, gap)) return null;
+                connectors.add(x);
+            }
+        }
+        return connectors.size() < 2 ? null : new CompactStaffRailRecovery.Pair(a, b, List.copyOf(connectors));
+    }
+
+    private static CompactStaffRailRecovery.Frame isolatedFrame(
+            byte[] labels, byte[] gray, int width, int height, StaffRun row) {
+        if (row.right - row.left <= 32 * row.gap || row.boundaries.size() < 4
+                || countLabel(labels, width, height, NOTEHEAD, row.left, row.right,
+                        row.top, row.bottom) < row.gap * row.gap) return null;
+        int[] rules = new int[5];
+        for (int line = 0; line < rules.length; line++) rules[line] = Math.round(row.top + line * row.gap);
+        var rails = PrintedStaffAdmission.railEvidence(gray, width, height, row.left, row.right,
+                row.gap, (line, x) -> rules[line]);
+        if (rails.alignedColumns() < rails.columns() * .70f || rails.longestRun() < row.gap * 2) return null;
+        return new CompactStaffRailRecovery.Frame(rules, rails.alignedColumns());
     }
 
     private static boolean fullFrameRuleNear(

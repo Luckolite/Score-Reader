@@ -106,4 +106,56 @@ public class CompactStaffRailRecoveryTest {
             assertNull(RegionalStaffSeeds.compactPair(newLabels, prepared, W, H));
         }
     }
+
+    private static Image insetPair(int connections, boolean heads) {
+        var label = new byte[W * H];
+        var gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[] {18, 92}) {
+            for (int line = 0; line < 5; line++) {
+                int offset = (top + line * 8) * W;
+                Arrays.fill(label, offset + 62, offset + 351, OmrMeasurePostProcessor.STAFF);
+                Arrays.fill(gray, offset + 62, offset + 351, (byte) 25);
+            }
+            if (heads) for (int x = 98; x < 350; x += 72)
+                for (int y = top + 10; y <= top + 15; y++) {
+                    Arrays.fill(label, y * W + x, y * W + x + 8, OmrMeasurePostProcessor.NOTEHEAD);
+                    Arrays.fill(gray, y * W + x, y * W + x + 8, (byte) 18);
+                }
+        }
+        for (int i = 0; i < 5; i++) {
+            int x = 62 + i * 72;
+            for (int y = 18; y <= 124; y++) {
+                if (i > connections && i < 4 && y > 50 && y < 92) continue;
+                gray[y * W + x] = 0;
+                label[y * W + x] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+        }
+        return new Image(label, gray);
+    }
+
+    @Test public void wideMarginKeepsJoinedRowsAndPitchFrame() {
+        var image = insetPair(3, true);
+        var geometry = NativeDecoderStages.geometry(image.label(), image.gray(), W, H);
+        assertEquals(4, geometry.measures().size());
+        assertNotNull(geometry.compactPair());
+        assertEquals(18, geometry.compactPair().upper().top());
+        assertEquals(124, geometry.compactPair().lower().bottom());
+    }
+
+    @Test public void oneInteriorJoinOrEmptyGridCannotProveAnIsolatedPair() {
+        for (var image : new Image[] {insetPair(1, true), insetPair(3, false)}) {
+            var geometry = NativeDecoderStages.geometry(image.label(), image.gray(), W, H);
+            assertTrue(geometry.measures().isEmpty());
+            assertNull(geometry.compactPair());
+        }
+    }
+
+    @Test public void whiteningCannotInventPrintedPitchSupport() {
+        var image = insetPair(3, true);
+        var source = insetPair(1, true);
+        var geometry = NativeDecoderStages.geometry(image.label(), image.gray(), source.gray(), W, H, null, null);
+        assertNull(geometry.compactPair());
+        assertTrue(geometry.measures().isEmpty());
+    }
 }

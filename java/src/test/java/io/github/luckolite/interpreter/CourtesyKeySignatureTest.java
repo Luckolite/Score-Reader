@@ -293,4 +293,46 @@ public final class CourtesyKeySignatureTest {
         assertNotEquals(List.of(1, -1), tallMixed(30, true));
         assertNotEquals(List.of(1, -1), tallMixed(35, false));
     }
+
+
+    private List<Integer> cancelledDyad(boolean both, boolean correctPitch, boolean intact) {
+        var f = new JoinedSignatureSharpTest();
+        int w = JoinedSignatureSharpTest.W, h = JoinedSignatureSharpTest.H;
+        for (int top : new int[]{100, 260}) {
+            f.row(top, 1, 0, false);
+            for (int y = top; y <= top + 64; y++)
+                for (int x = 390; x <= 392; x++) f.ink(x, y, 1);
+            for (int i = 0; i < 2; i++) {
+                int x = 434 + 8*i, p = top + 40 - 32*i;
+                for (int y = -28; y <= 7; y++)
+                    for (int dx = 0; dx <= 2; dx++) f.ink(x + dx, p + y, 3);
+                for (int y = -7; y <= 7; y++)
+                    for (int dx = 2; dx <= 12; dx++) {
+                        double r = Math.pow((dx - 3) / 9d, 2) + Math.pow(y / 7d, 2);
+                        if (r <= 1 && r >= .35) f.ink(x + dx, p + y, 3);
+                    }
+                if (both || i == 0 || top == 100)
+                    for (int y = -7; y <= 7; y++)
+                        for (int dx = -10; dx <= 10; dx++)
+                            if (dx*dx/100d + y*y/49d <= 1) f.ink(469 + dx, p + y, 2);
+            }
+            for (int y = top - 16; y <= top + 40; y++) f.ink(479, y, 1);
+        }
+        byte[] before = f.gray.clone();
+        for (int top : new int[]{100, 260}) natural(f, 406, top + (correctPitch ? 0 : 16));
+        var regions = List.of(new MeasureRegion(180f/w, 400f/w, 65f/h, 359f/h),
+                new MeasureRegion(400f/w, 620f/w, 65f/h, 359f/h));
+        var keys = OmrScoreInterpreter.analyze(f.labels, f.gray, w, h, regions,
+                intact ? f.gray : before).keyChanges();
+        var result = new java.util.ArrayList<Integer>();
+        for (var key : keys) result.add(key.fifths());
+        return result;
+    }
+
+    @Test public void cancellationBeforeLocalDyadsRequiresBothPrintedOwners() {
+        assertEquals(List.of(1, 0), cancelledDyad(true, true, true));
+        assertNotEquals(List.of(1, 0), cancelledDyad(false, true, true));
+        assertNotEquals(List.of(1, 0), cancelledDyad(true, false, true));
+        assertNotEquals(List.of(1, 0), cancelledDyad(true, true, false));
+    }
 }

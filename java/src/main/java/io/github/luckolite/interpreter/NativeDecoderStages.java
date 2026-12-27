@@ -99,6 +99,7 @@ public final class NativeDecoderStages {
         }
         if (origins != null) origins.prepared(prepared);
         if (compactPair != null && !systems.ownsCompactPair(compactPair)) compactPair = null;
+        if (compactPair == null) compactPair = systems.isolatedPair(labels, source, raw);
         return new Geometry(prepared, raw, compactPair);
     }
 }
