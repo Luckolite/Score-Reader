@@ -83,7 +83,7 @@ public class OpeningSharpBarsTest {
         if (damage == 3) for (int y = 30; y < 70; y++) raw[y * w + 196] = 0;
         if (damage == 4) java.util.Arrays.fill(labels, (byte) 0);
         return OmrScoreInterpreter.wideOpeningSharps(labels, ink, raw, w, h,
-                new MeasureRegion(.25f, 1, 0, 1), java.util.List.of(upper, lower));
+                new MeasureRegion(.25f, 1, 0, 1), java.util.List.of(upper, lower), java.util.List.of(), null);
     }
 
     @Test public void bothOrderedColumnsAndTheMeterMustBeComplete() {
@@ -95,6 +95,10 @@ public class OpeningSharpBarsTest {
 
 
     private static int inlinePair(int count, int damage) {
+        return inlinePair(count, damage, 0);
+    }
+
+    private static int inlinePair(int count, int damage, int prior) {
         int w = 360, h = 300;
         var upper = new OmrScoreInterpreter.Staff(48, 112, 16);
         var lower = new OmrScoreInterpreter.Staff(176, 240, 16);
@@ -130,16 +134,46 @@ public class OpeningSharpBarsTest {
         }
         return OmrScoreInterpreter.pairedSharpChange(labels, ink, raw, w, h,
                 new MeasureRegion(128f / w, 1, 0, 1), java.util.List.of(upper, lower),
-                java.util.List.of(), null, java.util.List.of(), null);
+                java.util.List.of(), null, java.util.List.of(), null, prior);
     }
 
     @Test public void bothCompleteColumnsMustFollowTheSameBarAndEndBeforeTheAttack() {
         for (int count : new int[]{2, 3}) {
             assertEquals(count, inlinePair(count, 0));
+            assertEquals(count, inlinePair(count, 0, count));
+            assertEquals(0, inlinePair(count, 0, 5 - count));
+            assertEquals(0, inlinePair(count, 0, -count));
             for (int damage = 1; damage <= 6; damage++)
                 assertEquals("count " + count + ", damage " + damage, 0, inlinePair(count, damage));
         }
         assertEquals(0, inlinePair(1, 0));
         assertEquals(0, inlinePair(4, 0));
+    }
+
+    @Test public void onlySmallTipsCommonToAllFourTallDigitsBelongToTheMeter() {
+        int w = 800, h = 300;
+        var upper = new OmrScoreInterpreter.Staff(48, 112, 16);
+        var lower = new OmrScoreInterpreter.Staff(176, 240, 16);
+        upper.count = lower.count = 2;
+        lower.index = 1;
+        byte[] page = new byte[w * h];
+        java.util.Arrays.fill(page, (byte) 250);
+        for (int y : new int[]{48, 112, 176, 240}) {
+            for (int dy = -27; dy <= 27; dy++)
+                for (int x = 202; x <= 236; x++)
+                    if (x >= 219 && x <= 224 || dy >= 3 && dy <= 9)
+                        page[(y + dy) * w + x] = 0;
+        }
+        byte[] raw = page.clone();
+        for (int y : new int[]{52, 116, 180, 244})
+            assertTrue(OmrScoreInterpreter.tallMeterWing(232, y, 40, 8, 7, 200, page, raw, w, h, upper, lower));
+        assertFalse(OmrScoreInterpreter.tallMeterWing(232, 52, 189, 18, 14, 200, page, raw, w, h, upper, lower));
+        assertFalse(OmrScoreInterpreter.tallMeterWing(232, 64, 40, 8, 7, 200, page, raw, w, h, upper, lower));
+        assertFalse(OmrScoreInterpreter.tallMeterWing(264, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
+        for (int y = 25; y <= 67; y++) raw[y * w + 250] = 0;
+        assertFalse(OmrScoreInterpreter.tallMeterWing(232, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
+        raw = page.clone();
+        java.util.Arrays.fill(raw, 211 * w, 270 * w, (byte) 250);
+        assertFalse(OmrScoreInterpreter.tallMeterWing(232, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
     }
 }

@@ -16544,7 +16544,8 @@ final class OmrScoreInterpreter {
     // Both staves must show the complete ordered columns after a printed bar.
     static int pairedSharpChange(byte[] labels, byte[] gray, byte[] raw, int width, int height,
             MeasureRegion bar, List<Staff> staffs, List<Component> heads, List<Component> aliases,
-            List<AccidentalCandidate> candidates, List<Component> registered) {
+            List<AccidentalCandidate> candidates, List<Component> registered, int prior) {
+        if (prior != 0 && prior != 2 && prior != 3) return 0;
         if (staffs.size() != 2 || gray == raw || !sameRaster(gray, raw)
                 || gray.length != (long) width * height || labels == null || labels.length != gray.length) return 0;
         Staff a = staffs.get(0), b = staffs.get(1);
@@ -16568,6 +16569,9 @@ final class OmrScoreInterpreter {
         if (!ruled) return 0;
         int third = sharpColumn(labels, gray, raw, width, a, b, -.5f, second + .85f * gap, second + 1.95f * gap);
         if (third >= 0 && Math.abs((third - second) - (second - first)) > gap * .25f) return 0;
+        // A reprinted key can own the same fragmented crossbars as a change.
+        // A conflicting prior key must not let this fallback discard any heads.
+        if (prior != 0 && prior != (third >= 0 ? 3 : 2)) return 0;
         int last = third >= 0 ? third : second;
         if (last + gap * 2 >= bar.right() * width
                 || !clearSignatureEdge(gray, raw, width, last, 1, a, b)) return 0;
@@ -16634,7 +16638,7 @@ final class OmrScoreInterpreter {
     // Wide two-sharp signatures can fragment into flat or notehead masks.
     // Require both complete columns, clear edges and the same meter below.
     static boolean wideOpeningSharps(byte[] labels, byte[] gray, byte[] raw, int width, int height,
-            MeasureRegion measure, List<Staff> staffs) {
+            MeasureRegion measure, List<Staff> staffs, List<Component> heads, List<Component> aliases) {
         if (staffs.size() != 2 || gray == raw || !sameRaster(gray, raw)
                 || gray.length != (long) width * height || labels == null || labels.length != gray.length)
             return false;
@@ -16657,12 +16661,93 @@ final class OmrScoreInterpreter {
                             || !wideSharp(labels, gray, raw, width, last, y + 1.5f * upper.gap, upper.gap)) continue;
                     if (!clearSignatureEdge(gray, raw, width, last, 1, upper, lower)) continue;
                     int anchor = last + Math.round(gap * 1.35f);
-                    if (pairedMeterAfterSharps(gray, raw, width, height, upper, lower, anchor, anchor))
-                        return true;
+                    if (!pairedMeterAfterSharps(gray, raw, width, height, upper, lower, anchor, anchor)
+                            && !tallMeter(gray, raw, width, height, upper, lower, anchor)) continue;
+                    if (aliases != null) for (var head : heads) {
+                        if (head.area > gap * gap * .4f || head.maxX - head.minX > .8f * gap
+                                || head.maxY - head.minY > .8f * gap) continue;
+                        if (sharpWing(head, first, y, upper.gap)
+                                || sharpWing(head, first, lower.top + gap, gap)
+                                || sharpWing(head, last, y + upper.gap * 1.5f, upper.gap)
+                                || sharpWing(head, last, lower.top + gap * 2.5f, gap)) aliases.add(head);
+                    }
+                    return true;
                 }
             }
         }
         return false;
+    }
+
+    private static void reserveTallMeterTips(List<Component> heads, List<Component> aliases, float edge,
+            byte[] gray, byte[] raw, int width, int height, Staff upper, Staff lower) {
+        float end = edge + 4 * lower.gap;
+        for (var head : heads) {
+            if (head.centerX <= end && tallMeterWing(head.centerX, head.centerY, head.area,
+                    head.maxX - head.minX, head.maxY - head.minY, edge, gray, raw, width, height,
+                    upper, lower)) aliases.add(head);
+        }
+    }
+
+    // A large stacked meter can extend two spaces past each outside rule.
+    // Only a small fragment at the same crossbar tip in all four copies is owned.
+    static boolean tallMeterWing(float x, float y, int area, int dx, int dy, float edge,
+            byte[] gray, byte[] raw, int width, int height, Staff upper, Staff lower) {
+        float gap = lower.gap;
+        if (x > edge + 4 * gap || x < edge - gap || edge >= .3f * width || edge < gap * 7
+                || upper.count != 2 || lower.count != 2 || upper.index != 0 || lower.index != 1
+                || gap < 9 || gap > 32 || Math.abs(gap - upper.gap) > gap * .05f
+                || area > gap * gap * .25f || dx > .7f * gap || dy > .65f * gap) return false;
+        Staff nearest = y < (upper.bottom + lower.top) * .5f ? upper : lower;
+        float row = (y - nearest.top) / nearest.gap;
+        return (Math.abs(row - .25f) < .2f || Math.abs(row - 4.25f) < .2f)
+                && x + 2 * gap < width
+                && tallMeter(gray, raw, width, height, upper, lower, Math.round(x - 2.5f * gap))
+                // Inspect the gap to the next attack from the inside of the tip.
+                && clearSignatureEdge(gray, raw, width, Math.round(x - .25f * gap), 1, upper, lower);
+    }
+
+    private static boolean tallMeter(byte[] gray, byte[] raw, int width, int height,
+            Staff upper, Staff lower, int anchor) {
+        if (upper.top < 2 * upper.gap || lower.top + 6 * lower.gap >= height
+                || lower.top < upper.top + 8 * upper.gap || anchor < 0
+                || anchor + 3 * Math.max(upper.gap, lower.gap) >= width - 1) return false;
+        // Twelfths of a staff space. Allow one sample of vertical rounding
+        // between the two digits. Use the same spacing in both source planes.
+        for (int spacing = 47; spacing <= 49; spacing++)
+            if (tallMeterCopies(gray, width, upper, lower, anchor, spacing)
+                    && tallMeterCopies(raw, width, upper, lower, anchor, spacing)) return true;
+        return false;
+    }
+
+    private static boolean tallMeterCopies(byte[] gray, int width,
+            Staff upper, Staff lower, int anchor, int spacing) {
+        int shared = 0, ink = 0, above = 0;
+        boolean crossbar = false;
+        for (int row = -24; row < 24; row++) {
+            int phase = (row + 24) % 12;
+            if (phase < 3 || phase > 9) continue;
+            int run = 0;
+            int a = Math.round(upper.top + row * upper.gap / 12) * width;
+            int b = Math.round(lower.top + row * lower.gap / 12) * width;
+            int c = Math.round(upper.top + (row + spacing) * upper.gap / 12) * width;
+            int d = Math.round(lower.top + (row + spacing) * lower.gap / 12) * width;
+            for (int col = 6; col <= 36; col++) {
+                int x = anchor + Math.round(col * upper.gap / 12);
+                int other = anchor + Math.round(col * lower.gap / 12);
+                boolean u = (gray[a + x] & 255) < 145, v = (gray[b + other] & 255) < 145;
+                boolean p = (gray[c + x] & 255) < 145, q = (gray[d + other] & 255) < 145;
+                if (u || v || p || q) ink++;
+                if (u && v && p && q) {
+                    shared++;
+                    if (row < 0) above++;
+                    run++;
+                    if (col == 30 && row >= 3 && row <= 6 && run >= 18) crossbar = true;
+                } else run = 0;
+            }
+            // Half of the 28 by 31 samples filled would be a block, not a numeral.
+            if (ink > 434 || row == -3 && above < 35 || row == 6 && !crossbar) return false;
+        }
+        return shared >= 140 && shared - above >= 35 && shared >= .72f * ink;
     }
 
     private static boolean wideSharp(byte[] labels, byte[] gray, byte[] raw, int width, int x, float y, float gap) {
@@ -18217,15 +18302,21 @@ final class OmrScoreInterpreter {
             if (measureIndex == 0 && votes.isEmpty()
                     && pairedBassFlatHeader(gray, repeatedSharpSource, width, height, measure, staffs, headerCandidates))
                 votes.put(-3, 2);
-            if (measureIndex > 0 && votes.isEmpty() && courtesy == null && (prior == null || prior == 0)) {
+            if (measureIndex > 0 && votes.isEmpty() && courtesy == null) {
                 int paired = pairedSharpChange(labels, gray, repeatedSharpSource, width, height,
-                        measure, staffs, heads, inlineSharpAliases, candidates, headerAccidentals);
+                        measure, staffs, heads, inlineSharpAliases, candidates, headerAccidentals,
+                        prior == null ? 0 : prior);
                 if (paired > 0) votes.put(paired, 2);
             }
             if (emptyWideMeterCopies >= 2 && votes.isEmpty())
                 votes.put(0, emptyWideMeterCopies);
+            if (measureIndex == 0 && inlineSharpAliases != null && staffs.size() == 2
+                    && sameRaster(gray, repeatedSharpSource) && gray != repeatedSharpSource)
+                reserveTallMeterTips(heads, inlineSharpAliases, measure.left() * width, gray,
+                        repeatedSharpSource, width, height, staffs.get(0), staffs.get(1));
             if (measureIndex == 0 && votes.isEmpty()
-                    && wideOpeningSharps(labels, gray, repeatedSharpSource, width, height, measure, staffs))
+                    && wideOpeningSharps(labels, gray, repeatedSharpSource, width, height,
+                            measure, staffs, heads, inlineSharpAliases))
                 votes.put(2, 2);
             if (measureIndex == 0 && votes.isEmpty()
                     && pairedOpeningBassSharps(gray, repeatedSharpSource, width, height, measure,
