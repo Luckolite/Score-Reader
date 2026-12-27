@@ -35268,10 +35268,10 @@
       "standalone_path": "src/sheet_music_recognition/typed_events.py",
       "license": "Apache-2.0",
       "origin": "Original standalone implementation and regressions.",
-      "standalone_sha256": "89bd83a13d6391a8c557d06abeed24f6b61864aa98b79bcb26a966e4778fd1fb",
-      "standalone_normalized_sha256": "89bd83a13d6391a8c557d06abeed24f6b61864aa98b79bcb26a966e4778fd1fb",
-      "review_note": "Share the verified ScoreStaffLane packed staff-count limit across written expression adapters.",
-      "reviewed_app_commit": "6924b71d4dc77e0b34957fc50efd2b6a59b70b69"
+      "standalone_sha256": "698c65460d7986bbc3f3a143dbfab2e9d9e849c040e9b78415429fda6aeab001",
+      "standalone_normalized_sha256": "698c65460d7986bbc3f3a143dbfab2e9d9e849c040e9b78415429fda6aeab001",
+      "review_note": "Check explicit staff coordinates on unpitched events and preserve legacy notation-only rows without lane fields. No new pitch or percussion address is inferred.",
+      "reviewed_app_commit": "7082b500314a7975107bbd79bd85a6c448efad96"
     },
     "src/sheet_music_recognition/grand_staff_export.py": {
       "standalone_path": "src/sheet_music_recognition/grand_staff_export.py",
@@ -35361,6 +35361,24 @@
       "review_note": "Android DOM and standalone ElementTree both preserve proved simile contents, target directions and the written boundary run. The app also checks explicit rest, page and instrument-change evidence.",
       "reviewed_app_commit": "7395d72f9045a30a6a2c5583892f4afbc66fadeb",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
+    },
+    "src/sheet_music_recognition/typed_performance.py": {
+      "standalone_path": "src/sheet_music_recognition/typed_performance.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone typed unpitched preview and procedural regression controls.",
+      "standalone_normalized_sha256": "cd9d4a123f63d8419c9d1ac331a04923963dd3bf0955dbbc413a35a49bf3af63",
+      "standalone_sha256": "cd9d4a123f63d8419c9d1ac331a04923963dd3bf0955dbbc413a35a49bf3af63",
+      "review_note": "Only group contiguous percussion fragments with unchanged source, written head, staff and optional source index. The navigation occurrence and written bar may change.",
+      "reviewed_app_commit": "7082b500314a7975107bbd79bd85a6c448efad96"
+    },
+    "tests/test_unpitched_consumers.py": {
+      "standalone_path": "tests/test_unpitched_consumers.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone typed unpitched preview and procedural regression controls.",
+      "standalone_normalized_sha256": "a26fd446d412abfd6dc6cd978a64bb79ffd719b1afb9c59014653eeaa9a606f9",
+      "standalone_sha256": "a26fd446d412abfd6dc6cd978a64bb79ffd719b1afb9c59014653eeaa9a606f9",
+      "review_note": "Original repeated unpitched carry and invalid-lane controls exercise preview and MusicXML. Normal repeats retain their distinct attack owners.",
+      "reviewed_app_commit": "7082b500314a7975107bbd79bd85a6c448efad96"
     }
   },
   "finite_curved_approach_review": {

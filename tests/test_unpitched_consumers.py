@@ -76,6 +76,47 @@ class TypedConsumerTests(unittest.TestCase):
         messages, _, _ = audio(doc)
         self.assertEqual(2, sum(isinstance(m, UnpitchedNoiseAttack) for _, m in messages))
 
+    def test_continuation_requires_unchanged_source_head_and_lane(self):
+        head = unpitched(duration=2, sourceNoteIndex=0)
+        played = project_navigation(score([head], beats=(1, 1), directions=repeat(2)))
+        first, carry = played['pages'][0]['events'][:2]
+        self.assertNotEqual(first['occurrenceId'], carry['occurrenceId'])
+        self.assertEqual([(0, 2), (2, 4)], [(x['startBeat'], x['endBeat']) for x in unpitched_intervals(played)])
+        for fields in (dict(displayStep='F'), dict(displayOctave=5), dict(sourceNoteIndex=1),
+                       dict(sourceNoteIndex=False), dict(staffCount=2), dict(staffIndex=1, staffCount=2)):
+            with self.subTest(fields=fields):
+                fragments = score([first, dict(carry, **fields)], beats=(1, 1))
+                with self.assertRaisesRegex(ValueError, 'same owned source'):
+                    performance_events(fragments, unpitched_preview=UnpitchedMidiPreview(37, 80, 2))
+                with self.assertRaisesRegex(ValueError, 'same owned source'):
+                    audio(fragments)
+
+    def test_percussion_lane_is_valid_before_writing_or_previewing(self):
+        import tempfile
+        from pathlib import Path
+        from sheet_music_recognition.musicxml import write_musicxml
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'output.musicxml'
+            for fields in (dict(staffIndex=-1), dict(staffIndex=1), dict(staffIndex=False),
+                           dict(staffIndex=None), dict(staffCount=True), dict(staffCount=0),
+                           dict(staffCount=None)):
+                with self.subTest(fields=fields):
+                    doc = score([dict(unpitched(), **fields)])
+                    with self.assertRaisesRegex(ValueError, 'staff'):
+                        write_musicxml(doc, path)
+                    self.assertFalse(path.exists())
+                    with self.assertRaisesRegex(ValueError, 'staff'):
+                        performance_events(doc, unpitched_preview=UnpitchedMidiPreview(37, 80, .1))
+                    with self.assertRaisesRegex(ValueError, 'staff'):
+                        audio(doc)
+            legacy = unpitched()
+            del legacy['staffIndex'], legacy['staffCount']
+            write_musicxml(score([legacy]), path)
+            self.assertIn('<unpitched>', path.read_text(encoding='utf-8'))
+            with self.assertRaisesRegex(ValueError, 'staff'):
+                performance_events(score([legacy]), unpitched_preview=UnpitchedMidiPreview(37, 80, .1))
+
     def test_owned_continuation_cannot_alias_another_raw_head(self):
         doc = score([unpitched(duration=2), unpitched(duration=2)], beats=(1, 1), directions=repeat(2))
         played = project_navigation(doc)

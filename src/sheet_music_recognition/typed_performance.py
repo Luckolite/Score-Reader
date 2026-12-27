@@ -5,13 +5,26 @@ import math
 from .typed_events import event_kind, validate_unpitched
 
 
+def _same_attack(first, fragment):
+    # Bar, occurrence and clip times change on a continued visit. The source
+    # event, written head and percussion lane are copied from one raw attack.
+    source = fragment.get('sourceEventId')
+    index = fragment.get('sourceNoteIndex')
+    return (isinstance(source, str) and source and first.get('sourceEventId') == source
+            and ('sourceNoteIndex' not in first and 'sourceNoteIndex' not in fragment
+                 or type(index) is int and index >= 0 and type(first.get('sourceNoteIndex')) is int
+                 and first['sourceNoteIndex'] == index)
+            and all(first[k] == fragment[k] for k in ('staffIndex', 'staffCount', 'displayStep', 'displayOctave'))
+            and first.get('guitarEffect', {}) == fragment.get('guitarEffect', {}))
+
+
 def unpitched_intervals(document):
     result, owners, offset = [], {}, 0.
     for page_index, page in enumerate(document['pages']):
         for index, note in enumerate(page['events']):
             if event_kind(note) != 'UNPITCHED':
                 continue
-            validate_unpitched(note)
+            validate_unpitched(note, require_staff=True)
             if any(type(value) not in (int, float) or not math.isfinite(value)
                    for value in (offset, note['startBeat'], note['durationBeats'], page['totalBeats'])):
                 raise ValueError('Unpitched owned interval needs finite numeric source times')
@@ -29,8 +42,7 @@ def unpitched_intervals(document):
             if note.get('_unpitchedContinuation', False):
                 previous = owners.get(owner)
                 if (owner is None or previous is None or not math.isclose(previous['endBeat'], start, abs_tol=1e-8)
-                        or previous['note'].get('sourceEventId') != note.get('sourceEventId')
-                        or previous['note'].get('guitarEffect', {}) != note.get('guitarEffect', {})):
+                        or not _same_attack(previous['note'], note)):
                     raise ValueError('Unpitched continuation needs the same owned source and contiguous visit')
                 previous['endBeat'] = end
                 continue

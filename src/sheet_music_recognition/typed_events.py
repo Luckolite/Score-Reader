@@ -13,10 +13,19 @@ def event_kind(event):
     return kind
 
 
-def validate_unpitched(event):
+def validate_staff(event, *, required):
+    """Written legacy rows may omit a lane. Explicit coordinates must agree."""
+    staff, count = event.get('staffIndex', 0), event.get('staffCount')
+    if (type(staff) is not int or staff < 0 or required and 'staffIndex' not in event
+            or (required or 'staffCount' in event) and (type(count) is not int or staff >= count)):
+        raise ValueError('Invalid staff index or count for decoded event')
+
+
+def validate_unpitched(event, *, require_staff=False):
     """Display position describes notation, never a sounding MIDI pitch."""
     if event_kind(event) != 'UNPITCHED':
         return
+    validate_staff(event, required=require_staff)
     if event.get('displayStep') not in ('C', 'D', 'E', 'F', 'G', 'A', 'B'):
         raise ValueError('Unpitched display step must be C..B')
     if type(event.get('displayOctave')) is not int or not 0 <= event['displayOctave'] <= 9:
