@@ -10,6 +10,72 @@ from .musicxml_notation import DIVISIONS, ticks
 from .rest_kinds import rest_kind
 
 
+def complete_stem_order(groups, beamed_owners, bar_starts, bar_ends, tie_sources):
+    """Keep a pair of complete lines stable when the faster voice changes."""
+    if len(bar_starts) < 2 or len(groups) < 4:
+        return {}
+    # Ordinary one-line scores cannot qualify; avoid sorting their attacks.
+    starts = set(bar_starts)
+    up = {key[0] for key, chord in groups.items()
+          if key[0] in starts and chord[0]['retainedStemDirection'] == 1}
+    if len(up) < 2 or not any(key[0] in up and chord[0]['retainedStemDirection'] == -1
+                              for key, chord in groups.items()):
+        return {}
+    by_bar = defaultdict(list)
+    for (start, end, octave, side, rest, pair), chord in groups.items():
+        bar = bisect_right(bar_starts, start) - 1
+        if bar < 0 or end > bar_ends[bar]:
+            return {}  # A spanning note can already occupy a lane in the next bar.
+        by_bar[bar].append((start, end, octave or side or rest or pair, chord))
+
+    closed = {}
+    for bar, spans in by_bar.items():
+        if len(spans) < 3:
+            continue
+        cursors = {1: bar_starts[bar], -1: bar_starts[bar]}
+        order = {}
+        source = None
+        for start, end, reserved, chord in sorted(spans, key=lambda item: item[0]):
+            first = chord[0]
+            stem = first['retainedStemDirection']
+            if reserved or stem not in cursors or cursors[stem] != start:
+                break
+            if source is None:
+                source = first.get('staffCount'), first['_sourceSection']
+            if any(n['retainedStemDirection'] != stem or n['sharedVoiceOrder']
+                   or n['retainedVisualSize'] != 'FULL' or n.get('durationFallback')
+                   or n.get('kind', 'PITCHED') != 'PITCHED' or n['sourceIdentity'] in beamed_owners
+                   or (n.get('staffCount'), n['_sourceSection']) != source
+                   or tie_sources.get(n['sourceIdentity'], n)['retainedStemDirection'] != stem
+                   for n in chord):
+                break
+            order[first['sourceIdentity']] = -stem
+            cursors[stem] = end
+        else:
+            if cursors[1] == cursors[-1] == bar_ends[bar]:
+                closed[bar] = source, order
+
+    # Never change just one end of a tie into an unproved neighboring bar.
+    result = {}
+    bar = 0
+    while bar < len(bar_starts):
+        if bar not in closed:
+            bar += 1
+            continue
+        first = bar
+        while bar+1 in closed and closed[bar+1][0] == closed[first][0]:
+            bar += 1
+        if (bar > first
+                and not any(n['tie_stop'] for start, _, _, chord in by_bar[first]
+                            if start == bar_starts[first] for n in chord)
+                and not any(n['tie_start'] for _, end, _, chord in by_bar[bar]
+                            if end == bar_ends[bar] for n in chord)):
+            for i in range(first, bar+1):
+                result.update(closed[i][1])
+        bar += 1
+    return result
+
+
 def opposed_beamed_voices(page, source_notes, clocks, groups, measure_starts=None):
     """Separate aligned grand-staff parts or independently beamed stems."""
     singles, chords = set(), set()

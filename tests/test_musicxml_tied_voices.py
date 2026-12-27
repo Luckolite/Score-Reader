@@ -47,6 +47,42 @@ def export(page):
 
 
 class TiedVoiceTest(unittest.TestCase):
+    def test_complete_lines_keep_their_voices_when_the_pulse_switches(self):
+        for reversed_heads in (False, True):
+            for unproved in (None, 0, 2):
+                notes, events = [], []
+                for bar in range(3):
+                    voices = (1, -1) if reversed_heads else (-1, 1)
+                    for stem in voices:
+                        upper = stem == 1
+                        length = 2 if upper != (bar == 1) else 1
+                        for beat in range(0, 4, length):
+                            owner = dict(measureIndex=bar, staffIndex=0, staffCount=1,
+                                         tiedFromPrevious=bool(upper and bar and not beat))
+                            notes.append(dict(owner, positionInMeasure=.1 + .2*beat,
+                                              stemDirection=0 if unproved == bar else stem,
+                                              staffStep=5 if upper else 0, clefBottomDiatonic=30,
+                                              pageY=.3 if upper else .5, unbeamedDurationBeats=length))
+                            events.append(dict(owner, sourceNoteIndex=len(notes)-1,
+                                               startBeat=4*bar+beat, durationBeats=length,
+                                               midi=72 if upper else 64))
+                page = dict(events=events, measureBeats=[4]*3, score=dict(notes=notes))
+                with self.subTest(reverse=reversed_heads, unproved=unproved), tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder) / 'lines.musicxml'
+                    write_musicxml(dict(pages=[page]), path)
+                    heads = ET.parse(path).findall('part/measure/note[pitch]')
+                    self.assertEqual(18, len(heads))
+                    self.assertEqual(4, sum(len(n.findall('tie')) for n in heads))
+                    if unproved is None:
+                        for n in heads:
+                            self.assertEqual('1' if n.findtext('pitch/step') == 'C' else '2',
+                                             n.findtext('voice'))
+                    else:
+                        # A partial reinterpretation must not invert only the
+                        # middle of a tied run that lacks an established edge.
+                        self.assertEqual(['2', '1', '1', '2'],
+                                         [n.findtext('voice') for n in heads if n.find('tie') is not None])
+
     def test_opposed_ties_start_separately_only_when_both_continue(self):
         for complete in (False, True):
             notes, events = [], []

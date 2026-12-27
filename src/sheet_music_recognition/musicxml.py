@@ -22,7 +22,7 @@ from ._musicxml_elements import (
     metric_pulse as metric_pulse, tempo_mark,
 )
 from ._musicxml_voice_evidence import (
-    beamed_upper_line, displaced_second_voices, displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
+    beamed_upper_line, complete_stem_order, displaced_second_voices, displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
     opposed_tie_origins, opposed_beamed_voices, opposed_unisons, repeated_opposed_quarters, shared_head_voices,
     rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices, tied_half_voices,
 )
@@ -1266,6 +1266,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                 groups[n['start'], n['end'], octave, side, n['parallelLowerRest'], owner].append(n)
         triplet_links, triplet_owners = rest_led_continuations(notes, printed_rests, bar_ends)
         opposed = beam_export.opposed_attacks(groups, beamed_owners, bar_starts)
+        opposed.update(complete_stem_order(groups, beamed_owners, bar_starts, bar_ends, tie_sources))
         new_attacks = ({n['start'] for n in notes if not n.get('grace') and not n['tie_stop']}
                        if tie_sources else set())
         voice_ends = []
