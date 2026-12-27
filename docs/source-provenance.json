@@ -34919,10 +34919,10 @@
       "source_path": "tools/native-worker/NativeAudioTrack.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "b450d844852c58be7012fb94d47bbbf488618b53154cf7ea3e2c80ab5444beb4",
-      "source_normalized_sha256": "b450d844852c58be7012fb94d47bbbf488618b53154cf7ea3e2c80ab5444beb4",
-      "review_note": "Windows validates detached contextual guides and applies only accepted rhythm changes before audio identity and rendering.",
-      "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9"
+      "source_sha256": "33c732f2c92e61034d8f73dab6a457b5b53259033b2664b4e7e8fea3137bb906",
+      "source_normalized_sha256": "33c732f2c92e61034d8f73dab6a457b5b53259033b2664b4e7e8fea3137bb906",
+      "review_note": "Windows validates detached contextual guides and applies only accepted rhythm changes before audio identity and rendering. Windows now supplies the same proved detached-release owners as Android to the paired Java resolver. Standalone checks the effective event release in boundary_ties.py. This native adapter has no standalone source copy.",
+      "reviewed_app_commit": "39647fd9590b725e0b20ff8708c8b3b7d1b7dc6f"
     },
     "document_preview.py": {
       "source_path": "tools/native-worker/document_preview.py",
