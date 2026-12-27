@@ -72,4 +72,30 @@ public class MergedRestBulbsTest {
         for (int i = 4; i <= 22; i++) widths[i] = 14 - (i % 3 == 0 ? 1 : 0);
         assertEquals(1, bulbs(widths, new boolean[widths.length], 16).size());
     }
+
+
+    @Test public void shortDoubleBulbNeedsOpenWaistAndThinFoot() {
+        assertTrue(shortRest(false, false, false));
+        assertFalse(shortRest(true, false, false));
+        assertFalse(shortRest(false, true, false));
+        assertFalse(shortRest(false, false, true));
+    }
+
+    private static boolean shortRest(boolean closed, boolean broken, boolean broadFoot) {
+        int width = 180;
+        byte[] ink = new byte[width * 164];
+        java.util.Arrays.fill(ink, (byte) 255);
+        int left = 72, top = 52, first = top + 16;
+        for (int row = 0; row < 37; row++) {
+            if (broken && row == 22) continue;
+            for (int x = 0; x < 21; x++) {
+                boolean bulb = row < 12 ? x >= 4
+                        : row < 20 ? x >= 3 && x <= 17 && (closed || x <= 8 || x >= 14)
+                        : row < 27 ? x <= 15 : x >= (broadFoot ? 4 : 10) && x <= 13;
+                if (bulb) ink[(first + row) * width + left + x] = 0;
+            }
+        }
+        return FlaggedRestContourEvidence.shortDoubleBulb(
+                ink, width, left, left + 20, first, first + 36, top, 16);
+    }
 }

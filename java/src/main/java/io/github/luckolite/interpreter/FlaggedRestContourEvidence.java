@@ -10,6 +10,58 @@ import java.util.List;
 final class FlaggedRestContourEvidence {
     private FlaggedRestContourEvidence() {}
 
+    // Broad stacked bulbs can finish above the bottom rule. The first bulb,
+    // lower bulb and short narrow tail must all be visible on untrimmed ink.
+    static boolean shortDoubleBulb(byte[] gray, int width, int left, int right, int first, int last,
+            float top, float gap) {
+        int w = right - left + 1, h = last - first + 1;
+        if (!(gap >= 10 && gap <= 32) || w < 1.1f * gap || w > 1.5f * gap
+                || h < 2.1f * gap || h >= 2.55f * gap || left < 0 || right >= width
+                || first < 0 || last >= gray.length / width
+                || Math.abs(first - top - gap) >= .25f * gap
+                || Math.abs(last - top - 3.35f * gap) >= .2f * gap) return false;
+        float upper = inkCenter(gray, width, left, w, first, h, .19f, .6f, 1f);
+        float lower = inkCenter(gray, width, left, w, first, h, .63f, .6f, 1f);
+        float tail = inkCenter(gray, width, left, w, first, h, .91f, .1f, .35f);
+        if (!(upper - lower > .11f && upper - lower < .36f
+                && tail - lower > .09f && Math.abs(tail - upper) < .2f)) return false;
+        if (RestVerticalWave.crosses(gray, width, gray.length / width, left, right, first, last, gap, null)
+                || RestDiagonalContinuation.crosses(gray, width, left, right, first, last, gap, null)) return false;
+        // Between the lobes, a white channel must separate the curling
+        // left tip from the descending post over several adjacent rows.
+        int rows = 0, required = Math.max(2, Math.round(gap * .12f));
+        for (int y = first; y <= last; y++) {
+            int offset = y * width + left;
+            int x = 0;
+            while (x < w && (gray[offset + x] & 255) >= 175) x++;
+            if (x == w) return false;
+            if (rows >= required || y < first + h / 3 || y > first + h / 2) continue;
+            int start = x;
+            while (x < w && (gray[offset + x] & 255) < 175) x++;
+            int end = x;
+            while (x < w && (gray[offset + x] & 255) >= 175) x++;
+            int post = x;
+            while (x < w && (gray[offset + x] & 255) < 175) x++;
+            if (end - start >= gap * .16f && post - end >= gap * .16f
+                    && x - post >= gap * .12f && end <= w * .62f && post >= w * .5f) {
+                rows++;
+            } else rows = 0;
+        }
+        return rows >= required;
+    }
+
+    private static float inkCenter(byte[] gray, int width, int left, int w, int first, int h,
+            float at, float min, float max) {
+        int start = (first + Math.round((h - 1) * at)) * width + left;
+        int ink = 0, sum = 0;
+        for (int i = 0; i < w; i++) {
+            if ((gray[start + i] & 255) >= 175) continue;
+            ink++;
+            sum += i;
+        }
+        return ink < w * min || ink > w * max ? Float.NaN : (sum / (float) ink + .5f) / w;
+    }
+
     /** A cropped crossed head must retain the connected stem below its putative foot. */
     static boolean continuedRecoveredTail(
             byte[] gray,

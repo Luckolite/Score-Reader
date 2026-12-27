@@ -4097,7 +4097,19 @@ final class SixteenthRestDetector {
                         noteDotRemoved,
                         ink,
                         faintShapes,
-                        quarterBudget)) return;
+                        quarterBudget)) {
+            // An unusually short printed tail can leave two joined bulbs
+            // outside the regular fractional-rest height ranges.
+            if (!ordinary || lowered || deepLowered || bulbOnly || quarterOnly || thirtySecond
+                    || noteDotRemoved || supportedCoreBounds != null || gray != ownershipGray
+                    || quarterBudget != null || minY != firstInk || maxY != fullBottom
+                    || !FlaggedRestContourEvidence.shortDoubleBulb(
+                            gray, width, left, right, minY, maxY, staff.top(), gap)
+                    || FlaggedRestContourEvidence.sharedShaftWindow(
+                            gray, width, left, right, minY, maxY, line, top, gap)) return;
+            sixteenth = true;
+            eighth = false;
+        }
 
         // Component isolation is only for contour classification. Printed-note,
         // voice, text and augmentation-dot ownership still use all original ink.
