@@ -160,4 +160,59 @@ public class CameraStaffRollTest {
             assertFalse(TablatureDecoder.staggeredFiveLines(tab, pixels, w, h));
         }
     }
+
+    private static Image paddedRow(int width, int left, boolean connected, double slope) {
+        byte[] labels = new byte[width * 184], gray = new byte[width * 184];
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[] {38, 112}) {
+            for (int line = 0; line < 5; line++) {
+                int at = (top + 8 * line) * width + left;
+                Arrays.fill(labels, at, at + 361, OmrMeasurePostProcessor.STAFF);
+                Arrays.fill(gray, at, at + 361, (byte) 25);
+            }
+            for (int x = left + 14; x < left + 360; x += 72) {
+                for (int y = top + 10; y < top + 16; y++) {
+                    int at = y * width + x;
+                    Arrays.fill(labels, at, at + 8, OmrMeasurePostProcessor.NOTEHEAD);
+                    Arrays.fill(gray, at, at + 8, (byte) 15);
+                }
+            }
+        }
+        for (int x = left; x <= left + 360; x += 72) {
+            for (int y = 38; y <= 144; y++) {
+                if (!connected && y > 70 && y < 112) continue;
+                gray[y * width + x] = 0;
+                labels[y * width + x] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+        }
+        var image = new Image(new byte[labels.length], new byte[gray.length]);
+        Arrays.fill(image.gray, (byte) 255);
+        for (int x = left; x <= left + 360; x++) {
+            int dy = (int) Math.round(slope * (x - left - 180)) * width;
+            for (int i = 38 * width + x; i <= 144 * width + x; i += width) {
+                image.labels[i + dy] = labels[i];
+                image.gray[i + dy] = gray[i];
+            }
+        }
+        return image;
+    }
+
+    @Test public void smallTiltRequiresCompleteIsolatedPrintedPair() {
+        int width = 2112;
+        for (int left : new int[] {75, 1600}) {
+            for (double slope : new double[] {-.009, .009}) {
+                var pair = paddedRow(width, left, true, slope);
+                var apart = paddedRow(width, left, false, slope);
+                assertNotNull(CameraStaffRoll.detect(pair.labels, pair.gray, width, 184));
+                assertNull(CameraStaffRoll.detect(apart.labels, apart.gray, width, 184));
+                assertNull(CameraStaffRoll.detect(pair.labels, apart.gray, width, 184));
+                pair.gray[92 * width + width / 2] = (byte) 225;
+                assertNull(CameraStaffRoll.detect(pair.labels, pair.gray, width, 184));
+            }
+        }
+        var clipped = paddedRow(width, 0, true, .009);
+        assertNull(CameraStaffRoll.detect(clipped.labels, clipped.gray, width, 184));
+        var flat = paddedRow(width, 500, true, 0);
+        assertNull(CameraStaffRoll.detect(flat.labels, flat.gray, width, 184));
+    }
 }

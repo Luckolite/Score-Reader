@@ -14,6 +14,10 @@ final class CameraStaffRoll {
         var paperFrame = CameraPaperBoundary.clutteredFrame(labels, gray, width, height);
         if (paperFrame != null) return paperFrame;
         float slope = StaffLabelProjection.estimateCameraRoll(labels, width, height);
+        if (width > height * 4L && Math.abs(slope) > .001f && Math.abs(slope) < .03f) {
+            var strip = narrowPair(labels, gray, width, height, slope);
+            if (strip != null) return strip;
+        }
         boolean shear = false;
         if (Math.abs(slope) < .155f) {
             if (Math.abs(slope) < .012f || Math.abs(slope) * width < 8) return null;
@@ -72,6 +76,49 @@ final class CameraStaffRoll {
             if (frame != null) return frame;
         }
         return null;
+    }
+
+    // Only a bordered, complete printed pair can authorize this narrow source crop.
+    private static CameraPerspective narrowPair(byte[] labels, byte[] gray,
+            int width, int height, float slope) {
+        int left = width, right = -1, top = height, bottom = -1;
+        for (int y = 0, i = 0; y < height; y++) {
+            for (int x = 0; x < width; x++, i++) {
+                if (labels[i] == 0 && (gray[i] & 255) > 244) continue;
+                left = Math.min(left, x);
+                right = Math.max(right, x);
+                if (right - left >= width / 3) return null;
+                top = Math.min(top, y);
+                bottom = Math.max(bottom, y);
+            }
+        }
+        if (right - left < 160 || bottom - top < 64 || Math.abs(slope) * (right - left) < 1) return null;
+        int pad = Math.max(8, (bottom - top) / 12);
+        if (left < pad || width - 1 - right < pad) return null;
+        // A blank band across the middle cannot contain a spanning printed rule.
+        int center = (top + bottom) / 2;
+        int start = (center - 1) * width + left;
+        int end = (center + 1) * width + right;
+        while (start <= end && (gray[start] & 255) > OmrMeasurePostProcessor.RAW_BARLINE_DARK) start++;
+        if (start > end) return null;
+        // Leave paper on both sides so the selected pair can also support pitch estimation.
+        int span = 2 * (right - left);
+        int x0 = Math.max(0, Math.min(width - span, (left + right - span) / 2));
+        int x1 = x0 + span, y0 = top - pad, y1 = bottom + pad + 1;
+        double rise = slope * (x1 - x0) * .5;
+        if (y0 < Math.abs(rise) || y1 + Math.abs(rise) > height
+                || Math.abs(rise) > pad * .8) return null;
+        var frame = CameraPerspective.fromRollCorners(
+                new CameraPerspective.Point((double) x0 / width, (y0 - rise) / height),
+                new CameraPerspective.Point((double) x1 / width, (y0 + rise) / height),
+                new CameraPerspective.Point((double) x1 / width, (y1 + rise) / height),
+                new CameraPerspective.Point((double) x0 / width, (y1 - rise) / height),
+                x1 - x0, y1 - y0);
+        if (frame == null) return null;
+        var p = frame.rectify(labels, gray, gray, width, height);
+        if (p == null) return null;
+        var rows = OmrMeasurePostProcessor.detectSystems(p.labels(), p.gray(), p.width(), p.height(), null);
+        return rows.joinedCrop(p.labels(), width) ? frame : null;
     }
 
     private static List<RawStaffLineDetector.StaffLines> printedStaves(

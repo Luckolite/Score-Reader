@@ -666,6 +666,12 @@ public final class SheetInterpreter {
         }
         meters = new java.util.ArrayList<>(
                 PairedStaffHeader.repairContradictedShortMeter(meters, pairedHeader, notes, measures, labels, gray, width, height));
+        if (physicalPage <= 0 && firstMeasureNumber == 0 && ocr == null
+                && meters.stream().noneMatch(meter -> meter.measureIndex() == 0)) {
+            var quarter = OpeningQuarterEvidence.recover(
+                    labels, gray, annotationGray, width, height, measures, notes, rhythm.rests());
+            if (quarter != null) meters.add(0, quarter);
+        }
         meters.sort(java.util.Comparator.comparingInt(ScoreMeterChange::measureIndex));
         notes =
                 SixteenthBeamRailAlias.removeClosedOctaveAliases(

@@ -1361,9 +1361,23 @@ final class OmrMeasurePostProcessor {
             var system = systems.get(0);
             var upper = system.firstStaff;
             var lower = system.lastStaff;
-            if (system.members.size() != 2 || upper.right - upper.left > width / 2
+            if (system.members.size() != 2 || upper.slope != 0 || lower.slope != 0
+                    || upper.right - upper.left > width / 2
                     || upper.right - upper.left >= width / 4 && coarseSpacing(width, system.members)) return null;
             return isolatedPrintedPair(labels, source, width, height, upper, lower, bars);
+        }
+
+        // A camera strip must contain exactly two originally short rows. A small residual
+        // slant is safe only when the same flat rail and spanning-bar checks still succeed.
+        boolean joinedCrop(byte[] labels, int sourceWidth) {
+            if (systems.size() != 1 || systems.get(0).members.size() != 2) return false;
+            var system = systems.get(0);
+            for (var row : system.members) {
+                int span = row.right - row.left;
+                if (span >= sourceWidth / 4 || Math.abs(row.slope) * span > row.gap * .25f) return false;
+            }
+            return isolatedPrintedPair(labels, gray, width, height, system.firstStaff, system.lastStaff,
+                    measures(labels, null)) != null;
         }
 
         boolean canRecoverCompactPair() {
@@ -4859,7 +4873,7 @@ final class OmrMeasurePostProcessor {
             StaffRun upper, StaffRun lower, List<MeasureRegion> bars) {
         float gap = Math.max(upper.gap, lower.gap);
         int space = lower.top - upper.bottom;
-        if (gray == null || gray.length != labels.length || upper.slope != 0 || lower.slope != 0
+        if (gray == null || gray.length != labels.length
                 || gap < 5 || space < gap * 2 || space > MAX_CONNECTED_STAFF_SEPARATION_GAPS * gap
                 || Math.abs(upper.gap - lower.gap) > gap * .12f
                 || Math.abs(upper.left - lower.left) > gap || Math.abs(upper.right - lower.right) > gap) return null;
