@@ -3701,6 +3701,68 @@ final class SixteenthRestDetector {
                 null);
     }
 
+    // The beam-avoiding pass starts below the top bulb of a 32nd rest. Reopen
+    // only that clipped column and require one uninterrupted descending stroke,
+    // three staggered lobes and the ordinary full-contour foot proof.
+    private static boolean clippedThirdBulb(byte[] pixels, int width, int height,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, Staff staff,
+            int left, int right, int minY, int maxY, float gap) {
+        if (pixels == null || pixels.length != (long) width * height || !(gap >= 8 && gap <= 28)
+                || right - left < .95f * gap || right - left > 1.7f * gap
+                || Math.abs(staff.bottom() - maxY) > .4f * gap
+                || Math.abs(staff.top() + .85f * gap - minY) > .24f * gap) return false;
+        int top = Math.round(staff.top() + .16f * gap), end = left + Math.round(1.8f * gap);
+        if (top < 0 || top >= minY || left < 0 || end >= width || maxY >= height || maxY - top > 5 * gap)
+            return false;
+        int[] ink = new int[maxY - top + 1];
+        boolean[] lines = new boolean[ink.length];
+        int first = maxY, edge = right;
+        for (int y = top; y <= maxY; y++) {
+            int count = 0, last = -1;
+            for (int x = left; x <= end; x++) {
+                if ((pixels[y * width + x] & 255) < 170) {
+                    count++;
+                    last = x;
+                }
+            }
+            if (count > .88f * (end - left + 1)) {
+                if (Math.abs(y - staff.top() - Math.round((y - staff.top()) / gap) * gap) > .18f * gap)
+                    return false;
+                lines[y - top] = true;
+            } else if (count > 0) {
+                first = Math.min(first, y);
+                edge = Math.max(edge, last);
+                ink[y - top] = count;
+            }
+        }
+        if (first > minY - .3f * gap || edge == end) return false;
+        var bulbs = FlaggedRestContourEvidence.restBulbs(ink, lines, top, first, maxY, gap, false);
+        if (bulbs.size() != 3 || bulbs.get(0) >= minY || bulbs.get(1) <= minY) return false;
+        int priorX = -1, priorY = -1;
+        for (int center : bulbs) {
+            int x = edge;
+            while (x >= left && (pixels[center * width + x] & 255) >= 170) x--;
+            if (x < left) return false;
+            if (priorX >= 0) {
+                int shift = priorX - x;
+                if (shift < gap * .1f || shift > gap * .5f) return false;
+                // A separate mark above a sixteenth cannot supply its diagonal link.
+                int margin = Math.round(gap * .17f);
+                for (int row = priorY + 1; row < center; row++) {
+                    int shaft = priorX - Math.round((float) shift * (row - priorY) / (center - priorY));
+                    int col = Math.max(left, shaft - margin), limit = Math.min(edge, shaft + margin);
+                    while (col <= limit && (pixels[row * width + col] & 255) >= 170) col++;
+                    if (col > limit) return false;
+                }
+            }
+            priorX = x;
+            priorY = center;
+        }
+        return FlaggedRestContourEvidence.completeFlaggedRestContour(pixels, width, height, measures, notes,
+                staff, top, maxY, lines, left, edge, first, maxY, gap, false, false, true,
+                false, false, false, ink, false, null);
+    }
+
     private static int counterRowInk(
             byte[] gray, int start, int end, FaintQuarterRestInk.Budget quarterBudget) {
         int count = 0;
@@ -4484,6 +4546,11 @@ final class SixteenthRestDetector {
                                                         ? 1
                                                         : thirtySecond ? .125 : eighth ? .5 : .25)
                                 * (dots.size() == 2 ? 1.75 : dots.size() == 1 ? 1.5 : 1);
+                if (duration == .25 && sixteenth && ordinary && bulbOnly && !lowered && quarterBudget == null
+                        && right < region.right() * width - gap * .5f
+                        && clippedThirdBulb(gray, width, height, measures, notes, staff, left, right, minY, maxY, gap)
+                        && (ownershipGray == gray || clippedThirdBulb(ownershipGray, width, height, measures, notes, staff,
+                                left, right, minY, maxY, gap))) duration = .125;
                 if (quarter && duration == 1 && quarterBudget == null && right - left >= .75f * gap
                         && right - left <= 1.7f * gap && RestShaftEvidence.ownsQuarter(
                                 gray, ownershipGray, width, height, Math.round(centerX * width),

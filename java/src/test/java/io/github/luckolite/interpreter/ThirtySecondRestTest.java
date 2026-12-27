@@ -159,4 +159,30 @@ public class ThirtySecondRestTest {
         return (boolean) proof.invoke(null, gray, W, H, 92f, 16f, x - 4, x + 4, top, bottom,
                 new MeasureRegion(188f / W, 1, 0, 1));
     }
+
+    private double clipped(byte[] gray) {
+        boolean[] rules = new boolean[55];
+        for (int y = 76; y <= 124; y += 16) rules[y - 74] = true;
+        var rests = new java.util.ArrayList<ScoreRestEvent>();
+        SixteenthRestDetector.inspect(gray, W, H, List.of(new MeasureRegion(0, 1, 0, 1)), List.of(),
+                new SixteenthRestDetector.Staff(60, 124, 16, 0, 1), 74, 128, rules,
+                164, 185, rests, new java.util.ArrayList<>(), true, false, false, false, true, false,
+                false, 92f / H, false);
+        assertEquals(rests.toString(), 1, rests.size());
+        return rests.get(0).durationBeats();
+    }
+
+    @Test public void clippedBandNeedsConnectedThirdBulb() {
+        byte[] complete = raster(3, true), copy = complete.clone();
+        assertEquals(.125, clipped(complete), 0);
+        assertArrayEquals(copy, complete);
+        byte[] two = raster(3, true);
+        Arrays.fill(two, W * 64, W * 74, (byte) 255);
+        assertEquals(.25, clipped(two), 0);
+        byte[] separate = complete.clone();
+        Arrays.fill(separate, W * 73, W * 74, (byte) 255);
+        assertEquals(.25, clipped(separate), 0);
+        for (int y = 67; y <= 70; y++) Arrays.fill(two, W * y + 154, W * y + 210, (byte) 0);
+        assertEquals(.25, clipped(two), 0);
+    }
 }
