@@ -34,6 +34,47 @@ public class PrintedPedalGlyphPerturbationTest {
         throw new AssertionError("Missing licensed template");
     }
 
+    @Test public void repeatedCompactWordsNeedSeparateReleases() throws Exception {
+        var reader = GlyphResources.pedals();
+        var staff = new PlayingTechniqueDetector.Staff(20, 60, 10, 1, 2);
+        var word = template(1);
+        var star = template(2);
+        var image = new BufferedImage(W, H, BufferedImage.TYPE_BYTE_GRAY);
+        var g = image.createGraphics();
+        g.setColor(java.awt.Color.WHITE);
+        g.fillRect(0, 0, W, H);
+        g.setColor(java.awt.Color.BLACK);
+        for (int y = 20; y <= 60; y += 10) g.drawLine(0, y, W - 1, y);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        var raster = image.getRaster();
+        for (int x : new int[]{15, 155}) {
+            // Join and slant the licensed prototype to exercise compact cursive strokes.
+            g.drawImage(word, x, 89, 31, 21, null);
+            g.drawLine(x + 3, 90, x + 10, 90);
+            g.drawLine(x + 15, 107, x + 29, 107);
+            g.drawLine(x + 3, 90, x + 4, 94);
+            for (int y = 89; y < 110; y++)
+                for (int u = 30; u >= 0; u--)
+                    raster.setSample(x + u + (y - 89) / 6, y, 0, raster.getSample(x + u, y, 0));
+            g.drawImage(star, x + 85, 91, 19, 19, null);
+        }
+        g.dispose();
+        byte[] page = (byte[]) raster.getDataElements(0, 0, W, H, null);
+        var measures = List.of(new MeasureRegion(0, 1, 0, 1));
+        var marks = reader.detect(measures, List.of(staff), page, W, H);
+        assertEquals(4, marks.size());
+        for (var m : marks) {
+            assertNotNull(m.partner());
+            assertEquals(3, m.mark().kind() + m.partner().kind());
+            assertEquals(m.mark().kind() == 1, m.mark().left() < m.partner().left());
+        }
+        for (int y = 91; y < 110; y++) Arrays.fill(page, y * W + 240, y * W + 259, (byte) 255);
+        var isolated = reader.detect(measures, List.of(staff), page, W, H);
+        assertEquals(1, isolated.size());
+        assertEquals(2, isolated.get(0).mark().kind());
+        assertNull(isolated.get(0).partner());
+    }
+
     @Test
     public void scaledAndFadedPedalGlyphsRemainRecognizable() throws Exception {
         for (int kind : new int[] {1, 2}) {

@@ -602,6 +602,7 @@ final class PrintedPedalGlyphs {
                 || gray.length != (long) width * height
                 || staffs.size() > 512) return List.of();
         var result = new ArrayList<OwnedMark>();
+        var pairs = new IdentityHashMap<Mark, Mark>();
         var components = new PrintedInkComponents();
         for (var staff : staffs) {
             float gap = staff.gap();
@@ -629,8 +630,8 @@ final class PrintedPedalGlyphs {
                     bottom = Math.min(bottom, (int) (other.top() - gap * .6f));
             int x0 = Math.max(0, (int) (left * width - gap * 2)),
                     x1 = Math.min(width, (int) Math.ceil(right * width + gap * 2));
-            for (var mark : detect(gray, width, height, x0, top, x1, bottom, gap, components))
-                result.add(new OwnedMark(mark, staff));
+            for (var mark : detect(gray, width, height, x0, top, x1, bottom, gap, components, .60f, pairs))
+                result.add(new OwnedMark(mark, staff, pairs.get(mark)));
         }
         return List.copyOf(result);
     }
@@ -654,6 +655,11 @@ final class PrintedPedalGlyphs {
 
     private List<Mark> detect(byte[] gray, int width, int height, int left, int top, int right,
             int bottom, float gap, PrintedInkComponents components, float minimumScore) {
+        return detect(gray, width, height, left, top, right, bottom, gap, components, minimumScore, null);
+    }
+
+    private List<Mark> detect(byte[] gray, int width, int height, int left, int top, int right,
+            int bottom, float gap, PrintedInkComponents components, float minimumScore, Map<Mark, Mark> pairs) {
         if (gray == null
                 || gray.length != (long) width * height
                 || width < 1
@@ -783,7 +789,75 @@ final class PrintedPedalGlyphs {
             }
         }
         if (minimumScore >= .60f) recoverSeparatedPedalGlyphs(gray, width, gap, parts, marks, components);
+        if (pairs != null) repeatedScript(gray, width, gap, parts, marks, pairs);
         return List.copyOf(marks);
+    }
+
+    // Compact scripts can differ from the broad pedal template. Require a repeated
+    // word and two independent release flowers before using their shared outline.
+    private void repeatedScript(byte[] ink, int width, float gap, List<Part> parts, List<Mark> marks,
+            Map<Mark, Mark> pairs) {
+        if (gap < 6 || gap > 24 || parts.size() > 512 || marks.size() < 2 || marks.size() > 64) return;
+        var releases = marks.stream().filter(m -> m.kind == 2 && m.bottom - m.top >= 1.35f * gap
+                && m.bottom - m.top <= 2.35f * gap && Math.abs(m.right - m.left - m.bottom + m.top) < .3f * gap).toList();
+        if (releases.size() < 2) return;
+        record Script(Part body, Mark word, Mark release) {}
+        var words = new ArrayList<Script>();
+        int budget = 32;
+        for (var p : parts) {
+            int w = p.r - p.l, h = p.b - p.t;
+            if (h < 1.7f * gap || h > 2.45f * gap || w < 1.22f * h || w > 1.9f * h
+                    || p.ink < .27f * w * h || p.ink > .55f * w * h) continue;
+            Mark release = null;
+            for (var m : releases) {
+                if (m.left < p.r + 2 * gap || Math.abs(m.bottom - p.b) > .5f * gap) continue;
+                if (release == null || m.left < release.left) release = m;
+            }
+            if (release == null || !scriptWaist(ink, width, p)) continue;
+            if (--budget < 0) return;
+            var hit = templates.templateMatch(ink, width,
+                    new PortableNoteOrnaments.Bounds(p.l, p.t, p.r, p.b));
+            if (hit.kind() != 1 || hit.score() < .27f || hit.margin() < .08f) continue;
+            words.add(new Script(p, new Mark(1, p.l, p.t, p.r, p.b, hit.score()), release));
+        }
+        for (var first : words) {
+            var p = first.body;
+            boolean unique = true, repeated = false;
+            for (var second : words) {
+                if (first == second) continue;
+                if (first.release == second.release) {
+                    unique = false;
+                    break;
+                }
+                var q = second.body;
+                if (Math.abs(p.b - q.b) > gap
+                        || (p.l < q.l ? first.release.right >= q.l : second.release.right >= p.l)
+                        || Math.abs((p.r - p.l) - (q.r - q.l)) > 2
+                        || Math.abs((p.b - p.t) - (q.b - q.t)) > 2
+                        || scriptAgreement(ink, width, p, q) < .76f) continue;
+                repeated = true;
+            }
+            if (!unique || !repeated) continue;
+            int size = marks.size();
+            retainSeparatedGlyph(marks, first.word);
+            if (marks.size() > size) {
+                pairs.put(first.word, first.release);
+                pairs.put(first.release, first.word);
+            }
+        }
+    }
+
+    // Clear paper below the left curl and above the right ascender separates
+    // the ornate P and d from a compact row of ordinary letters.
+    private static boolean scriptWaist(byte[] ink, int width, Part p) {
+        int w = p.r - p.l, h = p.b - p.t;
+        int row = p.t + Math.round(.60f * h);
+        int left = row * width + p.l;
+        int top = (p.t + Math.round(.10f * h)) * width + p.l;
+        if ((ink[left + w / 10] & 255) < 210 || (ink[top + w * 9 / 10] & 255) < 210) return false;
+        for (int x = w / 5; x <= w * 2 / 5; x++)
+            if ((ink[left + x] & 255) < 150) return true;
+        return false;
     }
 
     private static boolean clearPaper(byte[] ink, int width, int l, int t, int r, int b) {
