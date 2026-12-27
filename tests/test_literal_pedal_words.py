@@ -38,6 +38,21 @@ def result(doc):
 
 class LiteralPedalWordTests(unittest.TestCase):
 
+    def test_omitted_page_preserves_glyphs_without_assigning_a_pair(self):
+        def symbols(second):
+            pages = [document([self.glyph(down, 0)])['pages'][0] for down in (True, False)]
+            pages[0]['sourcePage'], pages[1]['sourcePage'] = 1, second
+            pages[1]['score']['firstMeasureNumber'] = second
+            with tempfile.TemporaryDirectory() as temp:
+                path = pathlib.Path(temp) / 'column.musicxml'
+                write_musicxml(dict(pages=pages), path)
+                root = ET.parse(path)
+            return ([e.get('type') for e in root.findall('.//pedal')],
+                    [e.text for e in root.findall('.//symbol')])
+
+        self.assertEqual((['start', 'stop'], []), symbols(2))
+        self.assertEqual(([], ['keyboardPedalPed', 'keyboardPedalUp']), symbols(3))
+
     def glyph(self, down, bar):
         return dict(word(down, identity=f'sign:{down}:{bar}'),
                     targetEventId=f'pedal-glyph-column-v1:{bar}:0:0:0:0:1',

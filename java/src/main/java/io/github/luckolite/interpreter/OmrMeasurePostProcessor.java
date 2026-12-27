@@ -107,6 +107,7 @@ final class OmrMeasurePostProcessor {
                     systems.remove(i);
         joinRuledEnsemble(systems, staffs, labels, gray, width, height);
         groupSpacedParts(systems, staffs, labels, gray, width, height);
+        joinClippedEnsemble(systems, staffs, labels, gray, width, height);
         connectedPairDividers(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
@@ -736,6 +737,73 @@ final class OmrMeasurePostProcessor {
             systems.remove(i - 1);
             i -= 2;
         }
+    }
+
+    /** A crop can remove a bracket, leaving only the accompaniment physically connected.
+     * Demand cut rules and the same nonuniform bar grid on every surviving part. */
+    private static void joinClippedEnsemble(List<SystemRun> systems, List<StaffRun> rows,
+            byte[] labels, byte[] gray, int width, int height) {
+        int count = rows.size();
+        if (gray == null || count < 5 || count > 16 || systems.size() < count - 2
+                || systems.size() >= count || width < 4) return;
+        var tail = systems.get(systems.size() - 1);
+        if (tail.members.size() + systems.size() != count + 1 || tail.members.size() < 2
+                || tail.lastStaff != rows.get(count - 1)) return;
+        var bass = tail.lastStaff;
+        var columns = bass.boundaries;
+        float gap = bass.gap;
+        if (gap < 6 || columns.size() < 5 || columns.size() > 24 || bass.right < .82f * width) return;
+        int narrow = width, wide = 0;
+        for (int j = 2; j < columns.size(); j++) {
+            int span = columns.get(j) - columns.get(j - 1);
+            narrow = Math.min(narrow, span);
+            wide = Math.max(wide, span);
+        }
+        if (narrow < gap * 4 || wide - narrow < 2 * gap) return;
+        int center = count - 1;
+        int missing = 0;
+        for (int i = 0; i < count; i++) {
+            var row = rows.get(i);
+            if (Math.abs(row.gap - gap) > gap * .15f || row.left > 1.25f * gap
+                    || Math.abs(row.right - bass.right) > gap * 2
+                    || i > 0 && (row.top - rows.get(i - 1).bottom > gap * 10
+                            || row.top - rows.get(i - 1).bottom < gap * 2)
+                    || !sameInterior(row.boundaries, columns, gap, 1)) return;
+            if (row.boundaries.size() < columns.size()) {
+                if (++missing > 1) return;
+            } else if (Math.abs(i - count / 2) < Math.abs(center - count / 2)) center = i;
+            int rules = 0, classified = 0, lastRule = -height, lastLabel = -height;
+            int bottom = Math.min(height - 1, row.bottom + (int) gap);
+            for (int y = Math.max(0, row.top - (int) gap); y <= bottom; y++) {
+                int dark = 0;
+                boolean staff = false;
+                for (int x = 0; x < 4; x++) {
+                    if ((gray[y * width + x] & 255) < 165) dark++;
+                    if (labels[y * width + x] == STAFF) staff = true;
+                }
+                if (dark < 3) continue;
+                if (y - lastRule > .75f * row.gap) {
+                    lastRule = y;
+                    rules++;
+                }
+                if (staff && y - lastLabel > .75f * row.gap) {
+                    lastLabel = y;
+                    classified++;
+                }
+            }
+            if (rules < 4 || classified < 2) return;
+        }
+        int links = 0;
+        for (int j = 1; j + 1 < columns.size(); j++)
+            if (spaceBridge(rows.get(count - 2), bass, gray, width, height, columns.get(j), .7f, .87f)) links++;
+        if (links < 3) return;
+        var joined = new SystemRun(rows.get(0));
+        joined.members.addAll(rows.subList(1, count));
+        joined.lastStaff = bass;
+        joined.bottom = bass.bottom;
+        joined.boundaries = rows.get(center).boundaries;
+        systems.clear();
+        systems.add(joined);
     }
 
     /** Unused outer rulings can surround an ensemble whose ink stops at each staff.

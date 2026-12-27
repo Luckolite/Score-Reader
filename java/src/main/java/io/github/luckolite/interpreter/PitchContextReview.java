@@ -133,6 +133,145 @@ final class PitchContextReview {
         return ScoreTiePitchGuard.writtenMidi(n.diatonicPitchIdentity(), n.writtenAccidental(), fifths);
     }
 
+    private record PrintedHead(int measure, int staff, int step) {}
+
+    // Rejected reads can still disagree on which heads were printed. Never
+    // substitute notes, infer an accidental or feed this into retry selection.
+    static List<Integer> disputedHeads(ScorePageInterpretation primary, ScorePageInterpretation retry) {
+        return disputedNotes(primary, retry, Integer.MIN_VALUE);
+    }
+
+    static List<Integer> disputedNotes(ScorePageInterpretation primary, ScorePageInterpretation retry, int openingKey) {
+        if (primary == retry || primary == null || retry == null || primary.notes().isEmpty() || retry.notes().isEmpty()
+                || primary.notes().size() > 1024 || retry.notes().size() > 1024
+                || primary.measures().size() > 96 || primary.measures().size() != retry.measures().size()
+                || primary.firstMeasureNumber() != retry.firstMeasureNumber()
+                || primary.openingPickup() != retry.openingPickup()
+                || !primary.meterChanges().equals(retry.meterChanges())) return List.of();
+        int fifths = pageKey(primary, openingKey);
+        boolean known = fifths >= -7 && fifths <= 7 && fifths == pageKey(retry, openingKey);
+        if (!known && !primary.keyChanges().equals(retry.keyChanges())) return List.of();
+        int count = primary.measures().size();
+        for (int i = 0; i < count; i++) {
+            var a = primary.measures().get(i);
+            var b = retry.measures().get(i);
+            if (a.cadenceQuarterBeats() != b.cadenceQuarterBeats()
+                    || Math.abs(a.left() - b.left()) > .02f || Math.abs(a.right() - b.right()) > .02f
+                    || Math.abs(a.top() - b.top()) > .03f || Math.abs(a.bottom() - b.bottom()) > .03f)
+                return List.of();
+        }
+        var delta = new HashMap<PrintedHead, Integer>();
+        for (var page : List.of(primary, retry)) {
+            for (var n : page.notes()) {
+                if (n.measureIndex() < 0 || n.measureIndex() >= count || n.staffIndex() < 0
+                        || n.staffIndex() >= n.staffCount() || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || ScoreNoteTiming.grace(n)) return List.of();
+                if (page == retry && impossibleOpening(primary, retry, n)) continue;
+                var key = new PrintedHead(n.measureIndex(), n.staffIndex(), n.staffStep());
+                delta.merge(key, page == primary ? 1 : -1, Integer::sum);
+            }
+        }
+        var measures = new java.util.TreeSet<Integer>();
+        delta.forEach((key, balance) -> {
+            if (balance != 0) measures.add(key.measure());
+        });
+        if (known) disputedMarks(primary, retry, fifths, measures);
+        return List.copyOf(measures);
+    }
+
+    // A short meter can supply a false opening oval. A new untied whole
+    // before the first attack cannot fit that bar, even as a separate voice.
+    private static boolean impossibleOpening(ScorePageInterpretation first, ScorePageInterpretation retry,
+            ScoreNoteEvent n) {
+        if (n.measureIndex() != 0 || n.unbeamedDurationBeats() != 4 || n.beamCount() != 0
+                || n.stemDirection() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                || retry.openingPickup() || retry.notes().size() != first.notes().size() + 1
+                || retry.meterChanges().isEmpty() || retry.meterChanges().get(0).measureIndex() != 0
+                || retry.meterChanges().get(0).quarterBeats() >= 4) return false;
+        double x = n.positionInMeasure();
+        return first.notes().stream().anyMatch(t -> t.measureIndex() == 0 && t.staffIndex() == n.staffIndex())
+                && first.notes().stream().noneMatch(t -> t.measureIndex() == 0 && t.positionInMeasure() < x + .10)
+                && retry.notes().stream().noneMatch(t -> t.measureIndex() == 0 && t != n
+                        && t.positionInMeasure() < x + .10);
+    }
+
+    private record DotPair(ScoreNoteEvent first, ScoreNoteEvent second) {}
+
+    // A restored clock can already have neutralized a weak dot. Only report
+    // paired printed marks that still disagree musically after resolution.
+    private static void disputedMarks(ScorePageInterpretation primary, ScorePageInterpretation retry,
+            int key, java.util.Set<Integer> measures) {
+        if (primary.meterChanges().size() != 1 || primary.meterChanges().get(0).measureIndex() != 0
+                || primary.openingPickup() || primary.notes().size() > 384 || retry.notes().size() > 384) return;
+        var first = lanes(primary);
+        var second = lanes(retry);
+        var dots = new ArrayList<DotPair>();
+        for (var entry : first.entrySet()) {
+            int m = entry.getKey().bar();
+            if (measures.contains(m) || primary.measures().get(m).cadenceQuarterBeats() != 0) continue;
+            var a = entry.getValue();
+            var b = second.get(entry.getKey());
+            if (!aligned(a, b)) continue;
+            for (int i = 0; i < a.size(); i++) {
+                var n = a.get(i).note();
+                var t = b.get(i).note();
+                if (n.writtenAccidental() != t.writtenAccidental()
+                        && explicitOrClear(a, i, n) && explicitOrClear(b, i, t)
+                        && pitch(n, key) != pitch(t, key)) {
+                    measures.add(m);
+                    break;
+                }
+                if (n.augmentationDots() != t.augmentationDots() && n.beamCount() == t.beamCount()
+                        && n.beamCount() >= 2 && n.beamCount() <= 3 && dots.size() < 32)
+                    dots.add(new DotPair(n, t));
+            }
+        }
+        if (dots.isEmpty()) return;
+        float span = primary.meterChanges().get(0).quarterBeats();
+        double[] durations = new double[dots.size()];
+        try (var session = ScoreNoteTiming.beginTimingSession(primary)) {
+            for (int i = 0; i < dots.size(); i++)
+                durations[i] = ScoreNoteTiming.resolvedWrittenDurationBeats(dots.get(i).first(), primary.notes(), span);
+        }
+        try (var session = ScoreNoteTiming.beginTimingSession(retry)) {
+            for (int i = 0; i < dots.size(); i++) {
+                var t = dots.get(i).second();
+                double value = ScoreNoteTiming.resolvedWrittenDurationBeats(t, retry.notes(), span);
+                if (value > 0 && durations[i] > 0 && Double.isFinite(value) && Double.isFinite(durations[i])
+                        && Math.abs(value - durations[i]) > .001)
+                    measures.add(t.measureIndex());
+            }
+        }
+    }
+
+    private static boolean explicitOrClear(List<Head> line, int i, ScoreNoteEvent n) {
+        return n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || freeOfCarry(line, i, n.staffStep(), n.staffStep());
+    }
+
+    private static boolean aligned(List<Head> a, List<Head> b) {
+        if (b == null || a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            var n = a.get(i).note();
+            var t = b.get(i).note();
+            if (n.staffStep() != t.staffStep() || n.staffCount() != t.staffCount()
+                    || n.clefBottomDiatonic() != t.clefBottomDiatonic() || n.octaveShift() != t.octaveShift()
+                    || n.tiedFromPrevious() || t.tiedFromPrevious() || n.boundaryTies() != 0 || t.boundaryTies() != 0
+                    || n.tupletDivisor() != 1 || t.tupletDivisor() != 1
+                    || Math.abs(n.positionInMeasure() - t.positionInMeasure()) > .018f
+                    || Math.abs(n.pageY() - t.pageY()) > .009f) return false;
+        }
+        return true;
+    }
+
+    private static int pageKey(ScorePageInterpretation page, int openingKey) {
+        var changes = page.keyChanges();
+        if (changes.isEmpty()) return openingKey;
+        return changes.size() == 1 && changes.get(0).measureIndex() == 0
+                ? changes.get(0).fifths() : Integer.MIN_VALUE;
+    }
+
     static List<Flag> rank(ScorePageInterpretation primary, ScorePageInterpretation retry) {
         if (primary == null || retry == null || primary.measures().size() != retry.measures().size()
                 || primary.firstMeasureNumber() != retry.firstMeasureNumber()

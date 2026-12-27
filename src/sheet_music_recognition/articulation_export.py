@@ -59,12 +59,17 @@ def bind_performance_gates(document):
     for page in document['pages']:
         events = []
         for index, event in enumerate(page['events']):
-            gate = duration_gate(retained(page, index))
-            if gate < 1 or '_articulationGate' in event:
+            marks = retained(page, index)
+            if marks & (1 | 2 | 4 | 16) or '_articulationGate' in event or '_writtenEmphasis' in event:
+                gate = duration_gate(marks)
+                emphasis = 1.25 if marks & 2 else .8 if marks & 1 else 0.
                 event = dict(event)
                 event.pop('_articulationGate', None)
+                event.pop('_writtenEmphasis', None)
                 if gate < 1:
                     event['_articulationGate'] = gate
+                if emphasis and event.get('kind', 'PITCHED') == 'PITCHED':
+                    event['_writtenEmphasis'] = emphasis
             events.append(event)
         pages.append(dict(page, events=events))
     return dict(document, pages=pages)

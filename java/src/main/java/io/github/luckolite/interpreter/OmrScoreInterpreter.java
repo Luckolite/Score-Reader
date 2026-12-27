@@ -2302,14 +2302,15 @@ final class OmrScoreInterpreter {
                 proposedStaff = sharedUpperLedger;
                 sharedFlaggedLedgers.add(head);
             }
+            Staff soloCandidate = followingSoloCandidate(staffs, proposedStaff, closest, head);
             int followingSoloStep = followingSoloLedgerStep(labels, gray, annotationGray,
-                    width, height, head, proposedStaff, closest);
+                    width, height, head, proposedStaff, soloCandidate);
             Staff nextLedgerStaff = followingSoloStep == 0 && proposedStaff != null
                     && proposedStaff.count == 1 && proposedStaff.bottom < head.centerY
                     ? followingInclinedLedgerStaff(gray, annotationGray, width, height, head, staffs) : null;
             if (nextLedgerStaff != null) followingSoloStep = 14;
             Staff staff = nextLedgerStaff != null ? nextLedgerStaff
-                    : followingSoloStep == 0 ? proposedStaff : closest;
+                    : followingSoloStep == 0 ? proposedStaff : soloCandidate;
             var lowerCrossedDyad = sharedLowerCrossedLedgerDyad(labels, gray, annotationGray,
                     width, height, head, staff, staffs, heads);
             if (lowerCrossedDyad != null) {
@@ -29994,6 +29995,24 @@ final class OmrScoreInterpreter {
         return Float.NaN;
     }
 
+    /** The page-wide nearest row can be the provisional upper owner twice.
+     * In a close split, let the local tracks nominate the next system. The
+     * caller still has to verify its printed staff, stem and entire ledger chain. */
+    private static Staff followingSoloCandidate(List<Staff> staffs, Staff owner, Staff nearest, Component head) {
+        if (nearest == null || owner != nearest || owner.count != 1 || owner.bottom >= head.centerY
+                || owner.pitchTrack == null) return nearest;
+        Staff lower = firstStaffBelow(staffs, head.centerY);
+        if (lower == null || lower.count != 1 || lower.pitchTrack == null
+                || lower.top - head.centerY > lower.gap * 4.7f
+                || lower.top - head.centerY < lower.gap * 2.2f
+                || lower.top - head.centerY > head.centerY - owner.bottom + lower.gap) return nearest;
+        float[] above = owner.pitchTrack.at(head.centerX);
+        float[] below = lower.pitchTrack.at(head.centerX);
+        float fromUpper = head.centerY - above[0];
+        float fromLower = below[0] - 4 * below[1] - head.centerY;
+        return fromLower > 0 && fromLower + below[1] * .25f < fromUpper ? lower : nearest;
+    }
+
     /** The lower staff's actual rails and a reaching downstem outweigh incidental ink above. */
     private static int followingSoloLedgerStep(
             byte[] labels, byte[] gray, byte[] source, int width, int height,
@@ -30045,7 +30064,7 @@ final class OmrScoreInterpreter {
         Staff owner = staffForHead(labels, gray, width, height, staffs, note.head);
         int step = note.event.staffStep();
         if (note.event.staffCount() == 1 && step >= 13 && step <= 17) {
-            Staff nearest = nearestHeadStaff(staffs, note.head.centerY);
+            Staff nearest = followingSoloCandidate(staffs, owner, nearestHeadStaff(staffs, note.head.centerY), note.head);
             if (followingSoloLedgerStep(labels, gray, source, width, height, note.head, owner, nearest) == step)
                 return nearest;
         }

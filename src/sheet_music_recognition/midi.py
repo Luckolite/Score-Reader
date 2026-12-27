@@ -136,9 +136,39 @@ def _attack_controls(clock, start, end, attack, reference):
         yield tick, max(0, min(127, round(127 * (gain / reference))))
 
 
+class _EmphasizedLane:
+    """One note's attack over its staff level. Use the app's plateau and decay in elapsed seconds."""
+
+    def __init__(self, lane, clock, start, emphasis):
+        self.lane = lane
+        self.seconds, self.tick, _ = clock.timing
+        self.begin = self.seconds(start)
+        self.emphasis = emphasis
+
+    def samples(self, start, end):
+        ticks = self.lane.samples(start, end) if self.lane else {start}
+        for i in range(21):
+            tick = round(self.tick(self.begin + .12 + .04*i))
+            if tick >= end:
+                break
+            ticks.add(tick)
+        return ticks
+
+    def gain(self, tick):
+        # Like a staff level (10**(dB/40)), velocity uses the square root of amplitude.
+        age = max(0., self.seconds(tick) - self.begin - .12)
+        factor = math.sqrt(1 + self.emphasis * math.exp(-age/.13))
+        level = self.lane.gain(tick) if self.lane else 1.
+        return min(127/80, factor * level)
+
+
 def _performance_events_prepared(document, bpm, expressive_document, unpitched_preview=None):
     try:
-        return _render(document, bpm, expressive_document, unpitched_preview, True)
+        try:
+            return _render(document, bpm, expressive_document, unpitched_preview, True)
+        except _EmphasisPressure:
+            # Release only the extra transient channels before giving up sustained staff curves.
+            return _render(document, bpm, expressive_document, unpitched_preview, True, False)
     except _ChannelPressure:
         # Wide ensembles can exhaust independent CC11 channels. Preserve all attacks
         # and their levels in that case, with the original pitch/effect allocator.
@@ -149,7 +179,11 @@ class _ChannelPressure(Exception):
     pass
 
 
-def _render(document, bpm, expressive_document, unpitched_preview, sustain_levels):
+class _EmphasisPressure(Exception):
+    pass
+
+
+def _render(document, bpm, expressive_document, unpitched_preview, sustain_levels, shape_emphasis=True):
     ppq = 480
     tempo = round(60_000_000 / bpm)
     events = [(0, 0, b"\xff\x51\x03" + tempo.to_bytes(3, "big"))]
@@ -236,7 +270,8 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
             tone = [row['start'], row['end'], row['note']['midi'], row['step'], row['effect'], row['gliss'],
                     row['note'].get('performanceAttack'), row['lane'][:2], row['continuous'],
                     row['note'].get('_articulationGate', 1.), row['note'].get('_printedCueSilent', False),
-                    row['note'].get('_trillUpperMidi')]
+                    row['note'].get('_trillUpperMidi'), row['note'].get('_writtenFigure'),
+                    row['note'].get('_writtenEmphasis', 0.)]
             tones.append(tone)
             owners[index] = tone
     active = [[] for _ in range(16)]
@@ -262,7 +297,7 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
     gated_written_end = 0
     slide_clock = SlideClock(tuple(events), ppq)
     lanes = dynamic_performance.timeline(document, slide_clock)
-    for start, end, pitch, step, effect, gliss, attack, part, continuous, gate, silent, trill_upper in tones:
+    for start, end, pitch, step, effect, gliss, attack, part, continuous, gate, silent, trill_upper, figure, emphasis in tones:
         if silent or (attack is not None and not _attack_reference(attack)):
             continue
         if continuous is not None:
@@ -271,22 +306,40 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
               and effect.get('type') != 'dead'):
             gated_written_end = max(gated_written_end, end)
             end = slide_clock.gated_end(start, end, gate)
+        # An explicit sfz/fp or an instrument-specific attack owns its own envelope.
+        if emphasis and (attack is not None or effect or continuous is not None):
+            emphasis = 0.
         if gliss is not None:
-            performed.extend((a, b, midi, effect, attack if a == start else None, part, None) for a, b, midi in
+            performed.extend((a, b, midi, effect, attack if a == start else None, part, None,
+                              emphasis if a == start else 0.) for a, b, midi in
                              white_key_gliss(start, end, pitch, gliss["targetMidi"]))
         elif step:
-            performed.extend((tick, min(end, tick + step), pitch, effect, attack if tick == start else None, part, None) for tick in range(start, end, step))
-        elif trill_upper is not None and continuous is None and not effect:
-            performed.extend((a, b, midi, effect, attack if a == start else None, part, None)
-                             for a, b, midi in trill_performance.windows(start, end, pitch, trill_upper, slide_clock.timing))
+            # Gate each written stroke in elapsed time, never the full tremolo span.
+            shorten = gate < 1 and not effect
+            if shorten:
+                gated_written_end = max(gated_written_end, end)
+            for tick in range(start, end, step):
+                stop = min(end, tick + step)
+                if shorten:
+                    stop = slide_clock.gated_end(tick, stop, gate)
+                performed.append((tick, stop, pitch, effect, attack if tick == start else None, part, None,
+                                  emphasis if tick == start else 0.))
+        elif (trill_upper is not None or figure is not None) and continuous is None and not effect:
+            pulses = (trill_performance.windows(start, end, pitch, trill_upper, slide_clock.timing)
+                      if trill_upper is not None else
+                      trill_performance.figure_windows(start, end, pitch, figure, slide_clock.timing))
+            performed.extend((a, b, midi, effect, attack if a == start else None, part, None,
+                              emphasis if a == start else 0.) for a, b, midi in pulses)
         else:
-            performed.append((start, end, pitch, effect, attack, part, continuous))
+            performed.append((start, end, pitch, effect, attack, part, continuous, emphasis))
     spread = []
-    for start, end, pitch, effect, attack, part, continuous in performed:
+    for tone in performed:
         # The ordinary empty effect needs neither validation nor a timing shift.
+        effect = tone[3]
         if type(effect) is dict and not effect:
-            spread.append((start, end, pitch, effect, attack, part, continuous))
+            spread.append(tone)
             continue
+        start, end, pitch, effect, attack, part, continuous, emphasis = tone
         kind, _, rank = validate_guitar(effect)
         start += round(rank * min(ppq * .024, (end-start)/14))
         if kind == 'dead' or effect.get('palmMute'):
@@ -294,12 +347,20 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
             # pitch curves, damper ownership and channel allocation.
             gated_written_end = max(gated_written_end, end)
             end = slide_clock.fractional_end(start, end, .12 if kind == 'dead' else .45)
-        spread.append((start, end, pitch, effect, attack, part, continuous))
+        spread.append((start, end, pitch, effect, attack, part, continuous, emphasis))
     shaped_channels = set()
-    for start, end, pitch, effect, attack, owner, continuous in sorted(spread, key=lambda n: (n[0], n[2])):
+    marked_channels = False
+    for start, end, pitch, effect, attack, owner, continuous, emphasis in sorted(spread, key=lambda n: (n[0], n[2])):
         part = owner[0]
         lane = lanes.get(owner)
-        shape = dynamic_performance.shape(lane, start, end, attack) if lane and sustain_levels else None
+        if emphasis and sustain_levels and shape_emphasis:
+            curve = _EmphasizedLane(lane, slide_clock, start, emphasis)
+            shape = dynamic_performance.shape(curve, start, end, None)
+            if shape is not None:
+                marked_channels = True
+                emphasis = 0.
+        else:
+            shape = dynamic_performance.shape(lane, start, end, attack) if lane and sustain_levels else None
         kind = effect.get("type", "none")
         delta = effect.get("semitones", 0)
         expressive = kind in ("slide", "bend", "bend_release", "whammy", "whammy_release", "pre_bend") or effect.get("vibrato", False) or attack is not None or continuous is not None
@@ -316,6 +377,8 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                 channel = candidate
                 break
         if channel is None:
+            if marked_channels:
+                raise _EmphasisPressure
             if lanes and sustain_levels:
                 raise _ChannelPressure
             raise ValueError("MIDI channel capacity exceeded by overlapping voices/effects")
@@ -332,6 +395,8 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                 release = max(end, spans[prior][1])
         active[channel].append((release, pitch, exclusive))
         velocity = 20 if kind == "dead" else 62 if kind in ("hammer_on", "pull_off", "tap") else 80
+        if emphasis:
+            velocity *= math.sqrt(1 + emphasis)
         if shape is None and lane is not None:
             velocity *= lane.gain(start)
         if attack is not None or shape is not None:
@@ -389,6 +454,8 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
         if part not in channel_parts.values():
             channel = next((c for c in range(16) if c != 9 and c not in channel_parts), None)
             if channel is None:
+                if marked_channels:
+                    raise _EmphasisPressure
                 if lanes and sustain_levels:
                     raise _ChannelPressure
                 raise ValueError('MIDI channel capacity exceeded by pedal parts')

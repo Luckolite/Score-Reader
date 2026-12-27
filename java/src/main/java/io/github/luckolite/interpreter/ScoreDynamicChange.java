@@ -14,7 +14,16 @@ public record ScoreDynamicChange(
         int direction,
         boolean sharedStaffs,
         boolean fixedTarget,
-        boolean sharedTiming) {
+        boolean sharedTiming, boolean sectionReset) {
+    /** Only disconnected playback sections synthesize a reset. Never infer one from a printed value. */
+    public ScoreDynamicChange(
+            int measureIndex, float positionInMeasure, int staffIndex, int staffCount,
+            int endMeasureIndex, float endPosition, float decibels, int direction,
+            boolean sharedStaffs, boolean fixedTarget, boolean sharedTiming) {
+        this(measureIndex, positionInMeasure, staffIndex, staffCount, endMeasureIndex, endPosition,
+                decibels, direction, sharedStaffs, fixedTarget, sharedTiming, false);
+    }
+
     /** Timing may remain shared while a projected hairpin has a distinct target on each staff. */
     public ScoreDynamicChange(
             int measureIndex,
@@ -149,6 +158,6 @@ public record ScoreDynamicChange(
                 direction,
                 sharedStaffs,
                 fixedTarget,
-                sharedTiming);
+                sharedTiming, sectionReset);
     }
 }

@@ -35,6 +35,57 @@ public final class PedalPerformance {
         }
     }
 
+    /**
+     * Pedal anchors can only be resolved on the assembled clock. Keep the page cuts
+     * in pedal order so a release printed at the very end of a page stays on its side.
+     * Non-pedal expressions may be added or removed by navigation recovery.
+     */
+    public static List<ScoreExpressiveEvent> withinSections(
+            List<ScoreExpressiveEvent> resolved, int pageCount,
+            java.util.function.IntFunction<List<ScoreExpressiveEvent>> source,
+            java.util.function.IntPredicate adjacent) {
+        if (pageCount < 2 || resolved.stream().noneMatch(PedalPerformance::pedal)) return resolved;
+        int lastCut = pageCount - 1;
+        while (lastCut > 0 && adjacent.test(lastCut)) lastCut--;
+        if (lastCut == 0) return resolved;
+        int begin = 0, cursor = 0;
+        List<ScoreExpressiveEvent> result = null;
+        for (int p = 0; p < lastCut; p++) {
+            for (var event : source.apply(p)) {
+                if (!pedal(event)) continue;
+                while (cursor < resolved.size() && !pedal(resolved.get(cursor))) cursor++;
+                if (cursor >= resolved.size() || event.kind() != resolved.get(cursor).kind())
+                    return resolved.stream().filter(e -> !pedal(e)).toList(); // no trustworthy source alignment
+                cursor++;
+            }
+            if (adjacent.test(p + 1)) continue;
+            var releases = new HashMap<Integer, ScoreAnchor>();
+            for (int i = begin; i < cursor; i++) {
+                var e = resolved.get(i);
+                if (e.kind() == ScoreExpressiveEvent.Kind.PEDAL_UP && e.scope() == ScoreExpressiveEvent.Scope.PART && e.start().isPresent())
+                    releases.merge(e.staffCount(), e.start().orElseThrow(), (a, b) -> a.compareTo(b) > 0 ? a : b);
+            }
+            for (int i = begin; i < cursor; i++) {
+                var e = resolved.get(i);
+                if (e.kind() != ScoreExpressiveEvent.Kind.PEDAL_DOWN
+                        || e.scope() != ScoreExpressiveEvent.Scope.PART) continue;
+                var release = releases.get(e.staffCount());
+                if (release != null && e.start().isPresent() && release.compareTo(e.start().orElseThrow()) > 0) continue;
+                if (result == null) result = new ArrayList<>(resolved);
+                result.set(i, new ScoreExpressiveEvent(e.eventId(), e.kind(), e.start(), e.end(),
+                        ScoreExpressiveEvent.Scope.UNRESOLVED, e.staffIndex(), e.staffCount(),
+                        e.targetEventId(), e.strength(), e.qualifierText(), e.evidence()));
+            }
+            begin = cursor;
+        }
+        return result == null ? resolved : List.copyOf(result);
+    }
+
+    private static boolean pedal(ScoreExpressiveEvent event) {
+        return event.kind() == ScoreExpressiveEvent.Kind.PEDAL_DOWN
+                || event.kind() == ScoreExpressiveEvent.Kind.PEDAL_UP;
+    }
+
     /** Only a complete, resolved pair realizes sound; contradictory pedal records stay diagnostic. */
     public static Result resolve(
             List<ScoreExpressiveEvent> events, ScoreMeterMap meter, int measures) {

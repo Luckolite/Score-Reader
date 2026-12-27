@@ -13,7 +13,21 @@ import java.util.Map;
 final class RecognitionReview {
     private RecognitionReview() {}
 
-    private record Attack(float x, double beat) {}
+    private record Attack(ScoreNoteEvent note, double beat) {
+        float x() { return note.positionInMeasure(); }
+
+        boolean sameColumn(ScoreNoteEvent n, double onset) {
+            return x() == n.positionInMeasure() && beat == onset && note.staffIndex() == n.staffIndex()
+                    && ScoreNoteTiming.writtenDurationBeats(note) == ScoreNoteTiming.writtenDurationBeats(n);
+        }
+    }
+
+    private record Offset(Attack a, Attack b) {
+        boolean repeats(Attack other, ScoreNoteEvent n, double onset) {
+            return a.sameColumn(other.note(), other.beat()) && b.sameColumn(n, onset)
+                    || b.sameColumn(other.note(), other.beat()) && a.sameColumn(n, onset);
+        }
+    }
 
 
     private record StemLane(int measure, int staff, int direction) {}
@@ -53,12 +67,16 @@ final class RecognitionReview {
     private static final class Conflicts {
         private final List<List<Attack>> bars;
         private final int[] pairs;
+        private final Offset[] offsets;
+        private final boolean[] repeated;
         private final Map<StemLane, List<StemAttack>> stemLanes = new HashMap<>();
 
         Conflicts(int count) {
             bars = new ArrayList<>(count);
             for (int i = 0; i < count; i++) bars.add(new ArrayList<>());
             pairs = new int[count];
+            offsets = new Offset[count];
+            repeated = new boolean[count];
         }
 
         void add(ScoreNoteEvent note, double onset) {
@@ -80,9 +98,32 @@ final class RecognitionReview {
                 boolean backwards = Math.abs(dx) > .05 && Math.abs(dt) > .124 && dx * dt < 0;
                 boolean split = Math.abs(dx) <= .012 && Math.abs(dt) > .124;
                 boolean collapsed = Math.abs(dx) >= .10 && Math.abs(dt) < .002;
-                if ((backwards || split || collapsed) && ++pairs[m] == 2) return;
+                if (!backwards && !split && !collapsed) continue;
+                // One horizontal offset between simultaneous chords is one
+                // disagreement, however many pairs of heads it generates.
+                if (collapsed && dt == 0 && bar.size() <= 128 && note.staffIndex() != other.note().staffIndex()) {
+                    if (pairs[m] == 0) offsets[m] = new Offset(other, new Attack(note, onset));
+                    else if (offsets[m] != null && offsets[m].repeats(other, note, onset)) {
+                        repeated[m] = true;
+                        continue;
+                    }
+                }
+                if (++pairs[m] == 2) return;
             }
-            bar.add(new Attack(note.positionInMeasure(), onset));
+            bar.add(new Attack(note, onset));
+        }
+
+        // A staff still sounding an earlier value at the disputed attack
+        // supplies independent clock evidence. Never hide that warning.
+        private boolean overlaps(int m) {
+            var offset = offsets[m];
+            for (var prior : bars.get(m)) {
+                var n = prior.note();
+                double dt = offset.a().beat() - prior.beat();
+                if ((n.staffIndex() == offset.a().note().staffIndex() || n.staffIndex() == offset.b().note().staffIndex())
+                        && dt > .01 && dt < ScoreNoteTiming.writtenDurationBeats(n) - .05) return true;
+            }
+            return false;
         }
 
         int[] indices(java.util.function.IntToDoubleFunction span) {
@@ -94,7 +135,7 @@ final class RecognitionReview {
             int[] result = new int[pairs.length];
             int size = 0;
             for (int m = 0; m < pairs.length; m++)
-                if (pairs[m] >= 2) result[size++] = m;
+                if (pairs[m] >= 2 || repeated[m] && overlaps(m)) result[size++] = m;
             return Arrays.copyOf(result, size);
         }
     }
@@ -492,6 +533,21 @@ final class RecognitionReview {
             // A spurious dot on a sixteenth only adds an eighth of a beat.
             // Trigger review when the other hand prints the same attack unaugmented.
             if (excess == .125) {
+                // A tight sixteenth run leaves the next head in the dot window.
+                // This requests a closer look only. The reread must still show
+                // both flags and account for the ink beside the head.
+                for (int i = 1; i + 1 < line.columns; i++) {
+                    var n = line.starts.get(i);
+                    if (n.beamCount() != 2 || n.augmentationDots() != 1
+                            || n.stemDirection() == 0 || n.tiedFromPrevious() || n.boundaryTies() != 0) continue;
+                    var left = line.starts.get(i - 1);
+                    var right = line.starts.get(i + 1);
+                    if (left.beamCount() == 2 && right.beamCount() == 2
+                            && left.augmentationDots() == 0 && right.augmentationDots() == 0
+                            && left.stemDirection() == n.stemDirection() && right.stemDirection() == n.stemDirection()
+                            && right.positionInMeasure() - n.positionInMeasure()
+                                    <= n.positionInMeasure() - left.positionInMeasure()) return true;
+                }
                 var last = line.starts.get(line.columns - 1);
                 if (last.beamCount() == 2 && last.augmentationDots() == 1
                         && last.positionInMeasure() > .85f && !last.tiedFromPrevious()
@@ -677,6 +733,16 @@ final class RecognitionReview {
                 boolean dotted = excess >= .25 && Math.abs(xa - xb) < .25 * detail.unitX()
                         && x.augmentationDots() == 1 && x.beamCount() == 1 && y.beamCount() == 1
                         && !x.tiedFromPrevious() && x.boundaryTies() == 0;
+                // A spurious dot on the final thirty-second adds exactly
+                // 1/16 beat. Require a full dotted pair and three return strokes.
+                if (excess == .0625 && x.beamCount() == 3 && x.augmentationDots() == 1
+                        && y.beamCount() == 3 && Math.abs(xa - xb) < .25 * detail.unitX()
+                        && !x.tiedFromPrevious() && x.boundaryTies() == 0
+                        && thirdReturn(detail, xb, y, after.get(lane))
+                        && clearDotSpace(detail, xb, y)) {
+                    changed = true;
+                    continue;
+                }
                 if (excess >= (x.beamCount() == 1 ? .625 : .25) && x.augmentationDots() == 1
                         && (x.beamCount() == 1 || x.beamCount() == 2) && y.beamCount() == 3
                         && Math.abs(xa - xb) < .25 * detail.unitX() && !x.tiedFromPrevious()
@@ -799,7 +865,12 @@ final class RecognitionReview {
             // A following head can clip a corner of the window. Its
             // ink must continue outwards in one uninterrupted run.
             if (rim && first >= 0) {
-                rim = (connected == 0 || last >= 0) && end == right && right - first <= .3f * gap;
+                // Measure the dark body, allowing one pale antialiased edge
+                // only where it touches a solid run continuing outside the slot.
+                int edge = first;
+                if (first < right && (paper[at + first] & 255) >= 160
+                        && (paper[at + first + 1] & 255) < 90) edge++;
+                rim = (connected == 0 || last >= 0) && end == right && right - edge <= .3f * gap;
                 atEdge |= d == -band || d == band;
                 connected++;
                 for (int col = right + 1; rim && col <= extent; col++)
@@ -1318,6 +1389,63 @@ final class RecognitionReview {
         return false;
     }
 
+
+    // Two flag returns on a shared dyad stem can enclose a false whole.
+    // Require an impossible value for this bar and two real sixteenth heads
+    // sharing its exact column before considering an extra optical check.
+    private static int disputedHook(ScorePageInterpretation page) {
+        if (page == null || page.notes().size() > 1024 || page.openingPickup() || !page.rests().isEmpty()
+                || page.meterChanges().size() != 1 || page.meterChanges().get(0).measureIndex() != 0
+                || page.meterChanges().get(0).quarterBeats() >= 4 || !page.beamSource().groups().isEmpty()
+                || !page.slurSource().spans().isEmpty() || !page.tremoloSource().pairs().isEmpty()) return -1;
+        var notes = page.notes();
+        int suspect = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.unbeamedDurationBeats() != 4) continue;
+            if (suspect >= 0 || n.staffCount() != 2 || n.stemDirection() != 0 || n.beamCount() != 0
+                    || n.augmentationDots() != 0 || !plainOwner(n)
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.measureIndex() < 0 || n.measureIndex() >= page.measures().size()
+                    || page.measures().get(n.measureIndex()).cadenceQuarterBeats() != 0) return -1;
+            suspect = i;
+        }
+        if (suspect < 0) return -1;
+        var n = notes.get(suspect);
+        int heads = 0;
+        for (var owner : notes) {
+            if (owner == n || owner.measureIndex() != n.measureIndex() || owner.staffIndex() != n.staffIndex()
+                    || Math.abs(owner.positionInMeasure() - n.positionInMeasure()) > .006f) continue;
+            int steps = n.staffStep() - owner.staffStep();
+            if (!plainOwner(owner) || owner.stemDirection() != 1 || owner.beamCount() != 2
+                    || owner.augmentationDots() != 0 || steps < 4 || steps > 5 || (heads & 1 << steps) != 0) return -1;
+            heads |= 1 << steps;
+        }
+        return heads == ((1 << 4) | (1 << 5)) ? suspect : -1;
+    }
+
+    // At both resolutions the supposed centre must lie on a continuous
+    // shaft, with two returns on its right and blank paper on its left.
+    private static boolean onDoubleHook(StaffGeometryReview.Pair frame, ScorePageInterpretation page, int i) {
+        if (frame == null || frame.source() == null || frame.width() < 1 || i < 0) return false;
+        var n = page.notes().get(i);
+        var bar = page.measures().get(n.measureIndex());
+        int w = frame.width(), h = frame.source().length / w;
+        float gap = frame.unitX() * w;
+        int x = Math.round((bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w);
+        int y = Math.round(n.pageY() * h);
+        if (!(gap >= 7 && gap <= 24 && x > gap && x + gap < w && y > 2 * gap && y + 3 * gap < h)) return false;
+        byte[] raw = frame.source();
+        int bottom = y + Math.round(1.75f * gap);
+        for (int row = y - Math.round(gap); row <= bottom; row++)
+            if ((raw[row * w + x] & 255) >= 160) return false;
+        for (int dy = Math.round(.2f * gap); dy <= Math.round(.35f * gap); dy++)
+            for (int col = x - Math.round(.68f * gap); col <= x - Math.round(.2f * gap); col++)
+                if (Math.min(raw[(y - dy) * w + col] & 255, raw[(y + dy) * w + col] & 255) < 200) return false;
+        var stem = new PairedTremoloInk.Stem(x, bottom, y - Math.round(1.35f * gap));
+        return PairedTremoloInk.doubleHook(raw, w, h, stem, gap, 1, Math.max(2, Math.round(.24f * gap)));
+    }
+
     private static StaffGeometryReview.Pair pairReview(ScorePageInterpretation score, ScoreMeterChange initial,
             int pageIndex,
             byte[] labels, byte[] source, int width, int height, boolean rhythm) {
@@ -1328,12 +1456,14 @@ final class RecognitionReview {
         boolean disputedRest = loneEighth(score);
         if (disputedRest) score = previewWithoutRest(score);
         boolean timing = rhythm || disputedRest || disputedSubdivision(score, initial);
+        int hook = timing ? -1 : disputedHook(score);
         for (var n : score.notes()) {
             if (!previewOwner(n, score.meterChanges().size() == 2) || !timing && (n.articulations() & NoteArticulation.ARTICULATIONS) != 0)
                 return null;
         }
-        return StaffGeometryReview.undersampled(score, labels, source, width, height,
-                timing);
+        var pair = StaffGeometryReview.undersampled(score, labels, source, width, height, timing || hook >= 0);
+        if (hook >= 0 && pair != null && pair.unitX() * width > 7.5f && !onDoubleHook(pair, score, hook)) return null;
+        return pair;
     }
 
     // Re-reading a small, dense system must resolve the clocks on both
@@ -1346,7 +1476,7 @@ final class RecognitionReview {
         }
         if (original == null || a == null || labels == null || labels.length != (long) width * height
                 || b == null || b.openingPickup() || !sameContext(a, b, true)
-                || b.measures().size() < 3 || b.notes().size() < a.notes().size()
+                || b.measures().size() < 3 || b.notes().size() < a.notes().size() - 1
                 || a.notes().isEmpty() || !a.rests().isEmpty() || !sameClock(a, b)) return false;
         if (!a.keyChanges().equals(b.keyChanges()) && !(a.keyChanges().isEmpty()
                 && b.keyChanges().size() == 1 && b.keyChanges().get(0).measureIndex() == 0
@@ -1359,6 +1489,16 @@ final class RecognitionReview {
                 || Math.abs(frame.lower() - original.lower()) > .3f * original.step()
                 || Math.abs(frame.step() - original.step()) > .12f * original.step()
                 || !StaffGeometryReview.joined(b, frame, gray, width, height)) return false;
+        if (b.notes().size() < a.notes().size()) {
+            int hook = disputedHook(a);
+            if (!onDoubleHook(original, a, hook) || !onDoubleHook(frame, a, hook)
+                    || a.measures().size() != b.measures().size()) return false;
+            var owners = java.util.stream.IntStream.range(0, a.notes().size()).filter(i -> i != hook).boxed().toList();
+            // The projected preview is only a comparator. The normal detailed
+            // checks must explain every other changed flag and close all clocks.
+            var projected = a.withNotes(owners.stream().map(a.notes()::get).toList(), owners);
+            return closesChords(projected, b, null, frame);
+        }
         // pairReview permits an absent meter only at the opening with a
         // common-time default. Require the same clock, now explicitly read.
         if (a.meterChanges().isEmpty() && a.measures().size() == b.measures().size())

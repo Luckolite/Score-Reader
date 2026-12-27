@@ -80,6 +80,9 @@ def _pedal_stop(mark):
 def _written_pedal_marks(marks):
     """Keep separate pedal signs distinct from continuous bracket evidence."""
     pending, paired, printed = {}, set(), set()
+    def owner(mark):
+        return mark.get('_sourceSection', 0), mark.get('staffCount'), mark.get('staffIndex')
+
     def is_glyph(mark):
         return (mark.get('targetEventId') or '').startswith('pedal-glyph-column-v1:')
 
@@ -88,7 +91,7 @@ def _written_pedal_marks(marks):
     for mark in marks:
         if (mark['kind'] in ('PEDAL_DOWN', 'PEDAL_UP')
                 and (is_glyph(mark) or (mark.get('targetEventId') or '').startswith('pedal-hooks-v1:'))):
-            key = mark.get('staffCount'), mark.get('staffIndex'), mark['startTick'], mark['kind']
+            key = owner(mark), mark['startTick'], mark['kind']
             endpoints[key].append(mark)
     combined = {id(mark) for group in endpoints.values()
                 if len(group) == 2 and is_glyph(group[0]) != is_glyph(group[1]) for mark in group}
@@ -97,7 +100,7 @@ def _written_pedal_marks(marks):
         kind = mark['kind']
         if kind not in ('PEDAL_DOWN', 'PEDAL_UP'):
             continue
-        staff = (mark.get('staffCount'), mark.get('staffIndex'))
+        staff = owner(mark)
         if not is_glyph(mark):
             if not (mark.get('targetEventId') or '').startswith('expression-column:'):
                 pending.pop(staff, None)
@@ -122,7 +125,7 @@ def _written_pedal_marks(marks):
                 continue
             if (mark['kind'] == 'PEDAL_DOWN'
                     and (mark.get('targetEventId') or '').startswith('expression-column:')
-                    and ((mark.get('staffCount'), mark.get('staffIndex')), mark['startTick']) in printed):
+                    and (owner(mark), mark['startTick']) in printed):
                 label = next((e['printedText'] for e in mark.get('evidence', []) if e.get('printedText')), '')
                 if label.strip().lower() in ('ped', 'ped.'):
                     continue
@@ -163,7 +166,9 @@ def _bind_glissandos(notes):
                 or type(gliss.get('targetMidi')) is not int or not 0 <= gliss['targetMidi'] <= 127):
             raise ValueError('Unsupported glissando notation')
         candidates = [n for tick in range(source['end']-2, source['end']+3)
-                      for n in attacks.get(tick, ()) if n['start'] > source['start']]
+                      for n in attacks.get(tick, ()) if n['start'] > source['start']
+                      and n.get('_sourceSection') == source.get('_sourceSection')
+                      and n.get('staffCount', 1) == source.get('staffCount', 1)]
         if any(event_kind(n) != 'PITCHED' for n in candidates):
             continue
         targets = [n for n in candidates if n['midi'] == gliss['targetMidi']]
@@ -388,7 +393,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     from .printed_tempo_spans import resolve_pages, preserve_end, GRADUAL
     document = dict(document, pages=resolve_pages(document['pages'], copy_input=False))
     single_shared_direction = grand_staff_export.has_complete_pair(document['pages'])
-    from .navigation import tempo_restart_pages
+    from .navigation import tempo_restart_pages, source_pages_adjacent
     tempo_restarts = tempo_restart_pages(document['pages'])
     from . import slur_export
     retained_slurs = slur_export.retained_spans(document['pages'], include_candidates=True)
@@ -448,8 +453,19 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     offset = 0
     from .signature_context import openings
     tab_tunings = set()
+    section = 0
+    previous_number = 0
     for page_index, (page, current_key, current_meter) in enumerate(openings(document['pages'], key_fifths, meter)):
         score = page['score']
+        # Even without a tempo map, a printed restart closes the previous arrangement.
+        # Match ScorePageTimeline.restart: equal numbers and forward jumps alone do not.
+        number = score.get('firstMeasureNumber', 0)
+        if type(number) is not int or number < 0:
+            number = 0
+        if page_index and (page_index in tempo_restarts or number == 1 or 0 < number < previous_number
+                           or not source_pages_adjacent(document['pages'][page_index-1], page)):
+            section += 1
+        previous_number = number
         tuning, paired_tab_frets = printed_tab_export.read(page)
         if page['measureBeats']:
             tab_tunings.add(tuning)
@@ -667,7 +683,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             spelling = spelling_export.retained(page, note_index, spelling_key,
                                                  printed_accidentals.get(note_index))
             events.append(dict(n, start=offset+start, end=offset+(start if is_grace else min(local_start,start+duration)), tie_stop=False, tie_start=False,
-                               sourceIdentity=len(events), tremoloPage=page_index, retainedClef=clef_export.retained(page, note_index),
+                               sourceIdentity=len(events), _sourceSection=section,
+                               tremoloPage=page_index, retainedClef=clef_export.retained(page, note_index),
                                sharedVoiceOrder=shared_sides.get(note_index, 0),
                                retainedPrintedVoiceSide=printed_voice_sides.get(note_index, 0),
                                parallelLowerRest=note_index in parallel_lower_rest,
@@ -969,6 +986,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             _resolve_rest_direction(mark, page, column_index)
             if cue_caption.owns(mark):
                 mark['start'], mark['end'], mark['scope'] = None, None, 'UNRESOLVED'
+            mark['_sourceSection'] = section
             mark['identity'] = f'page:{page_index}/'+mark['eventId']
             members = _column_members(mark, page, column_index)
             mark['ownerIds'] = [first_event+i for i in members]

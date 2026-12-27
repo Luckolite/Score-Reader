@@ -93,4 +93,39 @@ public final class FollowingSoloLedgerPitchTest {
         var note = component.newInstance(250, X - 10, X + 10, y - 8, y + 8, (float) X, (float) y);
         return (int) read.invoke(null, new byte[W * H], gray, original, W, H, note, upper, lower);
     }
+
+    @Test
+    public void projectedTracksNominateTheFollowingRowOnlyWithSupportingInk() throws Exception {
+        var upper = new OmrScoreInterpreter.Staff(66, 130, GAP);
+        var lower = new OmrScoreInterpreter.Staff(261, 325, GAP);
+        var rows = java.util.List.of(upper, lower);
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var constructor = component.getDeclaredConstructors()[0];
+        constructor.setAccessible(true);
+        var note = constructor.newInstance(250, X - 10, X + 10, Y - 8, Y + 8, (float) X, (float) Y);
+        var staff = OmrScoreInterpreter.Staff.class;
+        var find = OmrScoreInterpreter.class.getDeclaredMethod("followingSoloCandidate",
+                java.util.List.class, staff, staff, component);
+        find.setAccessible(true);
+        assertEquals(upper, find.invoke(null, rows, upper, upper, note));
+        upper.pitchTrack = StaffPitchTrack.linear(W, UPPER, GAP, 0);
+        lower.pitchTrack = StaffPitchTrack.linear(W, LOWER, GAP, 0);
+        var candidate = find.invoke(null, rows, upper, upper, note);
+        assertEquals(lower, candidate);
+
+        var proof = OmrScoreInterpreter.class.getDeclaredMethod("followingSoloLedgerStep",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, component, staff, staff);
+        proof.setAccessible(true);
+        var gray = page();
+        byte[] labels = new byte[W * H], raw = gray.clone();
+        assertEquals(15, proof.invoke(null, labels, gray, raw, W, H, note, upper, candidate));
+        Arrays.fill(raw, 213 * W + X - 20, 213 * W + X + 20, (byte) 255);
+        assertEquals(0, proof.invoke(null, labels, gray, raw, W, H, note, upper, candidate));
+
+        upper.pitchTrack = StaffPitchTrack.linear(W, 145, GAP, 0);
+        assertEquals(upper, find.invoke(null, rows, upper, upper, note));
+        upper.pitchTrack = StaffPitchTrack.linear(W, UPPER, GAP, 0);
+        lower.count = 2;
+        assertEquals(upper, find.invoke(null, rows, upper, upper, note));
+    }
 }

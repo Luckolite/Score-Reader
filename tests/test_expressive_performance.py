@@ -56,6 +56,32 @@ def tempo_rest_document():
 
 
 class ExpressivePerformanceTests(unittest.TestCase):
+    def test_pedal_releases_must_belong_to_the_same_source_section(self):
+        def page(index, *marks):
+            row = document(marks)['pages'][0]
+            row['sourcePage'] = index
+            row['score']['firstMeasureNumber'] = index
+            return row
+
+        def changes(*pages):
+            source = dict(pages=list(pages))
+            before = copy.deepcopy(source)
+            _, events, _ = performance_events(source)
+            self.assertEqual(before, source)
+            return sorted({(tick, data[2]) for tick, _, data in events
+                           if data[0] & 240 == 176 and data[1] == 64})
+
+        down = expression('PEDAL_DOWN', start=2, scope='PART')
+        up = expression('PEDAL_UP', start=2, scope='PART')
+        first = page(1, down)
+        end = page(3, up)
+        self.assertEqual([(960, 127), (4800, 0)], changes(first, page(2), end))
+        self.assertEqual([], changes(first, end))
+        self.assertEqual([], changes(first, page(3, expression('PEDAL_UP', start=0, scope='PART'))))
+        self.assertEqual([], changes(first, page(2, expression('PEDAL_UP', start=2, scope='PART', staff=1))))
+        self.assertEqual([(2880, 127), (4800, 0)], changes(first, page(3, down), page(4, up)))
+        self.assertEqual([(960, 127), (2880, 0)], changes(first, page(2, up), page(4, up)))
+
     def test_attack_lookup_preserves_staff_tolerance_and_gain_tie_order(self):
         beat = 1000.
         first = dict(beat=beat + 5e-7, gain=1.5, staffIndex=0, staffCount=2)

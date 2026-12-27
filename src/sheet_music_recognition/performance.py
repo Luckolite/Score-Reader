@@ -7,9 +7,9 @@ import struct
 from bisect import bisect_left
 from collections import defaultdict
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
-from .navigation import (arrangement_ranges, require_retained_navigation, _navigation_pages,
+from .navigation import (arrangement_ranges, require_retained_navigation, source_pages_adjacent, _navigation_pages,
                          _document_route, _first_full_repeat_visits, _repeat_witnesses,
-                         _second_only_owners)
+                         _requires_route, _second_only_owners)
 from .printed_tempo_spans import preserve_end, resolve_pages, has_open
 from .semantic_wire import TEMPO_MARKING_VERSION, encode
 from .typed_events import event_kind, validate_unpitched
@@ -396,10 +396,30 @@ class _AttackIndex:
         return best
 
 
+def _close_pedal_section(expressions, begin):
+    """Only later releases from this same source section can close a depression."""
+    releases = {}
+    for i in range(begin, len(expressions)):
+        event = expressions[i]
+        if event['kind'] == 'PEDAL_UP' and event['scope'] == 'PART' and event['start'] is not None:
+            anchor = event['start']
+            part = event['staffCount']
+            releases[part] = max(releases.get(part, (-1, 0)),
+                                 (anchor['measureIndex'], anchor['quarterBeatOffset']))
+    for i in range(begin, len(expressions)):
+        event = expressions[i]
+        if event['kind'] == 'PEDAL_DOWN' and event['scope'] == 'PART' and event['start'] is not None:
+            anchor = event['start']
+            if releases.get(event['staffCount'], (-1, 0)) <= (anchor['measureIndex'], anchor['quarterBeatOffset']):
+                event['scope'] = 'UNRESOLVED'
+
+
 def _perform_one(pages, bpm, slide_group=0):
     pages = resolve_pages(pages)
     beats, numeric, expressions, bindings, sounds, aliases, payloads, directions = [], [], [], {}, [], {}, [], []
     paired_sounds = {}
+    tied_entries = {}
+    revisit = any(_requires_route(page) for page in pages)
     source_rows, source_keys, page_pairs, source_offset = [], [], [], 0.
     for page_index, page in enumerate(pages):
         paired = source_spans(page)
@@ -420,7 +440,11 @@ def _perform_one(pages, bpm, slide_group=0):
             and row['note'].get('guitarEffect', {}) == old['note'].get('guitarEffect', {}))
     prior_keys = {source_keys[current]: source_keys[earlier] for current, earlier in source_links.items()}
     offset = 0.
+    section = 0
     for page_index, page in enumerate(pages):
+        if page_index and not source_pages_adjacent(pages[page_index-1], page):
+            _close_pedal_section(expressions, section)
+            section = len(expressions)
         local = page['measureBeats']; starts = [0.]
         for duration in local:
             if not math.isfinite(duration) or not .125 <= duration <= 128:
@@ -467,6 +491,17 @@ def _perform_one(pages, bpm, slide_group=0):
                     and note['_slideRelation'] != payloads[old].get('_slideRelation')):
                 old = None
             if old is not None:
+                # Joining a sustain removes the intermediate attacks. Keep their proved
+                # identities for a later repeat that starts exactly on a written head.
+                principal = payloads[old]
+                if (revisit and index not in paired and old not in paired_sounds and not subdivision
+                        and not principal.get('tremoloBeats')
+                        and principal['staffIndex'] == note['staffIndex']
+                        and principal['staffCount'] == note['staffCount']
+                        and not any(row.get('guitarEffect') or row.get('_slideOrigins')
+                                    or row.get('_printedCueSilent') or '_secondOnlyBar' in row
+                                    for row in (principal, note))):
+                    tied_entries[old, start] = note
                 sounds[old]['end'] = max(sounds[old]['end'], end); aliases[identifier] = old
                 # Only a wholly cue-owned tied sound can be suppressed.
                 if not note.get('_printedCueSilent'):
@@ -578,6 +613,14 @@ def _perform_one(pages, bpm, slide_group=0):
     first_visits = _first_full_repeat_visits(result.get('navigationOccurrences') or ())
     for interval in result['notes']:
         payload = payloads[interval['sourceIndex']]
+        clipped = interval['clippedEntry']
+        if clipped:
+            # Never borrow the first attack at a mid-note landing, or round a
+            # nearby source note onto a jump. Its own head must start here.
+            head = tied_entries.get((interval['sourceIndex'], interval.get('sourceStartBeat')))
+            if head is not None:
+                payload = head
+                clipped = False
         first = first_visits.get(payload.get('_secondOnlyBar'))
         if first is not None and interval['navigationOccurrences'][:1] == [first]:
             continue
@@ -598,9 +641,14 @@ def _perform_one(pages, bpm, slide_group=0):
                        for hold in sustained_beats)
             start_seconds, end_seconds = clock.seconds(a, True), clock.seconds(b, held)
             note = dict(payload)
-            if interval['clippedEntry'] or subdivision or pair:
+            if clipped or subdivision or pair:
                 note.pop('_trillUpperMidi', None)
-            if held or subdivision or pair or interval['clippedEntry']:
+                note.pop('_writtenFigure', None)
+            # Only the original attack owns the written accent. A held final
+            # stroke keeps its release, while earlier detached strokes still gate.
+            if ordinal or clipped:
+                note.pop('_writtenEmphasis', None)
+            if held or clipped or ((subdivision or pair) and note.get('guitarEffect')):
                 note.pop('_articulationGate', None)
             note.update(startBeat=start_seconds*2, durationBeats=(end_seconds-start_seconds)*2,
                         tiedFromPrevious=False, measureIndex=0,
@@ -611,17 +659,17 @@ def _perform_one(pages, bpm, slide_group=0):
                 if not occurrences or None in visits or len(visits) != 1:
                     raise ValueError('Continuous slide interval lacks a unique performed visit')
                 note['_slideContext'] = dict(visitId=next(iter(visits)),
-                    attack=not interval['clippedEntry'] and ordinal == 0 and not payload.get('tiedFromPrevious', False),
-                    clippedEntry=interval['clippedEntry'] or ordinal != 0,
+                    attack=not clipped and ordinal == 0 and not payload.get('tiedFromPrevious', False),
+                    clippedEntry=clipped or ordinal != 0,
                     clippedRelease=interval['clippedRelease'] or b != end,
                     held=any(start < hold <= end for hold in sustained_beats))
             if event_kind(note) == 'UNPITCHED':
                 note['_unpitchedAttackId'] = identifier
                 note['_unpitchedContinuation'] = False
-                note['clippedEntry'] = interval['clippedEntry']
+                note['clippedEntry'] = clipped
             if subdivision or pair:
                 note['tremoloBeats'] = 0
-            if not interval['clippedEntry']:
+            if not clipped:
                 attack = attacks.at(note['staffIndex'], note['staffCount'], a)
                 if attack is not None:
                     note['performanceAttack'] = attack

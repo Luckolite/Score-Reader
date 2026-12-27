@@ -6,8 +6,8 @@ import math
 from collections import Counter
 
 from .clef_export import LAYOUT
-from .tie_owners import releasing_links
-from .navigation import arrangement_ranges, source_pages_adjacent
+from .tie_owners import releasing_links, sound_lanes, tie_pitch
+from .navigation import _page_origin, arrangement_ranges, source_pages_adjacent
 from .typed_events import event_kind, validate_unpitched
 from .semantic_wire import valid_boundary_ties as _valid_boundary_ties
 
@@ -124,18 +124,21 @@ def _usable_endpoint(event):
             and type(written) is int and 0 <= written <= 127)
 
 
+def _owns_written_head(event, number, notes):
+    owner = event.get('sourceNoteIndex')
+    if type(owner) is not int or not 0 <= owner < len(notes) or owner != number:
+        return False
+    source = notes[owner]
+    return event_kind(source) == 'PITCHED' and all(
+        k not in source or k not in event or source[k] == event[k]
+        for k in ('measureIndex', 'staffCount', 'staffIndex', 'clefBottomDiatonic', 'octaveShift'))
+
+
 def _owns_boundary(event, number, notes):
     """A stale event may not rewrite a different written head after a page edit."""
-    source = {}
-    if notes:
-        owner = event.get('sourceNoteIndex')
-        if type(owner) is not int or not 0 <= owner < len(notes) or owner != number:
-            return False
-        source = notes[owner]
-        if event_kind(source) != 'PITCHED' or any(
-                k in source and k in event and source[k] != event[k]
-                for k in ('measureIndex', 'staffCount', 'staffIndex', 'clefBottomDiatonic', 'octaveShift')):
-            return False
+    if notes and not _owns_written_head(event, number, notes):
+        return False
+    source = notes[number] if notes else {}
     if event['boundaryTies'] & 16:
         return True  # Typed tablature has its own string, tuning and fret identity.
     pitch = event.get('boundaryPitch')
@@ -163,6 +166,15 @@ def _owns_boundary(event, number, notes):
     return True
 
 
+def _local_links(events):
+    """A short on-page release can own a continuation even inside the seam tolerance."""
+    rows = [dict(start=e['startBeat'], end=e['startBeat'] + e['durationBeats'],
+                 lane=(e['staffCount'], e['staffIndex'], tie_pitch(e)),
+                 tied=e.get('tiedFromPrevious'), eligible=event_kind(e) == 'PITCHED' and not e.get('grace'))
+            for e in events]
+    return releasing_links(rows, lambda row: sound_lanes(row, .125, .04))
+
+
 def resolve_boundary_ties(document):
     from .part_pitch import intervals
     pages = list(document["pages"])
@@ -183,10 +195,11 @@ def resolve_boundary_ties(document):
     for index, after in enumerate(pages):
         before = pages[index - 1] if index else None
         total = before.get('totalBeats') if before is not None else None
-        adjacent = (type(total) in (int, float) and math.isfinite(total) and total > 0
-                    and source_pages_adjacent(before, after))
+        contiguous = index > 0 and source_pages_adjacent(before, after)
+        adjacent = contiguous and type(total) in (int, float) and math.isfinite(total) and total > 0
         events = after["events"]
         stale = set()
+        legacy = set()
         candidates = {}
         claims = Counter()
         outgoing = None
@@ -195,6 +208,15 @@ def resolve_boundary_ties(document):
                 continue
             incoming = current.get("boundaryTies", 0) & 3
             if not incoming:
+                # Legacy decoded pages can retain an incoming tie without its shoulder bits.
+                # An omitted page or a confirmed movement boundary cannot own that attack.
+                if (index and current.get('tiedFromPrevious') and _usable_endpoint(current)
+                        and 0 <= current['startBeat'] <= .125 and (not contiguous or numbered)):
+                    if contiguous and 'sourcePage' not in after:
+                        physical = _page_origin(after).get('physicalPageIndex')
+                        if type(physical) is not int or physical < 0:
+                            continue  # Bare numbers cannot disprove an explicit legacy tie.
+                    legacy.add(number)
                 continue
             if current.get('tiedFromPrevious'):
                 stale.add(number)
@@ -249,11 +271,15 @@ def resolve_boundary_ties(document):
         matches = [(number, owners[0]) for number, owners in candidates.items()
                    if len(owners) == 1 and claims[owners[0]] == 1
                    and number in eligible[index] and owners[0] in eligible[index - 1]]
-        if matches and numbered:
+        if numbered and (matches or (legacy and contiguous)):
             if restarts is None:
                 restarts = {part['firstPage'] for part in arrangement_ranges(pages)}
             if index in restarts:
                 matches = []
+        if legacy and (not contiguous or (restarts and index in restarts)):
+            if any(events[i]['startBeat'] > 0 for i in legacy):
+                legacy.difference_update(_local_links(events))
+            stale.update(legacy)
         stale.difference_update(number for number, _ in matches)
         if not matches and not stale:
             continue
@@ -266,7 +292,8 @@ def resolve_boundary_ties(document):
         for number in stale:
             events[number] = dict(events[number], tiedFromPrevious=False)
             owner = events[number].get('sourceNoteIndex')
-            if number in eligible[index] and type(owner) is int and 0 <= owner < len(score_notes):
+            if ((number in eligible[index] or number in legacy)
+                    and _owns_written_head(events[number], number, score_notes)):
                 score_notes[owner] = dict(score_notes[owner], tiedFromPrevious=False)
         seeds = set()
         for number, previous_index in matches:

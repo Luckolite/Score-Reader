@@ -127,6 +127,8 @@ class RecognitionReviewTest(unittest.TestCase):
                     output.update(events=[dict(x=100, y=40, durationBeats=.125)], partialReviewAccepted=True)
                 else:
                     output.update(width=2048, height=96, reviewAccepted=accept)
+                    if not accept:
+                        output["headReviewMeasures"] = [1, 3]
             else:
                 output["reviewRequest"] = True
             Path(args[1]).write_text(json.dumps(output), encoding="utf-8")
@@ -165,6 +167,8 @@ class RecognitionReviewTest(unittest.TestCase):
         count, result = self.decode(accept=False)
         self.assertEqual(2, count)
         self.assertNotIn("recognitionReview", result)
+        self.assertEqual([1, 3], result["headReviewMeasures"])
+        self.assertTrue(any("noteheads" in w and "2, 4" in w for w in result["warnings"]))
         self.assertEqual([dict(x=100, y=40)], result["events"])
         self.assertEqual("raw", result["paperWhitening"]["segmentationRasterSha256"])
 

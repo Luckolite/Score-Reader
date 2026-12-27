@@ -996,6 +996,9 @@ class Interpreter:
                     # Optional analysis can run out of time after a usable first read.
                     result["recognitionReview"] = {"unavailable": True}
                     candidate = {}
+                # Keep diagnostics separate from recognitionReview, which controls meter selection.
+                if candidate.get("headReviewMeasures"):
+                    result["headReviewMeasures"] = candidate["headReviewMeasures"]
                 if candidate.get("pitchDisputes"):
                     result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0],
                                                        retainedOriginal=True, pitchDisputes=candidate["pitchDisputes"])
@@ -1072,6 +1075,10 @@ class Interpreter:
             bars = ", ".join(str(i + 1) for i in result["tempoReviewMeasures"])
             result["warnings"].append("Check the printed tempo unit in page measures " + bars
                                       + ". Playback skips the unclear mark.")
+        if result.get("headReviewMeasures"):
+            bars = ", ".join(str(i + 1) for i in result["headReviewMeasures"])
+            result["warnings"].append("Two scans disagree on noteheads, staff assignment, dots or accidentals in page measures "
+                                      + bars + ". The first reading was kept.")
         if result.get("timingReviewMeasures"):
             measures = ", ".join(str(i + 1) for i in result["timingReviewMeasures"])
             result["warnings"].append("Check rhythm in these page measures (counting from 1): " + measures)

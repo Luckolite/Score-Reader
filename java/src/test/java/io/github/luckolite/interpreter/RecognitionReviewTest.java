@@ -50,6 +50,28 @@ public final class RecognitionReviewTest {
     }
 
 
+    @Test public void oneOffsetBetweenChordsIsNotIndependentTimingEvidence() {
+        var chords = new ScorePageInterpretation(BARS, List.of(
+                note(1, 0, 2, .46f, 2, 1), note(1, 0, 2, .46f, 3, 1),
+                note(1, 1, 2, .33f, 4, 2), note(1, 1, 2, .33f, 5, 2),
+                note(1, 0, 2, .81f, 2, 1)));
+        assertArrayEquals(new int[0], flags(chords, List.of(
+                event(0, 1), event(2, 1), event(3, 1), event(1, 1), event(4, 2))));
+        assertArrayEquals(new int[] {1}, flags(chords, List.of(
+                event(2, 1), event(0, 1), event(3, 1), event(1, 1), event(4, 1))));
+        assertArrayEquals(new int[] {1}, flags(chords, List.of(
+                event(0, 0), event(1, 1), event(2, 2), event(3, 3))));
+    }
+
+    @Test public void staggeredChordsStillFlagAnOverlappingPreviousAttack() {
+        var score = new ScorePageInterpretation(BARS, List.of(
+                note(1, 0, 2, .12f, 1, 1),
+                note(1, 0, 2, .46f, 2, 1), note(1, 0, 2, .46f, 3, 1),
+                note(1, 1, 2, .33f, 4, 2), note(1, 1, 2, .33f, 5, 2)));
+        assertArrayEquals(new int[] {1}, flags(score, List.of(
+                event(1, 1), event(2, 1), event(3, 1), event(4, 1), event(0, .5))));
+    }
+
     @Test public void crowdedSameStemClockRequiresReviewOnlyWhenItsValuesOverlap() {
         var correct = new ArrayList<ScoreNoteEvent>();
         var overfull = new ArrayList<ScoreNoteEvent>();

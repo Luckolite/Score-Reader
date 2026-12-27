@@ -278,6 +278,43 @@ public final class ScoreDynamicContinuation {
         return join(pages, offsets, ScorePageTimeline.physicalAdjacency(pages, null));
     }
 
+    /** Playback does not inherit a settled dynamic from a disconnected source.
+     * Written conversion continues to use join(), without synthetic levels. */
+    public static List<ScoreDynamicChange> forPlayback(List<ScorePageInterpretation> pages, int[] offsets,
+            java.util.function.IntPredicate adjacent) {
+        java.util.function.IntPredicate connected = i -> !pages.get(i).measures().isEmpty()
+                && !pages.get(i - 1).measures().isEmpty() && adjacent.test(i);
+        var joined = join(pages, offsets, connected);
+        if (joined.isEmpty() || pages.size() < 2) return joined;
+        List<ScoreDynamicChange> result = null;
+        boolean hasLevel = false;
+        int origin = -1;
+        var reset = new BitSet();
+        for (int i = 0; i < pages.size(); i++) {
+            var page = pages.get(i);
+            if (i > 0 && hasLevel && !connected.test(i)) {
+                origin = offsets[i];
+                hasLevel = false;
+                reset.clear();
+            }
+            if (origin >= 0) {
+                for (var note : page.notes()) {
+                    int count = note.staffCount();
+                    if (reset.get(count)) continue;
+                    reset.set(count);
+                    if (result == null) result = new ArrayList<>();
+                    result.add(new ScoreDynamicChange(origin, 0, 0, count, origin, 0, 0, 0, true, true, true, true));
+                }
+            }
+            hasLevel |= !page.dynamicChanges().isEmpty();
+        }
+        if (result == null) return joined;
+        result.addAll(joined);
+        result.sort(Comparator.comparingInt(ScoreDynamicChange::measureIndex)
+                .thenComparingDouble(ScoreDynamicChange::positionInMeasure));
+        return List.copyOf(result);
+    }
+
     private static List<ScoreDynamicChange> join(
             List<ScorePageInterpretation> pages, int[] offsets,
             java.util.function.IntPredicate adjacent) {

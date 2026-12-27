@@ -154,10 +154,32 @@ def _performed(start, end, a, b, clock):
     yield current*2, last*2, db, b
 
 
+def _source_curves(pages):
+    """A disconnected excerpt has no evidence for the previous excerpt's settled gain."""
+    from .navigation import source_pages_adjacent
+    begin, offset = 0, 0.
+    curves = defaultdict(list)
+    for end in range(1, len(pages)+1):
+        if end < len(pages) and source_pages_adjacent(pages[end-1], pages[end]):
+            continue
+        group = pages[begin:end]
+        marks = _marks(group)
+        if begin == 0 and end == len(pages):
+            return {lane: _curves(rows) for lane, rows in marks.items()}
+        for lane, rows in marks.items():
+            curves[lane].extend((offset+a, offset+b, start, stop)
+                                for a, b, start, stop in _curves(rows))
+        offset += sum(page['totalBeats'] for page in group)
+        if end < len(pages):
+            for lane in marks:
+                curves[lane].append((offset, offset, 0., 0.))
+        begin = end
+    return curves
+
+
 def _project(pages, route, clock):
     runs = list(_runs(pages, route))
-    for lane, marks in _marks(pages).items():
-        curves = _curves(marks)
+    for lane, curves in _source_curves(pages).items():
         starts = [c[0] for c in curves]
         for left, right, at in runs:
             i = bisect_left(starts, left)

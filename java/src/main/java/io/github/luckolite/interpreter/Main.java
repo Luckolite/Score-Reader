@@ -296,6 +296,9 @@ public final class Main {
                     }
                 }
                 // A musical preference can explain an optical dispute, never replace a printed pitch.
+                var heads = PitchContextReview.disputedNotes(primary, alternate,
+                        physicalPage <= 0 ? key : Integer.MIN_VALUE);
+                if (!heads.isEmpty()) original.put("headReviewMeasures", heads);
                 var disputes = PitchContextReview.rank(primary, alternate);
                 if (!disputes.isEmpty()) original.put("pitchDisputes", disputes);
                 return null;
@@ -1476,6 +1479,11 @@ public final class Main {
             new ClassValue<>() {
                 @Override
                 protected java.lang.reflect.RecordComponent[] computeValue(Class<?> type) {
+                    // Section resets belong only to playback, never to a decoded guide.
+                    if (type == ScoreDynamicChange.class)
+                        return java.util.Arrays.stream(type.getRecordComponents())
+                                .filter(field -> !field.getName().equals("sectionReset"))
+                                .toArray(java.lang.reflect.RecordComponent[]::new);
                     return type.getRecordComponents();
                 }
             };

@@ -629,7 +629,9 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
                 sustains[id(note)] = b, output_notes[-1]
             if onset < a and not tied:
                 output_notes[-1].pop('_trillUpperMidi', None)
+                output_notes[-1].pop('_writtenFigure', None)
                 output_notes[-1].pop('_articulationGate', None)
+                output_notes[-1].pop('_writtenEmphasis', None)
             if note.get('_slideOrigins'):
                 output_notes[-1]['_slideContext'] = dict(
                     visitId=f'navigation:{source_page_offset}:{slide_run_visit}',

@@ -34,4 +34,23 @@ public final class FollowingHeadDotReviewTest {
             assertFalse(RecognitionReview.clearDotSpace(frame, .5, note));
         }
     }
+
+    @Test public void onePaleEdgeIsOnlyPartOfASolidFollowingHead() {
+        int w = 160, y = 80, right = y + Math.round(1.9f * 16);
+        var ink = new byte[w * w];
+        Arrays.fill(ink, (byte) 255);
+        var frame = new StaffGeometryReview.Pair(.4f, .8f, .1f, .1f, 60, w, ink);
+        var note = new ScoreNoteEvent(0, .5f, 3, 0, 2, .5f, false, 0, 2, 2, 0).withStemDirection(1);
+        for (int dy = -5; dy <= 5; dy++) {
+            int edge = (y + dy) * w + right;
+            Arrays.fill(ink, edge - 4, edge + 12, (byte) 30);
+            ink[edge - 5] = (byte) 175;
+        }
+        assertTrue(RecognitionReview.clearDotSpace(frame, .5, note));
+        ink[y * w + right - 5] = 50;
+        assertFalse(RecognitionReview.clearDotSpace(frame, .5, note));
+        ink[y * w + right - 5] = (byte) 175;
+        ink[y * w + right - 8] = 40;
+        assertFalse(RecognitionReview.clearDotSpace(frame, .5, note));
+    }
 }

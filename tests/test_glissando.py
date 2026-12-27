@@ -14,6 +14,27 @@ def note(pitch, start, duration, **extra):
 
 
 class GlissandoTests(unittest.TestCase):
+    def test_page_target_requires_continuous_source_and_matching_staff(self):
+        def run(second, count=1, *, printed=9):
+            source = note(72, 0, 4, glissando=dict(style='white_keys', targetMidi=60))
+            target = dict(note(60, 0, 4), staffCount=count)
+            pages = [dict(sourcePage=page, events=[attack], measureBeats=[4], totalBeats=4,
+                          score=dict(firstMeasureNumber=8 if page == 1 else printed, tempoChanges=[]))
+                     for page, attack in [(1, source), (second, target)]]
+            with tempfile.TemporaryDirectory() as temp:
+                path = Path(temp) / 'connection.musicxml'
+                write_musicxml(dict(pages=pages), path)
+                root = ET.parse(path)
+            self.assertEqual(2, len(root.findall('.//note/pitch')))
+            return [e.get('type') for e in root.findall('.//glissando')]
+
+        self.assertEqual(['start', 'stop'], run(2))
+        self.assertEqual([], run(3))
+        self.assertEqual([], run(2, 2))
+        self.assertEqual([], run(2, printed=1))
+        self.assertEqual([], run(2, printed=3))
+        self.assertEqual(['start', 'stop'], run(2, printed=8))
+
     def test_two_octaves_are_discrete_and_target_keeps_its_onset(self):
         source = note(84, 0, .375, glissando=dict(style='white_keys', targetMidi=60))
         target = note(60, .375, .375)

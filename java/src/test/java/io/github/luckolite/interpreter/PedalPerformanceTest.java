@@ -29,6 +29,23 @@ public class PedalPerformanceTest {
         return new PedalPerformance.Span("pedal", start, end, 1, 2);
     }
 
+    @Test public void omittedPagesCannotSupplyPedalReleases() {
+        var first = List.of(event("a", true, 0, 2, null));
+        var second = List.of(event("b", false, 2, 0, null));
+        var local = List.of(event("c", true, 2, 1, null), event("d", false, 3, 2, null));
+        var pages = List.of(first, second, local);
+        var all = pages.stream().flatMap(List::stream).toList();
+        var normal = PedalPerformance.withinSections(all, 3, pages::get, i -> true);
+        assertEquals(2, PedalPerformance.resolve(normal, METER, 4).spans().size());
+        var gap = PedalPerformance.withinSections(all, 3, pages::get, i -> i != 1);
+        assertEquals(List.of(new PedalPerformance.Span("c", 9, 14, 1, 2)),
+                PedalPerformance.resolve(gap, METER, 4).spans());
+        var after = PedalPerformance.withinSections(all, 3, pages::get, i -> i != 2);
+        assertEquals(2, PedalPerformance.resolve(after, METER, 4).spans().size());
+        assertEquals(ScoreExpressiveEvent.Scope.PART, first.get(0).scope());
+        assertTrue(PedalPerformance.withinSections(all, 3, i -> second, i -> false).isEmpty());
+    }
+
     @Test
     public void resolvedPairKeepsFiniteReleaseAndDiagnosticsEmpty() {
         var result =

@@ -44,6 +44,23 @@ def expression_levels(events):
 
 
 class DynamicPerformanceTest(unittest.TestCase):
+    def test_disconnected_pages_do_not_inherit_levels_or_finished_hairpins(self):
+        for initial in ([level(-12)], [level(-12), ramp(end=1.)]):
+            pages = [fixture(*initial)['pages'][0], fixture()['pages'][0],
+                     fixture(level(6, .9))['pages'][0], fixture()['pages'][0]]
+            for i, page in enumerate(pages):
+                page['sourcePage'] = i+1
+                page['score']['firstMeasureNumber'] = i+1
+            first = velocities(messages(dict(pages=pages[:1])))
+            tail = velocities(messages(dict(pages=pages[2:])))
+            self.assertEqual([80, 113, 113, 113], tail)
+            self.assertEqual(first+tail, velocities(messages(dict(pages=[pages[0], *pages[2:]]))))
+            self.assertNotEqual(80, velocities(messages(dict(pages=pages)))[4])
+            for i, page in enumerate(pages):
+                page['score']['clockContextSource'] = dict(origin=dict(
+                    documentSha256=('a' if i<2 else 'b')*64, physicalPageIndex=i, physicalPageCount=4))
+            self.assertEqual(tail, velocities(messages(dict(pages=pages)))[4:])
+
     def test_retained_clock_and_carry_across_pages(self):
         score = fixture(level(-12), level(6, .9))
         score['pages'].append(fixture()['pages'][0])
