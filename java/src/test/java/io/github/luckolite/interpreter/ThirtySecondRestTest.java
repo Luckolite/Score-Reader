@@ -185,4 +185,19 @@ public class ThirtySecondRestTest {
         for (int y = 67; y <= 70; y++) Arrays.fill(two, W * y + 154, W * y + 210, (byte) 0);
         assertEquals(.25, clipped(two), 0);
     }
+
+    @Test public void joinedShouldersRequireIndependentDarkLobes() {
+        byte[] full = raster(3, true), two = full.clone();
+        Arrays.fill(two, W * 64, W * 74, (byte) 255);
+        for (var gray : List.of(full, two)) {
+            for (int y = 68; y <= 83; y++) for (int x = 168; x <= 182; x++) {
+                int at = y * W + x;
+                if ((gray[at] & 255) > 120) gray[at] = 120;
+            }
+        }
+        assertEquals(.125, clipped(full), 0);
+        assertEquals(.25, clipped(two), 0);
+        Arrays.fill(full, W * 73, W * 74, (byte) 255);
+        assertEquals(.25, clipped(full), 0);
+    }
 }

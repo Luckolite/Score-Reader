@@ -3737,6 +3737,17 @@ final class SixteenthRestDetector {
         }
         if (first > minY - .3f * gap || edge == end) return false;
         var bulbs = FlaggedRestContourEvidence.restBulbs(ink, lines, top, first, maxY, gap, false);
+        // Heavy outlines can meet at the antialiased shoulders of the upper
+        // lobes. Separate only the dark cores and retain the raw shaft proof.
+        if (bulbs.size() == 2 && bulbs.get(0) >= minY - .15f * gap && minY - first >= .5f * gap) {
+            for (int y = first; y <= maxY; y++) {
+                if (lines[y - top]) continue;
+                int count = 0;
+                for (int x = left; x <= edge; x++) if ((pixels[y * width + x] & 255) < 100) count++;
+                ink[y - top] = count;
+            }
+            bulbs = FlaggedRestContourEvidence.restBulbs(ink, lines, top, first, maxY, gap, false);
+        }
         if (bulbs.size() != 3 || bulbs.get(0) >= minY || bulbs.get(1) <= minY) return false;
         int priorX = -1, priorY = -1;
         for (int center : bulbs) {
