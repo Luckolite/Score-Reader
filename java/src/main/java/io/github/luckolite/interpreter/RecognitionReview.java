@@ -579,6 +579,43 @@ final class RecognitionReview {
         return false;
     }
 
+    private static boolean quarterSecond(ScoreNoteEvent upper, ScoreNoteEvent lower,
+            StaffGeometryReview.Pair frame, int axis) {
+        int sign = upper.stemDirection() != 0 ? upper.stemDirection() : lower.stemDirection();
+        if (sign == 0 || upper.stemDirection() * lower.stemDirection() < 0) return false;
+        byte[] source = frame.source();
+        int w = frame.width(), h = source.length / w;
+        float gap = w * frame.unitX();
+        int end = Math.round(axis + 3 * gap);
+        // Check both adjacent spaces for a line note, whichever way the second is displaced.
+        int high = Math.round(upper.pageY() * h - (upper.staffStep() % 2 == 0 ? .5f * gap : 0));
+        int low = Math.round(lower.pageY() * h + (lower.staffStep() % 2 == 0 ? .5f * gap : 0));
+        int band = Math.round(.31f * gap);
+        int reach = Math.round(.95f * gap);
+        if (end >= w || high - band - reach < 0 || low + band + reach >= h) return false;
+        for (int s : new int[]{sign, -sign}) {
+            var printed = PairedTremoloInk.stem(source, w, h, axis - s * .55f * gap,
+                    (s > 0 ? lower : upper).pageY() * h, gap, s, 176);
+            boolean joined = printed != null && Math.abs(printed.x() - axis) <= .17f * gap;
+            if (joined != (s == sign)) return false;
+        }
+        // Any ink in the space beyond the displaced head must continue as a shaft.
+        for (int x = axis + (int) Math.ceil(1.18 * gap); x <= end; x++) {
+            for (int y = high - band; y <= low + band; y++) {
+                if (y > high + band && y < low - band) continue;
+                int at = y * w + x;
+                if ((source[at] & 255) >= 200) continue;
+                boolean up = true, down = true;
+                for (int i = 1; i <= reach && (up || down); i++) {
+                    up &= (source[at - i * w] & 255) < 205;
+                    down &= (source[at + i * w] & 255) < 205;
+                }
+                if (!up && !down) return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean secondEvidence(List<ScoreNoteEvent> notes, ScoreNoteEvent note,
             double x, StaffGeometryReview.Pair frame, boolean hollow) {
         ScoreNoteEvent partner = null;
@@ -637,6 +674,7 @@ final class RecognitionReview {
         // Inspect the space after the displaced head. A barline or
         // neighboring shaft continues through the space. A dot does not.
         int center = v - (note.staffStep() % 2 == 0 ? (int) Math.round(.5*g) : 0);
+        if (note.beamCount() == 0 && !quarterSecond(upper, lower, frame, u)) return false;
         int run = 0, middle = 0;
         boolean tall = false;
         for (int j = (int) g; j <= 2.8*g; j++) {
@@ -766,7 +804,11 @@ final class RecognitionReview {
                     changed = true;
                     continue;
                 }
-                if ((shifted || dotted) && secondEvidence(second, y, xb, detail, shifted)) {
+                boolean quarter = excess == .5 && Math.abs(xa - xb) < .25 * detail.unitX()
+                        && x.augmentationDots() == 1 && x.beamCount() == 0 && y.beamCount() == 0
+                        && x.unbeamedDurationBeats() == 1 && y.unbeamedDurationBeats() == 1
+                        && !x.tiedFromPrevious() && x.boundaryTies() == 0;
+                if ((shifted || dotted || quarter) && secondEvidence(second, y, xb, detail, shifted)) {
                     changed = true;
                     continue;
                 }

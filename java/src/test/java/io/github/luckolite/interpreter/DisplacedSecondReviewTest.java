@@ -63,6 +63,40 @@ public class DisplacedSecondReviewTest {
                 frame, new byte[raw.length], raw, W, H);
     }
 
+    private ScorePageInterpretation quarters(boolean preview, int sign) {
+        var from = page(false, preview);
+        var notes = new ArrayList<>(from.notes());
+        // Replace both eighth attacks with a single quarter chord.
+        notes.remove(2);
+        notes.set(0, notes.get(0).withBeamDotsAndStem(0, preview ? 1 : 0, sign > 0 ? 1 : 0, 1));
+        notes.set(1, notes.get(1).withBeamDotsAndStem(0, preview ? 1 : 0, sign < 0 ? -1 : 0, 1));
+        return new ScorePageInterpretation(from.measures(), notes).withMeterChanges(from.meterChanges());
+    }
+
+    @Test public void quarterSecondsRequireOnePrintedShaftAndTwoClearDotSpaces() {
+        for (int sign : new int[]{1, -1}) {
+            print(false);
+            var a = quarters(true, sign);
+            var b = quarters(false, sign);
+            var frame = StaffGeometryReview.frame(raw, W, H, .05f, .95f);
+            var labels = new byte[raw.length];
+            assertFalse(RecognitionReview.restoresPair(a, b, frame, labels, raw, W, H));
+            int start = sign > 0 ? 28 : 66;
+            fill(X, start, 1, 44);
+            assertTrue(RecognitionReview.restoresPair(a, b, frame, labels, raw, W, H));
+            fill(X + 31, 32, 1, 60);
+            assertTrue(RecognitionReview.restoresPair(a, b, frame, labels, raw, W, H));
+            fill(X, sign > 0 ? 66 : 28, 1, 44);
+            assertFalse(RecognitionReview.restoresPair(a, b, frame, labels, raw, W, H));
+            for (int row : new int[]{60, 72}) {
+                print(false);
+                fill(X, start, 1, 44);
+                fill(X + 19, row - 1, 3, 3);
+                assertFalse(RecognitionReview.restoresPair(a, b, frame, labels, raw, W, H));
+            }
+        }
+    }
+
     @Test public void aRealDotOrMissingBodyPreventsRemoval() {
         print(false);
         assertTrue(accepts(false));
