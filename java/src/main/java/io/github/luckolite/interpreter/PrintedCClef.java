@@ -6,6 +6,32 @@ package io.github.luckolite.interpreter;
 final class PrintedCClef {
     private PrintedCClef() {}
 
+    /** A split opening may leave neither bowl tall enough for a component probe. */
+    static boolean pairedAlto(byte[] gray, byte[] source, int w, int h, float bottom, float gap, float first) {
+        if (gray == null || gray.length != (long) w * h || source == null || source.length != gray.length
+                || !(gap >= 9 && gap <= 32 && first > 3 * gap && first < w)
+                || !(bottom >= 4.2f * gap && bottom + .2f * gap < h)) return false;
+        int begin = Math.max(0, Math.round(first - 16 * gap));
+        int end = Math.round(first - 2.65f * gap);
+        float center = bottom - 2 * gap;
+        int row = Math.round(center - 1.25f * gap) * w;
+        for (float i = begin; i < end; i += .5f) {
+            if ((gray[row + Math.round(i)] & 255) >= 165 || (source[row + Math.round(i)] & 255) >= 165) continue;
+            if (ink(gray, w, h, i, center + 2.35f * gap, 0)
+                    || ink(gray, w, h, i, center - 2.35f * gap, 0)) continue;
+            for (int stretch = 9; stretch <= 11; stretch++) {
+                float sx = gap * stretch * .1f;
+                for (int shift = -1; shift <= 1; shift++) {
+                    float y = center + shift * .06f * gap;
+                    if (matches(gray, w, h, i, y, sx, gap, 165)
+                            && (source == gray || matches(source, w, h, i, y, sx, gap, 165))) return true;
+                }
+            }
+        }
+        var found = openingBody(gray, source, w, h, bottom, gap, first, 9);
+        return found != null && found.clef() == ScoreNoteEvent.CLEF_ALTO && found.right() < first;
+    }
+
     static int detect(
             byte[] gray,
             int width,
@@ -286,8 +312,13 @@ final class PrintedCClef {
     // Locate the paired spines directly, then prove both bowls in both rasters.
     static OpeningBody openingBody(byte[] gray, byte[] source, int w, int h,
             float bottom, float gap, float first) {
+        return openingBody(gray, source, w, h, bottom, gap, first, 12);
+    }
+
+    private static OpeningBody openingBody(byte[] gray, byte[] source, int w, int h,
+            float bottom, float gap, float first, int minimum) {
         if (gray == null || source == null || gray.length != (long) w * h || source.length != gray.length
-                || !Float.isFinite(bottom) || !(gap >= 12 && gap <= 48 && first >= gap && first < w)) return null;
+                || !Float.isFinite(bottom) || !(gap >= minimum && gap <= 48 && first >= gap && first < w)) return null;
         int begin = Math.max(0, Math.round(first - 14 * gap));
         // A segmented prediction may start on the clef's own left spine.
         int end = Math.min(Math.round(first) + 1, w - Math.round(3 * gap));
