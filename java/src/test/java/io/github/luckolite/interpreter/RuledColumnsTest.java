@@ -42,4 +42,29 @@ public class RuledColumnsTest {
         rows.replaceAll(x -> List.of(x.get(0), x.get(1), 465, x.get(2), x.get(3)));
         assertTrue(OmrMeasurePostProcessor.ruledColumns(rows, 12, 68, 1000).isEmpty());
     }
+
+    private static int[] visibleOpening(int firstLine, int lines, int interruption) {
+        final int width = 360, height = 100;
+        int[] rows = {20, 32, 44, 56, 68};
+        byte[] paper = new byte[width * height];
+        java.util.Arrays.fill(paper, (byte) 240);
+        for (int i = 0; i < lines; ++i) {
+            for (int x = firstLine; x < width - 10; ++x) {
+                if (x < 98 || x >= 98 + interruption) paper[width * rows[i] + x] = 25;
+            }
+        }
+        return StaffEndpointInk.rawStaffColumns(paper, width, height, rows, 12, 0);
+    }
+
+    @Test public void physicalRulesCanProveAnEarlierOpening() {
+        assertTrue(OmrMeasurePostProcessor.ruledThroughInset(visibleOpening(38, 5, 0), 72, 130));
+        assertTrue(OmrMeasurePostProcessor.ruledThroughInset(visibleOpening(38, 4, 2), 72, 130));
+    }
+
+    @Test public void realInsetClippedLinesAndDisconnectedFragmentsStaySeparate() {
+        assertFalse(OmrMeasurePostProcessor.ruledThroughInset(visibleOpening(105, 5, 0), 72, 130));
+        assertFalse(OmrMeasurePostProcessor.ruledThroughInset(visibleOpening(38, 3, 0), 72, 130));
+        assertFalse(OmrMeasurePostProcessor.ruledThroughInset(visibleOpening(38, 1, 0), 72, 130));
+        assertFalse(OmrMeasurePostProcessor.ruledThroughInset(visibleOpening(38, 5, 27), 72, 130));
+    }
 }

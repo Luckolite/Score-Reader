@@ -933,7 +933,17 @@ final class OmrMeasurePostProcessor {
         }
         java.util.Arrays.sort(edges);
         int left = edges[edges.length / 2];
-        if (edges[edges.length - 1] - edges[0] > gap * 4) return;
+        int limit = edges[0] + (int) (4 * gap);
+        if (edges[edges.length - 1] > limit) {
+            // Keep the consensus opening fixed. Only a minority of rows may need proof.
+            if (edges[edges.length - 1 - edges.length / 3] > limit) return;
+            for (var row : rows) {
+                if (row.left <= limit) continue;
+                int[] printed = StaffEndpointInk.rawStaffColumns(gray, width, height,
+                        regularStaffFrame(row).rows(), row.gap, row.slope, row.track);
+                if (!ruledThroughInset(printed, limit, row.left)) return;
+            }
+        }
         var cuts = ruledColumns(lines, gap, left, width);
         if (cuts.isEmpty() || !linkedRows(rows, cuts, gray, width, gap)) return;
         var system = new SystemRun(first);
@@ -943,6 +953,19 @@ final class OmrMeasurePostProcessor {
         system.boundaries = cuts;
         systems.clear();
         systems.add(system);
+    }
+
+    /** Verify the missing interval itself before accepting a late semantic start. */
+    static boolean ruledThroughInset(int[] columns, int limit, int start) {
+        if (limit < 0 || start <= limit || start >= columns.length || columns[limit] < 4)
+            return false;
+        int covered = 0, strong = 0;
+        for (int x = limit; x <= start; x++) {
+            if (columns[x] >= 3) covered++;
+            if (columns[x] >= 4) strong++;
+        }
+        int count = start - limit + 1;
+        return covered * 10 >= count * 9 && strong * 2 >= count;
     }
 
     // Even several evenly spaced scales can share aligned bar columns.
