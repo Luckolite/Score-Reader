@@ -178,8 +178,10 @@ final class PrintedExpressionRecognition {
                                 word.top() * height,
                                 word.bottom() * height);
             }
-            if (staff == null && directions.size() == 1 && ScoreExpressionDetector.isAttackAccent(directions.get(0).kind()))
-                staff = compactAttackStaff(score, staffs, word, words, gray, width, height);
+            if (directions.size() == 1 && ScoreExpressionDetector.isAttackAccent(directions.get(0).kind())) {
+                staff = closeLowerAccent(score, staffs, staff, word, words, gray, width, height);
+                if (staff == null) staff = compactAttackStaff(score, staffs, word, words, gray, width, height);
+            }
             boolean metric = directions.stream().allMatch(d -> d.kind() == Kind.METRIC_MODULATION);
             if (metric && staff == null)
                 staff =
@@ -1219,6 +1221,53 @@ final class PrintedExpressionRecognition {
         return first != null ? first : PrintedDirectionOwnership.closestDirectionNote(score, staff, width, height, left, left);
     }
 
+    // A short accent just above the lower staff can fall inside the general
+    // text clearance after the top rule rounds to a pixel. Require a local
+    // five-rule fit and a single attack under the word before using that staff.
+    private static PlayingTechniqueDetector.Staff closeLowerAccent(
+            ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
+            PlayingTechniqueDetector.Staff current, PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Word> words,
+            byte[] gray, int width, int height) {
+        if (current != null && (current.index() != 0 || current.count() != 2)) return current;
+        float top = word.top() * height, bottom = word.bottom() * height;
+        float center = (word.left() + word.right()) * width * .5f;
+        for (int i = 1; i < staffs.size(); i++) {
+            var upper = staffs.get(i - 1);
+            var lower = staffs.get(i);
+            float gap = lower.gap();
+            if (upper.count() != 2 || lower.count() != 2 || upper.index() != 0 || lower.index() != 1
+                    || !(gap >= 6 && top - upper.bottom() >= 2 * upper.gap()
+                            && bottom - top >= gap && bottom - top <= 3.75f * gap
+                            && lower.top() - bottom >= .1f * gap && lower.top() - bottom <= .6f * gap))
+                continue;
+            if (compactAttackOwner(score, lower, word, gray, width, height) == null
+                    || hasNearbyWord(word, words, gap, width, height)) continue;
+            var local = PrintedDirectionStaff.local(lower, score.measures(), score.notes(), gray, width, height, center);
+            if (local == null)
+                local = PrintedDirectionStaff.local(lower, score.measures(), score.notes(), gray, width, height, word.left() * width);
+            if (local != null && local.top() - bottom >= .1f * local.gap()
+                    && local.top() - bottom <= .6f * local.gap()) return local;
+        }
+        return current;
+    }
+
+    private static boolean hasNearbyWord(PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Word> words, float gap, int width, int height) {
+        float top = word.top() * height, bottom = word.bottom() * height;
+        for (var peer : words) {
+            if (peer == word || peer.text().isBlank()) continue;
+            if (word.text().equalsIgnoreCase(peer.text())
+                    && Math.abs(peer.left() - word.left()) * width <= .5f * gap
+                    && Math.abs(peer.right() - word.right()) * width <= .5f * gap
+                    && Math.abs(peer.bottom() - word.bottom()) * height <= .5f * gap) continue;
+            if (peer.top() * height < bottom && peer.bottom() * height > top
+                    && peer.left() * width < word.right() * width + 3 * gap
+                    && peer.right() * width > word.left() * width - 3 * gap) return true;
+        }
+        return false;
+    }
+
     // A compact attack abbreviation must sit directly below one proved staff.
     // Do not reuse this narrower sampling range for general pitch or running text.
     private static PlayingTechniqueDetector.Staff compactAttackStaff(
@@ -1240,16 +1289,7 @@ final class PrintedExpressionRecognition {
                 if (other.top() > staff.bottom() && other.top() - bottom < top - staff.bottom() + .35f * gap)
                     return null;
             }
-            for (var peer : words) {
-                if (peer == word || peer.text().isBlank()) continue;
-                if (word.text().equalsIgnoreCase(peer.text())
-                        && Math.abs(peer.left() - word.left()) * width <= .5f * gap
-                        && Math.abs(peer.right() - word.right()) * width <= .5f * gap
-                        && Math.abs(peer.bottom() - word.bottom()) * height <= .5f * gap) continue;
-                if (peer.top() * height < bottom && peer.bottom() * height > top
-                        && peer.left() * width < word.right() * width + 3 * gap
-                        && peer.right() * width > word.left() * width - 3 * gap) return null;
-            }
+            if (hasNearbyWord(word, words, gap, width, height)) return null;
             float floor = note.pageY() * height + note.staffStep() * gap * .5f;
             if (Math.abs(floor - staff.bottom()) > .4f * gap
                     || FaintDirectionRails.compactRules(gray, width, height, x, floor, gap) == null) continue;

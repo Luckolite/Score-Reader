@@ -32,7 +32,26 @@ public final class ScoreExpressionDetectorTest {
         }
     }
 
+    @Test public void aCloseAccentNeedsAnIsolatedWordFiveLowerRulesAndAPitchedOwner() {
+        for (String mark : List.of("sf", "sfp", "sfz", "fz")) {
+            var event = pairedReading(mark, 175, 164, 130);
+            assertEquals(1, event.staffIndex());
+            assertTrue(event.targetEventId().isPresent());
+            for (String problem : List.of("lyrics", "blank", "rails", "remote")) {
+                var results = pairedReadings(mark, 175, problem.equals("remote") ? 112 : 164, 130, problem);
+                assertFalse(problem, results.stream().anyMatch(e -> e.staffIndex() == 1 && e.start().isPresent()));
+            }
+        }
+    }
+
     private static ScoreExpressiveEvent pairedReading(String text, int x1, int x2, int floor) {
+        var events = pairedReadings(text, x1, x2, floor, "");
+        assertEquals(1, events.size());
+        return events.get(0);
+    }
+
+    private static List<ScoreExpressiveEvent> pairedReadings(
+            String text, int x1, int x2, int floor, String problem) {
         int width = 340, height = 216;
         var word = new PlayingTechniqueDetector.Word(text, 160f / width, 98f / height,
                 192f / width, 128f / height);
@@ -48,12 +67,17 @@ public final class ScoreExpressionDetectorTest {
         var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), List.of(
                 new ScoreNoteEvent(0, x1 / (float) width, 4, 0, 2, 50f / height, false, 0, 0, 0, 1, 1, 0),
                 new ScoreNoteEvent(0, x2 / (float) width, 4, 1, 2, (floor + 24f) / height, false, 0, 0, 0, 1, 1, 0)));
-        var events = ScoreExpressionDetector.apply(page, List.of(word), List.of(
+        if (problem.equals("rails")) Arrays.fill(ink, (floor + 36) * width, (floor + 37) * width, (byte) 255);
+        if (problem.equals("blank")) Arrays.fill(ink, 98 * width, 128 * width, (byte) 255);
+        var words = new ArrayList<PlayingTechniqueDetector.Word>();
+        words.add(word);
+        if (problem.equals("lyrics"))
+            words.add(new PlayingTechniqueDetector.Word("la", 195f / width, 98f / height,
+                    216f / width, 128f / height));
+        return ScoreExpressionDetector.apply(page, words, List.of(
                 new PlayingTechniqueDetector.Staff(26, 74, 12, 0, 2),
                 new PlayingTechniqueDetector.Staff(floor, floor + 48, 12, 1, 2)), ink, width, height)
                 .expressiveEvents();
-        assertEquals(1, events.size());
-        return events.get(0);
     }
 
     @Test public void conflictingAttackWordsDoNotStackOnOnePrintedMark() {
