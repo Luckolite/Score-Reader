@@ -65,8 +65,20 @@ def write(measure, bar):
         element(direction, 'offset', tick - bar['start'])
 
 
-def repeat_barlines(score, measure_count):
+def _written_boundary(bar, offset, beats):
+    """Use exact page-local lengths, before MusicXML tick rounding."""
+    if type(bar) is not int or bar < 0 or type(offset) not in (float, int):
+        return None
+    if offset == 0:
+        return bar
+    if beats is not None and bar < len(beats) and offset == beats[bar]:
+        return bar + 1
+    return None
+
+
+def repeat_barlines(score, beats):
     """Keep written repeat glyphs independently of playback route resolution."""
+    measure_count = len(beats)
     forward, backward = set(), {}
     directions = score.get('playbackDirections', ())
     ending_groups = {(d.get('details') or {}).get('repeatGroupId')
@@ -75,8 +87,8 @@ def repeat_barlines(score, measure_count):
         details = direction.get('details') or {}
         boundary, event_id = direction.get('measureBoundary'), details.get('eventId', '')
         kind = direction.get('kind')
-        if (kind not in (4, 5) or type(boundary) is not int or details.get('quarterBeatOffset', 0) != 0
-                or not isinstance(event_id, str)):
+        boundary = _written_boundary(boundary, details.get('quarterBeatOffset', 0), beats)
+        if kind not in (4, 5) or boundary is None or not isinstance(event_id, str):
             continue
         prefix = 'printed-repeat-start:v1:' if kind == 4 else 'printed-repeat-end:v1:'
         sources = {e.get('sourceId', '') for e in details.get('evidence', ())}
@@ -88,7 +100,10 @@ def repeat_barlines(score, measure_count):
             forward.add(boundary)
         if kind == 5 and 0 < boundary <= measure_count:
             plays = details.get('totalPlays', 2)
-            backward[boundary] = 2 if details.get('repeatGroupId') in ending_groups else plays
+            # Retain the printed glyph, without a disputed explicit count.
+            if details.get('repeatGroupId') in ending_groups or backward.get(boundary, plays) != plays:
+                plays = 2
+            backward[boundary] = plays
     for event in score.get('expressiveEvents', ()):
         event_id, anchor = event.get('eventId', ''), event.get('start') or {}
         boundary = anchor.get('measureIndex')
@@ -105,22 +120,21 @@ def repeat_barlines(score, measure_count):
     return forward, backward
 
 
-def endings(score, count, continuations):
+def endings(score, count, continuations, beats=None):
     """Only complete, source-backed spans can own both edges of a volta."""
     spans = []
     for direction in score.get('playbackDirections', ()):
         if direction.get('kind') != 6:
             continue
         details = direction.get('details') or {}
-        start = direction.get('measureBoundary')
+        start = _written_boundary(direction.get('measureBoundary'), details.get('quarterBeatOffset', 0), beats)
         anchor = details.get('end') or {}
-        end = anchor.get('measureIndex')
+        end = _written_boundary(anchor.get('measureIndex'), anchor.get('quarterBeatOffset'), beats)
         passes = details.get('passes')
         plays = details.get('totalPlays')
         identity = details.get('eventId')
         if (type(start) is not int or type(end) is not int or not 0 <= start < end <= count
                 or start in continuations or end in continuations
-                or details.get('quarterBeatOffset', 0) != 0 or anchor.get('quarterBeatOffset') != 0
                 or type(plays) is not int or not 2 <= plays <= 128 or not passes
                 or not isinstance(passes, list) or any(type(n) is not int or not 1 <= n <= plays for n in passes)
                 or len(set(passes)) != len(passes) or not isinstance(identity, str)):

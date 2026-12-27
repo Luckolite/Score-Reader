@@ -7,7 +7,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 from sheet_music_recognition.musicxml import write_musicxml
-from test_musicxml_detail import simile
+from test_musicxml_detail import export, page, printed, simile
 from test_musicxml_ornaments import document
 
 
@@ -34,6 +34,32 @@ def pulse_bars(counts, copies):
 
 
 class MeasureRepeatClockTest(unittest.TestCase):
+    def test_bar_end_aliases_keep_repeats_and_both_ending_edges(self):
+        p = page({}, beats=(1, 1.5, 3, 1))
+        marks = [printed(4, 0), printed(5, 2), printed(6, 0, (1, 2), 2),
+                 printed(6, 2, (3,), 3)]
+        for mark in marks:
+            details = mark['details']
+            details['quarterBeatOffset'] = p['measureBeats'][mark['measureBoundary']]
+            if details['end']:
+                end = details['end']
+                end['quarterBeatOffset'] = p['measureBeats'][end['measureIndex']]
+        p['score']['playbackDirections'] = marks
+        bars = export(p).findall('part/measure')
+        self.assertEqual([0, 1, 1, 0], [len(b.findall('barline/repeat')) for b in bars])
+        self.assertEqual([0, 1, 1, 2], [len(b.findall('barline/ending')) for b in bars])
+        marks[0]['details']['quarterBeatOffset'] = 1 - 1e-12
+        self.assertIsNone(export(p).find('.//repeat[@direction="forward"]'))
+
+    def test_contradictory_counts_keep_only_the_repeat_sign(self):
+        p = page({}, beats=(2, 4))
+        a, b = printed(5, 1), printed(5, 0)
+        b['details'].update(quarterBeatOffset=2, totalPlays=4)
+        for directions in ([a, b], [b, a]):
+            p['score']['playbackDirections'] = directions
+            signs = export(p).findall('.//repeat')
+            self.assertEqual([{'direction': 'backward'}], [r.attrib for r in signs])
+
     def assertPulses(self, bars, expected):
         self.assertEqual(len(bars), len(expected))
         for bar, count in zip(bars, expected):

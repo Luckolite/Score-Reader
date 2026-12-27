@@ -495,7 +495,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         tempos_by_measure = defaultdict(list)
         for change, onset in source_tempo_clock.timed_changes(page):
             tempos_by_measure[change['measureIndex']].append(dict(change, _sourceTempoOnset=onset))
-        forward_repeats, backward_repeats = navigation_export.repeat_barlines(score, len(page['measureBeats']))
+        forward_repeats, backward_repeats = navigation_export.repeat_barlines(score, page['measureBeats'])
         if any(edge in forward_repeats or edge in backward_repeats for edge in continuation_rows):
             raise ValueError('MusicXML system continuation conflicts with a printed repeat boundary')
         barline_rows = page.get('printedBarlineStyles', [])
@@ -515,7 +515,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         for first, last, staff, count, shift, bounds in octave_shift_export.retained(page, continuation_rows):
             printed_octaves.append((first_bar + first, first_bar + last, staff, count, shift, bounds))
         count = len(page['measureBeats'])
-        ending_starts, ending_stops = navigation_export.endings(score, count, continuation_rows)
+        ending_starts, ending_stops = navigation_export.endings(
+            score, count, continuation_rows, page['measureBeats'])
         systems = _system_breaks(score, count)
         # The octave direction returns to the left edge of the next system.
         # A vertical gap by itself also occurs between staggered staves.

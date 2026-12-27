@@ -21,8 +21,19 @@ final class PrintedRepeatNavigation {
     private static final java.util.regex.Pattern PLAY_COUNT = java.util.regex.Pattern.compile(
             "play\\s*([1-9][0-9]{0,2})\\s*(?:x|times)", java.util.regex.Pattern.CASE_INSENSITIVE);
 
+    // Match ScoreAnchor.canonical before converting to ticks. Never move an
+    // opening sign onto a different physical page or snap an interior repeat.
+    static int writtenBoundary(int bar, double offset, double[] beats, List<Integer> pages, boolean opening) {
+        if (offset == 0) return bar;
+        if (bar < 0 || bar >= beats.length || offset != beats[bar]) return -1;
+        if (opening && bar + 1 < beats.length && !pages.isEmpty()
+                && (pages.size() != beats.length || !pages.get(bar).equals(pages.get(bar + 1)))) return -1;
+        return bar + 1;
+    }
+
     /** A repeat glyph is part of the written score even when its traversal is unresolved. */
-    static WrittenBarlines writtenBarlines(ScorePageInterpretation score) {
+    static WrittenBarlines writtenBarlines(
+            ScorePageInterpretation score, double[] beats, List<Integer> pages) {
         Set<Integer> forward = new HashSet<>();
         Map<Integer, Integer> backward = new HashMap<>();
         Set<String> endingGroups = new HashSet<>();
@@ -32,14 +43,17 @@ final class PrintedRepeatNavigation {
         int count = score.measures().size();
         for (var direction : score.playbackDirections()) {
             var details = direction.details();
-            int boundary = direction.measureBoundary();
             boolean opening = direction.kind() == ScorePlaybackDirection.Kind.REPEAT_START;
             if ((!opening && direction.kind() != ScorePlaybackDirection.Kind.REPEAT_END)
-                    || details.quarterBeatOffset() != 0 || !hasWrittenRepeatEvidence(details, opening)) continue;
-            if (opening && boundary < count)
+                    || !hasWrittenRepeatEvidence(details, opening)) continue;
+            int boundary = writtenBoundary(direction.measureBoundary(), details.quarterBeatOffset(),
+                    beats, pages, opening);
+            if (opening && boundary >= 0 && boundary < count)
                 forward.add(boundary);
             if (!opening && boundary > 0 && boundary <= count)
-                backward.put(boundary, endingGroups.contains(details.repeatGroupId()) ? 2 : details.totalPlays());
+                // Keep the glyph but omit disputed explicit play counts.
+                backward.merge(boundary, endingGroups.contains(details.repeatGroupId()) ? 2 : details.totalPlays(),
+                        (left, right) -> left.equals(right) ? left : 2);
         }
         for (var event : score.expressiveEvents()) {
             String id = event.eventId();
