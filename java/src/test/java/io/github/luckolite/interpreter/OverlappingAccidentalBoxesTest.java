@@ -139,4 +139,32 @@ public class OverlappingAccidentalBoxesTest {
     public void isolatedRawGlyphStillNeedsBothConnectors() throws Exception {
         assertFalse(rawNatural(false));
     }
+
+    @Test public void overlappingFlatCannotLendASharpSpine() throws Exception {
+        separatedFlat(60, 61);
+        Object lower = original();
+        separatedFlat(65, 44);
+        byte[] before = labels.clone(), gray = new byte[labels.length];
+        for (int i = 0; i < gray.length; i++) gray[i] = labels[i] == 0 ? (byte) 255 : 0;
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = component.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        Object head = ctor.newInstance(225, 78, 92, 55, 67, 85f, 61f);
+        var choose = OmrScoreInterpreter.class.getDeclaredMethod("chooseWrittenAccidental",
+                byte[].class, int.class, int.class, List.class, component, float.class, List.class, byte[].class);
+        choose.setAccessible(true);
+        for (float gap : new float[]{12, 13, 14}) {
+            var result = (OmrScoreInterpreter.WrittenAccidentalChoice) choose.invoke(null,
+                    labels, W, H, List.of(lower), head, gap, List.of(head), gray);
+            assertEquals(ScoreNoteEvent.ACCIDENTAL_FLAT, result.accidental());
+        }
+        assertArrayEquals(before, labels);
+    }
+
+    private void separatedFlat(int x, int y) {
+        rect(x, x + 2, y - 20, y + 7);
+        rect(x + 1, x + 8, y - 6, y - 4);
+        rect(x + 7, x + 10, y - 4, y + 1);
+        for (int i = 0; i < 9; i++) rect(x + 1 + i, x + 1 + i, y + 4 - i / 2, y + 7 - i / 2);
+    }
 }
