@@ -203,6 +203,17 @@ public final class OpeningChordFlatOwnershipTest {
     }
 
     private Object column(int index, int steps, boolean missingHead, int spacing) throws Exception {
+        return column(index, steps, missingHead, spacing, false, false);
+    }
+
+    @Test public void compactOwnersNeedVerifiedRestAndBothBodies() throws Exception {
+        assertNull(column(0, 3, false, 17, true, false));
+        assertNotNull(column(0, 3, false, 17, true, true));
+        assertNull(column(0, 3, true, 17, true, true));
+    }
+
+    private Object column(int index, int steps, boolean missingHead, int spacing,
+            boolean compact, boolean afterRest) throws Exception {
         Arrays.fill(labels, (byte) 0);
         Arrays.fill(prepared, (byte) 255);
         Arrays.fill(source, (byte) 255);
@@ -224,16 +235,17 @@ public final class OpeningChordFlatOwnershipTest {
             float x = centerX(component, ink);
             run.add(glyph.newInstance(x, ScoreNoteEvent.ACCIDENTAL_FLAT, Float.NaN, null));
             recognized.put(owner.newInstance(ink, GLYPH), x);
-            heads.add(head(component, 100, y));
+            heads.add(compact ? component(component, 100, 100, 110, y - 5, y + 5, 105f, y)
+                    : head(component, 100, y));
             fill(100, 119, y - 6, y + 6);
             if (missingHead && i == 1)
                 for (int line = y - 6; line <= y + 6; line++)
                     Arrays.fill(source, line * WIDTH + 100, line * WIDTH + 120, (byte) 255);
         }
         var read = root.getDeclaredMethod("localFlatColumn", byte[].class, byte[].class, byte[].class,
-                int.class, List.class, staff, float.class, List.class, Map.class);
+                int.class, List.class, staff, float.class, List.class, Map.class, boolean.class);
         read.setAccessible(true);
-        return read.invoke(null, labels, prepared, source, WIDTH, heads, row, 100f, run, recognized);
+        return read.invoke(null, labels, prepared, source, WIDTH, heads, row, 100f, run, recognized, afterRest);
     }
 
     @Test public void interleavedChordNeedsBothPrintedFlatCounters() throws Exception {

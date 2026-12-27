@@ -136,12 +136,12 @@ public class InlineSharpAttackAliasTest {
         unavailable.setAccessible(true);
         var detect = OmrScoreInterpreter.class.getDeclaredMethod("detectKeyChangesWithHeaders",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class,
-                List.class, List.class, List.class, List.class, budget, byte[].class, List.class, Map.class);
+                List.class, List.class, List.class, List.class, budget, byte[].class, List.class, Map.class, List.class);
         detect.setAccessible(true);
         var owned = new ArrayList<>();
         var keys = (List<?>) detect.invoke(null, labels, prepared, source, WIDTH, HEIGHT, regions,
                 List.of(upper, lower), candidates, heads, new ArrayList<>(), unavailable.invoke(null),
-                source, owned, null);
+                source, owned, null, List.of());
         assertEquals(List.of(new ScoreKeyChange(1, 5)), keys);
         if (!owned.isEmpty()) assertEquals(List.of(alias), owned);
         return owned.size();
