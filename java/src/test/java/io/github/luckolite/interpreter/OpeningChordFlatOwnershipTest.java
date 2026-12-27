@@ -331,4 +331,41 @@ public final class OpeningChordFlatOwnershipTest {
         }
         return result.size();
     }
+
+
+    @Test public void restMustShareBothOwnedFlatBodies() throws Exception {
+        assertTrue(flatRest(85, .25, false, false));
+        assertFalse(flatRest(58, .25, false, false));
+        assertFalse(flatRest(85, .125, false, false));
+        assertFalse(flatRest(85, .25, true, false));
+        assertFalse(flatRest(85, .25, false, true));
+    }
+
+    private boolean flatRest(float x, double duration, boolean ambiguous, boolean erased) throws Exception {
+        Arrays.fill(source, (byte) 255);
+        Class<?> root = OmrScoreInterpreter.class;
+        Class<?> component = nested(root, "Component");
+        var detected = cons(nested(root, "DetectedNote"), ScoreNoteEvent.class, component, float.class);
+        var choice = cons(nested(root, "WrittenAccidentalChoice"), int.class, Object.class, Object.class,
+                int.class, int.class, boolean.class);
+        var claims = new IdentityHashMap<>();
+        var notes = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            int y = 136 - 24*i;
+            var ink = flat(component, 75 + 8*i, y);
+            var head = head(component, 100, y);
+            fill(100, 119, y - 6, y + 6);
+            int mark = ScoreNoteEvent.ACCIDENTAL_FLAT;
+            var event = new ScoreNoteEvent(0, 110f/WIDTH, 3 + 3*i, 1, 2, (float) y/HEIGHT, false, 0, 0, mark);
+            notes.add(detected.newInstance(event, head, GAP));
+            claims.put(head, choice.newInstance(mark, ink, head, 1, 1, ambiguous && i == 1));
+        }
+        if (erased) Arrays.fill(source, 84 * WIDTH, 106 * WIDTH, (byte) 255);
+        var rest = new ScoreRestEvent(0, x/WIDTH, 124f/HEIGHT, 46f/HEIGHT, 1, 2, duration);
+        var read = root.getDeclaredMethod("chordFlatsOwnRest", ScoreRestEvent.class, List.class,
+                List.class, Map.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
+        read.setAccessible(true);
+        return (Boolean) read.invoke(null, rest, List.of(new MeasureRegion(0, 1, 0, 1)),
+                notes, claims, labels, prepared, source, WIDTH, HEIGHT);
+    }
 }

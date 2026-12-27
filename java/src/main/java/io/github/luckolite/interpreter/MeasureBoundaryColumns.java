@@ -13,9 +13,15 @@ final class MeasureBoundaryColumns {
     static List<Integer> measureBoundaries(
             BitSet columns, int width, int[] seedRows, float gap, int left, int right,
             float slope, StaffPitchTrack track, PrintedQuarterRestBoundary restBoundaries) {
+        return measureBoundaries(columns, width, seedRows, gap, left, right, slope, track,
+                restBoundaries, minimumMeasureGap(width, gap));
+    }
+
+    static List<Integer> measureBoundaries(
+            BitSet columns, int width, int[] seedRows, float gap, int left, int right,
+            float slope, StaffPitchTrack track, PrintedQuarterRestBoundary restBoundaries, int minimumGap) {
         List<Integer> boundaries = new ArrayList<>();
         boundaries.add(left);
-        int minimumGap = minimumMeasureGap(width, gap);
         // Clip each run before taking its midpoint, including a run crossing a shortened right edge.
         int next = columns.nextSetBit(0);
         while (next >= 0 && next < right - left) {

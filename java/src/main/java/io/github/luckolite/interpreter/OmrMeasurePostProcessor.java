@@ -1361,7 +1361,8 @@ final class OmrMeasurePostProcessor {
             var system = systems.get(0);
             var upper = system.firstStaff;
             var lower = system.lastStaff;
-            if (system.members.size() != 2 || upper.right - upper.left > width / 2) return null;
+            if (system.members.size() != 2 || upper.right - upper.left > width / 2
+                    || upper.right - upper.left >= width / 4 && coarseSpacing(width, system.members)) return null;
             return isolatedPrintedPair(labels, source, width, height, upper, lower, bars);
         }
 
@@ -1810,10 +1811,17 @@ final class OmrMeasurePostProcessor {
         // A tilted system may lose every staff label while retaining clear printed rules.
         if (gray != null && Math.abs(slope) > .001f)
             recoverRawStaffs(labels, gray, width, height, result, slope, semanticGray, origins);
-        if (result.isEmpty() && shortCandidates.size() == 2
-                && isolatedPrintedPair(labels, source, width, height,
-                        shortCandidates.get(0), shortCandidates.get(1), null) != null) {
-            result.addAll(shortCandidates);
+        if (result.isEmpty()) {
+            if (shortCandidates.size() == 2 && !coarseSpacing(width, shortCandidates)
+                    && isolatedPrintedPair(labels, source, width, height,
+                            shortCandidates.get(0), shortCandidates.get(1), null) != null) {
+                result.addAll(shortCandidates);
+            } else if (slope == 0 && gray != null && source != null && source.length == labels.length
+                    && minimumStrength > 10 && semanticStaffs.size() <= 2 && staffPixelCount > 0
+                    && width > height * 4L && Arrays.stream(rowStrength).max().orElse(0) < width / 4) {
+                result.addAll(isolatedRuns(labels, gray, source, width, height, rowStrength, restBoundaries, origins));
+            }
+            // Candidates cannot be inset cues without an established staff.
             shortCandidates.clear();
         }
         StaffRun terminal = shortCandidates.isEmpty() ? null
@@ -4799,6 +4807,51 @@ final class OmrMeasurePostProcessor {
         return rows;
     }
 
+    private static boolean coarseSpacing(int width, List<StaffRun> rows) {
+        float gap = Math.max(rows.get(0).gap, rows.get(1).gap);
+        return MeasureBoundaryColumns.minimumMeasureGap(width, gap) > 4 * gap;
+    }
+
+    // A wide white border raises both the semantic peak threshold and the minimum bar spacing.
+    // Keep the physical raster stride and origin, and measure spacing within each printed span.
+    private static List<StaffRun> isolatedRuns(byte[] labels, byte[] gray, byte[] source,
+            int width, int height, int[] projection, PrintedQuarterRestBoundary rests,
+            SelectedMeasureOrigins origins) {
+        var seeds = RawStaffLineDetector.detectFromStrength(projection, 10, height, gray, width);
+        if (seeds.size() != 2) return List.of();
+        // A blank horizontal strip through the center would break every spanning rule.
+        int center = (seeds.get(0).bottom() + seeds.get(1).top()) / 2;
+        int radius = Math.max(1, Math.round(Math.max(seeds.get(0).gap(), seeds.get(1).gap()) * .25f));
+        int first = Math.max(0, center - radius) * width;
+        int end = Math.min(height, center + radius + 1) * width;
+        while (first < end && (source[first] & 255) > RAW_BARLINE_DARK) first++;
+        if (first == end) return List.of();
+        var result = new ArrayList<StaffRun>(2);
+        for (var seed : seeds) {
+            int[] rows = seed.rows();
+            float gap = seed.gap();
+            if (gap < 5 || MeasureBoundaryColumns.minimumMeasureGap(width, gap) <= 4 * gap) return List.of();
+            int[] columns = StaffEndpointInk.rawStaffColumns(source, width, height, rows, gap);
+            int sum = Arrays.stream(columns).sum();
+            int left = StaffEndpointInk.percentileColumn(columns, sum, .012f);
+            int right = StaffEndpointInk.percentileColumn(columns, sum, .988f);
+            if (right - left >= width / 4 || right - left <= 32 * gap) return List.of();
+            var cuts = findBarlineColumns(labels, gray, width, height, rows, gap, left, right, 0, null);
+            var bars = MeasureBoundaryColumns.measureBoundaries(
+                    cuts, width, rows, gap, left, right, 0, null, rests,
+                    MeasureBoundaryColumns.minimumMeasureGap(right - left, gap));
+            if (bars.size() < 4) return List.of();
+            result.add(new StaffRun(rows[0], rows[4], gap, left, right, bars, 0));
+        }
+        if (isolatedPrintedPair(labels, source, width, height, result.get(0), result.get(1), null) == null)
+            return List.of();
+        if (origins != null) for (int i = 0; i < 2; i++) {
+            var row = result.get(i);
+            origins.born(row, seeds.get(i).rows(), row.gap, row.left, row.right, 0, null);
+        }
+        return result;
+    }
+
     // A large paper margin can put both long staves below the page-relative width floor.
     // Require two playable rows joined at both ends and at independent printed dividers.
     private static CompactStaffRailRecovery.Pair isolatedPrintedPair(
@@ -4809,9 +4862,7 @@ final class OmrMeasurePostProcessor {
         if (gray == null || gray.length != labels.length || upper.slope != 0 || lower.slope != 0
                 || gap < 5 || space < gap * 2 || space > MAX_CONNECTED_STAFF_SEPARATION_GAPS * gap
                 || Math.abs(upper.gap - lower.gap) > gap * .12f
-                || Math.abs(upper.left - lower.left) > gap || Math.abs(upper.right - lower.right) > gap
-                // Wider page-relative cut spacing can already have merged separate short measures.
-                || MeasureBoundaryColumns.minimumMeasureGap(width, gap) > 4 * gap) return null;
+                || Math.abs(upper.left - lower.left) > gap || Math.abs(upper.right - lower.right) > gap) return null;
         int reach = Math.round(gap * 1.3f);
         if (!fullFrameRuleNear(gray, width, upper, lower, upper.left, reach, gap)
                 || !fullFrameRuleNear(gray, width, upper, lower, upper.right, reach, gap)) return null;

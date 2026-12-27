@@ -158,4 +158,53 @@ public class CompactStaffRailRecoveryTest {
         assertNull(geometry.compactPair());
         assertTrue(geometry.measures().isEmpty());
     }
+
+    private static Image paddedRow(int width, int left, boolean connected, boolean openingRest) {
+        byte[] labels = new byte[width * H], gray = new byte[width * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[] {18, 92}) {
+            for (int line = 0; line < 5; line++) {
+                int at = (top + 8 * line) * width + left;
+                Arrays.fill(labels, at, at + 361, OmrMeasurePostProcessor.STAFF);
+                Arrays.fill(gray, at, at + 361, (byte) 25);
+            }
+            for (int x = left + (openingRest ? 50 : 14); x < left + 360; x += 36) {
+                for (int y = top + 10; y < top + 16; y++) {
+                    int at = y * width + x;
+                    Arrays.fill(labels, at, at + 8, OmrMeasurePostProcessor.NOTEHEAD);
+                    Arrays.fill(gray, at, at + 8, (byte) 15);
+                }
+            }
+        }
+        for (int x = left; x <= left + 360; x += 36) {
+            for (int y = 18; y <= 124; y++) {
+                if (!connected && y > 50 && y < 92) continue;
+                gray[y * width + x] = 0;
+                labels[y * width + x] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+        }
+        return new Image(labels, gray);
+    }
+
+    @Test public void blankPaddingCannotMergeNarrowBarsOrJoinIndependentRows() {
+        int width = 2112;
+        for (int left : new int[] {60, 832, 1660}) {
+            var printed = paddedRow(width, left, true, true);
+            var geometry = NativeDecoderStages.geometry(printed.label(), printed.gray(), width, H);
+            assertEquals(10, geometry.measures().size());
+            assertNotNull(geometry.compactPair());
+            for (int i = 0; i < 10; i++) {
+                var bar = geometry.measures().get(i);
+                float x = left + 36 * i + 18;
+                assertTrue(bar.left() * width < x && bar.right() * width > x);
+            }
+            // Every uninterrupted segment on this tightly packed grid is shorter than two spaces.
+            var dense = paddedRow(width, left, true, false);
+            assertNull(NativeDecoderStages.geometry(dense.label(), dense.gray(), width, H).compactPair());
+            var separate = paddedRow(width, left, false, true);
+            var isolated = NativeDecoderStages.geometry(separate.label(), separate.gray(), width, H);
+            assertTrue(isolated.measures().isEmpty());
+            assertNull(isolated.compactPair());
+        }
+    }
 }

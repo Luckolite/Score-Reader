@@ -5589,6 +5589,8 @@ final class OmrScoreInterpreter {
                                     rest, measures, staffs, rawClefGlyphs, result, gray, annotationGray, width, height)
                             && !commonTimeHeaderOwnsEighthRest(
                                     rest, measures, staffs, joined, labels, gray, annotationGray, width, height)
+                            && !chordFlatsOwnRest(rest, measures, joined, writtenAccidentalChoices,
+                                    labels, gray, annotationGray, width, height)
                             && !printedSharpOwnsSixteenthRest(
                                     rest, measures, joined, labels, gray, annotationGray, width, height))
                     .toList();
@@ -18708,6 +18710,52 @@ final class OmrScoreInterpreter {
                 return false;
         }
         return true;
+    }
+
+    // Interlocked flat bowls can form the two hooks of a rest. Require two
+    // explicit chord owners and keep any separate rest before the flat column.
+    private static boolean chordFlatsOwnRest(ScoreRestEvent rest, List<MeasureRegion> measures,
+            List<DetectedNote> notes, Map<Object, WrittenAccidentalChoice> choices,
+            byte[] labels, byte[] gray, byte[] source, int width, int height) {
+        if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .25
+                || rest.staffCount() != 2 || rest.measureIndex() < 0 || rest.measureIndex() >= measures.size()
+                || labels == null || labels.length != gray.length) return false;
+        var bar = measures.get(rest.measureIndex());
+        float x = width * (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left()));
+        float y = rest.pageY() * height;
+        Component first = null, firstFlat = null;
+        for (var n : notes) {
+            var e = n.event;
+            if (e.measureIndex() != rest.measureIndex() || e.staffIndex() != rest.staffIndex()
+                    || e.staffCount() != 2 || e.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || e.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
+                    || e.visualSize() != ScoreNoteEvent.VisualSize.FULL) continue;
+            float gap = n.staffGap;
+            var head = n.head;
+            if (!(gap >= 7 && gap <= 40) || head.minX <= x || head.centerX - x > 2 * gap
+                    || rest.pageHeight() * height < 2.5f * gap || rest.pageHeight() * height > 3.3f * gap) continue;
+            var choice = choices.get(head);
+            if (choice == null || choice.ambiguous() || choice.accidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
+                    || !(choice.glyph() instanceof Component flat) || flat.minX > x || flat.maxX < x
+                    || flat.maxX >= head.minX) continue;
+            var shape = new AccidentalCandidate(flat, OmrMeasurePostProcessor.CLEF_OR_KEY);
+            if (!chordAccidentalInk(labels, gray, source, width, shape, gap, false)
+                    || Math.abs(flatPitchCenter(labels, width, shape, gap) - head.centerY) > gap * .34f) continue;
+            if (first == null) {
+                first = head;
+                firstFlat = flat;
+                continue;
+            }
+            float interval = Math.abs(first.centerY - head.centerY) / gap;
+            if (firstFlat == flat || Math.abs(first.centerX - head.centerX) > .14f * gap
+                    || interval < 1.4f || interval > 2.1f
+                    || Math.abs(y - (first.centerY + head.centerY) * .5f) > gap
+                    || Math.abs(firstFlat.centerX - flat.centerX) >= .65f * gap
+                    || (first.centerY - head.centerY) * (firstFlat.centerX - flat.centerX) >= 0) continue;
+            return chordBodies(gray, width, first, head, gap)
+                    && (gray == source || chordBodies(source, width, first, head, gap));
+        }
+        return false;
     }
 
     /** A complete inline sharp can seed a false sixteenth-rest proposal on the same ink. */
