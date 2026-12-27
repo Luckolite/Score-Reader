@@ -18099,6 +18099,9 @@ final class OmrScoreInterpreter {
                         glyphs, rawHeader, clef, staff, firstInRow, left, right);
                 glyphs.sort(Comparator.comparingDouble(SignatureGlyph::x));
 
+                if (!firstInRow && clef == null && courtesy == null)
+                    corroborateInlineCancellation(glyphs, recognized, candidates, labels, gray,
+                            repeatedSharpSource, width, height, staff, boundary, firstHead, prior, rawCourtesy);
                 List<SignatureGlyph> singleBarRun =
                         singleBarCancellationRun(
                                 labels,
@@ -22389,6 +22392,62 @@ final class OmrScoreInterpreter {
         return sampled > 0 && covered >= sampled * .90f;
     }
 
+    private static boolean cancellationBar(byte[] gray, int width, int height,
+            Staff staff, float boundary) {
+        for (int x = Math.max(0, Math.round(boundary - staff.gap * .6f));
+                x <= Math.min(width - 1, Math.round(boundary + staff.gap * .6f));
+                x++) if (fullStaffRule(gray, width, height, x, staff, 205)) return true;
+        return false;
+    }
+
+    // A cropped natural can acquire a flat or sharp label. Reconsider just
+    // one sign among the other explicit naturals of a complete cancellation.
+    private static void corroborateInlineCancellation(List<SignatureGlyph> glyphs,
+            Map<AccidentalCandidate, Float> recognized, List<AccidentalCandidate> candidates,
+            byte[] labels, byte[] gray, byte[] raw, int width, int height, Staff staff,
+            float boundary, float firstHead, Integer prior, RawCourtesyBudget budget) {
+        int count = glyphs.size();
+        float gap = staff.gap;
+        if (prior == null || count < 2 || count > 7 || count != Math.abs(prior)
+                || budget == null || budget.exhausted || !sameRaster(gray, raw)
+                || staff.count != 2 || !Float.isFinite(firstHead) || firstHead >= width
+                || glyphs.get(0).x < boundary || glyphs.get(0).x - boundary > 2 * gap
+                || firstHead - glyphs.get(count - 1).x < 1.35f * gap) return;
+        int disputed = -1;
+        for (int i = 0; i < count; i++) {
+            SignatureGlyph sign = glyphs.get(i);
+            if (i > 0) {
+                float dx = sign.x - glyphs.get(i - 1).x;
+                if (dx < gap * .65f || dx > gap * 1.85f) return;
+            }
+            if (sign.accidental == ScoreNoteEvent.ACCIDENTAL_NATURAL) {
+                if (!Float.isFinite(sign.pitchY)) return;
+            } else {
+                if (disputed >= 0) return;
+                disputed = i;
+            }
+        }
+        if (disputed < 0 || !cancellationBar(gray, width, height, staff, boundary)) return;
+        var original = glyphs.get(disputed);
+        Component seed = null;
+        for (var entry : recognized.entrySet()) {
+            if (Math.abs(entry.getValue() - original.x) > .1f * gap) continue;
+            if (seed != null) return;
+            seed = entry.getKey().component;
+        }
+        if (seed == null) return;
+        var body = rawCourtesyNaturalBody(gray, width, height, seed, gap, budget);
+        if (body == null) return;
+        if (raw != gray) {
+            var source = rawCourtesyNaturalBody(raw, width, height, seed, gap, budget);
+            if (source == null || Math.abs(source.pitchY - body.pitchY) > .2f * gap) return;
+        }
+        glyphs.set(disputed, new SignatureGlyph(original.x, ScoreNoteEvent.ACCIDENTAL_NATURAL,
+                body.pitchY, seed));
+        if (!cancellationEvidence(labels, gray, width, height, glyphs, staff, candidates).cancels(prior))
+            glyphs.set(disputed, original);
+    }
+
     /**
      * A mixed cancellation run can follow a single printed measure bar. Its two glyph families must
      * retain their musical fourth/fifth order.
@@ -22415,11 +22474,7 @@ final class OmrScoreInterpreter {
         if (glyphs.get(0).x - boundary < -staff.gap * .12f
                 || glyphs.get(0).x - boundary > staff.gap * 2
                 || firstHead - glyphs.get(glyphs.size() - 1).x < staff.gap) return List.of();
-        boolean bar = false;
-        for (int x = Math.max(0, Math.round(boundary - staff.gap * .6f));
-                x <= Math.min(width - 1, Math.round(boundary + staff.gap * .6f));
-                x++) bar |= fullStaffRule(gray, width, height, x, staff, 205);
-        if (!bar) return List.of();
+        if (!cancellationBar(gray, width, height, staff, boundary)) return List.of();
         float first = Float.NaN, previous = Float.NaN;
         for (int i = 0; i < glyphs.size(); i++) {
             var glyph = glyphs.get(i);

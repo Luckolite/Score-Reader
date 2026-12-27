@@ -499,30 +499,76 @@ public final class Main {
                 after.measures().subList(cut, end), restoredNotes);
         if (projected == before || !projected.equals(after)) return false;
 
+        int[] retainedOwners = new int[before.notes().size()];
+        int[] recoveredOwners = new int[restoredNotes.size()];
+        int nextRetained = 0, nextRecovered = 0;
+        for (int i = 0; i < after.notes().size(); i++) {
+            int bar = after.notes().get(i).measureIndex();
+            if (bar >= cut && bar < end) recoveredOwners[nextRecovered++] = i;
+            else retainedOwners[nextRetained++] = i;
+        }
+
         double beforeOffset = 0, insertedBeats = 0;
         for (int i = 0; i < cut; i++) beforeOffset += oldBeats[i];
-        for (float beats : localBeats) insertedBeats += beats;
+        var insertedStarts = new double[count];
+        for (int i = 0; i < count; i++) {
+            insertedStarts[i] = beforeOffset + insertedBeats;
+            insertedBeats += localBeats[i];
+        }
         Map<Map<?,?>,Integer> expected = new HashMap<>(), seen = new HashMap<>(), added = new HashMap<>();
         for (Object item : (List<?>) original.get("events")) {
             var event = (Map<?,?>) item;
             boolean following = (int) event.get("measureIndex") >= cut;
-            expected.merge(shiftedRosterEvent(event, following ? count : 0, following ? insertedBeats : 0),
-                    1, Integer::sum);
+            var relocated = shiftedRosterEvent(event, following ? count : 0, following ? insertedBeats : 0);
+            if (!remapWrittenPrincipal(relocated, retainedOwners)) return false;
+            expected.merge(relocated, 1, Integer::sum);
         }
         for (Object item : (List<?>) updated.get("events")) {
             var event = (Map<?,?>) item;
             int bar = (int) event.get("measureIndex");
-            if (bar >= cut && bar < end) added.merge(localClockEvent(event, 0, 0), 1, Integer::sum);
-            else seen.merge(shiftedRosterEvent(event, 0, 0), 1, Integer::sum);
+            if (bar >= cut && bar < end) {
+                var relocated = localClockEvent(event, 0, 0);
+                removeRedundantWrittenPlacement(relocated, insertedStarts[bar - cut]);
+                added.merge(relocated, 1, Integer::sum);
+            } else seen.merge(shiftedRosterEvent(event, 0, 0), 1, Integer::sum);
         }
         if (!expected.equals(seen) || added.isEmpty()) return false;
         expected.clear();
-        for (Object item : (List<?>) detail.get("events"))
-            expected.merge(localClockEvent((Map<?,?>) item, cut, beforeOffset), 1, Integer::sum);
+        for (Object item : (List<?>) detail.get("events")) {
+            var relocated = localClockEvent((Map<?,?>) item, cut, beforeOffset);
+            if (!remapWrittenPrincipal(relocated, recoveredOwners)) return false;
+            int bar = (int) relocated.get("measureIndex");
+            if (bar < cut || bar >= end) return false;
+            removeRedundantWrittenPlacement(relocated, insertedStarts[bar - cut]);
+            expected.merge(relocated, 1, Integer::sum);
+        }
         return expected.equals(added);
     }
 
-    private static Map<?,?> shiftedRosterEvent(Map<?,?> event, int barOffset, double beatOffset) {
+    // A grace elsewhere on the page causes normal notes to carry explicit written
+    // positions. The independent crop may represent the same values implicitly.
+    static void removeRedundantWrittenPlacement(Map<Object,Object> event, double barStart) {
+        if (!(event.get("writtenPlacement") instanceof ScoreNoteTiming.WrittenPlacement value)
+                || value.principalIndex() != -1 || value.ordinal() != -1 || value.afterGrace()
+                || value.stealPercent() != 0) return;
+        long at = ((Number) event.get("startBeat")).longValue();
+        double length = ((Number) event.get("durationBeats")).doubleValue();
+        if (at == Math.round((barStart + value.onsetBeats()) * 48_000)
+                && Math.round(length * 48_000) == Math.round(value.durationBeats() * 48_000))
+            event.remove("writtenPlacement");
+    }
+
+    static boolean remapWrittenPrincipal(Map<Object,Object> event, int[] noteOwners) {
+        if (!(event.get("writtenPlacement") instanceof ScoreNoteTiming.WrittenPlacement old) || !old.grace())
+            return true;
+        int principal = old.principalIndex();
+        if (principal >= noteOwners.length) return false;
+        event.put("writtenPlacement", new ScoreNoteTiming.WrittenPlacement(old.onsetBeats(), old.durationBeats(),
+                noteOwners[principal], old.ordinal(), old.afterGrace(), old.stealPercent()));
+        return true;
+    }
+
+    private static Map<Object,Object> shiftedRosterEvent(Map<?,?> event, int barOffset, double beatOffset) {
         var shifted = localClockEvent(event, barOffset, beatOffset);
         shifted.put("x", event.get("x"));
         shifted.put("y", event.get("y"));

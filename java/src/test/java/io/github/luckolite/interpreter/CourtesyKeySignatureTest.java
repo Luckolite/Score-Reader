@@ -129,4 +129,41 @@ public final class CourtesyKeySignatureTest {
         assertEquals(List.of(2), pairedTail(549, 0, true));
         assertEquals(List.of(2), pairedTail(533, 10, true));
     }
+
+    private List<Integer> inlinePair(boolean dissent, boolean bar, int pitchOffset) {
+        var f = new JoinedSignatureSharpTest();
+        int w = JoinedSignatureSharpTest.W, h = JoinedSignatureSharpTest.H;
+        for (int top : new int[] {100, 260}) {
+            f.row(top, 2, 0, false);
+            if (bar) for (int y = top; y <= top + 64; y++)
+                for (int x = 398; x <= 400; x++) f.ink(x, y, 1);
+            natural(f, 439, top + 24);
+            for (int y = top - 16; y <= top + 38; y++)
+                for (int x = 342; x <= 358; x++)
+                    if (f.labels[y * w + x] == 1 || f.labels[y * w + x] == 2)
+                        f.ink(x + 170, y, f.labels[y * w + x]);
+        }
+        // Only the semantic mask mistakes the first natural for a sharp.
+        byte[] before = f.labels.clone();
+        byte[] empty = f.gray.clone();
+        for (int top : new int[] {100, 260}) natural(f, 418, top + pitchOffset);
+        byte[] paper = f.gray.clone();
+        System.arraycopy(before, 0, f.labels, 0, before.length);
+        System.arraycopy(empty, 0, f.gray, 0, empty.length);
+        for (int top : new int[] {100, 260}) f.sharp(418, top + pitchOffset);
+        var regions = List.of(new MeasureRegion(180f/w, 400f/w, 65f/h, 359f/h),
+                new MeasureRegion(400f/w, 620f/w, 65f/h, 359f/h));
+        var keys = OmrScoreInterpreter.analyze(f.labels, paper, w, h, regions,
+                dissent ? f.gray : paper).keyChanges();
+        var result = new java.util.ArrayList<Integer>();
+        for (var key : keys) result.add(key.fifths());
+        return result;
+    }
+
+    @Test public void inlineCancellationRequiresPrintedEvidence() {
+        assertEquals(List.of(2, 0), inlinePair(false, true, 0));
+        assertEquals(List.of(2), inlinePair(true, true, 0));
+        assertEquals(List.of(2), inlinePair(false, false, 0));
+        assertEquals(List.of(2), inlinePair(false, true, 16));
+    }
 }

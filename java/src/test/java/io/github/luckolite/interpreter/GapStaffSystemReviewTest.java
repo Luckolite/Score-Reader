@@ -65,6 +65,36 @@ public final class GapStaffSystemReviewTest {
         }
     }
 
+    @Test
+    public void reindexGracePrincipalWithoutChangingItsWrittenClock() {
+        var event = new java.util.HashMap<Object,Object>();
+        var placement = new ScoreNoteTiming.WrittenPlacement(.5, .125, 2, 1, true, 25);
+        event.put("writtenPlacement", placement);
+        assertTrue(Main.remapWrittenPrincipal(event, new int[] {0, 1, 10}));
+        assertEquals(new ScoreNoteTiming.WrittenPlacement(.5, .125, 10, 1, true, 25),
+                event.get("writtenPlacement"));
+        assertFalse(Main.remapWrittenPrincipal(event, new int[] {0, 1, 10}));
+    }
+
+    @Test
+    public void onlyImplicitEquivalentWrittenPlacementsNormalizeAcrossACrop() {
+        var event = new java.util.HashMap<Object,Object>();
+        event.put("startBeat", 624_000L);
+        event.put("durationBeats", 1d);
+        var ordinary = new ScoreNoteTiming.WrittenPlacement(1, 1, -1, -1, false, 0);
+        event.put("writtenPlacement", ordinary);
+        Main.removeRedundantWrittenPlacement(event, 12);
+        assertFalse(event.containsKey("writtenPlacement"));
+        var expressive = new ScoreNoteTiming.WrittenPlacement(1, .5, -1, -1, false, 0);
+        event.put("writtenPlacement", expressive);
+        Main.removeRedundantWrittenPlacement(event, 12);
+        assertSame(expressive, event.get("writtenPlacement"));
+        var grace = new ScoreNoteTiming.WrittenPlacement(1, 1, 9, 0, false, 25);
+        event.put("writtenPlacement", grace);
+        Main.removeRedundantWrittenPlacement(event, 12);
+        assertSame(grace, event.get("writtenPlacement"));
+    }
+
     private static final class Raster {
         final byte[] labels = new byte[WIDTH * HEIGHT];
         final byte[] gray = new byte[labels.length];
