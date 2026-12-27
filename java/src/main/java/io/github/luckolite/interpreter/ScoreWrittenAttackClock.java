@@ -433,6 +433,59 @@ final class ScoreWrittenAttackClock {
         return true;
     }
 
+    // The fixed chord tolerance can exceed a whole pulse in a rapid passage.
+    // Require a complete column grid before treating nearby attacks as distinct.
+    static double completeRapidOnset(
+            ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        int beams = target.beamCount();
+        int pulse = 1 << beams;
+        int slots = (int) (beats * pulse);
+        if (slots < 16 || slots != beats * pulse || voice.size() < slots) return Double.NaN;
+        double first = voice.get(0).positionInMeasure();
+        if (first > .07) return Double.NaN;
+        double width = .34 / slots;
+        double column = first;
+        int index = -1, selected = -1, quarters = 0;
+        ScoreNoteEvent attack = null, held = null;
+        for (var note : voice) {
+            if (note.tupletDivisor() != 1 || note.crossStaffBeam() || note.compactOpening()
+                    || note.leadingRestBeats() > 0 || note.followingRestBeats() > 0)
+                return Double.NaN;
+            double x = note.positionInMeasure();
+            if (index < 0 || x - column > width) {
+                if (index >= 0 && attack == null) return Double.NaN;
+                column = x;
+                index++;
+                attack = held = null;
+            }
+            if (note.beamCount() == beams && ScoreNoteTiming.writtenDurationBeats(note) == 1. / pulse) {
+                if (attack != null && x - column > .25 / slots
+                        && (Math.abs(attack.staffStep() - note.staffStep()) != 1
+                                || attack.stemDirection() * note.stemDirection() != 1)) return Double.NaN;
+                if (attack == null) attack = note;
+            } else if (note.beamCount() == 0 && index % pulse == 0 && held == null
+                    && x == column && ScoreNoteTiming.writtenDurationBeats(note) == 1.) {
+                held = note;
+                quarters++;
+            } else return Double.NaN;
+            if (held != null && attack != null && held.stemDirection() * attack.stemDirection() != -1)
+                return Double.NaN;
+            if (note == target) selected = index;
+        }
+        if (selected < 0 || index != slots - 1 || attack == null || column - first < .78 * index / slots
+                || quarters != 0 && quarters != beats) return Double.NaN;
+        double scale = index / (column - first);
+        index = -1;
+        for (var note : voice) {
+            double x = note.positionInMeasure();
+            if (index >= 0 && x - column <= width) continue;
+            index++;
+            if (Math.abs((x - first) * scale - index) > .28) return Double.NaN;
+            column = x;
+        }
+        return (double) selected / pulse;
+    }
+
     // Fast runs can have neighboring columns inside the normal chord tolerance.
     // Test complete and trailing-silence interpretations before inferring any gaps.
     private static double denseRunOnset(

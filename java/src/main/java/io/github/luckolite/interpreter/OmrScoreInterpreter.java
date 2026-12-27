@@ -58464,6 +58464,23 @@ final class OmrScoreInterpreter {
         return bows;
     }
 
+    // Paper correction can darken a single pixel on a fine line. A printed
+    // dot at this scale should have a body in both axes in the original.
+    private static boolean correctedDotSpeck(byte[] gray, byte[] raw, int width, int height,
+            Component dot, float gap) {
+        if (dot.area != 1 || !(gap >= 6) || gray == raw || !sameRaster(gray, raw)
+                || gray.length != (long) width * height) return false;
+        int x = dot.minX, y = dot.minY;
+        if (x < 1 || x >= width - 1 || y < 1 || y >= height - 1) return false;
+        int i = y * width + x;
+        int tone = raw[i] & 255;
+        if (tone < 120 || tone - (gray[i] & 255) < 24) return false;
+        int cutoff = tone + 24;
+        boolean left = (raw[i - 1] & 255) <= cutoff, right = (raw[i + 1] & 255) <= cutoff;
+        boolean above = (raw[i - width] & 255) <= cutoff, below = (raw[i + width] & 255) <= cutoff;
+        return left == right && above == below && left != above;
+    }
+
     private static int countAugmentationDots(
             List<Component> candidates,
             Component head,
@@ -58744,6 +58761,8 @@ final class OmrScoreInterpreter {
         if (first.centerX - head.maxX > gap * 1.55f) return 0;
         if (aligned.size() == 1) {
             if (hollowHead || gray == null) return 1;
+            if (eighthSource != null
+                    && correctedDotSpeck(gray, eighthSource.original, width, height, first, gap)) return 0;
             if (adjacentDescendingStaccato(gray, width, height, head, first, neighboringHeads, gap)
                     || adjacentAscendingStaccato(
                             gray, width, height, head, first, neighboringHeads, gap)

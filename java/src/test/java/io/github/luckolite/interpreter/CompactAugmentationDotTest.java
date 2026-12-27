@@ -151,4 +151,36 @@ public class CompactAugmentationDotTest {
         d.count();
         assertArrayEquals(before, d.gray);
     }
+
+    @Test public void paperCorrectionCannotCreateADotOnASingleThinStroke() throws Exception {
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = type.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var reject = OmrScoreInterpreter.class.getDeclaredMethod("correctedDotSpeck",
+                byte[].class, byte[].class, int.class, int.class, type, float.class);
+        reject.setAccessible(true);
+        var speck = ctor.newInstance(1, 10, 10, 10, 10, 10f, 10f);
+        int width = 21, center = 10 * width + 10;
+        for (int axis : new int[]{1, width}) {
+            byte[] raw = new byte[width * width];
+            Arrays.fill(raw, (byte) 255);
+            raw[center] = (byte) 150;
+            raw[center - axis] = (byte) 162;
+            raw[center + axis] = (byte) 155;
+            byte[] prepared = raw.clone();
+            prepared[center] = 98;
+            assertTrue((boolean) reject.invoke(null, prepared, raw, width, width, speck, 8f));
+            assertFalse((boolean) reject.invoke(null, raw.clone(), raw, width, width, speck, 8f));
+            assertFalse((boolean) reject.invoke(null, prepared, null, width, width, speck, 8f));
+            assertFalse((boolean) reject.invoke(null, prepared, raw, width, width, speck, 4f));
+            int across = axis == 1 ? width : 1;
+            raw[center + across] = (byte) 155;
+            assertFalse((boolean) reject.invoke(null, prepared, raw, width, width, speck, 8f));
+            raw[center - across] = (byte) 155;
+            assertFalse((boolean) reject.invoke(null, prepared, raw, width, width, speck, 8f));
+            Arrays.fill(raw, (byte) 255);
+            raw[center] = (byte) 150;
+            assertFalse((boolean) reject.invoke(null, prepared, raw, width, width, speck, 8f));
+        }
+    }
 }

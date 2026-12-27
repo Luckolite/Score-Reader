@@ -1157,6 +1157,12 @@ public final class ScoreNoteTiming {
                 i = next;
             }
         }
+        // A complete rapid pulse must not snap onto an adjacent staff's slower beat.
+        if (target.beamCount() >= 3 && notes.size() >= 16) {
+            double rapid = ScoreWrittenAttackClock.completeRapidOnset(
+                    target, measureVoice(target, notes), safeBeats);
+            if (Double.isFinite(rapid)) return rapid;
+        }
         double opening = ScoreWrittenVoiceClocks.mixedOpeningOnset(target, notes, safeBeats);
         if (Double.isFinite(opening)) return opening;
         double voiceOnset = voiceBeatInMeasure(target, notes, safeBeats);
