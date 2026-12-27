@@ -99,4 +99,72 @@ public class DenseProvenFlagsTest {
         var beamed=page(-1).withBeamSource(ScoreBeamSource.capture(0,16,List.of(group),List.of()));
         assertSame(beamed,repair(beamed,ink.clone()));
     }
+
+    private static final int RETURN_X = 48 + 5 * 36;
+    private final List<PlayingTechniqueDetector.Staff> small =
+            List.of(new PlayingTechniqueDetector.Staff(Y - 16, Y + 16, 8, 0, 1));
+
+    private ScorePageInterpretation shortLane(int direction, boolean apparentDot) {
+        Arrays.fill(ink, (byte)255);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 18; i++) {
+            int x = 48 + i * 36;
+            int dots = i == 5 && apparentDot ? 1 : 0;
+            notes.add(new ScoreNoteEvent(0, x / (float) WIDTH, 4, 0, 1, Y / (float) HEIGHT,
+                    false, dots, 1, 2, 0).withStemDirection(i == 3 ? 0 : direction));
+            int shaft = x + 4 * direction;
+            for (int j = 0; j <= 32; j++) ink[(Y - direction * j) * WIDTH + shaft] = 0;
+            for (int c = 1; c <= 7; c++) {
+                for (int offset : new int[]{2, 8, 15}) {
+                    if (offset == 15 && i % 3 == 2) continue;
+                    ink[(Y - direction * (32 - c - offset)) * WIDTH + shaft + c] = 0;
+                }
+            }
+        }
+        if (apparentDot) {
+            for (int k = 2; k <= 16; k++)
+                ink[(Y - k) * WIDTH + RETURN_X + 12] = (byte)165;
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+    }
+
+    private ScorePageInterpretation restore(ScorePageInterpretation page, byte[] raw) {
+        return DenseFlagClosure.apply(page, ink, raw, WIDTH, HEIGHT, small);
+    }
+
+    @Test public void singleUnlabelledStemNeedsTwoRastersAndNoOpposingShaft() {
+        for (int direction : new int[]{-1, 1}) {
+            var before = shortLane(direction, false);
+            var after = restore(before, ink.clone());
+            for (int i = 0; i < 18; i++) {
+                assertEquals(direction, after.notes().get(i).stemDirection());
+                assertEquals(i % 3 == 2 ? 2 : 3, after.notes().get(i).beamCount());
+            }
+            int x = 48 + 3 * 36;
+            byte[] conflict = ink.clone();
+            byte[] missing = ink.clone();
+            for (int k = 0; k <= 32; k++) {
+                conflict[(Y + direction * k) * WIDTH + x - 4 * direction] = 0;
+                missing[(Y - direction * k) * WIDTH + x + 4 * direction] = (byte)255;
+            }
+            assertSame(before, restore(before, conflict));
+            assertSame(before, restore(before, missing));
+        }
+    }
+
+    @Test public void onlyContinuousPaleReturnCanRemoveExtraDot() {
+        var before = shortLane(1, true);
+        assertEquals(1, before.notes().get(5).augmentationDots());
+        assertEquals(0, restore(before, ink.clone()).notes().get(5).augmentationDots());
+        var gap = ink.clone();
+        gap[(Y - 5) * WIDTH + RETURN_X + 12] = (byte)255;
+        assertSame(before, restore(before, gap));
+        for (int tone : new int[]{0, 150}) {
+            var separate = ink.clone();
+            for (int k = 0; k < 2; k++) for (int m = 0; m < 2; m++)
+                separate[(Y - 3 + k) * WIDTH + RETURN_X + 16 + m] = (byte)tone;
+            assertSame(before, restore(before, separate));
+        }
+    }
 }

@@ -139,17 +139,27 @@ final class DenseFlagClosure {
         if (voices.values().stream().noneMatch(ids -> ids.size() >= 16)) return page;
         double beats = meter.quarterBeats();
         var staffCounts = new HashMap<StaffVoice, Integer>();
-        for (var note : notes)
-            staffCounts.merge(new StaffVoice(note.measureIndex(), note.staffIndex()), 1, Integer::sum);
+        var unknown = new HashMap<StaffVoice, Integer>();
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            var staff = new StaffVoice(note.measureIndex(), note.staffIndex());
+            staffCounts.merge(staff, 1, Integer::sum);
+            if (note.stemDirection() == 0) unknown.put(staff, i);
+        }
         var beamed = beamOwners(page);
         ArrayList<ScoreNoteEvent> edited = null;
         for (var entry : voices.entrySet()) {
             var lane = entry.getKey();
             var ids = entry.getValue();
+            var key = new StaffVoice(lane.measure(), lane.staff());
+            // A missing direction can join a single voice only after the same two-plane
+            // stem and flag checks as its neighbors, with no conflicting opposite shaft.
+            if (ids.size() >= 16 && ids.size() + 1 == staffCounts.get(key) && unknown.containsKey(key))
+                ids.add(unknown.get(key));
             int size = ids.size();
             if (size < 16 || size > 48 || lane.measure() < 0 || lane.measure() >= page.measures().size()
                     || lane.measure() == 0 && page.openingPickup()
-                    || staffCounts.get(new StaffVoice(lane.measure(), lane.staff())) != size) continue;
+                    || staffCounts.get(key) != size) continue;
             double observed = 0;
             for (int id : ids) observed += ScoreNoteTiming.writtenDurationBeats(notes.get(id));
             if (!(observed > beats)) continue;
@@ -192,12 +202,18 @@ final class DenseFlagClosure {
                     valid = false;
                     break;
                 }
+                if (note.stemDirection() == 0
+                        && (PairedTremoloInk.stem(gray, width, height, x, y, gap, -lane.direction()) != null
+                            || PairedTremoloInk.stem(original, width, height, x, y, gap, -lane.direction()) != null)) {
+                    valid = false;
+                    break;
+                }
                 int hooks = ribbons(gray, original, width, height, a, b, gap, lane.direction());
                 if (hooks < note.beamCount() || hooks == 0) {
                     valid = false;
                     break;
                 }
-                var candidate = hooks == note.beamCount() ? note
+                var candidate = hooks == note.beamCount() && note.stemDirection() != 0 ? note
                         : note.withBeamDotsAndStem(hooks, note.augmentationDots(), lane.direction(), 0);
                 replacements[i] = candidate;
                 double duration = ScoreNoteTiming.writtenDurationBeats(candidate);
@@ -210,13 +226,65 @@ final class DenseFlagClosure {
                 priorX = x;
                 priorDuration = duration;
             }
-            if (!valid || revised != beats || maxSpacing > 2.4 * minSpacing) continue;
+            if (!valid || maxSpacing > 2.4 * minSpacing) continue;
+            if (revised > beats && lane.direction() == 1) {
+                for (int i = 0; i < size; i++) {
+                    var note = replacements[i];
+                    if (note.augmentationDots() == 0) continue;
+                    float x = (bar.left() + (bar.right() - bar.left()) * note.positionInMeasure()) * width;
+                    float y = note.pageY() * height;
+                    if (!thinReturn(original, width, height, x, y, gap)) continue;
+                    var clean = note.withBeamDotsAndStem(note.beamCount(), 0, lane.direction(), 0);
+                    revised -= ScoreNoteTiming.writtenDurationBeats(note) - ScoreNoteTiming.writtenDurationBeats(clean);
+                    replacements[i] = clean;
+                }
+            }
+            if (revised != beats) continue;
             if (edited == null) edited = new ArrayList<>(notes);
             for (int i = 0; i < size; i++) edited.set(ids.get(i), replacements[i]);
         }
         if (edited == null) return page;
         return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(page.clockContextSource());
+    }
+
+    // A thin curved return can be segmented again as a dot. Require a continuous
+    // pale track from the last hook and veto any separate dark body beside it.
+    private static boolean thinReturn(byte[] ink, int w, int h, float x, float y, float gap) {
+        if (!(gap >= 6 && gap <= 9)) return false;
+        int start = Math.round(x + gap), end = Math.round(x + 2.4f * gap);
+        int top = Math.round(y - 1.24f * gap), bottom = Math.round(y + .4f * gap);
+        if (start < 0 || top < 0 || end >= w || bottom >= h) return false;
+        int left = Math.round(x + 1.15f * gap), right = Math.round(x + 1.8f * gap);
+        int last = -1, support = 0;
+        for (int row = top; row <= bottom; row++) {
+            int offset = row * w;
+            if (row >= y - .72f * gap) {
+                boolean rule = (ink[offset + end] & 255) < 215 && (ink[offset + start] & 255) < 215;
+                int first = -1;
+                for (int col = start; col <= end; col++) {
+                    int level = ink[offset + col] & 255;
+                    if (level < 100) return false;
+                    if (rule || level >= 210) continue;
+                    if (first < 0) first = col;
+                    if (col - first > 1 || col < left - 1 || col > right + 1) return false;
+                }
+            }
+            if (row > y - .28f * gap) continue;
+            if ((ink[offset + end] & 255) < 215) continue;
+            int darkest = 210, at = -1;
+            for (int col = left; col <= right; col++) {
+                int value = ink[offset + col] & 255;
+                if (value < darkest) {
+                    darkest = value;
+                    at = col;
+                }
+            }
+            if (at < 0 || last >= 0 && Math.abs(last - at) > 1) return false;
+            last = at;
+            support++;
+        }
+        return support >= .65f * gap;
     }
 
     private static ScoreMeterChange firstMeter(ScorePageInterpretation page) {
