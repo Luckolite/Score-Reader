@@ -177,8 +177,54 @@ def _source_curves(pages):
     return curves
 
 
-def _project(pages, route, clock):
+def _source_clock(pages, opening_bpm, expressive):
+    """The route can skip part of a hairpin. Resolve its phase on the written clock."""
+    from .performance import _PlaybackClock, _TEMPO_ONSET
+    from .source_tempo_clock import timed_changes
+    changes = []
+    offset = 0.
+    for page in pages:
+        score = page.get('score', {})
+        if expressive and any(mark['kind'] in _TEMPO_ONSET for mark in score.get('expressiveEvents', ())):
+            return None
+        if score.get('tempoChanges'):
+            starts = list(accumulate(page['measureBeats'], initial=0.))
+            for change, written in timed_changes(page):
+                bar = change['measureIndex']
+                at = page['measureBeats'][bar]*change['positionInMeasure'] if written is None else written
+                changes.append((offset+starts[bar]+at, change['bpm']))
+        offset += page['totalBeats']
+    if not changes:
+        return None
+    changes.sort(key=lambda row: row[0])
+    segments = []
+    last, tempo = 0., opening_bpm
+    for at, bpm in changes:
+        if at > last:
+            segments.append(dict(startBeat=last, endBeat=at, startBpm=tempo, endBpm=tempo))
+        last, tempo = at, bpm
+    if last < offset:
+        segments.append(dict(startBeat=last, endBeat=offset, startBpm=tempo, endBpm=tempo))
+    return _PlaybackClock(dict(openingBpm=opening_bpm, segments=segments, holds=[]))
+
+
+def _cut_value(curve, beat, source_clock):
+    first, last, a, b = curve
+    if source_clock is None or not first < beat < last:
+        return _value(curve, beat)
+    start = source_clock.seconds(first, False)
+    duration = source_clock.seconds(last, False) - start
+    if duration <= 0:
+        return _value(curve, beat)
+    return a + (b-a)*(source_clock.seconds(beat, False) - start)/duration
+
+
+def _project(pages, route, clock, opening_bpm=120):
     runs = list(_runs(pages, route))
+    source_clock = None
+    if route and any(mark.get('direction') for page in pages
+                     for mark in page.get('score', {}).get('dynamicChanges', ()) if isinstance(mark, dict)):
+        source_clock = _source_clock(pages, opening_bpm, clock is not None)
     for lane, curves in _source_curves(pages).items():
         starts = [c[0] for c in curves]
         for left, right, at in runs:
@@ -193,14 +239,15 @@ def _project(pages, route, clock):
                 begin = max(left, curve[0])
                 limit = min(right, starts[i+1]) if i+1 < len(starts) else right
                 stop = max(begin, min(limit, curve[1]))
-                initial = curve[2] if curve[0] == curve[1] == begin else _value(curve, begin)
-                for row in _performed(at+(begin-left), at+(stop-left), initial, _value(curve, stop), clock):
+                initial = curve[2] if curve[0] == curve[1] == begin else _cut_value(curve, begin, source_clock)
+                target = _cut_value(curve, stop, source_clock)
+                for row in _performed(at+(begin-left), at+(stop-left), initial, target, clock):
                     yield lane, row
                 i += 1
 
 
 
-def bind(source, played, expressive):
+def bind(source, played, expressive, opening_bpm=120):
     """Capture gains before projected pages discard their source score and columns."""
     pages = source['pages']
     if not any(p.get('score', {}).get('dynamicChanges') for p in pages):
@@ -230,7 +277,7 @@ def bind(source, played, expressive):
             route, clock = visits[index], None
             length = route[-1]['performanceEndBeat'] if route else sum(p['totalBeats'] for p in local)
         used = set()
-        for (count, staff), (start, end, a, b) in _project(local, route, clock):
+        for (count, staff), (start, end, a, b) in _project(local, route, clock, opening_bpm):
             result.append((count, staff, offset+start, offset+end, a, b))
             used.add((count, staff))
             if len(result) > 1_000_000:

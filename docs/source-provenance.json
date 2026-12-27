@@ -15260,12 +15260,12 @@
     },
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "78076911b7621507d7b304e5b50101ee3ea6976a08a04c43e06e75241fdefebc",
-      "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c",
+      "reviewed_sha256": "40b0567dee89d241e61be42fbfc1bb44aae8e79fe759a00434a3ff51a0258eaf",
+      "reviewed_app_commit": "9a2512d871f2f2bab84c9130def00c3f84db6beb",
       "reviewed_source_state": "committed",
-      "review_note": "Keep pedal release gates within the verified pair during the existing MIDI scheduling pass.",
-      "standalone_sha256": "78076911b7621507d7b304e5b50101ee3ea6976a08a04c43e06e75241fdefebc",
-      "standalone_normalized_sha256": "78076911b7621507d7b304e5b50101ee3ea6976a08a04c43e06e75241fdefebc",
+      "review_note": "Pass the original opening quarter-note rate to active-time gain projection before a performed tempo flattening.",
+      "standalone_sha256": "40b0567dee89d241e61be42fbfc1bb44aae8e79fe759a00434a3ff51a0258eaf",
+      "standalone_normalized_sha256": "40b0567dee89d241e61be42fbfc1bb44aae8e79fe759a00434a3ff51a0258eaf",
       "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
       "midi_performance_review": "Use the existing first-compatible pitched channel and bypass effect processing for the ordinary empty effect. Android uses its existing direct pitch-end channel table.",
       "standalone_path": "src/sheet_music_recognition/midi.py"
@@ -33494,15 +33494,15 @@
       "origin": "Original standalone implementation and adapter. Apache-2.0.",
       "standalone_path": "src/sheet_music_recognition/dynamic_performance.py",
       "license": "Apache-2.0",
-      "reviewed_sha256": "b87a8a3f23e8e813b1c6bd7672c457ae5316c6a2d823b20a5145f683eae92b8f",
-      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
+      "reviewed_sha256": "ef7be5ed6a52456d5d506d8e363782734e96cd20cff2125fe87073d8c9cb3708",
+      "reviewed_app_commit": "9a2512d871f2f2bab84c9130def00c3f84db6beb",
       "reviewed_source_state": "committed",
-      "review_note": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
-      "standalone_sha256": "4d151e2a4ce7ee1d06d0bfffdd2ac2e69da964ba0b09c13d7626b354e5726bbd",
-      "standalone_normalized_sha256": "4d151e2a4ce7ee1d06d0bfffdd2ac2e69da964ba0b09c13d7626b354e5726bbd",
-      "accuracy_review": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
-      "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
-      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
+      "review_note": "Resolve clipped hairpin gains in active source seconds through numeric tempo changes. Reviewed against ScoreGainProjection and ScoreDynamicsEnvelope on repeats, fractional jumps and held fermatas.",
+      "standalone_sha256": "ef7be5ed6a52456d5d506d8e363782734e96cd20cff2125fe87073d8c9cb3708",
+      "standalone_normalized_sha256": "ef7be5ed6a52456d5d506d8e363782734e96cd20cff2125fe87073d8c9cb3708",
+      "accuracy_review": "Resolve clipped hairpin gains in active source seconds through numeric tempo changes. Reviewed against ScoreGainProjection and ScoreDynamicsEnvelope on repeats, fractional jumps and held fermatas.",
+      "accuracy_reviewed_app_base": "9a2512d871f2f2bab84c9130def00c3f84db6beb",
+      "accuracy_reviewed_reader_base": "c46928cd28a1b7cd7579c7d625153a37b43eba53"
     },
     "CompactFilledSecondTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactFilledSecondTest.java",
@@ -35228,6 +35228,15 @@
       "standalone_normalized_sha256": "51e30a4c897f546f236ec6c0fe2a0be05e364a7d7ec4026ea80034a95fe3c7a5",
       "review_note": "Original synthetic repeat, mixed-parts and page-seam controls.",
       "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c"
+    },
+    "tests/test_hairpin_visit_clock.py": {
+      "standalone_path": "tests/test_hairpin_visit_clock.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone implementation and regressions.",
+      "standalone_sha256": "b3a8e0c636dbe7a84a0f46ed0d467ce3a019d3b5bc12b0fd32f74446e791c053",
+      "standalone_normalized_sha256": "b3a8e0c636dbe7a84a0f46ed0d467ce3a019d3b5bc12b0fd32f74446e791c053",
+      "review_note": "Original repeated crescendo controls with an opening tempo override, unrelated staff and optional fermata.",
+      "reviewed_app_commit": "9a2512d871f2f2bab84c9130def00c3f84db6beb"
     }
   },
   "finite_curved_approach_review": {
