@@ -354,6 +354,22 @@ public final class OpeningChordFlatOwnershipTest {
     }
 
     private boolean flatRest(float x, double duration, boolean ambiguous, boolean erased) throws Exception {
+        return flatRest(x, duration, ambiguous, erased, -1, null);
+    }
+
+    @Test public void ambiguousRestNeedsBothSpinesAndAlignedIndependentInk() throws Exception {
+        assertTrue(flatRest(85, .25, true, false, 83, null));
+        assertFalse(flatRest(85, .25, true, false, 62, null));
+        assertFalse(flatRest(85, .25, true, false, 83, source));
+        assertFalse(flatRest(85, .25, true, false, 83, prepared));
+        assertFalse(flatRest(85, .25, true, true, 83, null));
+        assertFalse(flatRest(58, .25, true, false, 83, null));
+    }
+
+    private boolean flatRest(float x, double duration, boolean ambiguous, boolean erased,
+            int otherSpine, byte[] erasedOther) throws Exception {
+        Arrays.fill(labels, (byte) 0);
+        Arrays.fill(prepared, (byte) 255);
         Arrays.fill(source, (byte) 255);
         Class<?> root = OmrScoreInterpreter.class;
         Class<?> component = nested(root, "Component");
@@ -371,6 +387,14 @@ public final class OpeningChordFlatOwnershipTest {
             var event = new ScoreNoteEvent(0, 110f/WIDTH, 3 + 3*i, 1, 2, (float) y/HEIGHT, false, 0, 0, mark);
             notes.add(detected.newInstance(event, head, GAP));
             claims.put(head, choice.newInstance(mark, ink, head, 1, 1, ambiguous && i == 1));
+        }
+        if (otherSpine >= 0) {
+            flat(component, otherSpine, 48);
+            fill(100, 119, 42, 54);
+            var event = new ScoreNoteEvent(0, 110f/WIDTH, 6, 0, 2, 48f/HEIGHT, false, 0, 0,
+                    ScoreNoteEvent.ACCIDENTAL_FLAT);
+            notes.add(detected.newInstance(event, head(component, 100, 48), GAP));
+            if (erasedOther != null) Arrays.fill(erasedOther, 20 * WIDTH, 40 * WIDTH, (byte) 255);
         }
         if (erased) Arrays.fill(source, 84 * WIDTH, 106 * WIDTH, (byte) 255);
         var rest = new ScoreRestEvent(0, x/WIDTH, 124f/HEIGHT, 46f/HEIGHT, 1, 2, duration);

@@ -18774,16 +18774,22 @@ final class OmrScoreInterpreter {
         float x = width * (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left()));
         float y = rest.pageY() * height;
         Component first = null, firstFlat = null;
+        DetectedNote one = null, two = null;
+        int neighbors = 0;
         for (var n : notes) {
             var e = n.event;
             if (e.measureIndex() != rest.measureIndex() || e.staffIndex() != rest.staffIndex()
                     || e.staffCount() != 2 || e.kind() != ScoreNoteEvent.Kind.PITCHED
-                    || e.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
                     || e.visualSize() != ScoreNoteEvent.VisualSize.FULL) continue;
             float gap = n.staffGap;
             var head = n.head;
             if (!(gap >= 7 && gap <= 40) || head.minX <= x || head.centerX - x > 2 * gap
                     || rest.pageHeight() * height < 2.5f * gap || rest.pageHeight() * height > 3.3f * gap) continue;
+            if (head.centerX - x >= gap * 1.2f && head.centerX - x <= gap * 1.65f) {
+                if (neighbors++ == 0) one = n;
+                else two = n;
+            }
+            if (e.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FLAT) continue;
             var choice = choices.get(head);
             if (choice == null || choice.ambiguous() || choice.accidental() != ScoreNoteEvent.ACCIDENTAL_FLAT
                     || !(choice.glyph() instanceof Component flat) || flat.minX > x || flat.maxX < x
@@ -18804,6 +18810,55 @@ final class OmrScoreInterpreter {
                     || (first.centerY - head.centerY) * (firstFlat.centerX - flat.centerX) >= 0) continue;
             return chordBodies(gray, width, first, head, gap)
                     && (gray == source || chordBodies(source, width, first, head, gap));
+        }
+        return neighbors == 2 && sharesAccidentalAttack(one, two)
+                && interlockedRestInk(one, two, notes, x, y, labels, gray, source, width, height);
+    }
+
+    // A clipped classification may leave only one written owner. Two
+    // interlocked flat spines and their bowls must physically cross the
+    // proposed rest. This does not assign either pitch or accidental.
+    private static boolean interlockedRestInk(DetectedNote a, DetectedNote b, List<DetectedNote> notes,
+            float x, float y,
+            byte[] labels, byte[] gray, byte[] source, int width, int height) {
+        var high = a.head.centerY < b.head.centerY ? a : b;
+        var low = high == a ? b : a;
+        float gap = high.staffGap, top = high.head.centerY, bottom = low.head.centerY;
+        if (high.event.staffStep() - low.event.staffStep() != 3
+                || Math.abs(bottom - top - 1.5f * gap) > .14f * gap
+                || Math.abs(y - (top + bottom) * .5f) > .35f * gap
+                || x < 2 * gap || x >= width - 2 * gap || top < 2 * gap || bottom >= height - 1.5f * gap
+                || !sameRaster(gray, source) || gray.length != (long) width * height
+                || !chordBodies(gray, width, high.head, low.head, gap)
+                || gray != source && !chordBodies(source, width, high.head, low.head, gap)) return false;
+        for (int r = Math.round(x - .35f * gap); r <= Math.round(x); r++) {
+            if (!interlockedFlat(labels, gray, width, r, top, gap, true)
+                    || gray != source && !interlockedFlat(labels, source, width, r, top, gap, true)
+                    || !pairedFlatAtAttack(high, notes, labels, gray, source, width, height, r)) continue;
+            for (int l = Math.round(x - .65f * gap); l <= r - Math.max(2, Math.round(.2f * gap)); l++)
+                if (interlockedFlat(labels, gray, width, l, bottom, gap, false)
+                        && (gray == source || interlockedFlat(labels, source, width, l, bottom, gap, false))) return true;
+        }
+        return false;
+    }
+
+    // Keep a disputed owner unresolved unless an aligned attack on the
+    // other staff independently confirms a printed flat in this column.
+    private static boolean pairedFlatAtAttack(DetectedNote high, List<DetectedNote> notes,
+            byte[] labels, byte[] gray, byte[] source, int width, int height, int spine) {
+        for (var other : notes) {
+            var e = other.event;
+            float gap = other.staffGap, y = other.head.centerY;
+            if (e.measureIndex() != high.event.measureIndex() || e.staffIndex() == high.event.staffIndex()
+                    || e.staffCount() != 2 || e.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || e.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || !(Math.abs(gap - high.staffGap) <= high.staffGap * .1f)
+                    || Math.abs(other.head.centerX - high.head.centerX) > gap * .15f
+                    || y < 2 * gap || y >= height - 1.5f * gap
+                    || !chordBody(gray, width, other.head, gap)
+                    || gray != source && !chordBody(source, width, other.head, gap)) continue;
+            if (interlockedFlat(labels, gray, width, spine, y, gap, true)
+                    && (gray == source || interlockedFlat(labels, source, width, spine, y, gap, true))) return true;
         }
         return false;
     }
