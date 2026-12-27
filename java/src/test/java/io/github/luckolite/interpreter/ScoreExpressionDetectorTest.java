@@ -9,6 +9,38 @@ import static io.github.luckolite.interpreter.ScoreExpressiveEvent.*;
 
 public final class ScoreExpressionDetectorTest {
 
+    private static List<ScoreExpressiveEvent> attackReadings(String first, String second, float dx, float dy) {
+        var left = new PlayingTechniqueDetector.Word(first, .28f, 195f / H, .36f, 215f / H);
+        var right = new PlayingTechniqueDetector.Word(second, .28f + dx, (195 + dy) / H, .36f + dx, (215 + dy) / H);
+        return ScoreExpressionDetector.apply(score(true), List.of(left, right),
+                List.of(new PlayingTechniqueDetector.Staff(100, 164, 16, 0, 1)), rails(), W, H)
+                .expressiveEvents();
+    }
+
+    @Test public void conflictingAttackWordsDoNotStackOnOnePrintedMark() {
+        for (String first : List.of("sf", "sfz", "sfp", "fz")) {
+            for (String second : List.of("sf", "sfz", "sfp", "fz")) {
+                boolean agree = first.equals(second) || first.endsWith("fz") && second.endsWith("fz");
+                var same = attackReadings(first, second, .001f, 1);
+                var separate = attackReadings(first, second, .33f, 1);
+                assertEquals(agree ? 1 : 2, same.size());
+                for (var event : same) {
+                    assertEquals(!agree, event.kind() == Kind.UNRESOLVED_DIRECTION);
+                    assertEquals(agree, event.start().isPresent());
+                    assertEquals(agree, event.targetEventId().isPresent());
+                }
+                assertEquals(2, separate.size());
+                for (var event : separate) assertTrue(ScoreExpressionDetector.isAttackAccent(event.kind()));
+            }
+        }
+        var noisy = attackReadings("sf\\", "fz", 0, 1);
+        assertEquals(2, noisy.size());
+        assertTrue(noisy.stream().allMatch(e -> e.kind() == Kind.UNRESOLVED_DIRECTION));
+        var displaced = attackReadings("sf", "fz", .01f, 14);
+        assertEquals(2, displaced.size());
+        assertTrue(displaced.stream().allMatch(e -> ScoreExpressionDetector.isAttackAccent(e.kind())));
+    }
+
     @Test public void smallAttackNeedsCompleteRailsAndAnUncontestedWordAndStaff() {
         for (int gap : new int[]{6, 7}) {
             assertEquals(1, smallAttack(gap, 5, "repeat"));

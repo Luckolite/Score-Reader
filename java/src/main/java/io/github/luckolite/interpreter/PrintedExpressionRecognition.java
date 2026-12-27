@@ -463,7 +463,9 @@ final class PrintedExpressionRecognition {
                             anchor.position(),
                             anchor.rest());
             for (var direction : directions) {
-                if (disputedAction(direction, word, words, symbols))
+                boolean disputed = disputedAction(direction, word, words, symbols);
+                boolean disputedAttack = disputed && ScoreExpressionDetector.isAttackAccent(direction.kind());
+                if (disputed)
                     direction = new ExpressiveDirectionText.Direction(
                             Kind.UNRESOLVED_DIRECTION, Strength.UNSPECIFIED, direction.printedText(), "");
                 if (anchor.rest()
@@ -497,7 +499,8 @@ final class PrintedExpressionRecognition {
                                 Scope.UNRESOLVED,
                                 anchor.staff(),
                                 anchor.count(),
-                                Optional.of(target),
+                                // A contradictory attack is source evidence only, not a timed instruction.
+                                disputedAttack ? Optional.empty() : Optional.of(target),
                                 direction.strength(),
                                 direction.qualifierText(),
                                 PROVES_BOW_CAPTIONS
@@ -609,7 +612,8 @@ final class PrintedExpressionRecognition {
             List<PlayingTechniqueDetector.Word> words, Set<PlayingTechniqueDetector.Word> symbols) {
         Kind kind = direction.kind();
         boolean metric = kind == Kind.METRIC_MODULATION;
-        if ((!metric && kind != Kind.PEDAL_DOWN && kind != Kind.PEDAL_UP)
+        boolean attack = ScoreExpressionDetector.isAttackAccent(kind);
+        if ((!metric && !attack && kind != Kind.PEDAL_DOWN && kind != Kind.PEDAL_UP)
                 || symbols.contains(word)) return false;
         float width = word.right() - word.left(), height = word.bottom() - word.top();
         if (!(width > 0 && height > 0)) return false;
@@ -624,6 +628,11 @@ final class PrintedExpressionRecognition {
                 var rival = MetricModulationText.parse(other.text());
                 if (rival.isPresent() && !rival.get().encode().equals(direction.qualifierText()))
                     return true;
+            } else if (attack) {
+                // Coincident OCR boxes can bind to different staves after slight padding changes.
+                // Compare the musical action so equivalent spellings such as fz and sfz still agree.
+                for (var rival : ExpressiveDirectionText.parse(other.text()))
+                    if (rival.kind() != kind && ScoreExpressionDetector.isAttackAccent(rival.kind())) return true;
             } else if (!coveredPedalWord(other, words)) {
                 for (var rival : ExpressiveDirectionText.parse(other.text()))
                     if (rival.kind() == (kind == Kind.PEDAL_DOWN ? Kind.PEDAL_UP : Kind.PEDAL_DOWN))
