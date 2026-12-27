@@ -58,6 +58,45 @@ def _written_midi(note, keys, fifths):
             + (2 if accidental == 3 else accidental) + note.get('harmonicSemitones', 0))
 
 
+def _owns_header(page, physical, first):
+    score = page['score']
+    origin = (score.get('clockContextSource') or {}).get('origin') or {}
+    index, count = origin.get('physicalPageIndex', -1), origin.get('physicalPageCount', 0)
+    printed = score.get('firstMeasureNumber', 0)
+    if (type(index) is not int or index not in (-1, physical)
+            or type(count) is not int or count < 0 or count and physical >= count
+            or type(printed) is not int or printed < 0 or first and printed and first != printed):
+        return False
+    # Legacy unbound page ordinals have no established base. Bound PDF ordinals are one-based.
+    number = page.get('sourcePage', physical+1)
+    return index < 0 or type(number) is int and number == physical+1
+
+
+def _next_number(page, first, bars):
+    """Only the written clock advances a printed header. Keep row coordinates physical."""
+    spans = page.get('printedMeasureContinuations', [])
+    if (not isinstance(spans, list) or any(type(i) is not int or not 0 < i < bars for i in spans)
+            or len(set(spans)) != len(spans)):
+        return None
+    score = page['score']
+    if spans:
+        regions = score.get('measures', ())
+        if len(regions) != bars:
+            return None
+        for i in spans:
+            if not isinstance(regions[i-1], dict) or not isinstance(regions[i], dict):
+                return None
+            before, after = regions[i-1].get('bottom'), regions[i].get('top')
+            if (type(before) not in (int, float) or type(after) not in (int, float)
+                    or not 0 <= before < after <= 1):
+                return None
+    bars -= len(spans)
+    if score.get('openingPickup'):
+        # A printed bar one starts a new arrangement, including after a pickup-only page.
+        return bars if first <= 1 and bars > 1 else None
+    return first + bars if first else 0
+
+
 def apply_capo(document):
     pages, previous, context, capo, changed = [], None, None, -1, False
     initial = key = document.get('initialKeyFifths', 0)
@@ -74,21 +113,20 @@ def apply_capo(document):
             first, declared = map(int, header.split(':'))
         except ValueError:
             first, declared = -1, -3
-        origin = (score.get('clockContextSource') or {}).get('origin') or {}
-        index = origin.get('physicalPageIndex', -1)
-        if (type(index) is not int or index not in (-1, physical) or start != 0
+        if (not _owns_header(page, physical, first) or start != 0
                 or end != len(page['measureBeats']) or first < 0 or not -2 <= declared <= 12):
             previous, context, capo = page, None, -1
             pages.append(page)
             continue
-        if context != (physical-1, first) or not source_pages_adjacent(previous, page):
+        if (score.get('openingPickup') or context != (physical-1, first)
+                or not source_pages_adjacent(previous, page)):
             capo, key = -1, initial
         current = page.get('initialKeyFifths', key)
         # The following page uses this context only if the header proves continuation.
         key, _ = outgoing(score, end, True, current, None)
         if declared != -2:
             capo = declared
-        previous, context = page, (physical, first+end if first else 0)
+        previous, context = page, (physical, _next_number(page, first, end))
         if capo <= 0:
             pages.append(page)
             continue

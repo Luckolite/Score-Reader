@@ -35636,6 +35636,28 @@
       "review_note": "Original word-driven keyboard levels with disconnected pages, wrong hand, intervening private directions and numbered restarts.",
       "reviewed_app_commit": "4984b8a6211d3f695dba4c401fd932457e947d8f",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
+    },
+    "src/sheet_music_recognition/printed_tab_capo.py": {
+      "standalone_path": "src/sheet_music_recognition/printed_tab_capo.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone implementation and controls. Apache-2.0.",
+      "standalone_sha256": "d941693c5aa61a928a355636443ded064779a1e3ab2ba27e9da70ce05722327e",
+      "standalone_normalized_sha256": "d941693c5aa61a928a355636443ded064779a1e3ab2ba27e9da70ce05722327e",
+      "reviewed_sha256": "d941693c5aa61a928a355636443ded064779a1e3ab2ba27e9da70ce05722327e",
+      "review_note": "Validate a bound source and printed header before retuning or carrying a capo. Use supported system continuations and pickups only for the next printed number. The Android flattened playback route is tracked separately.",
+      "reviewed_app_commit": "5bd449957b3986996bf9430a27bbb1ccc925d70a",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
+    },
+    "tests/test_capo_projection.py": {
+      "standalone_path": "tests/test_capo_projection.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone implementation and controls. Apache-2.0.",
+      "standalone_sha256": "c1e70dfadb6fbe664e615551caee7b5746bcb8ab5cb6c51d5fd7b311a9b8304a",
+      "standalone_normalized_sha256": "c1e70dfadb6fbe664e615551caee7b5746bcb8ab5cb6c51d5fd7b311a9b8304a",
+      "reviewed_sha256": "c1e70dfadb6fbe664e615551caee7b5746bcb8ab5cb6c51d5fd7b311a9b8304a",
+      "review_note": "Authored owner contradictions, split-system numbering, disputed geometry and incomplete pickup controls.",
+      "reviewed_app_commit": "5bd449957b3986996bf9430a27bbb1ccc925d70a",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     }
   },
   "finite_curved_approach_review": {

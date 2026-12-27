@@ -52,3 +52,51 @@ class CapoProjectionTest(unittest.TestCase):
             marks.append(marks[index])
             doc = dict(pages=[p])
             self.assertIs(doc, apply_capo(doc))
+
+    def test_contradictory_bound_header_breaks_retuning_and_carry(self):
+        for fault in ('number', 'restart', 'ordinal', 'count', 'invalid'):
+            with self.subTest(fault=fault):
+                first, second = page(3, 1, 3), page(4, 2, -2)
+                first['sourcePage'], second['sourcePage'] = 4, 5
+                first['score']['firstMeasureNumber'] = 1
+                origin = dict(physicalPageIndex=3, physicalPageCount=8)
+                first['score']['clockContextSource'] = dict(origin=origin)
+                if fault == 'number':
+                    first['score']['firstMeasureNumber'] = 9
+                elif fault == 'restart':
+                    first['score']['expressiveEvents'][0]['targetEventId'] = '9:3'
+                elif fault == 'ordinal':
+                    first['sourcePage'] = 3
+                elif fault == 'count':
+                    origin['physicalPageCount'] = 3
+                else:
+                    origin['physicalPageCount'] = True
+                doc = dict(pages=[first, second])
+                self.assertIs(doc, apply_capo(doc))
+
+    def test_split_system_advances_by_written_bars_and_keeps_physical_row_owners(self):
+        for opening, number, expected in ((False, 2, 58), (False, 3, 56), (True, 2, 58)):
+            with self.subTest(opening=opening, number=number):
+                first, second = page(3, 1, 3), page(4, number, -2)
+                beats = [1, 2, 2] if opening else [2, 2]
+                first.update(measureBeats=beats, printedMeasureContinuations=[len(beats)-1])
+                score = first['score']
+                score.update(openingPickup=opening,
+                             measures=[dict(top=.2*i, bottom=.2*i+.1) for i in range(len(beats))])
+                score['notes'][0]['measureIndex'] = len(beats)-1
+                for mark in score['expressiveEvents']:
+                    mark['end']['measureIndex'] = len(beats)
+                score['expressiveEvents'][1]['start']['measureIndex'] = len(beats)-1
+                doc = dict(pages=[first, second])
+                before = copy.deepcopy(doc)
+                result = apply_capo(doc)['pages']
+                self.assertEqual([58, expected], [p['events'][0]['midi'] for p in result])
+                self.assertEqual(before, doc)
+                score['measures'][-1]['top'] = .05
+                self.assertEqual(56, apply_capo(doc)['pages'][1]['events'][0]['midi'])
+
+    def test_pickup_only_page_does_not_lend_a_capo_to_a_new_start(self):
+        first, second = page(3, 1, 3), page(4, 2, -2)
+        first['score']['openingPickup'] = True
+        played = apply_capo(dict(pages=[first, second]))['pages']
+        self.assertEqual([58, 56], [p['events'][0]['midi'] for p in played])
