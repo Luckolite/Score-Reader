@@ -137,6 +137,36 @@ public final class PrintedCueSizeOriginalTest {
         return fixture;
     }
 
+    private static Example quantizedEntrance(int prefixRadius, int lastWidth) {
+        var fixture = marginalEntrance(prefixRadius, 7);
+        var notes = new ArrayList<>(fixture.score().notes());
+        notes.add(new ScoreNoteEvent(0, (510f / W - REGION.left()) / (REGION.right() - REGION.left()),
+                2, 0, 1, 142f / H, false, 0, 1, 2, 0, 1, 0));
+        for (int x : new int[]{370, 440, 510}) {
+            int span = x == 510 ? lastWidth : 14;
+            for (int y = 137; y <= 147; y++) {
+                if (y == 142) continue;
+                int left = y * W + x - 7;
+                Arrays.fill(fixture.gray(), left, left + 15, (byte) 255);
+                Arrays.fill(fixture.gray(), left, left + span, (byte) 0);
+            }
+        }
+        var score = new ScorePageInterpretation(List.of(REGION), notes, 1, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 4, 4)));
+        return new Example(score, fixture.gray(), fixture.words());
+    }
+
+    @Test
+    public void threeConsistentEntranceHeadsConfirmAQuantizedWidth() {
+        var found = detect(quantizedEntrance(4, 14));
+        assertEquals(1, found.size());
+        assertEquals(List.of(0, 1, 2), found.get(0).notes());
+        assertEquals(3, found.get(0).playOwner());
+        assertTrue(detect(quantizedEntrance(4, 0)).isEmpty());
+        assertTrue(detect(quantizedEntrance(4, 10)).isEmpty());
+        assertTrue(detect(quantizedEntrance(5, 14)).isEmpty());
+    }
+
     @Test
     public void twoIndependentFilledHeadsCanConfirmAFractionalPixelEntrance() {
         var found = detect(marginalEntrance(5, 7));

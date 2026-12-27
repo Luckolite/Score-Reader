@@ -199,12 +199,13 @@ public final class PrintedCueSize {
             if (normal.isEmpty() || normal.getAsDouble() > staff.gap() * 1.8) continue;
             boolean borderline = normal.getAsDouble() < staff.gap() * 1.1;
             double limit = normal.getAsDouble() * .8;
+            boolean triple = borderline && (staff.gap() < 10 || normal.getAsDouble() < 1.1 * staff.gap() - 1);
             if (borderline) {
                 if (distant) continue;
-                double pair = principalWidth(principal, heads, score, staff.gap(),
-                        gray, width, height, normal.getAsDouble());
-                if (pair == 0) continue;
-                limit = pair * .75;
+                double verified = principalWidth(principal, heads, score, staff.gap(),
+                        gray, width, height, normal.getAsDouble(), triple);
+                if (verified == 0) continue;
+                limit = verified * .75;
             }
             boolean valid = true;
             var small = new ArrayList<Integer>();
@@ -245,6 +246,7 @@ public final class PrintedCueSize {
                 lastCue = h.x();
                 small.add(h.index());
             }
+            if (triple && small.size() < 3) continue;
             if (borderline && (lastCue - first.x() < 1.5f * staff.gap()
                     || principal.x() - lastCue < 1.5f * staff.gap())) continue;
             if (valid && !distant && lastCue - first.x() >= staff.gap() * 1.5f
@@ -365,23 +367,29 @@ public final class PrintedCueSize {
         return filled >= 3 && measuresWithFilledHeads.cardinality() >= 2 ? small : List.of();
     }
 
-    // A fractional-pixel width cutoff can reject an entire cue prefix. Only
-    // two distinct filled attacks after the return can supply the lower bound.
+    // Near the width cutoff, two distinct entrance heads can corroborate size.
+    // Coarser samples need three consistent normal heads and three smaller cues.
     private static double principalWidth(
             Head principal, List<Head> heads, ScorePageInterpretation score,
-            float gap, byte[] gray, int width, int height, double first) {
-        if (gap < 10 || first < 1.1 * gap - 1 || !filledInsideStaff(principal.note())) return 0;
+            float gap, byte[] gray, int width, int height, double first, boolean triple) {
+        if (gap < 7 || triple && first < gap || !filledInsideStaff(principal.note())) return 0;
+        double narrow = first, broad = first;
+        float previous = principal.x();
+        int count = 1;
         for (var h : heads) {
             if (h.x() < principal.x() || h.index() == principal.index()) continue;
-            if (h.x() - principal.x() < 1.5f * gap || h.x() - principal.x() > 8 * gap
+            if (h.x() - previous < 1.5f * gap || h.x() - previous > 8 * gap
                     || h.note().measureIndex() != principal.note().measureIndex()
                     || !ordinary(h.note()) || !filledInsideStaff(h.note())) return 0;
             var next = width(h.note(), score.measures().get(h.note().measureIndex()),
                     gap, gray, width, height);
-            if (next.isPresent() && next.getAsDouble() >= gap
-                    && next.getAsDouble() <= gap * 1.4)
-                return Math.min(first, next.getAsDouble());
-            return 0;
+            if (next.isEmpty() || next.getAsDouble() < gap || next.getAsDouble() > gap * 1.4) return 0;
+            narrow = Math.min(narrow, next.getAsDouble());
+            if (!triple) return narrow;
+            broad = Math.max(broad, next.getAsDouble());
+            if (broad > 1.35 * gap || broad - narrow > .2 * gap) return 0;
+            if (++count == 3) return narrow;
+            previous = h.x();
         }
         return 0;
     }
