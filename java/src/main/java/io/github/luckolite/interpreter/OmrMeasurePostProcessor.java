@@ -523,6 +523,7 @@ final class OmrMeasurePostProcessor {
             byte[] labels, byte[] original, byte[] prepared, int width, int height) {
         int minimumOriginalSystems = 3;
         var normalized = detectSystems(labels, prepared, width, height, null).systems;
+        if (normalized.size() == 2) return corroboratedStrip(labels, original, prepared, width, height, normalized);
         if (normalized.size() <= minimumOriginalSystems) return false;
         var source = detectSystems(labels, original, width, height, null).systems;
         if (source.size() < minimumOriginalSystems || normalized.size() <= source.size()) return false;
@@ -561,6 +562,55 @@ final class OmrMeasurePostProcessor {
         // Each discarded staff and divider has already failed the source ink checks.
         return matchedSystems == source.size() && falseDividers > 0
                 && falseDividers + normalized.size() - source.size() >= 3;
+    }
+
+    /** Whitening can turn a textured inter-staff space into a second miniature staff. */
+    private static boolean corroboratedStrip(byte[] labels, byte[] source, byte[] prepared,
+            int width, int height, List<SystemRun> normalized) {
+        if (width < 6L * height || normalized.size() != 2
+                || normalized.get(0).members.size() != 1 || normalized.get(1).members.size() != 1)
+            return false;
+        var a = normalized.get(0).firstStaff;
+        var b = normalized.get(1).firstStaff;
+        var main = a.gap > b.gap ? a : b;
+        var edge = main == a ? b : a;
+        if (edge.gap >= main.gap * .7f || edge.track != null || main.gap < 10
+                || main.right - main.left < width * .75f || edge.right - edge.left < width * .75f
+                || !hasPrintedStaff(source, width, height, main)
+                || !hasPrintedStaff(prepared, width, height, main)) return false;
+        // Keep even a single continuous rule, including percussion or partially clipped rows.
+        int[] rows = regularStaffFrame(edge).rows();
+        for (byte[] ink : new byte[][] { source, prepared }) {
+            var columns = StaffEndpointInk.rawStaffColumns(ink, width, height, rows, edge.gap, edge.slope);
+            if (hasStripRule(columns, edge.left, edge.right, edge.gap)) return false;
+        }
+        var original = detectSystems(labels, source, width, height, null).systems;
+        if (original.size() != 1 || original.get(0).members.size() != 1) return false;
+        var kept = original.get(0).firstStaff;
+        if (kept.top != main.top || kept.bottom != main.bottom
+                || !kept.boundaries.containsAll(main.boundaries)
+                || kept.boundaries.size() <= main.boundaries.size()) return false;
+        // The ordinary single-row repair on the corrected plane must independently agree.
+        var isolated = new ArrayList<>(List.of(main));
+        repairIsolatedRow(isolated, labels, prepared, width, height, null);
+        var compared = isolated.get(0).boundaries;
+        if (compared.size() != kept.boundaries.size()) return false;
+        for (int i = 0; i < compared.size(); i++)
+            if (Math.abs(compared.get(i) - kept.boundaries.get(i)) > 1) return false;
+        return true;
+    }
+
+    static boolean hasStripRule(int[] columns, int left, int right, float gap) {
+        int support = 0, run = 0;
+        for (int x = left; x <= right; x++) {
+            if (columns[x] == 0) {
+                run = 0;
+                continue;
+            }
+            support++;
+            if (++run >= 2 * gap || support >= (right - left + 1) * .15f) return true;
+        }
+        return false;
     }
 
     private static boolean hasSourceDivider(
