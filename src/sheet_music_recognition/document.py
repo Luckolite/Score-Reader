@@ -109,7 +109,7 @@ def _decoder_pipe(java, jar):
 
 def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
                        key_fifths=0, width=None, annotations=None, progress=None, instrument=None,
-                       _release_after_prediction=False):
+                       _release_after_prediction=False, _rendered_raster=False):
     """Recognize a file. Call progress(completed, total, source_page) after each page."""
     source = Path(source)
     if not 15 <= bpm <= 400:
@@ -133,10 +133,13 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
     def accept(page, page_number, source_count, selected_count):
         nonlocal key, meter
         score = page["score"]
-        score["clockContextSource"] = bind_document(
-            score.get("clockContextSource"), len(score["notes"]), len(score["measures"]),
-            len(score.get("rests", [])), source_sha, page_number - 1, source_count,
-        )
+        # An embedded reader may have rendered a single page into a temporary
+        # PNG. Only the enclosing reader knows its real document and page.
+        if not _rendered_raster:
+            score["clockContextSource"] = bind_document(
+                score.get("clockContextSource"), len(score["notes"]), len(score["measures"]),
+                len(score.get("rests", [])), source_sha, page_number - 1, source_count,
+            )
         page["sourcePage"] = page_number
         results.append(page)
         if len(results) < selected_count:
@@ -162,6 +165,8 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                                 **context, **options, **(release if last else {}))
 
     if source.suffix.lower() == ".pdf":
+        if _rendered_raster:
+            raise ValueError("Rendered page must be a raster")
         try:
             import pypdfium2 as pdfium
         except ImportError as error:
