@@ -1071,7 +1071,7 @@ final class OmrMeasurePostProcessor {
         if (row.size() < 3 || row.size() > bass.size() || row.size() + missing < bass.size()) return false;
         int j = 1;
         for (int i = 1; i + 1 < bass.size() && j + 1 < row.size(); i++) {
-            if (Math.abs(row.get(j) - bass.get(i)) <= 2.2f * gap) j++;
+            if (Math.abs(row.get(j) - bass.get(i)) <= Math.round(2.2f * gap)) j++;
         }
         return j == row.size() - 1;
     }
@@ -1502,6 +1502,63 @@ final class OmrMeasurePostProcessor {
         result.set(index, retainedStaffOrigin(origins, previous, replacement));
     }
 
+    private static int closingExtent(byte[] labels, byte[] gray, int width, int height,
+            int[] printed, int[] rows, float gap, float slope, int right, List<Integer> outer) {
+        if (outer.size() <= 2) return right;
+        int closing = outer.get(outer.size() - 2);
+        if (closing <= right || closing - right >= width * .25f) return right;
+        if (outer.size() >= 5) {
+            int bar = outer.get(outer.size() - 3);
+            if (unruledMarginStroke(labels, gray, width, height, printed, rows,
+                    gap, slope, right, bar, closing)) return Math.max(right, bar);
+        }
+        return closing;
+    }
+
+    /** A binding crease can look like one more bar past the actual end of a ruled staff. */
+    static boolean unruledMarginStroke(byte[] labels, byte[] gray, int width, int height,
+            int[] printed, int[] rows, float gap, float slope, int right, int bar, int closing) {
+        if (gap < 6 || closing < .85f * width || closing - bar < 6 * gap
+                || Math.abs(bar - right) > 3 * gap || bar < 5 * gap) return false;
+        int step = Math.round(gap);
+        int support = 0;
+        for (int x = bar - 5 * step; x < bar - step; x++) {
+            if (x >= 0 && printed[x] >= 3) support++;
+        }
+        if (support < 2 * step) return false;
+        for (int x = bar + step; x < closing - step; x++) {
+            if (printed[x] >= 3) return false;
+            int offset = Math.round(slope * (x - width * .5f));
+            int top = Math.max(0, rows[0] + offset - 2 * step);
+            int bottom = Math.min(height - 1, rows[4] + offset + 2 * step);
+            for (int y = top; y <= bottom; y++) {
+                byte label = labels[y * width + x];
+                if (label == STAFF || label == NOTEHEAD) return false;
+            }
+        }
+        // The same vertical shadow must continue on both sides of the putative bar.
+        int offset = Math.round(slope * (closing - width * .5f));
+        int radius = step;
+        if (closing + radius >= width || rows[0] + offset < 2 * step
+                || rows[4] + offset + 2 * step >= height) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            int edge = (side < 0 ? rows[0] : rows[4]) + offset;
+            int shadow = 0;
+            for (int d = 1; d <= 2 * step; d++) {
+                int i = (edge + side * d) * width + closing;
+                int paper = gray[i - 2 * step] & 255;
+                for (int dx = -radius; dx <= radius; dx++) {
+                    if ((gray[i + dx] & 255) < paper - 20) {
+                        shadow++;
+                        break;
+                    }
+                }
+            }
+            if (shadow < step) return false;
+        }
+        return true;
+    }
+
     private static List<StaffRun> findStaffs(byte[] labels, byte[] gray, int width, int height) {
         return findStaffs(labels, gray, width, height, null);
     }
@@ -1614,10 +1671,8 @@ final class OmrMeasurePostProcessor {
                         labels, gray, width, height, rows, gap, left, width - 1, slope, track);
                 List<Integer> outer = MeasureBoundaryColumns.measureBoundaries(
                         barColumns, width, rows, gap, left, width - 1, slope, track, restBoundaries);
-                if (outer.size() > 2) {
-                    int closing = outer.get(outer.size() - 2);
-                    if (closing > right && closing - right < width * .25f) right = closing;
-                }
+                right = closingExtent(labels, gray, width, height, printed, rows, gap,
+                        slope, right, outer);
                 int curvedRight =
                         CurvedStaffTail.closingBar(gray, width, height, right, rows[4], gap, slope);
                 if (StaffEndpointInk.clippedClosingHead(labels, width, height, right, curvedRight, rows, gap, slope))
@@ -1911,10 +1966,8 @@ final class OmrMeasurePostProcessor {
                     labels, gray, width, height, rows, seed.gap(), left, width - 1, seed.slope(), track);
             List<Integer> outer = MeasureBoundaryColumns.measureBoundaries(
                     barColumns, width, rows, seed.gap(), left, width - 1, seed.slope(), track, restBoundaries);
-            if (outer.size() > 2) {
-                int closing = outer.get(outer.size() - 2);
-                if (closing > right && closing - right < width * .25f) right = closing;
-            }
+            right = closingExtent(labels, gray, width, height, columns, rows, seed.gap(),
+                        seed.slope(), right, outer);
             List<Integer> boundaries = MeasureBoundaryColumns.measureBoundaries(
                     barColumns, width, rows, seed.gap(), left, right, seed.slope(), track, restBoundaries);
             if (boundaries.size() < 2) continue;

@@ -140,4 +140,24 @@ public final class IncomingBoundaryInkTest {
         for (int i = 0; i < 3; i++) labels[(int) rows[i] * W + left[i]] = OmrMeasurePostProcessor.SYMBOL;
         assertTrue((boolean) accept.invoke(proof, left, rows));
     }
+
+    @Test public void touchingHollowsDoNotProjectAcrossTheSystemBreak() throws Exception {
+        for (float duration : new float[]{1f, 2f}) {
+            var owner = IncomingTieGridScenes.note(1, 180, 226, 0, duration, 3);
+            byte[] labels = new byte[W * H], gray = new byte[W * H];
+            Arrays.fill(gray, (byte) 245);
+            Object proof = IncomingTieGridScenes.make("BoundaryShoulder", labels,
+                    gray, W, H, owner, List.of(owner), true, null);
+            var accept = proof.getClass().getDeclaredMethod("accept", int[].class, float[].class);
+            accept.setAccessible(true);
+            var rows = new float[]{212, 207, 206, 207, 212};
+            var columns = new int[]{171, 175, 180, 185, 189};
+            for (int y : new int[]{206, 220})
+                Arrays.fill(gray, y * W + 176, y * W + 185, (byte) 0);
+            assertTrue((boolean) accept.invoke(proof, columns, rows));
+            Arrays.fill(gray, 234 * W + 176, 234 * W + 185, (byte) 0);
+            assertFalse((boolean) accept.invoke(proof, columns, rows));
+            assertTrue((boolean) accept.invoke(proof, new int[]{180, 186, 191, 197, 202}, rows));
+        }
+    }
 }

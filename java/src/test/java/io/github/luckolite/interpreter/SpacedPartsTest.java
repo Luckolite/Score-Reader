@@ -21,4 +21,12 @@ public class SpacedPartsTest {
         assertFalse(OmrMeasurePostProcessor.sameInterior(List.of(90, 327, 530, 922), BASS, 11, 0));
         assertFalse(OmrMeasurePostProcessor.sameInterior(List.of(90, 327, 456, 618, 922), BASS, 11, 0));
     }
+
+    @Test public void compareIntegerBarPositionsAtNearestPixelTolerance() {
+        var row = List.of(91, 342, 622, 913);
+        assertTrue(OmrMeasurePostProcessor.sameInterior(row, BASS, 12.25f, 0));
+        assertFalse(OmrMeasurePostProcessor.sameInterior(row, BASS, 12, 0));
+        assertFalse(OmrMeasurePostProcessor.sameInterior(
+                List.of(91, 343, 622, 913), BASS, 12.25f, 0));
+    }
 }

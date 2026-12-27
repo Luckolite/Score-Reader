@@ -467,9 +467,24 @@ public final class ScoreDynamicContinuation {
         }
     }
 
+    // These non-column captions have page-local IDs. Keep their semantic prefix (in
+    // particular the opening cue range) so later playback can still identify the mark.
+    private static boolean pageCaption(ScoreExpressiveEvent event) {
+        if (event.kind() != ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION
+                || event.targetEventId().isPresent() || event.evidence().isEmpty()) return false;
+        String id = event.eventId();
+        String source = event.evidence().get(0).sourceId();
+        return PrintedStaffLabels.owns(event)
+                || (source.equals(ScoreExpressionDetector.SOURCE)
+                        && (id.startsWith("printed-dance-tempo:") || id.startsWith("printed-espressivo:")))
+                || (source.equals("printed-movement-ordinal") && id.startsWith("printed-movement-heading:"))
+                || (source.equals("printed-opening-cue:v1") && id.startsWith("printed-opening-cue:v1:"));
+    }
+
     public static ScoreExpressiveEvent offsetEvidence(
             ScoreExpressiveEvent event, int offset, int page) {
-        if ((event.kind() == ScoreExpressiveEvent.Kind.FALL_OFF
+        boolean caption = pageCaption(event);
+        if (caption || (event.kind() == ScoreExpressiveEvent.Kind.FALL_OFF
                         && event.evidence().stream()
                                 .anyMatch(e -> e.sourceId().equals(ScoreFallOffNotation.SOURCE)))
                 || (event.kind() == ScoreExpressiveEvent.Kind.NATURAL_HARMONIC
@@ -481,9 +496,11 @@ public final class ScoreDynamicContinuation {
                                                                 ScoreNaturalHarmonicNotation
                                                                         .SOURCE)))) {
             var shifted = event.offset(offset);
-            String localId = shifted.eventId().replaceFirst("^page:[0-9]+/", "");
+            String scopedId = caption
+                    ? shifted.eventId() + "/page:" + page
+                    : "page:" + page + "/" + shifted.eventId().replaceFirst("^page:[0-9]+/", "");
             return new ScoreExpressiveEvent(
-                    "page:" + page + "/" + localId,
+                    scopedId,
                     shifted.kind(),
                     shifted.start(),
                     shifted.end(),

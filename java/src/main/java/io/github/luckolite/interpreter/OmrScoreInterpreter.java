@@ -76336,6 +76336,7 @@ final class OmrScoreInterpreter {
             }
             if (right - left > gap * 2.2f) return true;
             if (hollowSecondOwns(left, right, rows, a, b, gap)) return false;
+            if (outgoing && stackedRim(left, right, rows, a, b, gap)) return false;
             if (outgoing) return true;
             float center = note.head.centerY + (note.event.staffStep() - 4) * .5f * gap;
             if (center - 2 * gap < 0 || center + 2 * gap >= height) return true;
@@ -76367,6 +76368,37 @@ final class OmrScoreInterpreter {
         private boolean glyph(int index) {
             return labels[index] == OmrMeasurePostProcessor.SYMBOL
                     || labels[index] == OmrMeasurePostProcessor.CLEF_OR_KEY;
+        }
+
+        // A touching hollow dyad can be read as one head. Its outer rim
+        // crosses the shaft column but never projects toward the next system.
+        private boolean stackedRim(int left, int right, float[] rows, int a, int b, float gap) {
+            float cx = note.head.centerX;
+            if (left > cx - .35f * gap || right < cx + .35f * gap
+                    || right > cx + .85f * gap || right - left > 1.6f * gap
+                    || note.event.kind() != ScoreNoteEvent.Kind.PITCHED || note.event.beamCount() != 0)
+                return false;
+            float rim = rows[(a + b) / 2];
+            float distance = Math.abs(rim - note.head.centerY);
+            if (!(distance >= .65f * gap && distance <= 1.8f * gap)) return false;
+            int dy = rim < note.head.centerY ? 1 : -1;
+            int radius = Math.round(.18f * gap), found = 0;
+            int x0 = Math.round(cx), y0 = Math.round(rim);
+            int reach = Math.round(2.2f * gap);
+            if (x0 - radius < 0 || x0 + radius >= width || y0 < 0 || y0 >= height
+                    || y0 + dy * reach < 0 || y0 + dy * reach >= height) return false;
+            // Read inward along the column. Each light pocket must sit
+            // between dark rims, with a common dark seam one space in.
+            for (int x = x0 - radius; x <= x0 + radius; x++) {
+                int bands = 0;
+                for (int j = 0; j <= reach; j++) {
+                    int shade = gray[(y0 + j * dy) * width + x] & 255;
+                    int band = Math.round(2f * j / gap);
+                    if ((band & 1) == 0 ? shade < 72 : shade > 180) bands |= 1 << band;
+                }
+                if (bands == 31 && ++found >= Math.max(2, radius + 1)) return true;
+            }
+            return false;
         }
 
         // The lower rim of a hollow head is itself a bow. In a displaced
