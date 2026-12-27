@@ -31,6 +31,40 @@ final class DetachedArticulation {
         }
     }
 
+    // One surviving accent may belong to an entire newly resolved chord. Verify the
+    // printed sign at its original head and the single shaft before sharing it.
+    static boolean sharedAccent(ScoreNoteEvent kept, ScoreNoteEvent extra, Anchor a, Anchor b,
+            byte[] raw, int width, int height) {
+        if (kept.articulations() != NoteArticulation.ACCENT || extra.articulations() != NoteArticulation.ACCENT
+                || kept.stemDirection() == 0 || kept.tiedFromPrevious() || kept.crossStaffBeam()) return false;
+        if (kept.beamCount() != 1 || kept.augmentationDots() != 0) return false;
+        var stem = PairedTremoloInk.stem(raw, width, height, a.x(), a.y(), a.gap(), kept.stemDirection(), 176);
+        if (stem == null || !OmrScoreInterpreter.printedFlag(raw, width, height, stem, a.gap(),
+                kept.stemDirection() > 0)) return false;
+        // A second angle touching the shaft can disappear into the flag component.
+        // Beyond the last staff line a single hook has only one band at its neck.
+        int sign = kept.stemDirection(), edge = Math.round(sign > 0 ? a.staffTop() : a.staffBottom());
+        int start = edge - sign * Math.round(.25f * a.gap());
+        int x = Math.round(a.x());
+        if (x < 0 || x >= width || start < 0 || start >= height) return false;
+        int bands = 0;
+        boolean dark = false;
+        for (int y = start; (y - stem.endY()) * sign >= 0; y -= sign) {
+            boolean ink = (raw[y * width + x] & 255) < 176;
+            if (ink && !dark && ++bands > 1) return false;
+            dark = ink;
+        }
+        var notes = new java.util.ArrayList<>(List.of(kept, extra.withArticulations(0)));
+        var heads = List.of(a, b);
+        int above = read(notes, heads, 0, raw, raw, width, height, -1);
+        int below = read(notes, heads, 0, raw, raw, width, height, 1);
+        if ((above | below) != NoteArticulation.ACCENT || above == below
+                || read(notes, heads, 1, raw, raw, width, height, -1) != 0
+                || read(notes, heads, 1, raw, raw, width, height, 1) != 0) return false;
+        shareAccent(notes, heads, 0, raw, raw, width, height);
+        return notes.get(1).articulations() == NoteArticulation.ACCENT;
+    }
+
     // Detached and ordinary components must agree on a single printed chord.
     // Share only when both images show one continuous shaft joining the heads.
     private static void shareAccent(List<ScoreNoteEvent> notes, List<Anchor> heads, int owner,

@@ -1755,7 +1755,39 @@ final class RecognitionReview {
                     && !(cancelledCarry(a, i, b, match) && StaffGeometryReview.sign(frame, gray, labels,
                             width, height, xs[match], b.notes().get(match).pageY()))) return false;
         }
-        return remainingMarks == 0;
+        return remainingMarks == 0 || remainingMarks == 1 && b.notes().size() > a.notes().size()
+                && sharedChordAccent(b.notes(), used, xs, frame, gray, width, height);
+    }
+
+    static boolean sharedChordAccent(List<ScoreNoteEvent> notes, int[] used, float[] xs,
+            StaffGeometryReview.Pair frame, byte[] gray, int width, int height) {
+        int extra = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            if (used[i] != 0 || notes.get(i).articulations() == 0) continue;
+            if (extra >= 0 || notes.get(i).articulations() != NoteArticulation.ACCENT) return false;
+            extra = i;
+        }
+        if (extra < 0) return false;
+        var n = notes.get(extra);
+        if (n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.boundaryTies() != 0) return false;
+        int owner = -1;
+        for (int j = 0; j < notes.size(); j++) {
+            var other = notes.get(j);
+            if (extra == j || other.staffIndex() != n.staffIndex()
+                    || Math.abs(xs[j] - xs[extra]) > .55f * frame.unitX()) continue;
+            if (owner >= 0 || used[j] <= 0 || other.measureIndex() != n.measureIndex()
+                    || other.articulations() != NoteArticulation.ACCENT || other.boundaryTies() != 0) return false;
+            owner = j;
+        }
+        if (owner < 0) return false;
+        var kept = notes.get(owner);
+        float bottom = height * (n.staffIndex() == 0 ? frame.upper() : frame.lower());
+        float gap = width * frame.unitX();
+        var a = new NoteArticulationDetector.Anchor(xs[owner] * width, kept.pageY() * height, gap,
+                n.staffIndex(), null, bottom - 4 * gap, bottom, n.staffIndex(), 2);
+        var b = new NoteArticulationDetector.Anchor(xs[extra] * width, n.pageY() * height, gap,
+                n.staffIndex(), null, bottom - 4 * gap, bottom, n.staffIndex(), 2);
+        return DetachedArticulation.sharedAccent(kept, n, a, b, gray, width, height);
     }
 
 

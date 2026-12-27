@@ -76,6 +76,46 @@ public class DetachedArticulationTest {
         assertSame(lower, otherStaff.get(1));
     }
 
+    @Test public void aRereadMayResolveOneAdditionalAccentHeadOnlyOnItsOriginalShaft() {
+        var kept = NOTE.withBeamAndStem(1, -1).withArticulations(NoteArticulation.ACCENT);
+        var extra = new ScoreNoteEvent(0, .5f, 2, 0, 2, (Y + G) / (float) H, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withBeamAndStem(1, -1)
+                .withArticulations(NoteArticulation.ACCENT);
+        var pair = List.of(kept, extra);
+        var ink = paper();
+        sign(ink, -1, true);
+        int[] matched = {1, 0};
+        float[] xs = {.5f, .5f};
+        var frame = new StaffGeometryReview.Pair(95f / H, 135f / H, G / (float) H, G / (float) W, 90, W, ink);
+        assertFalse(RecognitionReview.sharedChordAccent(pair, matched, xs, frame, ink, W, H));
+        for (int y = Y; y <= Y + 4 * G; y++) ink[y * W + X - 6] = 0;
+        assertFalse(RecognitionReview.sharedChordAccent(pair, matched, xs, frame, ink, W, H));
+        // Draw an isolated curved eighth flag reaching from the shaft tip to the lower head.
+        for (int j = 0; j < 30; j++) {
+            int x = X - 6 + Math.round(12 * (float) Math.sin(j * .061));
+            for (int w = -1; w <= 1; w++) ink[(Y + 4 * G - j) * W + x + w] = 0;
+        }
+        assertTrue(RecognitionReview.sharedChordAccent(pair, matched, xs, frame, ink, W, H));
+        assertFalse(RecognitionReview.sharedChordAccent(pair, new int[]{0, 1}, xs, frame, ink, W, H));
+        assertFalse(RecognitionReview.sharedChordAccent(pair, new int[]{0, 0}, xs, frame, ink, W, H));
+        assertFalse(RecognitionReview.sharedChordAccent(pair, matched, new float[]{.5f, .54f}, frame, ink, W, H));
+        for (var other : List.of(extra.withStemDirection(1), extra.withStemDirection(0),
+                extra.withIncomingTie(0), extra.withBeamAndStem(2, -1),
+                extra.withArticulations(NoteArticulation.MARCATO)))
+            assertFalse(RecognitionReview.sharedChordAccent(List.of(kept, other), matched, xs, frame, ink, W, H));
+        assertFalse(RecognitionReview.sharedChordAccent(List.of(kept, extra, NOTE),
+                new int[]{1, 0, 2}, new float[]{.5f, .5f, .5f}, frame, ink, W, H));
+        var joined = ink.clone();
+        sign(joined, 1, true);
+        assertFalse(RecognitionReview.sharedChordAccent(pair, matched, xs, frame, joined, W, H));
+        // Keep the second angle clear of the descending stem.
+        var lower = paper();
+        sign(lower, 1, true);
+        for (int i = 0; i < lower.length - 13 * W; i++)
+            if (lower[i] == 0) ink[i + 13 * W] = 0;
+        assertFalse(RecognitionReview.sharedChordAccent(pair, matched, xs, frame, ink, W, H));
+    }
+
     @Test public void openAnglesFollowThePrintedSide() {
         for (int side : new int[]{-1, 1}) {
             for (boolean accent : new boolean[]{true, false}) {
