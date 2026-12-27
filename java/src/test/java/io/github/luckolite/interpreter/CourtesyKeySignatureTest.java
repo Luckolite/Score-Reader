@@ -166,4 +166,39 @@ public final class CourtesyKeySignatureTest {
         assertEquals(List.of(2), inlinePair(false, false, 0));
         assertEquals(List.of(2), inlinePair(false, true, 16));
     }
+
+    private List<Integer> printedOnly(int damage) {
+        var f = new JoinedSignatureSharpTest();
+        int w = JoinedSignatureSharpTest.W, h = JoinedSignatureSharpTest.H;
+        for (int top : new int[]{100, 260}) {
+            f.row(top, 2, 0, false);
+            for (int y = top; y <= top + 64; y++)
+                for (int x = 390; x <= 392; x++) f.ink(x, y, 1);
+            for (int y = top - 16; y <= top + 38; y++)
+                for (int x = 342; x <= 358; x++)
+                    if (f.labels[y*w+x] == 1 || f.labels[y*w+x] == 2)
+                        f.ink(x + 110, y, f.labels[y*w+x]);
+        }
+        byte[] mask = f.labels.clone();
+        for (int top : new int[]{100, 260}) {
+            natural(f, 406, top);
+            if (damage != 1 || top == 100) natural(f, 422, top + (damage == 2 ? 16 : 24));
+            if (damage == 3) f.sharp(439, top);
+        }
+        var regions = List.of(new MeasureRegion(180f/w, 400f/w, 65f/h, 359f/h),
+                new MeasureRegion(400f/w, 620f/w, 65f/h, 359f/h));
+        byte[] source = f.gray.clone();
+        if (damage == 4) for (int y = 80; y <= 150; y++)
+            java.util.Arrays.fill(source, y*w+400, y*w+430, (byte) 255);
+        var keys = OmrScoreInterpreter.analyze(mask, f.gray, w, h, regions, source).keyChanges();
+        var result = new java.util.ArrayList<Integer>();
+        for (var key : keys) result.add(key.fifths());
+        return result;
+    }
+
+    @Test public void missingMaskRequiresBothCompleteCancellations() {
+        assertEquals(List.of(2, 0), printedOnly(0));
+        for (int damage = 1; damage <= 4; damage++)
+            assertEquals(List.of(2), printedOnly(damage));
+    }
 }

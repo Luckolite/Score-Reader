@@ -17740,6 +17740,7 @@ final class OmrScoreInterpreter {
             boolean fullOpeningSharps = false;
             int emptyWideMeterCopies = 0;
             Integer prior = result.isEmpty() ? null : result.get(result.size() - 1).fifths();
+            float upperHead = Float.NaN, lowerHead = Float.NaN;
             Integer courtesy =
                     resolveCourtesy(
                             courtesyVotesAt(
@@ -17882,6 +17883,10 @@ final class OmrScoreInterpreter {
                 }
                 if (Float.isFinite(firstHead))
                     right = Math.min(right, firstHead - staff.gap * .28f);
+                if (!firstInRow && clef == null && staff.count == 2 && staffs.size() == 2) {
+                    if (staff.index == 0) upperHead = firstHead;
+                    if (staff.index == 1) lowerHead = firstHead;
+                }
                 if (right <= left) continue;
                 if (measureIndex == 0 && firstInRow && staff.count == 2 && staff.index == 0
                         && clef != null && completeHeaderTreble(clef, staff) && rawHeader.size() == 3
@@ -18452,6 +18457,20 @@ final class OmrScoreInterpreter {
             if (fullOpeningSharps && votes.size() == 1 && votes.containsKey(2)) {
                 votes.remove(2);
                 votes.put(4, 1);
+            }
+            if (votes.isEmpty() && prior != null && (Math.abs(prior) == 2 || Math.abs(prior) == 3)
+                    && upperHead < width && lowerHead < width && staffs.get(0).index == 0) {
+                float boundary = measure.left() * width;
+                var upper = printedCancellation(labels, gray, repeatedSharpSource, width, height,
+                        staffs.get(0), boundary, upperHead, prior, candidates, rawCourtesy);
+                if (!upper.isEmpty()) {
+                    var lower = printedCancellation(labels, gray, repeatedSharpSource, width, height,
+                            staffs.get(1), boundary, lowerHead, prior, candidates, rawCourtesy);
+                    boolean aligned = lower.size() == upper.size();
+                    for (int i = 0; aligned && i < lower.size(); i++)
+                        aligned = Math.abs(upper.get(i).x - lower.get(i).x) <= .25f * staffs.get(0).gap;
+                    if (aligned) votes.put(0, 2);
+                }
             }
             // The two aligned dyads have different written intervals, so the flats
             // cannot be copies of one signature. Preserve all independent votes.
@@ -22393,6 +22412,78 @@ final class OmrScoreInterpreter {
             sampled += count;
         }
         return sampled > 0 && covered >= sampled * .90f;
+    }
+
+    // Fragmented semantic islands can still cover two complete printed
+    // cancellations. Require matching physical columns before changing key.
+    private static List<SignatureGlyph> printedCancellation(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Staff staff, float boundary, float firstHead, int prior,
+            List<AccidentalCandidate> candidates, RawCourtesyBudget budget) {
+        float gap = staff.gap;
+        int count = Math.abs(prior);
+        float span = (firstHead - boundary) / gap;
+        if (!(gap >= 8 && gap <= 24 && span >= count + .55f && span <= count + 2f)
+                || !sameRaster(gray, raw) || firstHead >= width || budget == null || budget.exhausted
+                || !cancellationBar(gray, width, height, staff, boundary)
+                || gray != raw && !cancellationBar(raw, width, height, staff, boundary)) return List.of();
+        int left = Math.round(boundary - .3f * gap), right = Math.round(firstHead - .1f * gap);
+        int top = Math.round(staff.top - 2.6f * gap), bottom = Math.round(staff.bottom + 2.6f * gap);
+        int w = right - left, h = bottom - top;
+        if (left < 0 || right >= width || top < 0 || bottom >= height || w <= 0 || h <= 0
+                || h > 10 * gap || !prepayRawNaturalAttempt(budget, w, h, 0, gap)) return List.of();
+        byte[] ink = new byte[w*h];
+        int reach = Math.round(gap * .24f) * width;
+        for (int y = top; y < bottom; y++) {
+            float line = (y - staff.top) / gap;
+            boolean onRule = line > -.2f && line < 4.2f && Math.abs(line - Math.round(line)) <= .2f;
+            if (onRule) {
+                int dark = 0;
+                for (int x = left; x < right; x++) if ((gray[y*width+x] & 255) <= 178) dark++;
+                onRule = dark >= .6f * w;
+            }
+            for (int x = left; x < right; x++) {
+                int p = y * width + x;
+                if ((gray[p] & 255) <= 178 && (!onRule
+                        || (gray[p-reach] & 255) <= 178 && (gray[p+reach] & 255) <= 178))
+                    ink[(y-top)*w+x-left] = OmrMeasurePostProcessor.SYMBOL;
+            }
+        }
+        List<SignatureGlyph> run = new ArrayList<>();
+        for (var part : findComponents(ink, w, h, OmrMeasurePostProcessor.SYMBOL)) {
+            if (part.area < .1f * gap * gap) continue;
+            int dx = part.maxX - part.minX + 1, dy = part.maxY - part.minY + 1;
+            if (run.size() >= count || dx < .34f * gap || dx > 1.35f * gap
+                    || dy < 1.8f * gap || dy > 3.7f * gap) return List.of();
+            var seed = new Component(part.area, left+part.minX, left+part.maxX,
+                    top+part.minY, top+part.maxY, left+(part.minX+part.maxX)*.5f,
+                    top+(part.minY+part.maxY)*.5f);
+            var body = rawCourtesyNaturalBody(gray, width, height, seed, gap, budget);
+            if (body == null) return List.of();
+            if (gray != raw) {
+                var other = rawCourtesyNaturalBody(raw, width, height, seed, gap, budget);
+                if (other == null || Math.abs(body.pitchY - other.pitchY) > .2f * gap) return List.of();
+            }
+            run.add(new SignatureGlyph(body.component.centerX, ScoreNoteEvent.ACCIDENTAL_NATURAL,
+                    body.pitchY, body.component));
+        }
+        if (run.size() != count) return List.of();
+        run.sort(Comparator.comparingDouble(SignatureGlyph::x));
+        if (Math.abs(run.get(0).printedBody.minX - boundary) > .45f * gap
+                || firstHead - run.get(count-1).printedBody.maxX < 1.2f * gap) return List.of();
+        // A following key or local accidental has its own ink between
+        // the cancellation and the first head. Never discard that context.
+        int tail = Math.round(run.get(count-1).printedBody.maxX + .2f * gap);
+        for (int y = top; y < bottom; y++) {
+            float line = (y - staff.top) / gap;
+            if (line > -.2f && line < 4.2f && Math.abs(line - Math.round(line)) <= .2f) continue;
+            for (int x = tail; x < right; x++)
+                if ((gray[y*width+x] & 255) < 170 || (raw[y*width+x] & 255) < 170) return List.of();
+        }
+        var proof = cancellationEvidence(labels, gray, width, height, run, staff, candidates);
+        if (!proof.cancels(prior)) return List.of();
+        int[] order = prior > 0 ? TieKeyOrder.SHARPS : TieKeyOrder.FLATS;
+        for (int i = 0; i < count; i++) if (proof.pitchClasses.get(i) != order[i]) return List.of();
+        return run;
     }
 
     private static boolean cancellationBar(byte[] gray, int width, int height,
