@@ -14501,10 +14501,9 @@ final class OmrScoreInterpreter {
                 if (local != ScoreNoteEvent.CLEF_UNKNOWN) initial = local;
             }
             if (staff.count == 2 && initial == ScoreNoteEvent.CLEF_UNKNOWN
-                    && (clefs.isEmpty() || clefs.get(0).x > firstNoteX)
-                    && PrintedCClef.pairedAlto(gray, source, width, height,
-                            staff.pitchBottom, staff.pitchGap, firstNoteX))
-                initial = ScoreNoteEvent.CLEF_ALTO;
+                    && (clefs.isEmpty() || clefs.get(0).x > firstNoteX))
+                initial = PrintedCClef.pairedOpening(gray, source, width, height,
+                        staff.pitchBottom, staff.pitchGap, firstNoteX);
             if (staff.count == 1 && firstNoteX < width && initial == ScoreNoteEvent.CLEF_UNKNOWN
                     && (clefs.isEmpty() || clefs.get(0).x > firstNoteX || clefs.get(0).clef == ScoreNoteEvent.CLEF_BASS)) {
                 // Either bowl may look like a bass clef or a detached head.

@@ -201,6 +201,7 @@ public final class PrintedCueSize {
                     || normal.getAsDouble() > staff.gap() * 1.8) continue;
             boolean valid = true;
             var small = new ArrayList<Integer>();
+            float firstMatch = Float.NaN;
             int previousMeasure = -1;
             for (var h : heads) {
                 if (h.x() < first.x() || h.x() >= principal.x()) continue;
@@ -220,6 +221,14 @@ public final class PrintedCueSize {
                         || measured.getAsDouble() > normal.getAsDouble() * .8) {
                     valid = false;
                     break;
+                }
+                if (normal.getAsDouble() > staff.gap() * 1.4
+                        && sameLedgerBody(principal, h, staff.gap(), gray, width, height)) {
+                    if (Float.isNaN(firstMatch)) firstMatch = h.x();
+                    else if (h.x() - firstMatch >= 1.5f * staff.gap()) {
+                        valid = false;
+                        break;
+                    }
                 }
                 previousMeasure = h.note().measureIndex();
                 small.add(h.index());
@@ -337,6 +346,39 @@ public final class PrintedCueSize {
             small.add(h.index());
         }
         return filled >= 3 && measuresWithFilledHeads.cardinality() >= 2 ? small : List.of();
+    }
+
+    // A short ledger can imitate a larger entrance. Compare the ink
+    // above and below the rule with two separate earlier heads.
+    private static boolean sameLedgerBody(
+            Head entry, Head earlier, float gap, byte[] gray, int width, int height) {
+        if (gap > 64 || !filledHead(entry.note()) || !filledHead(earlier.note())
+                || (entry.note().staffStep() & 1) != 0
+                || entry.note().staffStep() >= 0 && entry.note().staffStep() <= 8
+                || earlier.note().staffStep() < 0 || earlier.note().staffStep() > 8
+                || (earlier.note().staffStep() & 1) != 0
+                || entry.x() - earlier.x() < 1.5f * gap) return false;
+        int r = Math.round(.75f * gap), outer = Math.round(.5f * gap);
+        int x = Math.round(entry.x()), y = Math.round(entry.note().pageY() * height);
+        int u = Math.round(earlier.x()), v = Math.round(earlier.note().pageY() * height);
+        if (u < r || x + r >= width || Math.min(y, v) < outer
+                || Math.max(y, v) + outer >= height) return false;
+        int first = 0, second = 0;
+        for (int side = -1; side <= 1; side += 2) {
+            int entrance = 0, prefix = 0;
+            for (int dy = Math.round(.2f * gap) + 1; dy <= outer; dy++) {
+                int a = (y + side * dy) * width + x;
+                int b = (v + side * dy) * width + u;
+                for (int dx = -r; dx <= r; dx++) {
+                    entrance += Math.max(0, 210 - (gray[a + dx] & 255));
+                    prefix += Math.max(0, 210 - (gray[b + dx] & 255));
+                }
+            }
+            if (Math.min(entrance, prefix) < 210 * .05f * gap * gap) return false;
+            first += entrance;
+            second += prefix;
+        }
+        return Math.min(first, second) * 100 >= Math.max(first, second) * 87;
     }
 
     private static boolean filledHead(ScoreNoteEvent note) {

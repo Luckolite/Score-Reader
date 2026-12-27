@@ -357,26 +357,26 @@ public class PrintedCClefTest {
             assertNull(PrintedCClef.openingBody(r.gray, r.gray, W, H, r.staffBottom, 23, r.right + 65));
         }
     }
-    @Test public void pairedAltoRequiresTheSameCompleteGlyphInBothPlanes() throws Exception {
+    @Test public void pairedOpeningRequiresTheSameCompleteGlyphInBothPlanes() throws Exception {
         for (float gap : new float[]{17, 23}) {
             var alto = glyph('\ue05c', gap, 2, 0, true);
             float first = alto.right + 2 * gap;
-            assertTrue(PrintedCClef.pairedAlto(alto.gray, alto.gray.clone(), W, H,
+            assertEquals(ScoreNoteEvent.CLEF_ALTO, PrintedCClef.pairedOpening(alto.gray, alto.gray.clone(), W, H,
                     alto.staffBottom, gap, first));
             var tenor = glyph('\ue05c', gap, 3, 0, true);
-            assertFalse(PrintedCClef.pairedAlto(tenor.gray, tenor.gray, W, H,
+            assertEquals(ScoreNoteEvent.CLEF_TENOR, PrintedCClef.pairedOpening(tenor.gray, tenor.gray.clone(), W, H,
                     tenor.staffBottom, gap, first));
             byte[] clipped = alto.gray.clone();
             for (int y = 0; y < H; y++)
                 java.util.Arrays.fill(clipped, y * W, y * W + alto.left + (int) gap, (byte)255);
-            assertFalse(PrintedCClef.pairedAlto(alto.gray, clipped, W, H,
+            assertEquals(ScoreNoteEvent.CLEF_UNKNOWN, PrintedCClef.pairedOpening(alto.gray, clipped, W, H,
                     alto.staffBottom, gap, first));
-            assertFalse(PrintedCClef.pairedAlto(clipped, alto.gray, W, H,
+            assertEquals(ScoreNoteEvent.CLEF_UNKNOWN, PrintedCClef.pairedOpening(clipped, alto.gray, W, H,
                     alto.staffBottom, gap, first));
         }
         for (char code : new char[]{'\ue050', '\ue062', '\ue260', '\ue261', '\ue262', '\ue4e5'}) {
             var other = glyph(code, 23, 2, 0, true);
-            assertFalse(PrintedCClef.pairedAlto(other.gray, other.gray, W, H,
+            assertEquals(ScoreNoteEvent.CLEF_UNKNOWN, PrintedCClef.pairedOpening(other.gray, other.gray, W, H,
                     other.staffBottom, 23, other.right + 46));
         }
     }

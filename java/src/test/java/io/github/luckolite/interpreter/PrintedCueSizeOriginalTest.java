@@ -67,6 +67,11 @@ public final class PrintedCueSizeOriginalTest {
     }
 
     private static Example ledgerPassage(boolean ledgerAtEntrance, boolean fullEntrance) {
+        return ledgerPassage(ledgerAtEntrance, fullEntrance, 5);
+    }
+
+    private static Example ledgerPassage(
+            boolean ledgerAtEntrance, boolean fullEntrance, int smallRadius) {
         var fixture = example(true);
         byte[] gray = fixture.gray();
         var notes = new ArrayList<ScoreNoteEvent>();
@@ -75,7 +80,7 @@ public final class PrintedCueSizeOriginalTest {
             int x = xs[i];
             boolean ledger = (i >= 3) == ledgerAtEntrance;
             int y = ledger ? 170 : 142;
-            int radius = fullEntrance && i >= 3 ? 9 : 5;
+            int radius = fullEntrance && i >= 3 ? 9 : smallRadius;
             for (int row = 136; row <= 148; row++)
                 Arrays.fill(gray, row * W + x - 12, row * W + x + 13, (byte) (row == 142 ? 0 : 255));
             for (int row = y - 4; row <= y + 4; row++) {
@@ -94,6 +99,12 @@ public final class PrintedCueSizeOriginalTest {
     public void shortLedgerAtEntranceDoesNotCreateAFalseSizeTransition() {
         assertTrue(detect(ledgerPassage(true, false)).isEmpty());
         assertEquals(1, detect(ledgerPassage(true, true)).size());
+    }
+
+    @Test
+    public void equalBodiesOnEitherSideOfTheRuleContradictAnApparentSizeChange() {
+        assertTrue(detect(ledgerPassage(true, false, 7)).isEmpty());
+        assertEquals(1, detect(ledgerPassage(true, true, 7)).size());
     }
 
     @Test

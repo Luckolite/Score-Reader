@@ -7,18 +7,33 @@ final class PrintedCClef {
     private PrintedCClef() {}
 
     /** A split opening may leave neither bowl tall enough for a component probe. */
-    static boolean pairedAlto(byte[] gray, byte[] source, int w, int h, float bottom, float gap, float first) {
+    static int pairedOpening(byte[] gray, byte[] source, int w, int h, float bottom, float gap, float first) {
         if (gray == null || gray.length != (long) w * h || source == null || source.length != gray.length
                 || !(gap >= 9 && gap <= 32 && first > 3 * gap && first < w)
-                || !(bottom >= 4.2f * gap && bottom + .2f * gap < h)) return false;
+                || !(bottom >= 4.2f * gap && bottom + .2f * gap < h)) return ScoreNoteEvent.CLEF_UNKNOWN;
+        boolean alto = pairedShape(gray, source, w, h, gap, first, bottom - 2 * gap);
+        boolean tenor = bottom >= 5.2f * gap && pairedShape(gray, source, w, h, gap, first, bottom - 3 * gap);
+        if (alto && tenor) return ScoreNoteEvent.CLEF_UNKNOWN;
+        if (alto) return ScoreNoteEvent.CLEF_ALTO;
+        if (tenor) return ScoreNoteEvent.CLEF_TENOR;
+        var found = openingBody(gray, source, w, h, bottom, gap, first, 9);
+        return found != null && found.right() < first && (found.clef() == ScoreNoteEvent.CLEF_ALTO
+                || found.clef() == ScoreNoteEvent.CLEF_TENOR) ? found.clef() : ScoreNoteEvent.CLEF_UNKNOWN;
+    }
+
+    private static boolean pairedShape(byte[] gray, byte[] source, int w, int h, float gap, float first, float center) {
         int begin = Math.max(0, Math.round(first - 16 * gap));
         int end = Math.round(first - 2.65f * gap);
-        float center = bottom - 2 * gap;
         int row = Math.round(center - 1.25f * gap) * w;
         for (float i = begin; i < end; i += .5f) {
             if ((gray[row + Math.round(i)] & 255) >= 165 || (source[row + Math.round(i)] & 255) >= 165) continue;
             if (ink(gray, w, h, i, center + 2.35f * gap, 0)
                     || ink(gray, w, h, i, center - 2.35f * gap, 0)) continue;
+            for (int shift = -1; shift <= 1; shift++) {
+                float y = center + shift * .06f * gap;
+                if (closeBowls(gray, w, h, i, y, gap)
+                        && (source == gray || closeBowls(source, w, h, i, y, gap))) return true;
+            }
             for (int stretch = 9; stretch <= 11; stretch++) {
                 float sx = gap * stretch * .1f;
                 for (int shift = -1; shift <= 1; shift++) {
@@ -28,8 +43,33 @@ final class PrintedCClef {
                 }
             }
         }
-        var found = openingBody(gray, source, w, h, bottom, gap, first, 9);
-        return found != null && found.clef() == ScoreNoteEvent.CLEF_ALTO && found.right() < first;
+        return false;
+    }
+
+    // Some compact clefs have a broader central wedge and two smaller,
+    // mirrored counters. Verify the separate uprights off the staff lines.
+    private static boolean closeBowls(byte[] gray, int w, int h, float x, float y, float gap) {
+        float pad = .055f * gap;
+        if (x + 2.5f * gap >= w || y < 2.4f * gap || y + 2.4f * gap >= h) return false;
+        int spines = 0;
+        for (int i = -7; i <= 7; i += 2) {
+            float row = y + i * .25f * gap;
+            if (ink(gray,w,h,x,row,0) && !ink(gray,w,h,x+.27f*gap,row,0)
+                    && ink(gray,w,h,x+.48f*gap,row,pad)) spines++;
+        }
+        if (spines < 7) return false;
+        for (int sign : Probes.SIGNS) {
+            float d = gap * sign;
+            if (!ink(gray,w,h,x+.85f*gap,y+.25f*d,pad)
+                    || !ink(gray,w,h,x+1.39f*gap,y+.5f*d,pad)
+                    || !ink(gray,w,h,x+1.05f*gap,y+1.25f*d,pad)
+                    || !ink(gray,w,h,x+1.79f*gap,y+1.25f*d,pad)
+                    || !ink(gray,w,h,x+1.72f*gap,y+1.7f*d,pad)
+                    || ink(gray,w,h,x+1.4f*gap,y+1.25f*d,pad)
+                    || ink(gray,w,h,x+1.4f*gap,y+1.55f*d,pad)
+                    || ink(gray,w,h,x+1.75f*gap,y+.25f*d,pad)) return false;
+        }
+        return true;
     }
 
     static int detect(
