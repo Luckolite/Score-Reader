@@ -1280,18 +1280,25 @@ final class ScoreDynamicsDetector {
 
     /** Competing literal readings of substantially the same glyph are not two instructions. */
     private static List<PlayingTechniqueDetector.Word> withoutConflictingLiteralLevels(
-            List<PlayingTechniqueDetector.Word> words) {
+            List<PlayingTechniqueDetector.Word> words, byte[] gray, byte[] original, int width, int height) {
         var literals = new ArrayList<PlayingTechniqueDetector.Word>();
         for (var word : words) {
             if (word.text() == null || word.text().length() > 6) continue;
             if (LITERAL_LEVEL.matcher(word.text().strip()).matches() && CompoundDynamicEvidence.valid(word))
                 literals.add(word);
         }
-        if (literals.size() < 2) return words;
+        if (literals.isEmpty()) return words;
+        if (literals.size() == 1) {
+            var only = literals.get(0);
+            if (!printedAttackPrefix(only, gray, original, width, height)) return words;
+            return words.stream().filter(w -> !only.equals(w)).toList();
+        }
         literals.sort(Comparator.comparingDouble(PlayingTechniqueDetector.Word::left));
         var rejected = new HashSet<PlayingTechniqueDetector.Word>();
         for (int i = 0; i < literals.size(); i++) {
             var first = literals.get(i);
+            if (printedAttackPrefix(first, gray, original, width, height))
+                rejected.add(first);
             float firstLevel = level(first.text());
             for (int j = i + 1; j < literals.size(); j++) {
                 var second = literals.get(j);
@@ -1309,6 +1316,39 @@ final class ScoreDynamicsDetector {
         return rejected.isEmpty() ? words : words.stream().filter(word -> !rejected.contains(word)).toList();
     }
 
+    // A compact sf can be read as an isolated f. The left middle of a lone
+    // forte is open above its foot. Require the extra lobe on both rasters.
+    private static boolean printedAttackPrefix(PlayingTechniqueDetector.Word word,
+            byte[] gray, byte[] original, int width, int height) {
+        if (!"f".equalsIgnoreCase(word.text()) || gray == null || original == null
+                || gray == original || width <= 0 || height <= 0 || (long) width * height != gray.length
+                || gray.length != original.length) return false;
+        int x = Math.round(word.left() * width), y = Math.round(word.top() * height);
+        int w = Math.round(word.right() * width) - x, h = Math.round(word.bottom() * height) - y;
+        if (x < 0 || y < 0 || x + w > width || y + h > height || h < 14 || h > 80
+                || w < .62f * h || w > 1.10f * h) return false;
+        return hasPrefix(gray, width, x, y, w, h) && hasPrefix(original, width, x, y, w, h);
+    }
+
+    private static boolean hasPrefix(byte[] ink, int stride, int x, int y, int w, int h) {
+        return regionInk(ink, stride, x, y, w, h, 0, .33f, .24f, .62f) >= .34f
+                && regionInk(ink, stride, x, y, w, h, 0, .04f, .27f, .24f) <= .08f
+                && regionInk(ink, stride, x, y, w, h, 0, .73f, .32f, .99f) >= .15f
+                && regionInk(ink, stride, x, y, w, h, .34f, .35f, .63f, .68f) >= .33f
+                && regionInk(ink, stride, x, y, w, h, .63f, 0, 1, .25f) >= .35f;
+    }
+
+    private static float regionInk(byte[] ink, int stride, int x, int y, int w, int h,
+            float left, float top, float right, float bottom) {
+        int x0 = x + Math.round(left * w), x1 = x + Math.round(right * w);
+        int y0 = y + Math.round(top * h), y1 = y + Math.round(bottom * h);
+        int dark = 0;
+        for (int j = y0; j < y1; j++)
+            for (int i = x0; i < x1; i++)
+                if ((ink[j * stride + i] & 255) < 145) dark++;
+        return (float) dark / ((x1 - x0) * (y1 - y0));
+    }
+
     private static Detection detectDirectionCore(
             List<PlayingTechniqueDetector.Word> candidates,
             List<PlayingTechniqueDetector.Staff> staffs,
@@ -1319,7 +1359,7 @@ final class ScoreDynamicsDetector {
             int height,
             byte[] ownershipGray,
             boolean paperProposals, byte[] original) {
-        var words = withoutConflictingLiteralLevels(candidates);
+        var words = withoutConflictingLiteralLevels(candidates, gray, original, width, height);
         List<ScoreDynamicChange> result = new ArrayList<>();
         var compounds = new HashMap<ScoreDynamicChange, PlayingTechniqueDetector.Word>();
         var arrivalLevels = new ArrayList<PrintedHairpinArrival.Level>();

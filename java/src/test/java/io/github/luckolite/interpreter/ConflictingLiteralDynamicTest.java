@@ -11,6 +11,35 @@ public class ConflictingLiteralDynamicTest {
     private static final int W = 400, H = 320;
 
     @Test
+    public void aPrintedPrefixMustNotStartASustainedForte() {
+        var plain = new byte[W * H];
+        Arrays.fill(plain, (byte) 255);
+        for (int i = 0; i < 18; i++) {
+            int x = 178 + 8 - i / 4;
+            Arrays.fill(plain, (185 + i) * W + x, (185 + i) * W + x + 3, (byte) 0);
+        }
+        for (int i = 14; i < 17; i++)
+            Arrays.fill(plain, (185 + i) * W + 179, (185 + i) * W + 184, (byte) 0);
+        Arrays.fill(plain, 190 * W + 181, 190 * W + 189, (byte) 0);
+        var prefix = plain.clone();
+        for (int i = 6; i <= 10; i++)
+            Arrays.fill(prefix, (185 + i) * W + 179, (185 + i) * W + 181, (byte) 0);
+        assertEquals(1, countLevels(plain, plain.clone()));
+        assertEquals(1, countLevels(plain, prefix));
+        assertEquals(1, countLevels(prefix, plain));
+        assertEquals(1, countLevels(prefix, null));
+        assertEquals(0, countLevels(prefix, prefix.clone()));
+    }
+
+    private static int countLevels(byte[] gray, byte[] original) {
+        return ScoreDynamicsDetector.detectWithEvidence(List.of(word("f", 178, 185)),
+                List.of(new PlayingTechniqueDetector.Staff(110, 174, 16, 0, 1)),
+                List.of(new MeasureRegion(0, 1, .2f, .62f)),
+                List.of(new ScoreNoteEvent(0, .60f, 4, 0, 1, 140f / H, false)),
+                gray, W, H, original).changes().size();
+    }
+
+    @Test
     public void incompatibleReadingsOfOneFootprintDoNotCreateTwoLevels() {
         for (String first : List.of("p", "mf", "f"))
             for (String second : List.of("pp", "mp", "ff"))
