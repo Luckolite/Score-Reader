@@ -134,6 +134,59 @@ class RecognitionReviewTest(unittest.TestCase):
         self.assertEqual((result["width"], result["height"]), (1024, 50))
         self.assertEqual(result["paperWhitening"]["decoderRasterSha256"], digest)
 
+    def test_faint_system_retries_once_and_only_changes_detection_input(self):
+        from PIL import Image
+
+        windows = [[0, 512, 1024, 40, 10, 30], [10, 610, 1200, 44, 8, 30]]
+        for marked, darkness, accepted in [(True, 130, True), (True, 130, False),
+                (True, 55, False), (False, 130, False)]:
+            with self.subTest(marked=marked, darkness=darkness, accepted=accepted):
+                engine = reader.Interpreter.__new__(reader.Interpreter)
+                engine._model_path, engine.model_sha256 = Path("custom"), "model"
+                gray = np.full((50, 1024), 245, np.uint8)
+                gray[12:25, 45:180] = darkness
+                digest = hashlib.sha256(memoryview(gray)).digest()
+                prepared = reader._PreparedPage(gray, gray, {}, WhiteningResult(gray, False, "raw", "raw"))
+                worker = Mock(model_sha256="model")
+                worker.predict.side_effect = lambda img: np.where(img < 180, 4 - 2 * (img < 80), 0).astype(np.uint8)
+                worker.paper_whitening.correct.side_effect = lambda img, _: WhiteningResult(img, False, "raw", "raw")
+                calls = []
+
+                def decode(args, _pixels):
+                    reply = dict(width=1024, height=50, events=[dict(midi=60)], score={"meterChanges": []})
+                    if "--staff-roster-raster" not in args:
+                        calls.append("page")
+                        reply["staffRosterRequest"] = windows
+                    else:
+                        packet = Path(args[-1])
+                        calls.append(packet.name)
+                        reviewed = packet.name == "staff-roster-contrast.bin"
+                        with packet.open("rb") as stream:
+                            self.assertEqual(stream.read(32), digest)
+                            for x, right, width, height, top, bottom in windows:
+                                self.assertEqual(struct.unpack(">ii", stream.read(8)), (width, height))
+                                raw = Image.fromarray(gray[top:bottom, x:right]).resize(
+                                    (width, height), Image.Resampling.LANCZOS)
+                                self.assertEqual(stream.read(width * height), raw.tobytes())
+                                labels = stream.read(width * height)
+                                self.assertIn(2 if reviewed else (4 if darkness > 95 else 2), labels)
+                                self.assertEqual(stream.read(width * height), raw.tobytes())
+                            self.assertEqual(stream.read(), b"")
+                        if accepted and reviewed:
+                            reply.update(staffRosterAccepted=True, events=[dict(midi=66)])
+                        elif marked:
+                            reply.update(staffRosterContrastRequested=True)
+                    Path(args[1]).write_text(json.dumps(reply), encoding="utf-8")
+
+                with patch.object(engine, "_new_review_worker", return_value=worker):
+                    result = engine._decode_page(prepared, reader._DEFAULT_METER, 0, 0, None, run_decoder=decode)
+                expected = ["page", "staff-roster.bin"]
+                if marked and darkness > 95:
+                    expected.append("staff-roster-contrast.bin")
+                self.assertEqual(calls, expected)
+                self.assertEqual(result["events"], [dict(midi=66 if accepted else 60)])
+                self.assertNotIn("staffRosterContrastRequested", result)
+
     def test_meter_retry_after_secondary_review(self):
         for mode, retry in (("rejected", True), ("prepare", True), ("unproved", False),
                             ("decoder", False), ("timeout", False), ("conflict", False)):

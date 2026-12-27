@@ -896,6 +896,45 @@ class Interpreter:
         frame = prepare_scan_frame(gray)
         return worker.predict(gray) if frame is None else frame.restore(worker.predict(frame.gray), gray.shape)
 
+    def _write_contrast_roster(self, worker, source, target, windows):
+        """Resegment two faint crops while keeping the submitted source pixels intact."""
+        tones = []
+        with source.open("rb") as stream:
+            digest = stream.read(32)
+            for window in windows:
+                width, height = window[2:4]
+                size = width * height
+                stream.read(8)  # The roster writer already validated both dimensions.
+                gray = np.fromfile(stream, np.uint8, size)
+                labels = np.fromfile(stream, np.uint8, size)
+                stream.seek(size, 1)
+                ink = gray[(labels == 2) | (labels == 4)]  # Noteheads and staff rules.
+                if ink.size < 100:
+                    return False
+                low = np.bincount(ink, minlength=256).cumsum().searchsorted(ink.size // 8 + 1)
+                high = np.bincount(gray, minlength=256).cumsum().searchsorted(int(gray.size * .9) + 1)
+                if low < 95 or high - low < 48:
+                    return False
+                tones.append((low, high))
+        changed = False
+        with source.open("rb") as stream, target.open("xb") as output:
+            stream.seek(len(digest))
+            output.write(digest)
+            for window, (low, high) in zip(windows, tones):
+                width, height = window[2:4]
+                size = width * height
+                output.write(stream.read(8))
+                gray = np.fromfile(stream, np.uint8, size).reshape(height, width)
+                labels = np.fromfile(stream, np.uint8, size).reshape(height, width)
+                stream.seek(size, 1)
+                prepared = (25 + (gray.astype(np.float32) - low) * (220 / (high - low))).clip(0, 255).astype(np.uint8)
+                mask = self._predict_review(worker, prepared)
+                changed |= not np.array_equal(mask, labels)
+                paper = worker.paper_whitening.correct(gray, mask)
+                for raster in (gray, mask, paper.decoder_gray):
+                    output.write(memoryview(np.ascontiguousarray(raster)))
+        return changed
+
     def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *,
                      run_decoder=None, meter_context=None):
         if run_decoder is None:
@@ -1021,6 +1060,12 @@ class Interpreter:
                             largest = max(largest, crop.size)
                             del image, crop, mask, paper, raster
                     candidate = decode(arguments + ["--staff-roster-raster", str(response)], largest)
+                    retry_contrast = candidate.pop("staffRosterContrastRequested", False)
+                    if system_crop and retry_contrast and 2 * detail_pixels <= 20_000_000:
+                        contrast = Path(folder) / "staff-roster-contrast.bin"
+                        if self._write_contrast_roster(worker, response, contrast, roster):
+                            candidate = decode(arguments + ["--staff-roster-raster", str(contrast)], largest)
+                            candidate.pop("staffRosterContrastRequested", None)
                 except (OSError, RuntimeError, subprocess.TimeoutExpired):
                     candidate = {}
                 if candidate.pop("staffRosterAccepted", False):

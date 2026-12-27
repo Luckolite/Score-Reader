@@ -15120,13 +15120,13 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "2c976c307d39171d2238162cae058c76fafebf8b44bc6b457a215b643ec99d48",
+      "reviewed_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "2c976c307d39171d2238162cae058c76fafebf8b44bc6b457a215b643ec99d48",
+      "standalone_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
-      "reviewed_app_commit": "cab2d012c110136ad7dcb3b04d78a91d69d23a13",
+      "reviewed_app_commit": "096a99d22ad7aa9811ff1c306d71e6eaa55275f6",
       "reviewed_app_state": "Reviewed recognition99 source committed; cumulative matched rollout deferred during active goal.",
       "tablature_platform_owner_review": {
         "baseline_sha256": "12075e4c958c8fc3a8a1552f8e538912a915a3bfb33f01964dfd96cbe8d0c1aa",
@@ -15138,7 +15138,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "2c976c307d39171d2238162cae058c76fafebf8b44bc6b457a215b643ec99d48",
+      "standalone_normalized_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -15147,7 +15147,8 @@
       "omitted_system_insertion_review": "Normal V4 processing can reread a missing paired system before an already read row. Accept only a stable insertion with both physical and complete performed-time corroboration.",
       "source_refuted_opening_alias_review": "Re-run the detail clock only after a disputed crop head is positively refuted on the original source rail.",
       "system_insertion_owner_review": "Validate inserted staff systems against remapped written grace-note owners and equivalent implicit metrical timing.",
-      "tilted_system_review": "Recognize candidate grand-staff owners around a physical row missed by interpretation without publishing the pair before both independent crops agree."
+      "tilted_system_review": "Recognize candidate grand-staff owners around a physical row missed by interpretation without publishing the pair before both independent crops agree.",
+      "auto_contrast_roster_review": "Report when an interior source-backed system could not be reconciled after both initial crops."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -22716,11 +22717,11 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "cab2d012c110136ad7dcb3b04d78a91d69d23a13",
+      "reviewed_app_commit": "096a99d22ad7aa9811ff1c306d71e6eaa55275f6",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "2c976c307d39171d2238162cae058c76fafebf8b44bc6b457a215b643ec99d48",
-      "standalone_normalized_sha256": "2c976c307d39171d2238162cae058c76fafebf8b44bc6b457a215b643ec99d48",
+      "standalone_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
+      "standalone_normalized_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
@@ -22731,7 +22732,8 @@
       "omitted_system_insertion_review": "Normal V4 processing can reread a missing paired system before an already read row. Accept only a stable insertion with both physical and complete performed-time corroboration.",
       "source_refuted_opening_alias_review": "Re-run the detail clock only after a disputed crop head is positively refuted on the original source rail.",
       "system_insertion_owner_review": "Validate inserted staff systems against remapped written grace-note owners and equivalent implicit metrical timing.",
-      "tilted_system_review": "Recognize candidate grand-staff owners around a physical row missed by interpretation without publishing the pair before both independent crops agree."
+      "tilted_system_review": "Recognize candidate grand-staff owners around a physical row missed by interpretation without publishing the pair before both independent crops agree.",
+      "auto_contrast_roster_review": "Report when an interior source-backed system could not be reconciled after both initial crops."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -26009,9 +26011,9 @@
       "source_sha256": "ea9e56740b57020be8cee8b5ab1335ca6bf38c4f6060b98faddc4bc17fc1274b",
       "source_normalized_sha256": "ea9e56740b57020be8cee8b5ab1335ca6bf38c4f6060b98faddc4bc17fc1274b",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "554fd44336329c9732d299b0d2afb826f2fa6376f25acb6c1fbef7a947d3297d",
-      "standalone_normalized_sha256": "554fd44336329c9732d299b0d2afb826f2fa6376f25acb6c1fbef7a947d3297d",
-      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "standalone_sha256": "bde8044e7722cc63350479360065c31cca26706ee26d30929ebeb98b909479f8",
+      "standalone_normalized_sha256": "bde8044e7722cc63350479360065c31cca26706ee26d30929ebeb98b909479f8",
+      "reviewed_app_commit": "096a99d22ad7aa9811ff1c306d71e6eaa55275f6",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
@@ -26020,7 +26022,8 @@
       "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
       "release_1166_review": "The verified 1166 worker uses the same public V4 asset through LiteRT for all supported guide layouts and no longer dispatches V3 or V11 segmentation. It still owns the release runtime and cache adapter.",
-      "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score."
+      "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
+      "auto_contrast_roster_review": "On both V4 host routes, a failed pair of light-ink system crops can request one bounded contrast recheck. Both attempts retain original crop pixels and use the same merge proof."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -34519,25 +34522,27 @@
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "554fd44336329c9732d299b0d2afb826f2fa6376f25acb6c1fbef7a947d3297d",
-      "standalone_normalized_sha256": "554fd44336329c9732d299b0d2afb826f2fa6376f25acb6c1fbef7a947d3297d",
+      "standalone_sha256": "bde8044e7722cc63350479360065c31cca26706ee26d30929ebeb98b909479f8",
+      "standalone_normalized_sha256": "bde8044e7722cc63350479360065c31cca26706ee26d30929ebeb98b909479f8",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
       "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
       "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
-      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296"
+      "reviewed_app_commit": "096a99d22ad7aa9811ff1c306d71e6eaa55275f6",
+      "auto_contrast_roster_review": "On both V4 host routes, a failed pair of light-ink system crops can request one bounded contrast recheck. Both attempts retain original crop pixels and use the same merge proof."
     },
     "tests/test_recognition_review.py": {
       "standalone_path": "tests/test_recognition_review.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "fd119a3261b8845c31f7c005804f4825c3e00f1d31661c542bfb341919a8d4af",
-      "standalone_normalized_sha256": "fd119a3261b8845c31f7c005804f4825c3e00f1d31661c542bfb341919a8d4af",
+      "standalone_sha256": "1a632503243c6fb42b04d6bfd683fda6ec950693c9db5d04119175eba400937f",
+      "standalone_normalized_sha256": "1a632503243c6fb42b04d6bfd683fda6ec950693c9db5d04119175eba400937f",
       "accuracy_review": "Use an authored raster to verify the two-dimensional V4 review request and retention of primary raster identity.",
       "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
-      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
-      "review_note": "Use an authored raster to verify the two-dimensional V4 review request and retention of primary raster identity."
+      "reviewed_app_commit": "096a99d22ad7aa9811ff1c306d71e6eaa55275f6",
+      "review_note": "Use an authored raster to verify the two-dimensional V4 review request and retention of primary raster identity.",
+      "auto_contrast_roster_review": "Verify one contrast reread only for faint flagged system crops, unchanged source pixels, accepted and refused alternatives, and dark controls."
     },
     "MeterOcrEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeterOcrEvidenceTest.java",

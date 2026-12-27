@@ -427,7 +427,10 @@ public final class Main {
                             base.labels(), base.gray(), width, height)
                     : TrailingStaffSystemReview.append(primary, aScore, bScore, tail,
                             base.labels(), base.gray(), width, height);
-            if (merged == primary) return null;
+            if (merged == primary) {
+                if (gap != null) original.put("staffRosterContrastRequested", true);
+                return null;
+            }
             if (gap != null && (gap.projectedRails() || candidatePart != null)
                     && !GapStaffSystemReview.agreedInheritedPitch(primary, aScore, gap, key)) return null;
             var detail = finishPage(a, first.width(), first.height(), firstAnnotations, page, localMeter, localKey,
