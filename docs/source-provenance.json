@@ -34958,11 +34958,11 @@
     "NativeAudioTrack.java": {
       "source_path": "tools/native-worker/NativeAudioTrack.java",
       "license": "Apache-2.0",
-      "reviewed_source_state": "Reviewed staged native playback source against the committed app base and exact Windows prepare controls.",
-      "source_sha256": "a8af7c4d3c33d246738fc2bf0fabee5862b1f5c371dd11cf91f6ceaf11e14203",
-      "source_normalized_sha256": "a8af7c4d3c33d246738fc2bf0fabee5862b1f5c371dd11cf91f6ceaf11e14203",
-      "review_note": "Windows validates detached contextual guides and applies only accepted rhythm changes before audio identity and rendering. Windows now supplies the same proved detached-release owners as Android to the paired Java resolver. Standalone checks the effective event release in boundary_ties.py. This native adapter has no standalone source copy. Before assigning playback page offsets, this adapter checks local capo evidence against the physical owner and the compatible preceding page. Standalone checks the retained page evidence in printed_tab_capo.py.",
-      "reviewed_app_commit": "a9773ade0b3b3d8652922d1bbcfe5a42ab286583"
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
+      "source_sha256": "41d3a8d718dd0930edfc0289aec6deeb6ea8f149d9decfc36ea76799617d1ec7",
+      "source_normalized_sha256": "41d3a8d718dd0930edfc0289aec6deeb6ea8f149d9decfc36ea76799617d1ec7",
+      "review_note": "Windows validates detached contextual guides and applies only accepted rhythm changes before audio identity and rendering. Windows now supplies the same proved detached-release owners as Android to the paired Java resolver. Standalone checks the effective event release in boundary_ties.py. This native adapter has no standalone source copy. Before assigning playback page offsets, this adapter checks local capo evidence against the physical owner and the compatible preceding page. Standalone checks the retained page evidence in printed_tab_capo.py. The Windows playback adapter and Android now use the same page-bound key and meter precedence before applying inherited common-time spans. Standalone already passes the inherited meter to WrittenTwoBeatSpans in Main.",
+      "reviewed_app_commit": "021cfe601ff6db5a74116ccb0e2850a08fa559ee"
     },
     "document_preview.py": {
       "source_path": "tools/native-worker/document_preview.py",
