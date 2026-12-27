@@ -18,36 +18,27 @@ public class PortableOcrTest {
 
     @Test
     public void paddedTempoDigitsRetainConservativePrintedEqualsDetection() {
-        int width = 300, height = 240;
-        int[] pixels = new int[width * height];
-        Arrays.fill(pixels, 0xffffffff);
-        byte[] gray = new byte[pixels.length];
-        Arrays.fill(gray, (byte) 255);
-        for (int x = 104; x <= 116; x++) {
-            pixels[48 * width + x] = pixels[54 * width + x] = 0xff000000;
-            gray[48 * width + x] = gray[54 * width + x] = 0;
-        }
-        for (int y = 42; y < 60; y++)
-            for (int x = 120; x < 150; x++) {
-                pixels[y * width + x] = 0xff000000;
-                gray[y * width + x] = 0;
-            }
-        var raw = new OcrText.Box(118, 15, 153, 88);
-        var bounds = PortableOcr.inkBounds(pixels, width, raw);
+        var page = new TempoUnitNoteTest.Page();
+        int[] pixels = new int[page.gray.length];
+        for (int i = 0; i < pixels.length; i++)
+            pixels[i] = page.gray[i] == 0 ? 0xff000000 : 0xffffffff;
+        var raw = new OcrText.Box(157, 25, 184, 98);
+        var bounds = PortableOcr.inkBounds(pixels, page.w, raw);
+        assertEquals(new OcrText.Box(164, 62, 176, 89), bounds);
+        var tokens = List.of(new MeasureNumberReconciler.NumberToken(
+                136,
+                bounds.left / (float) page.w,
+                bounds.top / (float) page.h,
+                bounds.right / (float) page.w,
+                bounds.bottom / (float) page.h));
+        var measures = List.of(new MeasureRegion(.04f, .96f, 100f / page.h, .9f));
         assertEquals(
                 List.of(new ScoreTempoChange(0, 0, 136)),
-                TempoChangeDetector.detect(
-                        List.of(
-                                new MeasureNumberReconciler.NumberToken(
-                                        136,
-                                        bounds.left / (float) width,
-                                        bounds.top / (float) height,
-                                        bounds.right / (float) width,
-                                        bounds.bottom / (float) height)),
-                        gray,
-                        width,
-                        height,
-                        List.of(new MeasureRegion(.2f, .9f, .27f, .48f))));
+                TempoChangeDetector.detect(tokens, page.gray, page.w, page.h, measures));
+
+        // An equals sign and digits alone do not prove the printed beat unit.
+        page.erase(99, 44, 24, 54);
+        assertTrue(TempoChangeDetector.detect(tokens, page.gray, page.w, page.h, measures).isEmpty());
     }
 
     @Test

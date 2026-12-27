@@ -61,7 +61,7 @@ public final class AlignedChordShaftsTest {
         var members = system.getDeclaredField("members");
         var boundaries = system.getDeclaredField("boundaries");
         var remove = processor.getDeclaredMethod("removeAlignedChordShafts",
-                List.class, byte[].class, byte[].class, int.class, int.class);
+                List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         makeStaff.setAccessible(true);
         makeSystem.setAccessible(true);
         members.setAccessible(true);
@@ -74,7 +74,7 @@ public final class AlignedChordShaftsTest {
             staffs.add(makeStaff.newInstance(top[i], top[i] + 64, 16f, 20, 222,
                     i == 3 || i == 2 && shared ? WITH_SHAFT : PRINTED, 0f));
         boundaries.set(score, WITH_SHAFT);
-        remove.invoke(null, List.of(score), labels, gray, WIDTH, HEIGHT);
+        remove.invoke(null, List.of(score), labels, gray, gray, WIDTH, HEIGHT);
         return (List<?>) boundaries.get(score);
     }
 }
