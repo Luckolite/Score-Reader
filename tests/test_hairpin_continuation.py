@@ -92,3 +92,35 @@ class HairpinContinuationTest(unittest.TestCase):
                 self.assertEqual([(0, 'crescendo'), (1, 'stop'), (2, 'crescendo'), (2, 'stop')],
                                  self.wedges(doc))
                 self.assertEqual((0., 8., 0., 6.), _source_curves(doc['pages'])[1, 0][0])
+
+    def test_open_word_reaches_same_owner_level_without_drawing_a_wedge(self):
+        for issue in ('none', 'gap', 'wrong-hand', 'restart', 'private'):
+            with self.subTest(issue=issue):
+                doc = split(1)
+                first, middle, last = doc['pages']
+                for page in (middle, last):
+                    page['score'].update(expressiveEvents=[], dynamicChanges=[])
+                middle['sourcePage'] = 5 if issue == 'gap' else 2
+                if issue == 'restart':
+                    middle['score']['firstMeasureNumber'] = 1
+                first['score']['expressiveEvents'] = [dict(
+                    eventId='lexical-dynamic:0:1036831949:0:2:1', kind='CRESCENDO',
+                    scope='UNRESOLVED', staffIndex=0, staffCount=2, qualifierText='cresc.',
+                    evidence=[dict(sourceId='dynamic-word-ocr', staffIndex=0, staffCount=2,
+                                   pageIndex=0, visualX=.1, printedText='cresc.')])]
+                for page in doc['pages']:
+                    score = page['score']
+                    score['notes'] = [dict(n, staffIndex=i, staffCount=2)
+                                      for n in score['notes'] for i in range(2)]
+                    page['events'] = [dict(e, staffIndex=i, staffCount=2, midi=e['midi']-12*i,
+                                           sourceNoteIndex=2*e['sourceNoteIndex']+i)
+                                      for e in page['events'] for i in range(2)]
+                shared = issue != 'wrong-hand'
+                first['score']['dynamicChanges'][0].update(staffCount=2, sharedStaffs=shared)
+                last['score']['dynamicChanges'] = [level(3, .9, 0 if shared else 1, 2,
+                                                         sharedStaffs=shared)]
+                if issue == 'private':
+                    middle['score']['dynamicChanges'].append(level(-3, .1, 1, 2))
+                self.assertEqual([], self.wedges(doc))
+                curve = _source_curves(doc['pages'])[2, 0][0]
+                self.assertEqual((0., 10., 0., 3) if issue == 'none' else (0., 4., 0., 6), curve)

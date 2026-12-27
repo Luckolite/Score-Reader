@@ -56,8 +56,9 @@ def _anchor(columns, starts, bar, pos, count, staff):
 def _marks(pages):
     offset = 0.
     lanes = defaultdict(list)
-    from .hairpin_continuation import links
+    from .hairpin_continuation import links, word_arrivals
     previous = links(pages)
+    arrivals = word_arrivals(pages)
     slots = {}
     for p, page in enumerate(pages):
         changes = page.get('score', {}).get('dynamicChanges', ())
@@ -90,7 +91,11 @@ def _marks(pages):
                         continue
                 for target in range(count) if shared else (staff,):
                     marks = lanes[count, target]
-                    if previous and direction:
+                    if arrivals and (p, index) in arrivals:
+                        slot = slots.get((arrivals[p, index], target))
+                        if slot is not None:
+                            marks[slot] = (marks[slot][0], offset+start, *marks[slot][2:])
+                    if (previous or arrivals) and direction:
                         slot = slots.get((previous.get((p, index)), target))
                         if slot is not None:
                             slots[(p, index), target] = slot

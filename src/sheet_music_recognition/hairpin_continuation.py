@@ -29,6 +29,19 @@ def _successor(left, right):
     return stop == 0 or not pickup and start == 0 or (0 if pickup else start) + bars == stop
 
 
+def _topology(score):
+    owners = defaultdict(set)
+    for item in chain(score.get('notes', ()), score.get('rests', ())):
+        count, staff = item.get('staffCount'), item.get('staffIndex')
+        if (type(count) is not int or type(staff) is not int
+                or not 0 <= staff < count <= MAX_PACKED_STAFF_COUNT):
+            return None
+        owners[count].add(staff)
+    if len(owners) != 1:
+        return None
+    return next(iter(owners.items()))
+
+
 def _edges(page, side):
     score = page.get('score', {})
     source = 'printed-hairpin-edge:' + side
@@ -39,16 +52,10 @@ def _edges(page, side):
             events[event['eventId']].append(event)
     if not events:
         return {}
-    owners = defaultdict(set)
-    for item in chain(score.get('notes', ()), score.get('rests', ())):
-        count, staff = item.get('staffCount'), item.get('staffIndex')
-        if (type(count) is not int or type(staff) is not int
-                or not 0 <= staff < count <= MAX_PACKED_STAFF_COUNT):
-            return {}
-        owners[count].add(staff)
-    if len(owners) != 1:
+    topology = _topology(score)
+    if not topology:
         return {}
-    total, staffs = next(iter(owners.items()))
+    total, staffs = topology
     edges = defaultdict(list)
     rows = defaultdict(list)
     levels = defaultdict(list)
@@ -147,3 +154,61 @@ def join_written(pages, expressions):
             consumed.add(key)
     if consumed:
         expressions[:] = [m for m in expressions if m.get('identity') not in consumed]
+
+
+def word_arrivals(pages):
+    """Bind open printed words to the next owned dynamic without adding a printed wedge."""
+    if len(pages) < 2 or not any(
+            isinstance(e, dict) and isinstance(e.get('eventId'), str)
+            and e['eventId'].startswith('lexical-dynamic:')
+            for page in pages[:-1] for e in page.get('score', {}).get('expressiveEvents', ())):
+        return {}
+    from .hairpin_export import _lexical_caption
+
+    nearest, arrivals = {}, {}
+    for p in reversed(range(len(pages))):
+        page = pages[p]
+        score = page.get('score', {})
+        if p + 1 < len(pages) and nearest and not _successor(page, pages[p+1]):
+            nearest.clear()
+        rows = defaultdict(list)
+        for i, row in enumerate(score.get('dynamicChanges', ())):
+            if not isinstance(row, dict):
+                continue
+            count, staff, bar = (row.get(k) for k in ('staffCount', 'staffIndex', 'measureIndex'))
+            shared, x = row.get('sharedStaffs', False), position(row.get('positionInMeasure'))
+            if (type(count) is int and type(staff) is int and type(shared) is bool
+                    and type(bar) is int and 0 <= bar < len(page['measureBeats']) and x is not None):
+                rows[count, staff, shared].append((bar, x, i))
+        if not rows and not nearest:
+            continue
+        topology = _topology(score)
+        if not topology:
+            nearest.clear()
+            continue
+        total, staffs = topology
+        for owner in rows.keys() | nearest.keys():
+            count, staff, shared = owner
+            if count != total or staff not in staffs or shared and staff+1 not in staffs:
+                nearest.pop(owner, None)
+                continue
+            if owner in rows:
+                changes = rows[owner]
+                bar, x, i = max(changes)
+                row = score['dynamicChanges'][i]
+                sign = row.get('direction')
+                if (owner in nearest and sign in (-1, 1) and row.get('fixedTarget', False) is False
+                        and row.get('endMeasureIndex') == len(page['measureBeats'])-1
+                        and position(row.get('endPosition')) == 1
+                        and sum((m, a) == (bar, x) for m, a, _ in changes) == 1
+                        and _lexical_caption(score, bar, x, staff, count, sign)):
+                    arrivals[nearest[owner]] = p, i
+                first, at, index = min(changes)
+                if sum((m, a) == (first, at) for m, a, _ in changes) == 1:
+                    nearest[owner] = p, index
+                else:
+                    nearest.pop(owner, None)
+            # A private level in either hand cannot settle an earlier shared gesture.
+            if shared and ((count, staff, False) in rows or (count, staff+1, False) in rows):
+                nearest.pop(owner, None)
+    return arrivals
