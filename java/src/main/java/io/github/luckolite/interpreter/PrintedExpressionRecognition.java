@@ -178,6 +178,8 @@ final class PrintedExpressionRecognition {
                                 word.top() * height,
                                 word.bottom() * height);
             }
+            if (staff == null && directions.size() == 1 && ScoreExpressionDetector.isAttackAccent(directions.get(0).kind()))
+                staff = compactAttackStaff(score, staffs, word, words, gray, width, height);
             boolean metric = directions.stream().allMatch(d -> d.kind() == Kind.METRIC_MODULATION);
             if (metric && staff == null)
                 staff =
@@ -1166,6 +1168,46 @@ final class PrintedExpressionRecognition {
             }
         }
         return first != null ? first : PrintedDirectionOwnership.closestDirectionNote(score, staff, width, height, left, left);
+    }
+
+    // A compact attack abbreviation must sit directly below one proved staff.
+    // Do not reuse this narrower sampling range for general pitch or running text.
+    private static PlayingTechniqueDetector.Staff compactAttackStaff(
+            ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
+            PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Word> words,
+            byte[] gray, int width, int height) {
+        float x = (word.left() + word.right()) * .5f * width;
+        float top = word.top() * height, bottom = word.bottom() * height;
+        PlayingTechniqueDetector.Staff owner = null;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (!(gap >= 6 && gap < 8 && top >= staff.bottom() + .35f * gap
+                    && top <= staff.bottom() + 3 * gap && bottom - top >= gap
+                    && bottom - top <= 3.75f * gap)) continue;
+            var note = compactAttackOwner(score, staff, word, gray, width, height);
+            if (note == null) continue;
+            for (var other : staffs) {
+                if (other == staff) continue;
+                if (other.top() > staff.bottom() && other.top() - bottom < top - staff.bottom() + .35f * gap)
+                    return null;
+            }
+            for (var peer : words) {
+                if (peer == word || peer.text().isBlank()) continue;
+                if (word.text().equalsIgnoreCase(peer.text())
+                        && Math.abs(peer.left() - word.left()) * width <= .5f * gap
+                        && Math.abs(peer.right() - word.right()) * width <= .5f * gap
+                        && Math.abs(peer.bottom() - word.bottom()) * height <= .5f * gap) continue;
+                if (peer.top() * height < bottom && peer.bottom() * height > top
+                        && peer.left() * width < word.right() * width + 3 * gap
+                        && peer.right() * width > word.left() * width - 3 * gap) return null;
+            }
+            float floor = note.pageY() * height + note.staffStep() * gap * .5f;
+            if (Math.abs(floor - staff.bottom()) > .4f * gap
+                    || FaintDirectionRails.compactRules(gray, width, height, x, floor, gap) == null) continue;
+            if (owner != null) return null;
+            owner = staff;
+        }
+        return owner;
     }
 
     /** Prefer the only written attack under a compact printed accent over its padded OCR edge. */

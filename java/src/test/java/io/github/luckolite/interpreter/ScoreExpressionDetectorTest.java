@@ -9,6 +9,51 @@ import static io.github.luckolite.interpreter.ScoreExpressiveEvent.*;
 
 public final class ScoreExpressionDetectorTest {
 
+    @Test public void smallAttackNeedsCompleteRailsAndAnUncontestedWordAndStaff() {
+        for (int gap : new int[]{6, 7}) {
+            assertEquals(1, smallAttack(gap, 5, "repeat"));
+            for (var problem : List.of("lyrics", "rival", "second", "equal", "blank", "left", "missing", "cross"))
+                assertEquals(problem, 0, smallAttack(gap, 5, problem));
+            assertEquals(0, smallAttack(gap, 4, "repeat"));
+        }
+        assertEquals(0, smallAttack(5, 5, "repeat"));
+    }
+
+    private int smallAttack(int gap, int rails, String mode) {
+        int width = 320, height = 180;
+        int top = 60 + gap, bottom = top + 2 * gap;
+        int lower = bottom + (mode.equals("equal") ? gap : gap * 3);
+        var pixels = new byte[width * height];
+        Arrays.fill(pixels, (byte) 255);
+        for (int i = 0; i < rails; i++) {
+            int y = 60 - gap * i;
+            Arrays.fill(pixels, y * width + 15, y * width + (mode.equals("left") ? 160 : 305), (byte) 40);
+            Arrays.fill(pixels, (lower + gap * i) * width + 15, (lower + gap * i) * width + 305, (byte) 40);
+        }
+        if (!mode.equals("blank"))
+            for (int y = top; y < bottom; y++) {
+                pixels[y * width + 160] = 0;
+                pixels[y * width + 156] = 0;
+            }
+        var upper = new PlayingTechniqueDetector.Staff(60 - 4 * gap, 60, gap, 0, 2);
+        var bass = new PlayingTechniqueDetector.Staff(lower, lower + 4 * gap, gap, 1, 2);
+        var words = new ArrayList<PlayingTechniqueDetector.Word>();
+        var word = new PlayingTechniqueDetector.Word("sf", .475f, top / 180f, .525f, bottom / 180f);
+        words.add(word);
+        if (mode.equals("repeat")) words.add(new PlayingTechniqueDetector.Word("SF", .474f, top / 180f, .525f, bottom / 180f));
+        if (mode.equals("rival")) words.add(new PlayingTechniqueDetector.Word("fz", .475f, top / 180f, .525f, bottom / 180f));
+        if (mode.equals("lyrics")) words.add(new PlayingTechniqueDetector.Word("la", .535f, top / 180f, .575f, bottom / 180f));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var note = new ScoreNoteEvent(0, .5f, 0, 0, 2, 60f / height, false, 0, 0, 0, 1, 1, 0);
+        if (!mode.equals("missing")) notes.add(mode.equals("cross") ? note.withCrossStaffBeam() : note);
+        if (mode.equals("second")) notes.add(new ScoreNoteEvent(0, .515f, 0, 0, 2, 60f / height, false, 0, 0, 0, 1, 1, 0));
+        notes.add(new ScoreNoteEvent(0, .5f, 4, 1, 2, (lower + 2f * gap) / height, false, 0, 0, 0, 1, 1, 0));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes);
+        var applied = ScoreExpressionDetector.apply(score, words, List.of(upper, bass), pixels, width, height);
+        for (var event : applied.expressiveEvents()) assertEquals(0, event.staffIndex());
+        return applied.expressiveEvents().size();
+    }
+
     @Test
     public void compactAttackOwnsTheOnlyInkBackedColumnUnderItsPaddedBox() {
         var staff = new PlayingTechniqueDetector.Staff(100, 164, 16, 0, 1);

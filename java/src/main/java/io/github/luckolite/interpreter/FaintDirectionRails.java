@@ -24,6 +24,16 @@ final class FaintDirectionRails {
 
     static float[] read(
             byte[] gray, int width, int height, float x, float hint, float gap, float radiusGaps) {
+        if (gap < 8) return null;
+        return bilateralRules(gray, width, height, x, hint, gap, radiusGaps);
+    }
+
+    static float[] compactRules(byte[] gray, int width, int height, float x, float hint, float gap) {
+        return bilateralRules(gray, width, height, x, hint, gap, 5.5f);
+    }
+
+    private static float[] bilateralRules(byte[] gray, int width, int height, float x,
+            float hint, float gap, float radiusGaps) {
         if (!valid(gray, width, height, x, hint, gap)
                 || !Float.isFinite(radiusGaps)
                 || radiusGaps < 3.5f
@@ -57,7 +67,7 @@ final class FaintDirectionRails {
             // Written-head floors inherit a small staff-gap rounding error at remote steps.
             // Every allowed reference offset must still converge on the same complete raw rails.
             for (float shift : shifts) {
-                var found = StaffPitchRasterEvidence.broadStraightPitch(
+                var found = StaffPitchRasterEvidence.directionPitch(
                         gray, w, h, hint - top + shift, gap, false, rowCounts, 255, 12, offsets, width);
                 if (found == null) continue;
                 boolean bilateral = true;

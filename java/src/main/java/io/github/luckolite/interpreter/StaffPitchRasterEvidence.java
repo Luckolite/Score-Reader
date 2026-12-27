@@ -140,7 +140,17 @@ final class StaffPitchRasterEvidence {
     static float[] broadStraightPitch(
             byte[] gray, int width, int height, float bottom, float gap, boolean correctionOnly,
             int[] rowCounts, int darkestAllowedCenter, int minimumContrast, int[] offsets, int stride) {
-        if (gray == null || gap < 8) return null;
+        if (gap < 8) return null;
+        return directionPitch(gray, width, height, bottom, gap, correctionOnly, rowCounts, darkestAllowedCenter,
+                minimumContrast, offsets, stride);
+    }
+
+    // Local direction readers independently require bilateral contrast at every rail.
+    // Page-wide pitch recalibration retains its higher sampling floor.
+    static float[] directionPitch(
+            byte[] gray, int width, int height, float bottom, float gap, boolean correctionOnly,
+            int[] rowCounts, int darkestAllowedCenter, int minimumContrast, int[] offsets, int stride) {
+        if (gray == null || gap < 6) return null;
         float[] rows = new float[5];
         int flank = Math.max(2, Math.round(gap * .3f));
         int flankStride = flank * stride;
