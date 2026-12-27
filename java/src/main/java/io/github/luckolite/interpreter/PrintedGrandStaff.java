@@ -53,6 +53,65 @@ final class PrintedGrandStaff {
         return first == score.measures().size() ? new Pair(0, 1, 2) : null;
     }
 
+    /** Prove a slanted opening locally without changing the raster used for pitch or staff detection. */
+    static Pair projectedHeaders(List<PlayingTechniqueDetector.Staff> staffs, ScorePageInterpretation score,
+            byte[] raw, byte[] paper, int width, int height, float slope) {
+        if (raw == null || paper == null || raw == paper || raw.length != (long) width * height
+                || paper.length != raw.length || !Float.isFinite(slope) || Math.abs(slope) < .008f
+                || Math.abs(slope) > .025f || staffs.size() < 4 || staffs.size() % 2 != 0
+                || score.notes().stream().anyMatch(note -> note.staffCount() != 2)
+                || score.rests().stream().anyMatch(rest -> rest.staffCount() != 2)) return null;
+        var bars = score.measures();
+        int at = 0;
+        for (int row = 0; row < staffs.size(); row += 2) {
+            var upper = staffs.get(row);
+            var lower = staffs.get(row + 1);
+            if (upper.index() != 0 || lower.index() != 1 || upper.count() != 2 || lower.count() != 2) return null;
+            float left = 1, right = 0;
+            int start = at;
+            while (at < bars.size()) {
+                var bar = bars.get(at);
+                if (bar.top() * height > upper.bottom() || bar.bottom() * height < lower.top()) break;
+                left = Math.min(left, bar.left());
+                right = Math.max(right, bar.right());
+                at++;
+            }
+            if (at - start < 2 || !projectedBrace(raw, paper, width, height,
+                    Math.round(left * width), Math.round(right * width), upper, lower, slope)) return null;
+        }
+        return at == bars.size() ? new Pair(0, 1, 2) : null;
+    }
+
+    private static boolean projectedBrace(byte[] raw, byte[] paper, int width, int height, int x, int right,
+            PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower, float slope) {
+        float gap = .5f * (upper.gap() + lower.gap());
+        float top = upper.top(), bottom = lower.bottom(), middle = .5f * (top + bottom);
+        if (!Float.isFinite(gap + top + bottom) || gap < 7 || gap > 36 || bottom - top < 9 * gap
+                || bottom - top > 25 * gap || top < 0 || bottom >= height || x < 0 || right > width
+                || right <= x) return false;
+        int advance = Math.round(slope * (x - right) * .5f);
+        if (Math.abs(advance) > gap) return false;
+        int x0 = Math.max(0, Math.round(x - 15 * gap)), x1 = Math.min(width, Math.round(x + 4 * gap));
+        int y0 = Math.max(0, Math.round(top - 3 * gap)), y1 = Math.min(height, Math.round(bottom + 3 * gap));
+        int tw = x1 - x0, th = y1 - y0;
+        if (tw <= 0 || th <= 0) return false;
+        byte[] first = new byte[tw * th], second = new byte[first.length];
+        java.util.Arrays.fill(first, (byte) 255);
+        java.util.Arrays.fill(second, (byte) 255);
+        for (int y = y0; y < y1; y++) {
+            for (int col = x0; col < x1; col++) {
+                int sx = Math.round(col - slope * (y - middle)), sy = Math.round(y + slope * (col - x));
+                if (sx < 0 || sx >= width || sy < 0 || sy >= height) continue;
+                int dest = (y - y0) * tw + col - x0, source = sy * width + sx;
+                first[dest] = raw[source];
+                second[dest] = paper[source];
+            }
+        }
+        float high = top - y0 + advance, low = bottom - y0 + advance;
+        return GrandStaffDynamics.braceBesideOpeningRule(first, tw, th, x - x0, high, low, gap, true)
+                && GrandStaffDynamics.braceBesideOpeningRule(second, tw, th, x - x0, high, low, gap, true);
+    }
+
     /** Independently connected G/F rows recur at the same station in a larger ensemble. */
     static Pair ensemblePair(List<PlayingTechniqueDetector.Staff> rows, ScorePageInterpretation score,
             byte[] source, byte[] corrected, int width, int height) {

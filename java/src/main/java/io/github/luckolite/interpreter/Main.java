@@ -274,10 +274,21 @@ public final class Main {
                     var physical = base.decoded().physicalStaffs();
                     boolean provedPart = result.containsKey("printedGrandStaff");
                     boolean incompleteRoster = physical.size() >= 5 && physical.size() % 2 == 1;
-                    var gap = crops.isEmpty() && system == null && tail == null && (provedPart || incompleteRoster)
+                    boolean canRectifyHeaders = !provedPart && physical.size() >= 4 && physical.size() % 2 == 0
+                            && physical.stream().allMatch(row -> row.count() == 2);
+                    var gap = crops.isEmpty() && system == null && tail == null
+                            && (provedPart || incompleteRoster || canRectifyHeaders)
                             ? GapStaffSystemReview.plan(before, labels, gray, width, height) : null;
-                    var candidatePart = provedPart || gap == null ? null
-                            : gapPart(physical, before, gap, gray, base.decoderGray(), width, height);
+                    PrintedGrandStaff.Pair candidatePart = null;
+                    if (!provedPart && gap != null) {
+                        if (incompleteRoster) {
+                            candidatePart = gapPart(physical, before, gap, gray, base.decoderGray(), width, height);
+                        } else if (gap.projectedRails()) {
+                            float slope = StaffLabelProjection.estimateCroppedRoll(labels, width, height);
+                            candidatePart = PrintedGrandStaff.projectedHeaders(
+                                    physical, before, gray, base.decoderGray(), width, height, slope);
+                        }
+                    }
                     if (!provedPart && candidatePart == null) gap = null;
                     if (system != null) crops = system.crops();
                     if (tail != null) crops = tail.crops();

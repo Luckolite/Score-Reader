@@ -11645,12 +11645,12 @@
     },
     "ScoreBoundaryClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryClock.java",
-      "source_sha256": "3f4f74b8c895fc392472276da06a66bd8abd698b8e6524cd7ce810342ffbfdb8",
-      "source_normalized_sha256": "3f4f74b8c895fc392472276da06a66bd8abd698b8e6524cd7ce810342ffbfdb8",
+      "source_sha256": "1d445f514ce18fd979cdcfadd55ed3366a73c4773aee57b753b557f0f6cb1094",
+      "source_normalized_sha256": "1d445f514ce18fd979cdcfadd55ed3366a73c4773aee57b753b557f0f6cb1094",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
-      "review_note": "The app applies independently proved free-time spans after repeat splitting; standalone Main uses the same shared span proof before event construction. App and Windows honor an explicit three-beat optical proof on a two-measure page with four nominal quarter beats and no local meter. Standalone Main already applies WrittenThreeBeatSpans directly. The separate three-measure minimum for two-beat or inferred spans remains unchanged.",
+      "review_note": "The app applies independently proved free-time spans after repeat splitting; standalone Main uses the same shared span proof before event construction. App and Windows honor an explicit three-beat optical proof on a two-measure page with four nominal quarter beats and no local meter. Standalone Main already applies WrittenThreeBeatSpans directly. The separate three-measure minimum for two-beat or inferred spans remains unchanged. Android and Windows use the active page meter to reject a three-beat hint that would truncate a non-four-quarter bar. Standalone WrittenThreeBeatSpans already checks for a four-quarter source clock. Local meter disagreement preserves the existing evidence.",
       "standalone_sha256": "ae6edee0f0463d732a85eb39aa12370140ecb9c8a683fbb70d0a4fe08b0bbd7b",
-      "reviewed_app_commit": "6427500421f45a5fddd4b372023192b14eec21f0",
+      "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreBoundaryClock.java",
       "standalone_normalized_sha256": "8808e2847085b6c0c50042ec72a16af4428dcbe3824ecfcb760570a9e055b5f9",
       "current_source_review": "Retained printed cadence capacity and boundary timing use the same fields and limits. Standalone retains its indexed meter lookup.",
@@ -11774,10 +11774,12 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningBraceFallbackTest.java",
       "source_sha256": "b69b157d10e426d9449a793bc5772e978c4d32e1a0d1ecc92ffbce17b5688267",
       "source_normalized_sha256": "b69b157d10e426d9449a793bc5772e978c4d32e1a0d1ecc92ffbce17b5688267",
-      "standalone_sha256": "5c6dc1a5b48ad3d5b82ed1a765173cea695768a797ed189f0638ee790f99700d",
-      "reviewed_app_commit": "f64a414b3dfda41790845021d7c1e9f071f15737",
+      "standalone_sha256": "ff888f88f963de47af2b0789c90b65016089965bb3a53c06d0c2d18656ff0b2c",
+      "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
       "license": "Apache-2.0",
-      "review_note": "Identical generated pale brace, bracket and adjacent rail controls."
+      "review_note": "Identical generated pale brace, bracket and adjacent rail controls.",
+      "standalone_normalized_sha256": "ff888f88f963de47af2b0789c90b65016089965bb3a53c06d0c2d18656ff0b2c",
+      "projected_brace_review": "Standalone and printed V4 path check slanted brace evidence across two systems and refuse disagreement between the source planes."
     },
     "ClosedOctaveTripletBars.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedOctaveTripletBars.java",
@@ -15120,13 +15122,13 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
+      "reviewed_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
+      "standalone_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
-      "reviewed_app_commit": "096a99d22ad7aa9811ff1c306d71e6eaa55275f6",
+      "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
       "reviewed_app_state": "Reviewed recognition99 source committed; cumulative matched rollout deferred during active goal.",
       "tablature_platform_owner_review": {
         "baseline_sha256": "12075e4c958c8fc3a8a1552f8e538912a915a3bfb33f01964dfd96cbe8d0c1aa",
@@ -15138,7 +15140,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
+      "standalone_normalized_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -15148,7 +15150,8 @@
       "source_refuted_opening_alias_review": "Re-run the detail clock only after a disputed crop head is positively refuted on the original source rail.",
       "system_insertion_owner_review": "Validate inserted staff systems against remapped written grace-note owners and equivalent implicit metrical timing.",
       "tilted_system_review": "Recognize candidate grand-staff owners around a physical row missed by interpretation without publishing the pair before both independent crops agree.",
-      "auto_contrast_roster_review": "Report when an interior source-backed system could not be reconciled after both initial crops."
+      "auto_contrast_roster_review": "Report when an interior source-backed system could not be reconciled after both initial crops.",
+      "projected_brace_review": "For a projected interior staff gap, recheck the paired header geometry and still require both independent rereads to confirm the written part."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -22717,11 +22720,11 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "096a99d22ad7aa9811ff1c306d71e6eaa55275f6",
+      "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
-      "standalone_normalized_sha256": "a11ce44e09642137d4a0700afa0e8d5c7b05563f146060f4555e82a06c6c4b74",
+      "standalone_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
+      "standalone_normalized_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
@@ -22733,7 +22736,8 @@
       "source_refuted_opening_alias_review": "Re-run the detail clock only after a disputed crop head is positively refuted on the original source rail.",
       "system_insertion_owner_review": "Validate inserted staff systems against remapped written grace-note owners and equivalent implicit metrical timing.",
       "tilted_system_review": "Recognize candidate grand-staff owners around a physical row missed by interpretation without publishing the pair before both independent crops agree.",
-      "auto_contrast_roster_review": "Report when an interior source-backed system could not be reconciled after both initial crops."
+      "auto_contrast_roster_review": "Report when an interior source-backed system could not be reconciled after both initial crops.",
+      "projected_brace_review": "For a projected interior staff gap, recheck the paired header geometry and still require both independent rereads to confirm the written part."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -32166,10 +32170,12 @@
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedGrandStaff.java",
-      "standalone_sha256": "a53ac1017695f54adc3d0769bad63c90c48583981593199da7c7da5432ec4bd8",
-      "standalone_normalized_sha256": "a53ac1017695f54adc3d0769bad63c90c48583981593199da7c7da5432ec4bd8",
+      "standalone_sha256": "ef76bbb121deda59a32026639b699cdc2523a6db9d389d721c8b1075bedb7320",
+      "standalone_normalized_sha256": "ef76bbb121deda59a32026639b699cdc2523a6db9d389d721c8b1075bedb7320",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules."
+      "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules.",
+      "projected_brace_review": "Recover a printed brace and adjacent opening rule with the observed local rotation in both source raster planes.",
+      "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13"
     },
     "java/src/test/java/io/github/luckolite/interpreter/CrossedGrandStaffTest.java": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
