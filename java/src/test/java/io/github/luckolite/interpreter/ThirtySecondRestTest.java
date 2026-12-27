@@ -228,4 +228,68 @@ public class ThirtySecondRestTest {
         assertTrue(wide(wide, broken).isEmpty());
         assertTrue(wide(broken, broken).isEmpty());
     }
+
+    private byte[] upperDots(int x, int count) {
+        byte[] gray = raster(3, true);
+        for (int i = 0; i < count; i++) for (int y = 66; y <= 70; y++) {
+            int center = y * W + x + 11 * i;
+            Arrays.fill(gray, center - 2, center + 3, (byte) 0);
+        }
+        return gray;
+    }
+
+    @Test public void topFlagOwnsItsFirstSpaceDotsOnly() {
+        for (int n = 0; n <= 2; n++) {
+            byte[] pixels = upperDots(194, n), original = pixels.clone();
+            var found = detect(pixels);
+            assertEquals(1, found.size());
+            assertEquals(n == 0 ? .125 : n == 1 ? .1875 : .21875, found.get(0).durationBeats(), 0);
+            assertArrayEquals(original, pixels);
+        }
+        var far = detect(upperDots(210, 1));
+        assertEquals(1, far.size());
+        assertEquals(.125, far.get(0).durationBeats(), 0);
+    }
+
+    private double clippedDotOwner(byte[] ink, byte[] original, List<ScoreNoteEvent> notes) {
+        var rests = new java.util.ArrayList<ScoreRestEvent>();
+        boolean[] rules = new boolean[55];
+        for (int y = 76; y <= 124; y += 16) rules[y - 74] = true;
+        SixteenthRestDetector.inspectOwnedMode(ink, original, W, H,
+                List.of(new MeasureRegion(0, 1, 0, 1)), notes,
+                new SixteenthRestDetector.Staff(60, 124, 16, 0, 1), 74, 128, rules,
+                164, 185, rests, new java.util.ArrayList<>(), true, false, false, false,
+                true, false, false, 92f / H, false, null);
+        if (rests.isEmpty()) return 0;
+        assertEquals(1, rests.size());
+        return rests.get(0).durationBeats();
+    }
+
+    @Test public void upperSpaceDotNeedsAnUnclaimedSourceMark() {
+        var ink = upperDots(194, 1);
+        assertEquals(.1875, clippedDotOwner(ink, ink.clone(), List.of()), 0);
+        assertEquals(.125, clippedDotOwner(ink, raster(3, true), List.of()), 0);
+        // A head too close to the rest invalidates the entire proposal.
+        var onBody = new ScoreNoteEvent(0, 194f / W, 5, 0, 1, .48f, false);
+        assertEquals(0, clippedDotOwner(ink, ink, List.of(onBody)), 0);
+        var nearby = new ScoreNoteEvent(0, 197f / W, 5, 0, 1, .48f, false);
+        assertEquals(.125, clippedDotOwner(ink, ink, List.of(nearby)), 0);
+    }
+
+    @Test public void dottedFlagOwnsOnlyTheCropWithItsFoot() throws Exception {
+        var method = SixteenthRestDetector.class.getDeclaredMethod("resolveDottedFoot",
+                SixteenthRestDetector.Detection.class, List.class, int.class, int.class);
+        method.setAccessible(true);
+        var full = new ScoreRestEvent(0, .48f, .46f, .30f, 0, 1, .1875);
+        for (int i = 0; i < 4; i++) {
+            var partial = new ScoreRestEvent(0, i == 1 ? .40f : .46f, i == 2 ? .41f : .50f,
+                    .22f, 0, 1, .25);
+            var dots = List.of(new SixteenthRestDetector.RestDot(116, i == 3 ? 86 : 68, full));
+            var pair = new SixteenthRestDetector.Detection(List.of(partial, full), dots);
+            var result = (SixteenthRestDetector.Detection) method.invoke(null, pair,
+                    List.of(new MeasureRegion(0, 1, 0, 1)), 180, H);
+            assertEquals(i == 0 ? List.of(full) : pair.rests(), result.rests());
+            assertEquals(dots, result.dots());
+        }
+    }
 }

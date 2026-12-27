@@ -135,8 +135,38 @@ final class SixteenthRestDetector {
                 notes,
                 classificationNotes,
                 FaintRecovery.open(gray, width, height, measures, staffs, notes));
-        return resolveRepeatedInterstaffEighths(resolveRaisedOverlap(found, notes),
+        return resolveRepeatedInterstaffEighths(resolveRaisedOverlap(resolveDottedFoot(found, measures, width, height), notes),
                 gray, width, height, measures, staffs, notes);
+    }
+
+    // In narrow measures the upper flag can move the complete glyph's center
+    // beyond the normal column tolerance. Its cropped lower two flags still
+    // share the exact foot. Do not treat a neighboring stroke as an extra rest.
+    private static Detection resolveDottedFoot(Detection found, List<MeasureRegion> measures, int width, int height) {
+        if (found.rests().size() < 2 || found.dots().isEmpty()) return found;
+        List<ScoreRestEvent> kept = null;
+        ScoreRestEvent prior = null;
+        for (var full : found.rests()) {
+            if (prior != null && prior.durationBeats() == .25
+                    && (full.durationBeats() == .1875 || full.durationBeats() == .21875)
+                    && prior.measureIndex() == full.measureIndex() && full.measureIndex() >= 0
+                    && full.measureIndex() < measures.size() && prior.staffCount() == full.staffCount()
+                    && prior.staffIndex() == full.staffIndex()
+                    && prior.kind() == ScoreRestEvent.Kind.LITERAL && full.kind() == ScoreRestEvent.Kind.LITERAL) {
+                var bar = measures.get(full.measureIndex());
+                float dx = (full.positionInMeasure() - prior.positionInMeasure()) * (bar.right() - bar.left()) * width;
+                float h = full.pageHeight(), dh = h - prior.pageHeight();
+                if (dx >= 0 && dx < .07f * h * height && dh > .17f * h && dh < .36f * h
+                        && Math.abs(prior.pageY() - full.pageY() - dh * .5f) <= h * .06f
+                        && found.dots().stream().anyMatch(dot -> full.equals(dot.rest())
+                                && dot.y() < (full.pageY() - .25f * h) * height)) {
+                    if (kept == null) kept = new ArrayList<>(found.rests());
+                    kept.remove(prior);
+                }
+            }
+            prior = full;
+        }
+        return kept == null ? found : new Detection(List.copyOf(kept), found.dots());
     }
 
     /** A raised crop from below can rediscover an upper rest over a moving bass
@@ -3735,7 +3765,32 @@ final class SixteenthRestDetector {
                 ink[y - top] = count;
             }
         }
-        if (first > minY - .3f * gap || edge == end) return false;
+        if (first > minY - .3f * gap) return false;
+        if (edge == end) {
+            // An adjacent dot can enter the reopened band. Require a clear
+            // vertical gap after the shaft before excluding the detached ink.
+            int blank = 0;
+            for (int x = right + 1; x <= end; x++) {
+                boolean occupied = false;
+                for (int y = first; y <= maxY; y++) {
+                    if (!lines[y - top] && (pixels[y * width + x] & 255) < 170) {
+                        occupied = true;
+                        break;
+                    }
+                }
+                blank = occupied ? 0 : blank + 1;
+                if (blank >= Math.max(2, Math.round(.12f * gap))) {
+                    edge = x - blank;
+                    break;
+                }
+            }
+            if (edge == end) return false;
+            for (int y = first; y <= maxY; y++) {
+                if (lines[y - top]) continue;
+                for (int x = edge + 1; x <= end; x++)
+                    if ((pixels[y * width + x] & 255) < 170) ink[y - top]--;
+            }
+        }
         var bulbs = FlaggedRestContourEvidence.restBulbs(ink, lines, top, first, maxY, gap, false);
         // Heavy outlines can meet at the antialiased shoulders of the upper
         // lobes. Separate only the dark cores and retain the raw shaft proof.
@@ -4589,6 +4644,20 @@ final class SixteenthRestDetector {
                         && clippedThirdBulb(gray, width, height, measures, notes, staff, left, right, minY, maxY, gap)
                         && (ownershipGray == gray || clippedThirdBulb(ownershipGray, width, height, measures, notes, staff,
                                 left, right, minY, maxY, gap))) duration = .125;
+                // The top flag of a 32nd rest reaches the first space. Search
+                // there only when the usual second-space pass found no owner.
+                if (duration == .125 && dots.isEmpty() && ordinary && !lowered && quarterBudget == null) {
+                    var upper = new Staff(staff.top() - gap, staff.bottom() - gap, gap, staff.index(), staff.count());
+                    var adjacent = PrintedRestDotEvidence.augmentationDots(
+                            gray, width, height, upper, right, region, notes, m);
+                    if (!adjacent.isEmpty() && adjacent.get(0).x() - right <= gap * .85f
+                            && (gray == ownershipGray || ownershipGray != null && ownershipGray.length == gray.length
+                                    && adjacent.equals(PrintedRestDotEvidence.augmentationDots(
+                                            ownershipGray, width, height, upper, right, region, notes, m)))) {
+                        dots = adjacent;
+                        duration *= dots.size() == 2 ? 1.75 : 1.5;
+                    }
+                }
                 if (quarter && duration == 1 && quarterBudget == null && right - left >= .75f * gap
                         && right - left <= 1.7f * gap && RestShaftEvidence.ownsQuarter(
                                 gray, ownershipGray, width, height, Math.round(centerX * width),
