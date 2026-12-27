@@ -162,6 +162,33 @@ public class PrintedArticulationContrastTest {
         assertArrayEquals(originalLabels, labels);
     }
 
+    @Test public void thinPrintedTenutoNeedsASeparatedShaftAndDarkSourceColumns() {
+        page(255);
+        for (int y = 258; y <= 262; y++) for (int x = 477; x <= 483; x++) {
+            gray[y * W + x] = 20;
+            labels[y * W + x] = OmrMeasurePostProcessor.NOTEHEAD;
+        }
+        for (int y = 260; y <= 280; y++) gray[y * W + 477] = 20;
+        for (int x = 477; x <= 484; x++) {
+            pixel(x, 283, 98);
+            pixel(x, 284, 118);
+        }
+        var notes = List.of(new NoteArticulationDetector.Anchor(480, 260, 6.25f, 0, null, 247, 272, 0, 1));
+        var raw = gray.clone();
+        Arrays.fill(raw, 283 * W + 477, 283 * W + 485, (byte) 124);
+        Arrays.fill(raw, 284 * W + 477, 284 * W + 485, (byte) 142);
+        assertEquals(NoteArticulation.TENUTO,
+                NoteArticulationDetector.detect(labels, gray, W, H, notes, raw)[0]);
+        var shadow = raw.clone();
+        Arrays.fill(shadow, 283 * W + 477, 283 * W + 485, (byte) 142);
+        assertEquals(0, NoteArticulationDetector.detect(labels, gray, W, H, notes, shadow)[0]);
+        var joined = raw.clone();
+        joined[282 * W + 477] = 20;
+        assertEquals(0, NoteArticulationDetector.detect(labels, gray, W, H, notes, joined)[0]);
+        for (int y = 263; y <= 280; y++) raw[y * W + 477] = (byte) 255;
+        assertEquals(0, NoteArticulationDetector.detect(labels, gray, W, H, notes, raw)[0]);
+    }
+
     @Test
     public void distantMarkNeedsInkCompatibleWithTheUnprocessedNote() {
         page(245);

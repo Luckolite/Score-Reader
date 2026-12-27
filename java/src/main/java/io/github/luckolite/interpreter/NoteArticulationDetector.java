@@ -2183,7 +2183,9 @@ final class NoteArticulationDetector {
                                 && (candidate == NoteArticulation.STACCATO
                                         || candidate == NoteArticulation.STACCATISSIMO
                                         || candidate == NoteArticulation.TENUTO)
-                                && !sourceInkMatchesNearbyNotation(glyph, note, sourceGray, width, height))
+                                && !sourceInkMatchesNearbyNotation(glyph, note, sourceGray, width, height)
+                                && !(candidate == NoteArticulation.TENUTO && completeRawBody
+                                    && splitTenuto(glyph, note, sourceGray, width, height)))
                             continue;
                         if (pass == 1
                                 && (candidate != NoteArticulation.MARCATO || glyph.y() >= note.y))
@@ -5042,6 +5044,33 @@ final class NoteArticulationDetector {
                 }
         }
         return false;
+    }
+
+    // A one-pixel printed dash may be sampled between rows. Check integrated
+    // column ink only for a centered dash visibly separated from a real shaft.
+    private static boolean splitTenuto(Glyph glyph, Anchor note, byte[] source, int width, int height) {
+        int span = glyph.right - glyph.left + 1;
+        float gap = note.gap;
+        if (glyph.bottom - glyph.top != 1 || !(gap >= 5 && gap <= 10)
+                || span < gap || span > 1.6f * gap || glyph.count < 2 * span - 2
+                || Math.abs(note.x - glyph.x()) > gap * .18f || note.staffBottom <= note.staffTop
+                || glyph.top < 1 || glyph.bottom + 1 >= height) return false;
+        int side = glyph.y() < note.y ? 1 : -1;
+        float clearance = side > 0 ? note.staffTop - glyph.bottom : glyph.top - note.staffBottom;
+        if (clearance < gap * .25f || clearance > gap * 2) return false;
+        int full = 0;
+        for (int x = glyph.left; x <= glyph.right; x++) {
+            int at = glyph.top * width + x;
+            if ((source[at - width] & 255) < 210 || (source[at + 2 * width] & 255) < 210) return false;
+            int upper = source[at] & 255, lower = source[at + width] & 255;
+            if (Math.min(upper, lower) <= 135 && upper + lower <= 290) full++;
+        }
+        if (full < span * .75f) return false;
+        var stem = PairedTremoloInk.stem(source, width, height, note.x, note.y, gap, side);
+        if (stem == null) return false;
+        // A gap-tolerant shaft trace may include the isolated dash after one white row.
+        float separation = (stem.endY() - glyph.y()) * side;
+        return separation >= -1 && separation <= gap;
     }
 
     /** Illustration cleanup can darken and isolate distant marks from the artwork. */
