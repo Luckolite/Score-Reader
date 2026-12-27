@@ -57,4 +57,13 @@ public class UncutRowTest {
         for (int y = 130; y < 190; y++) ink[y * W + 1710] = (byte)248;
         assertSame(outer, read());
     }
+
+    @Test public void noPreviouslyOwnedPencilCutCanMove() {
+        var prior = List.of(60,749,1071,1390,1700);
+        var columns = List.of(430,750,1070,1390,1710);
+        assertEquals(List.of(60,430,749,1071,1390,1700), RuledStripDividers.regularColumns(columns,prior,20));
+        var conflict = List.of(60,749,1000,1390,1700);
+        assertSame(conflict, RuledStripDividers.regularColumns(columns,conflict,20));
+        assertSame(prior, RuledStripDividers.regularColumns(List.of(720,1070,1390,1710),prior,20));
+    }
 }

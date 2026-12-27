@@ -217,7 +217,7 @@ final class RuledStripDividers {
      * continuation into the margin at each independently accepted column. */
     static List<Integer> pencil(byte[] labels, byte[] ink, int w, int h, int top, float g, float slope,
             List<Integer> bars) {
-        if ((bars.size() != 2 && bars.size() != 3) || ink == null || labels == null || ink.length != (long) w * h
+        if ((bars.size() < 2 || bars.size() == 4 || bars.size() > 12) || ink == null || labels == null || ink.length != (long) w * h
                 || labels.length != ink.length || g < 10 || g > 32 || w < 6L * h || w > 4608 || h < 96
                 || bars.get(bars.size() - 1) - bars.get(0) < 75 * g || Math.abs(slope) > .04f
                 || top - Math.abs(slope) * w / 2 < 0 || top + 7 * g + Math.abs(slope) * w / 2 + 1 >= h)
@@ -266,7 +266,12 @@ final class RuledStripDividers {
     }
 
     static List<Integer> regularColumns(List<Integer> columns, List<Integer> bars, float g) {
-        if (columns.size() < 4 || Math.abs(columns.get(columns.size() - 1) - bars.get(2)) > 2.5f * g) return bars;
+        // An already divided strip may gain one missing rule only if the full
+        // pencil run retains every independent interior cut, in order.
+        if (bars.size() < 3 || bars.size() != 3 && (bars.size() < 5 || bars.size() != columns.size()))
+            return bars;
+        int end = bars.size() - 1;
+        if (columns.size() < 4 || Math.abs(columns.get(columns.size() - 1) - bars.get(end)) > 2.5f * g) return bars;
         int anchor = 0;
         var result = new ArrayList<Integer>();
         result.add(bars.get(0));
@@ -276,14 +281,13 @@ final class RuledStripDividers {
             int x = columns.get(i);
             if (i > 0 && Math.abs(x - columns.get(i - 1) - mean) > .22f * mean) return bars;
             if (i + 1 == columns.size()) break;
-            if (Math.abs(bars.get(1) - x) < .65f * g) {
-                anchor++;
-                x = bars.get(1);
+            if (anchor + 1 < end && Math.abs(bars.get(anchor + 1) - x) < .65f * g) {
+                x = bars.get(++anchor);
             }
             result.add(x);
         }
-        result.add(bars.get(2));
-        return anchor == 1 ? result : bars;
+        result.add(bars.get(end));
+        return anchor == end - 1 ? result : bars;
     }
 
 

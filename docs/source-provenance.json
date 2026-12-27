@@ -31156,13 +31156,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RuledStripDividers.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RuledStripDividers.java",
       "license": "Apache-2.0",
-      "source_sha256": "c83a362f49c4a2f3364ba7a64d5c126015be2f2d7178caa5e9e3a7041d891446",
-      "source_normalized_sha256": "c83a362f49c4a2f3364ba7a64d5c126015be2f2d7178caa5e9e3a7041d891446",
-      "standalone_sha256": "9c43d97e14afbf838dcbf49d828eb7a4434759b2d00ad8a77451b588a38b840a",
-      "standalone_normalized_sha256": "9c43d97e14afbf838dcbf49d828eb7a4434759b2d00ad8a77451b588a38b840a",
-      "reviewed_app_commit": "42a0c0df25f9594abec069be94764711cad27850",
+      "source_sha256": "d0fcbab72f62199ce1c1ab998d161884f0933a38bf929dea245ad7e339fd3c1f",
+      "source_normalized_sha256": "d0fcbab72f62199ce1c1ab998d161884f0933a38bf929dea245ad7e339fd3c1f",
+      "standalone_sha256": "7dc64895d56410b074672ee78669fc796304e93a30704079a0e22bf0ecb17e69",
+      "standalone_normalized_sha256": "7dc64895d56410b074672ee78669fc796304e93a30704079a0e22bf0ecb17e69",
+      "reviewed_app_commit": "0be14c070c4e25bd991bd8197df5b2060e4f0929",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Paired geometry recovers independently corroborated manuscript rules on otherwise uncut wide strips while preserving true pickups."
+      "review_note": "Paired dividers recover an independently corroborated pencil cut without moving the already established interior rules."
     },
     "RuledStripDividersTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RuledStripDividersTest.java",
@@ -35052,12 +35052,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/UncutRowTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UncutRowTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "5be76fb321c93d72df5f2f07d93fb9e8be49aa712facc98dcee2940207983808",
-      "source_normalized_sha256": "5be76fb321c93d72df5f2f07d93fb9e8be49aa712facc98dcee2940207983808",
-      "review_note": "Paired negative controls keep true single-bar strips and pencil texture from creating unowned measures.",
-      "standalone_sha256": "ffc7dbe833e67809929e837430178fd3751f2ed9bff9c9d0493f85e989430827",
-      "standalone_normalized_sha256": "ffc7dbe833e67809929e837430178fd3751f2ed9bff9c9d0493f85e989430827",
-      "reviewed_app_commit": "42a0c0df25f9594abec069be94764711cad27850"
+      "source_sha256": "8ee311738010423714f76f30e662b2d786b0b33687000d2861c3513d8d769b3b",
+      "source_normalized_sha256": "8ee311738010423714f76f30e662b2d786b0b33687000d2861c3513d8d769b3b",
+      "review_note": "Paired controls retain the original boundaries whenever a new pencil grid disagrees with existing ownership.",
+      "standalone_sha256": "9da63d514eda167db7804a52525e81300f3d1fc6ce955a3bbe7da2da1babef7f",
+      "standalone_normalized_sha256": "9da63d514eda167db7804a52525e81300f3d1fc6ce955a3bbe7da2da1babef7f",
+      "reviewed_app_commit": "0be14c070c4e25bd991bd8197df5b2060e4f0929"
     }
   },
   "finite_curved_approach_review": {
