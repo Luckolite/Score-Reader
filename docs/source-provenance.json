@@ -33121,16 +33121,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "245526d3c5da484b2d036e672b6c2bd7e7f243d525cf27af4b50b9168e98b121",
-      "source_normalized_sha256": "245526d3c5da484b2d036e672b6c2bd7e7f243d525cf27af4b50b9168e98b121",
-      "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
+      "source_sha256": "ba241b82bbf73828593957f72aebb913dbb47be6703afd29405ea6790426da95",
+      "source_normalized_sha256": "ba241b82bbf73828593957f72aebb913dbb47be6703afd29405ea6790426da95",
+      "standalone_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "reviewed_app_commit": "7395d72f9045a30a6a2c5583892f4afbc66fadeb",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
-      "review_note": "Second-pass instructions use complete retained written owners and stay on that part at its earliest target. Standalone uses musicxml.py and navigation.py.",
-      "accuracy_review": "Second-pass instructions use complete retained written owners and stay on that part at its earliest target. Standalone uses musicxml.py and navigation.py.",
-      "accuracy_reviewed_app_base": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
-      "accuracy_reviewed_reader_base": "446365b617bfefdc01a0464ac664edd1d634e788"
+      "review_note": "Write genuine ending brackets without internal enum words. Match the standalone one-bar simile writer in navigation_export.py after voice and staff projection.",
+      "accuracy_review": "Write genuine ending brackets without internal enum words. Match the standalone one-bar simile writer in navigation_export.py after voice and staff projection.",
+      "accuracy_reviewed_app_base": "7395d72f9045a30a6a2c5583892f4afbc66fadeb",
+      "accuracy_reviewed_reader_base": "333ac7e78b9af8d7e29d40eee1afa1fc37fb7f11"
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
@@ -35337,6 +35337,30 @@
       "standalone_sha256": "ac8deb92897c8d6064fdcd04ba1aca97271758317ead9e94e6b2a048327590af",
       "standalone_normalized_sha256": "ac8deb92897c8d6064fdcd04ba1aca97271758317ead9e94e6b2a048327590af",
       "reviewed_app_commit": "7395d72f9045a30a6a2c5583892f4afbc66fadeb"
+    },
+    "SheetMusicXmlRepeatTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SheetMusicXmlRepeatTest.java",
+      "standalone_path": "tests/test_measure_repeat_clock.py",
+      "license": "Apache-2.0",
+      "source_sha256": "0cbbf69da4a61f585a1d3e8661edd970b46e3eea15ebb2ef53290771c9155b4b",
+      "source_normalized_sha256": "0cbbf69da4a61f585a1d3e8661edd970b46e3eea15ebb2ef53290771c9155b4b",
+      "standalone_sha256": "8a16a3a4b1342d5f505c2cf42b41ece38ccbec6954f29b6f6dca0fd02e7c9c80",
+      "standalone_normalized_sha256": "8a16a3a4b1342d5f505c2cf42b41ece38ccbec6954f29b6f6dca0fd02e7c9c80",
+      "review_note": "Android XML assertions verify ending labels, repeated written music, retained target tempo, and rejection of conflicting owners and out-of-range rows in excerpts. Standalone tests also cover independent exact pulse clocks in test_measure_repeat_clock.py and engraving in test_musicxml_detail.py.",
+      "reviewed_app_commit": "7395d72f9045a30a6a2c5583892f4afbc66fadeb",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
+    },
+    "MusicXmlMeasureRepeats.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/MusicXmlMeasureRepeats.java",
+      "standalone_path": "src/sheet_music_recognition/navigation_export.py",
+      "license": "Apache-2.0",
+      "source_sha256": "935043b896a37201f2bcf9276e6681f42f32a1f9982fd6dc95b11237c4e91486",
+      "source_normalized_sha256": "935043b896a37201f2bcf9276e6681f42f32a1f9982fd6dc95b11237c4e91486",
+      "standalone_sha256": "0ff1c0805e56eaadfae95a7746712ae83fadb3df4c3b9cfb6fb1c41898341e2a",
+      "standalone_normalized_sha256": "0ff1c0805e56eaadfae95a7746712ae83fadb3df4c3b9cfb6fb1c41898341e2a",
+      "review_note": "Android DOM and standalone ElementTree both preserve proved simile contents, target directions and the written boundary run. The app also checks explicit rest, page and instrument-change evidence.",
+      "reviewed_app_commit": "7395d72f9045a30a6a2c5583892f4afbc66fadeb",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     }
   },
   "finite_curved_approach_review": {
