@@ -24,9 +24,10 @@ SUPPORTED = _TEMPO_ONSET | {'FERMATA', 'BREATH', 'CAESURA', 'SFORZANDO',
                            'SFORZATO', 'SFORZANDO_PIANO', 'PEDAL_DOWN', 'PEDAL_UP'}
 
 
-def _bridge(data):
+def _bridge(data, source_clock=False):
     return run_json_bridge(
-        data, 'PerformanceBridge', request_name='request.expr', output_name='performance.json',
+        data, 'PerformanceBridge$WithSourceClock' if source_clock else 'PerformanceBridge',
+        request_name='request.expr', output_name='performance.json',
         temp_prefix='sheet-expression-', request_label='Expressive performance',
         engine_label='Expressive',
     )
@@ -457,7 +458,7 @@ def _pedal_pair(pages, controls):
     return pair
 
 
-def _perform_one(pages, bpm, slide_group=0):
+def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
     pages = resolve_pages(pages)
     beats, numeric, expressions, bindings, sounds, aliases, payloads, directions = [], [], [], {}, [], {}, [], []
     paired_sounds = {}
@@ -629,7 +630,14 @@ def _perform_one(pages, bpm, slide_group=0):
     if any(_repeat_witnesses(page) for page in pages):
         directions += _document_route(beats, directions, pages)['recoveredDirections']
     data += encode(directions, expressions, len(beats), TEMPO_MARKING_VERSION)
-    result = _bridge(data)
+    want_clock = (source_clocks is not None and bool(directions)
+                  and any(e['kind'] in _TEMPO_ONSET for e in expressions)
+                  and any(mark.get('direction') for page in pages
+                          for mark in page.get('score', {}).get('dynamicChanges', ()) if isinstance(mark, dict)))
+    result = _bridge(data, True) if want_clock else _bridge(data)
+    if source_clocks is not None:
+        # Source phase excludes fermatas. Keep it separate from performed evidence.
+        source_clocks.append(_PlaybackClock(dict(result.pop('sourceClock'), holds=[])) if want_clock else None)
     require_retained_navigation(pages, result.get('navigationOccurrences'))
     clock = _PlaybackClock(result)
     attacks = _AttackIndex(result['attacks'])
@@ -732,6 +740,10 @@ def _perform_one(pages, bpm, slide_group=0):
 
 def perform_expressions(document, bpm):
     """Return a fixed-tempo performance document only when supported printed evidence exists."""
+    return _perform_expressions(document, bpm, None)
+
+
+def _perform_expressions(document, bpm, source_clocks):
     pages = document['pages']
     for page in pages:
         for note in page['events']:
@@ -749,6 +761,7 @@ def perform_expressions(document, bpm):
     ranges = arrangement_ranges(pages)
     played, evidence = [], []
     for group in ranges:
-        page, result = _perform_one(pages[group['firstPage']:group['pageAfterLast']], bpm, group['firstPage'])
+        page, result = _perform_one(pages[group['firstPage']:group['pageAfterLast']], bpm,
+                                    group['firstPage'], source_clocks)
         played.append(page); evidence.append(result)
     return dict(document, pages=played, expressivePerformance=evidence)

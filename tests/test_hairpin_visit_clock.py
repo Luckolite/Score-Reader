@@ -4,6 +4,8 @@
 import copy
 import struct
 import unittest
+from unittest.mock import patch
+from sheet_music_recognition import performance
 from sheet_music_recognition.midi import performed_document, performance_events
 
 
@@ -62,3 +64,42 @@ class HairpinVisitClockTests(unittest.TestCase):
         self.assertEqual([80]*6, upper)
         self.assertAlmostEqual(80*10**(-3/40), lower[1], delta=1.)
         self.assertAlmostEqual(lower[1], lower[3], delta=1.)
+
+    def test_expressive_cut_uses_omitted_source_tempo_without_an_extra_bridge_call(self):
+        projected = []
+        cut_levels = []
+        for speed in (40, 180):
+            doc = source(True)
+            score = doc['pages'][0]['score']
+            score['tempoChanges'] = [dict(measureIndex=3, positionInMeasure=0, bpm=speed)]
+            score['expressiveEvents'].append(dict(
+                eventId='rit', kind='RITARDANDO', staffIndex=0, staffCount=2,
+                start=dict(measureIndex=0, quarterBeatOffset=0),
+                end=dict(measureIndex=3, quarterBeatOffset=2), scope='SCORE', targetEventId=None,
+                strength='UNSPECIFIED', qualifierText='',
+                evidence=[dict(sourceId='original-tempo', pageIndex=0, visualX=.1,
+                               staffIndex=0, staffCount=2, printedText='rit.')]))
+            score['playbackDirections'] = []
+            straight = performance.perform_expressions(doc, 120)['expressivePerformance'][0]
+            clock = performance._PlaybackClock(dict(straight, holds=[]))
+            expected = -9 + 15*clock.seconds(12, False)/clock.seconds(16, False)
+            score['playbackDirections'] = [dict(measureBoundary=2, kind=12),
+                                           dict(measureBoundary=3, kind=9)]
+            direct = performance.perform_expressions(doc, 120)
+            with patch.object(performance, 'run_json_bridge', wraps=performance.run_json_bridge) as bridge:
+                played, _, _ = performed_document(doc, 120)
+                self.assertEqual(1, bridge.call_count)
+            self.assertEqual(direct['expressivePerformance'], played['expressivePerformance'])
+            self.assertNotIn('sourceClock', played['expressivePerformance'][0])
+            projected.append(played['expressivePerformance'][0]['segments'])
+            curves = [row for row in played['_dynamicCurves'] if row[2] < row[3]]
+            cut_levels.append(curves[-2][-1])
+            self.assertAlmostEqual(expected, cut_levels[-1])
+        self.assertEqual(projected[0], projected[1])
+        self.assertNotAlmostEqual(*cut_levels)
+
+    def test_no_source_clock_request_for_numeric_tempo_with_only_a_hold(self):
+        with patch.object(performance, 'run_json_bridge', wraps=performance.run_json_bridge) as bridge:
+            performed_document(source(True), 60)
+            self.assertEqual(1, bridge.call_count)
+            self.assertEqual('PerformanceBridge', bridge.call_args.args[1])

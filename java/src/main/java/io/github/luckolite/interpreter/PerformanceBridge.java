@@ -31,6 +31,19 @@ public final class PerformanceBridge {
     }
 
     public static void main(String[] args) throws Exception {
+        render(args, false);
+    }
+
+    /** MIDI hairpins may start or finish inside source bars skipped by a jump. */
+    public static final class WithSourceClock {
+        private WithSourceClock() {}
+
+        public static void main(String[] args) throws Exception {
+            render(args, true);
+        }
+    }
+
+    private static void render(String[] args, boolean sourceClock) throws Exception {
         Map<String, Object> output;
         try (var in = ExportBridgeFiles.openRequest(
                 args, "Usage: PerformanceBridge request.expr output.json", "Performance")) {
@@ -122,6 +135,10 @@ public final class PerformanceBridge {
                                         attack.seconds()));
             }
             output = new LinkedHashMap<>();
+            if (sourceClock)
+                output.put("sourceClock", Map.of(
+                        "openingBpm", realized.timeline().openingBpm(),
+                        "segments", realized.timeline().tempoSegments()));
             output.put("policy", realized.policy());
             var diagnostics = new ArrayList<>(realized.diagnostics());
             diagnostics.addAll(pedal.diagnostics());

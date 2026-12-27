@@ -93,15 +93,16 @@ def performed_document(document, bpm=120):
     document = realize_rhythmic_feel(document)
     if not math.isfinite(bpm) or not 15 <= bpm <= 400:
         raise ValueError("Initial BPM must be 15..400 quarter notes per minute")
-    from .performance import perform_expressions
+    from .performance import _perform_expressions
     source, opening_bpm = document, bpm
-    expressive_document = perform_expressions(document, bpm)
+    source_clocks = []
+    expressive_document = _perform_expressions(document, bpm, source_clocks)
     if expressive_document is None:
         document = _project_navigation(document, bpm, join_sustains=True)
     else:
         document, bpm = expressive_document, 120
     document = dynamic_performance.bind(source, resolve_slides(document),
-                                        expressive_document is not None, opening_bpm)
+                                        expressive_document is not None, opening_bpm, source_clocks)
     return document, bpm, expressive_document is not None
 
 
