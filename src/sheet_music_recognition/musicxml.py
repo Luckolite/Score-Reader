@@ -568,7 +568,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                 bar['rightBarline'] = barline_styles[index]
             bars.append(bar)
             local_start += length
-        navigation_export.bind(score, bars[first_bar:])
+        navigation_export.bind_page(document['pages'], page_index, bars[first_bar:])
         for index, chords in harmonic_export.written_open_harmonics(
                 page, measure_starts, continuation_rows, bars[first_bar:]).items():
             bars[first_bar + index]['writtenOpenHarmonics'] = chords

@@ -136,6 +136,49 @@ class MusicXmlDetailTest(unittest.TestCase):
             self.assertEqual('40320', words.findtext('offset'))
             self.assertIsNone(words.find('sound'))
 
+    def test_terminal_destination_requires_an_adjacent_numbered_opening(self):
+        import copy
+
+        for kind, symbol in ((0, 'segno'), (3, 'coda')):
+            for case in ('next', 'selected', 'restart', 'foreign', 'gap', 'duplicate', 'conflict', 'full', 'split', 'miscount'):
+                with self.subTest(kind=kind, case=case):
+                    pages = [page({}), page({})]
+                    for i, part in enumerate(pages):
+                        n = i + (2 if case == 'selected' else 0)
+                        part['sourcePage'] = n + 1
+                        origin = dict(documentSha256='a' * 64, rasterSha256='b' * 64,
+                                      physicalPageIndex=n, physicalPageCount=5, width=800, height=1024)
+                        part['score'].update(firstMeasureNumber=5+i, clockContextSource=dict(origin=origin))
+                    left, right = (part['score'] for part in pages)
+                    left['playbackDirections'] = [dict(kind=kind, measureBoundary=1)]
+                    if case == 'restart':
+                        right['firstMeasureNumber'] = 1
+                    if case == 'foreign':
+                        right['clockContextSource']['origin']['documentSha256'] = 'c' * 64
+                    if case == 'gap':
+                        pages[1]['sourcePage'] += 1
+                    if case == 'duplicate':
+                        right['playbackDirections'] = [dict(kind=kind, measureBoundary=0)]
+                    if case == 'conflict':
+                        left['playbackDirections'].append(dict(kind=3-kind, measureBoundary=1))
+                    if case == 'full':
+                        left['playbackDirections'].append(dict(kind=kind, measureBoundary=0,
+                                                               details=dict(quarterBeatOffset=4)))
+                    if case in ('split', 'miscount'):
+                        pages[0].update(measureBeats=[2, 2], printedMeasureContinuations=[1])
+                        left['measures'] = [dict(top=.1, bottom=.2), dict(top=.4, bottom=.5)]
+                        left['playbackDirections'][0]['measureBoundary'] = 2
+                        if case == 'miscount':
+                            right['firstMeasureNumber'] += 1
+                    before = copy.deepcopy(pages)
+                    measures = export(*pages).findall('part/measure')
+                    found = [(i, mark.findtext('offset')) for i, bar in enumerate(measures)
+                             for mark in bar.findall('direction')
+                             if mark.find('direction-type/' + symbol) is not None]
+                    expected = [(1, '0')] if case in ('next', 'selected', 'duplicate', 'split') else []
+                    self.assertEqual([(0, '40320')] if case == 'full' else expected, found)
+                    self.assertEqual(before, pages)
+
     def test_navigation_in_joined_bar_uses_physical_offset_once(self):
         p = page({}, beats=(2, 2), regions=(.1, .4))
         p['printedMeasureContinuations'] = [1]

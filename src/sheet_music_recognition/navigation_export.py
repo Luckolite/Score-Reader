@@ -14,6 +14,41 @@ _COMMANDS = {1: 'To Coda', 2: 'D.S. al Coda', 7: 'D.C.', 8: 'D.S.', 9: 'D.C. al 
              10: 'D.S. al Fine', 11: 'D.C. al Coda', 12: 'Fine'}
 
 
+def bind_page(pages, index, bars):
+    """A terminal destination opens a bar only across a proved printed seam."""
+    from .navigation import _bound_source_adjacent, source_pages_adjacent
+
+    current = pages[index]
+    score = current['score']
+    bind(score, bars)
+    if not index or not bars:
+        return
+    previous = pages[index - 1]
+    left = previous['score']
+    count = len(previous['measureBeats'])
+    written_count = count - len(previous.get('printedMeasureContinuations', ()))
+    start, following = left.get('firstMeasureNumber'), score.get('firstMeasureNumber')
+    if (not count or type(start) is not int or start <= 0 or type(following) is not int
+            or following != start + written_count):
+        return
+
+    def signs(source, boundary, beats=None):
+        for mark in source.get('playbackDirections', ()):
+            kind = mark.get('kind')
+            if type(kind) is not int or kind not in _SIGNS:
+                continue
+            beat = (mark.get('details') or {}).get('quarterBeatOffset', 0)
+            if _written_boundary(mark.get('measureBoundary'), beat, beats) == boundary:
+                yield mark
+
+    # An exact full-bar offset already has a written owner on the left.
+    terminal = list(signs(left, count, previous['measureBeats']))
+    if (len(terminal) == 1 and terminal[0]['measureBoundary'] == count
+            and not any(signs(score, 0)) and source_pages_adjacent(previous, current)
+            and _bound_source_adjacent(previous, current)):
+        bind(dict(playbackDirections=[dict(terminal[0], measureBoundary=0)]), bars)
+
+
 def bind(score, bars):
     for row in score.get('playbackDirections', ()):
         kind, index = row.get('kind'), row.get('measureBoundary')
