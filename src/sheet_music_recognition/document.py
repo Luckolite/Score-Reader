@@ -107,6 +107,54 @@ def _decoder_pipe(java, jar):
                         process.kill()
 
 
+def _same_replay_source(page, candidate):
+    """The fallback signature may change pitch or bar length, never the printed owners."""
+    if any(page.get(k) != candidate.get(k) for k in page.keys() | candidate.keys()
+           if k not in ("initialMeter", "initialKeyFifths", "measureBeats", "totalBeats", "events")):
+        return False
+    beats, new_beats = page["measureBeats"], candidate["measureBeats"]
+    if len(beats) != len(new_beats) or len(page["events"]) != len(candidate["events"]):
+        return False
+    if beats != new_beats and page["initialMeter"] == candidate["initialMeter"]:
+        return False
+    offsets = [(0, 0)]
+    for before, after in zip(beats, new_beats):
+        if not (0 < before < math.inf and 0 < after < math.inf):
+            return False
+        offsets.append((offsets[-1][0] + before, offsets[-1][1] + after))
+    if not math.isclose(page["totalBeats"] - offsets[-1][0], candidate["totalBeats"] - offsets[-1][1],
+                        abs_tol=.0001):
+        return False
+    for a, b in zip(page["events"], candidate["events"]):
+        bar = a.get("measureIndex")
+        if (type(bar) is not int or not 0 <= bar < len(beats)
+                or any(a.get(k) != b.get(k) for k in a.keys() | b.keys() if k not in ("midi", "startBeat"))):
+            return False
+        if a.get("midi") != b.get("midi"):
+            owner = a.get("sourceNoteIndex")
+            if (page["initialKeyFifths"] == candidate["initialKeyFifths"] or type(owner) is not int
+                    or not 0 <= owner < len(page["score"]["notes"])
+                    or type(a.get("midi")) is not int or type(b.get("midi")) is not int
+                    or abs(a["midi"] - b["midi"]) > 2):
+                return False
+            note = page["score"]["notes"][owner]
+            if (note.get("writtenAccidental") != 2 or note.get("measureIndex") != bar
+                    or note.get("staffIndex") != a.get("staffIndex")):
+                return False
+        old_start, new_start = offsets[bar]
+        # Compare bar-relative phase. A closing attack can already be clamped to
+        # fit its written duration against the old or new right edge.
+        before = a["startBeat"] - old_start
+        after = b["startBeat"] - new_start
+        if not math.isclose(before * new_beats[bar] / beats[bar], after, abs_tol=.0001):
+            duration = a["durationBeats"]
+            if (beats[bar] == new_beats[bar] or a.get("durationFallback")
+                    or abs(before + duration - beats[bar]) > .0001
+                    or abs(after + duration - new_beats[bar]) > .0001):
+                return False
+    return True
+
+
 def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
                        key_fifths=0, width=None, annotations=None, progress=None, instrument=None,
                        _release_after_prediction=False, _rendered_raster=False):
@@ -131,6 +179,17 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
         if annotations is not None and len(annotations) != count:
             raise ValueError("Annotation count must match the number of selected pages")
 
+    def bind_page(page, page_number, source_count):
+        score = page["score"]
+        # An embedded reader may have rendered a single page into a temporary
+        # PNG. Only the enclosing reader knows its real document and page.
+        if not _rendered_raster:
+            score["clockContextSource"] = bind_document(
+                score.get("clockContextSource"), len(score["notes"]), len(score["measures"]),
+                len(score.get("rests", [])), source_sha, page_number - 1, source_count,
+            )
+        page["sourcePage"] = page_number
+
     def accept(page, page_number, source_count, selected_count):
         nonlocal key, meter, before_preview
         score = page["score"]
@@ -140,14 +199,7 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
             # still applies unless the new score has its own declaration.
             key, meter = before_preview
         before_preview = None
-        # An embedded reader may have rendered a single page into a temporary
-        # PNG. Only the enclosing reader knows its real document and page.
-        if not _rendered_raster:
-            score["clockContextSource"] = bind_document(
-                score.get("clockContextSource"), len(score["notes"]), len(score["measures"]),
-                len(score.get("rests", [])), source_sha, page_number - 1, source_count,
-            )
-        page["sourcePage"] = page_number
+        bind_page(page, page_number, source_count)
         results.append(page)
         if len(results) < selected_count:
             adjacent = selected[len(results)] == page_number + 1
@@ -288,10 +340,47 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                     if run.returncode:
                         raise RuntimeError("Decoder failed: " + run.stderr.strip())
 
+                delayed = None
+
+                def revisit(prepared, index, page, context):
+                    active_key, active_meter = context
+                    try:
+                        retry = engine._decode_page(prepared, active_meter, active_key, index, instrument,
+                                                    run_decoder=isolated_retry)
+                        if page is results[-1]:
+                            bind_page(retry, index + 1, source_count)
+                    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired):
+                        return None
+                    return retry if _same_replay_source(page, retry) else None
+
+                def confirm_restart(prepared, index, page, prior, active):
+                    nonlocal key, meter
+                    middle = results[-1]
+                    count = len(middle["score"]["measures"])
+                    # Exact one-page suffix of ScorePageTimeline.arrangementRestartBoundary.
+                    if (not page["score"]["measures"]
+                            or page["score"].get("firstMeasureNumber") != count + 1):
+                        return page
+                    corrected = revisit(prior, index - 1, middle, active)
+                    if corrected is None:
+                        return page
+                    next_context = outgoing(corrected["score"], count, True, *active)
+                    if next_context != (key, meter):
+                        current = revisit(prepared, index, page, next_context)
+                        if current is None:
+                            return page
+                        page = current
+                    results[-1] = corrected
+                    key, meter = next_context
+                    return page
+
                 def decode_ordered(prepared, index):
+                    nonlocal delayed
                     page = decode(prepared, meter, key, index, instrument, **document_options)
+                    if delayed is not None:
+                        previous, delayed = delayed, None
+                        return confirm_restart(prepared, index, page, *previous)
                     if (not before_preview or not page["score"]["measures"]
-                            or not printed_restart(results[-1], page)
                             or getattr(engine, "_inprocess_decoder", None) is not None
                             or getattr(engine._decode_page, "__func__", None) is not Interpreter._decode_page):
                         return page
@@ -302,6 +391,17 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                     if ((active_key == key or any(c["measureIndex"] == 0 for c in score.get("keyChanges", ())))
                             and (active_meter == meter or any(c["measureIndex"] == 0
                                                              for c in score.get("meterChanges", ())))):
+                        return page
+                    if not printed_restart(results[-1], page):
+                        count = len(score["measures"])
+                        if (not score.get("firstMeasureNumber")
+                                and results[-1]["score"].get("firstMeasureNumber", 0) > count + 1
+                                and len(results) + 1 < selected_count
+                                and selected[len(results) + 1] == index + 2
+                                and not any(row["measureIndex"] == count
+                                            for field in ("keyChanges", "meterChanges")
+                                            for row in score.get(field, ()))):
+                            delayed = prepared, before_preview
                         return page
                     # The first decode has already recorded this source's meter.
                     # A reset cannot import a preceding page's optical proof.
@@ -327,6 +427,13 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                         max_workers=1, thread_name_prefix="score-decoder") as worker:
                     for index, number in enumerate(selected):
                         engine._validate_decode_context(meter, key, number - 1, instrument)
+                        if delayed is not None:
+                            # Do not allocate a third raster while the previous one can still be used.
+                            page = worker.submit(decode_ordered, prepared, number - 1).result()
+                            accept(page, number, source_count, selected_count)
+                            if index + 1 < selected_count:
+                                prepared = prepare(selected[index + 1], index + 1)
+                            continue
                         pending = worker.submit(decode_ordered, prepared, number - 1)
                         try:
                             if index + 1 < selected_count:

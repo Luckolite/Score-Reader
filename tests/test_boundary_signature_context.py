@@ -152,6 +152,8 @@ class BoundarySignatureContextTest(unittest.TestCase):
         pdf.__len__.return_value = 3
         source = pdf.__getitem__.return_value
         source.get_size.return_value = (100, 100)
+        source.get_textpage.return_value.get_text_range.return_value = ''
+        source.get_textpage.return_value.count_chars.return_value = 0
         source.render.return_value.to_pil.side_effect = lambda: Image.new('L', (64, 64))
         package = 'sheet_music_recognition.'
         with tempfile.TemporaryDirectory() as folder:
@@ -239,6 +241,79 @@ class BoundarySignatureContextTest(unittest.TestCase):
                 key = {'key': 2, 'both': 2, 'adjacent': -2}.get(mode, 1)
                 meter = {'meter': (3, 4), 'both': (3, 4), 'adjacent': (6, 8)}.get(mode, (2, 2))
                 self.assertEqual((2, key, meter), calls[-1])
+
+    def test_later_printed_number_confirms_one_unnumbered_page_atomically(self):
+        import weakref
+        from sheet_music_recognition.reader import Interpreter
+
+        for mode in ('match', 'unknown', 'overlap', 'weak', 'gap', 'explicit', 'injected',
+                     'timeout', 'moved', 'ornament', 'changed_event', 'changed_clock'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / 'selection.pdf'
+                path.write_bytes(b'original test input')
+                first, middle = example()['pages']
+                first['score']['firstMeasureNumber'] = 9
+                middle['score']['firstMeasureNumber'] = 0
+                following = copy.deepcopy(middle)
+                following['score']['firstMeasureNumber'] = {'unknown': 0, 'overlap': 9, 'weak': 4}.get(mode, 2)
+                if mode == 'explicit':
+                    middle['score'].update(keyChanges=[dict(measureIndex=0, fifths=-1)],
+                                           meterChanges=[dict(measureIndex=0, numerator=3, denominator=4)])
+                numbers = [1, 2, 4, 5] if mode == 'gap' else [1, 2, 3, 4]
+                rows = dict(zip(numbers, (first, middle, following, copy.deepcopy(following))))
+                pdf = MagicMock()
+                pdf.__len__.return_value = numbers[-1]
+                source = pdf.__getitem__.return_value
+                source.get_size.return_value = (100, 100)
+                source.render.return_value.to_pil.side_effect = lambda: Image.new('L', (64, 64))
+                engine = Interpreter.__new__(Interpreter)
+                engine._decoder_scope = True
+                if mode == 'injected':
+                    engine._inprocess_decoder = Mock()
+                engine._validate_decode_context = Mock()
+                buffers, calls = [], []
+
+                def prepare(*args):
+                    frame = Image.new('L', (64, 64))
+                    buffers.append(weakref.ref(frame))
+                    self.assertLessEqual(sum(ref() is not None for ref in buffers), 2)
+                    return frame
+
+                def decode(instance, prepared, meter, key, index, instrument, *, run_decoder=None):
+                    self.assertIs(buffers[numbers.index(index + 1)](), prepared)
+                    page = copy.deepcopy(rows[index + 1])
+                    calls.append((index, run_decoder is not None))
+                    page.update(initialKeyFifths=key, initialMeter=list(meter))
+                    if run_decoder is not None and index == 2:
+                        if mode == 'timeout':
+                            raise RuntimeError('isolated decoder unavailable')
+                        if mode == 'moved':
+                            page['score']['measures'][0]['left'] = .2
+                        if mode == 'ornament':
+                            page['score']['notes'][0]['articulations'] = 32
+                        if mode == 'changed_event':
+                            page['events'][0]['sourceNoteIndex'] = 2
+                        if mode == 'changed_clock':
+                            page['events'][0]['startBeat'] = .5
+                    return page
+
+                engine._prepare_page = prepare
+                with (patch.dict(sys.modules, {'pypdfium2': Mock(PdfDocument=Mock(return_value=pdf))}),
+                      patch.object(Interpreter, '_decode_page', decode)):
+                    result = interpret_document(engine, path, width=64, pages=numbers, annotations=[{}] * 4)
+                self.assertEqual(4, len(buffers))
+                self.assertFalse(any(ref() is not None for ref in buffers))
+                self.assertEqual(numbers, [p['sourcePage'] for p in result['pages']])
+                retries = [i for i, retry in calls if retry]
+                if mode in ('unknown', 'overlap', 'weak', 'gap', 'explicit', 'injected'):
+                    self.assertEqual([], retries)
+                else:
+                    self.assertEqual([1, 2], retries)
+                initial = [p['initialKeyFifths'] for p in result['pages']]
+                expected = [0, 0, 0, 0] if mode == 'match' else [0, -2, -2, -2]
+                if mode == 'explicit':
+                    expected = [0, -2, -1, -1]
+                self.assertEqual(expected, initial)
 
     def test_decoder_receives_context_only_for_the_intended_page(self):
         pdf = MagicMock()
