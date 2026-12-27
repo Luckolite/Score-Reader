@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Decoded note kinds, validation, and source ownership for export."""
 
+# Matches ScoreStaffLane.MAX_PACKED_STAFF_COUNT. Older guides validate their own limits.
+MAX_PACKED_STAFF_COUNT = 16
+
 
 def event_kind(event):
     kind = event.get('kind', 'PITCHED')

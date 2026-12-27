@@ -4,6 +4,8 @@
 import math
 import struct
 
+from .typed_events import MAX_PACKED_STAFF_COUNT
+
 LABELS=('arco','pizz.','cantabile','sostenuto','marcato','ord.')
 
 def position(value):
@@ -20,7 +22,7 @@ def plan(page,rendered,bars,page_identity):
         kind=change.get('technique');m=change.get('measureIndex');staff=change.get('staffIndex');count=change.get('staffCount')
         p=position(change.get('positionInMeasure'))
         if (type(kind) is not int or not 0<=kind<len(LABELS) or type(m)is not int or not 0<=m<len(bars)
-                or type(staff)is not int or type(count)is not int or not 0<=staff<count<=8 or p is None):continue
+                or type(staff)is not int or type(count)is not int or not 0<=staff<count<=MAX_PACKED_STAFF_COUNT or p is None):continue
         first=None;owners=[];affected=[];malformed=False
         for i,note in enumerate(notes):
             if note.get('measureIndex')!=m or note.get('staffIndex')!=staff:continue

@@ -137,7 +137,8 @@ def _number_directions(marks):
     hairpins, dashes = {}, {}
     for mark in marks:
         if mark.get('_hairpin'):
-            pool, field, label = hairpins, '_hairpinNumber', 'hairpins'
+            pool = hairpins.setdefault(mark.get('staffIndex', 0), {})
+            field, label = '_hairpinNumber', 'hairpins'
         elif (mark['kind'] in GRADUAL and mark.get('endTick') is not None
               and mark['endTick'] > mark['startTick']
               and any(e.get('sourceId') == SOURCE for e in mark.get('evidence', []))):
@@ -1051,7 +1052,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     from .sudden_dynamic import combine as combine_sudden_dynamics
     expressions = combine_sudden_dynamics(expressions)
     if single_shared_direction:
-        # Both staves share one set of direction numbers in the joined part.
+        # Dashes share a sequence. Number wedges per lane until the physical join.
         _number_directions(sorted(expressions, key=lambda m: (m['startTick'], m.get('staffIndex', 0))))
     root = ET.Element('score-partwise', version='4.0')
     element(element(root, 'work'), 'work-title', document.get('inputName', 'Interpreted score'))
@@ -1675,10 +1676,11 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         raise ValueError('A printed octave span has no unique exported staff')
     octave_shift_export.apply(root, octave_owned, octave_measure_pages, octave_staff_spans,
                               system_starts=octave_system_starts)
-    grand_staff_export.join(root, document['pages'], bars, DIVISIONS, labels,
-                            independent_pulses={part for _, part in exact_pulses})
+    joined = grand_staff_export.join(root, document['pages'], bars, DIVISIONS, labels,
+                                     independent_pulses={part for _, part in exact_pulses})
+    joined_pair = joined and single_shared_direction
     beam_export.finish_crossed_beams(root, crossed_heads, DIVISIONS)
-    if grand_staff_export.has_complete_pair(document['pages']):
+    if joined_pair:
         upper_rests = [(r['start'], r['end']) for r in (*literal_rests, *full_rests)
                        if r.get('staffIndex') == 0 and r.get('staffCount') == 2]
         beam_export.finish_owned_crossings(root, printed_beams, rendered_beam_columns, DIVISIONS, upper_rests)
@@ -1735,7 +1737,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         for (physical, part_id), pulses in exact_pulses.items():
             written = physical_to_output[physical]
             shift = Fraction(physical_bars[physical]['start'] - bars[written]['start'], DIVISIONS)
-            target = written, 'P1' if single_shared_direction else part_id
+            target = written, 'P1' if joined_pair else part_id
             for beat, count, split in pulses:
                 # Two staves may subdivide the same beat independently. Keep the
                 # original staff identity until competing readings are excluded.

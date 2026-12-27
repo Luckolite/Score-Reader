@@ -3,6 +3,9 @@
 """Exact source-column ownership for optically proved instrument/Play cue captions."""
 import math
 import struct
+
+from .typed_events import MAX_PACKED_STAFF_COUNT
+
 SOURCE = 'printed-cue-instruction'
 INSTRUMENTS = {'guitar', 'piano', 'violin', 'viola', 'cello', 'flute', 'oboe', 'clarinet',
                'bassoon', 'trumpet', 'trombone', 'horn', 'bass', 'harp', 'organ', 'saxophone'}
@@ -26,7 +29,7 @@ def members(mark, page):
         pos = struct.unpack('>f', struct.pack('>I', bits & 0xffffffff))[0]
     except (ValueError, struct.error):
         return []
-    if (m < 0 or not 0 <= staff < count <= 8 or not math.isfinite(pos) or not 0 <= pos <= 1
+    if (m < 0 or not 0 <= staff < count <= MAX_PACKED_STAFF_COUNT or not math.isfinite(pos) or not 0 <= pos <= 1
             or staff != mark.get('staffIndex') or count != mark.get('staffCount')
             or any(not -2147483648 <= v <= 2147483647 for v in (m, staff, count, bits))):
         return []

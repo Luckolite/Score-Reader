@@ -5,6 +5,7 @@ import re
 import struct
 
 from .technique_export import position
+from .typed_events import MAX_PACKED_STAFF_COUNT
 
 
 def _lexical_caption(score, measure, pos, staff, count, direction):
@@ -180,7 +181,7 @@ def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
         timing = change.get('sharedTiming', shared)
         if (type(direction) is not int or direction not in (-1, 1)
                 or type(m) is not int or type(end) is not int or not 0 <= m <= end < len(bars)
-                or type(staff) is not int or type(count) is not int or not 0 <= staff < count <= 8
+                or type(staff) is not int or type(count) is not int or not 0 <= staff < count <= MAX_PACKED_STAFF_COUNT
                 or start_pos is None or end_pos is None
                 or type(shared) is not bool or type(timing) is not bool):
             continue

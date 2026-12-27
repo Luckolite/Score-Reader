@@ -54,6 +54,45 @@ def has_complete_pair(pages):
     return _common_pair(pages) == (0, 1, 2)
 
 
+def _fit_wedges(upper_bars, lower_bars):
+    """Reserve each wedge in both XML order and score time before joining.
+
+    Directions are written at each lane's bar origin, before its notes.
+    Following a backup, a lower start can precede an already serialized
+    stop in score time. Conversely an upper start can precede a pending
+    lower stop in XML even when the spans merely touch in score time.
+    """
+    active, released, edits = {}, {}, []
+    pending = len(upper_bars), 0
+    slots = tuple(map(str, range(1, 17)))
+    for index, pair in enumerate(zip(upper_bars, lower_bars)):
+        for staff, measure in enumerate(pair):
+            for direction in measure.findall('direction'):
+                for wedge in direction.findall('direction-type/wedge'):
+                    number = wedge.get('number', '1')
+                    owner = staff, number
+                    position = index, int(direction.findtext('offset', '0'))
+                    if wedge.get('type') == 'stop':
+                        assigned = active.pop(owner, None)
+                        if assigned is None:
+                            return False
+                        released[assigned] = position
+                    else:
+                        assigned = next((slot for slot in (number, *slots)
+                                         if released.get(slot, (-1, 0)) <= position), None)
+                        if assigned is None or owner in active:
+                            return False
+                        released[assigned] = pending
+                        active[owner] = assigned
+                    if assigned != number:
+                        edits.append((wedge, assigned))
+    if active:
+        return False
+    for wedge, assigned in edits:
+        wedge.set('number', assigned)
+    return True
+
+
 def join(root, pages, bars, divisions, labels, *, independent_pulses=()):
     """Join complete proven pairs while retaining each lane's independently rendered clock."""
     pair = _common_pair(pages)
@@ -72,6 +111,9 @@ def join(root, pages, bars, divisions, labels, *, independent_pulses=()):
     upper_bars, lower_bars = upper.findall('measure'), lower.findall('measure')
     if len(upper_bars) != len(bars) or len(lower_bars) != len(bars):
         raise ValueError('Printed grand staff has mismatched written measure timelines')
+    if not _fit_wedges(upper_bars, lower_bars):
+        # Both original parts remain independently writable.
+        return
     first_lower_voice = max(_voice_ids(upper), default=0) + 1
     voices = {voice: index for index, voice in enumerate(sorted(_voice_ids(lower)), first_lower_voice)}
     for index, (a, b, bar) in enumerate(zip(upper_bars, lower_bars, bars)):
@@ -115,3 +157,4 @@ def join(root, pages, bars, divisions, labels, *, independent_pulses=()):
     names = {labels[key] for i in (upper_index, lower_index) for key in ((i, count), i) if key in labels}
     part_list.find(f'score-part[@id="{upper_id}"]/part-name').text = names.pop() if len(names) == 1 else ''
     root.remove(lower)
+    return True

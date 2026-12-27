@@ -3,7 +3,9 @@
 """Absolute dynamics at owned note columns or independently proved printed positions."""
 import math
 import struct
+
 from .technique_export import position
+from .typed_events import MAX_PACKED_STAFF_COUNT
 
 
 COMPOUND_SOURCE = 'printed-fortepiano'
@@ -64,7 +66,7 @@ def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
         timing = change.get('sharedTiming', shared)
         if (type(change.get('direction')) is not int or change['direction'] != 0
                 or type(m) is not int or not 0 <= m < len(bars)
-                or type(staff) is not int or type(count) is not int or not 0 <= staff < count <= 8
+                or type(staff) is not int or type(count) is not int or not 0 <= staff < count <= MAX_PACKED_STAFF_COUNT
                 or p is None or type(db) not in (int, float) or not math.isfinite(db) or not -24 <= db <= 9
                 or type(shared) is not bool or type(timing) is not bool):
             continue
