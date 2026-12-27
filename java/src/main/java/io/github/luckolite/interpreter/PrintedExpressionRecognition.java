@@ -463,7 +463,9 @@ final class PrintedExpressionRecognition {
                             anchor.position(),
                             anchor.rest());
             for (var direction : directions) {
-                boolean disputed = disputedAction(direction, word, words, symbols);
+                boolean disputed = disputedAction(direction, word, words, symbols)
+                        || (ScoreExpressionDetector.isAttackAccent(direction.kind())
+                                && disputedAttackStaff(score, staffs, word, anchor, width, height));
                 boolean disputedAttack = disputed && ScoreExpressionDetector.isAttackAccent(direction.kind());
                 if (disputed)
                     direction = new ExpressiveDirectionText.Direction(
@@ -603,6 +605,44 @@ final class PrintedExpressionRecognition {
         private static final Pattern VIBRATO_WORD = Pattern.compile("(?i)vib\\.?|vibrato");
         private static final Pattern VIBRATO_PHRASE =
                 Pattern.compile("(?i)(?:vib\\.?|vibrato)\\s*\\(abrupt\\s+cut[- ]off\\)");
+    }
+
+    // A compact accent between staves can cover an attack on either one.
+    // Do not resolve an edge owner by vertical proximity when a note
+    // on the other staff is more closely centered under the same ink.
+    private static boolean disputedAttackStaff(ScorePageInterpretation score,
+            List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
+            Column anchor, int width, int height) {
+        if (anchor.rest() || anchor.count() != 2 || anchor.measure() < 0
+                || anchor.measure() >= score.measures().size()) return false;
+        var bar = score.measures().get(anchor.measure());
+        float top = word.top() * height, bottom = word.bottom() * height;
+        float left = word.left() * width, right = word.right() * width;
+        float scale = (bar.right() - bar.left()) * width;
+        float center = (left + right) * .5f;
+        float x = bar.left() * width + scale * anchor.position();
+        for (int i = 1; i < staffs.size(); i++) {
+            var upper = staffs.get(i - 1);
+            var lower = staffs.get(i);
+            if (upper.count() != 2 || lower.count() != 2 || upper.index() != 0 || lower.index() != 1)
+                continue;
+            float gap = Math.min(upper.gap(), lower.gap());
+            float above = top - upper.bottom(), below = lower.top() - bottom;
+            if (!(gap > 0 && above >= .75f * gap && below >= .75f * gap
+                    && Math.max(above, below) <= 2.5f * gap && Math.abs(above - below) <= 1.25f * gap
+                    && right > left && right - left <= 3.5f * gap
+                    && Math.abs(x - center) > .45f * gap && x >= left - .25f * gap && x <= right + .25f * gap)) continue;
+            for (var note : score.notes()) {
+                if (note.measureIndex() != anchor.measure() || note.staffCount() != 2
+                        || note.staffIndex() == anchor.staff() || note.crossStaffBeam()
+                        || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || (note.articulations() & NoteOrnament.GRACE) != 0) continue;
+                float peer = bar.left() * width + scale * note.positionInMeasure();
+                if (peer >= left && peer <= right
+                        && Math.abs(peer - center) + .1f * gap < Math.abs(x - center)) return true;
+            }
+        }
+        return false;
     }
 
     // OCR may offer two readings of the same ink. Keep both literals for review before

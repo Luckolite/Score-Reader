@@ -5374,16 +5374,16 @@
     },
     "DynamicOcrBounds.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DynamicOcrBounds.java",
-      "source_sha256": "f423ba2c5bb1cece1a11632ad1705ecc4b5f6c31cb45fd9296323f721a8993ab",
-      "reviewed_app_commit": "b6a62e8565212585e999cc55a7b3577cbab5e8b5",
-      "source_normalized_sha256": "f423ba2c5bb1cece1a11632ad1705ecc4b5f6c31cb45fd9296323f721a8993ab",
+      "source_sha256": "ac2006224270f84e89b78ffa9e9e5e2831417dae7dc2c7549c24a234cf50f31c",
+      "reviewed_app_commit": "ab3c6bad4bdb710476d189622ec697a897c403c1",
+      "source_normalized_sha256": "ac2006224270f84e89b78ffa9e9e5e2831417dae7dc2c7549c24a234cf50f31c",
       "scoped_reviewed_app_commit": "b6a62e8565212585e999cc55a7b3577cbab5e8b5",
-      "standalone_sha256": "be08c9ee46735409272a0606739edaed1ef61911c8f46fc768ad3394e05bc829",
-      "review_note": "Refine an existing compound literal only to one complete connected component independently accepted as the same full text by the ordinary matcher. Preserve contrast, continuing-stem, ambiguity and bounded-work guards.",
+      "standalone_sha256": "24e1f9339b65ac0a1300df5bca77f1f3846951f585f7168846a63b3173cfcefb",
+      "review_note": "The two glyph readers join close aligned split components crossing a staff midpoint and reject low suffix fragments before template admission.",
       "reviewed_source_state": "committed",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DynamicOcrBounds.java",
-      "standalone_normalized_sha256": "be08c9ee46735409272a0606739edaed1ef61911c8f46fc768ad3394e05bc829",
+      "standalone_normalized_sha256": "24e1f9339b65ac0a1300df5bca77f1f3846951f585f7168846a63b3173cfcefb",
       "staff_strip_bounds_review": {
         "prior_review": {
           "source_sha256": "9e28acf6e027d43f8a893a98f27bd8bca09a63c8b5319940d9f49a2afbedeb7b",
@@ -19668,16 +19668,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionRecognition.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedExpressionRecognition.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b5c6ddaaf2df00ad983c1d7e0ffd046038a3df58",
+      "reviewed_app_commit": "ab3c6bad4bdb710476d189622ec697a897c403c1",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared optical expression and glyph-recognition pass.",
-      "source_sha256": "47f9e217ba4be45813a68e23eadd294974af397903fd2b076f35615615253183",
-      "source_normalized_sha256": "47f9e217ba4be45813a68e23eadd294974af397903fd2b076f35615615253183",
-      "standalone_sha256": "71b78d14cb7e614786e953ff45e75e83641fa4b06e4c5a32c7dbf10f78616dfe",
-      "standalone_normalized_sha256": "71b78d14cb7e614786e953ff45e75e83641fa4b06e4c5a32c7dbf10f78616dfe",
+      "source_sha256": "09779ca68be67e1c22861f0c46d513171e7d59bffcc84a4899b0b418bb2f11e7",
+      "source_normalized_sha256": "09779ca68be67e1c22861f0c46d513171e7d59bffcc84a4899b0b418bb2f11e7",
+      "standalone_sha256": "9b0940e073b4d7598381b5e5ba680ca94c8b2ffe7ef9b32bb923028b00333eac",
+      "standalone_normalized_sha256": "9b0940e073b4d7598381b5e5ba680ca94c8b2ffe7ef9b32bb923028b00333eac",
       "current_source_review": "Both readers bind isolated pizzicato below the staff and high arco above the staff to independently proved opposing written voices on one staff.",
       "piano_caption_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover piano text ownership and qualified dynamic captions. No new guide fields.",
-      "review_note": "The paired detector retains contradictory OCR attack words occupying the same printed box as unanchored review evidence. Separate attacks and equivalent spellings remain active.",
+      "review_note": "Paired staves can place a close accent over competing attacks. If the proposed attack lies near one edge and the adjacent staff is closer to the middle, retain the printed word as unresolved evidence.",
       "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedExpressionRecognition.",
       "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures."
     },
@@ -35337,12 +35337,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreExpressionDetectorTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreExpressionDetectorTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "1a4d11df15dcff4dda765f7feff5bfb946234b0062cdb4757d051c6dadffec47",
-      "source_normalized_sha256": "1a4d11df15dcff4dda765f7feff5bfb946234b0062cdb4757d051c6dadffec47",
-      "review_note": "Both suites check ordered attack pairs, agreeing aliases, physical separation, punctuation-damaged text and untimed disputes. Test order and packages differ.",
-      "standalone_sha256": "d3ab77969824260544a364f69563fd8e41355ed0311447652da999a126666823",
-      "standalone_normalized_sha256": "d3ab77969824260544a364f69563fd8e41355ed0311447652da999a126666823",
-      "reviewed_app_commit": "b5c6ddaaf2df00ad983c1d7e0ffd046038a3df58"
+      "source_sha256": "1322c24123907cd392342df27ea213f67d242af58c8fbf001cb0646fc6e1170b",
+      "source_normalized_sha256": "1322c24123907cd392342df27ea213f67d242af58c8fbf001cb0646fc6e1170b",
+      "review_note": "Both suites distinguish opposed attacks from central, separated and close-to-staff controls across four attack types.",
+      "standalone_sha256": "7a7c9127aec6c4fe7ac54f34aec643adb83b9f8f17ab50670df248a67ec26a16",
+      "standalone_normalized_sha256": "7a7c9127aec6c4fe7ac54f34aec643adb83b9f8f17ab50670df248a67ec26a16",
+      "reviewed_app_commit": "ab3c6bad4bdb710476d189622ec697a897c403c1"
     },
     "SheetMusicXmlRepeatTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SheetMusicXmlRepeatTest.java",
@@ -35385,6 +35385,17 @@
       "standalone_sha256": "eab9e626bd6b97ff313887e944f13e76935eb54fee6126bba45d2b456d56dfa7",
       "review_note": "Original pitched and mixed malformed record controls distinguish omitted legacy staff fields from explicit invalid metadata across notation and playback.",
       "reviewed_app_commit": "1e0b43ffb268cbc7cdb6d275b04a1a249c004d62"
+    },
+    "DynamicOcrBoundsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DynamicOcrBoundsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DynamicOcrBoundsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "3d6cbb3ff4c74d9005fa6f829e9c372c9ede409431da37c12d2c5c9bcfa6f110",
+      "source_normalized_sha256": "3d6cbb3ff4c74d9005fa6f829e9c372c9ede409431da37c12d2c5c9bcfa6f110",
+      "review_note": "The shared graphic controls distinguish a low trailing letter, a pair of tall ascenders, and widely separated marks.",
+      "standalone_sha256": "bd2a6e38f73e17af8b600c7f3b4f1daf3232c13e05f0787abce6521bbca03084",
+      "standalone_normalized_sha256": "bd2a6e38f73e17af8b600c7f3b4f1daf3232c13e05f0787abce6521bbca03084",
+      "reviewed_app_commit": "ab3c6bad4bdb710476d189622ec697a897c403c1"
     }
   },
   "finite_curved_approach_review": {

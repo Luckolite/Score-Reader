@@ -41,10 +41,85 @@ final class DynamicOcrBounds {
                 && text.equals(ScoreDynamicsDetector.glyphLevelText(word.text()));
     }
 
+    // Adjacent italic letters may cross the ownership midpoint of paired staves.
+    // Require interlocking boxes on the same text line before testing a full glyph.
+    private static void joinLetters(List<PlayingTechniqueDetector.Word> boxes,
+            List<PlayingTechniqueDetector.Staff> staffs, int width, int height) {
+        if (boxes.size() < 2 || boxes.size() > 192) return;
+        for (int i = 0; i < boxes.size(); i++) {
+            var a = boxes.get(i);
+            for (int j = i + 1; j < boxes.size(); j++) {
+                var b = boxes.get(j);
+                var l = a.left() < b.left() ? a : b;
+                var r = a.left() < b.left() ? b : a;
+                if (l.right() <= r.left() || l.left() >= r.left() || r.right() <= l.right()) continue;
+                int ha = Math.round((a.bottom() - a.top()) * height);
+                int hb = Math.round((b.bottom() - b.top()) * height);
+                float overlap = Math.min(a.bottom(), b.bottom()) - Math.max(a.top(), b.top());
+                int major = Math.max(ha, hb), minor = Math.min(ha, hb);
+                if (major < 10 || minor < major * .32f || minor > major * .8f
+                        || overlap * height < minor - .5f) continue;
+                float span = (r.right() - l.left()) * width;
+                if (span < major * .75f || span > major * 2.2f
+                        || (l.right() - r.left()) * width > span * .32f
+                        || (r.left() - l.left()) * width < .25f * major
+                        || (r.right() - l.right()) * width < .18f * major) continue;
+                float top = Math.min(a.top(), b.top()) * height;
+                float bottom = Math.max(a.bottom(), b.bottom()) * height;
+                boolean between = false;
+                for (int k = 1; k < staffs.size(); k++) {
+                    var above = staffs.get(k - 1);
+                    var below = staffs.get(k);
+                    if (above.index() + 1 == below.index() && above.count() == below.count()
+                            && top > above.bottom() && bottom < below.top()
+                            && major >= 1.35f * above.gap() && major <= 3.2f * below.gap()) {
+                        between = true;
+                        break;
+                    }
+                }
+                if (!between) continue;
+                boxes.set(i, new PlayingTechniqueDetector.Word("", l.left(), Math.min(a.top(), b.top()),
+                        r.right(), Math.max(a.bottom(), b.bottom())));
+                boxes.remove(j);
+                break;
+            }
+        }
+    }
+
+    // A double forte has two ascenders. A blank top-right shoulder and a low
+    // trailing letter suggest an attack or fp, neither a sustained level.
+    private static boolean lowSuffix(PlayingTechniqueDetector.Word box, byte[] gray, int width, int height,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        int left = Math.round(box.left() * width), right = Math.round(box.right() * width);
+        int top = Math.round(box.top() * height), bottom = Math.round(box.bottom() * height);
+        int w = right - left, h = bottom - top;
+        if (h < 10 || h > 96 || w < h * .92f || w > h * 1.55f) return false;
+        int start = right - w / 4;
+        for (int y = top; y < top + h / 5; y++)
+            for (int x = start; x < right; x++) if ((gray[y * width + x] & 255) < 175) return false;
+        boolean tall = false;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (h > gap * 2 && h <= gap * 3.1f
+                    && (top > staff.bottom() && top <= staff.bottom() + gap * 4
+                            || bottom < staff.top() && bottom >= staff.top() - gap * 4)) {
+                tall = true;
+                break;
+            }
+        }
+        if (!tall) return false;
+        int count = 0;
+        for (int y = top + h / 4; y < bottom; y++)
+            for (int x = start; x < right; x++) if ((gray[y * width + x] & 255) < 145) count++;
+        return count >= w * h * .035f;
+    }
+
     static List<PlayingTechniqueDetector.Word> glyphBoxes(
             List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height,
             List<PlayingTechniqueDetector.Staff> staffs) {
         var boxes = new ArrayList<>(ScoreDynamicsDetector.symbolBoxes(gray, staffs, width, height));
+        if (staffs.size() > 1) joinLetters(boxes, staffs, width, height);
+        boxes.removeIf(box -> lowSuffix(box, gray, width, height, staffs));
         for (var word : words)
             if (Float.isFinite(ScoreDynamicsDetector.level(word.text()))
                     && boxes.stream().noneMatch(box -> box.left() == word.left()

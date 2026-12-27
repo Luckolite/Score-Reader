@@ -17,6 +17,45 @@ public final class ScoreExpressionDetectorTest {
                 .expressiveEvents();
     }
 
+    @Test public void aCenteredRivalUnderAnInterstaffAccentKeepsOwnershipOpen() {
+        for (var mark : List.of("sf", "fz", "sfz", "sfp")) {
+            var disputed = pairedReading(mark, 175, 164, 142);
+            assertEquals(Kind.UNRESOLVED_DIRECTION, disputed.kind());
+            assertTrue(disputed.start().isEmpty());
+            assertTrue(disputed.targetEventId().isEmpty());
+            for (var aligned : List.of(pairedReading(mark, 164, 175, 142),
+                    pairedReading(mark, 110, 164, 142), pairedReading(mark, 175, 164, 132))) {
+                assertTrue(ScoreExpressionDetector.isAttackAccent(aligned.kind()));
+                assertEquals(1, aligned.staffIndex());
+                assertTrue(aligned.targetEventId().isPresent());
+            }
+        }
+    }
+
+    private static ScoreExpressiveEvent pairedReading(String text, int x1, int x2, int floor) {
+        int width = 340, height = 216;
+        var word = new PlayingTechniqueDetector.Word(text, 160f / width, 98f / height,
+                192f / width, 128f / height);
+        var ink = new byte[width * height];
+        Arrays.fill(ink, (byte) 255);
+        for (int i = 0; i < 5; i++)
+            for (int y : new int[]{74 - 12 * i, floor + 12 * i})
+                Arrays.fill(ink, y * width + 10, y * width + 330, (byte) 20);
+        for (int y = 99; y < 128; y++) {
+            Arrays.fill(ink, y * width + 163, y * width + 167, (byte) 0);
+            Arrays.fill(ink, y * width + 176, y * width + 180, (byte) 0);
+        }
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), List.of(
+                new ScoreNoteEvent(0, x1 / (float) width, 4, 0, 2, 50f / height, false, 0, 0, 0, 1, 1, 0),
+                new ScoreNoteEvent(0, x2 / (float) width, 4, 1, 2, (floor + 24f) / height, false, 0, 0, 0, 1, 1, 0)));
+        var events = ScoreExpressionDetector.apply(page, List.of(word), List.of(
+                new PlayingTechniqueDetector.Staff(26, 74, 12, 0, 2),
+                new PlayingTechniqueDetector.Staff(floor, floor + 48, 12, 1, 2)), ink, width, height)
+                .expressiveEvents();
+        assertEquals(1, events.size());
+        return events.get(0);
+    }
+
     @Test public void conflictingAttackWordsDoNotStackOnOnePrintedMark() {
         for (String first : List.of("sf", "sfz", "sfp", "fz")) {
             for (String second : List.of("sf", "sfz", "sfp", "fz")) {

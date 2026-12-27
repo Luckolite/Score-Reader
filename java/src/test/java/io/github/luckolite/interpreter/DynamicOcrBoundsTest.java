@@ -34,6 +34,26 @@ public class DynamicOcrBoundsTest {
                 List.of(new PlayingTechniqueDetector.Staff(70, 110, 10, 0, 1)));
     }
 
+    @Test public void aLowTrailingLetterMustNotTurnAnAttackIntoAStandingLevel() {
+        var pair = List.of(new PlayingTechniqueDetector.Staff(2, 34, 8, 0, 2),
+                new PlayingTechniqueDetector.Staff(82, 114, 8, 1, 2));
+        var g = raster(255);
+        rect(g, 28, 51, 32, 73, 0);
+        rect(g, 28, 51, 42, 54, 0);
+        rect(g, 38, 57, 49, 65, 0);
+        assertEquals(2, ScoreDynamicsDetector.symbolBoxes(g, pair, w, h).size());
+        assertTrue(DynamicOcrBounds.glyphBoxes(List.of(), g, w, h, pair).isEmpty());
+        rect(g, 45, 51, 49, 58, 0);
+        var complete = DynamicOcrBounds.glyphBoxes(List.of(), g, w, h, pair);
+        assertEquals(1, complete.size());
+        assertEquals(28, Math.round(complete.get(0).left() * w));
+        assertEquals(49, Math.round(complete.get(0).right() * w));
+        rect(g, 44, 50, 50, 72, 255);
+        rect(g, 38, 57, 45, 65, 255);
+        rect(g, 55, 57, 66, 65, 0);
+        assertEquals(2, DynamicOcrBounds.glyphBoxes(List.of(), g, w, h, pair).size());
+    }
+
     @Test
     public void literalPaddingIsTrimmedToPrintedInk() {
         var g = raster(255);
