@@ -38,7 +38,19 @@ public class InlineSharpAttackAliasTest {
         assertEquals(false, chordOwnsPair(8, true, 4));
     }
 
+    @Test public void sharpTipsNeedBothCrossbarsAndTwoGenuineChordHeads() throws Exception {
+        assertEquals(true, chordOwnsPair(1, true, 4, 1));
+        assertEquals(false, chordOwnsPair(1, true, 4, 2)); // Original upper bar incomplete.
+        assertEquals(false, chordOwnsPair(1, true, 4, 3)); // Occupied gap.
+        assertEquals(false, chordOwnsPair(1, false, 4, 1)); // Missing printed owner.
+        assertEquals(false, chordOwnsPair(8, true, 4, 1)); // Conventional key order.
+    }
+
     private boolean chordOwnsPair(int firstStep, boolean both, int clearance) throws Exception {
+        return chordOwnsPair(firstStep, both, clearance, 0);
+    }
+
+    private boolean chordOwnsPair(int firstStep, boolean both, int clearance, int mode) throws Exception {
         Arrays.fill(labels, (byte) 0);
         Arrays.fill(prepared, (byte) 255);
         Arrays.fill(source, (byte) 255);
@@ -59,12 +71,28 @@ public class InlineSharpAttackAliasTest {
                         ink(left + dx, y + dy, OmrMeasurePostProcessor.NOTEHEAD, both || i == 0);
             heads.add(member("Component", 211, left, left + 18, y - 7, y + 7, left + 9f, (float)y));
         }
+        int first = left;
+        var aliases = new ArrayList<>();
+        if (mode != 0) {
+            int x = BOUNDARY + 2 * GAP, y = UPPER + GAP * 3 / 2;
+            for (int row : new int[]{y - 8, y + 3})
+                for (int j = 0; j < 4; j++)
+                    for (int i = 0; i < 8; i++)
+                        ink(x + i, row + j, i >= 5 ? OmrMeasurePostProcessor.NOTEHEAD
+                                : OmrMeasurePostProcessor.CLEF_OR_KEY, true);
+            first = x + 5;
+            heads.add(member("Component", 12, first, x + 7, y + 3, y + 6, x + 6f, y + 4.5f));
+            if (mode == 2) for (int j = y - 9; j < y - 3; j++) source[j * WIDTH + x + 6] = (byte) 255;
+            if (mode == 3) for (int j = y - 3; j <= y + 2; j++) source[j * WIDTH + x + 6] = 0;
+        }
         var check = OmrScoreInterpreter.class.getDeclaredMethod("ascendingChordSharps",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, float.class, float.class,
-                staff.getClass(), List.class, List.class, Map.class);
+                staff.getClass(), List.class, List.class, Map.class, List.class);
         check.setAccessible(true);
-        return (boolean) check.invoke(null, labels, prepared, source, WIDTH, HEIGHT, BOUNDARY, left,
-                staff, heads, run, owners);
+        boolean result = (boolean) check.invoke(null, labels, prepared, source, WIDTH, HEIGHT, BOUNDARY, first,
+                staff, heads, run, owners, aliases);
+        assertEquals(mode != 0 && result ? 1 : 0, aliases.size());
+        return result;
     }
 
     private int decode(boolean originalSharp, boolean realHead) throws Exception {

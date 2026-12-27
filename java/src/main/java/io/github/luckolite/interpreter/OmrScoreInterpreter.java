@@ -17879,7 +17879,7 @@ final class OmrScoreInterpreter {
                 if (!firstInRow && staff.count == 2 && clef == null && !doubleBar && !cancelledSignature
                         && naturals == 0 && run.size() == 2 && sharps == 2
                         && ascendingChordSharps(labels, gray, annotationRaw, width, height, boundary,
-                                firstHead, staff, heads, run, recognized)) continue;
+                                firstHead, staff, heads, run, recognized, inlineSharpAliases)) continue;
                 // Close accidentals on a chord are not a new key. Multiple glyphs
                 // need a boundary or the ordered fourth/fifth signature pattern.
                 if (!signatureHeader
@@ -21128,7 +21128,7 @@ final class OmrScoreInterpreter {
     // The same pitch classes rising a fifth can belong to a compact chord.
     private static boolean ascendingChordSharps(byte[] labels, byte[] gray, byte[] source, int width,
             int height, float boundary, float firstHead, Staff staff, List<Component> heads, List<SignatureGlyph> run,
-            Map<AccidentalCandidate, Float> recognized) {
+            Map<AccidentalCandidate, Float> recognized, List<Component> aliases) {
         float gap = staff.pitchGap;
         if (gap < 9 || gap > 40 || gray == null || gray.length != (long) width * height
                 || run.get(0).x - boundary < .74f * gap || run.get(1).x - boundary > 4 * gap)
@@ -21138,12 +21138,30 @@ final class OmrScoreInterpreter {
             if (Math.abs(e.getValue() - run.get(0).x) < gap * .1f) a = e.getKey();
             if (Math.abs(e.getValue() - run.get(1).x) < gap * .1f) b = e.getKey();
         }
-        if (a == null || b == null || a == b) return false;
-        float clearance = firstHead - b.component.maxX;
-        if (clearance < .05f * gap || clearance > .52f * gap) return false;
+        if (a == null || b == null || a == b || firstHead - b.component.maxX > .52f * gap) return false;
         float y1 = sharpPitchCenter(labels, width, height, a, gap);
         float y2 = sharpPitchCenter(labels, width, height, b, gap);
         if (!(Math.abs(y1 - y2 - 2 * gap) < .28f * gap)) return false;
+        Component alias = null;
+        if (firstHead < b.component.maxX && aliases != null && sameRaster(gray, source)) {
+            // A shard inside the second sharp can precede both genuine heads. Verify
+            // both crossbar ends and the gap between them before moving the boundary.
+            float next = Float.MAX_VALUE;
+            for (var h : heads) {
+                if (Math.abs(h.centerY - y2) > .75f * gap) continue;
+                if (h.minX == firstHead) {
+                    if (alias != null || h.minX <= run.get(1).x || h.maxX > b.component.maxX + 1
+                            || h.maxX - h.minX > .48f * gap || h.maxY - h.minY > .48f * gap
+                            || h.centerY < y2 + .18f * gap) return false;
+                    alias = h;
+                } else if (h.minX > firstHead) next = Math.min(next, h.minX);
+            }
+            if (alias == null || !splitSharpTips(labels, gray, source, width, height,
+                    run.get(1).x, y2, alias, gap)) return false;
+            firstHead = next;
+        }
+        float clearance = firstHead - b.component.maxX;
+        if (clearance < .05f * gap || clearance > .52f * gap) return false;
         Component one = null, two = null;
         for (var h : heads) {
             if (Math.abs(h.minX - firstHead) > .18f * gap
@@ -21153,8 +21171,32 @@ final class OmrScoreInterpreter {
             if (Math.abs(h.centerY - y2) <= .34f * gap) two = h;
         }
         if (one == null || two == null || Math.abs(one.centerX - two.centerX) > .18f * gap) return false;
-        return chordBodies(gray, width, one, two, gap) && (source == null || source == gray
-                || source.length == gray.length && chordBodies(source, width, one, two, gap));
+        if (!chordBodies(gray, width, one, two, gap) || source != null && source != gray
+                && (source.length != gray.length || !chordBodies(source, width, one, two, gap))) return false;
+        if (alias != null) aliases.add(alias);
+        return true;
+    }
+
+    private static boolean splitSharpTips(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            float cx, float cy, Component alias, float gap) {
+        int x = Math.round(alias.centerX), y = Math.round(cy), left = Math.round(cx);
+        int reach = Math.round(gap * .92f);
+        if (left < 0 || x >= width || x - left < gap * .30f || y < reach || y + reach >= height) return false;
+        int middle = y * width + x;
+        if ((gray[middle] & 255) < 190 || (raw[middle] & 255) < 190) return false;
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int joined = 0;
+            for (int i = Math.round(gap * .15f); i <= reach; i++) {
+                int row = y + dir * i, at = row * width;
+                if (labels[at + x] != OmrMeasurePostProcessor.NOTEHEAD
+                        || dir > 0 && (row < alias.minY || row > alias.maxY)) continue;
+                int col = left;
+                while (col <= x && (gray[at + col] & 255) < 175 && (raw[at + col] & 255) < 175) col++;
+                if (col > x) joined++;
+            }
+            if (joined < .14f * gap) return false;
+        }
+        return true;
     }
 
     private static boolean chordBodies(byte[] gray, int width, Component a, Component b, float gap) {
