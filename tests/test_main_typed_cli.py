@@ -111,6 +111,14 @@ public final class SheetInterpreter {
             Annotations annotations, MusicalOcr ocr, int physicalPage, byte[] decoderGray,
             TablaturePlatform.Prepared preparedTabs, ScoreMeterChange inheritedMeter,
             Integer initialKeyFifths, boolean standardViolin) {
+        return analyzeWithPrintedSources(labels, gray, width, height, annotations, ocr, physicalPage,
+                decoderGray, preparedTabs, inheritedMeter, initialKeyFifths, standardViolin, null);
+    }
+    static AnalyzedPage analyzeWithPrintedSources(byte[] labels, byte[] gray, int width, int height,
+            Annotations annotations, MusicalOcr ocr, int physicalPage, byte[] decoderGray,
+            TablaturePlatform.Prepared preparedTabs, ScoreMeterChange inheritedMeter,
+            Integer initialKeyFifths, boolean standardViolin,
+            InheritedMeterProof meterProof) {
         var score = analyze(labels, gray, width, height, annotations, ocr, physicalPage,
                 decoderGray, preparedTabs);
         return new AnalyzedPage(score, score.notes(), SourceLocalAccidental.unavailable(),

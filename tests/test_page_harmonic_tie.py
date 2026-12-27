@@ -66,12 +66,17 @@ class PageHarmonicTieTest(unittest.TestCase):
 
     def test_unproved_touch_after_the_boundary_blocks_only_further_transfer(self):
         for update in (dict(printedHarmonicTouchAccidental=-1), dict(harmonicTouchMidi=67),
-                       dict(durationFallback=True), dict(sourceNoteIndex=0)):
+                       dict(durationFallback=True), dict(sourceNoteIndex=2)):
             doc = example()
             doc['pages'][1]['events'][1].update(update)
             out = resolve_boundary_ties(doc)['pages'][1]['events']
             self.assertEqual([88,87,87], [event['midi'] for event in out])
             self.assertEqual(doc['pages'][1]['events'][1], out[1])
+
+    def test_duplicate_claim_on_the_boundary_head_blocks_the_join(self):
+        doc = example()
+        doc['pages'][1]['events'][1]['sourceNoteIndex'] = 0
+        self.assertEqual(copy.deepcopy(doc), resolve_boundary_ties(doc))
 
     def test_mismatched_release_record_cannot_seed_the_change(self):
         for update in (dict(sourceNoteIndex=3), dict(artificialHarmonicThird=True),
