@@ -31,6 +31,23 @@ class Echo:
 
 
 class PrintContracts(unittest.TestCase):
+    def test_cpu_session_bounds_each_convolution_and_keeps_tile_order(self):
+        class Session:
+            def run(self, outputs, inputs):
+                tile = inputs["tile"]
+                assert tile.shape == (1, 1, 320, 320)
+                scores = np.arange(6)[None, :, None, None] == tile
+                return (scores,)
+
+        backend = Backend.__new__(Backend)
+        backend.defaults = {}
+        backend.session = Session()
+        order = np.array([4, 2, 0, 5, 3, 1, 0, 2], dtype=np.float32)
+        tiles = np.broadcast_to(order[:, None, None, None], (8, 1, 320, 320))
+        labels = backend.segment(tiles)
+        self.assertEqual(labels.dtype, np.uint8)
+        np.testing.assert_array_equal(labels, tiles[:, 0])
+
     def test_isolated_frets_require_six_string_rules(self):
         from sheet_music_recognition.v11print.digits import numerals
 

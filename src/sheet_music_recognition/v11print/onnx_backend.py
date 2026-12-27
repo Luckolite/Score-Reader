@@ -23,6 +23,10 @@ class Backend:
         if sha256(data).hexdigest() != self.model_sha256:
             raise ValueError("Unexpected print network")
         opts = ort.SessionOptions()
+        # Parallel page workers must not retain a full page's largest convolution
+        # workspace between calls. The two graph branches have different shapes.
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
         opts.intra_op_num_threads = 3
         opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
         self.session = ort.InferenceSession(
@@ -36,10 +40,16 @@ class Backend:
         }
 
     def segment(self, tiles):
-        (logits,) = self.session.run(
-            None, dict(self.defaults, tile=tiles, shade=np.array(False))
-        )
-        return logits.argmax(1).astype(np.uint8)
+        # Tiles are independent. Limit native workspace per process even when
+        # the caller passes a batch, keeping the same session and label order.
+        labels = np.empty((len(tiles), 320, 320), dtype=np.uint8)
+        for index in range(len(tiles)):
+            (logits,) = self.session.run(
+                None, dict(self.defaults, tile=tiles[index:index + 1], shade=np.array(False))
+            )
+            labels[index] = logits[0].argmax(0)
+            del logits
+        return labels
 
     def shading(self, features, classes):
         (fields,) = self.session.run(
