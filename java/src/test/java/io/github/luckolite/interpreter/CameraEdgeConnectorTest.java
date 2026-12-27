@@ -10,6 +10,11 @@ import org.junit.Test;
 public final class CameraEdgeConnectorTest {
     private static boolean joined(boolean right, int lines, boolean semantic, boolean divider,
             boolean shortRow, boolean withPlanes) throws Exception {
+        return joined(right, lines, semantic, divider, shortRow, withPlanes, 10);
+    }
+
+    private static boolean joined(boolean right, int lines, boolean semantic, boolean divider,
+            boolean shortRow, boolean withPlanes, int margin) throws Exception {
         int width = 1152, height = 390, gap = 14, upper = 60, lower = 221;
         int left = 13, end = shortRow ? 440 : width - 14, edge = right ? end : left;
         byte[] gray = new byte[width * height];
@@ -21,7 +26,7 @@ public final class CameraEdgeConnectorTest {
                 int p = (top + i * gap) * width;
                 // A corrected-plane artifact extends all five lines up to the vertical mark.
                 Arrays.fill(gray, p + left, p + end + 1, (byte) 0);
-                int first = right ? left : left + 10 * gap, last = right ? end - 10 * gap : end;
+                int first = right ? left : left + margin * gap, last = right ? end - margin * gap : end;
                 Arrays.fill(labels, p + first, p + last + 1, OmrMeasurePostProcessor.STAFF);
                 Arrays.fill(source, p + first, p + last + 1, (byte) 0);
                 if (Math.abs(i - 2) * 2 < lines) {
@@ -65,6 +70,13 @@ public final class CameraEdgeConnectorTest {
             for (int lines : new int[] {1, 3, 5})
                 for (boolean semantic : new boolean[] {false, true})
                     assertTrue(joined(right, lines, semantic, false, false, true));
+    }
+
+    @Test public void broadPhotographedMarginsCanOutlastTheOpeningClef() throws Exception {
+        for (boolean right : new boolean[] {false, true}) {
+            assertFalse(joined(right, 0, false, false, false, true, 23));
+            assertTrue(joined(right, 1, false, false, false, true, 23));
+        }
     }
 
     @Test public void shortRowsAndRealInteriorDividersRemainAvailable() throws Exception {

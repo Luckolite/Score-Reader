@@ -4622,7 +4622,9 @@ final class OmrMeasurePostProcessor {
                 || gap > 32 || width < 48 * gap || Math.min(x, width - 1 - x) > 10 * gap
                 || a.right - a.left < 40 * gap || b.right - b.left < 40 * gap
                 || Math.min(a.gap, b.gap) < .85f * gap) return false;
-        int side = Math.round(4 * gap), inside = x + Math.round((x < width / 2 ? 18 : -18) * gap);
+        // Staff coordinates use the page center. A fixed inset from the edge can still be outside the paper.
+        int side = Math.round(4 * gap), inside = width / 2;
+        if (a.left > inside || b.left > inside || a.right < inside || b.right < inside) return false;
         int span = Math.round(6 * gap), delta = Math.round(.6f * gap);
         float area = gap * gap;
         int first = a.top - Math.round(gap * 2), last = b.top + span;
