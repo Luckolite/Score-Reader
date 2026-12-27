@@ -26195,27 +26195,27 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HollowChordInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/HollowChordInk.java",
       "license": "Apache-2.0",
-      "source_sha256": "db44f3cb4ef1c339f582054acea3f2fb54c6724a99cd57b23ff3594583221e49",
-      "source_normalized_sha256": "db44f3cb4ef1c339f582054acea3f2fb54c6724a99cd57b23ff3594583221e49",
-      "standalone_sha256": "5fb1c3b2037cb5fa794f41a8bf73090f49344a8baf6519aeb829839dddb2d090",
-      "standalone_normalized_sha256": "5fb1c3b2037cb5fa794f41a8bf73090f49344a8baf6519aeb829839dddb2d090",
-      "reviewed_app_commit": "589dfad634d42cdabefb2b4fc46518186a777edf",
+      "source_sha256": "d1a6442053e4f13c67a4a7f93c9a04cce21e5c080ac55f63fee3eb16d16442e9",
+      "source_normalized_sha256": "d1a6442053e4f13c67a4a7f93c9a04cce21e5c080ac55f63fee3eb16d16442e9",
+      "standalone_sha256": "061d0ea84d956499a593ed4ef3213ca9820ddd4867bb872fb2ce87840d5834f5",
+      "standalone_normalized_sha256": "061d0ea84d956499a593ed4ef3213ca9820ddd4867bb872fb2ce87840d5834f5",
+      "reviewed_app_commit": "3cfb443f79e9eea4105051ce7a225e83976ff4c8",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of HollowChordInk.",
-      "review_note": "Reviewed corresponding optical and timing changes in both implementations of HollowChordInk."
+      "review_note": "Paired decoders recover a compact half-note third only when separate printed counters and a unique physical shaft corroborate both heads."
     },
     "HollowChordInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HollowChordInkTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HollowChordInkTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "e40043df993a703c1ddfecd7a083512d042348fcc271c461aa4e5f7e9cab227f",
-      "source_normalized_sha256": "e40043df993a703c1ddfecd7a083512d042348fcc271c461aa4e5f7e9cab227f",
-      "standalone_sha256": "61026ea40a5da4ebfeb2b984f1c29333e5099d35d5d3af50ec5a6a5e3c3cc9f4",
-      "standalone_normalized_sha256": "61026ea40a5da4ebfeb2b984f1c29333e5099d35d5d3af50ec5a6a5e3c3cc9f4",
-      "reviewed_app_commit": "589dfad634d42cdabefb2b4fc46518186a777edf",
+      "source_sha256": "3496eb375b8fbd321b29cbabc5f3c16fe534689282e6189cdd0093333cdb8792",
+      "source_normalized_sha256": "3496eb375b8fbd321b29cbabc5f3c16fe534689282e6189cdd0093333cdb8792",
+      "standalone_sha256": "a9c84ea7abfe5cf17a906a3fd18142611d648495fea3e0b9ffdf0dbe167c494f",
+      "standalone_normalized_sha256": "a9c84ea7abfe5cf17a906a3fd18142611d648495fea3e0b9ffdf0dbe167c494f",
+      "reviewed_app_commit": "3cfb443f79e9eea4105051ce7a225e83976ff4c8",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Procedural paired controls for HollowChordInk.",
-      "review_note": "Procedural paired controls for HollowChordInk."
+      "review_note": "Original paired test protects proper hollow partners, rests, and ambiguous stem or voice ownership."
     },
     "InnerLedgerBeam.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/InnerLedgerBeam.java",
@@ -31157,13 +31157,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RuledStripDividers.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RuledStripDividers.java",
       "license": "Apache-2.0",
-      "source_sha256": "c0391154effccf625574085b7a1fea57bbd2aca051d932fbdd85f673fac62c95",
-      "source_normalized_sha256": "c0391154effccf625574085b7a1fea57bbd2aca051d932fbdd85f673fac62c95",
-      "standalone_sha256": "9fd68865764de58f44d77a5589a8f3dc3ad38c4b27fbde79ccd6dbe52b56c5fd",
-      "standalone_normalized_sha256": "9fd68865764de58f44d77a5589a8f3dc3ad38c4b27fbde79ccd6dbe52b56c5fd",
-      "reviewed_app_commit": "0209a6a8a67233821aca1660ea2eaa8f0ed0c86b",
+      "source_sha256": "287918607eb5f2b9c95fefba0927a51f1e830293f626b1fb26b9fa6259c74428",
+      "source_normalized_sha256": "287918607eb5f2b9c95fefba0927a51f1e830293f626b1fb26b9fa6259c74428",
+      "standalone_sha256": "d41f358e76115c9258d199ccd06c893e0396a5d8ed2beb1cfcc48e2fe3e63128",
+      "standalone_normalized_sha256": "d41f358e76115c9258d199ccd06c893e0396a5d8ed2beb1cfcc48e2fe3e63128",
+      "reviewed_app_commit": "3cfb443f79e9eea4105051ce7a225e83976ff4c8",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Paired decoders reject a continuous ledger note stem when it otherwise resembles a manuscript bar divider."
+      "review_note": "Both geometry paths remove leading nonmusical caption frontage only when the real opening is independently established by physical clef and connector evidence."
     },
     "RuledStripDividersTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RuledStripDividersTest.java",
@@ -32816,15 +32816,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PitchContextReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PitchContextReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "f4ba56d49a160deb1b413e252ae5738b29798f7fa8a59b9811413c29dd61e1a2",
-      "source_normalized_sha256": "f4ba56d49a160deb1b413e252ae5738b29798f7fa8a59b9811413c29dd61e1a2",
-      "standalone_sha256": "44349075f69a1b876173f56c0837285e257ee09b6accc568bd39e2a4fad5de99",
-      "standalone_normalized_sha256": "44349075f69a1b876173f56c0837285e257ee09b6accc568bd39e2a4fad5de99",
-      "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
+      "source_sha256": "a424bcbaacfe860f38e5ed346ba8a48ffccf74fa6adf96f11462a31f63bdc57e",
+      "source_normalized_sha256": "a424bcbaacfe860f38e5ed346ba8a48ffccf74fa6adf96f11462a31f63bdc57e",
+      "standalone_sha256": "2c5ace91f20e1f00f36a21cc4b68f4dd1e2bcee461548bb36604e40e0643eb0e",
+      "standalone_normalized_sha256": "2c5ace91f20e1f00f36a21cc4b68f4dd1e2bcee461548bb36604e40e0643eb0e",
+      "reviewed_app_commit": "3cfb443f79e9eea4105051ce7a225e83976ff4c8",
       "accuracy_review": "Automatically recheck contradictory staff rhythms at another resolution. Protect printed ownership and use the platform staff list in shared guide completion.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
-      "review_note": "Both runtimes inspect the original ink around a lone half-note owner and report missing-head uncertainty while retaining the score."
+      "review_note": "Both readers reuse the optical counter search for direct compact chord verification."
     },
     "PitchContextReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PitchContextReviewTest.java",
@@ -35103,6 +35103,17 @@
       "standalone_sha256": "f13c404c16a22746fbd7f46681d04925fb586984d26e19c22993a1baf99d42ec",
       "standalone_normalized_sha256": "f13c404c16a22746fbd7f46681d04925fb586984d26e19c22993a1baf99d42ec",
       "reviewed_app_commit": "0209a6a8a67233821aca1660ea2eaa8f0ed0c86b"
+    },
+    "BeforeClefTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeforeClefTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BeforeClefTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "da2def7d19caa41b270aac22656e54ae5627404887d8039cf0720f0a0421ea99",
+      "source_normalized_sha256": "da2def7d19caa41b270aac22656e54ae5627404887d8039cf0720f0a0421ea99",
+      "review_note": "Paired tests preserve real pickups and silent opening measures when printed evidence is ambiguous.",
+      "standalone_sha256": "b707a173fb9213cee7773a3a6aeea64903ab775b2138aa321a42d61dabf2dfe2",
+      "standalone_normalized_sha256": "b707a173fb9213cee7773a3a6aeea64903ab775b2138aa321a42d61dabf2dfe2",
+      "reviewed_app_commit": "3cfb443f79e9eea4105051ce7a225e83976ff4c8"
     }
   },
   "finite_curved_approach_review": {

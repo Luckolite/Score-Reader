@@ -15,9 +15,11 @@ final class HollowChordInk {
                 || gray.length != labels.length || score.notes().size() > 1024) return score;
         var row = score.notes();
         java.util.HashMap<Integer, ScoreNoteEvent> added = null;
+        PitchContextReview.Hollow.Window[] counters = null;
+        int checked = 0;
         for (int i = 0; i < row.size(); i++) {
             var n = row.get(i);
-            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() >= 2 || n.staffStep() % 2 != 0
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() >= 2
                     || n.beamCount() != 0 || n.unbeamedDurationBeats() != 2 || n.augmentationDots() != 0
                     || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.tiedFromPrevious()
                     || n.boundaryTies() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()
@@ -25,17 +27,42 @@ final class HollowChordInk {
                     || n.octaveShift() != 0 || ScoreNoteTiming.grace(n)) continue;
             var staff = staffs.get(n.staffIndex());
             float gap = staff.gap();
-            if (staff.index() != n.staffIndex() || !(gap >= 12 && gap <= 32)) continue;
+            if (staff.index() != n.staffIndex() || !(gap >= 5 && gap <= 32)) continue;
+            boolean compact = gap < 12;
+            if (!compact && n.staffStep() % 2 != 0) continue;
             var bar = score.measures().get(n.measureIndex());
             float span = (bar.right() - bar.left()) * w;
             int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
             if (x < gap || x + gap >= w) continue;
+            int direction = 0;
+            if (compact) {
+                int sy = Math.round(n.pageY() * h);
+                int stem = n.stemDirection();
+                if (Math.abs(stem) != 1 || span < 3 * gap || row.size() > 384
+                        || x < 3 * gap || x + 3 * gap >= w || sy < 4 * gap || sy + 4 * gap >= h
+                        || n.staffStep() < -2 || n.staffStep() > 10 || checked >= 96
+                        || ambiguousColumn(row, n, span, gap)) continue;
+                checked++;
+                if (counters == null) counters = new PitchContextReview.Hollow.Window[2];
+                if (counters[n.staffIndex()] == null)
+                    counters[n.staffIndex()] = new PitchContextReview.Hollow.Window(gray, w, gap);
+                float anchor = staff.bottom() - n.staffStep() * gap * .5f;
+                if (Math.abs(sy - anchor) > gap * .4f) continue;
+                direction = counters[n.staffIndex()].third(x, sy, anchor);
+                if (direction == 0) continue;
+                int middle = Math.round(anchor - direction * gap * .5f);
+                int offset = Math.round(gap * 1.1f);
+                if (middle < 3 * gap || middle + 3 * gap >= h
+                        || !shaft(gray, w, h, x, middle - stem * offset, gap, stem, 15)
+                        || shaft(gray, w, h, x, middle + stem * offset, gap, -stem, 15)) continue;
+            }
             for (int d = -1; d <= 1; d += 2) {
+                if (compact && direction != d) continue;
                 int step = n.staffStep() + 2 * d;
                 int y = Math.round(staff.bottom() - step * gap * .5f);
                 if (step < -6 || step > 14 || y < gap || y + gap >= h
                         || Math.abs((n.pageY() * h - y) * d - gap) > .36f * gap
-                        || !labeledCounter(labels, gray, w, h, x, y, gap, n.stemDirection() == -d ? -d : 0)) continue;
+                        || !compact && !labeledCounter(labels, gray, w, h, x, y, gap, n.stemDirection() == -d ? -d : 0)) continue;
                 if (occupied(row, n, step, span, gap) || added != null && occupied(added.values(), n, step, span, gap)) continue;
                 int stem = n.stemDirection();
                 if (stem == 0) stem = shaft(gray, w, h, x, y, gap, d, 14) ? d : 0;
@@ -104,6 +131,22 @@ final class HollowChordInk {
             }
         }
         return -1;
+    }
+
+    private static boolean ambiguousColumn(List<ScoreNoteEvent> notes, ScoreNoteEvent n, float span, float gap) {
+        ScoreNoteEvent prior = null;
+        for (var p : notes) {
+            if (p == n || p.staffIndex() != n.staffIndex() || p.measureIndex() != n.measureIndex()) continue;
+            float offset = (n.positionInMeasure() - p.positionInMeasure()) * span;
+            if (Math.abs(offset) < 1.5f * gap) return true;
+            if (offset < 0) continue;
+            // Mixed durations at an earlier attack leave the owning voice uncertain.
+            if (prior != null && Math.abs(p.positionInMeasure() - prior.positionInMeasure()) * span < .4f * gap
+                    && (prior.unbeamedDurationBeats() != p.unbeamedDurationBeats()
+                            || prior.beamCount() != p.beamCount())) return true;
+            prior = p;
+        }
+        return false;
     }
 
     private static boolean occupied(Iterable<ScoreNoteEvent> notes, ScoreNoteEvent n, int step, float span, float gap) {

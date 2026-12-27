@@ -441,7 +441,7 @@ final class PitchContextReview {
             return gap;
         }
 
-        private static final class Window {
+        static final class Window {
             final byte[] image;
             final double gap;
             final int width, radius, side;
@@ -457,6 +457,46 @@ final class PitchContextReview {
                 side = 2 * radius + 1;
                 paper = new boolean[side * side];
                 queue = new int[paper.length];
+            }
+
+            // For compact vertical thirds the two counters must each agree with
+            // a specific staff position, not just lie near the same chord.
+            // Reject a lone head before walking the local connected components.
+            private boolean rim(int x, int y) {
+                int dx = (int) Math.ceil(gap * .9);
+                int dy = (int) Math.round(gap * .25);
+                int enclosed = 0;
+                for (int r = y - dy; r <= y + dy; r++) {
+                    int start = r * width + x - dx, end = start + 2 * dx;
+                    while (start < end && (image[start] & 255) > 135) start++;
+                    while (end > start && (image[end] & 255) > 135) end--;
+                    for (int i = start + 1; i < end; i++) {
+                        if ((image[i] & 255) > 135 && ++enclosed >= 3) return true;
+                    }
+                }
+                return false;
+            }
+
+            int third(int x, int y, double anchor) {
+                if (!rim(x, (int) Math.round(anchor - gap))
+                        && !rim(x, (int) Math.round(anchor + gap))) return 0;
+                int origin = (y - radius) * width + x - radius;
+                int count = holes(origin, 115, 0);
+                if (count != 2) return 0;
+                int end = holes(origin, 135, count);
+                if (end != 4 || !stable(0, count, end) || !stable(1, count, end)
+                        || Math.abs(xs[0] - xs[1]) >= .20
+                        || Math.min(areas[0], areas[1]) < .5 * Math.max(areas[0], areas[1])) return 0;
+                double dy = ys[0] - ys[1];
+                if (Math.abs(dy) <= .8 || Math.abs(dy) >= 1.2) return 0;
+                for (int i = 0; i < 2; i++) {
+                    int direction = ys[i] > ys[1 - i] ? 1 : -1;
+                    if (Math.abs(xs[i]) <= .40 && Math.abs(ys[i]) <= .36
+                            && Math.abs(y + ys[i] * gap - anchor) <= .22 * gap
+                            && Math.abs(y + ys[1 - i] * gap - anchor + direction * gap) <= .22 * gap)
+                        return direction;
+                }
+                return 0;
             }
 
             boolean unowned(double x, double y) {

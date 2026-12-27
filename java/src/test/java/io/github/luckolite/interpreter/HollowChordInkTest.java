@@ -81,4 +81,63 @@ public class HollowChordInkTest {
         var full = score(4, true);
         assertSame(full, read(full));
     }
+
+    private static final List<PlayingTechniqueDetector.Staff> SMALL = List.of(
+            new PlayingTechniqueDetector.Staff(80, 112, 8, 0, 2),
+            new PlayingTechniqueDetector.Staff(180, 212, 8, 1, 2));
+
+    private void compactOval(int center) {
+        for (int y = -4; y <= 4; y++)
+            for (int x = -5; x <= 5; x++) {
+                int q = x * x + 2 * y * y;
+                if (q >= 8 && q <= 32) g[(center + y) * W + 300 + x] = 0;
+            }
+    }
+
+    private ScorePageInterpretation compactPage(boolean second, boolean shaft, boolean recorded) {
+        Arrays.fill(g, (byte) 255);
+        for (int y = 80; y <= 112; y += 8) Arrays.fill(g, y * W + 24, y * W + W - 24, (byte) 0);
+        compactOval(100);
+        if (second) compactOval(92);
+        if (shaft) for (int y = 64; y < 100; y++) g[y * W + 305] = 0;
+        var anchor = new ScoreNoteEvent(0, .5f, 3, 0, 2, 100f / H, false, 0, 0, 2, 2).withStemDirection(1);
+        var other = new ScoreNoteEvent(0, .5f, 5, 0, 2, 92f / H, false, 0, 0, 2, 2).withStemDirection(1);
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .1f, .9f)),
+                recorded ? List.of(anchor, other) : List.of(anchor));
+    }
+
+    @Test public void twoCompactOpenCentersAndOneShaftRecoverTheMissingThird() {
+        var page = compactPage(true, true, false);
+        var result = HollowChordInk.apply(page, labels, g, W, H, SMALL);
+        assertEquals(2, result.notes().size());
+        var owner = result.notes().get(1);
+        assertEquals(5, owner.staffStep());
+        assertEquals(2, owner.unbeamedDurationBeats(), 0);
+        assertEquals(page.notes().get(0).positionInMeasure(), owner.positionInMeasure(), 0);
+        assertSame(result, HollowChordInk.apply(result, labels, g, W, H, SMALL));
+    }
+
+    @Test public void realPairAndUnrelatedHalfRestDoNotAddNotes() {
+        var page = compactPage(true, true, true);
+        assertSame(page, HollowChordInk.apply(page, labels, g, W, H, SMALL));
+        page = compactPage(false, true, false);
+        for (int y = 92; y <= 95; y++) Arrays.fill(g, y * W + 295, y * W + 306, (byte) 0);
+        assertSame(page, HollowChordInk.apply(page, labels, g, W, H, SMALL));
+    }
+
+    @Test public void stemlessGroupAndIndependentVoicesDoNotProveAnExtraOwner() {
+        var page = compactPage(true, false, false);
+        assertSame(page, HollowChordInk.apply(page, labels, g, W, H, SMALL));
+        page = compactPage(true, true, false);
+        for (int y = 92; y <= 128; y++) g[y * W + 295] = 0;
+        assertSame(page, HollowChordInk.apply(page, labels, g, W, H, SMALL));
+    }
+
+    @Test public void mixedEarlierAttackLeavesVoiceAndClockAmbiguous() {
+        var page = compactPage(true, true, false);
+        var first = new ScoreNoteEvent(0, .2f, 2, 0, 2, 104f / H, false, 0, 0, 2, 1);
+        var held = new ScoreNoteEvent(0, .2f, 4, 0, 2, 96f / H, false, 0, 0, 2, 2);
+        var mixed = new ScorePageInterpretation(page.measures(), List.of(first, held, page.notes().get(0)));
+        assertSame(mixed, HollowChordInk.apply(mixed, labels, g, W, H, SMALL));
+    }
 }

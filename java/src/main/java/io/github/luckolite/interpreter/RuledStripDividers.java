@@ -99,7 +99,53 @@ final class RuledStripDividers {
             if (filtered == null) filtered = new ArrayList<>(repaired);
             filtered.remove(Integer.valueOf(x));
         }
-        return filtered == null ? repaired : filtered;
+        var result = filtered == null ? repaired : filtered;
+        if (result.size() >= 5 && labels != null && labels.length == ink.length
+                && captionBeforeClef(labels, ink, w, h, top, g, slope, result))
+            return new ArrayList<>(result.subList(1, result.size()));
+        return result;
+    }
+
+    /** An instrument caption can sit on ruled paper before the opening brace and clef. */
+    static boolean captionBeforeClef(byte[] labels, byte[] ink, int w, int h, int top, float g,
+            float slope, List<Integer> bars) {
+        int left = bars.get(0), x = bars.get(1);
+        if (x < .14f * w || x > .25f * w || x - left < 9 * g || x + 6 * g >= w
+                || bars.get(2) - x < 10 * g || left < 0) return false;
+        float y = top + slope * (x - w * .5f);
+        if (y < 0 || y + 6 * g >= h) return false;
+        int spine = 0;
+        for (int row = Math.round(y); row < y + 6 * g; row++)
+            for (int i = Math.round(x - .27f * g); i <= x + .27f * g; i++)
+                if ((ink[row * w + i] & 255) < 170) {
+                    spine++;
+                    break;
+                }
+        if (spine < 5.7f * g) return false;
+        int clef = 0, key = 0, symbols = 0, stems = 0, heads = 0, middle = 0;
+        for (int i = Math.round(left + g); i <= x + 6 * g; i++) {
+            if (i >= x - g && i < x) continue;
+            float line = top + slope * (i - w * .5f);
+            for (int j = Math.max(0, Math.round(line - 1.4f * g)); j <= Math.min(h - 1, line + 5.4f * g); j++) {
+                byte tag = labels[j * w + i];
+                if (i < x) {
+                    if (tag == 1) {
+                        stems++;
+                        if (j >= line + g && j <= line + 3 * g) middle++;
+                    }
+                    if (tag == 2) heads++;
+                    if (tag == 5) symbols++;
+                } else if (tag == 3) {
+                    if (i < x + 3 * g) clef++;
+                    else key++;
+                }
+            }
+        }
+        float area = g * g;
+        // Centered rest ink or a stemmed pickup keeps the preceding measure.
+        if (middle >= .25f * area && middle >= .75f * stems) return false;
+        return clef >= .8f * area && key >= .8f * area && symbols >= 5 * area
+                && stems < 1.5f * area && heads < .6f * area && (heads < .1f * area || stems < .8f * area);
     }
 
     /** A high ledger note can send a long stem through every rule to a low beam. */
