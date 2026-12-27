@@ -34820,7 +34820,6 @@
     },
     "MusicXmlIndependentStaffs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MusicXmlIndependentStaffs.java",
-      "standalone_path": null,
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "source_sha256": "3c85a0fbe89999080eb06a00be30c463c2e489994f924da291c6e1af7da14c09",
