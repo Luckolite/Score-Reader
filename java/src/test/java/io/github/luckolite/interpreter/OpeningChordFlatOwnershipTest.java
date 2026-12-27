@@ -299,16 +299,34 @@ public final class OpeningChordFlatOwnershipTest {
     }
 
     private int recoveredSigns(boolean keyed, boolean sharp) throws Exception {
+        return recoveredSigns(keyed, sharp, false, false);
+    }
+
+    @Test public void largerOpeningFourthCanFollowARestOnOneStaff() throws Exception {
+        var part = nested(OmrScoreInterpreter.class, "Component");
+        flat(part, 74, 70);
+        assertEquals(0, recoveredSigns(true, false, true, false));
+        flat(part, 67, 94);
+        assertEquals(2, recoveredSigns(true, false, true, false));
+        assertEquals(0, recoveredSigns(true, false, true, true));
+        Arrays.fill(prepared, WIDTH * 44, WIDTH * 60, (byte) 255);
+        assertEquals(0, recoveredSigns(true, false, true, false));
+        System.arraycopy(source, 0, prepared, 0, source.length);
+        Arrays.fill(source, WIDTH * 88, WIDTH * 102, (byte) 255);
+        assertEquals(0, recoveredSigns(true, false, true, false));
+    }
+
+    private int recoveredSigns(boolean keyed, boolean sharp, boolean delayed, boolean header) throws Exception {
         var root = OmrScoreInterpreter.class;
         var type = nested(root, "Component");
         var note = cons(nested(root, "DetectedNote"), ScoreNoteEvent.class, type, float.class);
         List<Object> notes = new ArrayList<>();
         int i = 0;
-        for (int y : new int[]{70, 162, 82}) {
+        for (int y : delayed ? new int[]{162, 70, 94} : new int[]{70, 162, 82}) {
             int staff = y > 100 ? 1 : 0;
             var event = new ScoreNoteEvent(1, .12f, y == 70 ? 7 : 4, staff, 2, (float)y / HEIGHT, false);
-            var head = component(type, 53, 95, 105, y - 4, y + 4, 100 + .1f * i++, y);
-            notes.add(note.newInstance(event, head, 8f));
+            var head = component(type, 53, 95, 105, y - 4, y + 4, delayed && staff == 1 ? 50 : 100 + .1f * i++, y);
+            notes.add(note.newInstance(event, head, delayed ? GAP : 8f));
         }
         var members = new ExactComponentMembers.Collector(source, labels, WIDTH, HEIGHT,
                 new ExactComponentMembers.Budget(1000000, 1000000), new ExactComponentMembers.Budget(1000000, 1000000));
@@ -325,7 +343,7 @@ public final class OpeningChordFlatOwnershipTest {
         var sharps = new IdentityHashMap<>();
         var result = sharp ? sharps : flats;
         method.invoke(null, notes, signs, members, keyed ? List.of(new ScoreKeyChange(1, -2)) : List.of(),
-                List.of(), Map.of(), labels, prepared, source, WIDTH, HEIGHT, flats, sharps);
+                header ? signs : List.of(), Map.of(), labels, prepared, source, WIDTH, HEIGHT, flats, sharps);
         assertTrue((sharp ? flats : sharps).isEmpty());
         if (!result.isEmpty()) {
             var first = result.keySet().iterator().next();

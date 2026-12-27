@@ -51926,32 +51926,39 @@ final class OmrScoreInterpreter {
     }
 
     // Optical x order can interleave a simultaneous chord from the other staff.
-    // Restrict recovery to the first attack on unmarked, paired interior measures.
+    // Compact signs need a shared opening attack and no key. Larger interlocked
+    // flats can instead prove two distinct, non-header glyphs on one staff, even
+    // when a printed rest delays its first attack relative to the other staff.
     private static void addOpeningDyadSigns(
             List<DetectedNote> notes, List<Component> signs, ExactComponentMembers.Collector members,
             List<ScoreKeyChange> keys, List<Component> headers, Map<?, WrittenAccidentalChoice> choices,
             byte[] labels, byte[] gray, byte[] raw,
             int width, int height, Map<Component, Component> flats, Map<Component, Component> sharps) {
-        if (raw == null || members == null || !headers.isEmpty() || signs.isEmpty() || notes.isEmpty()
+        if (raw == null || members == null || signs.isEmpty() || notes.isEmpty()
                 || raw.length != gray.length || raw.length != labels.length || raw.length != (long) width * height)
             return;
-        for (var key : keys) if (key.fifths() != 0) return;
+        boolean plain = headers.isEmpty();
+        for (var key : keys) if (key.fifths() != 0) plain = false;
         for (int i = 0; i + 1 < notes.size(); i++) {
             var anchor = notes.get(i);
             int bar = anchor.event.measureIndex();
             float gap = anchor.staffGap;
             if (bar <= 0 || (i > 0 && notes.get(i - 1).event.measureIndex() == bar)
-                    || anchor.event.staffCount() != 2 || gap < 6 || gap > 12) continue;
+                    || anchor.event.staffCount() != 2 || gap < 6 || gap > 24) continue;
+            boolean compact = gap <= 12;
+            if (compact && !plain) continue;
             int end = i + 1;
             while (end < notes.size() && notes.get(end).event.measureIndex() == bar
-                    && Math.abs(notes.get(end).head.centerX - anchor.head.centerX) <= .28f * gap) end++;
-            if (end - i < 3 || end - i > 5) continue;
+                    && (!compact || Math.abs(notes.get(end).head.centerX - anchor.head.centerX) <= .28f * gap)) end++;
+            if (compact && (end - i < 3 || end - i > 5)) continue;
             for (int staff = 0; staff < 2; staff++) {
                 DetectedNote first = null, last = null;
                 int count = 0;
                 for (int k = i; k < end; k++) {
                     var note = notes.get(k);
                     if (note.event.staffIndex() != staff) continue;
+                    if (!compact && first != null
+                            && Math.abs(note.head.centerX - first.head.centerX) > .28f * gap) break;
                     if (count++ == 0) first = note;
                     last = note;
                 }
@@ -51965,7 +51972,7 @@ final class OmrScoreInterpreter {
                 float y = high.head.centerY, z = low.head.centerY;
                 if (g < gap * .90f || g > gap * 1.10f || x < 3 * g || x >= width
                         || y < 2 * g || z >= height - 1.5f * g) continue;
-                if (wideDyadSharps(high, low, g, signs, members, choices, labels, gray, raw, width, height, sharps)
+                if ((compact && wideDyadSharps(high, low, g, signs, members, choices, labels, gray, raw, width, height, sharps))
                         || steps != 3 || !unmarkedDyadNote(high, choices)) continue;
                 spines: for (int right = Math.round(x - 1.78f * g); right <= Math.round(x - 1.31f * g); right++) {
                     if (!interlockedFlat(labels, gray, width, right, y, g, true)
@@ -51976,6 +51983,9 @@ final class OmrScoreInterpreter {
                         Component upper = markedSpine(signs, members, width, right, y, g);
                         Component lower = markedSpine(signs, members, width, left, z, g);
                         if (upper != null && lower != null) {
+                            if (!compact && (upper == lower || headers.stream().anyMatch(header ->
+                                    overlappingAccidentalComponent(header, upper) || overlappingAccidentalComponent(header, lower))))
+                                continue;
                             flats.put(high.head, upper);
                             flats.put(low.head, lower);
                             break spines;
