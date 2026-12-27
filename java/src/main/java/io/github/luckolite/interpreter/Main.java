@@ -271,9 +271,14 @@ public final class Main {
                             ? SystemStaffRosterReview.plan(before, labels, gray, width, height) : null;
                     var tail = crops.isEmpty() && system == null
                             ? TrailingStaffSystemReview.plan(before, labels, gray, width, height) : null;
-                    var gap = crops.isEmpty() && system == null && tail == null
-                            && result.containsKey("printedGrandStaff")
+                    var physical = base.decoded().physicalStaffs();
+                    boolean provedPart = result.containsKey("printedGrandStaff");
+                    boolean incompleteRoster = physical.size() >= 5 && physical.size() % 2 == 1;
+                    var gap = crops.isEmpty() && system == null && tail == null && (provedPart || incompleteRoster)
                             ? GapStaffSystemReview.plan(before, labels, gray, width, height) : null;
+                    var candidatePart = provedPart || gap == null ? null
+                            : gapPart(physical, before, gap, gray, base.decoderGray(), width, height);
+                    if (!provedPart && candidatePart == null) gap = null;
                     if (system != null) crops = system.crops();
                     if (tail != null) crops = tail.crops();
                     if (gap != null) crops = gap.crops();
@@ -284,7 +289,7 @@ public final class Main {
                             var restored = system == null && tail == null && gap == null
                                     ? rosterDetail(rosterPacket, crops, evidence, annotations, physicalPage,
                                             initialMeter, initialKey, standardViolin, base, result, width, height)
-                                    : systemRosterDetail(rosterPacket, system, tail, gap, crops, annotations, physicalPage,
+                                    : systemRosterDetail(rosterPacket, system, tail, gap, candidatePart, crops, annotations, physicalPage,
                                             initialMeter, initialKey, standardViolin, base, result, width, height);
                             if (restored != null) {
                                 restored.put("staffRosterAccepted", true);
@@ -353,8 +358,37 @@ public final class Main {
         }
     }
 
+    // A partial physical row in the omitted system must not erase the proof
+    // of the braced systems on either side. The crop pair proves the omitted
+    // system separately before this candidate part can be exported.
+    private static PrintedGrandStaff.Pair gapPart(List<PlayingTechniqueDetector.Staff> physical,
+            ScorePageInterpretation score, GapStaffSystemReview.Plan plan,
+            byte[] gray, byte[] corrected, int width, int height) {
+        if (plan.system() == 0) return null;
+        var retained = new ArrayList<PlayingTechniqueDetector.Staff>();
+        int partial = 0;
+        for (var row : physical) {
+            if (row.index() == 0 && row.count() == 1 && row.top() >= plan.sourceTop()
+                    && row.bottom() <= plan.sourceBottom()
+                    && (matchesRail(row, plan.evidence().upper()) || matchesRail(row, plan.evidence().lower()))) {
+                partial++;
+            } else {
+                retained.add(row);
+            }
+        }
+        return partial == 1 ? PrintedGrandStaff.find(retained, score, gray, width, height, corrected) : null;
+    }
+
+    private static boolean matchesRail(PlayingTechniqueDetector.Staff observed, StaffRosterReview.Rail proved) {
+        float gap = proved.gap();
+        return Math.abs(observed.top() - proved.top()) <= .5f * gap
+                && Math.abs(observed.bottom() - proved.bottom()) <= .5f * gap
+                && Math.abs(observed.gap() - gap) <= .2f * gap;
+    }
+
     private static Map<String,Object> systemRosterDetail(Path response, SystemStaffRosterReview.Plan plan,
-            TrailingStaffSystemReview.Plan tail, GapStaffSystemReview.Plan gap, List<StaffRosterReview.Crop> crops,
+            TrailingStaffSystemReview.Plan tail, GapStaffSystemReview.Plan gap, PrintedGrandStaff.Pair candidatePart,
+            List<StaffRosterReview.Crop> crops,
             SheetInterpreter.Annotations annotations, int page, ScoreMeterChange opening, int key, boolean violin,
             ReadFrame base, Map<String,Object> original, int width, int height) throws Exception {
         var primary = base.decoded().score();
@@ -394,10 +428,14 @@ public final class Main {
                     : TrailingStaffSystemReview.append(primary, aScore, bScore, tail,
                             base.labels(), base.gray(), width, height);
             if (merged == primary) return null;
+            if (gap != null && (gap.projectedRails() || candidatePart != null)
+                    && !GapStaffSystemReview.agreedInheritedPitch(primary, aScore, gap, key)) return null;
             var detail = finishPage(a, first.width(), first.height(), firstAnnotations, page, localMeter, localKey,
                     violin, null, aScore);
             var check = finishPage(b, second.width(), second.height(), secondAnnotations, page, localMeter, localKey,
                     violin, null, bScore);
+            if (candidatePart != null && (!candidatePart.equals(detail.get("printedGrandStaff"))
+                    || !candidatePart.equals(check.get("printedGrandStaff")))) return null;
             var beats = (float[]) original.get("measureBeats");
             var detailBeats = (float[]) detail.get("measureBeats");
             if (plan != null) {
@@ -419,6 +457,7 @@ public final class Main {
             // The original physical staff list ends before the recovered system.
             if (plan == null && original.containsKey("printedGrandStaff"))
                 updated.put("printedGrandStaff", original.get("printedGrandStaff"));
+            else if (candidatePart != null) updated.put("printedGrandStaff", candidatePart);
             return updated;
         } catch (IOException unusableDetail) {
             return null;

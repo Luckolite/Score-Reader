@@ -95,6 +95,41 @@ public final class GapStaffSystemReviewTest {
         assertSame(grace, event.get("writtenPlacement"));
     }
 
+    @Test
+    public void angleFallbackPreservesRailsAndStillRequiresThePrintedConnector() throws Exception {
+        var fit = GapStaffSystemReview.class.getDeclaredMethod("tiltedSource", byte[].class, byte[].class,
+                int.class, int.class);
+        fit.setAccessible(true);
+        for (float slope : new float[] {-.018f, .018f}) {
+            var raster = new Raster();
+            raster.slant(slope);
+            var plan = raster.plan(ScoreNoteEvent.CLEF_BASS);
+            assertNotNull(plan);
+            assertNotNull(fit.invoke(null, raster.labels, raster.gray, WIDTH, HEIGHT));
+            assertEquals(1, plan.before());
+            assertEquals(1, plan.system());
+            for (int y = 174; y < 199; y++)
+                Arrays.fill(raster.gray, y * WIDTH + LEFT - 3, y * WIDTH + LEFT + 8, (byte) 250);
+            assertNull(fit.invoke(null, raster.labels, raster.gray, WIDTH, HEIGHT));
+        }
+    }
+
+    @Test
+    public void twoCropsCannotCorroborateAnInheritedPitchWhenTheyShareTheSameKey() {
+        var plan = new Raster().plan(ScoreNoteEvent.CLEF_BASS);
+        var measures = List.of(new MeasureRegion(.1f, .9f, .1f, .8f));
+        var fromKey = new ScoreNoteEvent(0, .5f, 4, 0, 2, .4f, false, 0, 0)
+                .withClef(ScoreNoteEvent.CLEF_TREBLE)
+                .withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+        var proof = new ScorePageInterpretation(measures, List.of(fromKey));
+        var page = new ScorePageInterpretation(measures, List.of(fromKey))
+                .withKeyChanges(List.of(new ScoreKeyChange(0, -1)));
+        assertFalse(GapStaffSystemReview.agreedInheritedPitch(page, proof, plan, 2));
+        var explicit = new ScorePageInterpretation(measures, List.of(fromKey.withWrittenAccidental(0)));
+        assertTrue(GapStaffSystemReview.agreedInheritedPitch(page, explicit, plan, 2));
+        assertTrue(GapStaffSystemReview.agreedInheritedPitch(page, proof, plan, -1));
+    }
+
     private static final class Raster {
         final byte[] labels = new byte[WIDTH * HEIGHT];
         final byte[] gray = new byte[labels.length];
@@ -117,6 +152,20 @@ public final class GapStaffSystemReviewTest {
                         Arrays.fill(gray, row * WIDTH + x - 4, row * WIDTH + x + 5, (byte) 60);
                         Arrays.fill(labels, row * WIDTH + x - 4, row * WIDTH + x + 5, OmrMeasurePostProcessor.NOTEHEAD);
                     }
+                }
+            }
+        }
+
+        void slant(float slope) {
+            var originalLabels = labels.clone();
+            var originalGray = gray.clone();
+            Arrays.fill(labels, (byte) 0);
+            Arrays.fill(gray, (byte) 250);
+            for (int x = 0; x < WIDTH; x++) {
+                int shift = Math.round(slope * (x - (LEFT + RIGHT) / 2f));
+                for (int y = Math.max(0, -shift); y < Math.min(HEIGHT, HEIGHT - shift); y++) {
+                    labels[(y + shift) * WIDTH + x] = originalLabels[y * WIDTH + x];
+                    gray[(y + shift) * WIDTH + x] = originalGray[y * WIDTH + x];
                 }
             }
         }

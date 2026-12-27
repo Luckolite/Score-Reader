@@ -11,7 +11,7 @@ final class GapStaffSystemReview {
     private GapStaffSystemReview() {}
 
     record Plan(int before, int system, List<Integer> clefs, StaffRosterReview.Evidence evidence,
-            List<StaffRosterReview.Crop> crops, int sourceTop, int sourceBottom, Tone tone) {}
+            List<StaffRosterReview.Crop> crops, int sourceTop, int sourceBottom, Tone tone, boolean projectedRails) {}
 
     static Plan plan(ScorePageInterpretation score, byte[] labels, byte[] gray, int width, int height) {
         if (width < 1024 || score.measures().isEmpty() || (long) width * height != gray.length
@@ -60,11 +60,14 @@ final class GapStaffSystemReview {
         Tone tone = null;
         if (source == null) {
             tone = Tone.measure(semantics, local);
-            if (tone == null) return null;
-            tone.apply(local, 0, local.length);
-            source = StaffRosterReview.find(semantics, local, width, to - from);
-            if (source == null) return null;
+            if (tone != null) {
+                tone.apply(local, 0, local.length);
+                source = StaffRosterReview.find(semantics, local, width, to - from);
+            }
         }
+        boolean projectedRails = source == null;
+        if (projectedRails) source = tiltedSource(semantics, local, width, to - from);
+        if (source == null) return null;
         var upper = shifted(source.upper(), from);
         var lower = shifted(source.lower(), from);
         float gap = Math.max(upper.gap(), lower.gap());
@@ -75,7 +78,31 @@ final class GapStaffSystemReview {
         var check = StaffRosterReview.Crop.system(Math.min(width, evidence.right() + 24), 1536,
                 Math.max(from, top - 6), Math.min(to, bottom + 6));
         if (first.height() < 1 || check.height() < 1 || first.pixels() + check.pixels() > 20_000_000) return null;
-        return new Plan(before, system, List.of(clefs[0], clefs[1]), evidence, List.of(first, check), from, to, tone);
+        return new Plan(before, system, List.of(clefs[0], clefs[1]), evidence, List.of(first, check), from, to, tone, projectedRails);
+    }
+
+    // Fit the two rails in a shared sloped frame. Map their centers back to the
+    // original source before requesting unmodified crops or validating attacks.
+    private static StaffRosterReview.Evidence tiltedSource(byte[] labels, byte[] gray, int width, int height) {
+        float slope = StaffLabelProjection.estimateCroppedRoll(labels, width, height);
+        if (Math.abs(slope) < .008f || Math.abs(slope) > .025f) return null;
+        var levelLabels = new byte[labels.length];
+        var levelGray = new byte[gray.length];
+        Arrays.fill(levelGray, (byte) 255);
+        for (int x = 0; x < width; x++) {
+            int dy = Math.round(slope * (x - width * .5f));
+            for (int y = Math.max(0, -dy); y < Math.min(height, height - dy); y++) {
+                int at = y * width + x, from = (y + dy) * width + x;
+                levelLabels[at] = labels[from];
+                levelGray[at] = gray[from];
+            }
+        }
+        var source = StaffRosterReview.find(levelLabels, levelGray, width, height);
+        if (source == null || Math.abs(slope) * (source.right() - source.left())
+                > Math.min(source.upper().gap(), source.lower().gap())) return null;
+        int shift = Math.round(slope * ((source.left() + source.right()) * .5f - width * .5f));
+        return new StaffRosterReview.Evidence(shifted(source.upper(), shift), shifted(source.lower(), shift),
+                source.left(), source.right());
     }
 
     private static boolean enoughStaffLabels(byte[] labels, int start, int end) {
@@ -84,6 +111,30 @@ final class GapStaffSystemReview {
         for (int at = start; at < end; at++)
             if (labels[at] == OmrMeasurePostProcessor.STAFF && ++count >= 3 * 96) return true;
         return false;
+    }
+
+    // Two crops share one inherited key. When reading geometry required a
+    // fallback, do not treat their pitch agreement as independent key evidence.
+    static boolean agreedInheritedPitch(ScorePageInterpretation primary, ScorePageInterpretation local,
+            Plan plan, int initialKey) {
+        int current = initialKey, previous = initialKey;
+        for (var change : primary.keyChanges()) {
+            if (change.measureIndex() >= plan.before()) break;
+            if (change.fifths() != current) {
+                previous = current;
+                current = change.fifths();
+            }
+        }
+        if (current == previous) return true;
+        if (current < -7 || current > 7 || previous < -7 || previous > 7) return false;
+        for (var note : local.notes()) {
+            if (note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
+            int clef = plan.clefs().get(note.staffIndex());
+            int position = clef + note.staffStep();
+            if (ScoreTiePitchGuard.writtenMidi(position, note.writtenAccidental(), current)
+                    != ScoreTiePitchGuard.writtenMidi(position, note.writtenAccidental(), previous)) return false;
+        }
+        return true;
     }
 
     private static StaffRosterReview.Rail shifted(StaffRosterReview.Rail r, int y) {
