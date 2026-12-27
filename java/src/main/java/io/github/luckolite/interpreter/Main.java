@@ -246,7 +246,7 @@ public final class Main {
                     if (alternative != null) result = alternative;
                 } else if ((request.needed() || reduced > 0) && cropRequest != null) {
                     if (reviewInput != null) {
-                        var retained = request.rhythm() && reduced == 0 && base.gray() == gray
+                        var retained = request.partialRhythm() && reduced == 0 && base.gray() == gray
                                 && DenseFlagClosure.hasDenseLane(base.decoded().score()) ? base : null;
                         session.preview = new ReviewPreview(reviewInput, new LinkedHashMap<>(result), retained);
                     }
@@ -299,7 +299,7 @@ public final class Main {
             } else if (!(request.rhythm() && RecognitionReview.preferRetry(primary, alternate, initial,
                     physicalPage <= 0 && width != 2048))
                     && !RecognitionReview.preferPitch(primary, alternate, request, mask, raw, target, h)) {
-                if (request.rhythm() && base != null && Arrays.equals(base.gray(), preview) && fresh.gray() == raw) {
+                if (request.partialRhythm() && base != null && Arrays.equals(base.gray(), preview) && fresh.gray() == raw) {
                     var before = base.decoded().score();
                     var merged = DenseFlagClosure.reconcile(before, fresh.decoded().score(),
                             mask, raw, corrected, target, h, key);
@@ -351,7 +351,8 @@ public final class Main {
             var a = before.notes().get(i);
             var b = after.notes().get(i);
             if (a.equals(b)) continue;
-            if (!proposed.get(a.measureIndex()) || !a.withBeamDotsAndStem(b.beamCount(), b.augmentationDots(), a.stemDirection(),
+            if (!proposed.get(a.measureIndex()) || !a.withBeamDotsAndStem(b.beamCount(), b.augmentationDots(),
+                    a.stemDirection() == 0 ? b.stemDirection() : a.stemDirection(),
                     b.unbeamedDurationBeats()).equals(b)) return false;
             measures.set(a.measureIndex());
         }

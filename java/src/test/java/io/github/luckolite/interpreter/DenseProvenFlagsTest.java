@@ -227,4 +227,15 @@ public class DenseProvenFlagsTest {
         var doubled = fadedLane(-1, true, 0, true);
         assertSame(doubled, readFaded(doubled, ink.clone()));
     }
+
+    @Test public void onlyAnOverfullDetachedLaneWithPrintedMeterRequestsDetail() {
+        var overfull = page(-1);
+        assertTrue(DenseFlagClosure.needsDetail(overfull));
+        assertFalse(DenseFlagClosure.needsDetail(repair(overfull, ink.clone())));
+        assertFalse(DenseFlagClosure.needsDetail(overfull.withMeterChanges(List.of())));
+        assertFalse(DenseFlagClosure.needsDetail(overfull.withOpeningPickup(true)));
+        assertFalse(DenseFlagClosure.needsDetail(page(3)));
+        assertFalse(DenseFlagClosure.needsDetail(overfull.withRests(
+                List.of(new ScoreRestEvent(0, .48f, .5f, .03f, 0, 1, .25)))));
+    }
 }

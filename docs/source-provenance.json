@@ -15103,9 +15103,9 @@
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
       "reviewed_sha256": "6120034ad18b99f0be1aa10251a51e32085995558071c53ff2aabd6b8df0bbf8",
-      "review_note": "Standalone's V4 entry reports original page meter and head uncertainty evidence, and scopes rhythm retry to its verified frame.",
+      "review_note": "Accept an optical alternate stem only where the primary stem was unknown, with unchanged ownership, geometry and unaffected bar timing.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "dfafcf4a2fcb4d26095d96dab3599c328b6de5cf39d10392d370ab8a4a2a10ad",
+      "standalone_sha256": "85cf5419f3ddf176779d8814db39266f4f7022e8c9d24ea9bc5cbc420aab57d6",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -15120,7 +15120,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "dfafcf4a2fcb4d26095d96dab3599c328b6de5cf39d10392d370ab8a4a2a10ad",
+      "standalone_normalized_sha256": "85cf5419f3ddf176779d8814db39266f4f7022e8c9d24ea9bc5cbc420aab57d6",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -22689,15 +22689,15 @@
       "reviewed_app_commit": "bc261429d64628796bd72a65a6f17440686e47dc",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "dfafcf4a2fcb4d26095d96dab3599c328b6de5cf39d10392d370ab8a4a2a10ad",
-      "standalone_normalized_sha256": "dfafcf4a2fcb4d26095d96dab3599c328b6de5cf39d10392d370ab8a4a2a10ad",
+      "standalone_sha256": "85cf5419f3ddf176779d8814db39266f4f7022e8c9d24ea9bc5cbc420aab57d6",
+      "standalone_normalized_sha256": "85cf5419f3ddf176779d8814db39266f4f7022e8c9d24ea9bc5cbc420aab57d6",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "The app written-span adapter is unchanged. Standalone Main adds post-rejection note uncertainty diagnostics without applying the rejected span.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
-      "review_note": "Standalone's V4 entry reports original page meter and head uncertainty evidence, and scopes rhythm retry to its verified frame."
+      "review_note": "Accept an optical alternate stem only where the primary stem was unknown, with unchanged ownership, geometry and unaffected bar timing."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -22926,16 +22926,16 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "63108950f565b89e18cf5b15d9d8fbe47d03934ba24096180d4fb30c182d7661",
-      "standalone_normalized_sha256": "63108950f565b89e18cf5b15d9d8fbe47d03934ba24096180d4fb30c182d7661",
-      "source_sha256": "306edd5d9ef2f28384cb6e264e1137e7900b066bb05344c6e1b07d408061e377",
-      "source_normalized_sha256": "306edd5d9ef2f28384cb6e264e1137e7900b066bb05344c6e1b07d408061e377",
-      "reviewed_app_commit": "1e0b43ffb268cbc7cdb6d275b04a1a249c004d62",
+      "standalone_sha256": "4577a548689bfda09de499ff77347a8e55f914e2b1ee7fe725199623b9b779ba",
+      "standalone_normalized_sha256": "4577a548689bfda09de499ff77347a8e55f914e2b1ee7fe725199623b9b779ba",
+      "source_sha256": "abf495169174646ec591db4ba148fae9ad78845b883fd124f597250dfea39585",
+      "source_normalized_sha256": "abf495169174646ec591db4ba148fae9ad78845b883fd124f597250dfea39585",
+      "reviewed_app_commit": "13d03561462d3300399053369af927e1b840ca7e",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
       "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
-      "review_note": "Require a curved flag sharing the owning shaft in both views, with the same closed local pulse, before a quarter-rest label can be discarded during a paired review."
+      "review_note": "Schedule a dense partial timing reread separately from the existing whole-page rhythm and pitch decisions."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -34381,13 +34381,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DenseFlagClosure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DenseFlagClosure.java",
       "license": "Apache-2.0",
-      "source_sha256": "51689edb5aad78f6bad00af46527edd74123dee13b4f86934393dc47a5c4a92d",
-      "source_normalized_sha256": "51689edb5aad78f6bad00af46527edd74123dee13b4f86934393dc47a5c4a92d",
-      "standalone_sha256": "1db7063416bdc3b8e0a5c400318bdcd7177a3f8cd8bf23c5565ff7957e380452",
-      "standalone_normalized_sha256": "1db7063416bdc3b8e0a5c400318bdcd7177a3f8cd8bf23c5565ff7957e380452",
-      "reviewed_app_commit": "2190c036e7d5a154c753b713985d612d76a3053f",
+      "source_sha256": "f3e4033f0aa38f8c22753ad2725be53279e3b97a417af1985c132487bce71d23",
+      "source_normalized_sha256": "f3e4033f0aa38f8c22753ad2725be53279e3b97a417af1985c132487bce71d23",
+      "standalone_sha256": "7c38a98e4a55c129ab0700bc0d4b10a31d309b6084c4956de2646493c203f79d",
+      "standalone_normalized_sha256": "7c38a98e4a55c129ab0700bc0d4b10a31d309b6084c4956de2646493c203f79d",
+      "reviewed_app_commit": "13d03561462d3300399053369af927e1b840ca7e",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
-      "review_note": "Both detached flag readers confirm three separate returns in adjacent columns on both raster planes. One wide sixteenth may span two shorter columns with a centered attack and aligned endpoints on the opposite staff."
+      "review_note": "Request detail for overfull detached lanes with printed meter. Copy an unknown stem direction only if each head and the complete staff lane agree with the independently proven detailed read."
     },
     "PrintedRepeatDocumentContinuityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRepeatDocumentContinuityTest.java",
@@ -35221,12 +35221,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DenseProvenFlagsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DenseProvenFlagsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "6901b816a72b29d9fc832e7153408f47b6e853310db560986fbca2034dde1f58",
-      "source_normalized_sha256": "6901b816a72b29d9fc832e7153408f47b6e853310db560986fbca2034dde1f58",
-      "review_note": "Original paired controls cover faded channels in both directions, incomplete source returns, covered outer edges, and displaced or duplicated opposite attacks.",
-      "standalone_sha256": "547c382949618f404a57090dde8393bbdfcf8a913f8bc74ea9247b5229efd5d5",
-      "standalone_normalized_sha256": "547c382949618f404a57090dde8393bbdfcf8a913f8bc74ea9247b5229efd5d5",
-      "reviewed_app_commit": "2190c036e7d5a154c753b713985d612d76a3053f"
+      "source_sha256": "e9952cabeca9f44dcfb4b86907821d5ce4abdca6bfd690e3e03e39da96808724",
+      "source_normalized_sha256": "e9952cabeca9f44dcfb4b86907821d5ce4abdca6bfd690e3e03e39da96808724",
+      "review_note": "Check that complete timing, absent meter, pickups, opposing independent stems and literal rests do not schedule a dense timing reread.",
+      "standalone_sha256": "da8ef847522e2fd730917c2f55b9575c792f3b5f783f6c6613d4a097db2ad82f",
+      "standalone_normalized_sha256": "da8ef847522e2fd730917c2f55b9575c792f3b5f783f6c6613d4a097db2ad82f",
+      "reviewed_app_commit": "13d03561462d3300399053369af927e1b840ca7e"
     },
     "EnsemblePedalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsemblePedalTest.java",

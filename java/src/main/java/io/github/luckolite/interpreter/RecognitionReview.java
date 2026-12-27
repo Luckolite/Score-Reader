@@ -304,12 +304,13 @@ final class RecognitionReview {
     }
 
     // These readings come from the original pixels. A missing fit is not a clear pitch.
-    record ReviewRequest(boolean rhythm, List<StaffGeometryReview.Flag> geometry,
+    record ReviewRequest(boolean rhythm, boolean denseRhythm, List<StaffGeometryReview.Flag> geometry,
             StaffGeometryReview.Pair pair, StaffGeometryReview.Pair single) {
         ReviewRequest(boolean rhythm, List<StaffGeometryReview.Flag> geometry, StaffGeometryReview.Pair pair) {
-            this(rhythm, geometry, pair, null);
+            this(rhythm, false, geometry, pair, null);
         }
-        boolean needed() { return rhythm || !geometry.isEmpty() || pair != null || single != null; }
+        boolean partialRhythm() { return rhythm || denseRhythm; }
+        boolean needed() { return partialRhythm() || !geometry.isEmpty() || pair != null || single != null; }
     }
 
     static ReviewRequest plan(ScorePageInterpretation score, ScoreMeterChange initial,
@@ -318,14 +319,15 @@ final class RecognitionReview {
         var pair = pairReview(score, initial, pageIndex, labels, source, width, height, rhythm);
         if (score == null || score.notes().size() < 8 || score.measures().size() < 2)
             return new ReviewRequest(rhythm, List.of(), pair);
+        boolean denseRhythm = width < 2048 && DenseFlagClosure.needsDetail(score);
         var single = pair == null ? singleReview(score, source, width, height, pageIndex) : null;
         var positions = StaffGeometryReview.inspect(score, labels, source, width, height);
         // Isolated borderline centres are common even on clean pages. A locally
         // fitted staff that independently points across the midpoint is stronger.
         for (var point : positions)
             if (Math.abs(point.opticalPosition() - point.step()) >= .65f)
-                return new ReviewRequest(rhythm, positions, pair, single);
-        return new ReviewRequest(rhythm, List.of(), pair, single);
+                return new ReviewRequest(rhythm, denseRhythm, positions, pair, single);
+        return new ReviewRequest(rhythm, denseRhythm, List.of(), pair, single);
     }
 
     static boolean preferPitch(ScorePageInterpretation primary, ScorePageInterpretation retry,

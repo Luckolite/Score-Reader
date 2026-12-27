@@ -383,6 +383,54 @@ final class DenseFlagClosure {
                 && lanes(page.notes()).values().stream().anyMatch(owners -> owners.size() >= 16);
     }
 
+    static boolean needsDetail(ScorePageInterpretation page) {
+        if (page == null || !hasDenseLane(page)) return false;
+        var meter = firstMeter(page);
+        if (meter == null) return false;
+        var notes = page.notes();
+        var ownersByStaff = staffLanes(notes);
+        var beams = beamOwners(page);
+        for (var entry : ownersByStaff.entrySet()) {
+            var lane = entry.getKey();
+            var ids = entry.getValue();
+            int bar = lane.measure();
+            if (ids.size() < 16 || ids.size() > 48 || bar < 0 || bar >= page.measures().size()
+                    || bar == 0 && page.openingPickup() || page.measures().get(bar).cadenceQuarterBeats() != 0
+                    || page.rests().stream().anyMatch(r -> r.measureIndex() == bar && r.staffIndex() == lane.staff()))
+                continue;
+            int direction = 0, directed = 0, counted = 0;
+            float first = 1, last = 0;
+            double written = 0;
+            for (int id : ids) {
+                var note = notes.get(id);
+                if (!eligible(note) || note.compactOpening() || beams.get(id)
+                        || page.clockContextSource().ownsNote(id)) break;
+                int stem = note.stemDirection();
+                if (stem != 0) {
+                    if (direction != 0 && direction != stem) break;
+                    direction = stem;
+                    directed++;
+                }
+                first = Math.min(first, note.positionInMeasure());
+                last = Math.max(last, note.positionInMeasure());
+                written += ScoreNoteTiming.writtenDurationBeats(note);
+                counted++;
+            }
+            if (counted == ids.size() && directed >= 16 && first <= .27f && last >= .72f
+                    && written > meter.quarterBeats() + .125) return true;
+        }
+        return false;
+    }
+
+    private static HashMap<StaffVoice, List<Integer>> staffLanes(List<ScoreNoteEvent> notes) {
+        var lanes = new HashMap<StaffVoice, List<Integer>>();
+        for (int id = 0; id < notes.size(); id++) {
+            var n = notes.get(id);
+            lanes.computeIfAbsent(new StaffVoice(n.measureIndex(), n.staffIndex()), ignored -> new ArrayList<>()).add(id);
+        }
+        return lanes;
+    }
+
     /** Transfer duration only when an entire independently verified alternate lane has the same owners. */
     static ScorePageInterpretation reconcile(ScorePageInterpretation primary, ScorePageInterpretation alternate,
             byte[] labels, byte[] original, byte[] prepared, int width, int height, int inheritedKey) {
@@ -402,6 +450,8 @@ final class DenseFlagClosure {
         if (confirmed.isEmpty()) return primary;
 
         var notes = primary.notes();
+        var primaryStaffs = staffLanes(notes);
+        var alternateStaffs = staffLanes(alternate.notes());
         var edited = new ArrayList<>(notes);
         var beamOwners = beamOwners(primary);
         double beats = primary.meterChanges().get(0).quarterBeats();
@@ -410,7 +460,15 @@ final class DenseFlagClosure {
             var lane = entry.getKey();
             var proposal = entry.getValue();
             var retained = before.get(lane);
-            if (retained == null || retained.size() != proposal.size() || !confirmed.get(proposal.get(0))) continue;
+            if (!confirmed.get(proposal.get(0))) continue;
+            if (retained == null || retained.size() != proposal.size()) {
+                // An unknown stem can inherit the alternate's direction only in
+                // a complete, optically proved staff lane with the same heads.
+                var staff = new StaffVoice(lane.measure(), lane.staff());
+                retained = primaryStaffs.get(staff);
+                if (retained == null || retained.size() != proposal.size()
+                        || alternateStaffs.get(staff).size() != proposal.size()) continue;
+            }
             retained.sort(noteOrder(notes));
             proposal.sort(noteOrder(alternate.notes()));
             var bar = primary.measures().get(lane.measure());
@@ -427,7 +485,9 @@ final class DenseFlagClosure {
                 int id = retained.get(i);
                 var a = notes.get(id);
                 var b = alternate.notes().get(proposal.get(i));
-                if (!sameOwner(a, b) || beamOwners.get(id) || primary.clockContextSource().ownsNote(id)) {
+                if (!sameOwner(a, b) || !confirmed.get(proposal.get(i))
+                        || a.stemDirection() != 0 && a.stemDirection() != b.stemDirection()
+                        || beamOwners.get(id) || primary.clockContextSource().ownsNote(id)) {
                     same = false;
                     break;
                 }
@@ -438,7 +498,7 @@ final class DenseFlagClosure {
                 int id = retained.get(i);
                 var a = notes.get(id);
                 var b = alternate.notes().get(proposal.get(i));
-                edited.set(id, a.withBeamDotsAndStem(b.beamCount(), 0, a.stemDirection(), 0));
+                edited.set(id, a.withBeamDotsAndStem(b.beamCount(), 0, b.stemDirection(), 0));
             }
             changed = true;
         }
