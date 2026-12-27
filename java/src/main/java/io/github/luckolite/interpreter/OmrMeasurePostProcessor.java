@@ -4669,6 +4669,21 @@ final class OmrMeasurePostProcessor {
                                 upper, labels, gray, width, height, true);
                         lowerBoundaries = withoutOwnedLedgerStems(lowerBoundaries, upperEvidence,
                                 staff, labels, gray, width, height, false);
+                        int last = lowerBoundaries.size() - 1;
+                        if (last >= 3 && upperBoundaries.size() == last + 1
+                                && lowerBoundaries.get(last) == staff.right
+                                && upperBoundaries.get(last) == upper.right
+                                && upper.right - staff.right > 2.2f * gap
+                                && Math.abs(upper.gap - staff.gap) < gap * .12f
+                                && Math.abs(upper.slope - staff.slope) < .01f
+                                && nearStaffCut(upperBoundaries, lowerBoundaries.get(last - 1), gap)
+                                && nearStaffCut(upperBoundaries, lowerBoundaries.get(last - 2), gap)
+                                && clippedLowerEnd(gray, width, height, staff.right, upper.right,
+                                        Math.round(upper.top + upper.slope * (upper.right - width * .5f)),
+                                        Math.round(staff.top + staff.slope * (staff.right - width * .5f)),
+                                        gap)) {
+                            lowerBoundaries = lowerBoundaries.subList(0, last);
+                        }
                     }
                     previous.bottom = staff.bottom;
                     previous.lastStaff = staff;
@@ -4688,6 +4703,21 @@ final class OmrMeasurePostProcessor {
             systems.add(new SystemRun(staff));
         }
         return systems;
+    }
+
+    /** A tilted lower staff can leave the image early while a common closing
+     * stroke is still visible across the two staves. Preserve any local divider. */
+    static boolean clippedLowerEnd(byte[] gray, int width, int height, int edge, int far,
+            int upperTop, int lowerTop, float gap) {
+        if (gap < 8 || upperTop < 0 || lowerTop < upperTop + 5 * gap
+                || lowerTop + 4 * gap < height || lowerTop + 2 * gap >= height
+                || edge < width * .8f || far >= width || far - edge > 10 * gap) return false;
+        int reach = Math.round(gap);
+        for (int x = edge - reach; x <= edge + reach; x++)
+            if (verticalRuleAt(gray, width, x, lowerTop, height - 1, gap)) return false;
+        for (int x = far - reach; x <= Math.min(width - 1, far + reach); x++)
+            if (verticalRuleAt(gray, width, x, upperTop, height - 1, gap)) return true;
+        return false;
     }
 
     /** Two edge-only staves can share a proved interior cut despite broken segmented rules. */

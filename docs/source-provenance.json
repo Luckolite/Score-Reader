@@ -8264,13 +8264,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "4d60df1ee75b0c3b96093ba6c8baed058764ed5cce15498fe0c0b8011af36735",
+      "source_sha256": "5ce19a5ac3eabde882df12f5265115a31cc7963914dd5decf16500795a8911ab",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "4d60df1ee75b0c3b96093ba6c8baed058764ed5cce15498fe0c0b8011af36735",
-      "review_note": "Paired postprocessors propagate the independently corroborated closing edge into subsequent ownership geometry.",
-      "standalone_sha256": "f1eaeeb25210fd905c0dcaed08feabfbd7777f0ec0c713b584d99f5257258436",
-      "reviewed_app_commit": "016a077a9e51aa5470d21cb374ffcd8ded7e0050",
+      "source_normalized_sha256": "5ce19a5ac3eabde882df12f5265115a31cc7963914dd5decf16500795a8911ab",
+      "review_note": "Both geometry paths recover a clipped lower staff ending only under independently paired boundary support.",
+      "standalone_sha256": "9b6bc3e517e9a13b3d246b0e3b6e3ed6f4151cb474e1fa5387c6cabf8a70845d",
+      "reviewed_app_commit": "7004fb643f3b3b77a8077b8d00c44ffa2e1375d2",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -8289,7 +8289,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "f1eaeeb25210fd905c0dcaed08feabfbd7777f0ec0c713b584d99f5257258436",
+      "standalone_normalized_sha256": "9b6bc3e517e9a13b3d246b0e3b6e3ed6f4151cb474e1fa5387c6cabf8a70845d",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -33104,13 +33104,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "d1833bc94dd6bf38f5148d1f3f44167393b41cab89fc65384aa094f893fd2746",
-      "source_normalized_sha256": "d1833bc94dd6bf38f5148d1f3f44167393b41cab89fc65384aa094f893fd2746",
+      "source_sha256": "7ea5dccfb3f1ff90e5ca74dda22ea235af6689f16f3bcf1e3bc12dfb8331574b",
+      "source_normalized_sha256": "7ea5dccfb3f1ff90e5ca74dda22ea235af6689f16f3bcf1e3bc12dfb8331574b",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "0209a6a8a67233821aca1660ea2eaa8f0ed0c86b",
+      "reviewed_app_commit": "7004fb643f3b3b77a8077b8d00c44ffa2e1375d2",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "App XML emits the typed repeated-pass omission instruction on the owning part and staff at the verified attack.",
+      "review_note": "App MusicXML writes delayed turn types already emitted by the standalone MusicXML writer.",
       "accuracy_review": "App pedal and glissando links respect retained physical source sections. Standalone uses its writer dispatcher and Python pedal sheets; its shared voice-evidence module is unchanged.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
@@ -35177,6 +35177,17 @@
       "standalone_sha256": "6246868af8dc49f87a41a9bbb1a9a4da786eb0d8152c268b1561d9d6139ba83c",
       "standalone_normalized_sha256": "6246868af8dc49f87a41a9bbb1a9a4da786eb0d8152c268b1561d9d6139ba83c",
       "reviewed_app_commit": "ef78383d4f7c08b04ed9ad12c5b41a5de3233365"
+    },
+    "ClippedLowerEndTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClippedLowerEndTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClippedLowerEndTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e200657b8ffa65af599a17f1e473049852145b38804c093509569c73a49c7dab",
+      "source_normalized_sha256": "e200657b8ffa65af599a17f1e473049852145b38804c093509569c73a49c7dab",
+      "review_note": "Original paired geometry checks a shared endpoint while protecting deliberate lower-staff cuts.",
+      "standalone_sha256": "c766ec85b38ca935ebdea119a840b72e4e9a18569603b4f6bad433c2e7009452",
+      "standalone_normalized_sha256": "c766ec85b38ca935ebdea119a840b72e4e9a18569603b4f6bad433c2e7009452",
+      "reviewed_app_commit": "7004fb643f3b3b77a8077b8d00c44ffa2e1375d2"
     }
   },
   "finite_curved_approach_review": {
