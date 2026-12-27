@@ -42,6 +42,29 @@ public final class GapStaffSystemReviewTest {
         assertNull(raw.plan(ScoreNoteEvent.CLEF_BASS));
     }
 
+    @Test
+    public void railOnlyEvidenceCannotEraseFaintNoteheadsOrUnrelatedStrokes() {
+        for (int gap : new int[] {5, 7, 8, 11, 14, 17}) {
+            var rail = new StaffRosterReview.Rail(40, 40 + 4 * gap, gap);
+            var labels = new byte[WIDTH * HEIGHT];
+            var gray = new byte[labels.length];
+            Arrays.fill(gray, (byte) 250);
+            int x = 70, y = 40 + gap * 2;
+            Arrays.fill(gray, y * WIDTH + 30, y * WIDTH + 110, (byte) 110);
+            assertTrue(GapStaffSystemReview.bareStaffRule(labels, gray, WIDTH, HEIGHT, x, y, rail));
+
+            int offRule = (y + 1) * WIDTH + x;
+            gray[offRule] = (byte) 228;
+            assertFalse(GapStaffSystemReview.bareStaffRule(labels, gray, WIDTH, HEIGHT, x, y, rail));
+            gray[offRule] = (byte) 250;
+            labels[y * WIDTH + x] = OmrMeasurePostProcessor.NOTEHEAD;
+            assertFalse(GapStaffSystemReview.bareStaffRule(labels, gray, WIDTH, HEIGHT, x, y, rail));
+            labels[y * WIDTH + x] = 0;
+            gray[y * WIDTH + x] = (byte) 250;
+            assertFalse(GapStaffSystemReview.bareStaffRule(labels, gray, WIDTH, HEIGHT, x, y, rail));
+        }
+    }
+
     private static final class Raster {
         final byte[] labels = new byte[WIDTH * HEIGHT];
         final byte[] gray = new byte[labels.length];

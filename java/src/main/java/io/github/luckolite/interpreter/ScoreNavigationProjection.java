@@ -606,7 +606,10 @@ public final class ScoreNavigationProjection {
                     }
                     if (start == 0) from = to;
                 } else {
-                    if (previous != null && Math.abs(previous.start() - start) < .0000001)
+                    // A same-onset level is immediate, but a simultaneous wedge
+                    // has made no progress toward its destination.
+                    if (previous != null && previous.change().direction() == 0
+                            && Math.abs(previous.start() - start) < .0000001)
                         from = previous.to();
                     end = at(c.endMeasureIndex(), c.endPosition(), c);
                     if (end <= start) continue;

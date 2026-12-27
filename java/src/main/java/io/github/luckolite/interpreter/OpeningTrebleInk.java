@@ -63,7 +63,7 @@ final class OpeningTrebleInk {
         int[] body = largest(ink, seen, queue, w, h);
         if (body.length < gap * gap * 4 || body.length > gap * gap * 9) return null;
         var box = bounds(body, body.length, w, h);
-        if (box.touches(w, h) || box.width() < gap * 2.3f || box.width() > gap * 3.4f
+        if (box.touches(w, h) || box.width() < gap * 2.1f || box.width() > gap * 3.4f
                 || box.height() < gap * 5.9f || box.height() > gap * 7.7f
                 || top + box.top > first - .65f * gap || top + box.bottom < first + 4.6f * gap
                 || left + box.right >= firstNote) return null;

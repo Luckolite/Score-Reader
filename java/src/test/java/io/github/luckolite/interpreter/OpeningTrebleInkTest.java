@@ -72,6 +72,21 @@ public class OpeningTrebleInkTest {
         }
         var original = OpeningTrebleInk.narrowCrown(labels, gray, WIDTH, HEIGHT, 180, TOP, GAP, 250);
         org.junit.Assert.assertNotNull(original);
+        // On a lower staff a margin cut can remove the outside of the curl.
+        // Once it enters either lower eye the enclosed shape is gone.
+        byte[] lower = new byte[gray.length], lowerLabels = new byte[labels.length];
+        Arrays.fill(lower, (byte) 250);
+        int offset = 220;
+        for (int y = 110; y <= 315; y++) {
+            System.arraycopy(gray, y * WIDTH + 157, lower, (y + offset) * WIDTH + 157, 80);
+            System.arraycopy(labels, y * WIDTH + 157, lowerLabels, (y + offset) * WIDTH + 157, 80);
+        }
+        org.junit.Assert.assertNotNull(OpeningTrebleInk.narrowCrown(
+                lowerLabels, lower, WIDTH, HEIGHT, 180, TOP + offset, GAP, 250));
+        for (int y = 200; y <= 280; y++)
+            Arrays.fill(lower, (y + offset) * WIDTH + 157, (y + offset) * WIDTH + 173, (byte) 250);
+        org.junit.Assert.assertNull(OpeningTrebleInk.narrowCrown(
+                lowerLabels, lower, WIDTH, HEIGHT, 180, TOP + offset, GAP, 250));
         org.junit.Assert.assertNull(OpeningTrebleInk.narrowCrown(labels, gray, WIDTH, HEIGHT, 180, TOP, GAP, 210));
         for (int[] center : new int[][]{{176, 150}, {173, 240}, {201, 236}}) {
             var damaged = gray.clone();

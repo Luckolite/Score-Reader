@@ -172,6 +172,18 @@ public final class OpeningChordFlatOwnershipTest {
         assertNull(column(1, 3, true));
     }
 
+    @Test public void adjacentThirdContradictsAFourthOnlyWithBothHeads() throws Exception {
+        var upper = column(0, 3, false);
+        var lower = column(1, 2, false);
+        assertNotNull(lower);
+        var different = upper.getClass().getDeclaredMethod("contradicts", upper.getClass());
+        different.setAccessible(true);
+        assertEquals(true, different.invoke(upper, lower));
+        assertEquals(false, different.invoke(column(0, 2, false), lower));
+        assertNull(column(1, 2, true));
+        assertNull(column(1, 1, false));
+    }
+
     private Object column(int index, int steps, boolean missingHead) throws Exception {
         Arrays.fill(labels, (byte) 0);
         Arrays.fill(prepared, (byte) 255);

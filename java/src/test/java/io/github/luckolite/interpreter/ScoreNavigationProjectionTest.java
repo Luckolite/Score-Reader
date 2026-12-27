@@ -646,4 +646,36 @@ public class ScoreNavigationProjectionTest {
         assertEquals(-7.5, wedges.get(0).decibels(), .0001);
         assertEquals(-1.5, wedges.get(1).decibels(), .0001);
     }
+
+    @Test public void repeatedWedgesAtOneEntranceNeverStackTheirGain() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 4; i++)
+            notes.add(new ScoreNoteEvent(0, .1f + .25f * i, 0, 0, 1, .35f, false, 0, 0,
+                    ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withClef(ScoreNoteEvent.CLEF_TREBLE));
+        var level = new ScoreDynamicChange(0, .1f, 0, 1, 0, .1f, -6, 0);
+        var wedge = new ScoreDynamicChange(0, .35f, 0, 1, 0, .6f, 0, 1);
+        var next = new ScoreDynamicChange(0, .6f, 0, 1, 0, .85f, 0, 1);
+        var source = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes, 1,
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of(level, wedge, wedge, next));
+        var plan = ScoreNavigationPlan.create(1, List.of(
+                new ScorePlaybackDirection(0, REPEAT_START), new ScorePlaybackDirection(1, REPEAT_END)));
+        var projected = ScoreNavigationProjection.projectWithOwnership(
+                source, plan, new ScoreNavigationProjection.Defaults(0, 120, 4, 4)).score();
+        assertEquals(2, projected.measures().size());
+        for (int measure = 0; measure < 2; measure++) {
+            boolean sawStart = false, sawNext = false;
+            for (var change : projected.dynamicChanges()) {
+                if (change.measureIndex() != measure || change.direction() == 0) continue;
+                assertTrue(change.fixedTarget());
+                if (change.positionInMeasure() == .35f) {
+                    assertEquals(0, change.decibels(), .0001);
+                    sawStart = true;
+                } else if (change.positionInMeasure() == .6f) {
+                    assertEquals(6, change.decibels(), .0001);
+                    sawNext = true;
+                }
+            }
+            assertTrue(sawStart && sawNext);
+        }
+    }
 }

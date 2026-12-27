@@ -14586,13 +14586,15 @@ final class OmrScoreInterpreter {
                     }
                 }
             }
-            if (staffs.size() == 2 && staff.count == 2 && staff.index == 0 && firstNoteX < width
+            // Either staff can have a treble clef. Require its own complete
+            // crown and two eyes even if the opposite staff is already known.
+            if (staffs.size() == 2 && staff.count == 2 && firstNoteX < width
                     && initial == ScoreNoteEvent.CLEF_UNKNOWN && clefs.isEmpty() && sameRaster(gray, source)) {
                 for (var glyph : glyphs) {
                     float w = glyph.maxX - glyph.minX + 1, h = glyph.maxY - glyph.minY + 1;
-                    if (glyph.maxX >= firstNoteX || w < gap * 1.2f || w > gap * 2.4f
-                            || h < gap * 3.5f || h > gap * 5 || Math.abs(glyph.minY - staff.top) > gap
-                            || Math.abs(glyph.maxY - staff.bottom) > gap) continue;
+                    if (glyph.maxX >= firstNoteX || w < gap * 1.2f || w > gap * 3
+                            || h < gap * 3.5f || h > gap * 6 || Math.abs(glyph.minY - staff.top) > 1.5f * gap
+                            || Math.abs(glyph.maxY - staff.bottom) > 1.5f * gap) continue;
                     int x = (glyph.minX + glyph.maxX) / 2;
                     var box = OpeningTrebleInk.narrowCrown(labels, gray, width, height, x, staff.top, gap, firstNoteX);
                     if (box != null && (gray == source || box.equals(OpeningTrebleInk.narrowCrown(
@@ -21673,7 +21675,7 @@ final class OmrScoreInterpreter {
             List<Component> heads, Staff staff, float firstHead, List<SignatureGlyph> run,
             Map<AccidentalCandidate, Float> recognized) {
         float gap = staff.pitchGap;
-        if (!sameRaster(gray, raw) || !(gap >= 9 && gap <= 40)
+        if (!sameRaster(gray, raw) || !(gap >= 7 && gap <= 40)
                 || firstHead - run.get(1).x < gap * .35f || firstHead - run.get(1).x > gap * .96f) return null;
         Component low = null, high = null;
         for (int i = 0; i < 2; i++) {
@@ -21700,7 +21702,9 @@ final class OmrScoreInterpreter {
         }
         float interval = (low.centerY - high.centerY) * 2 / gap;
         int steps = Math.round(interval);
-        if ((steps != 3 && steps != 4) || Math.abs(interval - steps) > .20f
+        // A third can own two aligned flats without forming the fourth or
+        // fifth required by a matching pair of printed key signatures.
+        if (steps < 2 || steps > 4 || Math.abs(interval - steps) > .20f
                 || Math.abs(low.centerX - high.centerX) > gap * .14f
                 || !chordBodies(gray, width, low, high, gap) || !chordBodies(raw, width, low, high, gap)) return null;
         return new LocalFlatColumn(staff.index, steps, run.get(0).x, run.get(1).x, low.centerX, gap);

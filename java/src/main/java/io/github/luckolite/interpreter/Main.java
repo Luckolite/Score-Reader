@@ -378,18 +378,26 @@ public final class Main {
             var secondAnnotations = second.perspective(width, height).rectify(annotations);
             var b = readStaffRoster(in, second, secondAnnotations, page, localMeter, localKey, violin);
             if (b == null || in.read() != -1) return null;
+            var aScore = a.decoded().score();
+            var bScore = b.decoded().score();
+            if (gap != null) {
+                var aligned = GapStaffSystemReview.rejectOpeningAlias(aScore, bScore, gap,
+                        base.labels(), base.gray(), width, height);
+                aScore = aligned.first();
+                bScore = aligned.second();
+            }
             var merged = plan != null
-                    ? SystemStaffRosterReview.recover(primary, a.decoded().score(), b.decoded().score(), plan,
+                    ? SystemStaffRosterReview.recover(primary, aScore, bScore, plan,
                             base.labels(), base.gray(), width, height, key, opening)
-                    : gap != null ? GapStaffSystemReview.recover(primary, a.decoded().score(), b.decoded().score(), gap,
+                    : gap != null ? GapStaffSystemReview.recover(primary, aScore, bScore, gap,
                             base.labels(), base.gray(), width, height)
-                    : TrailingStaffSystemReview.append(primary, a.decoded().score(), b.decoded().score(), tail,
+                    : TrailingStaffSystemReview.append(primary, aScore, bScore, tail,
                             base.labels(), base.gray(), width, height);
             if (merged == primary) return null;
             var detail = finishPage(a, first.width(), first.height(), firstAnnotations, page, localMeter, localKey,
-                    violin, null, a.decoded().score());
+                    violin, null, aScore);
             var check = finishPage(b, second.width(), second.height(), secondAnnotations, page, localMeter, localKey,
-                    violin, null, b.decoded().score());
+                    violin, null, bScore);
             var beats = (float[]) original.get("measureBeats");
             var detailBeats = (float[]) detail.get("measureBeats");
             if (plan != null) {

@@ -113,6 +113,93 @@ final class GapStaffSystemReview {
         return ScoreMeasureInsertion.insert(original, plan.before(), plan.system(), bars, notes);
     }
 
+    record CropScores(ScorePageInterpretation first, ScorePageInterpretation second) {}
+
+    /**
+     * An unresolved opening head on bare staff ink can appear at just one crop scale.
+     * Recheck the crop without that alias, then require ordinary paired agreement.
+     */
+    static CropScores rejectOpeningAlias(ScorePageInterpretation a, ScorePageInterpretation b,
+            Plan plan, byte[] labels, byte[] gray, int width, int height) {
+        int delta = a.notes().size() - b.notes().size();
+        var scores = new CropScores(a, b);
+        if (Math.abs(delta) != 1 || a.measures().isEmpty() || a.measures().size() != b.measures().size()
+                || !TrailingStaffSystemReview.simpleTail(a) || !TrailingStaffSystemReview.simpleTail(b))
+            return scores;
+        var larger = delta > 0 ? a : b;
+        var smaller = delta > 0 ? b : a;
+        var candidateCrop = plan.crops().get(delta > 0 ? 0 : 1);
+        var otherCrop = plan.crops().get(delta > 0 ? 1 : 0);
+        int rejected = -1;
+        for (int i = 0; i < larger.notes().size(); i++) {
+            var note = larger.notes().get(i);
+            if (note.measureIndex() != 0 || note.staffCount() != 2 || note.staffIndex() < 0 || note.staffIndex() > 1
+                    || note.stemDirection() != 0 || note.unbeamedDurationBeats() != 0
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.tupletDivisor() != 1
+                    || note.openStringTouch() != null || note.crossStaffBeam()
+                    || larger.clockContextSource().ownsNote(i)) continue;
+            int staff = note.staffIndex();
+            var rail = staff == 0 ? plan.evidence().upper() : plan.evidence().lower();
+            float x = sourceX(larger, candidateCrop, note);
+            float y = candidateCrop.sourceY(note.pageY(), height);
+            float firstX = Float.POSITIVE_INFINITY;
+            for (var other : smaller.notes()) {
+                if (other.measureIndex() == 0 && other.staffIndex() == staff)
+                    firstX = Math.min(firstX, sourceX(smaller, otherCrop, other));
+            }
+            float separation = firstX - x;
+            if (separation < .5f * rail.gap() || separation > 3 * rail.gap()
+                    || plan.evidence().owner(y) != staff
+                    || !bareStaffRule(labels, gray, width, height, x, y, rail)) continue;
+            if (rejected >= 0) return scores;
+            rejected = i;
+        }
+        if (rejected < 0) return scores;
+        var notes = new ArrayList<>(larger.notes());
+        notes.remove(rejected);
+        var owners = new ArrayList<Integer>();
+        for (int i = 0; i < larger.notes().size(); i++) if (i != rejected) owners.add(i);
+        var removed = new java.util.BitSet();
+        removed.set(rejected);
+        var edited = larger.withNotes(List.copyOf(notes), owners)
+                .withClockContextSource(larger.clockContextSource().withoutUnownedNotes(removed));
+        return delta > 0 ? new CropScores(edited, b) : new CropScores(a, edited);
+    }
+
+    private static float sourceX(ScorePageInterpretation score, StaffRosterReview.Crop crop, ScoreNoteEvent note) {
+        var bar = score.measures().get(note.measureIndex());
+        return crop.sourceX(bar.left() + (bar.right() - bar.left()) * note.positionInMeasure());
+    }
+
+    static boolean bareStaffRule(byte[] labels, byte[] gray, int w, int h, float x, float y,
+            StaffRosterReview.Rail rail) {
+        float gap = rail.gap();
+        int staffLine = Math.round((y - rail.top()) / gap);
+        if (staffLine < 0 || staffLine > 4 || gap < 4) return false;
+        float rule = rail.top() + staffLine * gap;
+        if (Math.abs(rule - y) > .22f * gap) return false;
+        int dx = Math.round(.7f * gap), dy = Math.max(2, Math.round(.48f * gap));
+        int left = Math.round(x) - dx, right = left + 2 * dx;
+        int top = Math.round(y) - dy, bottom = top + 2 * dy;
+        if (left < 0 || right >= w || top < 0 || bottom >= h) return false;
+        // A rail is accepted only when it spans the entire window and the surrounding
+        // paper contains no additional stroke, even a pale one. Missing labels alone
+        // are insufficient evidence to discard a note.
+        int printedRow = -1;
+        for (int row = top; row <= bottom; row++) {
+            int dark = 0;
+            for (int at = row * w + left; at <= row * w + right; at++) {
+                if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+                if ((gray[at] & 255) < 235) dark++;
+            }
+            if (dark == 0) continue;
+            if (printedRow >= 0 || Math.abs(row - rule) > .25f * gap || dark != right - left + 1)
+                return false;
+            printedRow = row;
+        }
+        return printedRow >= 0;
+    }
+
     /** Relative contrast uses the original mask to sample ink, and never modifies the model input. */
     record Tone(int ink, int paper) {
         static Tone measure(byte[] labels, byte[] gray) {
