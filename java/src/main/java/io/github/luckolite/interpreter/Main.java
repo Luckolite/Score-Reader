@@ -69,7 +69,7 @@ public final class Main {
                     "Expected page, output, meter, key and optional page-index, decoder-gray and"
                         + " instrument and crop transport pairs");
         int physicalPage = -1;
-        Path decoderRaster = null, review = null;
+        Path decoderRaster = null, review = null, rosterPacket = null;
         InheritedMeterProof meterProof = null;
         boolean reportMeter = false;
         String expectedDocumentSha = null;
@@ -79,6 +79,8 @@ public final class Main {
         for (int i = 5; i < args.length; i += 2) {
             if (args[i].equals("--layout") && layoutMode == null) {
                 layoutMode = args[i + 1];
+            } else if (args[i].equals("--staff-roster-raster") && rosterPacket == null) {
+                rosterPacket = Path.of(args[i + 1]);
             } else if (args[i].equals("--review-raster") && review == null) {
                 review = Path.of(args[i + 1]);
             } else if (args[i].equals("--page-index") && physicalPage == -1) {
@@ -256,6 +258,29 @@ public final class Main {
                         result.put("deepReviewRequested", true);
                 }
             }
+            if ((cropRequest != null || rosterPacket != null) && result.get("tablatureWarnings") instanceof List<?> warnings
+                    && warnings.isEmpty() && base.tabs().recognized().isEmpty()
+                    && base.gray() == gray) {
+                var before = base.decoded().score();
+                boolean empty = before.notes().isEmpty() && before.measures().isEmpty();
+                if (empty || !before.notes().isEmpty()) {
+                    var evidence = StaffRosterReview.plan(before, labels, gray, width, height);
+                    var crops = evidence == null ? List.<StaffRosterReview.Crop>of()
+                            : StaffRosterReview.crops(evidence, empty, width, height);
+                    if (!crops.isEmpty()) {
+                        if (rosterPacket == null) {
+                            result.put("staffRosterRequest", crops.stream().map(StaffRosterReview.Crop::message).toList());
+                        } else {
+                            var restored = rosterDetail(rosterPacket, crops, evidence, annotations, physicalPage,
+                                    initialMeter, initialKey, standardViolin, base, result, width, height);
+                            if (restored != null) {
+                                restored.put("staffRosterAccepted", true);
+                                result = restored;
+                            }
+                        }
+                    }
+                }
+            }
             if (reportMeter && physicalPage >= 0 && base.tabs().recognized().isEmpty()) {
                 var evidence = AdjacentMeterObservation.observe(result, labels, gray,
                         decoderGray == null ? gray : decoderGray, width, height);
@@ -263,6 +288,119 @@ public final class Main {
             }
         }
         Files.writeString(Path.of(args[1]), json(result) + "\n", StandardCharsets.UTF_8);
+    }
+
+    private static Map<String,Object> rosterDetail(Path response, List<StaffRosterReview.Crop> crops,
+            StaffRosterReview.Evidence source, SheetInterpreter.Annotations annotations, int page,
+            ScoreMeterChange meter, int key, boolean violin, ReadFrame base, Map<String,Object> original,
+            int width, int height) throws Exception {
+        byte[] labels = base.labels(), gray = base.gray();
+        var before = base.decoded().score();
+        var first = crops.get(0);
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(response)))) {
+            byte[] expected = java.security.MessageDigest.getInstance("SHA-256").digest(gray);
+            if (!Arrays.equals(in.readNBytes(expected.length), expected)) return null;
+            var projection = first.perspective(width);
+            var freshAnnotations = projection.rectify(annotations);
+            var fresh = readStaffRoster(in, first, freshAnnotations, page, meter, key, violin);
+            if (fresh == null) return null;
+            if (crops.size() == 2) {
+                var second = crops.get(1);
+                var checkAnnotations = second.perspective(width).rectify(annotations);
+                var check = readStaffRoster(in, second, checkAnnotations, page, meter, key, violin);
+                if (check == null || in.read() != -1) return null;
+                var a = finishPage(fresh, first.width(), first.height(), freshAnnotations, page, meter, key,
+                        violin, null, fresh.decoded().score());
+                var b = finishPage(check, second.width(), second.height(), checkAnnotations, page, meter, key,
+                        violin, null, check.decoded().score());
+                var aScore = (ScorePageInterpretation) a.get("score");
+                boolean sameClock = Arrays.equals((float[]) a.get("measureBeats"), (float[]) b.get("measureBeats"));
+                boolean sameNotes = sameRosterEvents(a, b);
+                boolean sourceWitness = StaffRosterReview.corroboratesEmpty(aScore, first,
+                        (ScorePageInterpretation) b.get("score"), second, source, labels, gray, width, height);
+                if (!sameClock || !sameNotes || !sourceWitness) return null;
+                CameraSourceProjection.restore(a, aScore, projection, width, height, first.width(), first.height());
+                return a;
+            }
+            if (in.read() != -1) return null;
+            var merged = StaffRosterReview.recover(before, fresh.decoded().score(), source, labels, gray,
+                    width, height, key, meter);
+            if (merged == before) return null;
+            var result = finishPage(base, width, height, annotations, page, meter, key, violin, null, merged);
+            int kept = source.owner(before.notes().get(0).pageY() * height);
+            if (!stableStaffRoster(original, result, kept)) return null;
+            var detail = finishPage(fresh, first.width(), first.height(), freshAnnotations, page, meter, key,
+                    violin, null, fresh.decoded().score());
+            if (!Arrays.equals((float[]) result.get("measureBeats"), (float[]) detail.get("measureBeats"))
+                    || !rosterEventCounts(eventsOnStaff(result, 1 - kept)).equals(
+                            rosterEventCounts(eventsOnStaff(detail, 1 - kept)))) return null;
+            return result;
+        } catch (IOException unusableDetail) {
+            return null;
+        }
+    }
+
+    private static ReadFrame readStaffRoster(DataInputStream in, StaffRosterReview.Crop crop,
+            SheetInterpreter.Annotations annotations, int page, ScoreMeterChange meter, int key, boolean violin)
+            throws Exception {
+        if (in.readInt() != crop.width() || in.readInt() != crop.height()) return null;
+        int count = crop.width() * crop.height();
+        byte[] gray = new byte[count], labels = new byte[count], corrected = new byte[count];
+        in.readFully(gray);
+        in.readFully(labels);
+        in.readFully(corrected);
+        if (!TablatureDecoder.detect(gray, crop.width(), crop.height()).isEmpty()) return null;
+        return readFrame(labels, gray, corrected, crop.width(), crop.height(), annotations,
+                page, meter, key, violin, true);
+    }
+
+    private static List<?> eventsOnStaff(Map<String,Object> result, int staff) {
+        return ((List<?>) result.get("events")).stream()
+                .filter(event -> Integer.valueOf(staff).equals(((Map<?,?>) event).get("staffIndex"))).toList();
+    }
+
+    private static boolean sameRosterEvents(Map<String,Object> a, Map<String,Object> b) {
+        return rosterEventCounts((List<?>) a.get("events")).equals(rosterEventCounts((List<?>) b.get("events")));
+    }
+
+    private static Map<Map<?,?>,Integer> rosterEventCounts(List<?> events) {
+        var counts = new HashMap<Map<?,?>,Integer>();
+        for (Object item : events) {
+            var identity = new HashMap<>((Map<?,?>) item);
+            identity.keySet().removeAll(Set.of("x", "y", "sourceNoteIndex"));
+            counts.merge(identity, 1, Integer::sum);
+        }
+        return counts;
+    }
+
+    private static boolean stableStaffRoster(Map<String,Object> before, Map<String,Object> after, int kept) {
+        if (!Arrays.equals((float[]) before.get("measureBeats"), (float[]) after.get("measureBeats"))) return false;
+        var oldScore = (ScorePageInterpretation) before.get("score");
+        var newScore = (ScorePageInterpretation) after.get("score");
+        if (oldScore.firstMeasureNumber() != newScore.firstMeasureNumber()
+                || !oldScore.keyChanges().equals(newScore.keyChanges())
+                || !oldScore.meterChanges().equals(newScore.meterChanges())
+                || !oldScore.rests().equals(newScore.rests())
+                || !oldScore.playbackDirections().equals(newScore.playbackDirections())
+                || !oldScore.tempoChanges().equals(newScore.tempoChanges())
+                || !oldScore.techniqueChanges().equals(newScore.techniqueChanges())
+                || !oldScore.dynamicChanges().equals(newScore.dynamicChanges())
+                || !oldScore.expressiveEvents().equals(newScore.expressiveEvents())) return false;
+        var oldEvents = (List<?>) before.get("events");
+        var newEvents = (List<?>) after.get("events");
+        int at = 0;
+        for (Object object : newEvents) {
+            var event = (Map<?,?>) object;
+            if (!Integer.valueOf(kept).equals(event.get("staffIndex"))) continue;
+            if (at >= oldEvents.size()) return false;
+            var old = (Map<?,?>) oldEvents.get(at++);
+            if (!old.keySet().equals(event.keySet())) return false;
+            for (Object field : old.keySet()) {
+                if (!"staffIndex".equals(field) && !"staffCount".equals(field) && !"sourceNoteIndex".equals(field)
+                        && !Objects.equals(old.get(field), event.get(field))) return false;
+            }
+        }
+        return at == oldEvents.size() && newEvents.size() > at;
     }
 
     private static Map<String,Object> reviewPage(Path response, byte[] preview, int width, int height,
