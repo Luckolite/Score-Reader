@@ -326,6 +326,7 @@ public final class SheetInterpreter {
         var measures = geometry.measures();
         labels = geometry.labels();
         RegionalStaffSeeds.bindPreparedRasters(labels, gray, width, height);
+        RegionalStaffSeeds.bindCompactPair(labels, gray, annotationGray, width, height, geometry.compactPair());
         measures = TablatureDecoder.reconcileMeasures(measures, tabs, width, height);
         var numberReads = ocr == null ? null : ocr.systemNumberReads(labels, annotationGray, width, height);
         var numbers = new java.util.ArrayList<>(MeasureNumberReconciler.withoutClefOverlaps(

@@ -1355,6 +1355,25 @@ final class OmrMeasurePostProcessor {
     }
 
     record StaffSystems(List<SystemRun> systems, byte[] gray, int width, int height) {
+        boolean canRecoverCompactPair() {
+            return systems.size() <= 2 && systems.stream().allMatch(s -> s.members.size() == 1);
+        }
+
+        boolean ownsCompactPair(CompactStaffRailRecovery.Pair evidence) {
+            if (systems.size() != 1) return false;
+            var system = systems.get(0);
+            return system.members.size() == 2 && system.boundaries.size() >= 3
+                    && compactMember(system.members.get(0), evidence.upper())
+                    && compactMember(system.members.get(1), evidence.lower())
+                    && system.boundaries.subList(1, system.boundaries.size() - 1).stream().allMatch(
+                            boundary -> evidence.connectors().stream().anyMatch(
+                                    axis -> Math.abs(axis - boundary) <= system.gap * 1.5f));
+        }
+
+        private static boolean compactMember(StaffRun staff, CompactStaffRailRecovery.Frame frame) {
+            return Math.abs(staff.top - frame.top()) <= frame.gap() * .4f
+                    && Math.abs(staff.bottom - frame.bottom()) <= frame.gap() * .4f;
+        }
         float typicalGap() {
             if (systems.isEmpty()) return 0;
             float[] gaps = new float[systems.size()];

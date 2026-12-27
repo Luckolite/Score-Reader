@@ -1,0 +1,109 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import org.junit.Test;
+import java.util.Arrays;
+import static org.junit.Assert.*;
+
+public class CompactStaffRailRecoveryTest {
+    private static final int W = 1280;
+    private static final int H = 146;
+
+    private record Image(byte[] label, byte[] gray) {}
+
+    private static Image printed(double thickness, double uneven, int connections, boolean broken) {
+        var label = new byte[W * H];
+        var gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 250);
+        for (double top : new double[] {24.5, 78.5}) {
+            for (int line = 0; line < 5; line++) {
+                double center = top + line * 5.5 + uneven * (line % 2);
+                for (int y = (int) center - 4; y <= center + 4; y++) {
+                    double distance = (y - center) / thickness;
+                    int value = 250 - (int) Math.round(115 * Math.exp(-distance * distance / 2));
+                    for (int x = 60; x < W - 50; x++) darken(gray, x, y, value);
+                }
+            }
+            for (int x = 105; x < W - 90; x += 62) {
+                int cy = (int) Math.round(top + 11);
+                for (int y = cy - 1; y <= cy + 1; y++) for (int px = x - 1; px <= x + 1; px++) {
+                    darken(gray, px, y, 126);
+                    label[y * W + px] = OmrMeasurePostProcessor.NOTEHEAD;
+                }
+            }
+        }
+        for (int i = 0; i < connections; i++) {
+            int x = 355 + 250 * i;
+            for (int y = 24; y <= 101; y++)
+                if (!broken || y < 58 || y > 67) darken(gray, x, y, 100);
+        }
+        return new Image(label, gray);
+    }
+
+    private static void darken(byte[] gray, int x, int y, int value) {
+        int at = y * W + x;
+        gray[at] = (byte) Math.min(gray[at] & 255, value);
+    }
+
+    @Test public void splitRulePhasesUseTwoIndependentConnectingBars() {
+        var view = printed(.61, 0, 3, false);
+        byte[] unchanged = view.gray().clone();
+        var evidence = CompactStaffRailRecovery.prove(view.label(), view.gray(), W, H);
+        assertNotNull(evidence);
+        assertEquals(3, evidence.connectors().size());
+        assertTrue(evidence.lower().top() > evidence.upper().bottom());
+        byte[] prepared = evidence.geometryRaster(view.gray(), view.gray(), W);
+        assertNotSame(view.gray(), prepared);
+        var rows = new boolean[H];
+        for (int y : evidence.upper().rows()) rows[y] = true;
+        for (int y : evidence.lower().rows()) rows[y] = true;
+        int changed = 0;
+        for (int p = 0; p < prepared.length; p++) {
+            if (prepared[p] != unchanged[p]) {
+                assertTrue(rows[p / W]);
+                changed++;
+            }
+        }
+        assertTrue(changed > 0);
+        assertArrayEquals(unchanged, view.gray());
+    }
+
+    @Test public void touchingButUnjoinedRowsAndTextureStayIndependent() {
+        for (var control : new Image[] {
+                printed(.61, 0, 0, false), printed(.61, 0, 1, false),
+                printed(.61, 0, 3, true), printed(1.45, 0, 3, false),
+                printed(.61, 1.25, 3, false)}) {
+            assertNull(CompactStaffRailRecovery.prove(control.label(), control.gray(), W, H));
+        }
+        var empty = printed(.61, 0, 3, false);
+        Arrays.fill(empty.label(), (byte) 0);
+        assertNull(CompactStaffRailRecovery.prove(empty.label(), empty.gray(), W, H));
+    }
+
+    @Test public void aProvenFrameStaysWithItsPreparedPageAndCanBeReused() {
+        var view = printed(.61, 0, 3, false);
+        var source = view.gray();
+        var prepared = source.clone();
+        byte[] labels = view.label();
+        var proof = CompactStaffRailRecovery.prove(labels, source, W, H);
+        try (var memo = RegionalStaffSeeds.memoizePage()) {
+            RegionalStaffSeeds.bindPreparedRasters(labels, prepared, W, H);
+            RegionalStaffSeeds.bindCompactPair(labels, prepared, source, W, H, null);
+            var lazy = RegionalStaffSeeds.compactPair(labels, prepared, W, H);
+            assertNotNull(lazy);
+            assertSame(lazy, RegionalStaffSeeds.compactPair(labels, prepared, W, H));
+            RegionalStaffSeeds.bindCompactPair(labels, prepared, source, W, H, proof);
+            assertSame(proof, RegionalStaffSeeds.compactPair(labels, prepared, W, H));
+            try (var next = RegionalStaffSeeds.memoizePage()) {
+                byte[] nextRaster = prepared.clone();
+                RegionalStaffSeeds.bindPreparedRasters(labels, nextRaster, W, H);
+                assertNull(RegionalStaffSeeds.compactPair(labels, nextRaster, W, H));
+            }
+            assertSame(proof, RegionalStaffSeeds.compactPair(labels, prepared, W, H));
+            var newLabels = labels.clone();
+            RegionalStaffSeeds.bindPreparedRasters(newLabels, prepared, W, H);
+            assertNull(RegionalStaffSeeds.compactPair(newLabels, prepared, W, H));
+        }
+    }
+}

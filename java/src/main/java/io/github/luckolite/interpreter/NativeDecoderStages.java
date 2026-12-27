@@ -8,7 +8,12 @@ import java.util.function.Consumer;
 
 /** The same pure geometry stage runs locally or on the matching desktop build. */
 public final class NativeDecoderStages {
-    public record Geometry(byte[] labels, List<MeasureRegion> measures) {}
+    public record Geometry(
+            byte[] labels, List<MeasureRegion> measures, CompactStaffRailRecovery.Pair compactPair) {
+        public Geometry(byte[] labels, List<MeasureRegion> measures) {
+            this(labels, measures, null);
+        }
+    }
 
     private NativeDecoderStages() {}
 
@@ -57,10 +62,25 @@ public final class NativeDecoderStages {
             SelectedMeasureOrigins origins, Consumer<MeasureRegion> onProvisionalMeasure) {
         gray = geometryRaster(labels, gray, source, width, height);
         var systems = OmrMeasurePostProcessor.detectSystems(labels, gray, source, width, height, origins);
+        byte[] layoutGray = gray;
+        CompactStaffRailRecovery.Pair compactPair = null;
+        if (gray != null && systems.canRecoverCompactPair()) {
+            var evidence = CompactStaffRailRecovery.prove(labels, source, width, height);
+            if (evidence != null) {
+                byte[] strengthened = evidence.geometryRaster(gray, source, width);
+                var candidate = OmrMeasurePostProcessor.detectSystems(labels, strengthened, source, width, height, null);
+                if (candidate.ownsCompactPair(evidence)) {
+                    layoutGray = strengthened;
+                    compactPair = evidence;
+                    systems = origins == null ? candidate : OmrMeasurePostProcessor.detectSystems(
+                            labels, layoutGray, source, width, height, origins);
+                }
+            }
+        }
         byte[] recovered = PageHeadConsensus.recover(labels, source, width, height, systems.typicalGap());
         if (recovered != labels) {
             labels = recovered;
-            systems = OmrMeasurePostProcessor.detectSystems(labels, gray, source, width, height, origins);
+            systems = OmrMeasurePostProcessor.detectSystems(labels, layoutGray, source, width, height, origins);
         }
         boolean incompleteStaffs = origins != null && origins.incomplete();
         var raw = systems.measures(labels, origins, onProvisionalMeasure);
@@ -72,11 +92,13 @@ public final class NativeDecoderStages {
                 if (origins != null) origins.reframeMeasures(incompleteStaffs);
                 raw = systems.measures(prepared, origins);
             } else {
-                raw = OmrMeasurePostProcessor.detectSystems(textGeometry, gray, source, width, height, origins)
-                        .measures(prepared, origins);
+                systems = OmrMeasurePostProcessor.detectSystems(
+                        textGeometry, layoutGray, source, width, height, origins);
+                raw = systems.measures(prepared, origins);
             }
         }
         if (origins != null) origins.prepared(prepared);
-        return new Geometry(prepared, raw);
+        if (compactPair != null && !systems.ownsCompactPair(compactPair)) compactPair = null;
+        return new Geometry(prepared, raw, compactPair);
     }
 }

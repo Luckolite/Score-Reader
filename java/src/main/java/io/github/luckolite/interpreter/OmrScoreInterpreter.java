@@ -25947,6 +25947,19 @@ final class OmrScoreInterpreter {
             }
             if (!representedStaff(recovered, staffs, height)) staffs.add(recovered);
         }
+        if (staffs.size() <= 1 && !measures.isEmpty()) {
+            var pair = RegionalStaffSeeds.compactPair(labels, gray, width, height);
+            if (pair != null) {
+                var upper = new Staff(pair.upper().top(), pair.upper().bottom(), pair.upper().gap());
+                var lower = new Staff(pair.lower().top(), pair.lower().bottom(), pair.lower().gap());
+                float first = (upper.top + upper.bottom) * .5f / height;
+                float last = (lower.top + lower.bottom) * .5f / height;
+                if (measures.stream().anyMatch(row -> row.top() <= first && row.bottom() >= last)) {
+                    if (!representedStaff(upper, staffs, height)) staffs.add(upper);
+                    if (!representedStaff(lower, staffs, height)) staffs.add(lower);
+                }
+            }
+        }
         staffs.sort(Comparator.comparingDouble(staff -> staff.top));
         float[] pageGaps = new float[staffs.size()];
         for (int i = 0; i < staffs.size(); i++) pageGaps[i] = staffs.get(i).pitchGap;

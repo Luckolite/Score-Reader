@@ -38,6 +38,23 @@ final class RegionalStaffSeeds {
         return memo != null && labels != null && memo.labels == labels ? memo : null;
     }
 
+    static void bindCompactPair(byte[] labels, byte[] gray, byte[] source, int width, int height,
+            CompactStaffRailRecovery.Pair proof) {
+        var memo = boundRasters(labels, gray, width, height);
+        if (memo == null) return;
+        memo.compactSource = source;
+        memo.compactPair = proof == null ? null : Optional.of(proof);
+    }
+
+    static CompactStaffRailRecovery.Pair compactPair(byte[] labels, byte[] gray, int width, int height) {
+        var memo = boundRasters(labels, gray, width, height);
+        if (memo == null || memo.compactSource == null) return null;
+        if (memo.compactPair == null)
+            memo.compactPair = Optional.ofNullable(CompactStaffRailRecovery.prove(
+                    labels, memo.compactSource, width, height));
+        return memo.compactPair.orElse(null);
+    }
+
     /** Holds results only for the read-only prepared page planes on the decoder thread. */
     static final class PageMemo implements AutoCloseable {
         private static final int MAX_REGIONAL_TRACKS = 128;
@@ -49,6 +66,8 @@ final class RegionalStaffSeeds {
         final Set<RepeatedTupletNumeral.Miss> repeatedNumeralMisses = new HashSet<>();
         private final Map<Seed, Optional<StaffPitchTrack>> regionalTracks = new HashMap<>();
         private List<Evidence> evidence;
+        private byte[] compactSource;
+        private Optional<CompactStaffRailRecovery.Pair> compactPair;
         private byte[] gray;
         private byte[] labels;
         private int width;
@@ -68,6 +87,8 @@ final class RegionalStaffSeeds {
             if (newGray || this.labels != labels) {
                 regionalTracks.clear();
                 evidence = null;
+                compactSource = null;
+                compactPair = null;
             }
             this.gray = gray;
             this.labels = labels;
