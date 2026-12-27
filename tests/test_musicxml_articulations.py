@@ -58,8 +58,18 @@ class ArticulationExportTests(unittest.TestCase):
         for field in ('count','sourceNoteIndex','measureIndex','staffIndex','staffCount'):
             doc = document([(0,1,60,1)])
             if field == 'count': doc['pages'][0]['score']['notes'] = []
+            elif field == 'staffIndex':
+                # The lane is valid, but its printed source belongs to another staff.
+                doc['pages'][0]['score']['notes'][0]['staffCount'] = 4
+                doc['pages'][0]['events'][0].update(staffIndex=3, staffCount=4)
             else: doc['pages'][0]['events'][0][field] = 3
             self.assertEqual([], self.marks(self.export(doc)))
+
+    def test_invalid_lane_cannot_borrow_an_articulation_or_export(self):
+        doc = document([(0, 1, 60, 1)])
+        doc['pages'][0]['events'][0]['staffIndex'] = 3
+        with self.assertRaisesRegex(ValueError, 'staff index'):
+            self.export(doc)
 
     def test_legacy_events_without_source_have_no_invented_marks(self):
         doc = document([(0,1,60,1)]); doc['pages'][0]['score'] = {}
