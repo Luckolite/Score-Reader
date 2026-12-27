@@ -37,6 +37,35 @@ def page(label, index=0):
 
 
 class PartPitchTest(unittest.TestCase):
+    def test_transposition_boundary_requires_both_written_and_sounding_identity(self):
+        for instrument, written, connected in (('Clarinet in Bb', 64, True),
+                                                ('Clarinet in A', 64, False),
+                                                ('Clarinet in A', 65, False)):
+            with self.subTest(instrument=instrument, written=written):
+                first = page('Clarinet in Bb')
+                second = page(instrument, 1)
+                second['score']['notes'][0].update(tiedFromPrevious=True, staffStep=written - 64)
+                second['events'][0].update(tiedFromPrevious=True, midi=written)
+                doc = dict(pages=[first, second])
+                before = deepcopy(doc)
+                ppq, events, _ = midi.performance_events(doc)
+                attacks = [e[1] for tick, _, e in events if tick == 4 * ppq and e[0] & 240 == 144 and e[2]]
+                self.assertEqual([] if connected else [written - 3], attacks)
+                with TemporaryDirectory() as directory:
+                    path = Path(directory) / 'tie.musicxml'
+                    for written_pitch in (False, True):
+                        musicxml.write_musicxml(doc, path, written_pitch=written_pitch)
+                        root = ET.parse(path)
+                        self.assertEqual(2 if connected else 0, len(root.findall('.//note/tie')))
+                        self.assertEqual(2 if connected else 0, len(root.findall('.//notations/tied')))
+                self.assertEqual(before, doc)
+
+    def test_sounding_projection_preserves_an_existing_written_base(self):
+        source = page('Horn in F')
+        source['events'][0].update(writtenMidi=64, midi=88)
+        event = part_pitch.sounding(dict(pages=[source]))['pages'][0]['events'][0]
+        self.assertEqual((64, 81), (event['writtenMidi'], event['midi']))
+
     def test_selected_systems_and_concert_default(self):
         source = dict(pages=[page('Clarinet in B\u266d'), page('Clarinet', 2), page('Tenor Sax in Bb', 4)])
         original = deepcopy(source)

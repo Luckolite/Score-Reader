@@ -184,6 +184,9 @@ def sounding(document):
             delta = values.get((note['measureIndex'], note['staffIndex']), (0, 0))[1]
             if delta and note.get('kind', 'PITCHED') == 'PITCHED':
                 note = dict(note)
+                # An instrument change can make distinct written heads sound alike.
+                # Keep tie ownership through navigation, including harmonic bases.
+                note.setdefault('writtenMidi', note['midi'])
                 for field in ('midi', '_trillUpperMidi'):
                     if note.get(field) is not None:
                         note[field] = max(0, min(127, note[field] + delta))
@@ -259,10 +262,11 @@ def _concert(note, steps, semitones, wrapped_key, pending):
                 pending.setdefault(note, []).append((group, i + 1, side, delta, value))
 
 
-def notation(root, bars, pages, written, source_marks):
+def notation(root, bars, pages, written, source_marks, *, maps=None):
     if root.find('.//transpose') is not None:
         return
-    maps = [intervals(page) for page in pages]
+    if maps is None:
+        maps = [intervals(page) for page in pages]
     if not any(maps):
         return
     pending = {}

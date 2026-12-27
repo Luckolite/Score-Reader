@@ -452,6 +452,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     printed_octaves = []
     offset = 0
     from .signature_context import openings
+    from .part_pitch import intervals, notation
+    part_maps = [intervals(page) for page in document['pages']]
     tab_tunings = set()
     section = 0
     previous_number = 0
@@ -684,6 +686,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                                                  printed_accidentals.get(note_index))
             events.append(dict(n, start=offset+start, end=offset+(start if is_grace else min(local_start,start+duration)), tie_stop=False, tie_start=False,
                                sourceIdentity=len(events), _sourceSection=section,
+                               partShift=part_maps[page_index].get((measure_index, n.get('staffIndex')), (0, 0))[1],
                                tremoloPage=page_index, retainedClef=clef_export.retained(page, note_index),
                                sharedVoiceOrder=shared_sides.get(note_index, 0),
                                retainedPrintedVoiceSide=printed_voice_sides.get(note_index, 0),
@@ -1233,7 +1236,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                 if index is not None:
                     directions_by_bar[index].append(('dashes', mark))
         from .tie_owners import releasing_links, tie_pitch
-        tie_rows = [dict(start=n['start'], end=n['end'], lane=(staff, tie_pitch(n)),
+        # A written unison cannot sustain across a change of sounding interval.
+        tie_rows = [dict(start=n['start'], end=n['end'], lane=(staff, tie_pitch(n), n['partShift']),
                          tied=n.get('tiedFromPrevious', False), harmonic=n.get('retainedArtificialHarmonic'),
                          eligible=not n.get('grace', False) and event_kind(n) == 'PITCHED') for n in notes]
         tie_links = releasing_links(tie_rows, lambda row: [(row['lane'], 2)],
@@ -1697,8 +1701,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         printed_string_export.write(note, mark)
     for measure, chords in open_harmonic_measures:
         harmonic_export.write_open_harmonics(measure, chords)
-    from .part_pitch import notation
-    neighbors = notation(root, bars, document["pages"], written_pitch, accidental_source_marks)
+    neighbors = notation(root, bars, document["pages"], written_pitch, accidental_source_marks, maps=part_maps)
     spelling_export.fill_required_accidentals(root, accidental_source_marks, octave_owned, neighbors)
     # Staff joining requires attributes first. Apply layout once per final measure.
     for part in root.findall('part'):
