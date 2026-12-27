@@ -17745,6 +17745,9 @@ final class OmrScoreInterpreter {
             boolean fullOpeningSharps = false;
             int emptyWideMeterCopies = 0;
             Integer prior = result.isEmpty() ? null : result.get(result.size() - 1).fifths();
+            SignatureGlyph loneNatural = null;
+            Staff naturalStaff = null, flatStaff = null;
+            float flatEnd = Float.NaN;
             float upperHead = Float.NaN, lowerHead = Float.NaN;
             Integer courtesy =
                     resolveCourtesy(
@@ -18115,6 +18118,13 @@ final class OmrScoreInterpreter {
                 if (!firstInRow && clef == null && courtesy == null)
                     corroborateInlineCancellation(glyphs, recognized, candidates, labels, gray,
                             repeatedSharpSource, width, height, staff, boundary, firstHead, prior, rawCourtesy);
+                if (!firstInRow && clef == null && courtesy == null && staff.count == 2
+                        && (prior == null || prior == 0)
+                        && glyphs.size() == 1 && glyphs.get(0).accidental == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                        && Float.isFinite(glyphs.get(0).pitchY) && firstHead - glyphs.get(0).x > 1.5f * staff.gap) {
+                    naturalStaff = staff;
+                    loneNatural = glyphs.get(0);
+                }
                 List<SignatureGlyph> singleBarRun =
                         singleBarCancellationRun(
                                 labels,
@@ -18419,6 +18429,12 @@ final class OmrScoreInterpreter {
                         && firstHead - run.get(run.size() - 1).x >= staff.gap * 2.15f
                         && orderedSignaturePitches(labels, width, height, run, recognized, staff))
                     completeInlineSharpOwners.add(new InlineSharpVote(staff, boundary, firstHead, run, recognized));
+                if (!firstInRow && clef == null && staff.count == 2 && fifths == -2
+                        && (prior == null || prior == 0)
+                        && firstHead - run.get(run.size() - 1).x > 1.5f * staff.gap) {
+                    flatStaff = staff;
+                    flatEnd = run.get(run.size() - 1).x;
+                }
                 votes.put(fifths, votes.getOrDefault(fifths, 0) + 1);
             }
             if (measureIndex == 0 && votes.isEmpty()
@@ -18475,6 +18491,24 @@ final class OmrScoreInterpreter {
                     for (int i = 0; aligned && i < lower.size(); i++)
                         aligned = Math.abs(upper.get(i).x - lower.get(i).x) <= .25f * staffs.get(0).gap;
                     if (aligned) votes.put(0, 2);
+                }
+            }
+            if (naturalStaff != null && flatStaff != null && naturalStaff.index != flatStaff.index
+                    && votes.size() == 1 && votes.getOrDefault(-2, 0) == 1
+                    && Math.abs(loneNatural.x - flatEnd) <= .25f * naturalStaff.gap) {
+                float boundary = measure.left() * width;
+                var a = disputedCancellation(gray, repeatedSharpSource, width, height, naturalStaff,
+                        boundary, loneNatural.x, candidates, rawCourtesy);
+                var b = a.isEmpty() ? List.<SignatureGlyph>of()
+                        : disputedCancellation(gray, repeatedSharpSource, width, height, flatStaff,
+                                boundary, flatEnd, candidates, rawCourtesy);
+                if (!b.isEmpty() && Math.abs(a.get(0).x - b.get(0).x) <= .25f * naturalStaff.gap) {
+                    var first = cancellationEvidence(labels, gray, width, height, a, naturalStaff, candidates);
+                    var second = cancellationEvidence(labels, gray, width, height, b, flatStaff, candidates);
+                    // The prior is unknown or already neutral. Withdraw the
+                    // contradicted vote without creating a new signature.
+                    if (first.cancels(2) || first.cancels(-2) || second.cancels(2) || second.cancels(-2))
+                        votes.clear();
                 }
             }
             // The two aligned dyads have different written intervals, so the flats
@@ -22417,6 +22451,42 @@ final class OmrScoreInterpreter {
             sampled += count;
         }
         return sampled > 0 && covered >= sampled * .90f;
+    }
+
+    // Re-read the two printed bodies only when the two staves disagree
+    // about the same final sign. Pad the contour window for clipped tips,
+    // but keep pitch and alignment in the original staff frame.
+    private static List<SignatureGlyph> disputedCancellation(byte[] gray, byte[] raw,
+            int width, int height, Staff staff, float boundary, float end,
+            List<AccidentalCandidate> candidates, RawCourtesyBudget budget) {
+        float gap = staff.gap;
+        if (!sameRaster(gray, raw) || budget == null || budget.exhausted
+                || !cancellationBar(gray, width, height, staff, boundary)) return List.of();
+        var run = new ArrayList<SignatureGlyph>(2);
+        for (var candidate : candidates) {
+            var c = candidate.component;
+            if (c.centerY < staff.top - gap || c.centerY > staff.bottom + gap
+                    || c.minX < boundary - .35f * gap || c.centerX > end + .25f * gap
+                    || c.maxY - c.minY + 1 < 2 * gap || c.maxY - c.minY + 1 > 4 * gap) continue;
+            if (run.size() >= 2) return List.of();
+            var body = rawCourtesyNaturalBody(gray, width, height, c, gap, budget);
+            if (body == null) body = rawCourtesyNaturalBody(gray, width, height, c, gap * 1.25f, budget);
+            if (body == null) return List.of();
+            if (raw != gray) {
+                var other = rawCourtesyNaturalBody(raw, width, height, c, gap, budget);
+                if (other == null) other = rawCourtesyNaturalBody(raw, width, height, c, gap * 1.25f, budget);
+                if (other == null || Math.abs(body.pitchY - other.pitchY) > .2f * gap) return List.of();
+            }
+            run.add(new SignatureGlyph(body.component.centerX, ScoreNoteEvent.ACCIDENTAL_NATURAL,
+                    body.pitchY, body.component));
+        }
+        if (run.size() != 2) return List.of();
+        run.sort(Comparator.comparingDouble(SignatureGlyph::x));
+        float dx = run.get(1).x - run.get(0).x;
+        float dy = Math.abs(run.get(1).pitchY - run.get(0).pitchY);
+        if (dx < .75f * gap || dx > 1.5f * gap || dy < 1.15f * gap || dy > 2.25f * gap
+                || Math.abs(run.get(1).x - end) > .3f * gap) return List.of();
+        return run;
     }
 
     // Fragmented semantic islands can still cover two complete printed

@@ -201,4 +201,51 @@ public final class CourtesyKeySignatureTest {
         for (int damage = 1; damage <= 4; damage++)
             assertEquals(List.of(2), printedOnly(damage));
     }
+
+    private List<Integer> disputedPair(boolean flatSource) {
+        var f = new JoinedSignatureSharpTest();
+        int w = JoinedSignatureSharpTest.W, h = JoinedSignatureSharpTest.H;
+        for (int top : new int[]{100, 260}) {
+            f.row(top, 0, 0, false);
+            for (int y = top; y <= top + 64; y++)
+                for (int x = 390; x <= 392; x++) f.ink(x, y, 1);
+            for (int y = top - 16; y <= top + 38; y++)
+                for (int x = 342; x <= 358; x++)
+                    if (f.labels[y*w+x] == 1 || f.labels[y*w+x] == 2)
+                        f.ink(x + 110, y, f.labels[y*w+x]);
+        }
+        // The mask drops one natural's internal strokes and labels
+        // the opposite staff as two flats. Preserve both source versions.
+        byte[] baseline = f.gray.clone();
+        for (int top : new int[]{100, 260}) {
+            natural(f, 406, top);
+            natural(f, 422, top + 24);
+        }
+        byte[] paper = f.gray.clone();
+        for (int y = 73; y <= 130; y++) java.util.Arrays.fill(f.labels, y*w+399, y*w+414, (byte) 0);
+        for (int y = 80; y <= 120; y++) java.util.Arrays.fill(f.labels, y*w+403, y*w+409, (byte) 3);
+        for (int y = 230; y <= 315; y++) java.util.Arrays.fill(f.labels, y*w+399, y*w+434, (byte) 0);
+        System.arraycopy(baseline,230*w,f.gray,230*w,86*w);
+        for (int i = 0; i < 2; i++) {
+            int x=400+i*16, y=270+i*24;
+            for (int yy = y - 28; yy <= y + 7; yy++)
+                for (int xx = x; xx <= x + 2; xx++) f.ink(xx, yy, 3);
+            for (int yy = y - 7; yy <= y + 7; yy++)
+                for (int xx = x + 2; xx <= x + 12; xx++) {
+                    double v = Math.pow((xx - x - 3) / 9d, 2) + Math.pow((yy - y) / 7d, 2);
+                    if (v <= 1 && v >= .35) f.ink(xx, yy, 3);
+                }
+        }
+        var regions = List.of(new MeasureRegion(180f/w, 400f/w, 65f/h, 359f/h),
+                new MeasureRegion(400f/w, 620f/w, 65f/h, 359f/h));
+        var keys = OmrScoreInterpreter.analyze(f.labels, paper, w, h, regions, flatSource ? f.gray : paper).keyChanges();
+        var result = new java.util.ArrayList<Integer>();
+        for (var key : keys) result.add(key.fifths());
+        return result;
+    }
+
+    @Test public void disputedNaturalPair() {
+        assertEquals(List.of(), disputedPair(false));
+        assertEquals(List.of(-2), disputedPair(true));
+    }
 }
