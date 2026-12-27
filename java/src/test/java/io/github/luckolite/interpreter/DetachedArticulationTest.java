@@ -83,6 +83,8 @@ public class DetachedArticulationTest {
                 sign(ink, side, accent);
                 assertEquals(accent ? NoteArticulation.ACCENT : NoteArticulation.MARCATO,
                         read(ink, ink.clone()));
+                assertEquals(accent ? NoteArticulation.ACCENT : NoteArticulation.MARCATO,
+                        read(ink, ink));
                 assertEquals(0, read(ink, paper()));
                 assertEquals(0, read(paper(), ink));
             }
@@ -101,6 +103,7 @@ public class DetachedArticulationTest {
             }
         }
         assertEquals(0, read(ink, ink.clone()));
+        assertEquals(0, read(ink, ink));
         var filled = paper();
         sign(filled, -1, false);
         var open = filled.clone();
@@ -109,6 +112,7 @@ public class DetachedArticulationTest {
             Arrays.fill(filled, pos - j / 2, pos + j / 2 + 1, (byte) 0);
         }
         assertEquals(0, read(filled, filled.clone()));
+        assertEquals(0, read(filled, filled));
         assertEquals(0, read(open, filled));
     }
 
@@ -124,6 +128,7 @@ public class DetachedArticulationTest {
         assertSame(marked, notes.get(0));
         sign(ink, 1, false);
         assertEquals(0, read(ink, ink.clone()));
+        assertEquals(0, read(ink, ink));
     }
 
     @Test public void dotsNeedAnAttachedShaftAndWhitespaceInBothRasters() {
@@ -132,10 +137,13 @@ public class DetachedArticulationTest {
             for (int x = X + 5; x <= X + 7; x++) ink[y * W + x] = 0;
         var dot = ink.clone();
         assertEquals(0, read(ink, ink.clone()));
+        assertEquals(0, read(ink, ink));
         for (int y = 41; y <= Y; y++) ink[y * W + X + 6] = 0;
         assertEquals(NoteArticulation.STACCATO, read(ink, ink.clone()));
+        assertEquals(NoteArticulation.STACCATO, read(ink, ink));
         assertEquals(0, read(ink, dot));
         for (int y = 37; y < 41; y++) ink[y * W + X + 6] = 0;
         assertEquals(0, read(ink, ink.clone()));
+        assertEquals(0, read(ink, ink));
     }
 }

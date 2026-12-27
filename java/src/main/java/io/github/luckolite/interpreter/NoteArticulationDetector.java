@@ -2567,10 +2567,12 @@ final class NoteArticulationDetector {
                     if (raw && mark == NoteArticulation.STACCATO
                             && pedalReleasePetal(notes.get(best), glyph, gray, sourceGray, width, height))
                         continue;
-                    if (raw && sourceGray != gray && mark == NoteArticulation.STACCATO
+                    if (raw && mark == NoteArticulation.STACCATO
                             && (compactRuleCrossing(notes.get(best), glyph, sourceGray, width, height)
-                                    || flagTip(notes.get(best), glyph, sourceGray, width, height)
-                                    || paleRuleFragment(notes.get(best), glyph, labels, sourceGray, width, height)))
+                                    || sourceGray != gray
+                                            && (flagTip(notes.get(best), glyph, sourceGray, width, height)
+                                                    || paleRuleFragment(notes.get(best), glyph, labels,
+                                                            sourceGray, width, height))))
                         continue;
                     if (ownedFar) evidence.claim(best);
                     if (faint) claimedAccents.add(glyph);
@@ -2891,8 +2893,12 @@ final class NoteArticulationDetector {
     /** Bare upstems can own marks on the shaft side, including dots between two rules. */
     static void recoverShaftMarks(List<ScoreNoteEvent> notes, List<Anchor> anchors,
             byte[] gray, byte[] raw, int width, int height) {
-        if (gray == null || raw == null || gray == raw || notes.size() != anchors.size()
+        if (gray == null || raw == null || notes.size() != anchors.size()
                 || gray.length != (long) width * height || raw.length != gray.length) return;
+        if (gray == raw) {
+            DetachedArticulation.recover(notes, anchors, gray, raw, width, height);
+            return;
+        }
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
             var head = anchors.get(i);

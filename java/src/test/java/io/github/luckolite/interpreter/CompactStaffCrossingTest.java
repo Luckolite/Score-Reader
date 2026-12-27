@@ -33,6 +33,20 @@ public class CompactStaffCrossingTest {
         assertFalse(NoteArticulationDetector.compactRuleCrossing(head, glyph, ink, W, H));
     }
 
+    @Test public void crossingVetoAlsoAppliesWhenOnlyTheOriginalRasterIsAvailable() {
+        var head = new NoteArticulationDetector.Anchor(64, 57, 7, 0, null, 36, 64, 0, 1);
+        byte[] labels = new byte[W * H], ink = paper();
+        int p = W * 50 + 64;
+        Arrays.fill(ink, 50 * W, 51 * W, (byte) 188);
+        ink[p] = ink[p + 1] = ink[p + W] = (byte) 126;
+        for (int j = 1; j <= 3; j++) ink[p - W * j + j / 2] = (byte) 167;
+        assertEquals(0, NoteArticulationDetector.detect(labels, ink, W, H, List.of(head))[0]);
+        assertEquals(0, NoteArticulationDetector.detect(labels, ink, W, H, List.of(head), ink.clone())[0]);
+        for (int j = 1; j <= 3; j++) ink[p - W * j + j / 2] = (byte) 255;
+        assertEquals(NoteArticulation.STACCATO,
+                NoteArticulationDetector.detect(labels, ink, W, H, List.of(head))[0]);
+    }
+
     @Test public void aStemBeyondATrimmedWedgeMustStayConnected() {
         byte[] ink = paper();
         var tip = new NoteArticulationDetector.Glyph(61, 44, 63, 50, 0, new int[0]);
