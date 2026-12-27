@@ -76320,7 +76320,21 @@ final class OmrScoreInterpreter {
             while (b >= a && !Float.isFinite(rows[b])) b--;
             if (a >= b) return true;
             int left = columns[a], right = columns[b];
-            if (left < 0 || right >= width || right - left > gap * 2.2f || right <= left) return true;
+            if (left < 0 || right >= width || right <= left) return true;
+            // A clef loop can trace a long, smooth bow well before the first attack.
+            // Require the detached arc itself to belong to the header.
+            if (!outgoing && note.head.centerX - right > 1.5f * gap) {
+                int seen = 0, header = 0;
+                for (int i = a; i <= b; i++) {
+                    if (!Float.isFinite(rows[i])) continue;
+                    int x = columns[i], y = Math.round(rows[i]);
+                    if (x < 0 || x >= width || y < 0 || y >= height) return true;
+                    seen++;
+                    if (labels[y * width + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) header++;
+                }
+                if (seen >= 5 && header * 5 >= seen * 3) return false;
+            }
+            if (right - left > gap * 2.2f) return true;
             if (hollowSecondOwns(left, right, rows, a, b, gap)) return false;
             if (outgoing) return true;
             float center = note.head.centerY + (note.event.staffStep() - 4) * .5f * gap;

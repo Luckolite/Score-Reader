@@ -120,4 +120,24 @@ public final class IncomingBoundaryInkTest {
             assertFalse((boolean) owns.invoke(arc(upper, 1, bit, x, 236), arc(lower, 0, bit, x, 236)));
         }
     }
+
+    @Test public void detachedClefLoopCannotBecomeAnIncomingTie() throws Exception {
+        var owner = IncomingTieGridScenes.note(0, 180, 226, 0, 2, 3);
+        byte[] labels = new byte[W * H], gray = new byte[W * H];
+        Object proof = IncomingTieGridScenes.make("BoundaryShoulder", labels,
+                gray, W, H, owner, List.of(owner), false, null);
+        var accept = proof.getClass().getDeclaredMethod("accept", int[].class, float[].class);
+        accept.setAccessible(true);
+        var rows = new float[]{221, 217, 216, 217, 221};
+        var left = new int[]{108, 117, 126, 135, 144};
+        var near = new int[]{136, 145, 154, 163, 172};
+        for (int i = 0; i < rows.length; i++) {
+            labels[(int) rows[i] * W + left[i]] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+            labels[(int) rows[i] * W + near[i]] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+        }
+        assertFalse((boolean) accept.invoke(proof, left, rows));
+        assertTrue((boolean) accept.invoke(proof, near, rows));
+        for (int i = 0; i < 3; i++) labels[(int) rows[i] * W + left[i]] = OmrMeasurePostProcessor.SYMBOL;
+        assertTrue((boolean) accept.invoke(proof, left, rows));
+    }
 }

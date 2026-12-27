@@ -195,6 +195,12 @@ def _write_decoder_raster(folder, corrected):
     return path
 
 
+_GENERAL_RECOGNITION_WARNINGS = (
+    "Experimental recognition: review pitches, accidentals, ties and timing.",
+    "OCR can miss small or faint text. The initial meter is a fallback when printed evidence is missing.",
+)
+
+
 # Identity distinguishes the default from an explicit 4/4, including in documents.
 _DEFAULT_METER = tuple([4, 4])
 PAGE_LAYOUTS = ("auto", "single", "spread", "left", "right",
@@ -1007,7 +1013,8 @@ class Interpreter:
                     candidate = {}
                 # Keep diagnostics separate from recognitionReview, which controls meter selection.
                 if candidate.get("headReviewMeasures"):
-                    result["headReviewMeasures"] = candidate["headReviewMeasures"]
+                    result["headReviewMeasures"] = sorted(set(result.get("headReviewMeasures", ()))
+                                                         | set(candidate["headReviewMeasures"]))
                 if candidate.get("pitchDisputes"):
                     result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0],
                                                        retainedOriginal=True, pitchDisputes=candidate["pitchDisputes"])
@@ -1084,23 +1091,22 @@ class Interpreter:
         result["initialMeter"] = list(meter)
         result["initialKeyFifths"] = key_fifths
         printed_warnings = result.get("warnings", [])
-        result["warnings"] = ["Experimental recognition: review pitches, accidentals, ties and timing.",
-                              "OCR can miss small or faint text; the initial meter is an argument, not an automatic reading."]
+        result["warnings"] = list(_GENERAL_RECOGNITION_WARNINGS)
         result["warnings"].extend(printed_warnings)
         result["warnings"].extend(result.get("tablatureWarnings", []))
         if inferred_meter is not None:
             result["warnings"].append(f"Opening meter inferred as {inferred_meter[0]}/{inferred_meter[1]} "
                                       "from repeated written rhythms. Verify against the original score.")
         if result.get("recognitionReview", {}).get("unavailable"):
-            result["warnings"].append("The second meter check was unavailable. Check the opening meter.")
+            result["warnings"].append("Additional recognition was unavailable. Check this page against the original.")
         if result.get("tempoReviewMeasures"):
             bars = ", ".join(str(i + 1) for i in result["tempoReviewMeasures"])
             result["warnings"].append("Check the printed tempo unit in page measures " + bars
                                       + ". Playback skips the unclear mark.")
         if result.get("headReviewMeasures"):
             bars = ", ".join(str(i + 1) for i in result["headReviewMeasures"])
-            result["warnings"].append("Two scans disagree on noteheads, staff assignment, dots or accidentals in page measures "
-                                      + bars + ". The first reading was kept.")
+            result["warnings"].append(
+                "Check noteheads, staff assignment, dots or accidentals in page measures " + bars + ".")
         if result.get("timingReviewMeasures"):
             measures = ", ".join(str(i + 1) for i in result["timingReviewMeasures"])
             result["warnings"].append("Check rhythm in these page measures (counting from 1): " + measures)

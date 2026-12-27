@@ -8421,15 +8421,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "bb12d8d2f82cd8e8530d314e805c3d87623867dac205abe961fa64edf606b07c",
+      "source_sha256": "338605baecf84a8bd30c800a3c69cfef2f56649889846f7114bf450752b124fd",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "review_note": "Shared optical ownership of accidentals and apparent rests next to displaced hollow attacks, with existing runtime adapters preserved.",
-      "source_normalized_sha256": "bb12d8d2f82cd8e8530d314e805c3d87623867dac205abe961fa64edf606b07c",
+      "review_note": "Both decoders reject a detached incoming bow when the trace is dominated by clef/key ink, with other tie evidence unaffected.",
+      "source_normalized_sha256": "338605baecf84a8bd30c800a3c69cfef2f56649889846f7114bf450752b124fd",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "abd67afb82706e351b5171957ca5047ad5d74e879ccbe453dcf6b1b680f8a072",
+      "standalone_sha256": "ae76bce05903a22bd32f5c51086a5a27a29872b062435a34e13f2ae19ac1f6c0",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "138af081ff924ce6962bb8ab3354301badad1656",
+      "reviewed_app_commit": "4d5e007978d3d4d19054e95151fde4f709c6665e",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8440,7 +8440,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "abd67afb82706e351b5171957ca5047ad5d74e879ccbe453dcf6b1b680f8a072",
+      "standalone_normalized_sha256": "ae76bce05903a22bd32f5c51086a5a27a29872b062435a34e13f2ae19ac1f6c0",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -25954,8 +25954,8 @@
       "source_sha256": "ea9e56740b57020be8cee8b5ab1335ca6bf38c4f6060b98faddc4bc17fc1274b",
       "source_normalized_sha256": "ea9e56740b57020be8cee8b5ab1335ca6bf38c4f6060b98faddc4bc17fc1274b",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "c110aeeadb3f55e627269fd20d79bf252912e8540fa920bebb5e25a250e1d587",
-      "standalone_normalized_sha256": "c110aeeadb3f55e627269fd20d79bf252912e8540fa920bebb5e25a250e1d587",
+      "standalone_sha256": "8806475086530c743d104d5cd418e3341f5f3e0ceeda3545627215d51108621e",
+      "standalone_normalized_sha256": "8806475086530c743d104d5cd418e3341f5f3e0ceeda3545627215d51108621e",
       "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
@@ -25965,7 +25965,7 @@
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
       "release_1166_review": "The verified 1166 worker uses the same public V4 asset through LiteRT for all supported guide layouts and no longer dispatches V3 or V11 segmentation. It still owns the release runtime and cache adapter.",
-      "review_note": "The standalone decoder requests independent neighbor evidence only on eligible original pages and preserves the selected base on abstention."
+      "review_note": "Standalone keeps independent first-pass advisory evidence when an alternate read is declined and describes only the uncertainty observed."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -33101,13 +33101,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "8dfe4f9dea33bb51c816266a6aef6b5141b7a99853742642e73ae968065a1196",
-      "source_normalized_sha256": "8dfe4f9dea33bb51c816266a6aef6b5141b7a99853742642e73ae968065a1196",
+      "source_sha256": "57e046f69ec610d73537437b3020e5153c806a67eac7a8e2655c48a041e08234",
+      "source_normalized_sha256": "57e046f69ec610d73537437b3020e5153c806a67eac7a8e2655c48a041e08234",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "50d4a5ddbf5d779a46b0089baff01f89c44f29ad",
+      "reviewed_app_commit": "4d5e007978d3d4d19054e95151fde4f709c6665e",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "App MusicXML now binds cue labels to the staff that owns the printed cue notes. The standalone writer already resolves cue-caption scope.",
+      "review_note": "App preserves an exact printed accidental owner and uses the same provisional register as playback when the clef cannot be established. Reader keeps its established provisional policy.",
       "accuracy_review": "App pedal and glissando links respect retained physical source sections. Standalone uses its writer dispatcher and Python pedal sheets; its shared voice-evidence module is unchanged.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
@@ -33403,12 +33403,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IncomingBoundaryInkTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/IncomingBoundaryInkTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "774124d1120bdec0c6898aac3e586b24f947eda755b3730b63f9151f2d83f5e7",
-      "source_normalized_sha256": "774124d1120bdec0c6898aac3e586b24f947eda755b3730b63f9151f2d83f5e7",
-      "standalone_sha256": "74b52b4c214c49325664f6ff0a8189aca13624a71f4214e8229a8fde122226e0",
-      "standalone_normalized_sha256": "74b52b4c214c49325664f6ff0a8189aca13624a71f4214e8229a8fde122226e0",
-      "reviewed_app_commit": "2ce622f1cb8a13d3ae2467d0b884d74a9dd78065",
-      "accuracy_review": "Compare actual flag roots and connected shafts on the reread. Separate shared chord tie ink and reject false incoming arcs on headers and hollow seconds, and distinguish returning flags and beam corners."
+      "source_sha256": "dd132f6f0a83213127800d47de40a4f6e9b81d4c687237cb4ffa53ec76644bc4",
+      "source_normalized_sha256": "dd132f6f0a83213127800d47de40a4f6e9b81d4c687237cb4ffa53ec76644bc4",
+      "standalone_sha256": "e8424977e522913a3d0ed3de4ff1be97de4bc22a229eec6efd9fde50d69b7a58",
+      "standalone_normalized_sha256": "e8424977e522913a3d0ed3de4ff1be97de4bc22a229eec6efd9fde50d69b7a58",
+      "reviewed_app_commit": "4d5e007978d3d4d19054e95151fde4f709c6665e",
+      "accuracy_review": "Compare actual flag roots and connected shafts on the reread. Separate shared chord tie ink and reject false incoming arcs on headers and hollow seconds, and distinguish returning flags and beam corners.",
+      "review_note": "Paired original tests cover detached clef ink and preserved genuine tie ownership."
     },
     "CompactStaffCrossingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactStaffCrossingTest.java",
@@ -34284,9 +34285,10 @@
       "standalone_path": "src/sheet_music_recognition/cli.py",
       "license": "Apache-2.0",
       "origin": "Original standalone adapter, reviewed against paired application and desktop behavior.",
-      "standalone_sha256": "d2728746bfbb4d765fd94b85c4564dafaf68917f90ce36aa4432a1434921f8ac",
-      "standalone_normalized_sha256": "d2728746bfbb4d765fd94b85c4564dafaf68917f90ce36aa4432a1434921f8ac",
-      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures."
+      "standalone_sha256": "b3bb92248d04a8f37c3c90b005a15f2e34851d6832c53c7fff4df02f6369a2f2",
+      "standalone_normalized_sha256": "b3bb92248d04a8f37c3c90b005a15f2e34851d6832c53c7fff4df02f6369a2f2",
+      "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
+      "review_note": "Standalone CLI exposes page-specific recognition advisories using the physical source page number."
     },
     "IsolatedSextupletTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IsolatedSextupletTest.java",
@@ -34441,12 +34443,12 @@
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "c110aeeadb3f55e627269fd20d79bf252912e8540fa920bebb5e25a250e1d587",
-      "standalone_normalized_sha256": "c110aeeadb3f55e627269fd20d79bf252912e8540fa920bebb5e25a250e1d587",
+      "standalone_sha256": "8806475086530c743d104d5cd418e3341f5f3e0ceeda3545627215d51108621e",
+      "standalone_normalized_sha256": "8806475086530c743d104d5cd418e3341f5f3e0ceeda3545627215d51108621e",
       "accuracy_review": "The previous manifest pointed to f44274e5. Verified the intervening 740d9a3c decoder callback, cacheability and review-worker adapters in the frozen base. The candidate adds uncertainty warnings without choosing the rejected image.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
-      "review_note": "The standalone decoder requests independent neighbor evidence only on eligible original pages and preserves the selected base on abstention."
+      "review_note": "Standalone keeps independent first-pass advisory evidence when an alternate read is declined and describes only the uncertainty observed."
     },
     "tests/test_recognition_review.py": {
       "standalone_path": "tests/test_recognition_review.py",
@@ -34891,10 +34893,10 @@
       "source_path": "tools/native-worker/printed_page.py",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "26a5a54ab16c3c107e01de42cff5121ef4d7ca8d70f7d8e142c34a71cda06954",
-      "source_normalized_sha256": "26a5a54ab16c3c107e01de42cff5121ef4d7ca8d70f7d8e142c34a71cda06954",
-      "review_note": "The mobile and desktop V4 bridge calls the shared evidence verifier and keeps contextual and ordinary results separate. Standalone uses its ordered document API.",
-      "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9"
+      "source_sha256": "1bc8f6625e3a0f29f4108e53e629a4fe15ff2053e1e2522a8777d84b3bad79b2",
+      "source_normalized_sha256": "1bc8f6625e3a0f29f4108e53e629a4fe15ff2053e1e2522a8777d84b3bad79b2",
+      "review_note": "The paired V4 bridge keeps advisories outside the guide bytes. Android receives its existing optional note review payload and Windows adds rhythm and tempo diagnostics.",
+      "reviewed_app_commit": "4d5e007978d3d4d19054e95151fde4f709c6665e"
     },
     "GenerateGuideSources.java": {
       "source_path": "tools/guide-sources/GenerateGuideSources.java",
@@ -34956,6 +34958,14 @@
       "standalone_sha256": "5c141accac0a838e86739b80095c456045ebb0eba9b4f9b92c9925ae528ad8ca",
       "standalone_normalized_sha256": "5c141accac0a838e86739b80095c456045ebb0eba9b4f9b92c9925ae528ad8ca",
       "review_note": "Original selection and abstention tests."
+    },
+    "tests/test_uncertainty_reports.py": {
+      "standalone_path": "tests/test_uncertainty_reports.py",
+      "origin": "Original first-pass, partial, failed retry and CLI warning controls.",
+      "license": "Apache-2.0",
+      "standalone_sha256": "078ef91ffc871c505581c3a36cfcf8ff244242713b1880e1e6090214dca3dadf",
+      "standalone_normalized_sha256": "078ef91ffc871c505581c3a36cfcf8ff244242713b1880e1e6090214dca3dadf",
+      "review_note": "Original first-pass, partial, failed retry and CLI warning controls."
     }
   },
   "finite_curved_approach_review": {

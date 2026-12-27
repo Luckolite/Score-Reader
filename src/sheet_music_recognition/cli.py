@@ -11,7 +11,7 @@ from contextlib import contextmanager
 
 from .sheet_layouts import LAYOUTS
 from .document import interpret_document
-from .reader import Interpreter, PAGE_LAYOUTS, _DEFAULT_METER
+from .reader import Interpreter, PAGE_LAYOUTS, _DEFAULT_METER, _GENERAL_RECOGNITION_WARNINGS
 from .midi import write_midi
 from .musicxml import write_musicxml
 
@@ -122,6 +122,11 @@ def main():
                 _release_after_prediction=use_deferred_model,
             )
         results = document["pages"]
+        for index, page in enumerate(results, 1):
+            number = page.get("sourcePage", index)
+            for warning in dict.fromkeys(page.get("warnings", ())):
+                if warning not in _GENERAL_RECOGNITION_WARNINGS:
+                    print(f"Page {number}: {warning}", file=sys.stderr)
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(json.dumps(document, indent=2, allow_nan=False) + "\n", encoding="utf-8")
