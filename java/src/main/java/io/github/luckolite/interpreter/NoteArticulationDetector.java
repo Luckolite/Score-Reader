@@ -318,6 +318,65 @@ final class NoteArticulationDetector {
 
     record BowMark(int owner, int technique, ScoreTechniqueChange.BowPlacement placement) {}
 
+    // A V between two staves may already be the upper note's downward marcato.
+    // Only withhold the lower bow when that same short angle fits its marked owner.
+    private static boolean claimedMarcato(Glyph glyph, List<Glyph> bodies, int owner, List<Anchor> notes,
+            byte[] gray, int width, int height,
+            List<ScoreNoteEvent> events, List<PlayingTechniqueDetector.Staff> staffs) {
+        var lower = staffs.get(notes.get(owner).staff);
+        float gap = lower.gap();
+        if (glyph.bottom - glyph.top + 1 > 1.42f * gap
+                || lower.top() - glyph.y() < 2 * gap) return false;
+        for (int i = 0; i < notes.size(); i++) {
+            var event = events.get(i);
+            if ((event.articulations() & NoteArticulation.MARCATO) == 0
+                    || event.measureIndex() != events.get(owner).measureIndex()) continue;
+            var other = notes.get(i);
+            if (other.staff < 0 || other.staff >= staffs.size() || !(other.gap >= 6 && other.gap <= 24)) continue;
+            var upper = staffs.get(other.staff);
+            float distance = glyph.y() - upper.bottom();
+            if (upper.index() + 1 != lower.index() || upper.count() != lower.count()
+                    || distance < .5f * other.gap || distance > 3.4f * other.gap
+                    || distance >= lower.top() - glyph.y() || glyph.y() - other.y < 1.05f * other.gap
+                    || glyph.y() - other.y > 6.2f * other.gap) continue;
+            int w = glyph.right - glyph.left + 1, h = glyph.bottom - glyph.top + 1;
+            if (w < .68f * other.gap || h < .77f * other.gap || h < .76f * w || h > 1.3f * w) continue;
+            float dx = glyph.x() - other.x;
+            if (Math.abs(dx) > .25f * other.gap + 1.5f) {
+                // A second can share the attack column on the left of its descending shaft.
+                if (dx < .75f * other.gap || dx > 1.4f * other.gap
+                        || event.stemDirection() != -1) continue;
+                boolean second = false;
+                for (int j = 0; j < notes.size(); j++) {
+                    var peer = events.get(j);
+                    if (notes.get(j).staff == other.staff && peer.measureIndex() == event.measureIndex()
+                            && peer.staffStep() + 1 == event.staffStep() && peer.stemDirection() <= 0
+                            && Math.abs(notes.get(j).x - other.x) < .22f * other.gap) {
+                        second = true;
+                        break;
+                    }
+                }
+                if (!second) return false;
+                var stem = PairedTremoloInk.stem(gray, width, height, glyph.x(), other.y, other.gap, -1, 176);
+                if (stem == null || stem.x() <= other.x || stem.x() >= glyph.x()
+                        || glyph.top - stem.endY() < 1 || glyph.top - stem.endY() > .9f * other.gap) return false;
+            }
+            // The event bit alone has no side. Leave two separately printed signs alone.
+            for (var mark : bodies) {
+                if (mark == glyph || Math.abs(mark.x() - other.x) > .25f * other.gap + 1.5f
+                        || Math.abs(mark.y() - other.y) > 6.2f * other.gap) continue;
+                float mw = (mark.right - mark.left + 1) / other.gap;
+                float mh = (mark.bottom - mark.top + 1) / other.gap;
+                if (mw >= .5f && mw <= 1.8f && mh >= .6f && mh <= 1.7f
+                        && (mark.bottom < upper.top() || mark.top > upper.bottom())
+                        && Math.abs(mark.y() - other.y) < glyph.y() - other.y + 1.5f * other.gap)
+                    return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
     /** Complete finite raw bow bodies, with unique attack ownership. Never articulation bits. */
     static List<BowMark> bowMarks(
             byte[] labels,
@@ -401,10 +460,12 @@ final class NoteArticulationDetector {
         work += (long) componentCount * notes.size() * 9 + notes.size() + 32;
         if (work > 256_000_000L) return List.of();
         int[] geometryPeers = new int[notes.size()];
+        boolean hasMarcato = false;
         var lowerAnchors = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
             var event = events.get(i);
+            if ((event.articulations() & NoteArticulation.MARCATO) != 0) hasMarcato = true;
             if (note.staff >= 0 && note.staff < staffs.size() && note.gap >= 10 && note.gap <= 24
                     && note.y - staffs.get(note.staff).bottom() >= 1.20f * note.gap
                     && event.kind() == ScoreNoteEvent.Kind.PITCHED
@@ -664,6 +725,11 @@ final class NoteArticulationDetector {
                     if (!certifiedUpBowInSource(g, gray, width, height, 130)
                             || !certifiedUpBowInSource(g, original, width, height, 130)) continue;
                 }
+            }
+            if (up && hasMarcato && staffs.get(n.staff).index() > 0) {
+                work += 24L * notes.size() + 16L * glyphs.size() + 16384;
+                if (work > 256_000_000L) return List.of();
+                if (claimedMarcato(g, glyphs, owner, notes, gray, width, height, events, staffs)) continue;
             }
             result.add(
                     new BowMark(

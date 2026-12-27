@@ -89,6 +89,28 @@ public class BowDirectionTest {
     }
 
     @Test
+    public void aPrintedMarcatoCannotAlsoBeTheBowOnTheNextStaff() throws Exception {
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(75, 107, 8, 0, 2),
+                new PlayingTechniqueDetector.Staff(155, 187, 8, 1, 2));
+        var bars = List.of(new MeasureRegion(0, 1, 0, 1));
+        var upper = new ScoreNoteEvent(0, .5f, 4, 0, 2, 91f / H, false, 0, 0, 2, 1f)
+                .withArticulations(NoteArticulation.MARCATO);
+        var lower = new ScoreNoteEvent(0, .5f, 4, 1, 2, 171f / H, false, 0, 0, 2, 1f);
+        var notes = List.of(upper, lower);
+        font('\uE4AD', 32, 0);
+        var sign = g.clone();
+        assertTrue(BowDirectionDetector.detect(l, g, W, H, staffs, bars, notes).isEmpty());
+        assertEquals(ScoreTechniqueChange.UP_BOW, BowDirectionDetector.detect(l, g, W, H, staffs,
+                bars, List.of(upper.withArticulations(0), lower)).get(0).technique());
+        font('\uE610', 32, 0);
+        for (int i = 0; i < g.length - 24 * W; i++)
+            if ((g[i] & 255) < 255) sign[i + 24 * W] = g[i];
+        var bows = BowDirectionDetector.detect(l, sign, W, H, staffs, bars, notes);
+        assertEquals(List.of(new ScoreTechniqueChange(0, .5f, 1, 2, ScoreTechniqueChange.DOWN_BOW,
+                ScoreTechniqueChange.BowPlacement.ABOVE)), bows);
+    }
+
+    @Test
     public void originalBravuraUpBowExactOnset() throws Exception {
         font('\uE612', 80, 0);
         var n = note(250, 0);
