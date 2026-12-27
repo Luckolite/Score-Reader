@@ -72,15 +72,20 @@ public final class PrintedCueSizeOriginalTest {
 
     private static Example ledgerPassage(
             boolean ledgerAtEntrance, boolean fullEntrance, int smallRadius) {
+        return ledgerPassage(ledgerAtEntrance, fullEntrance, smallRadius, false);
+    }
+
+    private static Example ledgerPassage(
+            boolean ledgerAtEntrance, boolean fullEntrance, int smallRadius, boolean split) {
         var fixture = example(true);
         byte[] gray = fixture.gray();
         var notes = new ArrayList<ScoreNoteEvent>();
         int[] xs = {150, 210, 270, 370, 440};
         for (int i = 0; i < xs.length; i++) {
             int x = xs[i];
-            boolean ledger = (i >= 3) == ledgerAtEntrance;
-            int y = ledger ? 170 : 142;
-            int radius = fullEntrance && i >= 3 ? 9 : smallRadius;
+            boolean ledger = split ? i == 3 : (i >= 3) == ledgerAtEntrance;
+            int y = ledger ? 170 : split && i < 3 ? 135 : 142;
+            int radius = fullEntrance && (split ? i == 3 : i >= 3) ? 9 : smallRadius;
             for (int row = 136; row <= 148; row++)
                 Arrays.fill(gray, row * W + x - 12, row * W + x + 13, (byte) (row == 142 ? 0 : 255));
             for (int row = y - 4; row <= y + 4; row++) {
@@ -88,7 +93,7 @@ public final class PrintedCueSizeOriginalTest {
                 Arrays.fill(gray, row * W + x - half, row * W + x + half + 1, (byte) 0);
             }
             notes.add(new ScoreNoteEvent(0, fixture.score().notes().get(i).positionInMeasure(),
-                    ledger ? -2 : 2, 0, 1, y / (float) H, false, 0, 1, 2, 0, 1, 0));
+                    ledger ? -2 : y == 135 ? 3 : 2, 0, 1, y / (float) H, false, 0, 1, 2, 0, 1, 0));
         }
         var score = new ScorePageInterpretation(List.of(REGION), notes, 1, List.of(), List.of(),
                 List.of(new ScoreMeterChange(0, 4, 4)));
@@ -146,6 +151,19 @@ public final class PrintedCueSizeOriginalTest {
         assertTrue(detect(marginalEntrance(5, 5)).isEmpty());
         assertTrue(detect(marginalEntrance(6, 7)).isEmpty());
         assertTrue(detect(marginalEntrance(7, 7)).isEmpty());
+    }
+
+    @Test
+    public void matchingLedgerCoreAndFollowerContradictAFalseEntrance() {
+        assertTrue(detect(ledgerPassage(true, false, 7, true)).isEmpty());
+    }
+
+    @Test
+    public void smallFollowerCannotCancelAGenuinelyLargerLedgerHead() {
+        var found = detect(ledgerPassage(true, true, 7, true));
+        assertEquals(1, found.size());
+        assertEquals(List.of(0, 1, 2), found.get(0).notes());
+        assertEquals(3, found.get(0).playOwner());
     }
 
     @Test
