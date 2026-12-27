@@ -179,8 +179,8 @@ final class DenseFlagClosure {
             if (gap < 6 || gap > 24) continue;
 
             ScoreNoteEvent[] replacements = new ScoreNoteEvent[size];
-            double revised = 0, priorX = Double.NEGATIVE_INFINITY, priorDuration = 0;
-            double minSpacing = Double.POSITIVE_INFINITY, maxSpacing = 0;
+            long thirdReturns = 0; // at most 48 notes per lane
+            double revised = 0, priorX = Double.NEGATIVE_INFINITY;
             boolean valid = true;
             for (int i = 0; i < size; i++) {
                 int id = ids.get(i);
@@ -209,6 +209,11 @@ final class DenseFlagClosure {
                     break;
                 }
                 int hooks = ribbons(gray, original, width, height, a, b, gap, lane.direction());
+                if (hooks < 3 && tripleContour(gray, width, height, a, gap, lane.direction())
+                        && tripleContour(original, width, height, b, gap, lane.direction())) {
+                    if (hooks < note.beamCount()) hooks = 3;
+                    else thirdReturns |= 1L << i;
+                }
                 if (hooks < note.beamCount() || hooks == 0) {
                     valid = false;
                     break;
@@ -216,17 +221,10 @@ final class DenseFlagClosure {
                 var candidate = hooks == note.beamCount() && note.stemDirection() != 0 ? note
                         : note.withBeamDotsAndStem(hooks, note.augmentationDots(), lane.direction(), 0);
                 replacements[i] = candidate;
-                double duration = ScoreNoteTiming.writtenDurationBeats(candidate);
-                revised += duration;
-                if (i > 0) {
-                    double spacing = (x - priorX) / Math.sqrt(priorDuration);
-                    minSpacing = Math.min(minSpacing, spacing);
-                    maxSpacing = Math.max(maxSpacing, spacing);
-                }
+                revised += ScoreNoteTiming.writtenDurationBeats(candidate);
                 priorX = x;
-                priorDuration = duration;
             }
-            if (!valid || maxSpacing > 2.4 * minSpacing) continue;
+            if (!valid) continue;
             if (revised > beats && lane.direction() == 1) {
                 for (int i = 0; i < size; i++) {
                     var note = replacements[i];
@@ -239,7 +237,19 @@ final class DenseFlagClosure {
                     replacements[i] = clean;
                 }
             }
-            if (revised != beats) continue;
+            // Preserve a complete reading. Otherwise use all supported third
+            // returns together, so a subset cannot be chosen to fit the meter.
+            if (revised > beats && thirdReturns != 0) {
+                for (int i = 0; i < size; i++) {
+                    if ((thirdReturns & (1L << i)) == 0) continue;
+                    var note = replacements[i];
+                    var triple = note.withBeamDotsAndStem(3, note.augmentationDots(), lane.direction(), 0);
+                    revised -= ScoreNoteTiming.writtenDurationBeats(note) - ScoreNoteTiming.writtenDurationBeats(triple);
+                    replacements[i] = triple;
+                }
+            }
+            if (revised != beats
+                    || !consistentSpacing(replacements, notes, (bar.right() - bar.left()) * width, gap)) continue;
             if (edited == null) edited = new ArrayList<>(notes);
             for (int i = 0; i < size; i++) edited.set(ids.get(i), replacements[i]);
         }
@@ -285,6 +295,82 @@ final class DenseFlagClosure {
             support++;
         }
         return support >= .65f * gap;
+    }
+
+
+    // Staff rules can darken the white seams between printed hooks. Two adjacent
+    // columns must retain three separate high-contrast bands and a clear outer edge.
+    private static boolean tripleContour(byte[] ink, int w, int h, PairedTremoloInk.Stem stem,
+            float gap, int direction) {
+        if (!(gap >= 6 && gap <= 12)) return false;
+        int reach = Math.round(1.35f * gap);
+        int first = Math.round(.25f * gap), last = Math.round(.76f * gap);
+        int drift = Math.round(.15f * gap) + 2;
+        int hook = Math.round(.27f * gap), seam = Math.round(.67f * gap);
+        int second = Math.round(1.06f * gap), channel = Math.round(1.45f * gap);
+        int third = Math.round(1.86f * gap);
+        int near = stem.endY() + direction * (first - drift);
+        int far = stem.endY() + direction * (last + drift + third);
+        if (stem.x() < 0 || stem.x() + reach + 1 >= w || near < 0 || near >= h || far < 0 || far >= h)
+            return false;
+        int row = w * direction;
+        for (int phase = -drift; phase <= drift; phase++) {
+            boolean prior = false;
+            for (int c = first; c <= last; c++) {
+                int at = stem.endY() * w + (c + phase) * row + stem.x() + c;
+                int tip = ink[at + third * row] & 255;
+                int pale = Math.min(ink[at] & 255, Math.min(ink[at + seam * row] & 255,
+                        ink[at + channel * row] & 255));
+                int dark = Math.max(tip, Math.max(ink[at + hook * row] & 255, ink[at + second * row] & 255));
+                int outside = at + third * row + reach - c;
+                boolean clear = dark <= 120 && pale >= 110 && pale - dark >= 80
+                        && Math.min(ink[outside] & 255, ink[outside + 1] & 255) - tip >= 55;
+                if (clear && prior) return true;
+                prior = clear;
+            }
+        }
+        return false;
+    }
+
+
+    private static boolean consistentSpacing(ScoreNoteEvent[] notes, List<ScoreNoteEvent> all,
+            float width, float gap) {
+        double min = Double.POSITIVE_INFINITY, max = 0, runnerUp = 0;
+        int split = -1;
+        for (int i = 0; i + 1 < notes.length; i++) {
+            var n = notes[i];
+            double spacing = (notes[i + 1].positionInMeasure() - n.positionInMeasure())
+                    / Math.sqrt(ScoreNoteTiming.writtenDurationBeats(n));
+            min = Math.min(min, spacing);
+            if (spacing > max) {
+                runnerUp = max;
+                max = spacing;
+                split = i;
+            } else runnerUp = Math.max(runnerUp, spacing);
+        }
+        if (max <= 2.4 * min) return true;
+        // One wide sixteenth may span two printed 32nd columns on the other
+        // staff. Require both endpoints, a centered attack and no extra ink owners.
+        if (runnerUp > 2.4 * min || max > 2.4 * min * Math.sqrt(2) || notes[0].staffCount() != 2
+                || width <= 0 || split < 0 || notes[split].beamCount() != 2) return false;
+        for (var note : notes) if (note.augmentationDots() != 0) return false;
+        double left = notes[split].positionInMeasure();
+        double right = notes[split + 1].positionInMeasure();
+        double tolerance = .24 * gap / width;
+        if ((right - left) < 4 * gap / width) return false;
+        int mask = 0;
+        for (var n : all) {
+            if (n.measureIndex() != notes[0].measureIndex() || n.staffIndex() == notes[0].staffIndex()) continue;
+            double at = n.positionInMeasure();
+            if (at < left - tolerance || at > right + tolerance) continue;
+            int index = (int) Math.round(2 * (at - left) / (right - left));
+            if (Math.abs(at - left - index * (right - left) * .5) > tolerance
+                    || (mask & (1 << index)) != 0 || !eligible(n) || n.staffCount() != 2
+                    || index < 2 && (n.beamCount() != 3 || n.augmentationDots() != 0
+                        || n.stemDirection() != -notes[0].stemDirection())) return false;
+            mask |= 1 << index;
+        }
+        return mask == 7;
     }
 
     private static ScoreMeterChange firstMeter(ScorePageInterpretation page) {

@@ -167,4 +167,64 @@ public class DenseProvenFlagsTest {
             assertSame(before, restore(before, separate));
         }
     }
+
+    private ScorePageInterpretation fadedLane(int sign, boolean split, int offset, boolean extra) {
+        Arrays.fill(ink, (byte)255);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        int x = 60;
+        for (int i = 0; i < 18; i++) {
+            notes.add(new ScoreNoteEvent(0, x / (float)WIDTH, 4, 0, 2, Y / (float)HEIGHT,
+                    false, 0, 1, 2, 0).withStemDirection(sign));
+            int shaft = x + 4 * sign;
+            for (int j = 0; j <= 32; j++) ink[(Y - sign * j) * WIDTH + shaft] = 0;
+            for (int c = 1; c <= 7; c++) {
+                for (int dy : new int[]{2, 8, 15}) {
+                    if (dy == 15 && i % 3 == 2) continue;
+                    ink[(Y - sign * (32 - c - dy)) * WIDTH + shaft + c] = 0;
+                }
+                if (i == 3) ink[(Y - sign * (32 - c - 12)) * WIDTH + shaft + c] = (byte)130;
+            }
+            if (split && i == 5) {
+                for (int dx : new int[]{0, 60 + offset, 120}) {
+                    notes.add(new ScoreNoteEvent(0, (x + dx) / (float)WIDTH, 4, 1, 2, .85f,
+                            false, 0, 3, 2, 0).withStemDirection(-sign));
+                }
+                if (extra) notes.add(notes.get(notes.size() - 2));
+                x += 120;
+            } else x += i % 3 == 2 ? 39 : 28;
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+    }
+
+    private ScorePageInterpretation readFaded(ScorePageInterpretation page, byte[] source) {
+        return DenseFlagClosure.apply(page, ink, source, WIDTH, HEIGHT,
+                List.of(new PlayingTechniqueDetector.Staff(Y - 16, Y + 16, 8, 0, 2)));
+    }
+
+    @Test public void faintChannelNeedsTwoSeparateThirdReturnsAndAnOpenEdge() {
+        for (int sign : new int[]{1, -1}) {
+            var before = fadedLane(sign, false, 0, false);
+            assertEquals(3, readFaded(before, ink.clone()).notes().get(3).beamCount());
+            byte[] covered = ink.clone();
+            byte[] missing = ink.clone();
+            int shaft = 60 + 28 + 28 + 39 + 4 * sign;
+            for (int c = 1; c <= 7; c++) {
+                int row = (Y - sign * (32 - c - 15)) * WIDTH;
+                covered[row + shaft + 11] = 0;
+                missing[row + shaft + c] = (byte)255;
+            }
+            assertSame(before, readFaded(before, covered));
+            assertSame(before, readFaded(before, missing));
+        }
+    }
+
+    @Test public void registrationRequiresAUniqueCenteredOppositeAttack() {
+        var aligned = fadedLane(-1, true, 0, false);
+        assertEquals(3, readFaded(aligned, ink.clone()).notes().get(3).beamCount());
+        var shifted = fadedLane(-1, true, 6, false);
+        assertSame(shifted, readFaded(shifted, ink.clone()));
+        var doubled = fadedLane(-1, true, 0, true);
+        assertSame(doubled, readFaded(doubled, ink.clone()));
+    }
 }

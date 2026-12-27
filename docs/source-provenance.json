@@ -34375,13 +34375,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DenseFlagClosure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DenseFlagClosure.java",
       "license": "Apache-2.0",
-      "source_sha256": "c6ab5e8db1ad8f50d433a62183da91ca036af772633512910f000ad2a3cb357f",
-      "source_normalized_sha256": "c6ab5e8db1ad8f50d433a62183da91ca036af772633512910f000ad2a3cb357f",
-      "standalone_sha256": "1185d50ebe02e6dfb2d6ee7f7f08331beda016911fd6445f384961a470b37c90",
-      "standalone_normalized_sha256": "1185d50ebe02e6dfb2d6ee7f7f08331beda016911fd6445f384961a470b37c90",
-      "reviewed_app_commit": "ae9131a23e20e13a9b49e219daaf75429370b711",
+      "source_sha256": "51689edb5aad78f6bad00af46527edd74123dee13b4f86934393dc47a5c4a92d",
+      "source_normalized_sha256": "51689edb5aad78f6bad00af46527edd74123dee13b4f86934393dc47a5c4a92d",
+      "standalone_sha256": "1db7063416bdc3b8e0a5c400318bdcd7177a3f8cd8bf23c5565ff7957e380452",
+      "standalone_normalized_sha256": "1db7063416bdc3b8e0a5c400318bdcd7177a3f8cd8bf23c5565ff7957e380452",
+      "reviewed_app_commit": "2190c036e7d5a154c753b713985d612d76a3053f",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
-      "review_note": "Both dense detached-lane clocks require dual-raster shaft and return proof for one untyped stem. A proven curved return can disown an apparent dot only if the printed lane then closes."
+      "review_note": "Both detached flag readers confirm three separate returns in adjacent columns on both raster planes. One wide sixteenth may span two shorter columns with a centered attack and aligned endpoints on the opposite staff."
     },
     "PrintedRepeatDocumentContinuityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRepeatDocumentContinuityTest.java",
@@ -35215,12 +35215,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DenseProvenFlagsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DenseProvenFlagsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "2b04e3fa0a903ef3fe029e9e0eecca8a1caee59f2d565d6a25383abeef780c4b",
-      "source_normalized_sha256": "2b04e3fa0a903ef3fe029e9e0eecca8a1caee59f2d565d6a25383abeef780c4b",
-      "review_note": "Original paired controls cover an unknown shaft, raster disagreement, opposing stems, detached dots and incomplete returns.",
-      "standalone_sha256": "f203f5b35955410e11e59ae528ab178ceeeb8a47c7d7af25697f08324f7545c1",
-      "standalone_normalized_sha256": "f203f5b35955410e11e59ae528ab178ceeeb8a47c7d7af25697f08324f7545c1",
-      "reviewed_app_commit": "ae9131a23e20e13a9b49e219daaf75429370b711"
+      "source_sha256": "6901b816a72b29d9fc832e7153408f47b6e853310db560986fbca2034dde1f58",
+      "source_normalized_sha256": "6901b816a72b29d9fc832e7153408f47b6e853310db560986fbca2034dde1f58",
+      "review_note": "Original paired controls cover faded channels in both directions, incomplete source returns, covered outer edges, and displaced or duplicated opposite attacks.",
+      "standalone_sha256": "547c382949618f404a57090dde8393bbdfcf8a913f8bc74ea9247b5229efd5d5",
+      "standalone_normalized_sha256": "547c382949618f404a57090dde8393bbdfcf8a913f8bc74ea9247b5229efd5d5",
+      "reviewed_app_commit": "2190c036e7d5a154c753b713985d612d76a3053f"
     },
     "EnsemblePedalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsemblePedalTest.java",
