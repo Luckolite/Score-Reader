@@ -21,7 +21,7 @@ def _normalize(text):
     return text.replace('-flat', 'b').replace(' flat', 'b')
 
 
-def _anchored(words, bars, notes, start, end):
+def _anchored(words, bars, notes, start, end, rests=None, silent=None):
     count = len(words)
     first = bars[start]
     top, bottom = first['top'], first['bottom']
@@ -48,11 +48,9 @@ def _anchored(words, bars, notes, start, end):
                 return False
             if note.get('kind', 'PITCHED') == 'PITCHED':
                 heights[note['staffIndex']].append(note['pageY'])
-    for lane, word in zip(heights, words):
+
+    def aligned(middle, word):
         box = word['bounds']
-        if len(lane) < 3:
-            return False
-        middle = sorted(lane)[len(lane)//2]
         distance = abs(middle - (box['top'] + box['bottom']) / 2)
         if distance > (bottom - top) * .45 / count:
             return False
@@ -60,6 +58,32 @@ def _anchored(words, bars, notes, start, end):
             rival = other['bounds']
             if other is not word and abs(middle - (rival['top'] + rival['bottom']) / 2) <= 2 * distance:
                 return False
+        return True
+
+    for staff, (lane, word) in enumerate(zip(heights, words)):
+        if not lane and rests and silent is not None:
+            # A silent neighbor can corroborate layout, never an interval or a sparse pitch lane.
+            for m in range(start, end):
+                if any(n['staffIndex'] == staff for n in notes[m]):
+                    return False
+                owner = None
+                for rest in rests.get(m, ()):
+                    if rest['staffCount'] != count or not 0 <= rest['staffIndex'] < count:
+                        return False
+                    if rest['staffIndex'] != staff:
+                        continue
+                    if owner is not None or rest.get('kind') != 'FULL_MEASURE':
+                        return False
+                    owner = rest
+                if (owner is None or owner.get('durationBeats') != 4
+                        or not 0 < owner['positionInMeasure'] < 1
+                        or not 0 < owner.get('pageHeight', owner.get('staffHeight', 0)) < (bottom-top) / count
+                        or type(owner.get('pageY')) not in (int, float) or not top <= owner['pageY'] <= bottom
+                        or not aligned(owner['pageY'], word)):
+                    return False
+            silent.add(staff)
+        elif len(lane) < 3 or not aligned(sorted(lane)[len(lane)//2], word):
+            return False
     return True
 
 
@@ -97,6 +121,9 @@ def intervals(page):
         by_bar = defaultdict(list)
         for note in notes:
             by_bar[note['measureIndex']].append(note)
+        rests = defaultdict(list)
+        for rest in score.get('rests', ()):
+            rests[rest['measureIndex']].append(rest)
         result = {}
         limit = 0
         for _, words in sorted(systems.items()):
@@ -105,8 +132,11 @@ def intervals(page):
             if not limit <= start < end <= len(bars):
                 return {}
             limit = end
-            if _anchored(words, bars, by_bar, start, end):
+            silent = set()
+            if _anchored(words, bars, by_bar, start, end, rests, silent):
                 for staff, word in enumerate(words):
+                    if staff in silent:
+                        continue
                     interval = _EXPLICIT.get(_normalize(word['text']))
                     if interval:
                         for i in range(start, end):

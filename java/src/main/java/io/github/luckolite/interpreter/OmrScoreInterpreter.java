@@ -41438,10 +41438,12 @@ final class OmrScoreInterpreter {
             if (shaft == null || source == null || Math.abs(shaft.x() - source.x()) > .18f * gap
                     || Math.abs(shaft.endY() - source.endY()) > .2f * gap) continue;
             float dx = pocket.centerX - shaft.x(), dy = sign * (pocket.centerY - shaft.endY());
-            if (dx < .16f * gap || dx > .85f * gap || dy < .52f * gap || dy > 1.65f * gap) continue;
+            if (dx < .16f * gap || dx > .85f * gap || dy < .52f * gap || dy > 2.2f * gap) continue;
+            // Only a printed third return can own a pocket beyond the second.
+            boolean third = dy > 1.65f * gap;
             int minimum = Math.max(2, Math.round(.31f * gap));
-            if (PairedTremoloInk.doubleHook(gray, width, height, shaft, gap, sign, minimum)
-                    && PairedTremoloInk.doubleHook(raw, width, height, source, gap, sign, minimum)) return true;
+            if (PairedTremoloInk.flagRibbons(gray, width, height, shaft, gap, sign, minimum, third)
+                    && PairedTremoloInk.flagRibbons(raw, width, height, source, gap, sign, minimum, third)) return true;
         }
         return false;
     }

@@ -95,3 +95,23 @@ class PartPitchTest(unittest.TestCase):
             p['printedMeasureContinuations'] = [1]
             expected = 61 if second == 'Clarinet in A' else 64
             self.assertEqual([expected]*8, [n['midi'] for n in part_pitch.sounding(dict(pages=[p]))['pages'][0]['events']])
+
+    def test_full_measure_rest_can_confirm_a_silent_neighbor_only(self):
+        p = page('Clarinet in A')
+        score = p['score']
+        context = score['clockContextSource']
+        other = page('Horn in F')['score']['clockContextSource']['partWords'][0]
+        other.update(ordinal=1, bounds=dict(left=.04, top=.57, right=.2, bottom=.63))
+        context['partWords'].append(other)
+        for note in score['notes'] + p['events']:
+            note.update(staffCount=2)
+        rest = dict(measureIndex=0, staffIndex=1, staffCount=2, positionInMeasure=.5,
+                    pageY=.6, pageHeight=.04, durationBeats=4, kind='FULL_MEASURE')
+        for rests in ([rest], [], [rest, rest], [dict(rest, pageY=.4)], [dict(rest, kind='LITERAL')]):
+            with self.subTest(rests=rests):
+                score['rests'] = rests
+                context['restCount'] = len(rests)
+                self.assertEqual({(0, 0): (-2, -3)} if rests == [rest] else {}, part_pitch.intervals(p))
+                sounded = part_pitch.sounding(dict(pages=[p]))
+                self.assertEqual([61 if rests == [rest] else 64] * 4,
+                                 [e['midi'] for e in sounded['pages'][0]['events']])
