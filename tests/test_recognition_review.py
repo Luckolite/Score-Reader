@@ -3,6 +3,7 @@
 import hashlib
 import json
 import struct
+import subprocess
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -92,6 +93,60 @@ class RecognitionReviewTest(unittest.TestCase):
                 else:
                     self.assertFalse(result["score"]["meterChanges"])
                 self.assertEqual(2 if meter is reader._DEFAULT_METER else 1, len(calls))
+
+    def test_meter_retry_after_secondary_review(self):
+        for mode, retry in (("rejected", True), ("prepare", True), ("unproved", False),
+                            ("decoder", False), ("timeout", False), ("conflict", False)):
+            with self.subTest(mode=mode):
+                engine = reader.Interpreter.__new__(reader.Interpreter)
+                engine._model_path, engine.model_sha256 = Path("custom"), "model"
+                gray = np.zeros((20, 128), np.uint8)
+                prepared = reader._PreparedPage(gray, gray, {},
+                    WhiteningResult(gray, False, "raw", "raw"))
+                worker = Mock(model_sha256="model")
+                worker.predict.side_effect = np.zeros_like
+                worker.paper_whitening.correct.side_effect = lambda img, _: WhiteningResult(img, False, "a", "b")
+                calls = []
+
+                def decode(args, _pixels):
+                    output = dict(events=[dict(midi=60)], score=dict(meterChanges=[]))
+                    if "--staff-roster-raster" in args:
+                        calls.append("roster")
+                        output.update(staffRosterAccepted=False)
+                    elif "--review-raster" in args:
+                        calls.append("detail")
+                        if mode == "decoder":
+                            raise RuntimeError("decoder unavailable")
+                        output.update(headReviewMeasures=[1])
+                        if mode == "conflict":
+                            output.update(pitchDisputes=[1])
+                    elif args[2:4] == ["3", "4"]:
+                        calls.append("meter")
+                        output.update(measureBeats=[3] * 3, headReviewMeasures=[2])
+                    else:
+                        calls.append("page")
+                        output.update(measureBeats=[4] * 3, reviewRequest=True, headReviewMeasures=[0],
+                                      suggestedOpeningMeter=[3, 4], suggestedOpeningMeterWrittenClock=mode != "unproved")
+                        if mode == "rejected":
+                            output.update(staffRosterRequest=[[0, 128, 1024, 160]])
+                    Path(args[1]).write_text(json.dumps(output), encoding="utf-8")
+
+                with patch.object(engine, "_new_review_worker", return_value=worker) as make:
+                    if mode in ("prepare", "unproved"):
+                        make.side_effect = RuntimeError("image review unavailable")
+                    if mode == "timeout":
+                        make.side_effect = subprocess.TimeoutExpired("detail", 1)
+                    result = engine._decode_page(prepared, reader._DEFAULT_METER, 0, 0, None,
+                                                 run_decoder=decode)
+                self.assertEqual(retry, "meter" in calls)
+                self.assertEqual([3 if retry else 4] * 3, result["measureBeats"])
+                if mode == "rejected":
+                    self.assertEqual(["page", "roster", "detail", "meter"], calls)
+                    self.assertEqual([0, 1, 2], result["headReviewMeasures"])
+                    self.assertTrue(any("noteheads" in line and "1, 2, 3" in line for line in result["warnings"]))
+                if mode in ("prepare", "unproved", "decoder", "timeout"):
+                    self.assertTrue(result["recognitionReview"]["unavailable"])
+                    self.assertTrue(any("unavailable" in line for line in result["warnings"]))
 
     def test_unknown_layout_is_rejected_before_loading_model(self):
         with self.assertRaisesRegex(ValueError, "layout"):

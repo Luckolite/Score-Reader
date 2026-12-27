@@ -1026,11 +1026,13 @@ class Interpreter:
             target = result.pop("reviewWidth", 1792 if gray.shape[1] == 2048 else 2048)
             if not isinstance(target, int) or not 512 <= target <= 2048:
                 raise ValueError("Invalid review width")
+            review_preparation_failed = False
             if (result.pop("reviewRequest", False) and getattr(self, "_retry_uncertain", True)
                     and not cropped and "--crop-source" not in arguments
                     and (deep or (meter is _DEFAULT_METER and page_index in (None, 0)
                                   and not annotations.get("meters")))
                     and round(gray.shape[0] * target / gray.shape[1]) * target <= 20_000_000):
+                dispatched = False
                 try:
                     review = getattr(prepared, "review_gray", None)
                     if review is None or review.shape[1] != target:
@@ -1046,9 +1048,13 @@ class Interpreter:
                         stream.write(struct.pack(">i", review.shape[0]))
                         for raster in (review, mask, paper.decoder_gray):
                             stream.write(memoryview(np.ascontiguousarray(raster)))
+                    dispatched = True
                     candidate = decode(arguments + ["--review-raster", str(response)], max(gray.size, review.size))
-                except (OSError, RuntimeError, subprocess.TimeoutExpired):
-                    # Optional analysis can run out of time after a usable first read.
+                except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+                    # The original raster still supports a written-clock check if
+                    # preparation failed before dispatch. Never retry a timeout.
+                    review_preparation_failed = (not dispatched and not isinstance(exc, subprocess.TimeoutExpired)
+                                                 and not result.get("recognitionReview"))
                     result["recognitionReview"] = {"unavailable": True}
                     candidate = {}
                 # Keep diagnostics separate from recognitionReview, which controls meter selection.
@@ -1073,7 +1079,8 @@ class Interpreter:
             suggestion = result.pop("suggestedOpeningMeter", None)
             written_clock_proved = result.pop("suggestedOpeningMeterWrittenClock", False) is True
             if (suggestion is not None and meter is _DEFAULT_METER and page_index in (None, 0)
-                    and not cropped and not result.get("recognitionReview")):
+                    and not cropped and (not result.get("recognitionReview")
+                                         or review_preparation_failed and written_clock_proved)):
                 alternate = arguments.copy()
                 alternate[2:4] = map(str, suggestion)
                 try:
@@ -1104,6 +1111,11 @@ class Interpreter:
                             and acceptable_reviews):
                         candidate["score"]["meterChanges"] = [dict(measureIndex=0,
                             numerator=suggestion[0], denominator=suggestion[1])]
+                        if result.get("headReviewMeasures"):
+                            candidate["headReviewMeasures"] = sorted(set(result["headReviewMeasures"])
+                                                                    | set(candidate.get("headReviewMeasures", ())))
+                        if review_preparation_failed:
+                            candidate["recognitionReview"] = result["recognitionReview"]
                         result = candidate
                         inferred_meter = suggestion
                 except (OSError, RuntimeError, subprocess.TimeoutExpired):
