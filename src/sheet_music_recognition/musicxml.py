@@ -211,6 +211,26 @@ def _tempo_tick(mark, bar):
     return ticks(onset) if onset is not None else round(bar['length'] * mark['positionInMeasure'])
 
 
+def _split_signature_rows(rows, continuations, fields):
+    """Only the effective headers on a joined bar must have unique written values."""
+    if not continuations:
+        return {row['measureIndex']: row for row in rows}
+    changes, conflicts = {}, set()
+    for row in rows:
+        bar = row['measureIndex']
+        previous = changes.get(bar)
+        if previous is not None and any(previous[key] != row[key] for key in fields):
+            conflicts.add(bar)
+        changes[bar] = row
+    if conflicts:
+        ordered = sorted(changes)
+        for second in continuations:
+            prior = bisect_right(ordered, second - 1) - 1
+            if second in conflicts or (prior >= 0 and ordered[prior] in conflicts):
+                raise ValueError('MusicXML system continuation has conflicting signatures')
+    return changes
+
+
 def _join_printed_measures(bars, continuations, full_rests, rest_groups):
     """Project verified system fragments after resolving their physical source anchors."""
     full = {rest['barIndex'] for rest in full_rests}
@@ -490,8 +510,10 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         for group in multi_rest_wire.checked_score(score):
             printed_rest_groups.append(dict(group, firstBar=first_bar+group['firstMeasureIndex']))
         from . import source_tempo_clock
-        keys = {change['measureIndex']: change for change in score.get('keyChanges', [])}
-        meters = {change['measureIndex']: change for change in score.get('meterChanges', [])}
+        keys = _split_signature_rows(
+            score.get('keyChanges', []), continuation_rows, ('fifths',))
+        meters = _split_signature_rows(
+            score.get('meterChanges', []), continuation_rows, ('numerator', 'denominator'))
         tempos_by_measure = defaultdict(list)
         for change, onset in source_tempo_clock.timed_changes(page):
             tempos_by_measure[change['measureIndex']].append(dict(change, _sourceTempoOnset=onset))

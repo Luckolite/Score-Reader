@@ -13,6 +13,29 @@ final class CameraPerspective {
     final boolean distant;
     private final int cropWidth;
     private final double paperSlope;
+    private final PrintedPair printedPair;
+
+    private record PrintedPair(byte[] labels, byte[] gray, int width) {}
+
+    private CameraPerspective(CameraPerspective frame, PrintedPair pair) {
+        a = frame.a;
+        b = frame.b;
+        c = frame.c;
+        d = frame.d;
+        e = frame.e;
+        f = frame.f;
+        g = frame.g;
+        h = frame.h;
+        rollHeight = frame.rollHeight;
+        distant = frame.distant;
+        cropWidth = frame.cropWidth;
+        paperSlope = frame.paperSlope;
+        printedPair = pair;
+    }
+
+    CameraPerspective withPrintedPair(byte[] labels, byte[] gray, int width) {
+        return new CameraPerspective(this, new PrintedPair(labels, gray, width));
+    }
 
     record Point(double x, double y) {}
 
@@ -26,6 +49,7 @@ final class CameraPerspective {
 
     private CameraPerspective(Point tl, Point tr, Point br, Point bl, int rollHeight,
             boolean distant, int cropWidth, double paperSlope) {
+        this.printedPair = null;
         this.cropWidth = cropWidth;
         this.paperSlope = paperSlope;
         this.distant = distant;
@@ -235,6 +259,10 @@ final class CameraPerspective {
         if (width <= 0 || height <= 0 || (long) outputWidth * outputHeight > MAX_PIXELS
                 || gray.length != (long) width * height || (labels != null && labels.length != gray.length)
                 || corrected.length != gray.length) return null;
+        // A narrow frame is valid only on the plane that proved its printed dividers.
+        // Whitening can move a rail endpoint past the first chord and create an extra bar.
+        if (printedPair != null && printedPair.labels == labels && printedPair.gray == gray
+                && printedPair.width == width) corrected = gray;
         int length = outputWidth * outputHeight;
         byte[] rectLabels = labels == null ? null : new byte[length], rectGray = new byte[length];
         byte[] rectCorrected = corrected == gray ? rectGray : new byte[length];

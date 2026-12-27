@@ -30,6 +30,31 @@ final class PairedMetricalEvidence {
     }
     private record Vote(double beats, int bars, int paired, int upper, int lower) {}
 
+    /** A closed note grid proves bar duration, while printed copies decide its spelling. */
+    static ScorePageInterpretation apply(ScorePageInterpretation score, int page,
+            byte[] labels, byte[] prepared, byte[] original, int width, int height) {
+        var resolved = apply(score, page, width, height);
+        if (!score.meterChanges().isEmpty() || resolved.meterChanges().size() != 1) return resolved;
+        var inferred = resolved.meterChanges().get(0);
+        if (inferred.measureIndex() != 0) return resolved;
+        var printed = openingGlyphs(resolved, labels, prepared, width, height);
+        if (printed == null || printed.equals(inferred)
+                || printed.numerator() * inferred.denominator()
+                        != inferred.numerator() * printed.denominator()) return resolved;
+        if (prepared != original && !printed.equals(openingGlyphs(resolved, labels, original, width, height)))
+            return resolved;
+        return resolved.withMeterChanges(List.of(printed));
+    }
+
+    private static ScoreMeterChange openingGlyphs(ScorePageInterpretation score,
+            byte[] labels, byte[] gray, int width, int height) {
+        for (var meter : MeterFontMatcher.standaloneReadings(
+                labels, gray, width, height, score.measures(), score.notes())) {
+            if (meter.measureIndex() == 0) return meter;
+        }
+        return null;
+    }
+
     static ScorePageInterpretation apply(ScorePageInterpretation score, int page, int width, int height) {
         int count = score.measures().size();
         if (page > 0 || height <= 0 || width < 2L * height || count < 2 || count > 24

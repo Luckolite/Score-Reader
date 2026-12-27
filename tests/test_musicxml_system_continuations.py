@@ -70,6 +70,20 @@ class SystemContinuationMusicXmlTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "continuation"):
                     self.write(page)
 
+    def test_disputed_split_headers_do_not_depend_on_record_order(self):
+        for index in (0, 1):
+            for field, a, b in (
+                    ('meterChanges', dict(numerator=4, denominator=4),
+                     dict(numerator=2, denominator=2)),
+                    ('keyChanges', dict(fifths=0), dict(fifths=-1))):
+                page = self.page()
+                for first, second in [(a, b), (b, a)]:
+                    page['score'][field] = [dict(row, measureIndex=index) for row in (first, second)]
+                    with self.assertRaisesRegex(ValueError, 'continuation'):
+                        self.write(page)
+                page['score'][field] = [dict(a, measureIndex=index)] * 2
+                self.assertEqual(2, len(self.write(page)))
+
     def test_changed_meter_does_not_merge(self):
         page = self.page()
         page["score"]["meterChanges"] = [{"measureIndex": 1, "numerator": 3, "denominator": 4}]

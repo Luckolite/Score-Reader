@@ -118,7 +118,7 @@ final class CameraStaffRoll {
         var p = frame.rectify(labels, gray, gray, width, height);
         if (p == null) return null;
         var rows = OmrMeasurePostProcessor.detectSystems(p.labels(), p.gray(), p.width(), p.height(), null);
-        return rows.joinedCrop(p.labels(), width) ? frame : null;
+        return rows.joinedCrop(p.labels(), width) ? frame.withPrintedPair(labels, gray, width) : null;
     }
 
     private static List<RawStaffLineDetector.StaffLines> printedStaves(

@@ -1551,7 +1551,7 @@ public final class SheetInterpreter {
         if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
             complete = BeamVoiceMeterEvidence.apply(complete, physicalPage, width, height);
         if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
-            complete = PairedMetricalEvidence.apply(complete, physicalPage, width, height);
+            complete = PairedMetricalEvidence.apply(complete, physicalPage, labels, gray, annotationGray, width, height);
         complete = ParallelSubdivisionClock.apply(complete, physicalPage, inheritedMeter);
         complete = AlignedTupletPulses.reconcile(complete, physicalPage, inheritedMeter);
         complete = BeamSubdivisionConsensus.apply(complete, physicalPage == 0);

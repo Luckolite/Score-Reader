@@ -233,4 +233,18 @@ public class CameraStaffRollTest {
         }
         assertNull(CameraStaffRoll.detect(pair.labels, pair.gray, width, 184));
     }
+
+    @Test public void verifiedPairUsesOnlyThePlaneThatProvedItsBars() {
+        int width = 2112;
+        var pair = paddedRow(width, 832, true, .009);
+        var camera = CameraStaffRoll.detect(pair.labels, pair.gray, width, 184);
+        assertNotNull(camera);
+        var washed = paddedRow(width, 832, false, .009).gray;
+        var selected = camera.rectify(pair.labels, pair.gray, washed, width, 184);
+        assertSame(selected.gray(), selected.corrected());
+        var other = camera.rectify(pair.labels, pair.gray.clone(), washed, width, 184);
+        assertFalse(Arrays.equals(other.gray(), other.corrected()));
+        var relabeled = camera.rectify(pair.labels.clone(), pair.gray, washed, width, 184);
+        assertFalse(Arrays.equals(relabeled.gray(), relabeled.corrected()));
+    }
 }
