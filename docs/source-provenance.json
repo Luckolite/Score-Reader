@@ -20911,12 +20911,16 @@
     "PrintedTabCapo.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTabCapo.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTabCapo.java",
-      "source_sha256": "6641c2501754cce36818a1eb96ccb3094c855cad984fbed65292aefacb7e4d7a",
-      "source_normalized_sha256": "6641c2501754cce36818a1eb96ccb3094c855cad984fbed65292aefacb7e4d7a",
+      "source_sha256": "74262256012193972c8f738002fe424934ff780aa28a09be68dd9fd678ca586e",
+      "source_normalized_sha256": "74262256012193972c8f738002fe424934ff780aa28a09be68dd9fd678ca586e",
       "standalone_sha256": "7b6aa246ee2f1e7546d9f9624c32c82e616e36559d90694cfe2c4ecde9e81906",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a5de044172da5677ecd3c1a55eddda4d651f1888",
-      "accuracy_review": "Reinspect undersampled pairs against original staff lines, bar joins and metrical ownership. Follow printed shaft edges and manuscript beams. Verify signature order and typed tie, capo and trill owners."
+      "reviewed_app_commit": "a9773ade0b3b3d8652922d1bbcfe5a42ab286583",
+      "accuracy_review": "Android and Windows check local printed and physical owners and inherited capo continuity before page offsets flatten their identities. Standalone retains the page during printed_tab_capo.py projection.",
+      "review_note": "Android and Windows check local printed and physical owners and inherited capo continuity before page offsets flatten their identities. Standalone retains the page during printed_tab_capo.py projection.",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
+      "accuracy_reviewed_app_base": "a9773ade0b3b3d8652922d1bbcfe5a42ab286583",
+      "accuracy_reviewed_reader_base": "d8cd387d77beed0e011e65b9aa94d42739efeb1c"
     },
     "PrintedTabFretEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTabFretEvidence.java",
@@ -34947,11 +34951,11 @@
     "NativeAudioTrack.java": {
       "source_path": "tools/native-worker/NativeAudioTrack.java",
       "license": "Apache-2.0",
-      "reviewed_source_state": "committed-app-source",
-      "source_sha256": "33c732f2c92e61034d8f73dab6a457b5b53259033b2664b4e7e8fea3137bb906",
-      "source_normalized_sha256": "33c732f2c92e61034d8f73dab6a457b5b53259033b2664b4e7e8fea3137bb906",
-      "review_note": "Windows validates detached contextual guides and applies only accepted rhythm changes before audio identity and rendering. Windows now supplies the same proved detached-release owners as Android to the paired Java resolver. Standalone checks the effective event release in boundary_ties.py. This native adapter has no standalone source copy.",
-      "reviewed_app_commit": "39647fd9590b725e0b20ff8708c8b3b7d1b7dc6f"
+      "reviewed_source_state": "Reviewed staged native playback source against the committed app base and exact Windows prepare controls.",
+      "source_sha256": "a8af7c4d3c33d246738fc2bf0fabee5862b1f5c371dd11cf91f6ceaf11e14203",
+      "source_normalized_sha256": "a8af7c4d3c33d246738fc2bf0fabee5862b1f5c371dd11cf91f6ceaf11e14203",
+      "review_note": "Windows validates detached contextual guides and applies only accepted rhythm changes before audio identity and rendering. Windows now supplies the same proved detached-release owners as Android to the paired Java resolver. Standalone checks the effective event release in boundary_ties.py. This native adapter has no standalone source copy. Before assigning playback page offsets, this adapter checks local capo evidence against the physical owner and the compatible preceding page. Standalone checks the retained page evidence in printed_tab_capo.py.",
+      "reviewed_app_commit": "a9773ade0b3b3d8652922d1bbcfe5a42ab286583"
     },
     "document_preview.py": {
       "source_path": "tools/native-worker/document_preview.py",
