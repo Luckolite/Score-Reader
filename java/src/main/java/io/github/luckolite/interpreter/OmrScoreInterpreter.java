@@ -1133,6 +1133,8 @@ final class OmrScoreInterpreter {
         var dottedHollowChordHeads = new java.util.IdentityHashMap<Component, HollowChordBody>();
         recoverDottedHollowBassChords(labels, gray, annotationGray, width, height, staffs, measures,
                 symbolComponents, rawHeadComponents, recoveredFadedHeads, unlabelledHalfShafts, dottedHollowChordHeads);
+        recoverFragmentedHollowThirds(labels, gray, annotationGray, width, height, staffs, symbolComponents,
+                rawHeadComponents, recoveredFadedHeads, unlabelledHalfShafts);
         recoverSmallHollowSeconds(labels, gray, annotationGray, width, height, staffs, rawHeadComponents,
                 recoveredFadedHeads, unlabelledHalfShafts);
         var splitAccidentalProofs = new ArrayList<SourceLocalAccidental.SplitAccidental>();
@@ -44110,6 +44112,93 @@ final class OmrScoreInterpreter {
     }
 
     /** A column of independently printed dots can recover the hollow bodies on one capped chord stem. */
+    // A single symbol mask can cover a pair of open heads in neighboring spaces.
+    // Recover them before key detection can claim their local accidentals.
+    private static void recoverFragmentedHollowThirds(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, List<Staff> staffs, List<Component> symbols, List<Component> heads,
+            List<Component> recovered, Map<Component, Integer> halfShafts) {
+        if (!sameRaster(gray, raw) || gray.length != (long) width * height) return;
+        for (var symbol : symbols) {
+            int dx = symbol.maxX - symbol.minX + 1, dy = symbol.maxY - symbol.minY + 1;
+            if (dx < 12 || dy < dx || dy > 2 * dx || symbol.area < dx * (float) dy * .2f) continue;
+            var owner = nearestHeadStaff(staffs, symbol.centerY);
+            if (owner == null) continue;
+            float gap = owner.pitchGap;
+            if (!(gap >= 12 && gap <= 40) || dx < gap || dx > 1.45f * gap
+                    || dy < gap * 1.30f || dy > gap * 2.18f) continue;
+            int x = Math.round((symbol.minX + symbol.maxX) * .5f);
+            int line = Math.round(owner.bottom - Math.round((owner.bottom - symbol.centerY) / gap) * gap);
+            if (x < gap || x + gap >= width || line < gap * 2 || line + gap * 2 >= height
+                    || line < owner.top - .2f * gap || line > owner.bottom + .2f * gap) continue;
+            var first = fragmentedHollowBody(labels, gray, raw, width, height, x,
+                    Math.round(line - gap * .5f), gap);
+            if (first == null) continue;
+            var second = fragmentedHollowBody(labels, gray, raw, width, height, x,
+                    Math.round(line + gap * .5f), gap);
+            if (second == null) continue;
+            if (first.stem[2] != second.stem[2] || Math.abs(first.stem[0] - second.stem[0]) > gap * .15f
+                    || Math.abs(first.stem[1] - second.stem[1]) > gap * .2f) continue;
+            int shaft = first.stem[0], direction = first.stem[2], marked = 0;
+            if (shaft <= 0 || shaft + 1 >= width || Math.abs(first.stem[1] - line) < gap * 2) continue;
+            for (int i = Math.round(1.15f * gap); i < 2 * gap; i++) {
+                int at = (line + direction * i) * width + shaft;
+                if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST
+                        || labels[at - 1] == OmrMeasurePostProcessor.STEM_OR_REST
+                        || labels[at + 1] == OmrMeasurePostProcessor.STEM_OR_REST) marked++;
+            }
+            if (marked < .55f * gap) continue;
+            boolean occupied = false;
+            for (var head : heads)
+                if (Math.abs(head.centerX - x) < .85f * gap && Math.abs(head.centerY - line) < 1.2f * gap
+                        && head.area > .20f * gap * gap) occupied = true;
+            if (occupied) continue;
+            heads.removeIf(h -> Math.abs(h.centerX - x) < .7f * gap && Math.abs(h.centerY - line) < gap);
+            for (var body : List.of(first, second)) {
+                heads.add(body.head);
+                recovered.add(body.head);
+                halfShafts.put(body.head, -body.stem[2]);
+            }
+        }
+    }
+
+    private record FragmentedHollow(Component head, int[] stem) {}
+
+    private static FragmentedHollow fragmentedHollowBody(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, int x, int y, float gap) {
+        int dx = Math.round(.6f * gap), dy = Math.round(.46f * gap);
+        int headMass = 0;
+        for (int row = y - dy; row <= y + dy; row++)
+            for (int col = x - dx; col <= x + dx; col++)
+                if (labels[row * width + col] == OmrMeasurePostProcessor.NOTEHEAD) headMass++;
+        if (headMass < gap * gap * .05f || headMass > gap * gap * .38f) return null;
+        if (!pairedOvalCounter(gray, width, x, y, gap) || !pairedOvalCounter(raw, width, x, y, gap)) return null;
+        var head = new Component(Math.round(.44f * gap * gap), x - dx, x + dx, y - dy, y + dy, x, y);
+        var stem = dottedChordStem(gray, width, height, head, gap);
+        var other = dottedChordStem(raw, width, height, head, gap);
+        if (stem == null || other == null || stem[2] != other[2]
+                || Math.abs(stem[0] - other[0]) > gap * .14f || Math.abs(stem[1] - other[1]) > gap * .19f
+                || !printedOpenOval(labels, gray, width, height, head, gap)
+                || !printedOpenOval(labels, raw, width, height, head, gap)) return null;
+        return new FragmentedHollow(head, stem);
+    }
+
+    private static boolean pairedOvalCounter(byte[] plane, int width, int x, int y, float gap) {
+        for (int side = -1; side <= 1; side++) {
+            int dx = Math.round(.24f * gap * side), dy = -Math.round(.5f * dx);
+            int at = (y + dy) * width + x + dx;
+            int end = Math.round(gap * .58f);
+            for (int d = -1; d <= 1; d += 2) {
+                int i = 0;
+                while (i < end && (plane[at + d * i * width] & 255) > 175) i++;
+                if (i < .12f * gap || i > .38f * gap) return false;
+                int start = i;
+                while (i < end && (plane[at + d * i * width] & 255) < 180) i++;
+                if (i - start < .09f * gap) return false;
+            }
+        }
+        return true;
+    }
+
     private static void recoverDottedHollowBassChords(byte[] labels, byte[] gray, byte[] raw,
             int width, int height, List<Staff> staffs, List<MeasureRegion> measures, List<Component> symbols,
             List<Component> heads, List<Component> recovered, Map<Component, Integer> halfShafts,

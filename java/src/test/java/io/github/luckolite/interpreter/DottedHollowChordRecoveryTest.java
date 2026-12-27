@@ -73,4 +73,52 @@ public class DottedHollowChordRecoveryTest {
     public void oneSourceDotCannotBeInvented() {
         assertTrue(dottedBassHalves(false, true).isEmpty());
     }
+    private static List<ScoreNoteEvent> fragmentedPair(int gap, int direction, int mask) {
+        int width = 20 * gap, height = 16 * gap, x = 8 * gap, line = (direction < 0 ? 10 : 6) * gap;
+        byte[] labels = new byte[width * height], gray = new byte[labels.length];
+        Arrays.fill(gray, (byte) 250);
+        for (int row = 6 * gap; row <= 10 * gap; row += gap)
+            for (int col = gap; col < width - gap; col++) {
+                labels[row * width + col] = OmrMeasurePostProcessor.STAFF;
+                gray[row * width + col] = 0;
+            }
+        int dx = Math.round(.6f * gap);
+        for (int i = -gap; i <= gap; i++)
+            for (int j = -dx; j <= dx; j++) {
+                int at = (line + i) * width + x + j;
+                double u = j / (.64 * gap), v = (i - Math.copySign(gap * .5, i) + j * .45) / (.43 * gap);
+                if (u * u + v * v < 1 && u * u + v * v > .38) gray[at] = 0;
+                labels[at] = Math.abs(i) >= gap * .78 && Math.abs(j) < gap * .26
+                        ? OmrMeasurePostProcessor.NOTEHEAD : OmrMeasurePostProcessor.SYMBOL;
+            }
+        if (mask != 1)
+            for (int i = 0; i < 4 * gap; i++)
+                for (int j = 0; j < 2; j++) {
+                    int at = (line + direction * i) * width + x - direction * (dx - j);
+                    gray[at] = 0;
+                    if (mask != 3) labels[at] = OmrMeasurePostProcessor.STEM_OR_REST;
+                }
+        byte[] raw = gray.clone();
+        if (mask == 2)
+            for (int i = 0; i < gap; i++)
+                Arrays.fill(raw, (line + i) * width + x - dx, (line + i) * width + x + dx, (byte) 0);
+        return OmrScoreInterpreter.analyze(labels, gray, width, height,
+                List.of(new MeasureRegion(.05f, .95f, .20f, .86f)), raw).notes();
+    }
+
+    @Test public void fragmentedSymbolRequiresTwoOpenCountersAndACommonShaft() {
+        for (int gap : new int[] {16, 20, 24, 30}) {
+            for (int direction : new int[] {-1, 1}) {
+                var notes = fragmentedPair(gap, direction, 0);
+                assertEquals(2, notes.size());
+                int center = direction < 0 ? 0 : 8;
+                assertEquals(List.of(center - 1, center + 1),
+                        notes.stream().map(ScoreNoteEvent::staffStep).sorted().toList());
+                for (var note : notes) assertEquals(2, note.unbeamedDurationBeats(), 0);
+                assertEquals(0, fragmentedPair(gap, direction, 1).size()); // No shaft.
+                assertEquals(0, fragmentedPair(gap, direction, 2).size()); // Filled in original.
+                assertEquals(0, fragmentedPair(gap, direction, 3).size()); // Unlabelled stroke.
+            }
+        }
+    }
 }
