@@ -42,6 +42,38 @@ public final class CadenceSequenceTest {
         }
     }
 
+    private static ScoreNoteEvent voice(float at, int step, int lane, int flags, float duration) {
+        return new ScoreNoteEvent(2, at, step, lane, 2, .2f + .35f * lane, false, 0, flags,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, duration);
+    }
+
+    @Test public void mixedColumnsAndAHeldBassUseTheOrdinaryClock() {
+        var notes = List.of(voice(.08f, 2, 0, 0, 1), voice(.08f, 4, 0, 0, 1),
+                voice(.08f, 1, 1, 0, 2), voice(.55f, 3, 0, 1, 0), voice(.77f, 5, 0, 1, 0));
+        var score = page(2, notes);
+        float[] beats = {3, 3, 3};
+        assertFalse(PrintedCadenceDurations.apply(score, beats)[2]);
+        assertEquals(2, beats[2], 0);
+        try (var timing = ScoreNoteTiming.beginTimingSession(score)) {
+            double[] onsets = {0, 0, 0, 1, 1.5};
+            for (int i = 0; i < notes.size(); i++)
+                assertEquals(onsets[i], ScoreNoteTiming.beatInMeasure(notes.get(i), notes, beats[2]), .0001);
+        }
+    }
+
+    @Test public void incompleteOrOverlappingVoicesDoNotProveDistinctAttacks() {
+        var a = voice(.08f, 2, 0, 0, 1);
+        var b = voice(.55f, 5, 0, 0, 1);
+        var bass = voice(.08f, 1, 1, 0, 2);
+        for (var lane : List.of(List.of(a, b), List.of(a, b, voice(.08f, 1, 1, 0, 1)),
+                List.of(a, b, voice(.55f, 1, 1, 0, 2)),
+                List.of(a, b.withPositionInMeasure(.11f), bass),
+                List.of(a, a, b, bass), List.of(a, voice(.08f, 4, 0, 0, 2), b, bass),
+                List.of(a.withStemDirection(1), voice(.08f, 4, 0, 0, 1).withStemDirection(-1), b, bass))) {
+            assertTrue(PrintedCadenceDurations.apply(page(2, lane), new float[] {3, 3, 3})[2]);
+        }
+    }
+
     @Test public void chordTiedOrIncompleteEvidenceKeepsTheProvedAttack() {
         var first = note(0, .1f, 1, false);
         for (var other : List.of(note(1, .1f, 1, false), note(1, .11f, 1, false),

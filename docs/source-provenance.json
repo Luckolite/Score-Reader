@@ -3680,16 +3680,20 @@
       "license": "Apache-2.0",
       "source_sha256": "3f6a0cf49e32564bbccbfb9165be6a5f3c34df27d11aa63c4e0d3b42241d380c",
       "source_normalized_sha256": "3f6a0cf49e32564bbccbfb9165be6a5f3c34df27d11aa63c4e0d3b42241d380c",
-      "standalone_sha256": "2441faf632bfaf2c46347b82b4d7bd1257ea98ad06826c9b6d7c5e8a6d8c9426",
-      "standalone_normalized_sha256": "2441faf632bfaf2c46347b82b4d7bd1257ea98ad06826c9b6d7c5e8a6d8c9426",
-      "reviewed_app_commit": "e8f2f6de177c88653531d3eb886005ad557e0fb1",
+      "standalone_sha256": "b29179e3d925ff041c16258671f5b9b967325de0001ac0d2d2fc30c61501ea9f",
+      "standalone_normalized_sha256": "b29179e3d925ff041c16258671f5b9b967325de0001ac0d2d2fc30c61501ea9f",
+      "reviewed_app_commit": "b1bdd8036098419ab1391b8a979910ebe2672975",
       "app_optimization_port_review": "The app's cadence policy is retained behind a shared physical staff entry; the standalone pipeline retains its separate rejected-ledger handling.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
         "scope": "Optical cadence and hollow-note ownership fixes. The app retains its writer-oriented score composition order."
       },
       "integrated_source_review": "Both recognize a compact terminal quarter and repeated triple meter. Standalone uses its own repeatedTripleMeter and compactTerminalQuarter gates alongside the existing wide-cadence checks.",
-      "accuracy_review": "Preserve adjacent-page endings and pickup ownership. Recover opening tempo only when its printed equation and numeric reads agree. Keep standalone cadence subdivisions distinct."
+      "accuracy_review": "Only Reader forces short cadences to a single onset. Keep source chords simultaneous unless full-size, rest-free attacks form complete rhythms on every staff under the shared timing and spacing checks. Android uses the ordinary note clock.",
+      "review_note": "Only Reader forces short cadences to a single onset. Keep source chords simultaneous unless full-size, rest-free attacks form complete rhythms on every staff under the shared timing and spacing checks. Android uses the ordinary note clock.",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
+      "accuracy_reviewed_app_base": "b1bdd8036098419ab1391b8a979910ebe2672975",
+      "accuracy_reviewed_reader_base": "473a9175c6616ca41c3af4e1ff157ce6ac81a5bd"
     },
     "RestColumnProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RestColumnProjection.java",

@@ -369,10 +369,75 @@ final class PrintedCadenceDurations extends PrintedCadenceEvidence {
             if (duration > 0 && duration < beats[i]) {
                 beats[i] = duration;
                 // The marker shortens the bar. Only a chord needs a common attack.
-                simultaneous[i] = duration < 3 && !closedFlaggedRun(score, i, duration);
+                simultaneous[i] = duration < 3 && !closedFlaggedRun(score, i, duration)
+                        && !closedCadenceVoices(score, i, duration);
             }
         }
         return simultaneous;
+    }
+
+    private static boolean ordinaryCadenceNote(ScoreNoteEvent note) {
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED
+                && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !note.crossStaffBeam() && !ScoreNoteTiming.grace(note)
+                && !note.tiedFromPrevious() && note.boundaryTies() == 0
+                && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0
+                && Float.isFinite(note.positionInMeasure());
+    }
+
+    // A cadence shortens the measure, but it need not be a single chord.
+    // Require an independent complete rhythm on every staff before deferring
+    // to the ordinary note clock. A held accompaniment can fill one staff.
+    private static boolean closedCadenceVoices(ScorePageInterpretation score, int bar, int beats) {
+        float left = 1, right = 0;
+        var voices = new ArrayList<List<ScoreNoteEvent>>();
+        for (var note : score.notes()) {
+            if (note.measureIndex() != bar) continue;
+            if (!ordinaryCadenceNote(note)
+                    || note.tupletDivisor() != 1 || note.harmonicSemitones() != 0
+                    || NoteOrnament.tremoloBeams(note.articulations()) > 0
+                    || note.positionInMeasure() < 0 || note.positionInMeasure() > 1
+                    || note.staffCount() > ScoreStaffLane.MAX_PACKED_STAFF_COUNT
+                    || note.staffIndex() < 0 || note.staffIndex() >= note.staffCount()) return false;
+            if (voices.isEmpty())
+                for (int i = 0; i < note.staffCount(); i++) voices.add(new ArrayList<>());
+            if (voices.size() != note.staffCount()) return false;
+            var voice = voices.get(note.staffIndex());
+            if (!voice.isEmpty() && voice.get(voice.size() - 1).positionInMeasure()
+                    > note.positionInMeasure()) return false;
+            voice.add(note);
+            left = Math.min(left, note.positionInMeasure());
+            right = Math.max(right, note.positionInMeasure());
+        }
+        if (right - left <= ScoreNoteTiming.SAME_ONSET_POSITION) return false;
+        boolean moving = false;
+        float first = Float.NaN;
+        for (var voice : voices) {
+            if (voice.isEmpty()) return false;
+            var groups = ScoreNoteTiming.rhythmGroups(voice);
+            if (!ScoreRhythmGeometry.completeWrittenRhythm(groups, beats)) return false;
+            if (Float.isNaN(first)) first = groups.get(0).position;
+            if (Math.abs(first - groups.get(0).position) > ScoreNoteTiming.CROSS_STAFF_ONSET_POSITION)
+                return false;
+            moving |= groups.size() > 1;
+            double earliest = 0;
+            for (var group : groups) {
+                if (group.position < earliest) return false;
+                double duration = group.writtenDuration();
+                earliest = group.position + .25 * duration / beats;
+                if (group.notes.size() == 1) continue;
+                // Independent voices can share a head or a column. The group
+                // duration alone cannot establish their separate releases.
+                var steps = new java.util.HashSet<Integer>();
+                int stem = 0;
+                for (var note : group.notes) {
+                    if (!steps.add(note.staffStep()) || note.stemDirection() * stem < 0
+                            || ScoreNoteTiming.writtenDurationBeats(note) != duration) return false;
+                    if (note.stemDirection() != 0) stem = note.stemDirection();
+                }
+            }
+        }
+        return moving && score.rests().stream().noneMatch(rest -> rest.measureIndex() == bar);
     }
 
     // Short cadences normally hold one chord. An entire written beam or
@@ -384,12 +449,7 @@ final class PrintedCadenceDurations extends PrintedCadenceEvidence {
         for (var note : score.notes()) {
             if (note.measureIndex() != bar) continue;
             if (note.staffCount() != 1 || note.staffIndex() != 0 || note.beamCount() < 1
-                    || note.kind() != ScoreNoteEvent.Kind.PITCHED
-                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
-                    || note.crossStaffBeam() || ScoreNoteTiming.grace(note)
-                    || note.tiedFromPrevious() || note.boundaryTies() != 0
-                    || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0
-                    || !Float.isFinite(note.positionInMeasure())) return false;
+                    || !ordinaryCadenceNote(note)) return false;
             double step = ScoreNoteTiming.writtenDurationBeats(note);
             if (!(step > 0) || total + step > beats + .0001) return false;
             if (first == null) first = note;
