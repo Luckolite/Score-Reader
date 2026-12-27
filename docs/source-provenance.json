@@ -34357,13 +34357,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DenseFlagClosure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DenseFlagClosure.java",
       "license": "Apache-2.0",
-      "source_sha256": "68cf837f3d74a8a072e0c93db192c2c842ac8449c2f672b775de97745ed762f8",
-      "source_normalized_sha256": "68cf837f3d74a8a072e0c93db192c2c842ac8449c2f672b775de97745ed762f8",
-      "standalone_sha256": "f69c86e44bff6331fab51ea1fdc27f452739a671715bbeb158d98c26f40856aa",
-      "standalone_normalized_sha256": "f69c86e44bff6331fab51ea1fdc27f452739a671715bbeb158d98c26f40856aa",
-      "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
+      "source_sha256": "f4fe3a38bca92c2d3463fee25ac78012905192bd68c47f91679fdc2e7a8c9873",
+      "source_normalized_sha256": "f4fe3a38bca92c2d3463fee25ac78012905192bd68c47f91679fdc2e7a8c9873",
+      "standalone_sha256": "8e122f80f6119059664dd6dab5243c275bb3ba710da600fa12dd794aaf98d3a8",
+      "standalone_normalized_sha256": "8e122f80f6119059664dd6dab5243c275bb3ba710da600fa12dd794aaf98d3a8",
+      "reviewed_app_commit": "7eba5633af63451d6a769245e4653933864eeda7",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
-      "review_note": "Standalone and packaged V4 use a rhythm-only inherited-meter entry when independent neighboring page evidence authorizes it. The older Java app contour route retains its existing direct meter policy."
+      "review_note": "Paired readers accept stronger hook evidence on complete detached voices while retaining the original unselected rhythm observations."
     },
     "PrintedRepeatDocumentContinuityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRepeatDocumentContinuityTest.java",
@@ -35189,6 +35189,17 @@
       "standalone_sha256": "c766ec85b38ca935ebdea119a840b72e4e9a18569603b4f6bad433c2e7009452",
       "standalone_normalized_sha256": "c766ec85b38ca935ebdea119a840b72e4e9a18569603b4f6bad433c2e7009452",
       "reviewed_app_commit": "7004fb643f3b3b77a8077b8d00c44ffa2e1375d2"
+    },
+    "DenseProvenFlagsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DenseProvenFlagsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DenseProvenFlagsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "af98d1707e0ae619d94acc2940ab30aa16980730027bea1736ea45206dfef352",
+      "source_normalized_sha256": "af98d1707e0ae619d94acc2940ab30aa16980730027bea1736ea45206dfef352",
+      "review_note": "Original raster proves independent hooks and preserves selected rhythm facts, rests and opposing voices.",
+      "standalone_sha256": "1d23604e4255c1adaeae546728eee43bb065358b96c148d0295f0a675e61e144",
+      "standalone_normalized_sha256": "1d23604e4255c1adaeae546728eee43bb065358b96c148d0295f0a675e61e144",
+      "reviewed_app_commit": "7eba5633af63451d6a769245e4653933864eeda7"
     }
   },
   "finite_curved_approach_review": {

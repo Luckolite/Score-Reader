@@ -18,13 +18,15 @@ final class DenseFlagClosure {
 
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] gray, byte[] original,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
-        return inspect(page, gray, original, width, height, staffs, null, null);
+        var recovered = inspect(page, gray, original, width, height, staffs, null, null);
+        return closeProvenFlags(recovered, gray, original, width, height, staffs, firstMeter(page));
     }
 
     static ScorePageInterpretation applyInherited(ScorePageInterpretation page, byte[] gray, byte[] original,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs, ScoreMeterChange inherited) {
         if (!page.meterChanges().isEmpty() || inherited == null) return page;
-        return inspect(page, gray, original, width, height, staffs, null, inherited);
+        var recovered = inspect(page, gray, original, width, height, staffs, null, inherited);
+        return closeProvenFlags(recovered, gray, original, width, height, staffs, inherited);
     }
 
     private static ScorePageInterpretation inspect(ScorePageInterpretation page, byte[] gray, byte[] original,
@@ -121,6 +123,105 @@ final class DenseFlagClosure {
         if (confirmed != null || edited.equals(notes)) return page;
         return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(page.clockContextSource());
+    }
+
+
+    private record StaffVoice(int measure, int staff) {}
+
+    /** Restore locally proven hooks only when the entire detached staff voice closes. */
+    private static ScorePageInterpretation closeProvenFlags(ScorePageInterpretation page, byte[] gray,
+            byte[] original, int width, int height, List<PlayingTechniqueDetector.Staff> staffs,
+            ScoreMeterChange meter) {
+        var notes = page.notes();
+        if (meter == null || notes.size() < 16 || gray == null || original == null
+                || gray.length != (long) width * height || gray.length != original.length) return page;
+        var voices = lanes(notes);
+        if (voices.values().stream().noneMatch(ids -> ids.size() >= 16)) return page;
+        double beats = meter.quarterBeats();
+        var staffCounts = new HashMap<StaffVoice, Integer>();
+        for (var note : notes)
+            staffCounts.merge(new StaffVoice(note.measureIndex(), note.staffIndex()), 1, Integer::sum);
+        var beamed = beamOwners(page);
+        ArrayList<ScoreNoteEvent> edited = null;
+        for (var entry : voices.entrySet()) {
+            var lane = entry.getKey();
+            var ids = entry.getValue();
+            int size = ids.size();
+            if (size < 16 || size > 48 || lane.measure() < 0 || lane.measure() >= page.measures().size()
+                    || lane.measure() == 0 && page.openingPickup()
+                    || staffCounts.get(new StaffVoice(lane.measure(), lane.staff())) != size) continue;
+            double observed = 0;
+            for (int id : ids) observed += ScoreNoteTiming.writtenDurationBeats(notes.get(id));
+            if (!(observed > beats)) continue;
+            var bar = page.measures().get(lane.measure());
+            if (bar.cadenceQuarterBeats() != 0 || page.rests().stream().anyMatch(rest ->
+                    rest.measureIndex() == lane.measure() && rest.staffIndex() == lane.staff())) continue;
+            ids.sort(noteOrder(notes));
+            var first = notes.get(ids.get(0));
+            if (first.positionInMeasure() > .23f
+                    || notes.get(ids.get(size - 1)).positionInMeasure() < .77f) continue;
+            var matches = staffs.stream().filter(s -> s.count() == first.staffCount() && s.index() == first.staffIndex()
+                    && Math.abs(first.pageY() * height + first.staffStep() * .5 * s.gap()
+                            - s.bottom()) < .55 * s.gap()).toList();
+            if (matches.size() != 1) continue;
+            var staff = matches.get(0);
+            float gap = staff.gap();
+            if (gap < 6 || gap > 24) continue;
+
+            ScoreNoteEvent[] replacements = new ScoreNoteEvent[size];
+            double revised = 0, priorX = Double.NEGATIVE_INFINITY, priorDuration = 0;
+            double minSpacing = Double.POSITIVE_INFINITY, maxSpacing = 0;
+            boolean valid = true;
+            for (int i = 0; i < size; i++) {
+                int id = ids.get(i);
+                var note = notes.get(id);
+                float x = (bar.left() + (bar.right() - bar.left()) * note.positionInMeasure()) * width;
+                float y = note.pageY() * height;
+                if (!eligible(note) || note.compactOpening() || beamed.get(id)
+                        || page.clockContextSource().ownsNote(id) || !(x - priorX >= 1.45 * gap)
+                        || note.staffCount() != first.staffCount()
+                        || Math.abs(y + note.staffStep() * .5 * gap - staff.bottom()) >= .65 * gap
+                        || ScoreRhythmGeometry.rhythmicBeamCount(note) != note.beamCount()) {
+                    valid = false;
+                    break;
+                }
+                var a = PairedTremoloInk.stem(gray, width, height, x, y, gap, lane.direction());
+                var b = PairedTremoloInk.stem(original, width, height, x, y, gap, lane.direction());
+                if (a == null || b == null || Math.abs(a.x() - b.x()) > .2 * gap
+                        || Math.abs(a.endY() - b.endY()) > .2 * gap) {
+                    valid = false;
+                    break;
+                }
+                int hooks = ribbons(gray, original, width, height, a, b, gap, lane.direction());
+                if (hooks < note.beamCount() || hooks == 0) {
+                    valid = false;
+                    break;
+                }
+                var candidate = hooks == note.beamCount() ? note
+                        : note.withBeamDotsAndStem(hooks, note.augmentationDots(), lane.direction(), 0);
+                replacements[i] = candidate;
+                double duration = ScoreNoteTiming.writtenDurationBeats(candidate);
+                revised += duration;
+                if (i > 0) {
+                    double spacing = (x - priorX) / Math.sqrt(priorDuration);
+                    minSpacing = Math.min(minSpacing, spacing);
+                    maxSpacing = Math.max(maxSpacing, spacing);
+                }
+                priorX = x;
+                priorDuration = duration;
+            }
+            if (!valid || revised != beats || maxSpacing > 2.4 * minSpacing) continue;
+            if (edited == null) edited = new ArrayList<>(notes);
+            for (int i = 0; i < size; i++) edited.set(ids.get(i), replacements[i]);
+        }
+        if (edited == null) return page;
+        return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    private static ScoreMeterChange firstMeter(ScorePageInterpretation page) {
+        return page.meterChanges().size() == 1 && page.meterChanges().get(0).measureIndex() == 0
+                ? page.meterChanges().get(0) : null;
     }
 
     static boolean hasDenseLane(ScorePageInterpretation page) {
