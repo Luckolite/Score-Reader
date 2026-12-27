@@ -53,15 +53,18 @@ def _empty_edge(page):
     return True
 
 
-def pairing_context(pages):
+def roster_pages(pages):
     """Use outer spacers only as page metadata. Never bridge an internal gap."""
     start, end = 0, len(pages)
     while start < end and _empty_edge(pages[start]):
         start += 1
     while end > start and _empty_edge(pages[end - 1]):
         end -= 1
-    if start or end != len(pages):
-        pages = pages[start:end]
+    return pages[start:end] if start or end != len(pages) else pages
+
+
+def pairing_context(pages):
+    pages = roster_pages(pages)
     return pages, _common_pair(pages)
 
 

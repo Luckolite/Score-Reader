@@ -47,7 +47,7 @@ class ConfirmedPartNamesTest(unittest.TestCase):
             musicxml.write_musicxml(doc, file, written_pitch=True)
             xml = ET.parse(file)
         self.assertEqual(original, doc)
-        self.assertEqual(12 * len(pages), len(xml.findall(".//note/pitch")))
+        self.assertEqual(12 * sum(bool(p['measureBeats']) for p in pages), len(xml.findall(".//note/pitch")))
         self.assertFalse(xml.findall(".//transpose"))
         return [label.text for label in xml.findall(".//part-name")]
 
@@ -63,3 +63,12 @@ class ConfirmedPartNamesTest(unittest.TestCase):
         self.assertEqual(unknown, self.labels([first, source(2), source(3)]))
         first["score"]["clockContextSource"]["partWords"].clear()
         self.assertEqual(unknown, self.labels([first, source(1), source(2)]))
+
+    def test_outer_spacers_do_not_replace_or_separate_corroborating_systems(self):
+        def blank(index):
+            return dict(sourcePage=index + 1, score=dict(notes=[], measures=[], rests=[]),
+                        events=[], measureBeats=[], totalBeats=0)
+        pages = [blank(0), source(1, True), source(2), source(3), blank(4)]
+        self.assertEqual(["Violin I", "Violin II", "Cello"], self.labels(pages))
+        pages = [source(0, True), blank(1), source(2), source(3)]
+        self.assertEqual(["Staff 1", "Staff 2", "Staff 3"], self.labels(pages))
