@@ -50,4 +50,46 @@ public class ChordReviewTest {
         assertFalse(RecognitionReview.preferRetry(page(false, false, false, true, false),
                 page(true, false, false, true, false), null, false));
     }
+
+    private static final int W = 180, H = 100, Y = 34, X = 90;
+
+    private static byte[] curvedReturn() {
+        byte[] raw = new byte[W * H];
+        java.util.Arrays.fill(raw, (byte)255);
+        for (int d = -2; d <= 33; d++) raw[(Y + d) * W + X - 6] = 0;
+        for (int d = 5; d <= 30; d++) {
+            int col = X - 6 + (30 - d) / 2;
+            raw[(Y + d) * W + col] = 0;
+            raw[(Y + d) * W + col + 1] = 0;
+        }
+        return raw;
+    }
+
+    private static boolean isolated(byte[] raw) {
+        var frame = new StaffGeometryReview.Pair((Y + 20f) / H, .9f, 10f / H, 10f / W, 1, W, raw);
+        return RecognitionReview.singleCurve(frame, X / (float)W, Y / (float)H, 0);
+    }
+
+    @Test public void onlyPrintedRulesCanCrossAnIsolatedFlag() {
+        byte[] raw = curvedReturn();
+        assertTrue(isolated(raw));
+        for (int x = X - 12; x <= X + 12; x++) raw[(Y + 10) * W + x] = 0;
+        assertTrue(isolated(raw));
+        for (int x = X - 12; x <= X + 12; x++) raw[(Y + 15) * W + x] = 0;
+        assertFalse(isolated(raw));
+    }
+
+    @Test public void aSecondBodyOrBrokenCurveProtectsTheRest() {
+        byte[] broken = curvedReturn();
+        java.util.Arrays.fill(broken, (Y + 13) * W + X, (Y + 13) * W + X + 12, (byte)255);
+        assertFalse(isolated(broken));
+        for (int offset : new int[]{-2, 0, 2}) {
+            byte[] rest = curvedReturn();
+            for (int d = 8; d <= 22; d++) {
+                int col = X + offset + Math.abs(15 - d) / 2;
+                for (int k = 0; k < 4; k++) rest[(Y + d) * W + col + k] = 0;
+            }
+            assertFalse(isolated(rest));
+        }
+    }
 }

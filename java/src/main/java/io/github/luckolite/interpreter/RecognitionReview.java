@@ -1332,6 +1332,79 @@ final class RecognitionReview {
         return true;
     }
 
+    // A detached quarter label can sit entirely on a curved flag. Only inspect
+    // an unassigned label. A real rest allocated to any voice stays authoritative.
+    private static boolean strayQuarter(ScorePageInterpretation page) {
+        if (page.rests().size() != 1 || page.meterChanges().size() != 1 || page.notes().size() > 1024)
+            return false;
+        var rest = page.rests().get(0);
+        if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != 1 || rest.staffCount() != 2
+                || rest.measureIndex() < 0 || rest.measureIndex() >= page.measures().size()) return false;
+        var line = new ChordLine();
+        for (var n : page.notes()) {
+            if (n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) return false;
+            if (n.measureIndex() == rest.measureIndex() && n.staffIndex() == rest.staffIndex()) line.add(n);
+        }
+        return !line.ambiguous && line.columns >= 4 && line.sum == measureSpans(page, null)[rest.measureIndex()];
+    }
+
+    private static int flagOwner(ScorePageInterpretation page, ScoreRestEvent rest, float x,
+            StaffGeometryReview.Pair frame) {
+        if (frame == null) return -1;
+        float scale = frame.step();
+        if (rest.pageHeight() < 3 * scale || rest.pageHeight() > 4.2f * scale) return -1;
+        int owner = -1;
+        for (int i = 0; i < page.notes().size(); i++) {
+            var note = page.notes().get(i);
+            if (note.staffIndex() != rest.staffIndex() || note.measureIndex() != rest.measureIndex()) continue;
+            float axis = site(page, i).x();
+            if (Math.abs(axis - x) > .7f * frame.unitX()) continue;
+            float distance = (rest.pageY() - note.pageY()) / scale;
+            if (owner >= 0 || !plainOwner(note) || note.beamCount() != 1 || note.augmentationDots() != 0
+                    || note.stemDirection() != -1 || note.staffStep() < 1 || note.staffStep() > 7
+                    || distance < 1 || distance > 1.8f || !singleCurve(frame, axis, note.pageY(), note.staffIndex())) return -1;
+            owner = i;
+        }
+        return owner;
+    }
+
+    // Outside the staff rules there must be exactly one thin return, bending
+    // back to the shaft without an intervening gap or a second body.
+    static boolean singleCurve(StaffGeometryReview.Pair frame, float axis, float y, int staff) {
+        if (frame == null || frame.width() <= 0 || frame.source() == null) return false;
+        int w = frame.width(), h = frame.source().length / w;
+        var raw = frame.source();
+        float gap = frame.unitX() * w;
+        if (!(gap >= 6 && gap <= 18)) return false;
+        var stem = PairedTremoloInk.stem(raw, w, h, axis * w, y * h, gap, -1);
+        if (stem == null || stem.endY() - stem.headY() < 2.85 * gap
+                || stem.endY() - stem.headY() > 3.95 * gap) return false;
+        int left = stem.x() - Math.round(.33f * gap), right = stem.x() + Math.round(1.7f * gap);
+        if (left < 0 || right >= w) return false;
+        float bottom = (staff == 0 ? frame.upper() : frame.lower()) * h;
+        int first = -1, prior = -1, rows = 0;
+        for (int d = Math.round(.7f * gap); d <= Math.round(2.6f * gap); d++) {
+            int row = (stem.headY() + d) * w;
+            if ((raw[row + left] & 255) < 205 && (raw[row + right] & 255) < 205) {
+                float phase = (bottom - stem.headY() - d) / gap;
+                int rule = Math.round(phase);
+                if (rule < 0 || rule > 4 || Math.abs(phase - rule) > .17f) return false;
+                continue;
+            }
+            int lo = -1, hi = -1;
+            for (int col = stem.x() + Math.round(.24f * gap); col <= right; col++) {
+                if ((raw[row + col] & 255) >= 170) continue;
+                if (lo < 0) lo = col;
+                hi = col;
+            }
+            if (lo < 0 || hi - lo > .46f * gap || prior >= 0 && lo > prior + 1) return false;
+            if (first < 0) first = lo;
+            prior = lo;
+            rows++;
+        }
+        return rows >= 1.35f * gap && first - stem.x() >= .9f * gap && prior - stem.x() <= .45f * gap;
+    }
+
     // A recovered rest can be the only surviving label on the shaft
     // of a missing chord. Permit inspection without changing the preview.
     static boolean loneEighth(ScorePageInterpretation page) {
@@ -1454,6 +1527,15 @@ final class RecognitionReview {
                 || score.meterChanges().isEmpty() && (pageIndex > 0
                         || initial != null && (initial.numerator() != 4 || initial.denominator() != 4))) return null;
         boolean disputedRest = loneEighth(score);
+        if (!disputedRest && strayQuarter(score)) {
+            var rest = score.rests().get(0);
+            var bar = score.measures().get(rest.measureIndex());
+            var frame = StaffGeometryReview.frame(source, width, height, score.measures().get(0).left(),
+                    score.measures().get(score.measures().size() - 1).right());
+            float x = bar.left() + (bar.right() - bar.left()) * rest.positionInMeasure();
+            if (flagOwner(score, rest, x, frame) < 0) return null;
+            disputedRest = true;
+        }
         if (disputedRest) score = previewWithoutRest(score);
         boolean timing = rhythm || disputedRest || disputedSubdivision(score, initial);
         int hook = timing ? -1 : disputedHook(score);
@@ -1470,7 +1552,24 @@ final class RecognitionReview {
     // staves without dropping a visible attack or a performance marking.
     static boolean restoresPair(ScorePageInterpretation a, ScorePageInterpretation b,
             StaffGeometryReview.Pair original, byte[] labels, byte[] gray, int width, int height) {
-        if (original != null && a != null && b != null && loneEighth(a)) {
+        if (original != null && a != null && b != null && strayQuarter(a)) {
+            if (!b.rests().isEmpty() || b.measures().size() != a.measures().size()
+                    || gray == null || labels == null || labels.length != (long)width * height) return false;
+            var rest = a.rests().get(0);
+            var region = a.measures().get(rest.measureIndex());
+            float x = region.left() + (region.right() - region.left()) * rest.positionInMeasure();
+            var detail = StaffGeometryReview.frame(gray, width, height, b.measures().get(0).left(),
+                    b.measures().get(b.measures().size() - 1).right());
+            int low = flagOwner(a, rest, x, original);
+            int high = flagOwner(b, rest, x, detail);
+            if (low < 0 || high < 0 || a.notes().get(low).staffStep() != b.notes().get(high).staffStep()
+                    || !fullFlag(b, high, detail, labels, gray, width, height, site(b, high).x())) return false;
+            a = a.withRests(List.of());
+            var lane = new Lane(rest.measureIndex(), rest.staffIndex());
+            var recovered = chordLines(b).get(lane);
+            if (recovered == null || recovered.ambiguous || !samePulse(chordLines(a).get(lane), recovered))
+                return false;
+        } else if (original != null && a != null && b != null && loneEighth(a)) {
             if (!restOnFlag(a, b, labels, gray, width, height)) return false;
             a = previewWithoutRest(a);
         }

@@ -22926,15 +22926,16 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "40a6ac18df5e2beeeb2e1b8b62ac6f6bdc0fe83c288c0caf144eba31d5627698",
-      "standalone_normalized_sha256": "40a6ac18df5e2beeeb2e1b8b62ac6f6bdc0fe83c288c0caf144eba31d5627698",
-      "source_sha256": "2e110f84b16f04ab8460a15688ba8dce0529d91585a35aefbd0652b9e451acf2",
-      "source_normalized_sha256": "2e110f84b16f04ab8460a15688ba8dce0529d91585a35aefbd0652b9e451acf2",
-      "reviewed_app_commit": "bc261429d64628796bd72a65a6f17440686e47dc",
+      "standalone_sha256": "63108950f565b89e18cf5b15d9d8fbe47d03934ba24096180d4fb30c182d7661",
+      "standalone_normalized_sha256": "63108950f565b89e18cf5b15d9d8fbe47d03934ba24096180d4fb30c182d7661",
+      "source_sha256": "306edd5d9ef2f28384cb6e264e1137e7900b066bb05344c6e1b07d408061e377",
+      "source_normalized_sha256": "306edd5d9ef2f28384cb6e264e1137e7900b066bb05344c6e1b07d408061e377",
+      "reviewed_app_commit": "1e0b43ffb268cbc7cdb6d275b04a1a249c004d62",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
       "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
-      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
+      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
+      "review_note": "Require a curved flag sharing the owning shaft in both views, with the same closed local pulse, before a quarter-rest label can be discarded during a paired review."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -33148,12 +33149,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ChordReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ChordReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "6c9bd5f90b8be012712803b9000aff474828565e534ece9886b0109182b8136f",
-      "source_normalized_sha256": "6c9bd5f90b8be012712803b9000aff474828565e534ece9886b0109182b8136f",
-      "standalone_sha256": "01fa63637b7482f6790ecf08f4a5380f4cdfaab06c7ec678fb38b27f2f82d778",
-      "standalone_normalized_sha256": "01fa63637b7482f6790ecf08f4a5380f4cdfaab06c7ec678fb38b27f2f82d778",
-      "reviewed_app_commit": "0f83d87be9d68d39c5b5541a3df61d7eafdf99d4",
-      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages."
+      "source_sha256": "bfa5686dd2080b13422696b4579f4f1dd1e5801ed6d823a90e50b6c1eed2e58a",
+      "source_normalized_sha256": "bfa5686dd2080b13422696b4579f4f1dd1e5801ed6d823a90e50b6c1eed2e58a",
+      "standalone_sha256": "c67c99128b2a242939a069b6b8f1e2b75c16b0201945f09911b2c7d270019d0c",
+      "standalone_normalized_sha256": "c67c99128b2a242939a069b6b8f1e2b75c16b0201945f09911b2c7d270019d0c",
+      "reviewed_app_commit": "1e0b43ffb268cbc7cdb6d275b04a1a249c004d62",
+      "accuracy_review": "Validate chord pulse and shared stem evidence. Distinguish heads on rules from half rests and paired meter ink. Check navigation owners across continuous pages.",
+      "review_note": "Both suites exercise detached curved flags, separated rest ink, and staff and ledger boundaries."
     },
     "CrossedLedgerCrownTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CrossedLedgerCrownTest.java",
