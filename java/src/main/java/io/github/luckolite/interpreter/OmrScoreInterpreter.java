@@ -16540,6 +16540,97 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    // A mask can split every sharp into spines and head-sized crossbar ends.
+    // Both staves must show the complete ordered columns after a printed bar.
+    static int pairedSharpChange(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            MeasureRegion bar, List<Staff> staffs, List<Component> heads, List<Component> aliases,
+            List<AccidentalCandidate> candidates, List<Component> registered) {
+        if (staffs.size() != 2 || gray == raw || !sameRaster(gray, raw)
+                || gray.length != (long) width * height || labels == null || labels.length != gray.length) return 0;
+        Staff a = staffs.get(0), b = staffs.get(1);
+        float gap = b.gap, edge = bar.left() * width;
+        if (a.count != 2 || b.count != 2 || a.index != 0 || b.index != 1
+                || !(gap >= 9 && gap <= 32 && Math.abs(a.gap - gap) < .05f * gap)
+                || !(a.top >= 3 * gap && b.top > a.bottom + 2 * gap && b.bottom + 2 * gap < height)
+                || !(edge > 2 * gap && edge + 7 * gap < width)) return 0;
+        if (!possibleSharpColumn(labels, width, edge, a.top, gap)) return 0;
+        int first = sharpColumn(labels, gray, raw, width, a, b, 0, edge + .2f * gap, edge + 1.45f * gap);
+        if (first < 0) return 0;
+        int second = sharpColumn(labels, gray, raw, width, a, b, 1.5f, first + .85f * gap, first + 1.95f * gap);
+        if (second < 0) return 0;
+        boolean ruled = false;
+        for (int col = Math.round(edge - gap); col <= edge; col++)
+            if (fullStaffRule(gray, width, height, col, a) && fullStaffRule(gray, width, height, col, b)
+                    && fullStaffRule(raw, width, height, col, a) && fullStaffRule(raw, width, height, col, b)) {
+                ruled = true;
+                break;
+            }
+        if (!ruled) return 0;
+        int third = sharpColumn(labels, gray, raw, width, a, b, -.5f, second + .85f * gap, second + 1.95f * gap);
+        if (third >= 0 && Math.abs((third - second) - (second - first)) > gap * .25f) return 0;
+        int last = third >= 0 ? third : second;
+        if (last + gap * 2 >= bar.right() * width
+                || !clearSignatureEdge(gray, raw, width, last, 1, a, b)) return 0;
+        var discard = new ArrayList<Component>();
+        for (var head : heads) {
+            if (head.centerX < edge || head.centerX > last + gap * 1.65f
+                    || head.area < gap * gap * .035f) continue;
+            Staff staff = Math.abs(head.centerY - a.top - 2 * a.gap)
+                    < Math.abs(head.centerY - b.top - 2 * b.gap) ? a : b;
+            if (head.area > gap * gap * .4f || head.maxX - head.minX > .8f * gap
+                    || head.maxY - head.minY > .8f * gap) return 0;
+            float y = staff == a ? a.top : b.top + gap;
+            if (!sharpWing(head, first, y, staff.gap)
+                    && !sharpWing(head, second, y + 1.5f * staff.gap, staff.gap)
+                    && !(third >= 0 && sharpWing(head, third, y - .5f * staff.gap, staff.gap))) return 0;
+            discard.add(head);
+        }
+        if (aliases != null) aliases.addAll(discard);
+        if (registered != null) {
+            for (var candidate : candidates) {
+                Component body = candidate.component;
+                if (body.minX < first - gap || body.maxX > last + gap) continue;
+                float y = body.centerY < (a.bottom + b.top) * .5f ? a.top : b.top + gap;
+                if (sharpMember(body, first, y, gap)
+                        || sharpMember(body, second, y + gap * 1.5f, gap)
+                        || third >= 0 && sharpMember(body, third, y - gap * .5f, gap)) registered.add(body);
+            }
+        }
+        return third >= 0 ? 3 : 2;
+    }
+
+    private static boolean possibleSharpColumn(byte[] labels, int width, float edge, float top, float gap) {
+        int left = Math.round(edge - gap * .2f), right = Math.round(edge + gap * 1.9f);
+        int end = Math.round(top + 1.5f * gap), count = 0;
+        for (int y = Math.round(top - gap * 1.5f); y <= end; y++)
+            for (int i = y * width + left, last = y * width + right; i <= last; i++)
+                if (labels[i] == OmrMeasurePostProcessor.CLEF_OR_KEY && ++count >= .10f * gap * gap)
+                    return true;
+        return false;
+    }
+
+    private static int sharpColumn(byte[] labels, byte[] gray, byte[] raw, int width,
+            Staff a, Staff b, float offset, float left, float right) {
+        int start = -1, end = -1;
+        for (int x = Math.round(left); x <= right; x++) {
+            if (!wideSharp(labels, gray, raw, width, x, a.top + offset * a.gap, a.gap)
+                    || !wideSharp(labels, gray, raw, width, x, b.top + (1 + offset) * b.gap, b.gap)) continue;
+            if (start < 0) start = x;
+            end = x;
+        }
+        return start < 0 || end - start > .35f * b.gap ? -1 : (start + end + 1) / 2;
+    }
+
+    private static boolean sharpMember(Component body, int x, float y, float gap) {
+        return body.minX >= x - gap && body.maxX <= x + gap
+                && body.minY >= y - gap * 1.9f && body.maxY <= y + gap * 1.9f;
+    }
+
+    private static boolean sharpWing(Component head, int x, float y, float gap) {
+        float dx = head.centerX - x, dy = head.centerY - y;
+        return Math.abs(dx) < .78f * gap && Math.abs(Math.abs(dy + dx * .4f) - gap * .5f) < gap * .34f;
+    }
+
     // Wide two-sharp signatures can fragment into flat or notehead masks.
     // Require both complete columns, clear edges and the same meter below.
     static boolean wideOpeningSharps(byte[] labels, byte[] gray, byte[] raw, int width, int height,
@@ -18126,6 +18217,11 @@ final class OmrScoreInterpreter {
             if (measureIndex == 0 && votes.isEmpty()
                     && pairedBassFlatHeader(gray, repeatedSharpSource, width, height, measure, staffs, headerCandidates))
                 votes.put(-3, 2);
+            if (measureIndex > 0 && votes.isEmpty() && courtesy == null && (prior == null || prior == 0)) {
+                int paired = pairedSharpChange(labels, gray, repeatedSharpSource, width, height,
+                        measure, staffs, heads, inlineSharpAliases, candidates, headerAccidentals);
+                if (paired > 0) votes.put(paired, 2);
+            }
             if (emptyWideMeterCopies >= 2 && votes.isEmpty())
                 votes.put(0, emptyWideMeterCopies);
             if (measureIndex == 0 && votes.isEmpty()

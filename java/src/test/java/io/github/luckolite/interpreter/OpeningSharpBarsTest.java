@@ -93,4 +93,53 @@ public class OpeningSharpBarsTest {
         }
     }
 
+
+    private static int inlinePair(int count, int damage) {
+        int w = 360, h = 300;
+        var upper = new OmrScoreInterpreter.Staff(48, 112, 16);
+        var lower = new OmrScoreInterpreter.Staff(176, 240, 16);
+        upper.count = lower.count = 2;
+        lower.index = 1;
+        byte[] ink = new byte[w * h], labels = new byte[ink.length];
+        java.util.Arrays.fill(ink, (byte) 250);
+        if (damage != 1)
+            for (int y = 48; y <= 240; y++) ink[y * w + 121] = 0;
+        int[] offsets = {0, 24, -8, 16};
+        for (int base : new int[]{48, 192}) {
+            for (int i = 0; i < count; i++) {
+                if (damage == 2 && base == 192 && i == count - 1) continue;
+                int x = 144 + i * 27, cy = base + offsets[i];
+                if (damage == 3 && base == 192 && i == 1) cy -= 16;
+                for (int dy = -22; dy <= 22; dy++) {
+                    for (int dx = -9; dx <= 9; dx++) {
+                        int p = (cy + dy) * w + x + dx;
+                        if (Math.abs(dx) == 3 || Math.abs(Math.abs(dy + dx * .45) - 8) <= 2) {
+                            labels[p] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+                            ink[p] = 0;
+                        }
+                    }
+                }
+            }
+        }
+        byte[] raw = ink.clone();
+        if (damage == 4) java.util.Arrays.fill(raw, 170 * w, 209 * w, (byte) 250);
+        if (damage == 5) java.util.Arrays.fill(labels, (byte) 0);
+        if (damage == 6) {
+            int stem = 144 + (count - 1) * 27 + 21;
+            for (int row = 50; row <= 100; row++) raw[row * w + stem] = 0;
+        }
+        return OmrScoreInterpreter.pairedSharpChange(labels, ink, raw, w, h,
+                new MeasureRegion(128f / w, 1, 0, 1), java.util.List.of(upper, lower),
+                java.util.List.of(), null, java.util.List.of(), null);
+    }
+
+    @Test public void bothCompleteColumnsMustFollowTheSameBarAndEndBeforeTheAttack() {
+        for (int count : new int[]{2, 3}) {
+            assertEquals(count, inlinePair(count, 0));
+            for (int damage = 1; damage <= 6; damage++)
+                assertEquals("count " + count + ", damage " + damage, 0, inlinePair(count, damage));
+        }
+        assertEquals(0, inlinePair(1, 0));
+        assertEquals(0, inlinePair(4, 0));
+    }
 }
