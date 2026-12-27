@@ -88,6 +88,66 @@ final class RuledStripDividers {
         if (bars.size() < 2 || bars.size() > 16) return bars;
         if (bars.size() == 2 && (bars.get(0) < 0 || bars.get(1) >= w
                 || bars.get(1) - bars.get(0) < 45 * g)) return bars;
+        var repaired = restore(labels, ink, w, h, top, g, slope, bars);
+        if (repaired.size() < 3 || ink == null || ink.length != (long) w * h
+                || g < 10 || g > 32 || w < 6L * h || w > 4608 || h > 480) return repaired;
+        List<Integer> filtered = null;
+        for (int i = 1; i + 1 < repaired.size(); i++) {
+            int x = repaired.get(i);
+            int y = Math.round(top + slope * (x - .5f * w));
+            if (!ledgerBeam(ink, w, h, x, y, g)) continue;
+            if (filtered == null) filtered = new ArrayList<>(repaired);
+            filtered.remove(Integer.valueOf(x));
+        }
+        return filtered == null ? repaired : filtered;
+    }
+
+    /** A high ledger note can send a long stem through every rule to a low beam. */
+    static boolean ledgerBeam(byte[] ink, int w, int h, int x, int y, float g) {
+        int reach = Math.round(1.25f * g);
+        if (x < reach || x + reach >= w || y < reach || y + 4 * g >= h) return false;
+        int wide = Math.round(.7f * g), radius = Math.round(.26f * g);
+        int missing = 0, near = -1, thick = 0;
+        boolean split = false;
+        for (int d = 1; d <= Math.min(y, Math.round(3.5f * g)); d++) {
+            int center = (y - d) * w + x, broad = 0;
+            boolean core = false;
+            for (int t = -wide; t <= wide; t++) {
+                if ((ink[center + t] & 255) >= 170) continue;
+                broad++;
+                if (Math.abs(t) <= radius) core = true;
+            }
+            if (!core && ++missing >= .35f * g) return false;
+            if (d < .24f * g) continue;
+            thick = broad >= .68f * (2 * wide + 1) ? thick + 1 : 0;
+            if (near >= 0 && thick == 0) split = true;
+            if (thick < .16f * g) continue;
+            if (near < 0) near = d;
+            if (!split || d - near < .63f * g || d <= 1.25f * g) continue;
+            for (int row = y; row < y + 2.2f * g; row++) {
+                int c = row * w + x;
+                boolean stem = false;
+                for (int t = -radius; t <= radius; t++)
+                    if ((ink[c + t] & 255) < 170) stem = true;
+                if (!stem && ++missing > .5f * g) return false;
+            }
+            for (int side = -1; side <= 1; side += 2) {
+                int run = 0;
+                for (int j = Math.round(y + 2.2f * g); j <= Math.min(h - 1, y + 4.5f * g); j++) {
+                    int count = 0;
+                    for (int i = 1; i <= reach; i++)
+                        if ((ink[j * w + x + i * side] & 255) < 170) count++;
+                    run = count >= .85f * reach ? run + 1 : 0;
+                    if (run >= .32f * g) return true;
+                }
+            }
+            return false;
+        }
+        return false;
+    }
+
+    private static List<Integer> restore(byte[] labels, byte[] ink, int w, int h, int top, float g,
+            float slope, List<Integer> bars) {
         var rules = scan(labels, ink, w, h, top, g, slope);
         if (bars.size() == 2 && rules.size() >= 3)
             return rakedRow(labels, ink, w, h, top, g, slope, bars, rules);
