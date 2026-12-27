@@ -97,6 +97,18 @@ public class DisplacedSecondReviewTest {
         }
     }
 
+    @Test public void detachedEighthDotsNearSpaceEdgesPreventErasure() {
+        print(false);
+        fill(X + 31, 42, 1, 52);
+        assertTrue(accepts(false));
+        print(false);
+        fill(X + 17, 57, 2, 2);
+        assertFalse(accepts(false));
+        print(false);
+        fill(X + 31, 70, 4, 4);
+        assertFalse(accepts(false));
+    }
+
     @Test public void aRealDotOrMissingBodyPreventsRemoval() {
         print(false);
         assertTrue(accepts(false));

@@ -616,6 +616,38 @@ final class RecognitionReview {
         return true;
     }
 
+    // A small detached dot can fall near either edge of the expected space.
+    // Inspect isolated runs of ink so the tip of a neighboring flag does not count.
+    private static boolean detachedDot(StaffGeometryReview.Pair frame, int axis, int center) {
+        int w = frame.width(), h = frame.source().length / w;
+        float g = w * frame.unitX();
+        int left = axis + Math.round(.75f * g), right = axis + Math.round(3.25f * g);
+        int band = Math.round(.405f * g);
+        if (right >= w || center < band || center + band >= h) return true;
+        int start = left, top = band, bottom = -band, ink = 0;
+        for (int x = left; x <= right; x++) {
+            int prev = ink;
+            for (int y = -band; y <= band; y++) {
+                if ((frame.source()[(center + y) * w + x] & 255) >= 190) continue;
+                top = Math.min(y, top);
+                bottom = Math.max(y, bottom);
+                ink++;
+            }
+            if (prev != ink) continue;
+            int dx = x - start, dy = bottom - top + 1;
+            if (dx >= 2 && dy >= 2 && start > left && top > -band && bottom < band
+                    && dx <= .6f * g && dy <= .6f * g && Math.abs(dx - dy) <= .19f * g
+                    && ink >= .57f * dx * dy && ink >= .012f * g * g
+                    && (start + x - 1) * .5f > axis + g && Math.abs(top + bottom) <= .56f * g)
+                return true;
+            start = x + 1;
+            top = band;
+            bottom = -band;
+            ink = 0;
+        }
+        return false;
+    }
+
     private static boolean secondEvidence(List<ScoreNoteEvent> notes, ScoreNoteEvent note,
             double x, StaffGeometryReview.Pair frame, boolean hollow) {
         ScoreNoteEvent partner = null;
@@ -695,7 +727,9 @@ final class RecognitionReview {
                 tall = false;
             }
         }
-        return true;
+        return note.beamCount() != 1 || !detachedDot(frame, u, center)
+                && (note != lower || note.staffStep() % 2 != 0
+                        || !detachedDot(frame, u, v + (int) Math.round(.5*g)));
     }
 
     private static boolean crowdedChords(ScorePageInterpretation score, ScoreMeterChange initial) {

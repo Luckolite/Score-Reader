@@ -22934,16 +22934,16 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognitionReview.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "385654c9d5bac7414bc5e7bddb9fe5d76c27574113fa2816a4fdea83af84aa07",
-      "standalone_normalized_sha256": "385654c9d5bac7414bc5e7bddb9fe5d76c27574113fa2816a4fdea83af84aa07",
-      "source_sha256": "6bdc0af87f70308f63b7b506bbc84a350e2e88ad9b7e9ef2b0d650dc671e4a03",
-      "source_normalized_sha256": "6bdc0af87f70308f63b7b506bbc84a350e2e88ad9b7e9ef2b0d650dc671e4a03",
-      "reviewed_app_commit": "0e62dcb3cbebb2080753c2ced2059863c66da64e",
+      "standalone_sha256": "4c57336b2f48f74b5aac6afc0854a9c003166d4832c06ca59da7a6b5df88b786",
+      "standalone_normalized_sha256": "4c57336b2f48f74b5aac6afc0854a9c003166d4832c06ca59da7a6b5df88b786",
+      "source_sha256": "3e9c074edc507942308d42425ae3661c9947e91be492f9e10fc55c4575051647",
+      "source_normalized_sha256": "3e9c074edc507942308d42425ae3661c9947e91be492f9e10fc55c4575051647",
+      "reviewed_app_commit": "acf8f283d1c30623a604a704003adf063b8a48f3",
       "layout_review": "Package rename only. Both readers share layout and timing checks.",
       "accuracy_review": "Report visually supported unknown tempo units and trigger rhythm review for overlapping short attacks in an overfull stem lane.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
-      "review_note": "A verified higher-detail quarter second can close exactly half a beat of overflow only with a single central shaft, both heads and no separate dot in either neighboring space."
+      "review_note": "Require detached eighth-dot spaces to be clear on displaced seconds, excluding tall continuous ink and checking both printed spaces."
     },
     "ContinuousBeamDivider.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamDivider.java",
@@ -33543,13 +33543,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedSecondReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedSecondReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "af7fe586c9d21578f41cba3dbeb41eede6cd49d9575e29783e1d392f7b72fd1e",
-      "source_normalized_sha256": "af7fe586c9d21578f41cba3dbeb41eede6cd49d9575e29783e1d392f7b72fd1e",
-      "standalone_sha256": "3d55ddd30cd5fc96bc5ba1b3f75dfe0b0ae51b3ae58e05ebc20ee290f554b89a",
-      "standalone_normalized_sha256": "3d55ddd30cd5fc96bc5ba1b3f75dfe0b0ae51b3ae58e05ebc20ee290f554b89a",
-      "reviewed_app_commit": "0e62dcb3cbebb2080753c2ced2059863c66da64e",
+      "source_sha256": "bb6d12f8b7f3bebc625cbd5474a79f0daec659c275bd1740808421705ae75435",
+      "source_normalized_sha256": "bb6d12f8b7f3bebc625cbd5474a79f0daec659c275bd1740808421705ae75435",
+      "standalone_sha256": "8038f4e791b6bcedd03a096c3bfe81f9f9ce171343e2e80a9f869849c19dfcda",
+      "standalone_normalized_sha256": "8038f4e791b6bcedd03a096c3bfe81f9f9ce171343e2e80a9f869849c19dfcda",
+      "reviewed_app_commit": "acf8f283d1c30623a604a704003adf063b8a48f3",
       "accuracy_review": "Register ambiguous seconds by printed position, common shaft and flag before rechecking the full pair. Verify both planes before joining a manuscript run and keep hollow chord stems separate from barlines.",
-      "review_note": "Both directions exercise a displaced quarter second, blank space, real dots on either row, adjacent shaft, opposite stems and missing ink."
+      "review_note": "Tests preserve tiny and distant printed dots while accepting a neighboring shaft on an eighth-note second."
     },
     "SharedFloatingDynamicTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedFloatingDynamicTest.java",
