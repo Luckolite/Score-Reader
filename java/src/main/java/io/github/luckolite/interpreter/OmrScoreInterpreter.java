@@ -17739,6 +17739,7 @@ final class OmrScoreInterpreter {
         for (int measureIndex = 0; measureIndex < measures.size(); measureIndex++) {
             MeasureRegion measure = measures.get(measureIndex);
             Map<Integer, Integer> votes = new HashMap<>();
+            SingleReplacement pendingReplacement = null;
             LocalFlatColumn localFlats = null;
             LocalFlatColumn cancelledChord = null;
             float cancellationX = Float.NaN;
@@ -18164,15 +18165,22 @@ final class OmrScoreInterpreter {
                         }
                     }
                 }
+                boolean needsPair = false;
                 // The first chord's accidentals can follow a complete change.
                 // Keep them out of the header only when the isolated prefix
                 // cancels the actual key and passes the same printed-bar proof.
                 if (!singleBarCancellation && !firstInRow && prior != null && prior != 0
                         && separatedReplacement(glyphs, run, prior, staff.gap, firstHead)
                         && cancellationEvidence(labels, gray, width, height,
-                                run.subList(0, Math.abs(prior)), staff, candidates).cancels(prior))
-                    singleBarCancellation = !singleBarCancellationRun(labels, gray, width, height,
-                            run, recognized, staff, boundary, firstHead).isEmpty();
+                                run.subList(0, Math.abs(prior)), staff, candidates).cancels(prior)) {
+                    needsPair = run.size() == 2;
+                    if (!needsPair || staff.count == 2 && clef == null && courtesy == null
+                            && glyphs.size() == 4 && sameRaster(gray, repeatedSharpSource)
+                            && !hasDoubleBar(labels, gray, width, height, boundary, staff))
+                        singleBarCancellation = !singleBarCancellationRun(labels, gray, width, height,
+                                run, recognized, staff, boundary, firstHead).isEmpty();
+                    needsPair &= singleBarCancellation;
+                }
                 if (measureIndex == 0 && firstInRow && clef != null
                         && completeHeaderClef(clef, staff)
                         && ExplicitEmptySignature.matchesWideMeter(
@@ -18433,6 +18441,21 @@ final class OmrScoreInterpreter {
                                 && recognized.size() == run.size()
                                 && orderedSignaturePitches(
                                         labels, width, height, run, recognized, staff);
+                // One replacement by itself can be local. Wait for both printed
+                // copies before voting or removing either prefix from note ownership.
+                if (needsPair) {
+                    if (!cancelledSignature || fifths != -prior) continue;
+                    var copy = new SingleReplacement(staff.index, staff.gap, completeRun.get(0).x,
+                            completeRun.get(1).x, firstHead, new ArrayList<>(2));
+                    if (!copy.printed(recognized, labels, gray, repeatedSharpSource, width)) continue;
+                    if (pendingReplacement == null) {
+                        pendingReplacement = copy;
+                        continue;
+                    }
+                    if (!copy.matches(pendingReplacement)) continue;
+                    if (headerAccidentals != null) headerAccidentals.addAll(pendingReplacement.owners);
+                    votes.merge(fifths, 1, Integer::sum);
+                }
                 if (headerAccidentals != null
                         && (cancelledSignature
                                 || repeatedHeader
@@ -22871,10 +22894,49 @@ final class OmrScoreInterpreter {
         return glyphs;
     }
 
+    private record SingleReplacement(int staff, float gap, float natural, float replacement,
+            float firstHead, List<Component> owners) {
+        // Labels can outlive the printed strokes in a corrected or clipped
+        // input. Both sign bodies must retain ink on both raster planes.
+        boolean printed(Map<AccidentalCandidate, Float> recognized, byte[] labels, byte[] gray,
+                byte[] raw, int width) {
+            int seen = 0;
+            for (var entry : recognized.entrySet()) {
+                float x = entry.getValue();
+                int sign = Math.abs(x - natural) < gap * .1f ? 1
+                        : Math.abs(x - replacement) < gap * .1f ? 2 : 0;
+                if (sign == 0) continue;
+                if ((seen & sign) != 0) return false;
+                var candidate = entry.getKey();
+                var c = candidate.component;
+                if (c.maxX - c.minX > gap * 2 || c.maxY - c.minY > gap * 4) return false;
+                int ink = 0;
+                for (int y = c.minY; y <= c.maxY; y++)
+                    for (int col = c.minX; col <= c.maxX; col++) {
+                        int at = y * width + col;
+                        if (candidate.matches(labels[at]) && (gray[at] & 255) < 205
+                                && (raw[at] & 255) < 205) ink++;
+                    }
+                if (ink * 2 < c.area) return false;
+                owners.add(c);
+                seen |= sign;
+            }
+            return seen == 3;
+        }
+
+        boolean matches(SingleReplacement other) {
+            float unit = Math.min(gap, other.gap);
+            return staff != other.staff && Math.abs(gap - other.gap) <= unit * .10f
+                    && Math.abs(natural - other.natural) <= unit * .20f
+                    && Math.abs(replacement - other.replacement) <= unit * .20f
+                    && Math.abs(firstHead - other.firstHead) <= unit * .25f;
+        }
+    }
+
     private static boolean separatedReplacement(List<SignatureGlyph> glyphs, List<SignatureGlyph> run,
             int prior, float gap, float firstHead) {
         int count = run.size(), naturals = Math.abs(prior);
-        if (naturals < 1 || naturals > 7 || count < naturals + 2 || count - naturals > 7
+        if (naturals < 1 || naturals > 7 || count < naturals + (naturals == 1 ? 1 : 2) || count - naturals > 7
                 || count >= glyphs.size() || !Float.isFinite(firstHead)
                 || glyphs.get(count).x - run.get(count - 1).x <= gap * 1.85f
                 || firstHead - glyphs.get(glyphs.size() - 1).x >= gap

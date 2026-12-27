@@ -72,6 +72,56 @@ final class WrittenMeterLaneEvidence {
     }
 
 
+    /** Cross-check an unusually long opening against complete, independently written lanes. */
+    static ScoreMeterChange reviewLongOpening(ScoreMeterChange current, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height, List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int openingLimit) {
+        if (openingLimit < 3 || (current != null && current.quarterBeats() < 8)
+                || notes.isEmpty() || notes.stream().anyMatch(note -> note.staffCount() != 2
+                        || note.crossStaffBeam() || note.kind() != ScoreNoteEvent.Kind.PITCHED)
+                || rests.stream().anyMatch(rest -> rest.measureIndex() < openingLimit)) return current;
+        double closed = repeatedPairedClock(notes, openingLimit);
+        if (!Double.isFinite(closed) || (current == null && closed < 8)
+                || current != null && current.quarterBeats() < closed * 2) return current;
+        var preparedReading = openingGlyphs(labels, prepared, width, height, measures, notes);
+        var sourceReading = prepared == source ? preparedReading
+                : openingGlyphs(labels, source, width, height, measures, notes);
+        if (current != null && (current.equals(preparedReading) || current.equals(sourceReading))) return current;
+        if (preparedReading != null && preparedReading.equals(sourceReading)
+                && preparedReading.quarterBeats() == closed) return preparedReading;
+        // A recurrent odd-eighth clock can keep playback in time while the printed
+        // sign is unread. Do not guess a simple versus compound integral clock.
+        if (current != null && preparedReading == null && sourceReading == null
+                && closed > 2 && closed < 4 && closed % 1 == .5) {
+            return new ScoreMeterChange(0, (int) (closed * 2), 8);
+        }
+        return current;
+    }
+
+    private static ScoreMeterChange openingGlyphs(byte[] labels, byte[] gray,
+            int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
+        for (var meter : MeterFontMatcher.standaloneReadings(labels, gray, width, height, measures, notes)) {
+            if (meter.measureIndex() == 0) return meter;
+        }
+        return null;
+    }
+
+    private static double repeatedPairedClock(List<ScoreNoteEvent> notes, int limit) {
+        int sample = Math.min(6, limit);
+        double selected = Double.NaN;
+        int agreeing = 0;
+        for (int bar = 0; bar < sample; bar++) {
+            var totals = barTotals(notes, bar);
+            if (totals.complete().size() != 2) continue;
+            double upper = totals.complete().get(0);
+            if (upper != totals.complete().get(1)) continue;
+            if (Double.isFinite(selected) && selected != upper) return Double.NaN;
+            selected = upper;
+            agreeing++;
+        }
+        return agreeing >= 3 && agreeing * 2 > sample ? selected : Double.NaN;
+    }
+
     /** A complete repeated clock in a cropped grand staff can supply an omitted meter.
      * Independent stemmed voices sharing a column do not constitute one reliable clock. */
     static ScoreMeterChange croppedMeter(List<MeasureRegion> measures,

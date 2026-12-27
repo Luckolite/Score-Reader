@@ -290,9 +290,10 @@ final class ScoreClockContextCapture {
                                                         ? MeterRoute.UNREAD_CANDIDATE
                                                         : MeterRoute.READER_BOUNDED,
                                 read.acceptedByOriginalProducer(),
-                                !read.exclusionModel().isEmpty() || bounded
-                                        ? Status.OBSERVATION
-                                        : read.text().isBlank() ? Status.UNREAD : Status.UNKNOWN));
+                                read.status().equals("CONTRARY_PAIRED_DURATION") ? Status.CONTRARY
+                                        : !read.exclusionModel().isEmpty() || bounded
+                                                ? Status.OBSERVATION
+                                                : read.text().isBlank() ? Status.UNREAD : Status.UNKNOWN));
             }
         }
         var producer = analysis == null ? null : analysis.clockProducerSource();

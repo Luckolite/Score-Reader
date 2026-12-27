@@ -156,6 +156,21 @@ final class ScoreMeterProducerSource {
         return new ScoreMeterProducerSource(rawSha, labelSha, width, height, rows);
     }
 
+    /** Preserve a real but contradicted unbounded header interpretation for later review. */
+    ScoreMeterProducerSource withContraryOpening(byte[] labels, byte[] gray, int width, int height,
+            ScoreMeterChange rejected) {
+        String raw = ScoreClockContextCapture.digest(gray);
+        String semantic = labels == gray ? raw : ScoreClockContextCapture.digest(labels);
+        var existing = rawSha.equals(raw) && labelSha.equals(semantic) ? readings : List.<Reading>of();
+        if (existing.size() >= 128) return this;
+        int ordinal = existing.stream().mapToInt(Reading::ordinal).max().orElse(-1) + 1;
+        var rows = new ArrayList<>(existing);
+        String prior = rejected.numerator() + "/" + rejected.denominator();
+        rows.add(new Reading(ordinal, 0, null, prior, 1, "PAIRED_HEADER", List.of(),
+                true, "CONTRARY_PAIRED_DURATION", ""));
+        return new ScoreMeterProducerSource(raw, semantic, width, height, rows);
+    }
+
     static ScoreMeterProducerSource unavailable() {
         return new ScoreMeterProducerSource("", "", 0, 0, List.of());
     }

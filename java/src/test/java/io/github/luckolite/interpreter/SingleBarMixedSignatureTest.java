@@ -148,4 +148,67 @@ public class SingleBarMixedSignatureTest {
         f.sharp(238, 100);
         assertEquals(List.of(1), f.keys());
     }
+
+
+    private List<Integer> reversal(boolean intoFlats, boolean missing, int shift) {
+        return reversal(intoFlats, missing, shift, 0, true);
+    }
+
+    private List<Integer> reversal(boolean intoFlats, boolean missing, int shift,
+            int erasure, boolean sourceOnly) {
+        var f = new JoinedSignatureSharpTest();
+        int w = JoinedSignatureSharpTest.W, h = JoinedSignatureSharpTest.H;
+        for (int top : new int[] {100, 300}) {
+            f.row(top, intoFlats ? 1 : 0, 0, false);
+            if (!intoFlats) flat(f, 80, top + 32);
+            for (int y = top; y <= top + 64; y++)
+                for (int x : new int[] {177, 178}) f.ink(x, y, 1);
+            for (int y = top - 16; y <= top + 38; y++)
+                for (int x = 340; x <= 360; x++) {
+                    byte label = f.labels[y * w + x];
+                    if (label == 1 || label == 2) f.ink(x - 220, y, label);
+                }
+            for (int dy : new int[] {32, 48})
+                for (int y = -7; y <= 7; y++)
+                    for (int x = -10; x <= 10; x++)
+                        if (x * x * 49 + y * y * 100 <= 4900) f.ink(x + 295, top + dy + y, 2);
+            for (int y = top - 16; y <= top + 48; y++) f.ink(305, y, 1);
+            natural(f, 199, top + (intoFlats ? 0 : 32));
+            int position = 216 + (top == 100 ? 0 : shift);
+            if (intoFlats) {
+                if (top == 100 || !missing) flat(f, position, top + 32);
+                flat(f, 252, top + 48);
+                flat(f, 269, top + 32);
+            } else {
+                if (top == 100 || !missing) f.sharp(position, top);
+                f.sharp(257, top + 48);
+                f.sharp(274, top + 32);
+            }
+        }
+        f.measures.clear();
+        f.measures.add(new MeasureRegion(20f / w, 178f / w, 65f / h, 399f / h));
+        f.measures.add(new MeasureRegion(178f / w, 620f / w, 65f / h, 399f / h));
+        if (erasure == 0) return f.keys();
+        var source = f.gray.clone();
+        var plane = sourceOnly ? source : f.gray;
+        int left = erasure == 1 ? 194 : 208;
+        int right = erasure == 1 ? 204 : 228;
+        for (int y = 272; y <= 360; y++)
+            for (int x = left; x <= right; x++) plane[y * w + x] = (byte) 255;
+        var keys = OmrScoreInterpreter.analyze(f.labels, f.gray, w, h, f.measures, source).keyChanges();
+        return keys.stream().map(ScoreKeyChange::fifths).toList();
+    }
+
+    @Test public void oneOpposingSignAndLocalAccidentalsRequireAlignedCopies() {
+        for (boolean flats : new boolean[] {true, false}) {
+            int prior = flats ? 1 : -1;
+            assertEquals(List.of(prior, -prior), reversal(flats, false, 0));
+            assertEquals(List.of(prior), reversal(flats, true, 0));
+            assertEquals(List.of(prior), reversal(flats, false, 6));
+            for (int erasure : new int[] {1, 2}) {
+                assertEquals(List.of(prior), reversal(flats, false, 0, erasure, true));
+                assertEquals(List.of(prior), reversal(flats, false, 0, erasure, false));
+            }
+        }
+    }
 }

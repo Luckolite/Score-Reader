@@ -672,6 +672,25 @@ public final class SheetInterpreter {
                     labels, gray, annotationGray, width, height, measures, notes, rhythm.rests());
             if (quarter != null) meters.add(0, quarter);
         }
+        if (physicalPage == 0 && firstMeasureNumber == 0 && ocr == null && (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)
+                && annotations.meters.stream().noneMatch(meter -> meter.measureIndex() == 0)) {
+            var current = meters.stream().filter(meter -> meter.measureIndex() == 0).findFirst().orElse(null);
+            var paired = pairedHeader == null ? null : pairedHeader.meter();
+            if (current == null || current.equals(paired)) {
+                int openingLimit = meters.stream().mapToInt(ScoreMeterChange::measureIndex)
+                        .filter(bar -> bar > 0).min().orElse(measures.size());
+                var reviewed = WrittenMeterLaneEvidence.reviewLongOpening(current, labels, gray, annotationGray,
+                        width, height, measures, notes, rhythm.rests(), openingLimit);
+                if (reviewed != current) {
+                    if (current != null) {
+                        meters.remove(current);
+                        meterEvidence = new MeterEvidence(meterEvidence.changes(), meterEvidence.headers(),
+                                meterEvidence.provenance().withContraryOpening(labels, gray, width, height, current));
+                    }
+                    meters.add(reviewed);
+                }
+            }
+        }
         meters.sort(java.util.Comparator.comparingInt(ScoreMeterChange::measureIndex));
         notes =
                 SixteenthBeamRailAlias.removeClosedOctaveAliases(
