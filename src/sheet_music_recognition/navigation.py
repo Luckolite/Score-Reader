@@ -215,6 +215,9 @@ def _pass_owners(page):
                 or len(proof) != 1 or proof[0].get('sourceId') != source
                 or any(field in proof[0] and proof[0][field] != mark.get(field)
                        for field in ('staffIndex', 'staffCount'))
+                or ('pageIndex' in proof[0] and (
+                    not mark['eventId'].startswith(f"{source}:{proof[0]['pageIndex']}:")
+                    or _page_origin(page).get('physicalPageIndex', -1) not in (-1, proof[0]['pageIndex'])))
                 or first is None or first.get('quarterBeatOffset') != 0
                 or last != dict(measureIndex=first['measureIndex']+1, quarterBeatOffset=0)):
             continue

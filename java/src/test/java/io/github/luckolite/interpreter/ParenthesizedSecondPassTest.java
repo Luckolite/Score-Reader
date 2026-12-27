@@ -23,6 +23,12 @@ public final class ParenthesizedSecondPassTest {
         assertEquals(List.of(2d, 8d, 9d, 10d),
                 performed.notes().stream().map(ScoreNavigationNoteProjection.PerformedNote::startBeat).toList());
         assertSame(source, ParenthesizedSecondPass.project(source, List.of(mark("other")), NOTES));
+        for (var proof : List.of(
+                new ScoreExpressiveEvent.Evidence(SOURCE, 0, .1f, 1, 2, "second time only"),
+                new ScoreExpressiveEvent.Evidence(SOURCE, 0, .1f, 0, 2, "second time only"),
+                new ScoreExpressiveEvent.Evidence(SOURCE, 1, .1f, 0, 1, "second time only"))) {
+            assertSame(source, ParenthesizedSecondPass.project(source, List.of(mark(proof)), NOTES));
+        }
     }
 
     @Test
@@ -37,13 +43,17 @@ public final class ParenthesizedSecondPassTest {
     }
 
     private static ScoreExpressiveEvent mark(String owner) {
+        return mark(new ScoreExpressiveEvent.Evidence(owner, 0, .1f, 0, 1, "second time only"));
+    }
+
+    private static ScoreExpressiveEvent mark(ScoreExpressiveEvent.Evidence proof) {
         var positions = Float.floatToIntBits(.1f) + "," + Float.floatToIntBits(.3f);
         return new ScoreExpressiveEvent(SOURCE + ":0:0:0",
                 ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION,
                 Optional.of(new ScoreAnchor(0, 0)), Optional.of(new ScoreAnchor(1, 0)),
                 ScoreExpressiveEvent.Scope.UNRESOLVED, 0, 1, Optional.of(positions),
                 ScoreExpressiveEvent.Strength.UNSPECIFIED, "",
-                List.of(new ScoreExpressiveEvent.Evidence(owner, 0, .1f, 0, 1, "second time only")));
+                List.of(proof));
     }
 
     private static ScoreNoteEvent note(float position) {

@@ -325,38 +325,51 @@ final class ParenthesizedSecondPass {
         return positionKey(note) + ":" + note.staffStep();
     }
 
+    static boolean handles(ScoreExpressiveEvent event) {
+        return event.eventId().startsWith(SOURCE + ":") || event.eventId().startsWith(BOTTOM_SOURCE + ":");
+    }
+
+    /** The bar is a search range. Only distinct, complete source keys identify the passage. */
+    static Set<Integer> owners(ScoreExpressiveEvent event, List<ScoreNoteEvent> notes) {
+        boolean bottom = event.eventId().startsWith(BOTTOM_SOURCE + ":");
+        String source = bottom ? BOTTOM_SOURCE : SOURCE;
+        if (!event.eventId().startsWith(source + ":")
+                || (bottom && event.scope() != ScoreExpressiveEvent.Scope.NOTE)
+                || event.kind() != ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION
+                || event.evidence().size() != 1 || !event.evidence().get(0).sourceId().equals(source)
+                || event.start().isEmpty() || event.end().isEmpty() || event.targetEventId().isEmpty()) return Set.of();
+        var proof = event.evidence().get(0);
+        if (proof.staffIndex() != event.staffIndex() || proof.staffCount() != event.staffCount()
+                || !event.eventId().startsWith(source + ":" + proof.pageIndex() + ":")) return Set.of();
+        int bar = event.start().get().measureIndex();
+        if (event.start().get().quarterBeatOffset() != 0
+                || !event.end().get().equals(new ScoreAnchor(bar + 1, 0))) return Set.of();
+        var keys = new HashSet<>(List.of(event.targetEventId().get().split(",")));
+        if (keys.size() < 2) return Set.of();
+        var sourceNotes = new HashMap<String, Integer>();
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            if (note.measureIndex() != bar || note.staffIndex() != event.staffIndex()
+                    || note.staffCount() != event.staffCount()) continue;
+            String key = bottom ? headKey(note) : positionKey(note);
+            if (keys.contains(key)) sourceNotes.merge(key, i, (first, second) -> -1);
+        }
+        if (sourceNotes.size() != keys.size() || sourceNotes.containsValue(-1)) return Set.of();
+        return new HashSet<>(sourceNotes.values());
+    }
+
     static ScoreNavigationNoteProjection.Result project(
             ScoreNavigationNoteProjection.Result performance, List<ScoreExpressiveEvent> expressions,
             List<ScoreNoteEvent> notes) {
         var muted = new HashSet<String>();
         for (var event : expressions) {
-            boolean bottom = event.eventId().startsWith(BOTTOM_SOURCE + ":");
-            String source = bottom ? BOTTOM_SOURCE : SOURCE;
-            if (!event.eventId().startsWith(source + ":")
-                    || (bottom && event.scope() != ScoreExpressiveEvent.Scope.NOTE)
-                    || event.kind() != ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION
-                    || event.evidence().size() != 1 || !event.evidence().get(0).sourceId().equals(source)
-                    || event.start().isEmpty() || event.end().isEmpty() || event.targetEventId().isEmpty()) continue;
-            int bar = event.start().get().measureIndex();
-            if (event.start().get().quarterBeatOffset() != 0
-                    || !event.end().get().equals(new ScoreAnchor(bar + 1, 0))) continue;
-            var keys = new HashSet<>(List.of(event.targetEventId().get().split(",")));
-            if (keys.size() < 2) continue;
-            var sourceNotes = new HashMap<String, Integer>();
-            for (int i = 0; i < notes.size(); i++) {
-                var note = notes.get(i);
-                if (note.measureIndex() != bar || note.staffIndex() != event.staffIndex()
-                        || note.staffCount() != event.staffCount()) continue;
-                String key = bottom ? headKey(note) : positionKey(note);
-                if (keys.contains(key)) sourceNotes.merge(key, i, (first, second) -> -1);
-            }
-            if (sourceNotes.size() != keys.size() || sourceNotes.containsValue(-1)) continue;
-            var indices = new HashSet<>(sourceNotes.values());
+            var indices = owners(event, notes);
+            if (indices.isEmpty()) continue;
             var visits = new HashMap<Integer, List<ScoreNavigationNoteProjection.PerformedNote>>();
             for (var note : performance.notes())
                 if (indices.contains(note.sourceIndex()) && !note.clippedEntry())
                     visits.computeIfAbsent(note.sourceIndex(), ignored -> new ArrayList<>()).add(note);
-            if (visits.size() != keys.size() || visits.values().stream().anyMatch(list -> list.size() != 2)) continue;
+            if (visits.size() != indices.size() || visits.values().stream().anyMatch(list -> list.size() != 2)) continue;
             var first = new ArrayList<String>();
             var occurrences = new HashSet<String>();
             var secondOccurrences = new HashSet<String>();
@@ -369,7 +382,7 @@ final class ParenthesizedSecondPass {
                 occurrences.add(attack.navigationOccurrences().get(0));
                 first.add(attack.performanceId());
             }
-            if (first.size() == keys.size() && occurrences.size() == 1 && secondOccurrences.size() == 1
+            if (first.size() == indices.size() && occurrences.size() == 1 && secondOccurrences.size() == 1
                     && !occurrences.equals(secondOccurrences)) muted.addAll(first);
         }
         if (muted.isEmpty()) return performance;

@@ -64,3 +64,35 @@ class PassOmissionTest(unittest.TestCase):
                     target = target[key]
                 target.update(change)
                 self.assertFalse(_pass_exclusions(page, 8))
+
+    def test_second_pass_words_follow_the_complete_written_target(self):
+        from test_musicxml_detail import export
+        from sheet_music_recognition.musicxml import DIVISIONS
+
+        for bottom in (False, True):
+            source = 'printed-bottom-note-second-pass:v1' if bottom else 'printed-second-pass-only:v1'
+            owner = '1052770304:1,1059061760:2' if bottom else '1052770304,1059061760'
+            text = 'Play bottom notes 2nd time only' if bottom else '(2nd time only)'
+            for issue in ('valid', 'foreign', 'page', 'missing', 'incomplete'):
+                with self.subTest(bottom=bottom, issue=issue):
+                    page = passage()
+                    mark = page['score']['expressiveEvents'][0]
+                    mark.update(eventId=f'{source}:4:0:0', targetEventId=owner,
+                                scope='NOTE' if bottom else 'UNRESOLVED')
+                    proof = mark['evidence'][0]
+                    proof.update(sourceId=source, printedText=text)
+                    if issue == 'foreign':
+                        proof['staffIndex'] = 1
+                    elif issue == 'page':
+                        proof['pageIndex'] = 1
+                    elif issue == 'missing':
+                        mark['targetEventId'] += ',0'
+                    elif issue == 'incomplete':
+                        mark['targetEventId'] = owner.split(',')[0]
+                    expected = issue == 'valid'
+                    self.assertEqual({1, 2} if expected else set(), set(_pass_exclusions(page, 0)))
+                    root = export(page)
+                    written = [(part.get('id'), int(d.findtext('offset', '0')))
+                               for part in root.findall('part') for d in part.findall('measure/direction')
+                               if d.findtext('direction-type/words') == text]
+                    self.assertEqual([('P1', DIVISIONS)] if expected else [], written)

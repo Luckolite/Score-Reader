@@ -15275,40 +15275,43 @@
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
-      "reviewed_sha256": "c338e001b613cbc89c2c9e67c22b27d2bc70b906ba5a5f7ddc67e78c2cf7d19d",
-      "review_note": "Preserve independent hairpin pools until physical joining and retain separate exact pulse clocks if a brace cannot be joined.",
+      "reviewed_sha256": "4fa825a1e5db3feec4aba1071776ae3f354d9fece9a827f01f9b7eef07fa1ba3",
+      "review_note": "Bind proved second-pass text to the earliest retained written target without changing note placement or unrolling navigation.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "c338e001b613cbc89c2c9e67c22b27d2bc70b906ba5a5f7ddc67e78c2cf7d19d",
+      "standalone_sha256": "4fa825a1e5db3feec4aba1071776ae3f354d9fece9a827f01f9b7eef07fa1ba3",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
-      "reviewed_app_commit": "6924b71d4dc77e0b34957fc50efd2b6a59b70b69",
+      "reviewed_app_commit": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
       "recognition106_review_note": "Preserves Python written hairpin clocks and strict staff topology; existing exact-column mixed-topology abstention remains.",
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "c338e001b613cbc89c2c9e67c22b27d2bc70b906ba5a5f7ddc67e78c2cf7d19d",
+      "standalone_normalized_sha256": "4fa825a1e5db3feec4aba1071776ae3f354d9fece9a827f01f9b7eef07fa1ba3",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
-      "accuracy_review": "Preserve independent hairpin pools until physical joining and retain separate exact pulse clocks if a brace cannot be joined.",
+      "accuracy_review": "Bind proved second-pass text to the earliest retained written target without changing note placement or unrolling navigation.",
       "tempo_export_performance_review": "MusicXML reads unchanged page data directly and copies the event and parent records only when printed evidence resolves a tempo span. The resolver still defaults to independent copies.",
-      "accuracy_reviewed_app_base": "6924b71d4dc77e0b34957fc50efd2b6a59b70b69",
-      "accuracy_reviewed_reader_base": "01808f174db0c81694f7cdaa5e6f2f90e54ad249",
-      "sharp_or_concert_review": "Standalone concert MusicXML resolves transposed ornament-neighbor signs and preserves written parts, performed pitches, and same-bar accidental carry. The app exports written spelling via its existing policy."
+      "accuracy_reviewed_app_base": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "accuracy_reviewed_reader_base": "446365b617bfefdc01a0464ac664edd1d634e788",
+      "sharp_or_concert_review": "Standalone concert MusicXML resolves transposed ornament-neighbor signs and preserves written parts, performed pitches, and same-bar accidental carry. The app exports written spelling via its existing policy.",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
-      "reviewed_sha256": "8c9d609ea4c2575d3e57ddb5c0786f1572b8ad5c03b9f728586cb5abe37396df",
-      "reviewed_app_commit": "f0b52f27e47e3ab3fde9e2b2960a7d97a3033818",
-      "reviewed_source_state": "committed",
-      "review_note": "Connected straight-slide endpoint identity, elapsed-time approach curve and isolated MIDI bend state; solid MusicXML endpoints share bounded live numbers. Original source-free regressions only. App requires complete target intervals; standalone supports qualified Fine-clipped targets. No recognition or actual missing-slide correction claim.",
-      "standalone_sha256": "8c9d609ea4c2575d3e57ddb5c0786f1572b8ad5c03b9f728586cb5abe37396df",
-      "standalone_normalized_sha256": "8c9d609ea4c2575d3e57ddb5c0786f1572b8ad5c03b9f728586cb5abe37396df",
-      "accuracy_review": "Use corroborated source rows to enlarge inset notation. Tie direction and auxiliary passes to physical adjacency, written numbering and explicit movement boundaries."
+      "reviewed_sha256": "71dd56fbf2c4fd41464378931aff4f30b5444dffac0ff252726e684f207ffe5f",
+      "reviewed_app_commit": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
+      "review_note": "Check source page when a second-pass owner includes page evidence. Reviewed prior omission visit ownership and clipping from 2fc7df11 and b8435468.",
+      "standalone_sha256": "71dd56fbf2c4fd41464378931aff4f30b5444dffac0ff252726e684f207ffe5f",
+      "standalone_normalized_sha256": "71dd56fbf2c4fd41464378931aff4f30b5444dffac0ff252726e684f207ffe5f",
+      "accuracy_review": "Check source page when a second-pass owner includes page evidence. Reviewed prior omission visit ownership and clipping from 2fc7df11 and b8435468.",
+      "accuracy_reviewed_app_base": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "accuracy_reviewed_reader_base": "446365b617bfefdc01a0464ac664edd1d634e788"
     },
     "src/sheet_music_recognition/neutral_rest_caption.py": {
       "origin": "Original standalone Python implementation; Apache-2.0.",
@@ -19563,13 +19566,14 @@
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ParenthesizedSecondPass.java",
-      "source_sha256": "c34aac6bfe11d1ca85ccd9e04394171560f9d535cf2a3ce3c1cea644d739e19c",
-      "source_normalized_sha256": "c34aac6bfe11d1ca85ccd9e04394171560f9d535cf2a3ce3c1cea644d739e19c",
-      "standalone_sha256": "c6a1f95122abe0bbfb9a4568aa51f6a600b3c9895d352cacdaec7fa3ba26bfc7",
-      "standalone_normalized_sha256": "c6a1f95122abe0bbfb9a4568aa51f6a600b3c9895d352cacdaec7fa3ba26bfc7",
-      "reviewed_app_commit": "a4a58cb3f3c8650bd4558d85ea69163dd459b7b8",
+      "source_sha256": "7e435b207dbae2dc5b53a53f7c44623ac4fc80937cb96fcce72229092cd791a5",
+      "source_normalized_sha256": "7e435b207dbae2dc5b53a53f7c44623ac4fc80937cb96fcce72229092cd791a5",
+      "standalone_sha256": "afa8e08a643e81ef4f141a8ae7ef9baccbb9ee6dc120121a3e6dbad15098f4cf",
+      "standalone_normalized_sha256": "afa8e08a643e81ef4f141a8ae7ef9baccbb9ee6dc120121a3e6dbad15098f4cf",
+      "reviewed_app_commit": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
       "license": "Apache-2.0",
-      "review_note": "Shared repeat-pass recognition and projection helpers. Existing caller feature selection is preserved."
+      "review_note": "Require unique source keys and matching page and staff evidence before first-visit filtering. Reuse the complete target set for Android written placement.",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     },
     "PrintedStaffSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedStaffSecondPass.java",
@@ -33116,16 +33120,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "5b1be55ab8f14936a388ed45d630289045e3ef480ca11714008a175d404bd19a",
-      "source_normalized_sha256": "5b1be55ab8f14936a388ed45d630289045e3ef480ca11714008a175d404bd19a",
+      "source_sha256": "245526d3c5da484b2d036e672b6c2bd7e7f243d525cf27af4b50b9168e98b121",
+      "source_normalized_sha256": "245526d3c5da484b2d036e672b6c2bd7e7f243d525cf27af4b50b9168e98b121",
       "standalone_sha256": "6b6be6d56a59e1c0950f2177442278ba4ad2b83a39d9cb995cffb06ff36b21b1",
       "standalone_normalized_sha256": "54c0b92273825c03204f9ec15291baae5b30efb407a79eff707133ed20447412",
-      "reviewed_app_commit": "3acd147d5729e014bef0873460d05a58ad4c2274",
-      "reviewed_source_state": "committed-app-source",
-      "review_note": "App ties require matching written pitch and verified sounding instrument interval.",
-      "accuracy_review": "App pedal and glissando links respect retained physical source sections. Standalone uses its writer dispatcher and Python pedal sheets; its shared voice-evidence module is unchanged.",
-      "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
-      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
+      "reviewed_app_commit": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
+      "review_note": "Second-pass instructions use complete retained written owners and stay on that part at its earliest target. Standalone uses musicxml.py and navigation.py.",
+      "accuracy_review": "Second-pass instructions use complete retained written owners and stay on that part at its earliest target. Standalone uses musicxml.py and navigation.py.",
+      "accuracy_reviewed_app_base": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "accuracy_reviewed_reader_base": "446365b617bfefdc01a0464ac664edd1d634e788"
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
@@ -35094,9 +35098,11 @@
       "standalone_path": "tests/test_pass_omission.py",
       "origin": "Original playback regressions cover repeats, conflicting instructions and absent or stale source ownership.",
       "license": "Apache-2.0",
-      "standalone_sha256": "29ec9c6245b1cd69def20216a65b31c8268af7643c0015abaa2981a6f8b3f9a5",
-      "standalone_normalized_sha256": "29ec9c6245b1cd69def20216a65b31c8268af7643c0015abaa2981a6f8b3f9a5",
-      "review_note": "Original playback regressions cover repeats, conflicting instructions and absent or stale source ownership."
+      "standalone_sha256": "3a19b0b5eca0531459d2f1ccc3a6c3851927d9eb0bcfcc188955e8464587aad7",
+      "standalone_normalized_sha256": "3a19b0b5eca0531459d2f1ccc3a6c3851927d9eb0bcfcc188955e8464587aad7",
+      "review_note": "Original XML and playback controls cover complete and missing targets, both printed instruction types and staff or page disagreement.",
+      "reviewed_app_commit": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     },
     "LedgerBeamCutTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerBeamCutTest.java",
@@ -35115,12 +35121,13 @@
       "standalone_path": "tests/test_pass_omission_xml.py",
       "license": "Apache-2.0",
       "origin": "App tests cover omission offsets, owning staff, and ambiguous or stale source identity.",
-      "source_sha256": "ab5ebd5ab09f3abb7d1154807ceb17729a74dbd7f37ca0ef2939195541f72db4",
-      "source_normalized_sha256": "ab5ebd5ab09f3abb7d1154807ceb17729a74dbd7f37ca0ef2939195541f72db4",
-      "review_note": "Standalone tests validate written omission ownership and preserve unaffected export.",
+      "source_sha256": "f50afcbbb71d8a916ea8fcc44bd82e51824ff0c57c4c45c35f565c14da4475aa",
+      "source_normalized_sha256": "f50afcbbb71d8a916ea8fcc44bd82e51824ff0c57c4c45c35f565c14da4475aa",
+      "review_note": "Checked second-pass caption staff, offset, excluded part, duplicate and stale page against test_pass_omission.py.",
       "standalone_sha256": "f13c404c16a22746fbd7f46681d04925fb586984d26e19c22993a1baf99d42ec",
       "standalone_normalized_sha256": "f13c404c16a22746fbd7f46681d04925fb586984d26e19c22993a1baf99d42ec",
-      "reviewed_app_commit": "0209a6a8a67233821aca1660ea2eaa8f0ed0c86b"
+      "reviewed_app_commit": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     },
     "BeforeClefTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeforeClefTest.java",
@@ -35282,6 +35289,18 @@
       "standalone_normalized_sha256": "0e7623375fa76b6d57d5f3d08241e2eb18bdb8f7bad0b4dc1b3ffe9ee122b821",
       "review_note": "Original ensemble regressions for wide staffs, overlap and consecutive hairpins across backups.",
       "reviewed_app_commit": "6924b71d4dc77e0b34957fc50efd2b6a59b70b69"
+    },
+    "ParenthesizedSecondPassTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ParenthesizedSecondPassTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ParenthesizedSecondPassTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "c9ce66561d6ea5276e96e6c16144b2cdd6a6f0351616dc32cb529ed15fc208e0",
+      "source_normalized_sha256": "c9ce66561d6ea5276e96e6c16144b2cdd6a6f0351616dc32cb529ed15fc208e0",
+      "standalone_sha256": "b8f676966626bdc3860c90b46dc8a8c0f4131b4c16d1dac117a8d6bdc60f6b8c",
+      "standalone_normalized_sha256": "b8f676966626bdc3860c90b46dc8a8c0f4131b4c16d1dac117a8d6bdc60f6b8c",
+      "review_note": "Shared controls preserve performed notes when evidence names a different page, staff or staff count.",
+      "reviewed_app_commit": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
     }
   },
   "finite_curved_approach_review": {

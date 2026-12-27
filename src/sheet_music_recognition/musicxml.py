@@ -394,7 +394,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     from .printed_tempo_spans import resolve_pages, preserve_end, GRADUAL
     document = dict(document, pages=resolve_pages(document['pages'], copy_input=False))
     single_shared_direction = grand_staff_export.has_complete_pair(document['pages'])
-    from .navigation import tempo_restart_pages, source_pages_adjacent, _OMIT_SECOND, _pass_exclusions
+    from .navigation import (tempo_restart_pages, source_pages_adjacent, _OMIT_SECOND, _pass_exclusions,
+                             _SECOND_ONLY, _BOTTOM_NOTE_SECOND_ONLY)
     tempo_restarts = tempo_restart_pages(document['pages'])
     from . import slur_export
     retained_slurs = slur_export.retained_spans(document['pages'], include_candidates=True)
@@ -972,16 +973,20 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                         if identity is not None and 0 <= identity[0] < len(page['measureBeats']) else None)
                 mark['start'], mark['end'] = (span[0] if span else None), None
                 mark['scope'] = 'PART' if span else 'UNRESOLVED'
-            elif mark.get('eventId', '').startswith(_OMIT_SECOND + ':'):
-                # Only the optically proved bracket authorizes this otherwise unresolved text.
-                # Keep every written attack and place the instruction at the first affected one.
+            elif mark.get('eventId', '').startswith((_OMIT_SECOND + ':', _SECOND_ONLY + ':',
+                                                      _BOTTOM_NOTE_SECOND_ONLY + ':')):
+                # The passage's bar anchor is only a search range. Reuse playback's
+                # source keys, but place the words once on the written attack clock.
                 isolated = dict(page, score=dict(score, expressiveEvents=[supplied]))
                 affected = _pass_exclusions(isolated, 0)
                 if not affected:
                     continue
-                onset = min(row['startBeat'] for row in page['events']
+                proof = mark['evidence'][0]
+                if any(proof.get(key) != mark.get(key) for key in ('staffIndex', 'staffCount')):
+                    continue
+                onset = min(events[first_event+i]['start'] for i, row in enumerate(page['events'])
                             if row.get('sourceNoteIndex') in affected)
-                mark.update(start=_anchor(onset, measure_starts), end=None, scope='PART')
+                mark.update(start=_anchor((onset-offset)/DIVISIONS, measure_starts), end=None, scope='PART')
             elif is_caption(mark):
                 mark['start'], mark['end'] = caption_start(mark, page), None
                 mark['scope'] = 'PART' if mark['start'] is not None else 'UNRESOLVED'
