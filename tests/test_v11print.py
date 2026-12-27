@@ -1,6 +1,6 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-"""Offline backend and decoder contracts. No weights, Java or private fixtures."""
+"""Offline backend and decoder contracts. Uses packaged weights and synthetic inputs."""
 
 import json
 from pathlib import Path
@@ -127,3 +127,34 @@ class PrintContracts(unittest.TestCase):
         for field in fields:
             self.assertEqual(field.shape, (1, 1, 16, 32))
             self.assertTrue(np.isfinite(field).all())
+
+    def test_accepted_grace_clock(self):
+        from sheet_music_recognition.v11print.verify_grace import verify
+
+        notes, events = [], []
+        for bar in range(2):
+            owner = len(notes) + 7
+            for k in range(8):
+                grace = 0 < k < 7
+                lower = k < 4
+                length = .8 / 6 if grace else 4 if k == 0 else 3.2
+                start = (k - 1) * length if grace else 0 if k == 0 else .8
+                notes.append(dict(measureIndex=bar, staffIndex=int(lower), staffCount=2,
+                    positionInMeasure=.1 + .1 * k, pageY=.83 - .08 * k,
+                    clefBottomDiatonic=18 if lower else 30, visualSize="FULL",
+                    tupletDivisor=1, tupletNormalNotes=1, tiedFromPrevious=False,
+                    boundaryTies=0, leadingRestBeats=0, followingRestBeats=0,
+                    beamCount=int(grace), augmentationDots=0, stemDirection=1 if lower else -1,
+                    unbeamedDurationBeats=0 if grace else 4, articulations=32768 if grace else 0))
+                events.append(dict(sourceNoteIndex=len(events), measureIndex=bar,
+                    staffIndex=int(lower), startBeat=4 * bar + start, durationBeats=length,
+                    writtenPlacement=dict(onsetBeats=0, durationBeats=.5 if grace else 4,
+                        principalIndex=owner if grace else -1, ordinal=k - 1 if grace else -1,
+                        stealPercent=20 / 6 if grace else 0, afterGrace=False)))
+        page = dict(score=dict(notes=notes, measures=[{}, {}], rests=[], multiRestGroups=[],
+                        meterChanges=[dict(measureIndex=0, numerator=4, denominator=4)]),
+                    crossStaffGrace={}, events=events, measureBeats=[4, 4], totalBeats=8)
+        verify(page)
+        events[1]["writtenPlacement"]["principalIndex"] = 0
+        with self.assertRaises(ValueError):
+            verify(page)

@@ -128,6 +128,8 @@ public final class ScorePlacementMap {
 
     private static Map<Integer, ScoreNoteTiming.WrittenPlacement> resolveWrittenInSession(
             List<ScoreNoteEvent> notes, ScoreMeterMap meter) {
+        var accepted = AcceptedClock.forNotes(notes);
+        if (accepted != null) return accepted.writtenPlacements();
         var result = new LinkedHashMap<Integer, ScoreNoteTiming.WrittenPlacement>();
         var indices = new HashMap<Integer, List<Integer>>();
         for (int i = 0; i < notes.size(); i++)
@@ -143,7 +145,16 @@ public final class ScorePlacementMap {
     }
 
     public static Map<Integer, ScoreRhythmProjection.Placement> resolvePlayback(
+            ScorePageInterpretation score, ScoreMeterMap meter) {
+        try (var session = ScoreNoteTiming.beginTimingSession(score)) {
+            return resolvePlayback(score.notes(), meter);
+        }
+    }
+
+    public static Map<Integer, ScoreRhythmProjection.Placement> resolvePlayback(
             List<ScoreNoteEvent> notes, ScoreMeterMap meter) {
+        var accepted = AcceptedClock.forNotes(notes);
+        if (accepted != null) return accepted.placements();
         var result = new LinkedHashMap<Integer, ScoreRhythmProjection.Placement>();
         var indices = new HashMap<Integer, List<Integer>>();
         for (int i = 0; i < notes.size(); i++)

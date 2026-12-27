@@ -831,6 +831,8 @@ public final class ScoreNoteTiming {
     /** Unknown grace ownership stays unresolved rather than acquiring a geometric beat. */
     public static java.util.Optional<WrittenPlacement> writtenPlacement(
             ScoreNoteEvent target, List<ScoreNoteEvent> notes, float beats) {
+        var accepted = AcceptedClock.find(target, notes, beats);
+        if (accepted != null) return java.util.Optional.of(accepted.written());
         if (target == null || notes == null || !Float.isFinite(beats) || beats <= 0)
             return java.util.Optional.empty();
         if (notes.stream().noneMatch(n -> n == target)) return java.util.Optional.empty();
@@ -963,6 +965,8 @@ public final class ScoreNoteTiming {
     /** Uses written beam/dot values to correct close onsets that spatial spacing compresses. */
     public static double beatInMeasure(
             ScoreNoteEvent target, List<ScoreNoteEvent> notes, float beatsPerMeasure) {
+        var accepted = AcceptedClock.find(target, notes, beatsPerMeasure);
+        if (accepted != null) return accepted.onset();
         return beatInMeasure(target, notes, beatsPerMeasure, true);
     }
 
@@ -1274,6 +1278,8 @@ public final class ScoreNoteTiming {
 
     public static double resolvedWrittenDurationBeats(
             ScoreNoteEvent target, List<ScoreNoteEvent> notes, float beatsPerMeasure) {
+        var accepted = AcceptedClock.find(target, notes, beatsPerMeasure);
+        if (accepted != null) return accepted.duration();
         if (notes != null && ScoreWrittenVoiceClocks.sharedOpeningFlagCandidate(target)
                 && ScoreWrittenVoiceClocks.sharedOpeningFlagDuration(target, measureVoice(target, notes)))
             return advanceDurationBeats(target);
@@ -1558,6 +1564,8 @@ public final class ScoreNoteTiming {
      * Their quarter notes may overlap the other voice's eighth-note attacks too. */
     public static boolean hasIndependentDuration(
             ScoreNoteEvent note, List<ScoreNoteEvent> notes, float beats) {
+        var accepted = AcceptedClock.find(note, notes, beats);
+        if (accepted != null) return !accepted.written().grace();
         if (grandStaffPulsePlacement(note, beats) != null) return true;
         if (restPulse(note, beats) != null) return true;
         if (opposedPulse(note, beats) != null) return true;

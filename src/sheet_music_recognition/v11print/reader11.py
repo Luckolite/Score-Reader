@@ -52,7 +52,17 @@ def accept(doc, src, dst, fetch):
     if "grace" in paths and len(p.get("timingReviewMeasures") or []) >= 2:
         fixed = grace.repair(doc, src)
         if fixed is not None:
-            return "grace", grace.repair(doc, src, fetch("raw")) or fixed
+            from .verify_grace import verify
+
+            for candidate in (grace.repair(doc, src, fetch("raw")), fixed):
+                if candidate is None:
+                    continue
+                try:
+                    verify(candidate["pages"][0])
+                except ValueError:
+                    continue
+                return "grace", candidate
+            return "retained", doc
     mode = "compound" if "clock" in paths and clock.compound(p) else "raw"
     review = "clock" in paths and (mode == "compound" or clock.motif(p))
     if not (review or "pulse" in paths or "flags" in paths):
