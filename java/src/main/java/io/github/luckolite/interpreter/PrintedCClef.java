@@ -16,7 +16,7 @@ final class PrintedCClef {
         if (alto && tenor) return ScoreNoteEvent.CLEF_UNKNOWN;
         if (alto) return ScoreNoteEvent.CLEF_ALTO;
         if (tenor) return ScoreNoteEvent.CLEF_TENOR;
-        var found = openingBody(gray, source, w, h, bottom, gap, first, 9);
+        var found = openingBody(gray, source, w, h, bottom, gap, first, 9, false);
         return found != null && found.right() < first && (found.clef() == ScoreNoteEvent.CLEF_ALTO
                 || found.clef() == ScoreNoteEvent.CLEF_TENOR) ? found.clef() : ScoreNoteEvent.CLEF_UNKNOWN;
     }
@@ -352,11 +352,17 @@ final class PrintedCClef {
     // Locate the paired spines directly, then prove both bowls in both rasters.
     static OpeningBody openingBody(byte[] gray, byte[] source, int w, int h,
             float bottom, float gap, float first) {
-        return openingBody(gray, source, w, h, bottom, gap, first, 12);
+        return openingBody(gray, source, w, h, bottom, gap, first, 12, false);
+    }
+
+    static OpeningBody clippedOpening(byte[] gray, byte[] source, int w, int h,
+            float bottom, float gap, float first) {
+        if (!(first < w * .4f && gap <= 32)) return null;
+        return openingBody(gray, source, w, h, bottom, gap, first, 9, true);
     }
 
     private static OpeningBody openingBody(byte[] gray, byte[] source, int w, int h,
-            float bottom, float gap, float first, int minimum) {
+            float bottom, float gap, float first, int minimum, boolean clipped) {
         if (gray == null || source == null || gray.length != (long) w * h || source.length != gray.length
                 || !Float.isFinite(bottom) || !(gap >= minimum && gap <= 48 && first >= gap && first < w)) return null;
         int begin = Math.max(0, Math.round(first - 14 * gap));
@@ -366,22 +372,53 @@ final class PrintedCClef {
             float y = bottom - line * gap;
             if (y < 2.5f * gap || y + 2.5f * gap >= h) continue;
             for (int x = begin; x < end; x++) {
-                if ((gray[Math.round(y - 1.25f * gap) * w + x] & 255) >= 160) continue;
-                if (!bodySpines(gray, w, h, x, y, gap)) continue;
-                if (source != gray && !bodySpines(source, w, h, x, y, gap)) continue;
+                if (clipped) {
+                    if ((line != 2 && line != 3) || x + 3 * gap >= first
+                            || !edgeSpine(gray, w, h, x, y, gap)
+                            || source != gray && !edgeSpine(source, w, h, x, y, gap)) continue;
+                } else {
+                    if ((gray[Math.round(y - 1.25f * gap) * w + x] & 255) >= 160) continue;
+                    if (!bodySpines(gray, w, h, x, y, gap)) continue;
+                    if (source != gray && !bodySpines(source, w, h, x, y, gap)) continue;
+                }
                 for (float sx : new float[] {gap, gap * 1.12f}) {
                     for (float shift : Probes.COMPRESSED_PHASES) {
                         float mid = y + shift * gap;
                         if (!bodyBowls(gray, w, h, x, mid, sx, gap)
                                 || source != gray && !bodyBowls(source, w, h, x, mid, sx, gap)) continue;
                         int right = x + Math.round(2.45f * sx);
-                        if (!adjacentRules(gray, w, h, right, bottom, gap)) continue;
+                        if (!adjacentRules(gray, w, h, right, bottom, gap)
+                                || clipped && source != gray && !adjacentRules(source, w, h, right, bottom, gap)) continue;
                         return new OpeningBody(ScoreNoteEvent.CLEF_SOPRANO - 2 * line, x, right, mid);
                     }
                 }
             }
         }
         return null;
+    }
+
+    private static boolean edgeSpine(byte[] gray, int w, int h, int x, float y, float gap) {
+        if (x < 2 * gap) return false;
+        int spine = x + Math.round(gap * .86f);
+        // Require the inner spine to survive end to end. Along its left
+        // the page must be blank, including where staff lines would pass.
+        int left = x - Math.round(gap * .5f);
+        for (int row = Math.round(y - 1.85f * gap); row <= y + 1.85f * gap; row++) {
+            if ((gray[row * w + spine] & 255) >= 160) return false;
+        }
+        for (int row = Math.round(y - 2.15f * gap); row <= y + 2.15f * gap; row++)
+            for (int col = left; col <= x; col++)
+                if ((gray[row * w + col] & 255) < 160) return false;
+        int clear = 0;
+        for (int i = -7; i <= 7; i += 2) {
+            int row = Math.round(y + i * .25f * gap) * w;
+            if ((gray[row + spine - Math.round(.16f * gap)] & 255) >= 160
+                    && (gray[row + spine + Math.round(.16f * gap)] & 255) >= 160) clear++;
+        }
+        if (clear < 7) return false;
+        for (int sign : Probes.SIGNS)
+            if (ink(gray, w, h, spine, y + sign * 2.25f * gap, .07f * gap)) return false;
+        return true;
     }
 
     private static boolean bodySpines(byte[] image, int w, int h, int x, float y, float gap) {

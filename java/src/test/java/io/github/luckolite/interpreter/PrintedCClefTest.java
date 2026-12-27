@@ -380,4 +380,39 @@ public class PrintedCClefTest {
                     other.staffBottom, 23, other.right + 46));
         }
     }
+
+    private static byte[] trimmed(Raster r, int cut) {
+        byte[] paper = new byte[W * 3 * H];
+        java.util.Arrays.fill(paper, (byte) 255);
+        for (int row = 0; row < H; row++)
+            System.arraycopy(r.gray, row * W + cut, paper, row * W * 3 + cut + 40, W - cut);
+        return paper;
+    }
+
+    @Test public void croppedCNeedsContinuousInnerSpineAndNoRulesToLeft() throws Exception {
+        for (int line : new int[]{2, 3}) for (int gap : new int[]{17, 23}) {
+            var r = glyph('\ue05c', gap, line, 0, true);
+            var paper = trimmed(r, r.left + Math.round(gap * .65f));
+            float note = r.right + 40 + 2 * gap;
+            var body = PrintedCClef.clippedOpening(paper, paper.clone(), 3 * W, H, r.staffBottom, gap, note);
+            assertNotNull("line " + line + " gap " + gap, body);
+            assertEquals(line == 2 ? ScoreNoteEvent.CLEF_ALTO : ScoreNoteEvent.CLEF_TENOR, body.clef());
+            byte[] lost = trimmed(r, r.left + gap);
+            assertNull(PrintedCClef.clippedOpening(paper, lost, 3 * W, H, r.staffBottom, gap, note));
+            assertNull(PrintedCClef.clippedOpening(lost, paper, 3 * W, H, r.staffBottom, gap, note));
+            byte[] interior = trimmed(r, 0);
+            assertNull(PrintedCClef.clippedOpening(interior, interior, 3 * W, H, r.staffBottom, gap, note));
+        }
+    }
+
+    @Test public void clippingAnotherGlyphDoesNotProveAClef() throws Exception {
+        for (char code : new char[]{'\ue050', '\ue062', '\ue260', '\ue261', '\ue262', '\ue4e5'}) {
+            var r = glyph(code, 23, 2, 0, true);
+            for (int cut = 0; cut <= 23; cut++) {
+                var paper = trimmed(r, r.left + cut);
+                assertNull(PrintedCClef.clippedOpening(paper, paper.clone(), 3 * W, H,
+                        r.staffBottom, 23, r.right + 86));
+            }
+        }
+    }
 }

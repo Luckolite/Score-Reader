@@ -14506,6 +14506,17 @@ final class OmrScoreInterpreter {
                     && (clefs.isEmpty() || clefs.get(0).x > firstNoteX))
                 initial = PrintedCClef.pairedOpening(gray, source, width, height,
                         staff.pitchBottom, staff.pitchGap, firstNoteX);
+            if (staff.count == 2 && staff.index == 0 && initial == ScoreNoteEvent.CLEF_UNKNOWN
+                    && (clefs.isEmpty() || clefs.get(0).x > firstNoteX || clefs.get(0).clef == ScoreNoteEvent.CLEF_BASS)) {
+                // A clipped C clef may leave a single bowl labeled as F. Only
+                // the overlapping return can belong to this opening body.
+                var body = PrintedCClef.clippedOpening(gray, source, width, height, staff.bottom, gap, firstNoteX);
+                if (body != null && clefs.stream().noneMatch(c -> c.x < body.left()
+                        || c.x <= body.right() + .15f * gap && c.clef != ScoreNoteEvent.CLEF_BASS)) {
+                    clefs.removeIf(c -> c.x <= body.right() + .15f * gap);
+                    initial = body.clef();
+                }
+            }
             if (staff.count == 1 && firstNoteX < width && initial == ScoreNoteEvent.CLEF_UNKNOWN
                     && (clefs.isEmpty() || clefs.get(0).x > firstNoteX || clefs.get(0).clef == ScoreNoteEvent.CLEF_BASS)) {
                 // Either bowl may look like a bass clef or a detached head.
