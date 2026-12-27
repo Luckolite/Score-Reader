@@ -215,4 +215,22 @@ public class CameraStaffRollTest {
         var flat = paddedRow(width, 500, true, 0);
         assertNull(CameraStaffRoll.detect(flat.labels, flat.gray, width, 184));
     }
+
+    @Test public void unequalCameraEndpointsNeedOneRuleWithinBothMargins() {
+        int width = 2112, left = 832;
+        var pair = paddedRow(width, left, true, .009);
+        for (int y = 95; y <= 152; y++) {
+            int edge = y * width + left;
+            if (pair.labels[edge + 1] == OmrMeasurePostProcessor.STAFF)
+                Arrays.fill(pair.labels, edge - 9, edge, OmrMeasurePostProcessor.STAFF);
+        }
+        assertNotNull(CameraStaffRoll.detect(pair.labels, pair.gray, width, 184));
+        // A similarly strong divider near only one endpoint is insufficient.
+        for (int y = 35; y <= 142; y++) {
+            int edge = y * width + left;
+            pair.gray[edge] = (byte) 255;
+            pair.gray[edge + 5] = 0;
+        }
+        assertNull(CameraStaffRoll.detect(pair.labels, pair.gray, width, 184));
+    }
 }

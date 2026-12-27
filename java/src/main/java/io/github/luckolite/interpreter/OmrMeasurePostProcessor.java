@@ -1377,7 +1377,7 @@ final class OmrMeasurePostProcessor {
                 if (span >= sourceWidth / 4 || Math.abs(row.slope) * span > row.gap * .25f) return false;
             }
             return isolatedPrintedPair(labels, gray, width, height, system.firstStaff, system.lastStaff,
-                    measures(labels, null)) != null;
+                    measures(labels, null), true) != null;
         }
 
         boolean canRecoverCompactPair() {
@@ -4871,12 +4871,19 @@ final class OmrMeasurePostProcessor {
     private static CompactStaffRailRecovery.Pair isolatedPrintedPair(
             byte[] labels, byte[] gray, int width, int height,
             StaffRun upper, StaffRun lower, List<MeasureRegion> bars) {
+        return isolatedPrintedPair(labels, gray, width, height, upper, lower, bars, false);
+    }
+
+    private static CompactStaffRailRecovery.Pair isolatedPrintedPair(
+            byte[] labels, byte[] gray, int width, int height,
+            StaffRun upper, StaffRun lower, List<MeasureRegion> bars, boolean camera) {
         float gap = Math.max(upper.gap, lower.gap);
         int space = lower.top - upper.bottom;
         if (gray == null || gray.length != labels.length
                 || gap < 5 || space < gap * 2 || space > MAX_CONNECTED_STAFF_SEPARATION_GAPS * gap
                 || Math.abs(upper.gap - lower.gap) > gap * .12f
-                || Math.abs(upper.left - lower.left) > gap || Math.abs(upper.right - lower.right) > gap) return null;
+                || !sharesEdge(upper, lower, gray, width, upper.left, lower.left, gap, camera)
+                || !sharesEdge(upper, lower, gray, width, upper.right, lower.right, gap, camera)) return null;
         int reach = Math.round(gap * 1.3f);
         if (!fullFrameRuleNear(gray, width, upper, lower, upper.left, reach, gap)
                 || !fullFrameRuleNear(gray, width, upper, lower, upper.right, reach, gap)) return null;
@@ -4903,6 +4910,23 @@ final class OmrMeasurePostProcessor {
             }
         }
         return connectors.size() < 2 ? null : new CompactStaffRailRecovery.Pair(a, b, List.copyOf(connectors));
+    }
+
+    // A short camera view can lose opposite rail tips to antialiasing. The same
+    // physical column must reach both rows within their shared endpoint range.
+    private static boolean sharesEdge(StaffRun upper, StaffRun lower, byte[] gray, int width,
+            int a, int b, float gap, boolean camera) {
+        if (Math.abs(a - b) <= gap) return true;
+        if (!camera) return false;
+        int reach = Math.round(gap * .75f);
+        for (int x = Math.max(a, b) - reach; x <= Math.min(a, b) + reach; x++) {
+            int dark = 0;
+            for (int y = upper.top; y <= lower.bottom; y++)
+                if ((gray[y * width + x] & 255) <= RAW_BARLINE_DARK) dark++;
+            if (dark >= (lower.bottom - upper.top + 1) * .9f
+                    && verticalRuleAt(gray, width, x, upper.top, lower.bottom, gap)) return true;
+        }
+        return false;
     }
 
     private static CompactStaffRailRecovery.Frame isolatedFrame(

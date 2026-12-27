@@ -98,4 +98,29 @@ public class MergedRestBulbsTest {
         return FlaggedRestContourEvidence.shortDoubleBulb(
                 ink, width, left, left + 20, first, first + 36, top, 16);
     }
+
+
+    @Test public void broadQuarterNeedsBothTurnsAndTheShortFoot() {
+        assertTrue(broadQuarter(false, false, false));
+        assertFalse(broadQuarter(true, false, false));
+        assertFalse(broadQuarter(false, true, false));
+        assertFalse(broadQuarter(false, false, true));
+    }
+
+    private static boolean broadQuarter(boolean upright, boolean fused, boolean broken) {
+        int width = 136, left = 61, top = 43, first = top + 6;
+        byte[] ink = new byte[width * 148];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int row = 0; row < 53; row++) {
+            int center = row < 12 ? (upright ? 9 : 3 + row / 2)
+                    : row < 22 ? 9 : row < 36 ? 8 : 8 - (row - 36) / 2;
+            int radius = row < 12 || row >= 42 ? 2 : row < 22 || row >= 33 || fused ? 6 : 3;
+            if (broken && row >= 42) continue;
+            for (int x = Math.max(0, center - radius); x <= Math.min(15, center + radius); x++)
+                ink[(first + row) * width + left + x] = 0;
+        }
+        return FlaggedRestContourEvidence.broadQuarter(ink, width, left, left + 15, first,
+                first + 52, top, 16, java.util.List.of(), java.util.List.of(),
+                new SixteenthRestDetector.Staff(top, top + 64, 16, 0, 1));
+    }
 }

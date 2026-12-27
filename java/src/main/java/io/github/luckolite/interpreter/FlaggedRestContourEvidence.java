@@ -10,6 +10,34 @@ import java.util.List;
 final class FlaggedRestContourEvidence {
     private FlaggedRestContourEvidence() {}
 
+    // The broad turns of a handwritten quarter can look like a pair of
+    // rest bulbs. Check the rising upper stroke, waist and short left foot.
+    static boolean broadQuarter(byte[] gray, int width, int left, int right, int first, int last,
+            float top, float gap, List<MeasureRegion> measures, List<ScoreNoteEvent> notes, Staff staff) {
+        int w = right - left + 1, h = last - first + 1;
+        if (!(gap >= 8 && gap <= 32) || w < .8f * gap || w > 1.28f * gap
+                || h < 3.05f * gap || h > 3.6f * gap || left < 0 || right >= width
+                || first < 0 || last >= gray.length / width
+                || Math.abs(first - top - .35f * gap) >= .3f * gap
+                || Math.abs(last - top - 3.65f * gap) >= .3f * gap) return false;
+        float topStroke = inkCenter(gray, width, left, w, first, h, .07f, .12f, .48f);
+        float turn = inkCenter(gray, width, left, w, first, h, .35f, .60f, 1f);
+        float waist = inkCenter(gray, width, left, w, first, h, .54f, .10f, .55f);
+        float loop = inkCenter(gray, width, left, w, first, h, .71f, .65f, 1f);
+        float foot = inkCenter(gray, width, left, w, first, h, .89f, .10f, .48f);
+        if (!(turn - topStroke > .13f && waist > .33f && waist < .76f
+                && loop - foot > .12f && Math.abs(foot - topStroke) < .23f
+                && Math.abs(turn - loop) < .23f)) return false;
+        for (var n : notes) {
+            if (n.staffIndex() != staff.index() || n.measureIndex() < 0
+                    || n.measureIndex() >= measures.size() || n.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+            var b = measures.get(n.measureIndex());
+            float x = width * (b.left() + (b.right() - b.left()) * n.positionInMeasure());
+            if (x > left - .5f * gap && x < right + .5f * gap) return false;
+        }
+        return true;
+    }
+
     // Broad stacked bulbs can finish above the bottom rule. The first bulb,
     // lower bulb and short narrow tail must all be visible on untrimmed ink.
     static boolean shortDoubleBulb(byte[] gray, int width, int left, int right, int first, int last,

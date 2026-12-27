@@ -4002,6 +4002,14 @@ final class SixteenthRestDetector {
                         && maxY - minY >= (faintShapes ? Math.round(gap * 2.35f) : gap * 2.35f)
                         && maxY - minY <= gap * 3.25f
                         && Math.abs(maxY - staff.bottom()) <= gap * .35f;
+        if (!quarter && !half && !whole && !thirtySecond && ordinary && !lowered
+                && !bulbOnly && !quarterOnly && !noteDotRemoved && supportedCoreBounds == null
+                && gray == ownershipGray && quarterBudget == null && minY == firstInk && maxY == fullBottom
+                && FlaggedRestContourEvidence.broadQuarter(
+                        gray, width, left, right, minY, maxY, staff.top(), gap, measures, notes, staff)) {
+            quarter = true;
+            eighth = sixteenth = false;
+        }
         // Complete repeated bulbs and their tail disambiguate coarse quarter-rest centers.
         // Require the original direct-ink proposal, with no trimmed bounds.
         boolean completeSixteenth =

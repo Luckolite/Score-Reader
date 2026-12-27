@@ -1958,7 +1958,7 @@ final class OmrScoreInterpreter {
                 rawCourtesy,
                 annotationGray,
                 inlineSharpAliases,
-                openingChordFlats);
+                openingChordFlats, List.of());
         if (!measures.isEmpty())
             reservePairedOpeningFlatGlyphs(labels, gray, annotationGray, width, height, measures.get(0),
                     staffs, accidentalCandidates, heads, initialKeys, headerAccidentals);
@@ -5236,6 +5236,7 @@ final class OmrScoreInterpreter {
         CompactRestArbitration restOwnership =
                 compactPrefixRestOwnership(labels, gray, width, height, joined);
         List<DetectedNote> compactDots = new ArrayList<>();
+        List<ScoreRestEvent> verifiedBodies = new ArrayList<>();
         List<DetectedNote> restBodyHeads = new ArrayList<>();
         for (DetectedNote note : joined) {
             Component h = note.head;
@@ -5289,7 +5290,6 @@ final class OmrScoreInterpreter {
                                     width,
                                     height));
             List<DetectedNote> removed = new ArrayList<>();
-            List<ScoreRestEvent> verifiedBodies = new ArrayList<>();
             var fadedUpStemBudget = new FadedUpStemNoteSupport.Budget(262144);
             var fadedDownStemBudget = new FadedUpStemNoteSupport.Budget(262144);
             // An independently recognized complete quarter-rest body can
@@ -5554,6 +5554,7 @@ final class OmrScoreInterpreter {
                 rests.addAll(loweredLeadingRests);
             }
         }
+        if (!verifiedBodies.isEmpty()) verifiedBodies.retainAll(rests);
         List<ScoreKeyChange> inferredKeys =
                 detectKeyChangesWithHeaders(
                         labels,
@@ -5570,7 +5571,7 @@ final class OmrScoreInterpreter {
                         null,
                         rawCourtesy,
                         annotationGray,
-                        null);
+                        null, null, verifiedBodies);
         var keyChanges = inferredKeys.isEmpty() && historicFifths != 0 ? List.of(new ScoreKeyChange(0, historicFifths)) : inferredKeys;
         List<Component> resolvedHeads =
                 joined.stream().map(n -> n.head).collect(java.util.stream.Collectors.toList());
@@ -17716,7 +17717,7 @@ final class OmrScoreInterpreter {
             byte[] repeatedSharpSource, List<Component> inlineSharpAliases) {
         return detectKeyChangesWithHeaders(labels, gray, annotationRaw, width, height, measures,
                 staffs, candidates, heads, headerAccidentals, rawCourtesy, repeatedSharpSource,
-                inlineSharpAliases, null);
+                inlineSharpAliases, null, List.of());
     }
 
     private static List<ScoreKeyChange> detectKeyChangesWithHeaders(
@@ -17724,7 +17725,7 @@ final class OmrScoreInterpreter {
             List<MeasureRegion> measures, List<Staff> staffs, List<AccidentalCandidate> candidates,
             List<Component> heads, List<Component> headerAccidentals, RawCourtesyBudget rawCourtesy,
             byte[] repeatedSharpSource, List<Component> inlineSharpAliases,
-            Map<Component, Component> openingChordFlats) {
+            Map<Component, Component> openingChordFlats, List<ScoreRestEvent> verifiedRests) {
         List<ScoreKeyChange> result = new ArrayList<>();
         List<RepeatedSharp> repeatedSharps = new ArrayList<>();
         var sharpHeaders = repeatedTrebleSharps(staffs, labels, gray, width, height);
@@ -18301,8 +18302,25 @@ final class OmrScoreInterpreter {
                 }
                 if (staff.count == 2 && !firstInRow && clef == null && !doubleBar && !cancelledSignature
                         && flats == 2 && run.size() == 2 && courtesy == null && (prior == null || prior == 0)) {
+                    // A rest verified in place of a false head still precedes these signs.
+                    // Test compact dyad ownership only for conflicting copies, never to
+                    // dismiss a late key just because music has already begun.
                     var pair = localFlatColumn(labels, gray, repeatedSharpSource, width, heads, staff, firstHead,
-                            run, recognized);
+                            run, recognized, false);
+                    if (pair == null) {
+                        for (var rest : verifiedRests) {
+                            if (rest.measureIndex() != measureIndex || rest.staffIndex() != staff.index
+                                    || rest.staffCount() != 2 || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                                    || rest.durationBeats() != 1.0) continue;
+                            float x = width * (measure.left() + (measure.right() - measure.left())
+                                    * rest.positionInMeasure());
+                            if (x + staff.gap < run.get(0).x) {
+                                pair = localFlatColumn(labels, gray, repeatedSharpSource, width, heads,
+                                        staff, firstHead, run, recognized, true);
+                                break;
+                            }
+                        }
+                    }
                     if (pair != null) {
                         incompatibleFlats |= pair.contradicts(localFlats);
                         interlockedFlats |= pair.sharedChord(localFlats);
@@ -21846,7 +21864,7 @@ final class OmrScoreInterpreter {
                 || glyphs.get(2).accidental != ScoreNoteEvent.ACCIDENTAL_FLAT
                 || glyphs.get(2).x - glyphs.get(1).x >= .65f * gap) return null;
         var pair = localFlatColumn(labels, gray, raw, width, heads, staff, firstHead,
-                glyphs.subList(1, 3), recognized);
+                glyphs.subList(1, 3), recognized, false);
         if (pair == null || !pair.interlocked || !cancellationBar(gray, width, height, staff, boundary)
                 || !cancellationEvidence(labels, gray, width, height, glyphs.subList(0, 1),
                         staff, candidates).cancels(prior)) return null;
@@ -21861,7 +21879,7 @@ final class OmrScoreInterpreter {
 
     private static LocalFlatColumn localFlatColumn(byte[] labels, byte[] gray, byte[] raw, int width,
             List<Component> heads, Staff staff, float firstHead, List<SignatureGlyph> run,
-            Map<AccidentalCandidate, Float> recognized) {
+            Map<AccidentalCandidate, Float> recognized, boolean afterRest) {
         float gap = staff.pitchGap;
         if (!sameRaster(gray, raw) || !(gap >= 7 && gap <= 40)
                 || firstHead - run.get(1).x < gap * .35f || firstHead - run.get(1).x > gap * .96f) return null;
@@ -21875,15 +21893,17 @@ final class OmrScoreInterpreter {
                 flat = entry.getKey();
             }
             if (flat == null || firstHead <= flat.component.maxX
-                    || i == 1 && firstHead - flat.component.maxX > .42f * gap
-                    || !chordAccidentalInk(labels, gray, raw, width, flat, gap, false)) return null;
+                    || i == 1 && firstHead - flat.component.maxX > (afterRest ? .50f : .42f) * gap
+                    || !(afterRest ? isFlatGlyph(labels, width, gray.length / width, flat, gap)
+                            : chordAccidentalInk(labels, gray, raw, width, flat, gap, false))) return null;
             if (i == 0) overlap = flat.component.maxX + 1;
             else overlap -= flat.component.minX;
             float center = flatPitchCenter(labels, width, flat, gap);
             Component owner = null;
             for (var h : heads) {
-                if (Math.abs(h.minX - firstHead) > gap * .17f || Math.abs(h.centerY - center) > gap * .34f
-                        || h.maxX - h.minX < gap * .8f || h.maxY - h.minY < gap * .7f) continue;
+                if (Math.abs(h.minX - firstHead) > gap * .17f || Math.abs(h.centerY - center) > gap * (afterRest ? .4f : .34f)
+                        || h.maxX - h.minX < gap * (afterRest ? .5f : .8f)
+                        || h.maxY - h.minY < gap * (afterRest ? .5f : .7f)) continue;
                 if (owner != null) return null;
                 owner = h;
             }
@@ -21898,14 +21918,15 @@ final class OmrScoreInterpreter {
         }
         float interval = (low.centerY - high.centerY) * 2 / gap;
         int steps = Math.round(interval);
+        float bodyGap = afterRest ? gap * .66f : gap;
         // A third can own two aligned flats without forming the fourth or
         // fifth required by a matching pair of printed key signatures.
-        if (steps < 2 || steps > 4 || Math.abs(interval - steps) > .20f
+        if (steps < 2 || steps > 4 || Math.abs(interval - steps) > (afterRest ? .33f : .20f)
                 || Math.abs(low.centerX - high.centerX) > gap * .14f
-                || !chordBodies(gray, width, low, high, gap) || !chordBodies(raw, width, low, high, gap)) return null;
+                || !chordBodies(gray, width, low, high, bodyGap) || !chordBodies(raw, width, low, high, bodyGap)) return null;
         float spacing = run.get(1).x - run.get(0).x;
         return new LocalFlatColumn(staff.index, steps, run.get(0).x, run.get(1).x, low.centerX, gap,
-                overlap >= .18f * gap && spacing >= .2f * gap && spacing < .65f * gap, low, lowFlat, high, highFlat);
+                !afterRest && overlap >= .18f * gap && spacing >= .2f * gap && spacing < .65f * gap, low, lowFlat, high, highFlat);
     }
 
 
