@@ -51,7 +51,9 @@ def numerals(gray):
         else:
             continue
         candidates.append((digit, int(x), int(y), int(w), int(h)))
-    out = []
+    from .fret_digits import frets
+
+    out = frets(gray, labels, boxes)
     for digit, x, y, w, h in candidates:
         if not any(
             d == digit and abs(xx - x) > 2 * h and abs(h - hh) <= 0.18 * h

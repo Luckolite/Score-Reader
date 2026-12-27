@@ -31,6 +31,18 @@ class Echo:
 
 
 class PrintContracts(unittest.TestCase):
+    def test_isolated_frets_require_six_string_rules(self):
+        from sheet_music_recognition.v11print.digits import numerals
+
+        with Image.open(Path(__file__).parent / "fixtures/synthetic-scanned-tab.png") as image:
+            for width in (1200, 2048, 2160):
+                gray = np.asarray(image.convert("L").resize((width, round(image.height * width / image.width))))
+                words = sorted(numerals(gray), key=lambda w: w["left"])
+                self.assertEqual(["0", "12", "7", "3"], [w["text"] for w in words])
+                five_lines = gray[: round(.65 * len(gray))]
+                self.assertEqual([], numerals(five_lines))
+
+
     def test_original_worker_and_cache(self):
         original = R.Interpreter
         r = object.__new__(original)
