@@ -23,8 +23,49 @@ final class DetachedArticulation {
                             && a.staffIndex() == note.staffIndex() && a.staffCount() == note.staffCount())) continue;
             int above = read(notes, anchors, i, ink, source, width, height, -1);
             int below = read(notes, anchors, i, ink, source, width, height, 1);
-            if ((above != 0) != (below != 0)) notes.set(i, note.withArticulations(above | below));
+            if ((above != 0) == (below != 0)) continue;
+            int mark = above | below;
+            notes.set(i, note.withArticulations(mark));
+            if (mark == NoteArticulation.ACCENT && note.stemDirection() != 0)
+                shareAccent(notes, anchors, i, ink, source, width, height);
         }
+    }
+
+    // Detached and ordinary components must agree on a single printed chord.
+    // Share only when both images show one continuous shaft joining the heads.
+    private static void shareAccent(List<ScoreNoteEvent> notes, List<Anchor> heads, int owner,
+            byte[] ink, byte[] source, int width, int height) {
+        var a = heads.get(owner);
+        var n = notes.get(owner);
+        for (int j = 0; j < heads.size(); j++) {
+            var b = heads.get(j);
+            if (owner == j || a.staff() != b.staff() || Math.abs(a.x() - b.x()) > .22f * a.gap()
+                    || Math.abs(a.y() - b.y()) < .7f * a.gap()) continue;
+            var other = notes.get(j);
+            if (n.measureIndex() != other.measureIndex() || n.staffIndex() != other.staffIndex()
+                    || n.staffCount() != other.staffCount() || other.articulations() != 0
+                    || other.kind() != n.kind() || other.visualSize() != n.visualSize()
+                    || other.crossStaffBeam() || other.tiedFromPrevious()
+                    || n.stemDirection() != other.stemDirection() || n.beamCount() != other.beamCount()
+                    || n.augmentationDots() != other.augmentationDots()
+                    || n.unbeamedDurationBeats() != other.unbeamedDurationBeats()
+                    || n.tupletDivisor() != other.tupletDivisor() || n.tupletNormalNotes() != other.tupletNormalNotes()) continue;
+            var prepared = commonStem(a, b, n.stemDirection(), ink, width, height);
+            if (prepared == null) continue;
+            var raw = commonStem(a, b, n.stemDirection(), source, width, height);
+            if (raw != null && Math.abs(prepared.x() - raw.x()) <= 1
+                    && Math.abs(prepared.endY() - raw.endY()) <= .25f * a.gap())
+                notes.set(j, other.withArticulations(NoteArticulation.ACCENT));
+        }
+    }
+
+    private static PairedTremoloInk.Stem commonStem(Anchor a, Anchor b, int direction,
+            byte[] gray, int w, int h) {
+        var first = PairedTremoloInk.stem(gray, w, h, a.x(), a.y(), a.gap(), direction, 176);
+        if (first == null) return null;
+        var second = PairedTremoloInk.stem(gray, w, h, b.x(), b.y(), b.gap(), direction, 176);
+        return second != null && Math.abs(first.x() - second.x()) <= 1
+                && Math.abs(first.endY() - second.endY()) <= 1 ? first : null;
     }
 
     private static int read(List<ScoreNoteEvent> notes, List<Anchor> heads, int i, byte[] ink,

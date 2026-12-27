@@ -43,6 +43,39 @@ public class DetachedArticulationTest {
         return notes.get(0).articulations();
     }
 
+    @Test public void detachedAccentSharesOnlyOnePrintedShaft() {
+        var top = NOTE.withStemDirection(-1);
+        var lower = new ScoreNoteEvent(0, .5f, 2, 0, 2, (Y + G) / (float) H, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(-1);
+        var bottom = new NoteArticulationDetector.Anchor(X, Y + G, G, 0, null, 55, 95, 0, 2);
+        var ink = paper();
+        sign(ink, -1, true);
+        var noShaft = ink.clone();
+        for (int y = Y; y <= Y + 4 * G; y++) ink[y * W + X - 6] = 0;
+        var pair = new ArrayList<>(List.of(top, lower));
+        DetachedArticulation.recover(pair, List.of(HEAD, bottom), ink, ink.clone(), W, H);
+        for (var note : pair) assertEquals(NoteArticulation.ACCENT, note.articulations());
+
+        for (var other : List.of(lower.withStemDirection(1), lower.withStemDirection(0),
+                lower.withIncomingTie(0), lower.withBeamAndStem(1, -1),
+                lower.withArticulations(NoteArticulation.TENUTO))) {
+            var separate = new ArrayList<>(List.of(top, other));
+            DetachedArticulation.recover(separate, List.of(HEAD, bottom), ink, ink.clone(), W, H);
+            assertEquals(NoteArticulation.ACCENT, separate.get(0).articulations());
+            assertSame(other, separate.get(1));
+        }
+        for (boolean raw : new boolean[]{false, true}) {
+            var separate = new ArrayList<>(List.of(top, lower));
+            DetachedArticulation.recover(separate, List.of(HEAD, bottom),
+                    raw ? ink : noShaft, raw ? noShaft : ink, W, H);
+            assertSame(lower, separate.get(1));
+        }
+        var next = new NoteArticulationDetector.Anchor(X, Y + G, G, 1, null, 70, 110, 1, 2);
+        var otherStaff = new ArrayList<>(List.of(top, lower));
+        DetachedArticulation.recover(otherStaff, List.of(HEAD, next), ink, ink.clone(), W, H);
+        assertSame(lower, otherStaff.get(1));
+    }
+
     @Test public void openAnglesFollowThePrintedSide() {
         for (int side : new int[]{-1, 1}) {
             for (boolean accent : new boolean[]{true, false}) {

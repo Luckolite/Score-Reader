@@ -33393,23 +33393,25 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DetachedArticulation.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DetachedArticulation.java",
       "license": "Apache-2.0",
-      "source_sha256": "9b870b02aba97fc833e763377a392d153ea8909f00f2cddaf0163789f2683688",
-      "source_normalized_sha256": "9b870b02aba97fc833e763377a392d153ea8909f00f2cddaf0163789f2683688",
-      "standalone_sha256": "751b6e4b05c6c6cdda9c998cc36d7e9722cdb2b9b78af3ffd7995f793ccfcf3f",
-      "standalone_normalized_sha256": "751b6e4b05c6c6cdda9c998cc36d7e9722cdb2b9b78af3ffd7995f793ccfcf3f",
-      "reviewed_app_commit": "44682fdc71360f33d487f013c16945377bccc998",
-      "accuracy_review": "Use registered notehead support on both the preview and the enlarged view. Preserve matching opening key context, verify continuous two-pixel stems and distinguish detached articulation contours."
+      "source_sha256": "d8514a20fb01454d371ec4eb710556996e2cbd657fa7e8efefe6294a15bd20ca",
+      "source_normalized_sha256": "d8514a20fb01454d371ec4eb710556996e2cbd657fa7e8efefe6294a15bd20ca",
+      "standalone_sha256": "fc29a607242c364d143329293c701426f71467843d6eab536cbaeb1f8a26221c",
+      "standalone_normalized_sha256": "fc29a607242c364d143329293c701426f71467843d6eab536cbaeb1f8a26221c",
+      "reviewed_app_commit": "09a502fc0f57fe644ffa3b82a2b5450de6b48ed5",
+      "accuracy_review": "Use registered notehead support on both the preview and the enlarged view. Preserve matching opening key context, verify continuous two-pixel stems and distinguish detached articulation contours.",
+      "review_note": "Both decoders share a detached accent only across compatible chord heads supported by a common shaft in both images."
     },
     "DetachedArticulationTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedArticulationTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DetachedArticulationTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "5ae6071f4f124ffc2bc21846744fb742ee351d6b70e31c977471965f84e7c352",
-      "source_normalized_sha256": "5ae6071f4f124ffc2bc21846744fb742ee351d6b70e31c977471965f84e7c352",
-      "standalone_sha256": "06e3dbf3533771e792e46ec03807b187efce05b76dd573b95c69fc663766a226",
-      "standalone_normalized_sha256": "06e3dbf3533771e792e46ec03807b187efce05b76dd573b95c69fc663766a226",
-      "reviewed_app_commit": "44682fdc71360f33d487f013c16945377bccc998",
-      "accuracy_review": "Use registered notehead support on both the preview and the enlarged view. Preserve matching opening key context, verify continuous two-pixel stems and distinguish detached articulation contours."
+      "source_sha256": "663afc9fcc89e660528eeff329db01245af44806bb82b6a45de9647fb4f84091",
+      "source_normalized_sha256": "663afc9fcc89e660528eeff329db01245af44806bb82b6a45de9647fb4f84091",
+      "standalone_sha256": "7d32380ec7162a5ce753f64257e69eef38d1f51e6fba80a765db8c9b95fda7a0",
+      "standalone_normalized_sha256": "7d32380ec7162a5ce753f64257e69eef38d1f51e6fba80a765db8c9b95fda7a0",
+      "reviewed_app_commit": "09a502fc0f57fe644ffa3b82a2b5450de6b48ed5",
+      "accuracy_review": "Use registered notehead support on both the preview and the enlarged view. Preserve matching opening key context, verify continuous two-pixel stems and distinguish detached articulation contours.",
+      "review_note": "Paired controls cover detached chord accents, opposing voices, adjacent staves, ties and disagreement between source and prepared ink."
     },
     "IncomingBoundaryInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IncomingBoundaryInkTest.java",
