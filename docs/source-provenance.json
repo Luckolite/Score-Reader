@@ -22444,12 +22444,12 @@
     },
     "AlignedChordShaftsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedChordShaftsTest.java",
-      "source_sha256": "3eab4b6837652f875e79da3398fc09423988ad52f3a5c301c87598f2e343a4bf",
-      "source_normalized_sha256": "3eab4b6837652f875e79da3398fc09423988ad52f3a5c301c87598f2e343a4bf",
+      "source_sha256": "e18ccc07047f1250e9894119c165d7018d1d9a5a4b7128aa50569c3b0b15ae94",
+      "source_normalized_sha256": "e18ccc07047f1250e9894119c165d7018d1d9a5a4b7128aa50569c3b0b15ae94",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AlignedChordShaftsTest.java",
-      "standalone_sha256": "84eb1dfdee87d9a7bab490b1a86d37ee88a0c9f4e5536e3502ce17ebae04bd40",
-      "standalone_normalized_sha256": "84eb1dfdee87d9a7bab490b1a86d37ee88a0c9f4e5536e3502ce17ebae04bd40",
-      "reviewed_app_commit": "6dcaee0a3a469859d9ff2f4e0cd3bafec73fffb8",
+      "standalone_sha256": "9bdae855fcec5a83639655ad543a4b535dabfc4c95f8d2edd6640cc948771369",
+      "standalone_normalized_sha256": "4e769845834f5c1d489ec0980ff7bb32d298e58e0914237d3ef287cf39cdba83",
+      "reviewed_app_commit": "901aa7b034986cdaf562f9740dedc25f485513d4",
       "paired_source_review": "The source is identical after Java package and line-ending normalization."
     },
     "LeftOfPrintedStaffArtworkTest.java": {
