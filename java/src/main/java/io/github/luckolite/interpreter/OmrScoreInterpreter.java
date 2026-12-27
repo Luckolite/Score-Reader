@@ -18136,6 +18136,9 @@ final class OmrScoreInterpreter {
                                 staff,
                                 boundary,
                                 firstHead);
+                if (singleBarRun.isEmpty() && !firstInRow && clef == null && courtesy == null)
+                    singleBarRun = tallLeadingCancellation(glyphs, recognized, candidates, labels,
+                            gray, repeatedSharpSource, width, height, staff, boundary, firstHead, prior, rawCourtesy);
                 boolean singleBarCancellation = !singleBarRun.isEmpty();
                 List<SignatureGlyph> run =
                         singleBarCancellation
@@ -22451,6 +22454,52 @@ final class OmrScoreInterpreter {
             sampled += count;
         }
         return sampled > 0 && covered >= sampled * .90f;
+    }
+
+    // Do not count the shaft of a tall cancellation natural
+    // as another flat. Keep the normal barline and interval checks.
+    private static List<SignatureGlyph> tallLeadingCancellation(List<SignatureGlyph> glyphs,
+            Map<AccidentalCandidate, Float> recognized, List<AccidentalCandidate> candidates,
+            byte[] labels, byte[] gray, byte[] raw, int width, int height, Staff staff,
+            float boundary, float firstHead, Integer prior, RawCourtesyBudget budget) {
+        if (glyphs.isEmpty() || glyphs.size() > 13 || staff.count != 2
+                || !sameRaster(gray, raw) || budget == null || budget.exhausted
+                || glyphs.get(glyphs.size() - 1).accidental != ScoreNoteEvent.ACCIDENTAL_FLAT) return List.of();
+        float gap = staff.gap, x = glyphs.get(0).x;
+        if (x - boundary < gap || x - boundary > 2.2f * gap
+                || firstHead - glyphs.get(glyphs.size() - 1).x < 1.6f * gap || firstHead >= width) return List.of();
+        int naturalCount = 1;
+        for (var glyph : glyphs) {
+            if (glyph.accidental != ScoreNoteEvent.ACCIDENTAL_NATURAL) break;
+            naturalCount++;
+        }
+        // Without a known prior, both families must independently show
+        // their interval order. A single mark cannot establish either.
+        if (prior == null ? naturalCount < 2 || glyphs.size() - naturalCount + 1 < 2
+                : prior != naturalCount) return List.of();
+        for (var seed : candidates) {
+            var c = seed.component;
+            if (recognized.containsKey(seed) || Math.abs(c.minX - boundary) > .3f * gap
+                    || c.centerX > x - .7f * gap || c.centerY < staff.top - gap
+                    || c.centerY > staff.bottom + gap || c.maxY - c.minY + 1 <= 3.7f * gap) continue;
+            float pitch = naturalGlyphPitchCore(labels, width, height, seed, gap, true, 5.65f, 3.90f);
+            if (!Float.isFinite(pitch)) continue;
+            float scale = (c.maxY - c.minY + 1) / 3.2f;
+            var body = rawCourtesyNaturalBody(gray, width, height, c, scale, budget);
+            if (body == null || Math.abs(body.pitchY - pitch) > .3f * gap) continue;
+            if (gray != raw) {
+                var original = rawCourtesyNaturalBody(raw, width, height, c, scale, budget);
+                if (original == null || Math.abs(body.pitchY - original.pitchY) > .2f * gap) continue;
+            }
+            glyphs.add(0, new SignatureGlyph(c.centerX, ScoreNoteEvent.ACCIDENTAL_NATURAL, pitch, c));
+            recognized.put(seed, c.centerX);
+            var run = singleBarCancellationRun(labels, gray, width, height, glyphs, recognized, staff,
+                    boundary, firstHead);
+            if (!run.isEmpty()) return run;
+            recognized.remove(seed);
+            glyphs.remove(0);
+        }
+        return List.of();
     }
 
     // Re-read the two printed bodies only when the two staves disagree

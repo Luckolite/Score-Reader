@@ -248,4 +248,49 @@ public final class CourtesyKeySignatureTest {
         assertEquals(List.of(), disputedPair(false));
         assertEquals(List.of(-2), disputedPair(true));
     }
+
+    private List<Integer> tallMixed(int height, boolean missingSource) {
+        var f = new JoinedSignatureSharpTest();
+        int w = JoinedSignatureSharpTest.W, h = JoinedSignatureSharpTest.H;
+        for (int top : new int[]{100, 260}) {
+            f.row(top, 1, 0, false);
+            for (int y = top; y <= top + 64; y++)
+                for (int x = 390; x <= 392; x++) f.ink(x, y, 1);
+            for (int y = top - 16; y <= top + 38; y++)
+                for (int x = 342; x <= 358; x++)
+                    if (f.labels[y*w+x] == 1 || f.labels[y*w+x] == 2)
+                        f.ink(x + 110, y, f.labels[y*w+x]);
+        }
+        byte[] before = f.gray.clone();
+        for (int top : new int[] {100, 260}) {
+            for (int y = -height; y <= 11; y++)
+                for (int x = 400; x <= 402; x++) f.ink(x, top + y, 3);
+            for (int y = -11; y <= height; y++)
+                for (int x = 411; x <= 413; x++) f.ink(x, top + y, 3);
+            for (int y : new int[] {top - 8, top + 8})
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int x = 401; x <= 412; x++) f.ink(x, y + dy, 3);
+            for (int y = top + 4; y <= top + 39; y++)
+                for (int x = 418; x <= 420; x++) f.ink(x, y, 3);
+            for (int y = -7; y <= 7; y++)
+                for (int x = 420; x <= 430; x++) {
+                    double r = Math.pow((x - 421) / 9d, 2) + Math.pow(y / 7d, 2);
+                    if (r <= 1 && r >= .35) f.ink(x, top + 32 + y, 3);
+                }
+        }
+        var regions = List.of(new MeasureRegion(180f/w, 400f/w, 65f/h, 359f/h),
+                new MeasureRegion(400f/w, 620f/w, 65f/h, 359f/h));
+        var keys = OmrScoreInterpreter.analyze(f.labels, f.gray, w, h, regions,
+                missingSource ? before : f.gray).keyChanges();
+        var result = new java.util.ArrayList<Integer>();
+        for (var key : keys) result.add(key.fifths());
+        return result;
+    }
+
+    @Test public void tallNaturalBeforeFlat() {
+        assertEquals(List.of(1, -1), tallMixed(22, false));
+        assertEquals(List.of(1, -1), tallMixed(30, false));
+        assertNotEquals(List.of(1, -1), tallMixed(30, true));
+        assertNotEquals(List.of(1, -1), tallMixed(35, false));
+    }
 }
