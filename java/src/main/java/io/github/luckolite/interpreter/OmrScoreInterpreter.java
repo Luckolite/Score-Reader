@@ -19123,12 +19123,15 @@ final class OmrScoreInterpreter {
             Integer prior,
             RawCourtesyBudget rawCourtesy) {
         var result = new ArrayList<KeyVote>();
+        KeyVote paddedCopy = null;
+        float firstX = 0, lastX = 0;
         if (prior == null || prior == 0) rawCourtesy = null;
         for (CourtesyEnding ending : endings) {
             if (ending.lastMeasure + 1 != onset) continue;
             Staff staff = ending.staff;
             float gap = staff.gap, boundary = ending.boundary * width;
-            if (!hasDoubleBar(labels, gray, width, height, boundary, staff)) {
+            int rail = doubleBarRightRail(labels, gray, width, height, boundary, staff);
+            if (rail < 0) {
                 boundary =
                         provedNaturalCourtesyBoundary(
                                 labels,
@@ -19230,8 +19233,14 @@ final class OmrScoreInterpreter {
                 }
             }
             glyphs.sort(Comparator.comparingDouble(SignatureGlyph::x));
-            if (glyphs.isEmpty() || glyphs.size() > 7 || glyphs.get(0).x - boundary > gap * 2)
-                continue;
+            if (glyphs.isEmpty() || glyphs.size() > 7) continue;
+            // A padded measure can stop before the double bar. Only a complete
+            // cancellation on both printed staves may use its outer rail.
+            float x = glyphs.get(0).x;
+            boolean padded = x - boundary > gap * 2;
+            if (padded && (prior == null || glyphs.size() < 2 || glyphs.size() != Math.abs(prior)
+                    || glyphs.get(0).accidental != ScoreNoteEvent.ACCIDENTAL_NATURAL
+                    || staff.count != 2 || rail < 0 || x - rail > gap * 2)) continue;
             int family = glyphs.get(0).accidental;
             boolean valid = true;
             for (int i = 1; i < glyphs.size(); i++) {
@@ -19256,7 +19265,21 @@ final class OmrScoreInterpreter {
                                     cancellationEvidence(
                                             labels, gray, width, height, glyphs, staff, candidates))
                             : KeyVote.signature(family * glyphs.size());
-            result.add(vote);
+            if (!padded) {
+                result.add(vote);
+            } else if (vote.cancellation.cancels(prior)) {
+                float endX = glyphs.get(glyphs.size() - 1).x;
+                if (paddedCopy == null) {
+                    paddedCopy = vote;
+                    firstX = x;
+                    lastX = endX;
+                } else if (paddedCopy.cancellation.staffIndex != staff.index
+                        && paddedCopy.cancellation.pitchClasses.equals(vote.cancellation.pitchClasses)
+                        && Math.abs(x - firstX) <= gap * .5f && Math.abs(endX - lastX) <= gap * .5f) {
+                    result.add(paddedCopy);
+                    result.add(vote);
+                }
+            }
         }
         return result;
     }
@@ -22447,6 +22470,11 @@ final class OmrScoreInterpreter {
 
     private static boolean hasDoubleBar(
             byte[] labels, byte[] gray, int width, int height, float boundaryX, Staff staff) {
+        return doubleBarRightRail(labels, gray, width, height, boundaryX, staff) >= 0;
+    }
+
+    private static int doubleBarRightRail(
+            byte[] labels, byte[] gray, int width, int height, float boundaryX, Staff staff) {
         int left = Math.max(0, Math.round(boundaryX - staff.gap * 1.1f));
         int right = Math.min(width - 1, Math.round(boundaryX + staff.gap * 1.1f));
         int top = Math.max(0, Math.round(staff.top - staff.gap * .3f));
@@ -22463,10 +22491,9 @@ final class OmrScoreInterpreter {
             boolean strong = ink >= (bottom - top + 1) * .72f;
             if (strong && !previous) groups = x - lastStrong <= staff.gap * .6f ? groups + 1 : 1;
             if (strong) lastStrong = x;
-            if (groups >= 2) return true;
+            if (groups >= 2) return x;
             previous = strong;
         }
-        if (groups >= 2) return true;
         // Thin faded bars can lose their semantic stem labels. Require two
         // separate raw columns crossing every staff space, not just the rules
         // or the shorter parallel spines of a sharp.
@@ -22479,12 +22506,11 @@ final class OmrScoreInterpreter {
                 if (strong && !previous)
                     groups = x - lastStrong <= staff.gap * .6f ? groups + 1 : 1;
                 if (strong) lastStrong = x;
-                if (groups >= 2) return true;
+                if (groups >= 2) return x;
                 previous = strong;
             }
-            if (groups >= 2) return true;
         }
-        return false;
+        return -1;
     }
 
     private static void logHeadCoverage(

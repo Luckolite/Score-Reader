@@ -99,4 +99,34 @@ public final class CourtesyKeySignatureTest {
         assertArrayEquals(g, f.gray);
         assertArrayEquals(l, f.labels);
     }
+
+    private List<Integer> pairedTail(int first, int lowerOffset, boolean complete) {
+        var f = new JoinedSignatureSharpTest();
+        for (int top : new int[] {100, 260}) {
+            f.row(top, 2, 0, false);
+            for (int y = top; y <= top + 64; y++)
+                for (int x : new int[] {505, 506, 512, 513}) f.ink(x, y, 1);
+            int x = first + (top == 100 ? 0 : lowerOffset);
+            natural(f, x, top);
+            if (complete || top == 100) natural(f, x + 20, top + 24);
+        }
+        f.measures.clear();
+        f.measures.add(new MeasureRegion(180f / JoinedSignatureSharpTest.W,
+                500f / JoinedSignatureSharpTest.W, 65f / JoinedSignatureSharpTest.H,
+                359f / JoinedSignatureSharpTest.H));
+        f.row(490, 0, 0, false);
+        return f.keys();
+    }
+
+    @Test
+    public void paddedEndMeasuresCancellationFromPrintedDoubleBar() {
+        assertEquals(List.of(2, 0), pairedTail(538, 0, true));
+    }
+
+    @Test
+    public void paddedEndNeedsBothAlignedCancellationsCloseToTheBar() {
+        assertEquals(List.of(2), pairedTail(538, 0, false));
+        assertEquals(List.of(2), pairedTail(549, 0, true));
+        assertEquals(List.of(2), pairedTail(533, 10, true));
+    }
 }
