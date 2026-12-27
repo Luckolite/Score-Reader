@@ -615,7 +615,9 @@ class Interpreter:
         # Only synchronous reads own a live image through the crop request.
         if isinstance(image, Image.Image) and image.width * image.height > _SOURCE_PIXELS:
             release["_defer_source"] = True
-        if annotations is None and getattr(self, "_decoder_scope", None) is None:
+        # An injected decoder owns all requests, including crop and review.
+        if (annotations is None and getattr(self, "_decoder_scope", None) is None
+                and getattr(self, "_inprocess_decoder", None) is None):
             from .document import _DecoderPipeError, _decoder_pipe
 
             with ExitStack() as stack:
@@ -739,11 +741,15 @@ class Interpreter:
             return self._predict_cached_page(gray)
         return frame.restore(self._predict_cached_page(frame.gray), gray.shape)
 
+    def _cacheable_predictor(self):
+        """Only standard predictors opt into shared decoder-scope tile caching."""
+        return getattr(self.predict, "__func__", None) is Interpreter.predict
+
     def _predict_cached_page(self, gray):
         if getattr(self, "_decoder_scope", None) is None:
             return self.predict(gray)
         eligible = (gray.size <= _REUSABLE_PREDICTION_PIXELS and self.edge is _tile_edges()
-                    and getattr(self.predict, "__func__", None) is Interpreter.predict)
+                    and self._cacheable_predictor())
         if not eligible:
             self._large_page_predictions.clear()
         elif gray.size > _REUSABLE_PAGE_PIXELS and _LARGE_PREDICTION_CACHE_PAGES:
@@ -873,6 +879,10 @@ class Interpreter:
                     annotations = _refine_opening_tempo(review, annotations, self.ocr.engine.recognize_txt)
         return _PreparedPage(gray, labels, annotations, corrected, original, review)
 
+    def _new_review_worker(self):
+        """Return an independent crop/review worker, preserving the selected model."""
+        return Interpreter(self._model_path, self._threads)
+
     def _predict_review(self, worker, gray):
         if self._model_path is not None:
             return worker.predict(gray)
@@ -881,6 +891,8 @@ class Interpreter:
         return worker.predict(gray) if frame is None else frame.restore(worker.predict(frame.gray), gray.shape)
 
     def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *, run_decoder=None):
+        if run_decoder is None:
+            run_decoder = getattr(self, "_inprocess_decoder", None)
         gray, labels, annotations, corrected = prepared[:4]
         inferred_meter = None
         annotation_hash = corrected.raw_sha256
@@ -941,7 +953,7 @@ class Interpreter:
                 crop = np.fromfile(request, dtype=np.uint8).reshape(h, w)
                 # A document decode can overlap prediction on the next page. Never
                 # touch the other thread's TFLite arena, whitening model or tile memo.
-                worker = Interpreter(self._model_path, self._threads)
+                worker = self._new_review_worker()
                 if worker.model_sha256 != self.model_sha256:
                     raise ValueError("The recognition model changed during a page read")
                 mask = self._predict_review(worker, crop)
@@ -968,7 +980,7 @@ class Interpreter:
                     review = getattr(prepared, "review_gray", None)
                     if review is None or review.shape[1] != target:
                         review = grayscale(Image.fromarray(gray), target)
-                    worker = Interpreter(self._model_path, self._threads)
+                    worker = self._new_review_worker()
                     if worker.model_sha256 != self.model_sha256:
                         raise ValueError("The recognition model changed during a page read")
                     mask = self._predict_review(worker, review)

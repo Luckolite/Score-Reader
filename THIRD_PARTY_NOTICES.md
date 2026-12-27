@@ -15,10 +15,10 @@ complete upstream notices if you redistribute them as part of a larger applicati
 | Score-Engraver | Optional PDF engraving, fetched from the latest published Git release | [Apache-2.0](https://github.com/Luckolite/Score-Engraver/blob/main/LICENSE) |
 | imageio-ffmpeg | Optional MP3 encoder discovery and separately installed FFmpeg binary | [BSD-2-Clause wrapper](https://github.com/imageio/imageio-ffmpeg/blob/main/LICENSE); the FFmpeg executable has its own build-dependent [license and notices](https://ffmpeg.org/legal.html), not Apache-2.0 |
 | RapidOCR 3.9.2 and its packaged OCR models | Offline text and fret recognition | [Apache-2.0 and model provenance](https://github.com/RapidAI/RapidOCR/tree/v3.9.2); installed separately from this wheel |
-| ONNX Runtime 1.23.2 | Runs the OCR models | [MIT and bundled third-party notices](https://github.com/microsoft/onnxruntime/tree/v1.23.2); installed separately from this wheel |
+| ONNX Runtime 1.23.2 | Runs the OCR models and optional V11 printed reader | [MIT and bundled third-party notices](https://github.com/microsoft/onnxruntime/tree/v1.23.2); installed separately from this wheel |
 | Java runtime | Runs the decoder | Supplied by the user; licensing depends on the JDK/JRE distribution |
 | PyTorch 2.1.2 | Optional training | [BSD-style license and third-party notices](https://github.com/pytorch/pytorch/blob/v2.1.2/LICENSE) |
-| OpenCV Python 4.10.0.84 | Optional training data and augmentation | [MIT wrapper](https://github.com/opencv/opencv-python/blob/4.x/LICENSE.txt), [Apache-2.0 OpenCV binary and bundled-component notices](https://github.com/opencv/opencv-python/blob/4.x/LICENSE-3RD-PARTY.txt) |
+| OpenCV Python 4.10.0.84 | Optional V11 printed raster processing, training data and augmentation | [MIT wrapper](https://github.com/opencv/opencv-python/blob/4.x/LICENSE.txt), [Apache-2.0 OpenCV binary and bundled-component notices](https://github.com/opencv/opencv-python/blob/4.x/LICENSE-3RD-PARTY.txt) |
 | Verovio 6.3.0 | Optional synthetic-score renderer | [LGPL-3.0](https://github.com/rism-digital/verovio/tree/version-6.3.0); external training tool, not a runtime dependency |
 | resvg-py 0.3.0 / resvg | Optional SVG rasterizer for training | [MIT wrapper](https://github.com/baseplate-admin/resvg-py/blob/master/LICENSE), with resvg and its dependency licenses |
 | JUnit 4.13.2 / Hamcrest 1.3 | Java tests only | [EPL-1.0](https://github.com/junit-team/junit4/blob/r4.13.2/LICENSE-junit.txt) / [BSD-3-Clause](https://github.com/hamcrest/JavaHamcrest/blob/master/LICENSE) |

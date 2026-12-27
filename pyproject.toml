@@ -24,6 +24,7 @@ classifiers = ["Development Status :: 3 - Alpha", "Topic :: Multimedia :: Sound/
 [project.optional-dependencies]
 # Retain the former extra so existing installation commands remain valid.
 inference = []
+print = ["opencv-python>=4.10,<4.12"]
 pdf = ["pypdfium2>=4.30,<5"]
 audio = ["imageio-ffmpeg>=0.5,<0.7"]
 sheet = ["platformdirs>=3,<5"]

@@ -1,0 +1,23 @@
+{
+  "pipeline": "V11",
+  "artifact": "printed-score-v11.onnx",
+  "bytes": 8154486,
+  "sha256": "139e8aed756dcafecd5d8871ccaa5887e8a6247d2905803f6974b356ee5e7640",
+  "androidAsset": "omr/printed-score-v7.onnx",
+  "checkpoint": {
+    "model": "c3889bca470e70f9111d96eeb5a3909ed2c127f1a4cf5f69c47e1c2433c1a75d",
+    "epoch": 9,
+    "validation": 0.04619843140244484,
+    "initial": 0.0507299080491066,
+    "prior": "7e9a4b16ca5c1aeda56080c69ac5e63d7a00de56860a6d265d8bed578eb8971d",
+    "base": "3f436ab1ea4aa7074103ad032ab330f43c52f3bed60194ce07d03b0656b8290f",
+    "training": "c7d67746a474abae659c1ce2974468a665782109f313874c0cec29ea8b3486c3",
+    "architecture": "b0dfe5857534b06dac30f97a12383cd1663bae32e110b69375ab487d76ad0c72",
+    "crops": "48754c395a65cdeb6ae8f128a63d3596f518f7101c39cefeb9d536de634e87a2",
+    "augmentation": "956dcb026f02990596bc3b6ddaee7f16efcf7e31e76fa320d0923385b3dccd8c"
+  },
+  "exportReceiptSha256": "7eed232aa483347be5cfd0cec63f4a4cff3587ec51fca3e38aa576398a05ed7f",
+  "exportScriptSha256": "4b248dc6f19cb79ee69bb9c4d143c41ff845e3be7f33fcdcba2e992afbed696b",
+  "trainingChangesAfterExport": false,
+  "scope": "Printed raster recognition only"
+}

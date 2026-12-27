@@ -34418,6 +34418,26 @@
       "standalone_normalized_sha256": "ed56efb2c82dd2c88f7282c408d490e379d28d43aeed0db2616ddac202e1d191",
       "reviewed_app_commit": "6ca719c64516dea57c46c7cd283a9d7e35fff8c2",
       "accuracy_review": "Recover a locally proved ledger head at the end of its own rail when the global staff phase is displaced."
+    },
+    "PrintedScoreV7Runtime.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedScoreV7Runtime.java",
+      "source_sha256": "c79631bb15c6028362aac2e351a9505e28e00936060f9c1b15779eb951f21d5a",
+      "source_normalized_sha256": "c04b5bd158e8443fe06c2ae2f89438f253bab1d251f7833abdc00953d5fe1a10",
+      "standalone_path": "optional/segmentation/java/io/github/luckolite/interpreter/PrintedScoreV7Runtime.java",
+      "standalone_sha256": "00c22876a196ea0306042aebca44cf0e05bbe1e8c34b0c881224e31b8d18f9eb",
+      "standalone_normalized_sha256": "1599fe29715b1541767e30be6c7d6f21288d6b47a80a837ccd90a8f7b63c82b7",
+      "reviewed_app_commit": "a1454a25c55e527c742c3084748115ce900f5865",
+      "review_note": "Shared printed ONNX inference and recovery. Java package translation is the only difference."
+    },
+    "PrintedScoreV7Recovery.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedScoreV7Recovery.java",
+      "source_sha256": "913a0a635c4bf2764aa37345be7502d572ba9f7b1fa27d76ec07f69e979d7b19",
+      "source_normalized_sha256": "1068366cda1b08c87d8077614722f163d426cc1142584eed1f609fe7fdb2c4ac",
+      "standalone_path": "optional/segmentation/java/io/github/luckolite/interpreter/PrintedScoreV7Recovery.java",
+      "standalone_sha256": "51f3d82c51a9737a9981868c4b06d3936b98d483f951e046a68f385b65e3cbd6",
+      "standalone_normalized_sha256": "a4cdc2120a9a39333585da9551fcde0f46fe1b4e12acc21dad15960129b28417",
+      "reviewed_app_commit": "a1454a25c55e527c742c3084748115ce900f5865",
+      "review_note": "Shared printed ONNX inference and recovery. Java package translation is the only difference."
     }
   },
   "finite_curved_approach_review": {

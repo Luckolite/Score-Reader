@@ -38,5 +38,11 @@
     "architecture": "ExtremaField",
     "role": "decoder illumination only",
     "parent_checkpoint_sha256": "7e9a4b16ca5c1aeda56080c69ac5e63d7a00de56860a6d265d8bed578eb8971d"
+  },
+  "printed-score-v11.onnx": {
+    "sha256": "139e8aed756dcafecd5d8871ccaa5887e8a6247d2905803f6974b356ee5e7640",
+    "bytes": 8154486,
+    "license": "Apache-2.0",
+    "role": "Printed raster V11, joint segmentation and paper field"
   }
 }

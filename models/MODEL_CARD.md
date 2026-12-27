@@ -114,3 +114,11 @@ their convolution halo, including both halves of each paired inference and
 all recipients of a reused prediction. A single arena serves subsequent
 compatible pages. An incompatible page with ink switches to the full graph.
 Regenerate these layouts with `python scripts/generate_tile_decoder.py`.
+
+## Printed reader V11
+
+[Usage](../docs/printed-reader-v11.md) and [lineage](printed-score-v11.json). The Apache-2.0 ONNX asset contains a single printed-score network. Its weights are identical to the earlier V7 export. V11 also requires the associated preprocessing, page review and export decisions. No handwriting evaluation was performed.
+
+The network uses the V4 visual backbone. The context layers trained on 1,872 crops of 920 original rendered seeds and used 222 crops from 109 separate seeds for validation. A refinement pass used 24 training works and eight validation works. The joint paper head was initialized from the earlier illumination model, then trained on 384 synthetic scans with 80 validation crops. It can suppress uncertain semantic context.
+
+On a 72-work development panel with 3,453 reference notes, V11 increased exact-note F1 from 78.39% to 83.15% compared with V7. It improved 12 works and tied 60. These measurements used the research decoder at a810b377. The test cases informed the corrections, and most improvements involved simulated lighting damage. These numbers cannot establish performance on unseen scores or a different product decoder.
