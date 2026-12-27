@@ -78,6 +78,8 @@ public final class PrintedCueSize {
         int cap = (int) Math.ceil(gap * 2.25f);
         if (x - cap < 0 || x + cap >= width || y - radius < 0 || y + radius >= height)
             return OptionalDouble.empty();
+        boolean ledger = (n.staffStep() & 1) == 0 && (n.staffStep() < 0 || n.staffStep() > 8);
+        int topBody = 0, bottomBody = 0;
         var spans = new ArrayList<Integer>();
         for (int row = y - radius; row <= y + radius; row++) {
             if ((gray[row * width + x] & 255) >= 165) continue;
@@ -87,10 +89,24 @@ public final class PrintedCueSize {
             int span = right - left + 1;
             if (left == x - cap || right == x + cap || span < gap * .45f || span > gap * 2.1f)
                 continue;
+            if (ledger && Math.abs(row - y) > gap * .20f) {
+                if (row < y) topBody = Math.max(topBody, span);
+                else bottomBody = Math.max(bottomBody, span);
+            }
             spans.add(span);
         }
         if (spans.size() < Math.ceil(gap * .3f)) return OptionalDouble.empty();
         Collections.sort(spans);
+        if (ledger && Math.max(topBody, bottomBody) <= gap * .9f
+                && spans.get((spans.size() - 1) * 3 / 4) > gap * 1.4f) {
+            // A short ledger may fit inside the width probe. Require narrower
+            // head ink on both sides before discounting its overhang.
+            if (topBody == 0 || bottomBody == 0) return OptionalDouble.empty();
+            int body = Math.max(topBody, bottomBody);
+            while (!spans.isEmpty() && spans.get(spans.size() - 1) > body + gap * .36f)
+                spans.remove(spans.size() - 1);
+            if (spans.size() < Math.ceil(gap * .3f)) return OptionalDouble.empty();
+        }
         return OptionalDouble.of(spans.get((spans.size() - 1) * 3 / 4));
     }
 

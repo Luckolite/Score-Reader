@@ -66,6 +66,45 @@ public final class PrintedCueSizeOriginalTest {
         return PrintedCueSize.detect(e.score(), e.words(), List.of(STAFF), e.gray(), W, H);
     }
 
+    private static Example ledgerPassage(boolean ledgerAtEntrance, boolean fullEntrance) {
+        var fixture = example(true);
+        byte[] gray = fixture.gray();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        int[] xs = {150, 210, 270, 370, 440};
+        for (int i = 0; i < xs.length; i++) {
+            int x = xs[i];
+            boolean ledger = (i >= 3) == ledgerAtEntrance;
+            int y = ledger ? 170 : 142;
+            int radius = fullEntrance && i >= 3 ? 9 : 5;
+            for (int row = 136; row <= 148; row++)
+                Arrays.fill(gray, row * W + x - 12, row * W + x + 13, (byte) (row == 142 ? 0 : 255));
+            for (int row = y - 4; row <= y + 4; row++) {
+                int half = ledger && Math.abs(row - y) <= 1 ? 11 : radius;
+                Arrays.fill(gray, row * W + x - half, row * W + x + half + 1, (byte) 0);
+            }
+            notes.add(new ScoreNoteEvent(0, fixture.score().notes().get(i).positionInMeasure(),
+                    ledger ? -2 : 2, 0, 1, y / (float) H, false, 0, 1, 2, 0, 1, 0));
+        }
+        var score = new ScorePageInterpretation(List.of(REGION), notes, 1, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 4, 4)));
+        return new Example(score, gray, fixture.words());
+    }
+
+    @Test
+    public void shortLedgerAtEntranceDoesNotCreateAFalseSizeTransition() {
+        assertTrue(detect(ledgerPassage(true, false)).isEmpty());
+        assertEquals(1, detect(ledgerPassage(true, true)).size());
+    }
+
+    @Test
+    public void shortLedgerAcrossSmallHeadsDoesNotHideTheCuePrefix() {
+        var found = detect(ledgerPassage(false, true));
+        assertEquals(1, found.size());
+        assertEquals(List.of(0, 1, 2), found.get(0).notes());
+        assertEquals(3, found.get(0).playOwner());
+    }
+
+
     @Test
     public void pairedInstructionsAndSizeTransitionOwnExactlyThreeHeads() {
         var e = example(true);
