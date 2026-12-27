@@ -17729,7 +17729,7 @@ final class OmrScoreInterpreter {
             MeasureRegion measure = measures.get(measureIndex);
             Map<Integer, Integer> votes = new HashMap<>();
             LocalFlatColumn localFlats = null;
-            boolean incompatibleFlats = false;
+            boolean incompatibleFlats = false, interlockedFlats = false;
             var inlineSharpVotes = new ArrayList<InlineSharpVote>(2);
             var unprovedSharpAliases = new IdentityHashMap<InlineSharpVote, Component>();
             var completeInlineSharpOwners = new ArrayList<InlineSharpVote>(3);
@@ -18257,6 +18257,7 @@ final class OmrScoreInterpreter {
                             run, recognized);
                     if (pair != null) {
                         incompatibleFlats |= pair.contradicts(localFlats);
+                        interlockedFlats |= pair.sharedChord(localFlats);
                         localFlats = pair;
                     }
                 }
@@ -18449,6 +18450,9 @@ final class OmrScoreInterpreter {
             // The two aligned dyads have different written intervals, so the flats
             // cannot be copies of one signature. Preserve all independent votes.
             if (incompatibleFlats && votes.size() == 1 && votes.getOrDefault(-2, 0) == 1) votes.clear();
+            // The same fourth can appear on both staves. Require four proved
+            // chord owners and horizontally interlocked glyphs on each staff.
+            if (interlockedFlats && votes.size() == 1 && votes.getOrDefault(-2, 0) == 2) votes.clear();
             if (courtesy == null && inlineSharpVotes.size() == 2
                     && (votes.size() == 2 || unprovedSharpAliases.size() == 1)) {
                 var provisional = inlineSharpVotes.stream().filter(unprovedSharpAliases::containsKey)
@@ -21664,11 +21668,20 @@ final class OmrScoreInterpreter {
         return n >= .37f * gap * gap;
     }
 
-    private record LocalFlatColumn(int staff, int steps, float first, float second, float head, float gap) {
+    private record LocalFlatColumn(int staff, int steps, float first, float second, float head, float gap,
+            boolean interlocked) {
         boolean contradicts(LocalFlatColumn other) {
+            return aligns(other) && steps != other.steps;
+        }
+
+        boolean sharedChord(LocalFlatColumn other) {
+            return interlocked && steps == 3 && aligns(other) && other.interlocked && other.steps == 3;
+        }
+
+        private boolean aligns(LocalFlatColumn other) {
             if (other == null || other.staff == staff || Math.abs(gap - other.gap) > gap * .10f) return false;
             float tolerance = Math.min(gap, other.gap) * .18f;
-            return steps != other.steps && Math.abs(first - other.first) <= tolerance
+            return Math.abs(first - other.first) <= tolerance
                     && Math.abs(second - other.second) <= tolerance && Math.abs(head - other.head) <= tolerance;
         }
     }
@@ -21680,6 +21693,7 @@ final class OmrScoreInterpreter {
         if (!sameRaster(gray, raw) || !(gap >= 7 && gap <= 40)
                 || firstHead - run.get(1).x < gap * .35f || firstHead - run.get(1).x > gap * .96f) return null;
         Component low = null, high = null;
+        int overlap = 0;
         for (int i = 0; i < 2; i++) {
             AccidentalCandidate flat = null;
             for (var entry : recognized.entrySet()) {
@@ -21690,6 +21704,8 @@ final class OmrScoreInterpreter {
             if (flat == null || firstHead <= flat.component.maxX
                     || i == 1 && firstHead - flat.component.maxX > .42f * gap
                     || !chordAccidentalInk(labels, gray, raw, width, flat, gap, false)) return null;
+            if (i == 0) overlap = flat.component.maxX + 1;
+            else overlap -= flat.component.minX;
             float center = flatPitchCenter(labels, width, flat, gap);
             Component owner = null;
             for (var h : heads) {
@@ -21709,7 +21725,9 @@ final class OmrScoreInterpreter {
         if (steps < 2 || steps > 4 || Math.abs(interval - steps) > .20f
                 || Math.abs(low.centerX - high.centerX) > gap * .14f
                 || !chordBodies(gray, width, low, high, gap) || !chordBodies(raw, width, low, high, gap)) return null;
-        return new LocalFlatColumn(staff.index, steps, run.get(0).x, run.get(1).x, low.centerX, gap);
+        float spacing = run.get(1).x - run.get(0).x;
+        return new LocalFlatColumn(staff.index, steps, run.get(0).x, run.get(1).x, low.centerX, gap,
+                overlap >= .18f * gap && spacing >= .2f * gap && spacing < .65f * gap);
     }
 
 

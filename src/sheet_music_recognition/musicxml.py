@@ -1046,6 +1046,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         offset += local_start
     if not bars:
         raise ValueError('No interpreted measures to export')
+    from .hairpin_continuation import join_written
+    join_written(document['pages'], expressions)
     navigation_export.document_endings(document['pages'], bars, continuations)
     physical_bars = bars
     physical_to_output = list(range(len(bars)))

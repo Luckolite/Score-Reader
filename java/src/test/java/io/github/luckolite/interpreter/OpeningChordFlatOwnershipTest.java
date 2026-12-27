@@ -184,7 +184,25 @@ public final class OpeningChordFlatOwnershipTest {
         assertNull(column(1, 1, false));
     }
 
+    @Test public void onlyTwoAlignedInterlockingPairsCanOwnTheSameFourth() throws Exception {
+        var first = column(0, 3, false, 8);
+        var second = column(1, 3, false, 8);
+        assertNotNull(first);
+        assertNotNull(second);
+        var shared = first.getClass().getDeclaredMethod("sharedChord", first.getClass());
+        shared.setAccessible(true);
+        assertEquals(true, shared.invoke(first, second));
+        assertEquals(false, shared.invoke(first, first));
+        assertEquals(false, shared.invoke(first, column(1, 3, false)));
+        assertEquals(false, shared.invoke(first, column(1, 3, true, 8)));
+        assertEquals(false, shared.invoke(column(0, 3, false), column(1, 3, false)));
+    }
+
     private Object column(int index, int steps, boolean missingHead) throws Exception {
+        return column(index, steps, missingHead, 17);
+    }
+
+    private Object column(int index, int steps, boolean missingHead, int spacing) throws Exception {
         Arrays.fill(labels, (byte) 0);
         Arrays.fill(prepared, (byte) 255);
         Arrays.fill(source, (byte) 255);
@@ -202,7 +220,7 @@ public final class OpeningChordFlatOwnershipTest {
         var heads = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
             int y = 136 - i * steps * 8;
-            var ink = flat(component, 66 + i * 17, y);
+            var ink = flat(component, 83 - (1 - i) * spacing, y);
             float x = centerX(component, ink);
             run.add(glyph.newInstance(x, ScoreNoteEvent.ACCIDENTAL_FLAT, Float.NaN, null));
             recognized.put(owner.newInstance(ink, GLYPH), x);

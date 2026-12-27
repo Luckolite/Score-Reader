@@ -56,12 +56,15 @@ def _anchor(columns, starts, bar, pos, count, staff):
 def _marks(pages):
     offset = 0.
     lanes = defaultdict(list)
-    for page in pages:
+    from .hairpin_continuation import links
+    previous = links(pages)
+    slots = {}
+    for p, page in enumerate(pages):
         changes = page.get('score', {}).get('dynamicChanges', ())
         if changes:
             starts = list(accumulate(page['measureBeats'], initial=0.))
             columns = _columns(page, starts)
-            for row in changes:
+            for index, row in enumerate(changes):
                 if not isinstance(row, dict):
                     continue
                 count, staff, direction, db = (row.get(k) for k in (
@@ -86,7 +89,15 @@ def _marks(pages):
                     if end is None or end <= start:
                         continue
                 for target in range(count) if shared else (staff,):
-                    lanes[count, target].append((offset+start, offset+end, direction, db, fixed))
+                    marks = lanes[count, target]
+                    if previous and direction:
+                        slot = slots.get((previous.get((p, index)), target))
+                        if slot is not None:
+                            slots[(p, index), target] = slot
+                            marks[slot] = (marks[slot][0], offset+end, *marks[slot][2:])
+                            continue
+                        slots[(p, index), target] = len(marks)
+                    marks.append((offset+start, offset+end, direction, db, fixed))
         offset += page['totalBeats']
     return lanes
 
