@@ -1096,7 +1096,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     crossed = {(n['staffIndex'], n['start'], n['end']) for n in events if n.get('crossedSixteenth')}
     open_harmonic_measures = []
     octave_staff_spans = {}
-    labels = opening_labels(expressions)
+    labels = opening_labels(expressions, document['pages'])
     for identity in staffs:
         staff, count = identity if full_rests else (identity, None)
         same_staff = lambda row: physical_staff(row) == identity if full_rests else row.get('staffIndex', 0) == staff

@@ -4851,6 +4851,11 @@ final class OmrMeasurePostProcessor {
                                 lower.track)) {
                     if (cameraEdgeWithoutStaff(labels, source, width, height, x, upper.lastStaff, lower, gap))
                         continue;
+                    if (upper.members.size() > 1 && !requireMultipleInteriorRules
+                            && !nearStaffCut(upper.lastStaff.boundaries, x, gap)
+                            && !nearStaffCut(lower.boundaries, x, gap)
+                            && detachedChord(labels, gray, source, width, x, top, bottom, gap))
+                        continue;
                     if (!requireMultipleInteriorRules
                             || (firstRule >= 0 && x - firstRule > gap * 4)) return true;
                     if (firstRule < 0) firstRule = x;
@@ -4859,6 +4864,32 @@ final class OmrMeasurePostProcessor {
             }
         }
         return paleSharedInteriorRules(gray, width, height, upper.lastStaff, lower, gap, top, bottom);
+    }
+
+    /** A ledger chord can satisfy the long-run test without reaching the other system. */
+    static boolean detachedChord(
+            byte[] labels, byte[] gray, byte[] source, int width, int x, int top, int bottom, float gap) {
+        if (labels == null || source == null || bottom - top < gap * 4) return false;
+        int flank = Math.round(gap * .7f);
+        if (x < flank || x + flank >= width) return false;
+        int radius = Math.max(1, Math.round(gap * .25f));
+        int blank = 0, longest = 0, heads = 0;
+        for (int row = top; row <= bottom; row++) {
+            int center = row * width + x;
+            int light = 0, dark = 255;
+            boolean clear = true;
+            for (int i = center - flank; i <= center + flank; i++) {
+                if (labels[i] == NOTEHEAD) heads++;
+                light = Math.max(light, source[i] & 255);
+                if (Math.abs(i - center) <= radius) {
+                    dark = Math.min(dark, source[i] & 255);
+                    if ((gray[i] & 255) <= RAW_BARLINE_DARK) clear = false;
+                }
+            }
+            blank = clear && light - dark < 16 ? blank + 1 : 0;
+            longest = Math.max(longest, blank);
+        }
+        return longest >= gap && heads >= gap * gap * .25f;
     }
 
     /** Faded rules require two distinct aligned full-height printed dividers. */
