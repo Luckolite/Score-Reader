@@ -174,9 +174,21 @@ final class StaffRosterReview {
 
     private static final int MAX_DETAIL_PIXELS = 20_000_000;
 
-    record Crop(int left, int right, int width, int height) {
+    record Crop(int left, int right, int width, int height, int top, int bottom) {
+        Crop(int left, int right, int width, int height) {
+            this(left, right, width, height, 0, -1);
+        }
+
         static Crop layout(int left, int right, int target, int sourceHeight) {
-            return new Crop(left, right, target, (int) Math.round((double) sourceHeight * target / (right - left)));
+            return new Crop(left, right, target, scaledHeight(left, right, target, sourceHeight));
+        }
+
+        static Crop system(int right, int target, int top, int bottom) {
+            return new Crop(0, right, target, scaledHeight(0, right, target, bottom - top), top, bottom);
+        }
+
+        private static int scaledHeight(int left, int right, int target, int sourceHeight) {
+            return (int) Math.round((double) sourceHeight * target / (right - left));
         }
 
         long pixels() {
@@ -184,18 +196,24 @@ final class StaffRosterReview {
         }
 
         List<Integer> message() {
-            return List.of(left, right, width, height);
+            return bottom < 0 ? List.of(left, right, width, height)
+                    : List.of(left, right, width, height, top, bottom);
         }
 
         float sourceX(float x) {
             return left + x * (right - left);
         }
 
-        CameraPerspective perspective(int sourceWidth) {
+        float sourceY(float y, int sourceHeight) {
+            return bottom < 0 ? y * sourceHeight : top + y * (bottom - top);
+        }
+
+        CameraPerspective perspective(int sourceWidth, int sourceHeight) {
             double x0 = left / (double) sourceWidth, x1 = right / (double) sourceWidth;
-            return CameraPerspective.layoutTransform(new CameraPerspective.Point(x0, 0),
-                    new CameraPerspective.Point(x1, 0), new CameraPerspective.Point(x1, 1),
-                    new CameraPerspective.Point(x0, 1));
+            double y0 = sourceY(0, sourceHeight) / sourceHeight, y1 = sourceY(1, sourceHeight) / sourceHeight;
+            return CameraPerspective.layoutTransform(new CameraPerspective.Point(x0, y0),
+                    new CameraPerspective.Point(x1, y0), new CameraPerspective.Point(x1, y1),
+                    new CameraPerspective.Point(x0, y1));
         }
     }
 
@@ -277,13 +295,13 @@ final class StaffRosterReview {
         return heard == 3;
     }
 
-    private static boolean eligibleHead(ScoreNoteEvent note) {
+    static boolean eligibleHead(ScoreNoteEvent note) {
         return note.staffCount() == 2 && note.staffIndex() >= 0 && note.staffIndex() <= 1
                 && note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && note.openStringTouch() == null && !note.crossStaffBeam() && note.beamCount() == 0;
     }
 
-    private static int supportedBarline(byte[] gray, int width, Evidence source, int x, int radius) {
+    static int supportedBarline(byte[] gray, int width, Evidence source, int x, int radius) {
         for (int col = Math.max(1, x - radius); col <= Math.min(width - 2, x + radius); col++) {
             if (supportsBarline(gray, width, col, source.upper())
                     && supportsBarline(gray, width, col, source.lower())) return col;
@@ -367,7 +385,7 @@ final class StaffRosterReview {
                 edited.multiRestGroups(), edited.beamSource(), primary.clockContextSource().afterNoteInsertions(owners));
     }
 
-    private static int[] keys(int count, int active, List<ScoreKeyChange> changes) {
+    static int[] keys(int count, int active, List<ScoreKeyChange> changes) {
         int[] keys = new int[count];
         int next = 0;
         for (int bar = 0; bar < count; bar++) {
@@ -378,7 +396,7 @@ final class StaffRosterReview {
         return keys;
     }
 
-    private static int[] metres(int count, ScoreMeterChange initial, List<ScoreMeterChange> changes) {
+    static int[] metres(int count, ScoreMeterChange initial, List<ScoreMeterChange> changes) {
         int[] meters = new int[count];
         int active = initial.numerator() * 1024 + initial.denominator();
         int next = 0;
@@ -397,14 +415,19 @@ final class StaffRosterReview {
     }
 
     private static ScoreNoteEvent rehome(ScoreNoteEvent n, int staff, float position, float pageY) {
-        return new ScoreNoteEvent(n.measureIndex(), position, n.staffStep(), staff, 2, pageY, n.tiedFromPrevious(),
-                n.augmentationDots(), n.beamCount(), n.writtenAccidental(), n.unbeamedDurationBeats(), n.tupletDivisor(),
-                n.followingRestBeats(), n.articulations(), n.clefBottomDiatonic(), n.crossStaffBeam(), n.leadingRestBeats(),
-                n.compactOpening(), n.octaveShift(), n.boundaryTies(), n.tupletNormalNotes(), n.stemDirection(),
-                n.kind(), n.visualSize(), n.harmonicSemitones(), n.openStringTouch());
+        return rehome(n, n.measureIndex(), staff, position, pageY);
     }
 
-    private static boolean noteInk(byte[] labels, byte[] raw, int width, int height, int x, int y, Rail rail) {
+    static ScoreNoteEvent rehome(ScoreNoteEvent note, int bar, int staff, float position, float pageY) {
+        return new ScoreNoteEvent(bar, position, note.staffStep(), staff, 2, pageY, note.tiedFromPrevious(),
+                note.augmentationDots(), note.beamCount(), note.writtenAccidental(), note.unbeamedDurationBeats(),
+                note.tupletDivisor(), note.followingRestBeats(), note.articulations(), note.clefBottomDiatonic(),
+                note.crossStaffBeam(), note.leadingRestBeats(), note.compactOpening(), note.octaveShift(),
+                note.boundaryTies(), note.tupletNormalNotes(), note.stemDirection(), note.kind(),
+                note.visualSize(), note.harmonicSemitones(), note.openStringTouch());
+    }
+
+    static boolean noteInk(byte[] labels, byte[] raw, int width, int height, int x, int y, Rail rail) {
         int dx = Math.round(.65f * rail.gap()), dy = Math.round(.55f * rail.gap());
         int matches = 0;
         for (int row = Math.max(0, y - dy); row <= Math.min(height - 1, y + dy); row++) {

@@ -984,29 +984,36 @@ class Interpreter:
                     corrected = paper
             roster = result.pop("staffRosterRequest", None)
             if roster is not None and not cropped and getattr(self, "_retry_uncertain", True):
-                if not isinstance(roster, list) or len(roster) not in (1,2):
-                    raise ValueError("Invalid roster crop count")
+                if (not isinstance(roster, list) or len(roster) not in (1, 2)
+                        or any(not isinstance(window, list) or len(window) not in (4, 6) for window in roster)
+                        or any(len(window) != len(roster[0]) for window in roster)
+                        or len(roster[0]) == 6 and len(roster) != 2):
+                    raise ValueError("Invalid staff roster request")
                 try:
                     response = Path(folder) / "staff-roster.bin"
                     largest = gray.size
                     detail_pixels = 0
                     first_paper = None
+                    system_crop = len(roster[0]) == 6
                     worker = self._new_review_worker()
                     if worker.model_sha256 != self.model_sha256:
                         raise ValueError("The recognition model changed during a page read")
                     with response.open("xb") as stream:
                         stream.write(hashlib.sha256(memoryview(gray)).digest())
-                        for left, right, target, rows in roster:
+                        for window in roster:
+                            left, right, target, rows = window[:4]
+                            top, bottom = window[4:] if system_crop else (0, gray.shape[0])
                             detail_pixels += rows * target
-                            if not (0 <= left < right <= gray.shape[1] and 1024 <= target <= 2048
-                                    and rows > 0 and detail_pixels <= 20_000_000
-                                    and abs(rows - gray.shape[0] * target / (right - left)) <= 0.5001):
+                            if not (0 <= left < right <= gray.shape[1] and 0 <= top < bottom <= gray.shape[0]
+                                    and 1024 <= target <= 2048 and rows > 0 and detail_pixels <= 20_000_000
+                                    and abs(rows - (bottom - top) * target / (right - left)) <= 0.5001):
                                 raise ValueError("Invalid staff roster crop")
-                            image = Image.fromarray(gray[:, left:right]).resize((target, rows), Image.Resampling.LANCZOS)
+                            image = Image.fromarray(gray[top:bottom, left:right]).resize(
+                                (target, rows), Image.Resampling.LANCZOS)
                             crop = np.ascontiguousarray(image)
                             mask = self._predict_review(worker, crop)
                             paper = worker.paper_whitening.correct(crop, mask)
-                            if first_paper is None and len(roster) == 2:
+                            if first_paper is None and len(roster) == 2 and not system_crop:
                                 first_paper = paper
                             stream.write(struct.pack(">ii", target, rows))
                             for raster in (crop, mask, paper.decoder_gray):
@@ -1021,7 +1028,7 @@ class Interpreter:
                     if first_paper is not None:
                         corrected = first_paper
                     result["recognitionReview"] = dict(analysisWidth=roster[0][2], analysisHeight=roster[0][3],
-                                                       partial=len(roster) == 1)
+                                                       partial=len(roster) == 1 or system_crop)
             deep = result.pop("deepReviewRequested", False)
             target = result.pop("reviewWidth", 1792 if gray.shape[1] == 2048 else 2048)
             if not isinstance(target, int) or not 512 <= target <= 2048:

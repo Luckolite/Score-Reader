@@ -94,6 +94,46 @@ class RecognitionReviewTest(unittest.TestCase):
                     self.assertFalse(result["score"]["meterChanges"])
                 self.assertEqual(2 if meter is reader._DEFAULT_METER else 1, len(calls))
 
+    def test_system_reread_uses_only_requested_rows_and_keeps_page_raster_identity(self):
+        from PIL import Image
+
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine._model_path, engine.model_sha256 = Path("custom"), "model"
+        gray = (np.arange(50 * 1024).reshape(50, 1024) // 4 % 256).astype(np.uint8)
+        digest = hashlib.sha256(memoryview(gray)).hexdigest()
+        prepared = reader._PreparedPage(gray, gray, {}, WhiteningResult(gray, False, digest, digest))
+        worker = Mock(model_sha256="model")
+        worker.predict.side_effect = np.zeros_like
+        worker.paper_whitening.correct.side_effect = lambda image, _: WhiteningResult(image, False, "detail", "detail")
+        windows = [[0, 512, 1024, 40, 10, 30], [10, 610, 1200, 44, 8, 30]]
+        calls = []
+
+        def decode(args, _pixels):
+            reply = dict(width=1024, height=50, events=[dict(midi=60)], score={"meterChanges": []})
+            if "--staff-roster-raster" in args:
+                calls.append("local")
+                with Path(args[-1]).open("rb") as stream:
+                    self.assertEqual(stream.read(32).hex(), digest)
+                    for left, right, width, height, top, bottom in windows:
+                        self.assertEqual(struct.unpack(">ii", stream.read(8)), (width, height))
+                        crop = Image.fromarray(gray[top:bottom, left:right]).resize((width, height), Image.Resampling.LANCZOS)
+                        self.assertEqual(stream.read(width * height), crop.tobytes())
+                        self.assertEqual(stream.read(width * height), bytes(width * height))
+                        self.assertEqual(stream.read(width * height), crop.tobytes())
+                    self.assertEqual(stream.read(), b"")
+                reply["staffRosterAccepted"] = True
+            else:
+                calls.append("page")
+                reply["staffRosterRequest"] = windows
+            Path(args[1]).write_text(json.dumps(reply), encoding="utf-8")
+
+        with patch.object(engine, "_new_review_worker", return_value=worker):
+            result = engine._decode_page(prepared, reader._DEFAULT_METER, 0, 0, None, run_decoder=decode)
+        self.assertEqual(calls, ["page", "local"])
+        self.assertTrue(result["recognitionReview"]["partial"])
+        self.assertEqual((result["width"], result["height"]), (1024, 50))
+        self.assertEqual(result["paperWhitening"]["decoderRasterSha256"], digest)
+
     def test_meter_retry_after_secondary_review(self):
         for mode, retry in (("rejected", True), ("prepare", True), ("unproved", False),
                             ("decoder", False), ("timeout", False), ("conflict", False)):

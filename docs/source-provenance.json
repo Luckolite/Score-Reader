@@ -15109,13 +15109,13 @@
     },
     "java/src/main/java/io/github/luckolite/interpreter/Main.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
-      "reviewed_sha256": "e3df994fc8ae5f1c34bfbd2f44c10bff7a055b461ef5cb417cf256883676b805",
-      "review_note": "The shared V4 decoder proposes rereads for a source-proved missing staff. It verifies the original ink, both written clocks and ownership before grafting notes or replacing a corroborated empty result.",
+      "reviewed_sha256": "357cf82b7d7509febd8dd771b44a53fdc3c4a4445a5106fca2bf3088ab1c008f",
+      "review_note": "The shared V4 decoder can reread a bounded system with a source-proved missing lane. Both crops must agree on written timing, printed bars and retained staff ownership before returning a local merge.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "e3df994fc8ae5f1c34bfbd2f44c10bff7a055b461ef5cb417cf256883676b805",
+      "standalone_sha256": "357cf82b7d7509febd8dd771b44a53fdc3c4a4445a5106fca2bf3088ab1c008f",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
-      "reviewed_app_commit": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce",
+      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "reviewed_app_state": "Reviewed recognition99 source committed; cumulative matched rollout deferred during active goal.",
       "tablature_platform_owner_review": {
         "baseline_sha256": "12075e4c958c8fc3a8a1552f8e538912a915a3bfb33f01964dfd96cbe8d0c1aa",
@@ -15127,12 +15127,12 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "e3df994fc8ae5f1c34bfbd2f44c10bff7a055b461ef5cb417cf256883676b805",
+      "standalone_normalized_sha256": "357cf82b7d7509febd8dd771b44a53fdc3c4a4445a5106fca2bf3088ab1c008f",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
-      "accuracy_review": "The shared V4 decoder proposes rereads for a source-proved missing staff. It verifies the original ink, both written clocks and ownership before grafting notes or replacing a corroborated empty result.",
+      "accuracy_review": "The shared V4 decoder can reread a bounded system with a source-proved missing lane. Both crops must agree on written timing, printed bars and retained staff ownership before returning a local merge.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
-      "accuracy_reviewed_app_base": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce",
-      "accuracy_reviewed_reader_base": "5709714108bfb88c8682fa385810a366732f8185"
+      "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9"
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -22694,18 +22694,18 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce",
+      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "e3df994fc8ae5f1c34bfbd2f44c10bff7a055b461ef5cb417cf256883676b805",
-      "standalone_normalized_sha256": "e3df994fc8ae5f1c34bfbd2f44c10bff7a055b461ef5cb417cf256883676b805",
+      "standalone_sha256": "357cf82b7d7509febd8dd771b44a53fdc3c4a4445a5106fca2bf3088ab1c008f",
+      "standalone_normalized_sha256": "357cf82b7d7509febd8dd771b44a53fdc3c4a4445a5106fca2bf3088ab1c008f",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
-      "accuracy_review": "The shared V4 decoder proposes rereads for a source-proved missing staff. It verifies the original ink, both written clocks and ownership before grafting notes or replacing a corroborated empty result.",
+      "accuracy_review": "The shared V4 decoder can reread a bounded system with a source-proved missing lane. Both crops must agree on written timing, printed bars and retained staff ownership before returning a local merge.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
-      "accuracy_reviewed_app_base": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce",
-      "accuracy_reviewed_reader_base": "5709714108bfb88c8682fa385810a366732f8185",
-      "review_note": "The shared V4 decoder proposes rereads for a source-proved missing staff. It verifies the original ink, both written clocks and ownership before grafting notes or replacing a corroborated empty result."
+      "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
+      "review_note": "The shared V4 decoder can reread a bounded system with a source-proved missing lane. Both crops must agree on written timing, printed bars and retained staff ownership before returning a local merge."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -25983,18 +25983,18 @@
       "source_sha256": "ea9e56740b57020be8cee8b5ab1335ca6bf38c4f6060b98faddc4bc17fc1274b",
       "source_normalized_sha256": "ea9e56740b57020be8cee8b5ab1335ca6bf38c4f6060b98faddc4bc17fc1274b",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "8c8c287601fe6aa0629a4f722d24a133351a3e9a5cc467da20e02fb97e041967",
-      "standalone_normalized_sha256": "8c8c287601fe6aa0629a4f722d24a133351a3e9a5cc467da20e02fb97e041967",
-      "reviewed_app_commit": "acf8f283d1c30623a604a704003adf063b8a48f3",
+      "standalone_sha256": "554fd44336329c9732d299b0d2afb826f2fa6376f25acb6c1fbef7a947d3297d",
+      "standalone_normalized_sha256": "554fd44336329c9732d299b0d2afb826f2fa6376f25acb6c1fbef7a947d3297d",
+      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
-      "accuracy_review": "Shared V4 decoder keeps notehead warnings on an opening-meter retry. A failed alternate raster preparation leaves the original written clock available without reusing stale geometry.",
+      "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
       "review_preview_performance": "Use the decoder pipe for automatic review of large pages. Keep qualified short-page launch and fallback behavior.",
       "printed_review": "For 323 use Reader11 from the paired standalone source with the managed JRE, original PDF page index, annotation boxes, document identity, validated timing and worker cache framing. The standalone Interpreter supplies the callback, crop and review worker hooks. Older guide requests retain the existing engine.",
-      "accuracy_reviewed_app_base": "acf8f283d1c30623a604a704003adf063b8a48f3",
-      "accuracy_reviewed_reader_base": "b24398d52ad23eaba2d2a218afdf0c49d0ec9f3b",
+      "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
       "release_1166_review": "The verified 1166 worker uses the same public V4 asset through LiteRT for all supported guide layouts and no longer dispatches V3 or V11 segmentation. It still owns the release runtime and cache adapter.",
-      "review_note": "The shared V4 host performs bounded independent staff crops using its existing model, stamps the selected raster, and retains the primary result when detail evidence fails."
+      "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -34489,23 +34489,25 @@
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "8c8c287601fe6aa0629a4f722d24a133351a3e9a5cc467da20e02fb97e041967",
-      "standalone_normalized_sha256": "8c8c287601fe6aa0629a4f722d24a133351a3e9a5cc467da20e02fb97e041967",
-      "accuracy_review": "Shared V4 decoder keeps notehead warnings on an opening-meter retry. A failed alternate raster preparation leaves the original written clock available without reusing stale geometry.",
-      "accuracy_reviewed_app_base": "acf8f283d1c30623a604a704003adf063b8a48f3",
-      "accuracy_reviewed_reader_base": "b24398d52ad23eaba2d2a218afdf0c49d0ec9f3b",
-      "review_note": "The shared V4 host performs bounded independent staff crops using its existing model, stamps the selected raster, and retains the primary result when detail evidence fails.",
-      "reviewed_app_commit": "acf8f283d1c30623a604a704003adf063b8a48f3"
+      "standalone_sha256": "554fd44336329c9732d299b0d2afb826f2fa6376f25acb6c1fbef7a947d3297d",
+      "standalone_normalized_sha256": "554fd44336329c9732d299b0d2afb826f2fa6376f25acb6c1fbef7a947d3297d",
+      "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
+      "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
+      "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
+      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296"
     },
     "tests/test_recognition_review.py": {
       "standalone_path": "tests/test_recognition_review.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "cc4f3e9dbff62c8d186db44820c492f3a58cb04efa302edcc3ac8b3c03c2ce4b",
-      "standalone_normalized_sha256": "cc4f3e9dbff62c8d186db44820c492f3a58cb04efa302edcc3ac8b3c03c2ce4b",
-      "accuracy_review": "Shared V4 decoder keeps notehead warnings on an opening-meter retry. A failed alternate raster preparation leaves the original written clock available without reusing stale geometry.",
-      "accuracy_reviewed_app_base": "acf8f283d1c30623a604a704003adf063b8a48f3",
-      "accuracy_reviewed_reader_base": "b24398d52ad23eaba2d2a218afdf0c49d0ec9f3b"
+      "standalone_sha256": "fd119a3261b8845c31f7c005804f4825c3e00f1d31661c542bfb341919a8d4af",
+      "standalone_normalized_sha256": "fd119a3261b8845c31f7c005804f4825c3e00f1d31661c542bfb341919a8d4af",
+      "accuracy_review": "Use an authored raster to verify the two-dimensional V4 review request and retention of primary raster identity.",
+      "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
+      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "review_note": "Use an authored raster to verify the two-dimensional V4 review request and retention of primary raster identity."
     },
     "MeterOcrEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeterOcrEvidenceTest.java",
@@ -35482,11 +35484,14 @@
     "java/src/main/java/io/github/luckolite/interpreter/StaffRosterReview.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffRosterReview.java",
       "license": "Apache-2.0",
-      "standalone_sha256": "1aec1f75a56e7c90f886f7748773eba9984afb8fdb94c1cbfa41f2c8bb1214b4",
-      "standalone_normalized_sha256": "1aec1f75a56e7c90f886f7748773eba9984afb8fdb94c1cbfa41f2c8bb1214b4",
-      "reviewed_app_commit": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce",
+      "standalone_sha256": "990f11047195a7484a4e09736a605b0698b66c24569df282dbdbaa0ab8dc5253",
+      "standalone_normalized_sha256": "990f11047195a7484a4e09736a605b0698b66c24569df282dbdbaa0ab8dc5253",
+      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "origin": "Original portable implementation and synthetic tests.",
-      "review_note": "Original V4 staff-roster evidence shared by Android, Windows and standalone generation. No corresponding legacy decoder class."
+      "review_note": "Extend the common V4 staff geometry transport with vertical offsets and share the original note-ink and barline checks.",
+      "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
+      "accuracy_review": "Extend the common V4 staff geometry transport with vertical offsets and share the original note-ink and barline checks."
     },
     "java/src/test/java/io/github/luckolite/interpreter/StaffRosterReviewTest.java": {
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffRosterReviewTest.java",
@@ -35496,6 +35501,24 @@
       "reviewed_app_commit": "901f1d71c93845e5b4307bd2aff9041ac01fc6ce",
       "origin": "Original portable implementation and synthetic tests.",
       "review_note": "Original synthetic two-staff and source-ink controls, including key conflict and erased ink."
+    },
+    "java/src/main/java/io/github/luckolite/interpreter/SystemStaffRosterReview.java": {
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SystemStaffRosterReview.java",
+      "license": "Apache-2.0",
+      "standalone_sha256": "c1343f707ee1b23272de76fe9329760c8de090c66026872edac0200e2399d33e",
+      "standalone_normalized_sha256": "c1343f707ee1b23272de76fe9329760c8de090c66026872edac0200e2399d33e",
+      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "origin": "Original portable implementation and synthetic tests.",
+      "review_note": "Original system-local V4 staff recovery shared by Android, Windows and standalone."
+    },
+    "java/src/test/java/io/github/luckolite/interpreter/SystemStaffRosterReviewTest.java": {
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SystemStaffRosterReviewTest.java",
+      "license": "Apache-2.0",
+      "standalone_sha256": "5f2bf5b7793c5a69dad855ae15bd42952716138c3a090c969996224d7e2816d9",
+      "standalone_normalized_sha256": "5f2bf5b7793c5a69dad855ae15bd42952716138c3a090c969996224d7e2816d9",
+      "reviewed_app_commit": "364c9ed3e37585057b632d759d7596f5d13e6296",
+      "origin": "Original portable implementation and synthetic tests.",
+      "review_note": "Original synthetic partial-system merge, printed-source and rejection controls."
     }
   },
   "finite_curved_approach_review": {
