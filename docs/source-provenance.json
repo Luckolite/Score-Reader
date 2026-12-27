@@ -13713,12 +13713,12 @@
     },
     "SixteenthRestDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SixteenthRestDetector.java",
-      "source_sha256": "acd45dbabcddc1fa7da5b2847291f9a821d502aa23b3775c4a4cbbb582b0dcbc",
+      "source_sha256": "80147739b8ca29390460ba15fba55344def2e34d06bb32662f33dd7ed16cdd93",
       "review_note": "Added the same literal rest recovery before reflected quarter rest detection.",
-      "source_normalized_sha256": "acd45dbabcddc1fa7da5b2847291f9a821d502aa23b3775c4a4cbbb582b0dcbc",
+      "source_normalized_sha256": "80147739b8ca29390460ba15fba55344def2e34d06bb32662f33dd7ed16cdd93",
       "reviewed_app_snapshot": "music-sheets-rest-tuplet-841-source (retained provenance: public4af945db, 2026-10-05)",
       "reviewed_app_state": "Committed recognition130 source integration; cumulative app/Hub worker delivery pending goal completion.",
-      "standalone_sha256": "e27abdce692a4b9c237bc128d38002ed4f78d4624b0b4b84b0cf591d41c68173",
+      "standalone_sha256": "11bec719ed9fcfedd3b4fdf8eae8efdfb22fc64db370c4dc99c95374ea32a2f3",
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "scoped_reviewed_app_commit": "cd5c764f66d068aa543540a8f6ae9aa290cedbd1",
       "license": "Apache-2.0",
@@ -13754,7 +13754,7 @@
         "original_assertions": 281,
         "boundary": "Genuine head-linked local note-fragment veto; source only, no new models/layouts/authority/caps."
       },
-      "standalone_normalized_sha256": "e27abdce692a4b9c237bc128d38002ed4f78d4624b0b4b84b0cf591d41c68173",
+      "standalone_normalized_sha256": "11bec719ed9fcfedd3b4fdf8eae8efdfb22fc64db370c4dc99c95374ea32a2f3",
       "closed_counter_review": "Exact independently reviewed app source; package adaptation and existing standalone AOSP formatting only. Complete original-source proof, exact accepted-event identity transaction, explicit mapped aliases, unchanged legacy scheduling and whole-legacy funding refusal. Original Apache-2.0 fixtures; no private score assets.",
       "recognition130_review_note": "Recognition130: direct complete untrimmed two-bulb proposals reuse unchanged full flagged-rest validation before coarse quarter-center precedence. Note/voice ownership stays downstream; original OFL Bravura-generated regression and unchanged rest controls.",
       "reviewed_source_state": "committed-app-source",
@@ -13771,7 +13771,8 @@
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of SixteenthRestDetector.",
       "sequence44_review": "Added the same literal rest recovery before reflected quarter rest detection.",
       "staff_assignment_review": "Paired staff ownership fixes are based on reproduced note and rest ownership failures. New rules require independent printed ledger, rail, shaft, bar, or bounded rest evidence; preserve existing staff phase and physical ownership, with synthetic regression controls. Shared source deltas were compared after package normalization. The app retains its existing raised-pair rest veto and metadata.",
-      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
+      "raised_mark_review": "Ignore a detached two-arm check mark above the staff only when its full ink shape is verified beyond the candidate rest window. The recognition rule and original geometry controls are shared."
     },
     "SlashedGraceFlagInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SlashedGraceFlagInk.java",
@@ -34455,6 +34456,15 @@
       "printed_review": "Validate complete cross-staff ownership, written rhythm, and playback after an accepted review. Shared implementation.",
       "standalone_sha256": "6ea25ca4b2c345fa18b4618be77524bfd523fa16a86860975e89b3d67eafb28a",
       "standalone_normalized_sha256": "6ea25ca4b2c345fa18b4618be77524bfd523fa16a86860975e89b3d67eafb28a"
+    },
+    "RaisedCheckMarkTest.java": {
+      "review_note": "Ignore a detached two-arm check mark above the staff only when its full ink shape is verified beyond the candidate rest window. The recognition rule and original geometry controls are shared.",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RaisedCheckMarkTest.java",
+      "source_sha256": "36e44e842e12ca13f47793a68a3eadb221897f2934de799edaf94f34a7b3afbb",
+      "source_normalized_sha256": "36e44e842e12ca13f47793a68a3eadb221897f2934de799edaf94f34a7b3afbb",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RaisedCheckMarkTest.java",
+      "standalone_sha256": "585a53d98735b98de1aded1515694a7d83946969205695f7200a0e8fd9e70a85",
+      "standalone_normalized_sha256": "585a53d98735b98de1aded1515694a7d83946969205695f7200a0e8fd9e70a85"
     }
   },
   "finite_curved_approach_review": {

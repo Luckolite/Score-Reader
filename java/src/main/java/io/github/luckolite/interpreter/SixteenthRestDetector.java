@@ -4185,6 +4185,9 @@ final class SixteenthRestDetector {
                                         gray, width, height, region, notes, m, staff, left, right,
                                         minY, maxY, gap);
                     if (!heldBelow) continue;
+                    if (eighth && !sixteenth && !thirtySecond && !quarter && !half && !whole
+                            && raisedCheckMark(ownershipGray, width, height, left, right, minY, maxY, gap))
+                        return;
                 }
                 if (lowered && !half && !whole) {
                     boolean heldAbove = false;
@@ -6185,4 +6188,63 @@ final class SixteenthRestDetector {
     }
 
 
+
+    /** A narrow window can cut off the short arm of a check mark above the staff.
+     * Require both arms, their continuous joined tip and clear paper around the mark. */
+    static boolean raisedCheckMark(byte[] gray, int w, int h, int left, int right,
+            int top, int bottom, float gap) {
+        if (!(gap >= 6 && gap <= 96) || right - left < .8f * gap || right - left > 2 * gap
+                || bottom - top < 1.5f * gap || bottom - top > 3 * gap) return false;
+        int x0 = left - Math.round(1.6f * gap), x1 = right + Math.round(.4f * gap);
+        int stop = bottom + Math.round(.8f * gap);
+        if (gray == null || gray.length != (long) w * h || x0 < 0 || x1 >= w || top < 1
+                || stop >= h) return false;
+        int prevL = -1, prevR = -1, armL = -1, armR = -1, first = -1;
+        int fork = 0, joined = 0, spread = 0;
+        for (int y = top - 1; y <= stop; y++) {
+            int l = -1, r = -1, end = -1, start = -1;
+            for (int x = x0; x <= x1; x++) {
+                if ((gray[y * w + x] & 255) >= 155) continue;
+                if (l == -1) l = x;
+                else if (x > r + 1) {
+                    if (start != -1) return false;
+                    end = r;
+                    start = x;
+                }
+                r = x;
+            }
+            if (y == top - 1) {
+                if (l != -1) return false;
+                continue;
+            }
+            if (l == -1)
+                return y >= bottom && fork >= .55f * gap && joined >= .2f * gap
+                        && spread >= .6f * gap && Math.abs(prevL - left) <= .5f * gap
+                        && Math.abs(prevR - left) <= .5f * gap;
+            if (l == x0 || r == x1) return false;
+            if (y == top) {
+                if (l < right - .55f * gap || start != -1) return false;
+            } else if (r < prevL - 1 || (start == -1 ? l : start) > prevR + 1) return false;
+            if (start != -1) {
+                if (joined != 0 || y - top < .65f * gap || end - l > .6f * gap
+                        || r - start > .75f * gap) return false;
+                if (fork == 0) {
+                    if (end > left - .4f * gap) return false;
+                    first = l;
+                } else if (l > armR + 1 || end < armL - 1) return false;
+                fork++;
+                spread = Math.max(spread, start - end - 1);
+                armL = l;
+                armR = end;
+            } else if (fork > 0) {
+                if (joined == 0 && (l > armR + 1 || r < armL - 1 || l < first + .25f * gap))
+                    return false;
+                if (r - l > gap) return false;
+                joined++;
+            } else if (r - l > .65f * gap) return false;
+            prevL = start == -1 ? l : start;
+            prevR = r;
+        }
+        return false;
+    }
 }
