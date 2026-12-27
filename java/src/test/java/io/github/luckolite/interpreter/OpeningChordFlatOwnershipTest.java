@@ -235,4 +235,68 @@ public final class OpeningChordFlatOwnershipTest {
         read.setAccessible(true);
         return read.invoke(null, labels, prepared, source, WIDTH, heads, row, 100f, run, recognized);
     }
+
+    @Test public void interleavedChordNeedsBothPrintedFlatCounters() throws Exception {
+        smallFlat(87, 70);
+        smallFlat(84, 82);
+        assertEquals(2, recoveredFourth(false));
+        assertEquals(0, recoveredFourth(true));
+        byte[] saved = source.clone();
+        Arrays.fill(source, 67 * WIDTH, 72 * WIDTH, (byte) 255);
+        assertEquals(0, recoveredFourth(false));
+        System.arraycopy(saved, 0, source, 0, source.length);
+        fill(85, 89, 80, 83);
+        assertEquals(0, recoveredFourth(false));
+    }
+
+    private void smallFlat(int x, int y) {
+        fill(x, x, y - 13, y + 4);
+        fill(x + 1, x + 5, y - 4, y - 3);
+        fill(x + 4, x + 5, y - 2, y + 1);
+        fill(x + 2, x + 4, y + 2, y + 2);
+        fill(x + 1, x + 2, y + 3, y + 3);
+    }
+
+    private int recoveredFourth(boolean keyed) throws Exception {
+        var root = OmrScoreInterpreter.class;
+        var type = nested(root, "Component");
+        var note = cons(nested(root, "DetectedNote"), ScoreNoteEvent.class, type, float.class);
+        List<Object> notes = new ArrayList<>();
+        int i = 0;
+        for (int y : new int[]{70, 162, 82}) {
+            int staff = y > 100 ? 1 : 0;
+            var event = new ScoreNoteEvent(1, .12f, y == 70 ? 7 : 4, staff, 2, (float)y / HEIGHT, false);
+            var head = component(type, 53, 95, 105, y - 4, y + 4, 100 + .1f * i++, y);
+            notes.add(note.newInstance(event, head, 8f));
+        }
+        var members = new ExactComponentMembers.Collector(source, labels, WIDTH, HEIGHT,
+                new ExactComponentMembers.Budget(1000000, 1000000), new ExactComponentMembers.Budget(1000000, 1000000));
+        var scan = root.getDeclaredMethod("findComponents", byte[].class, int.class, int.class, byte.class,
+                byte[].class, IdentityHashMap.class, ExactComponentMembers.Collector.class);
+        scan.setAccessible(true);
+        var signs = scan.invoke(null, labels, WIDTH, HEIGHT, GLYPH, source, null, members);
+        assertTrue(members.seal(new ExactComponentMembers.Budget(1000000, 1000000)));
+        var method = root.getDeclaredMethod("addInterlockedFourths", List.class, List.class,
+                ExactComponentMembers.Collector.class, List.class, List.class, Map.class, byte[].class, byte[].class,
+                byte[].class, int.class, int.class, Map.class);
+        method.setAccessible(true);
+        var result = new IdentityHashMap<>();
+        method.invoke(null, notes, signs, members, keyed ? List.of(new ScoreKeyChange(1, -2)) : List.of(),
+                List.of(), Map.of(), labels, prepared, source, WIDTH, HEIGHT, result);
+        if (!result.isEmpty()) {
+            var first = result.keySet().iterator().next();
+            var owner = nested(root, "WrittenAccidentalChoice");
+            var ctor = Arrays.stream(owner.getDeclaredConstructors())
+                    .filter(c -> c.getParameterCount() == 6).findFirst().orElseThrow();
+            ctor.setAccessible(true);
+            boolean counts = ctor.getParameterTypes()[3] == int.class;
+            var previous = ctor.newInstance(ScoreNoteEvent.ACCIDENTAL_NATURAL, result.get(first), first,
+                    counts ? 1 : List.of(result.get(first)), counts ? 1 : List.of(first), false);
+            var guarded = new IdentityHashMap<>();
+            method.invoke(null, notes, signs, members, List.of(), List.of(), Map.of(first, previous),
+                    labels, prepared, source, WIDTH, HEIGHT, guarded);
+            assertTrue(guarded.isEmpty());
+        }
+        return result.size();
+    }
 }

@@ -5043,6 +5043,9 @@ final class OmrScoreInterpreter {
                 detected, clefOrKeyComponents, clefKeyMembers, gray, annotationGray, width, height, flatBowls);
         var pairedFlats = joinedFlatBowlsOnBeamedSixths(
                 detected, clefOrKeyComponents, clefKeyMembers, gray, annotationGray, width, height);
+        addInterlockedFourths(detected, rawClefGlyphs, clefKeyMembers, initialKeys, headerAccidentals,
+                writtenAccidentalChoices,
+                labels, gray, annotationGray, width, height, pairedFlats);
         flatBowls.putAll(pairedFlats);
         pairedFlats.forEach((head, glyph) -> writtenAccidentalChoices.put(head,
                 new WrittenAccidentalChoice(ScoreNoteEvent.ACCIDENTAL_FLAT, glyph, head, 1, 1, false)));
@@ -51377,6 +51380,140 @@ final class OmrScoreInterpreter {
             start = end;
         }
         return recovered;
+    }
+
+    // Optical x order can interleave a simultaneous chord from the other staff.
+    // Restrict recovery to the first attack on unmarked, paired interior measures.
+    private static void addInterlockedFourths(
+            List<DetectedNote> notes, List<Component> signs, ExactComponentMembers.Collector members,
+            List<ScoreKeyChange> keys, List<Component> headers, Map<?, WrittenAccidentalChoice> choices,
+            byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, Map<Component, Component> flats) {
+        if (raw == null || members == null || !headers.isEmpty() || signs.isEmpty() || notes.isEmpty()
+                || raw.length != gray.length || raw.length != labels.length || raw.length != (long) width * height)
+            return;
+        for (var key : keys) if (key.fifths() != 0) return;
+        for (int i = 0; i + 1 < notes.size(); i++) {
+            var anchor = notes.get(i);
+            int bar = anchor.event.measureIndex();
+            float gap = anchor.staffGap;
+            if (bar <= 0 || (i > 0 && notes.get(i - 1).event.measureIndex() == bar)
+                    || anchor.event.staffCount() != 2 || gap < 6 || gap > 12) continue;
+            int end = i + 1;
+            while (end < notes.size() && notes.get(end).event.measureIndex() == bar
+                    && Math.abs(notes.get(end).head.centerX - anchor.head.centerX) <= .28f * gap) end++;
+            if (end - i < 3 || end - i > 5) continue;
+            for (int staff = 0; staff < 2; staff++) {
+                DetectedNote first = null, last = null;
+                int count = 0;
+                for (int k = i; k < end; k++) {
+                    var note = notes.get(k);
+                    if (note.event.staffIndex() != staff) continue;
+                    if (count++ == 0) first = note;
+                    last = note;
+                }
+                if (count != 2 || !sharesAccidentalAttack(first, last)
+                        || !unmarkedFourth(first, choices) || !unmarkedFourth(last, choices)) continue;
+                var high = first.head.centerY < last.head.centerY ? first : last;
+                var low = high == first ? last : first;
+                if (high.event.staffStep() - low.event.staffStep() != 3) continue;
+                float g = (low.head.centerY - high.head.centerY) / 1.5f;
+                float x = (low.head.centerX + high.head.centerX) * .5f;
+                float y = high.head.centerY, z = low.head.centerY;
+                if (g < gap * .90f || g > gap * 1.10f || x < 3 * g || x >= width
+                        || y < 2 * g || z >= height - 1.5f * g) continue;
+                spines: for (int right = Math.round(x - 1.78f * g); right <= Math.round(x - 1.31f * g); right++) {
+                    if (!interlockedFlat(labels, gray, width, right, y, g, true)
+                            || !interlockedFlat(labels, raw, width, right, y, g, true)) continue;
+                    for (int left = right - Math.round(.55f * g); left <= right - Math.max(2, Math.round(.2f * g)); left++) {
+                        if (!interlockedFlat(labels, gray, width, left, z, g, false)
+                                || !interlockedFlat(labels, raw, width, left, z, g, false)) continue;
+                        Component upper = markedSpine(signs, members, width, right, y, g);
+                        Component lower = markedSpine(signs, members, width, left, z, g);
+                        if (upper != null && lower != null) {
+                            flats.put(high.head, upper);
+                            flats.put(low.head, lower);
+                            break spines;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean unmarkedFourth(DetectedNote note, Map<?, WrittenAccidentalChoice> choices) {
+        var event = note.event;
+        var prior = choices.get(note.head);
+        if (prior != null && (prior.accidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || prior.glyph() != null || prior.ambiguous())) return false;
+        return event.kind() == ScoreNoteEvent.Kind.PITCHED && event.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && (event.articulations() & NoteOrnament.GRACE) == 0 && event.beamCount() == 0
+                && event.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+    }
+
+    private static Component markedSpine(List<Component> signs, ExactComponentMembers.Collector members,
+            int width, int x, float y, float gap) {
+        int from = Math.round(y - 1.65f * gap), to = Math.round(y + .4f * gap);
+        var budget = new ExactComponentMembers.Budget(4096, 16384);
+        for (var sign : signs) {
+            if (sign.minX > x || sign.maxX < x || sign.maxY < from || sign.minY > to
+                    || sign.maxX - sign.minX > gap * 1.6f || sign.maxY - sign.minY > gap * 4.3f) continue;
+            var part = members.producerFootprint(sign, budget);
+            if (part == null || part.originalIdentity() != sign || part.parentIdentity() != null) continue;
+            int count = 0;
+            for (int pixel : part.pixels()) {
+                if (pixel % width == x && pixel / width >= from && pixel / width <= to) count++;
+            }
+            if (count >= gap) return sign;
+        }
+        return null;
+    }
+
+    private static boolean interlockedFlat(byte[] labels, byte[] image, int width, int x, float y,
+            float gap, boolean upper) {
+        byte mark = OmrMeasurePostProcessor.CLEF_OR_KEY;
+        int dark = 0, post = 0, open = 0, foot = 0, wide = 0, counter = 0;
+        int first = Math.round(y - 1.65f * gap), last = Math.round(y + .4f * gap);
+        for (int row = first; row <= last; row++) {
+            int at = row * width + x;
+            if ((image[at] & 255) >= 205) continue;
+            dark++;
+            if (labels[at] == mark) post++;
+        }
+        if (dark < (last - first + 1) * .85f || post < 1.03f * gap) return false;
+        if (upper) {
+            for (int row = Math.round(y - gap * 1.5f); row <= Math.round(y - gap * .73f); row++)
+                if (flatRow(labels, image, width, x, row, gap, .32f, .85f) && ++open > 1) return false;
+        } else {
+            for (int row = Math.round(y + .83f * gap); row <= Math.round(y + 1.1f * gap); row++)
+                if (flatRow(labels, image, width, x, row, gap, 0, 0)) return false;
+        }
+        for (int row = Math.round(y - gap * .34f); row <= Math.round(y + gap * .15f); row++) {
+            int at = row * width + x;
+            if ((image[at] & 255) >= 205) continue;
+            boolean white = false;
+            for (int i = 1; i <= Math.round(.75f * gap); i++) {
+                if ((image[at + i] & 255) >= 205) white = true;
+                else if (white && i >= Math.round(.39f * gap) && labels[at + i] == mark) {
+                    counter++;
+                    break;
+                }
+            }
+        }
+        if (counter < 2) return false;
+        for (int row = Math.round(y + gap * .28f); row <= Math.round(y + gap * .59f); row++)
+            if (flatRow(labels, image, width, x, row, gap, .11f, .31f)) foot++;
+        for (int row = Math.round(y + gap * .39f); row <= Math.round(y + gap * .68f); row++)
+            if (flatRow(labels, image, width, x, row, gap, .59f, .78f)) wide++;
+        return foot > 0 && wide <= 1;
+    }
+
+    private static boolean flatRow(byte[] labels, byte[] image, int width, int x, int row,
+            float gap, float first, float last) {
+        int at = row * width + x;
+        for (int i = Math.round(first * gap); i <= Math.round(last * gap); i++)
+            if (labels[at + i] == OmrMeasurePostProcessor.CLEF_OR_KEY && (image[at + i] & 255) < 205) return true;
+        return false;
     }
 
     /** A single model component may connect two physically separate flats beside a shared shaft. */
