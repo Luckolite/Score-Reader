@@ -1241,11 +1241,17 @@ final class PrintedExpressionRecognition {
                             && bottom - top >= gap && bottom - top <= 3.75f * gap
                             && lower.top() - bottom >= .1f * gap && lower.top() - bottom <= .6f * gap))
                 continue;
-            if (compactAttackOwner(score, lower, word, gray, width, height) == null
-                    || hasNearbyWord(word, words, gap, width, height)) continue;
+            var note = compactAttackOwner(score, lower, word, gray, width, height);
+            if (note == null || hasNearbyWord(word, words, gap, width, height)) continue;
             var local = PrintedDirectionStaff.local(lower, score.measures(), score.notes(), gray, width, height, center);
             if (local == null)
                 local = PrintedDirectionStaff.local(lower, score.measures(), score.notes(), gray, width, height, word.left() * width);
+            if (local == null && gap < 8) {
+                float floor = note.pageY() * height + note.staffStep() * gap * .5f;
+                if (Math.abs(floor - lower.bottom()) <= .4f * gap
+                        && FaintDirectionRails.compactRules(gray, width, height, center, floor, gap) != null)
+                    local = lower;
+            }
             if (local != null && local.top() - bottom >= .1f * local.gap()
                     && local.top() - bottom <= .6f * local.gap()) return local;
         }
