@@ -1010,7 +1010,8 @@ final class OmrScoreInterpreter {
                         // A washed filled core or open hook can pass the ordinary brightness
                         // test. New raw admission requires an actually enclosed central pocket.
                         || !enclosedHollowInk(gray, width, candidate, true)
-                        || !independentHollowContours(gray, width, height, candidate, owner.gap))
+                        || !independentHollowContours(gray, width, height, candidate, owner.gap)
+                        || ruleOnlySparsePocket(labels, gray, annotationGray, width, height, candidate, owner.gap))
                     continue;
                 int[] own = attachedRawStem(gray, width, height, candidate, owner.gap);
                 if (own != null && fragments.isEmpty() && own[1] > candidate.centerY
@@ -44793,6 +44794,39 @@ final class OmrScoreInterpreter {
                 && lower.centerY - shaft[1] <= gap * 5
                 && enclosedHollowInk(gray, width, seed, true)
                 && independentHollowContours(gray, width, height, lower, gap);
+    }
+
+    // A stem and an adjacent curved mark can enclose the space between
+    // two staff rules. Preserve any independent head or printed central rim.
+    private static boolean ruleOnlySparsePocket(byte[] labels, byte[] gray, byte[] source,
+            int width, int height, Component box, float gap) {
+        if (gray == source || !sameRaster(gray, source) || !sameRaster(gray, labels)
+                || gray.length != (long) width * height || !(gap >= 5 && gap <= 40)) return false;
+        int flank = Math.round(gap);
+        if (box.minX < flank || box.maxX + flank >= width || box.minY < 0 || box.maxY >= height)
+            return false;
+        int center = (box.minX + box.maxX) / 2, radius = Math.round(.17f * gap);
+        int first = -1, last = -1;
+        for (int y = box.minY; y <= box.maxY; y++) {
+            int row = y * width;
+            boolean ink = false;
+            for (int x = box.minX; x <= box.maxX; x++) {
+                if (labels[row + x] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+                if (Math.abs(x - center) <= radius
+                        && ((gray[row + x] & 255) < 185 || (source[row + x] & 255) < 185)) ink = true;
+            }
+            if (!ink) continue;
+            int left = 0, right = 0;
+            for (int d = 1; d <= flank; d++) {
+                int l = row + box.minX - d, r = row + box.maxX + d;
+                if ((gray[l] & 255) < 185 && (source[l] & 255) < 185) left++;
+                if ((gray[r] & 255) < 185 && (source[r] & 255) < 185) right++;
+            }
+            if (left < .8f * flank || right < .8f * flank) return false;
+            if (first < 0) first = y;
+            last = y;
+        }
+        return first >= 0 && last - first >= .75f * gap && last - first <= 1.25f * gap;
     }
 
     private static boolean independentHollowContours(

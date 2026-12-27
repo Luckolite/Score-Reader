@@ -76,4 +76,32 @@ public class SparseOvalDividerTest {
         }
         return gray;
     }
+
+    @Test public void twoRulesBetweenVerticalMarksCannotAloneProveAHollowHead() throws Exception {
+        int w = 100, h = 80;
+        byte[] labels = new byte[w * h], paper = new byte[w * h];
+        Arrays.fill(paper, (byte) 255);
+        for (int y : new int[]{32, 44}) Arrays.fill(paper, y * w, y * w + w, (byte) 0);
+        for (int y = 15; y < 60; y++) paper[y * w + 43] = 0;
+        for (int y = 31; y <= 45; y++) paper[y * w + 56 - Math.abs(y - 38) / 4] = 0;
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class,
+                int.class, float.class, float.class);
+        ctor.setAccessible(true);
+        var head = ctor.newInstance(50, 42, 58, 31, 45, 50f, 38f);
+        var proof = OmrScoreInterpreter.class.getDeclaredMethod("ruleOnlySparsePocket",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, type, float.class);
+        proof.setAccessible(true);
+        assertTrue((boolean) proof.invoke(null, labels, paper, paper.clone(), w, h, head, 12f));
+        assertFalse((boolean) proof.invoke(null, labels, paper, paper, w, h, head, 12f));
+        byte[] rim = paper.clone();
+        for (int y : new int[]{33, 43}) Arrays.fill(rim, y * w + 47, y * w + 54, (byte) 0);
+        assertFalse((boolean) proof.invoke(null, labels, paper, rim, w, h, head, 12f));
+        assertFalse((boolean) proof.invoke(null, labels, rim, paper, w, h, head, 12f));
+        byte[] clipped = paper.clone();
+        Arrays.fill(clipped, 32 * w + 59, 32 * w + 71, (byte) 255);
+        assertFalse((boolean) proof.invoke(null, labels, paper, clipped, w, h, head, 12f));
+        labels[w * 37 + 43] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertFalse((boolean) proof.invoke(null, labels, paper, paper.clone(), w, h, head, 12f));
+    }
 }
