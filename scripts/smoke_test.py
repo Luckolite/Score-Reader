@@ -3,10 +3,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check an original scale through recognition, CLI and available export formats."""
 import json
+import os
 import xml.etree.ElementTree as ET
 import subprocess
 import sys
 import tempfile
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +44,18 @@ def main():
             assert not any(n['durationFallback'] or n['clefInferred'] for n in page['events']), extension
             print(extension.upper(), '8/8 printed pitches and durations, Java core, MIDI/MusicXML',
                   'and MP3 passed' if encoder else 'passed (MP3: no encoder installed)')
+
+        from score_reader.cli import main as cli_main
+
+        engraved = Path(folder) / 'engraved.pdf'
+        empty_cache = Path(folder) / 'new-cache'
+        args = ['score-reader', str(musicxml), '--sheet-pdf', str(engraved)]
+        with patch('platformdirs.user_cache_path', return_value=empty_cache), \
+                patch.dict(os.environ, SCORE_READER_OFFLINE='1'), patch.object(sys, 'argv', args):
+            cli_main()
+        assert engraved.read_bytes().startswith(b'%PDF-')
+        assert not empty_cache.exists()
+        print('First PDF export with bundled Score-Engraver passed offline')
 
 
 if __name__ == '__main__':

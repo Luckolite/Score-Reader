@@ -51,6 +51,23 @@ class SheetPdfTests(unittest.TestCase):
             _engraver._resolve(self.root / 'empty')
         self.assertEqual(2, latest.call_count)
 
+    def test_fresh_install_uses_bundle_offline_and_updates_online(self):
+        bundle = self.root / 'score-engraver.jar'
+        bundle.touch()
+        cache = self.root / 'cache'
+        with patch.object(_engraver, '_latest', side_effect=[OSError('offline'), _engraver._BUNDLED_TAG, 'v2']) as latest:
+            with patch.dict(os.environ, SCORE_READER_OFFLINE='1'):
+                self.assertEqual(bundle, _engraver._resolve(cache, bundle))
+            latest.assert_not_called()
+            with self.assertWarnsRegex(UserWarning, 'bundled Score-Engraver'):
+                self.assertEqual(bundle, _engraver._resolve(cache, bundle))
+            self.assertEqual(bundle, _engraver._resolve(cache, bundle))
+            self.assertFalse(cache.exists())
+            with patch.object(_engraver, '_compile', side_effect=build):
+                self.assertEqual(cache / 'v2', _engraver._resolve(cache, bundle))
+            with patch.dict(os.environ, SCORE_READER_OFFLINE='1'):
+                self.assertEqual(cache / 'v2', _engraver._resolve(cache, bundle))
+
     @patch.object(sheet_pdf, 'require_runtime', return_value=Path('cache'))
     def test_compressed_score_cli_and_incomplete_result(self, runtime):
         score = self.root / 'source.mxl'

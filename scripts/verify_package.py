@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -97,6 +98,13 @@ def main():
     ):
         if name not in tracked:
             raise SystemExit("Required public license/document is not staged: " + name)
+    engraver = 'src/sheet_music_recognition/score-engraver.jar'
+    if engraver not in tracked:
+        raise SystemExit('Offline Score-Engraver bundle is not staged')
+    with ZipFile(ROOT / engraver) as archive:
+        for entry in ('LICENSE', 'NOTICE', 'revision', 'org/scoreengraver/Main.class'):
+            if entry not in archive.namelist():
+                raise SystemExit('Missing bundled Score-Engraver entry: ' + entry)
     print(
         "Verified",
         len(tracked),

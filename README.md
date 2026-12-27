@@ -52,7 +52,7 @@ You don't need to publish your own code. [License and notice requirements](https
 | --- | --- |
 | **MusicXML** | Edit the reconstructed concert-pitch score in a notation editor. The original page layout and guitar tab placement are omitted. |
 | **JSON** | Match note events to the scan using pitch, start time, duration, staff and pixel coordinates. Inspect measure boundaries and recognition warnings. |
-| **[Engraved PDF](#optional-engraved-pdf-preview)** | Print a newly typeset score with the optional `[sheet]` extra. Score-Engraver lays out the score. |
+| **[Engraved PDF](#optional-engraved-pdf-preview)** | Print a newly typeset score with Score-Engraver. |
 
 [Playback rules](https://github.com/Luckolite/Score-Reader/blob/main/docs/notation/expressive-performance.md) · [Export formats](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md) · [JSON fields](https://github.com/Luckolite/Score-Reader/blob/main/docs/integration.md#json-output)
 
@@ -142,12 +142,14 @@ The [contributor guide](https://github.com/Luckolite/Score-Reader/blob/main/CONT
 
 ## Optional engraved PDF Preview
 
-The `[sheet]` extra exports an image, scanned PDF or existing MusicXML file
-through [Score-Engraver](https://github.com/Luckolite/Score-Engraver).
-Install Git and a JDK 17 or newer. Set `JAVA_HOME` to your JDK if needed.
+Export an image, scanned PDF or existing MusicXML file through
+[Score-Engraver](https://github.com/Luckolite/Score-Engraver).
+The package includes Score-Engraver for offline exports, including the first
+export. Java 17 or newer is required. Install Git and a JDK to fetch and compile
+newer engraver releases automatically.
 
 ```sh
-python -m pip install ".[pdf,sheet]"  # from the Score-Reader checkout
+python -m pip install "score-reader[pdf]"
 score-reader sheet.png --sheet-pdf sheet.pdf --layout single-staff
 score-reader score.musicxml --sheet-pdf score.pdf --layout guitar
 ```
@@ -157,9 +159,9 @@ fetches its exact Git tag when needed, and compiles it locally into the user
 cache. Bravura comes from Score Reader. Only the release check and source
 download use the network. Your score stays on your computer.
 
-The first export needs internet access. Subsequent exports use the cached
-release with a warning if the update fails. Set `SCORE_READER_OFFLINE=1` to
-skip the check and use the cached release. Other exports never fetch the engraver.
+If the update fails, PDF export uses the cached or bundled release with a
+warning. Set `SCORE_READER_OFFLINE=1` to skip the check. Other exports never
+fetch the engraver.
 
 | Layout | What it does |
 | --- | --- |

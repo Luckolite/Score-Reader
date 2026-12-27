@@ -46,7 +46,7 @@ def main():
     parser.add_argument("--mp3-bitrate", type=int, default=192, choices=(64, 96, 128, 160, 192, 256, 320))
     parser.add_argument("--written-pitch", action="store_true", help="Keep printed pitches and declare verified instrument intervals in --musicxml")
     parser.add_argument("--musicxml", type=Path, help="Optional concert-pitch MusicXML export")
-    parser.add_argument("--sheet-pdf", type=Path, help="Optional engraved PDF (requires the sheet extra)")
+    parser.add_argument("--sheet-pdf", type=Path, help="Optional engraved PDF using Score-Engraver")
     parser.add_argument("--layout", choices=LAYOUTS, help="Sheet PDF layout (default: original)")
     parser.add_argument("--page-layout", choices=PAGE_LAYOUTS, default="auto",
                         help="Split a spread, select a side or turn the source upright")

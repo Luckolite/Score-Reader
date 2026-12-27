@@ -83,6 +83,11 @@ that release. Update both package and runtime versions before dispatching the
 PyPI workflow. Use the new three-part version when publishing the next full
 release.
 
+To refresh the bundled offline engraver, update the release tag and revision in
+`src/sheet_music_recognition/_engraver.py` and run
+`python scripts/build_engraver_bundle.py` with Git and a JDK 17 or newer.
+Commit the resulting JAR with its pinned source metadata.
+
 When porting changes from the app, run `python scripts/check_app_drift.py --app <active-app-worktree>` and review helpers, adapters, and assets outside the mapped files. See [source provenance](docs/source-provenance.md). Keep weight hashes, lineage, and evaluation in sync; publish new weights with a new release. To check the Android and native pickup callers, add `--app <app-worktree>` to the pickup check and use the matching core classpath. This checks source calls, without running Android or the packaged worker.
 
 Use `--compare-sources` to locate the templates and phase fragments for retired native guide paths. Review the matching Android and Windows template entry points and put portable changes in shared Java or phase fragments. The historical paths and recorded digests remain the basis of the drift check.

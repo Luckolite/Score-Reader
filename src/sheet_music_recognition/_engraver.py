@@ -1,6 +1,6 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-"""Build the current published Score-Engraver tag once per user."""
+"""Use the bundled Score-Engraver or cache a newer published release."""
 import json
 import os
 from pathlib import Path
@@ -18,6 +18,9 @@ _REPO = 'Luckolite/Score-Engraver'
 _RELEASE = f'https://api.github.com/repos/{_REPO}/releases/latest'
 _REMOTE = f'https://github.com/{_REPO}.git'
 _MAIN = 'org.scoreengraver.Main'
+_BUNDLED_TAG = 'v1.0.1'
+_BUNDLED_REVISION = '780c7dcdc804e3ffcf627db86c810a38c1d1b893'
+_BUNDLED_JAR = Path(__file__).with_name('score-engraver.jar')
 
 
 def _run(command, cwd, timeout=180):
@@ -64,8 +67,7 @@ def _ready(folder):
             and (folder / 'revision').is_file())
 
 
-def _resolve(cache):
-    cache.mkdir(parents=True, exist_ok=True)
+def _resolve(cache, bundled=None):
     marker = cache / 'current'
     previous = None
     if marker.is_file():
@@ -73,14 +75,17 @@ def _resolve(cache):
         if Path(cached).name == cached and cached not in ('', '.', '..') and _ready(cache / cached):
             previous = cache / cached
     if os.environ.get('SCORE_READER_OFFLINE') == '1':
-        if previous is None:
+        if previous is None and bundled is None:
             raise RuntimeError('No cached Score-Engraver release. Run one sheet export online first.')
-        return previous
+        return previous or bundled
     try:
         tag = _latest()
+        if tag == _BUNDLED_TAG and bundled is not None:
+            return bundled
         target = cache / tag
         if previous == target:
             return target
+        cache.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=cache) as temp:
             stage = Path(temp)
             if not _ready(target):
@@ -95,18 +100,20 @@ def _resolve(cache):
             pointer.replace(marker)
         return target
     except (OSError, RuntimeError, subprocess.TimeoutExpired, ValueError, KeyError) as error:
-        if previous is None:
-            raise RuntimeError(f'Could not prepare Score-Engraver: {error}') from error
-        warnings.warn(f'Using cached Score-Engraver {previous.name}. Update failed: {error}', stacklevel=2)
-        return previous
+        if previous is not None:
+            warnings.warn(f'Using cached Score-Engraver {previous.name}. Update failed: {error}', stacklevel=2)
+            return previous
+        if bundled is not None:
+            warnings.warn(f'Using bundled Score-Engraver {_BUNDLED_TAG}. Update failed: {error}', stacklevel=2)
+            return bundled
+        raise RuntimeError(f'Could not prepare Score-Engraver: {error}') from error
 
 
 def require_runtime():
-    try:
-        from platformdirs import user_cache_path
-    except ImportError as error:
-        raise RuntimeError('Sheet PDF export requires pip install "score-reader[sheet]"') from error
-    return _resolve(user_cache_path('ScoreReader', appauthor=False) / 'engraver')
+    from platformdirs import user_cache_path
+
+    bundled = _BUNDLED_JAR if _BUNDLED_JAR.is_file() else None
+    return _resolve(user_cache_path('ScoreReader', appauthor=False) / 'engraver', bundled)
 
 
 def engrave(runtime, source, result):

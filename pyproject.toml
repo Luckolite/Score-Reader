@@ -18,6 +18,7 @@ dependencies = [
     "ai-edge-litert==2.3.0; sys_platform == 'win32' and platform_machine == 'AMD64'",
     "rapidocr==3.9.2",
     "onnxruntime==1.23.2",
+    "platformdirs>=3,<5",
 ]
 classifiers = ["Development Status :: 3 - Alpha", "Topic :: Multimedia :: Sound/Audio :: MIDI", "Programming Language :: Python :: 3", "Programming Language :: Java"]
 
@@ -27,7 +28,8 @@ inference = []
 print = ["opencv-python>=4.10,<4.12"]
 pdf = ["pypdfium2>=4.30,<5"]
 audio = ["imageio-ffmpeg>=0.5,<0.7"]
-sheet = ["platformdirs>=3,<5"]
+# Preserve existing installation commands. PDF engraving is bundled.
+sheet = []
 
 [project.scripts]
 score-reader = "score_reader.cli:main"
@@ -44,4 +46,4 @@ Downloads = "https://github.com/Luckolite/Score-Reader/releases"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sheet_music_recognition = ["interpreter.jar", "data/*.tflite", "data/*.onnx", "asymmetric-stock.recipe", "data/scale.png", "data/LICENSE", "data/NOTICE"]
+sheet_music_recognition = ["interpreter.jar", "score-engraver.jar", "data/*.tflite", "data/*.onnx", "asymmetric-stock.recipe", "data/scale.png", "data/LICENSE", "data/NOTICE"]
