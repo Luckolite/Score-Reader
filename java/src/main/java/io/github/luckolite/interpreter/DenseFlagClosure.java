@@ -18,18 +18,26 @@ final class DenseFlagClosure {
 
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] gray, byte[] original,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
-        return inspect(page, gray, original, width, height, staffs, null);
+        return inspect(page, gray, original, width, height, staffs, null, null);
+    }
+
+    static ScorePageInterpretation applyInherited(ScorePageInterpretation page, byte[] gray, byte[] original,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs, ScoreMeterChange inherited) {
+        if (!page.meterChanges().isEmpty() || inherited == null) return page;
+        return inspect(page, gray, original, width, height, staffs, null, inherited);
     }
 
     private static ScorePageInterpretation inspect(ScorePageInterpretation page, byte[] gray, byte[] original,
-            int width, int height, List<PlayingTechniqueDetector.Staff> staffs, BitSet confirmed) {
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs, BitSet confirmed,
+            ScoreMeterChange inherited) {
         var notes = page.notes();
         if (notes.size() < 16 || gray == null || original == null
                 || gray.length != (long) width * height || gray.length != original.length
-                || page.meterChanges().size() != 1 || page.meterChanges().get(0).measureIndex() != 0) {
+                || (inherited == null && (page.meterChanges().size() != 1
+                        || page.meterChanges().get(0).measureIndex() != 0))) {
             return page;
         }
-        double beats = page.meterChanges().get(0).quarterBeats();
+        double beats = (inherited == null ? page.meterChanges().get(0) : inherited).quarterBeats();
         var lanes = lanes(notes);
         if (lanes.values().stream().noneMatch(owners -> owners.size() >= 16)) return page;
 
@@ -135,7 +143,7 @@ final class DenseFlagClosure {
         if (after.values().stream().noneMatch(ids -> ids.size() >= 16)) return primary;
         var staffs = OmrScoreInterpreter.techniqueStaffs(labels, prepared, width, height, alternate.measures());
         var confirmed = new BitSet();
-        inspect(alternate, prepared, original, width, height, staffs, confirmed);
+        inspect(alternate, prepared, original, width, height, staffs, confirmed, null);
         if (confirmed.isEmpty()) return primary;
 
         var notes = primary.notes();

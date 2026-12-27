@@ -261,13 +261,20 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                                   lambda image, supplied, **extra: engine._prepare_page(
                                       image, width, supplied, **options, **extra))
 
+                from .inherited_meter import AdjacentMeterContext, decoder_reports_adjacent_meter
+                meter_context = (AdjacentMeterContext(source_sha, source_count, (p - 1 for p in selected))
+                                 if not _rendered_raster and annotations is None
+                                 and getattr(engine._decode_page, "__func__", None) is Interpreter._decode_page
+                                 and decoder_reports_adjacent_meter(getattr(engine, "jar", None))
+                                 else None)
+                document_options = {} if meter_context is None else {"meter_context": meter_context}
                 prepared = prepare(selected[0], 0)
                 with _document_page_decoder(engine) as decode, ThreadPoolExecutor(
                         max_workers=1, thread_name_prefix="score-decoder") as worker:
                     for index, number in enumerate(selected):
                         engine._validate_decode_context(meter, key, number - 1, instrument)
                         pending = worker.submit(
-                            decode, prepared, meter, key, number - 1, instrument)
+                            decode, prepared, meter, key, number - 1, instrument, **document_options)
                         try:
                             if index + 1 < selected_count:
                                 prepared = prepare(selected[index + 1], index + 1)

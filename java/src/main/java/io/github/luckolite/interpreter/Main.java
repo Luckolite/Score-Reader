@@ -64,12 +64,15 @@ public final class Main {
     static void decode(String[] args, ReviewSession session) throws Exception {
         var previous = session == null ? null : session.preview;
         if (session != null) session.preview = null;
-        if (args.length < 5 || args.length > 17 || args.length % 2 != 1)
+        if (args.length < 5 || args.length > 19 || args.length % 2 != 1)
             throw new IllegalArgumentException(
                     "Expected page, output, meter, key and optional page-index, decoder-gray and"
                         + " instrument and crop transport pairs");
         int physicalPage = -1;
         Path decoderRaster = null, review = null;
+        InheritedMeterProof meterProof = null;
+        boolean reportMeter = false;
+        String expectedDocumentSha = null;
         String layoutMode = null;
         Path cropRequest = null, cropResponse = null, cropSource = null;
         boolean standardViolin = false, detailAvailable = false, autoMeter = false;
@@ -82,6 +85,12 @@ public final class Main {
                 physicalPage = Integer.parseInt(args[i + 1]);
                 if (physicalPage < 0 || physicalPage > 100000)
                     throw new IllegalArgumentException("Physical source page must be 0..100000");
+            } else if (args[i].equals("--report-meter-evidence") && !reportMeter && args[i + 1].equals("1")) {
+                reportMeter = true;
+            } else if (args[i].equals("--verified-meter") && meterProof == null) {
+                meterProof = InheritedMeterProof.read(Path.of(args[i + 1]));
+            } else if (args[i].equals("--source-document") && expectedDocumentSha == null) {
+                expectedDocumentSha = args[i + 1];
             } else if (args[i].equals("--decoder-gray") && decoderRaster == null) {
                 decoderRaster = Path.of(args[i + 1]);
             } else if (args[i].equals("--crop-source") && cropSource == null) {
@@ -167,6 +176,9 @@ public final class Main {
             decoderGray = Files.readAllBytes(decoderRaster);
         }
         boolean bridge = cropRequest != null || cropResponse != null;
+        if (meterProof != null && (bridge || review != null))
+            throw new IOException("Verified meter requires an isolated decode request");
+        if (meterProof != null && !meterProof.document().equals(expectedDocumentSha)) meterProof = null;
         if (review != null && bridge) throw new IOException("Conflicting retry requests");
         var probe = new DistantSheet.Probe();
         var regions = bridge && annotations.tabWords().isEmpty()
@@ -218,7 +230,7 @@ public final class Main {
                 base = previous.frame();
             } else {
                 base = readFrame(labels, gray, decoderGray, width, height,
-                        annotations, physicalPage, initialMeter, initialKey, standardViolin, false);
+                        annotations, physicalPage, initialMeter, initialKey, standardViolin, false, meterProof);
                 result = finishPage(base, width, height, annotations, physicalPage,
                         initialMeter, initialKey, standardViolin, null, base.decoded().score());
             }
@@ -243,6 +255,11 @@ public final class Main {
                     if (reduced > 0 || physicalPage > 0 || width == 2048 || !score.meterChanges().isEmpty())
                         result.put("deepReviewRequested", true);
                 }
+            }
+            if (reportMeter && physicalPage >= 0 && base.tabs().recognized().isEmpty()) {
+                var evidence = AdjacentMeterObservation.observe(result, labels, gray,
+                        decoderGray == null ? gray : decoderGray, width, height);
+                if (!evidence.isEmpty()) result.put("meterEvidence", evidence);
             }
         }
         Files.writeString(Path.of(args[1]), json(result) + "\n", StandardCharsets.UTF_8);
@@ -298,7 +315,12 @@ public final class Main {
                 // A musical preference can explain an optical dispute, never replace a printed pitch.
                 var heads = PitchContextReview.disputedNotes(primary, alternate,
                         physicalPage <= 0 ? key : Integer.MIN_VALUE);
-                if (!heads.isEmpty()) original.put("headReviewMeasures", heads);
+                if (!heads.isEmpty()) {
+                    var pending = new java.util.TreeSet<>(heads);
+                    if (original.get("headReviewMeasures") instanceof List<?> previous)
+                        for (Object item : previous) if (item instanceof Integer index) pending.add(index);
+                    original.put("headReviewMeasures", List.copyOf(pending));
+                }
                 var disputes = PitchContextReview.rank(primary, alternate);
                 if (!disputes.isEmpty()) original.put("pitchDisputes", disputes);
                 return null;
@@ -478,12 +500,21 @@ public final class Main {
             int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange initialMeter, int initialKey, boolean standardViolin, boolean rectified)
             throws Exception {
+        return readFrame(labels, gray, decoderGray, width, height, annotations,
+                physicalPage, initialMeter, initialKey, standardViolin, rectified, null);
+    }
+
+    private static ReadFrame readFrame(byte[] labels, byte[] gray, byte[] decoderGray,
+            int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
+            ScoreMeterChange initialMeter, int initialKey, boolean standardViolin, boolean rectified,
+            InheritedMeterProof meterProof) throws Exception {
         var preparedTabs = TablaturePlatform.prepare(
                 gray, width, height, annotations.words(), annotations.tabWords());
         var decoded =
                 SheetInterpreter.analyzeWithPrintedSources(
                         labels, gray, width, height, annotations, null, physicalPage,
-                        decoderGray, preparedTabs, initialMeter, initialKey, standardViolin);
+                        decoderGray, preparedTabs, initialMeter, initialKey, standardViolin,
+                        preparedTabs.recognized().isEmpty() ? meterProof : null);
         if (!rectified && preparedTabs.recognized().isEmpty()) {
             var paper = CameraPaperBoundary.detect(gray, width, height);
             if (paper != null) paper = paper.recoveryBoundary(decoded.score());
@@ -1196,6 +1227,8 @@ public final class Main {
         if (!ambiguous.isEmpty())
             result.put("warnings", List.of("Check the printed tuplet brackets in page measures "
                     + String.join(", ", ambiguous.stream().map(i -> Integer.toString(i + 1)).toList()) + "."));
+        var hollowBars = PitchContextReview.Hollow.inspect(score, gray, width, height);
+        if (!hollowBars.isEmpty()) result.put("headReviewMeasures", hollowBars);
         int[] reviewBars = RecognitionReview.suspectMeasures(score, events, starts);
         if (reviewBars.length > 0) result.put("timingReviewMeasures", reviewBars);
         if (initialMeter.quarterBeats() == 4 && (physicalPage == -1 || physicalPage == 0)) {

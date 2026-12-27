@@ -346,4 +346,186 @@ final class PitchContextReview {
                 .thenComparingInt(Flag::sourceNoteIndex));
         return List.copyOf(result);
     }
+    /** A lone half note may hide a second printed hollow head. Evidence only. */
+    static final class Hollow {
+        private record Entry(ScorePageInterpretation owner, List<Integer> bars) {}
+        private final List<Entry> pages = new ArrayList<>(2);
+        private Entry dispute;
+
+        void observe(ScorePageInterpretation page, byte[] raw, int width, int height) {
+            if (pages.size() >= 6) return;
+            var bars = inspect(page, raw, width, height);
+            if (!bars.isEmpty()) pages.add(new Entry(page, bars));
+        }
+
+        void add(ScorePageInterpretation page, List<Integer> bars) {
+            if (page != null && !bars.isEmpty()) dispute = new Entry(page, List.copyOf(bars));
+        }
+
+        List<Integer> selected(ScorePageInterpretation score) {
+            if (score == null || (pages.isEmpty() && dispute == null)) return List.of();
+            var out = new java.util.TreeSet<Integer>();
+            if (dispute != null && matches(score, dispute.owner())) out.addAll(dispute.bars());
+            for (var entry : pages) {
+                var page = entry.owner();
+                if (matches(score, page))
+                    out.addAll(entry.bars());
+            }
+            return List.copyOf(out);
+        }
+
+        private static boolean matches(ScorePageInterpretation score, ScorePageInterpretation candidate) {
+            return candidate == score || (candidate.notes().equals(score.notes())
+                    && candidate.measures().equals(score.measures()));
+        }
+
+        private static boolean anchor(ScoreNoteEvent n) {
+            return n.staffCount() == 2 && n.staffIndex() >= 0 && n.staffIndex() < 2
+                    && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                    && n.beamCount() == 0 && n.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF;
+        }
+
+        static List<Integer> inspect(ScorePageInterpretation page, byte[] raw, int w, int h) {
+            if (page == null || raw == null || w < 128 || w > 4096 || h < 64 || h > w
+                    || raw.length != (long) w * h || page.notes().size() > 384
+                    || page.notes().stream().noneMatch(Hollow::anchor)) return List.of();
+            double gap = spacing(raw, w, h);
+            if (!(gap >= 5 && gap <= 29)) return List.of();
+            var out = new java.util.TreeSet<Integer>();
+            var scan = new Window(raw, w, gap);
+            int checked = 0;
+            for (var note : page.notes()) {
+                int mi = note.measureIndex();
+                if (!anchor(note) || mi < 0 || mi >= page.measures().size() || out.contains(mi)) continue;
+                if (++checked > 96 || out.size() == 12) break;
+                var bar = page.measures().get(mi);
+                double span = w * (bar.right() - bar.left());
+                double x = w * bar.left() + span * note.positionInMeasure();
+                double y = h * note.pageY();
+                if (!(span > 3 * gap && x > 2.6 * gap && x < w - 2.6 * gap
+                        && y > 2.4 * gap && y < h - 2.4 * gap)) continue;
+                boolean chord = false;
+                for (var other : page.notes()) {
+                    if (other != note && mi == other.measureIndex() && note.staffIndex() == other.staffIndex()
+                            && Math.abs(other.positionInMeasure() - note.positionInMeasure()) * span < 1.6 * gap
+                            && Math.abs(other.pageY() - note.pageY()) * h < 1.36 * gap) {
+                        chord = true;
+                        break;
+                    }
+                }
+                if (!chord && scan.unowned(x, y)) out.add(mi);
+            }
+            return List.copyOf(out);
+        }
+
+        // Abstain unless one pair of evenly ruled staves spans the image.
+        private static double spacing(byte[] raw, int w, int h) {
+            double[] rows = new double[10];
+            int count = 0, start = -1;
+            for (int y = 0; y <= h; y++) {
+                int dark = 0;
+                if (y < h)
+                    for (int x = 0; x < w; x += 4) if ((raw[y * w + x] & 255) < 235) dark++;
+                if (4 * dark > .62 * w) {
+                    if (start < 0) start = y;
+                } else if (start >= 0) {
+                    if (count == rows.length) return 0;
+                    rows[count++] = (start + y - 1) * .5;
+                    start = -1;
+                }
+            }
+            if (count != 10) return 0;
+            double gap = (rows[4] - rows[0] + rows[9] - rows[5]) / 8;
+            for (int i = 1; i < count; i++)
+                if (i != 5 && Math.abs(rows[i] - rows[i - 1] - gap) > .24 * gap) return 0;
+            return gap;
+        }
+
+        private static final class Window {
+            final byte[] image;
+            final double gap;
+            final int width, radius, side;
+            final int[] queue;
+            final boolean[] paper;
+            final double[] xs = new double[32], ys = new double[32], areas = new double[32];
+
+            Window(byte[] raw, int width, double gap) {
+                this.image = raw;
+                this.width = width;
+                this.gap = gap;
+                radius = (int) Math.ceil(2 * gap);
+                side = 2 * radius + 1;
+                paper = new boolean[side * side];
+                queue = new int[paper.length];
+            }
+
+            boolean unowned(double x, double y) {
+                int origin = ((int) Math.round(y) - radius) * width + (int) Math.round(x) - radius;
+                int count = holes(origin, 115, 0);
+                if (count < 2 || count >= 16) return false;
+                int end = holes(origin, 135, count);
+                if (end >= xs.length) return false;
+                for (int i = 0; i < count; i++) {
+                    if (!stable(i, count, end)) continue;
+                    for (int j = 0; j < count; j++) {
+                        double dx = xs[i] - xs[j], dy = ys[j] - ys[i];
+                        if (!((dx > .68 && dx < 1.5 && dy > .25 && dy < .74)
+                                || (Math.abs(dx) < .23 && dy > .78 && dy < 1.22))) continue;
+                        if (Math.abs(xs[i] + xs[j]) > 2.4 || Math.abs(ys[i] + ys[j]) > 1.8
+                                || Math.min(areas[i], areas[j]) < .45 * Math.max(areas[i], areas[j])) continue;
+                        if (stable(j, count, end)) return true;
+                    }
+                }
+                return false;
+            }
+
+            private boolean stable(int i, int start, int end) {
+                for (int j = start; j < end; j++)
+                    if (Math.abs(xs[i] - xs[j]) < .19 && Math.abs(ys[i] - ys[j]) < .19) return true;
+                return false;
+            }
+
+            private int holes(int origin, int threshold, int count) {
+                for (int r = 0; r < side; r++)
+                    for (int c = 0; c < side; c++)
+                        paper[r * side + c] = (image[origin + r * width + c] & 255) > threshold;
+                for (int k = 0; k < paper.length; k++) {
+                    if (!paper[k]) continue;
+                    int left = side, right = 0, top = side, bottom = 0, sx = 0, sy = 0;
+                    int tail = visit(k, 0);
+                    for (int p = 0; p < tail; p++) {
+                        int pos = queue[p], x = pos % side, y = pos / side;
+                        sx += x;
+                        sy += y;
+                        left = Math.min(left, x);
+                        right = Math.max(right, x);
+                        top = Math.min(top, y);
+                        bottom = Math.max(bottom, y);
+                        if (x > 0) tail = visit(pos - 1, tail);
+                        if (x + 1 < side) tail = visit(pos + 1, tail);
+                        if (y > 0) tail = visit(pos - side, tail);
+                        if (y + 1 < side) tail = visit(pos + side, tail);
+                    }
+                    if (left == 0 || top == 0 || right == side - 1 || bottom == side - 1) continue;
+                    double a = tail / (gap * gap);
+                    int w = right - left + 1, h = bottom - top + 1;
+                    if (a < .105 || a > .56 || w < .45 * gap || w > 1.28 * gap
+                            || h <= .27 * gap || h > 1.10 * gap) continue;
+                    xs[count] = ((double) sx / tail - radius) / gap;
+                    ys[count] = ((double) sy / tail - radius) / gap;
+                    areas[count++] = a;
+                    if (count == xs.length) break;
+                }
+                return count;
+            }
+
+            private int visit(int at, int tail) {
+                if (paper[at]) {
+                    paper[at] = false;
+                    queue[tail++] = at;
+                }
+                return tail;
+            }
+        }
+    }
 }

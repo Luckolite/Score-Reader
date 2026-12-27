@@ -129,6 +129,15 @@ public final class MeterFontMatcher {
     static List<ScoreMeterChange> standaloneReadings(
             byte[] labels, byte[] gray, int width, int height,
             List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
+        return standaloneReadings(labels, gray, width, height, measures, notes, null);
+    }
+
+    static List<ScoreMeterChange> standaloneReadings(
+            byte[] labels, byte[] gray, int width, int height,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+            java.util.function.BiConsumer<ScoreMeterChange, MeterChangeDetector.Crop> witness) {
+        var bounded = witness == null ? null
+                : new java.util.HashMap<ScoreMeterChange, Set<MeterChangeDetector.Crop>>();
         var choices = new TreeMap<Integer, Set<ScoreMeterChange>>();
         var serifChoices = new TreeMap<Integer, Set<ScoreMeterChange>>();
         var page = MeterCandidateSourcePolicy.pageCandidates(labels, gray, width, height, measures, notes);
@@ -138,6 +147,7 @@ public final class MeterFontMatcher {
             int measure = MeterChangeDetector.followingMeasure(crop, width, height, measures);
             if (!MeterChangeDetector.precedesNotes(crop, labels, gray, width, height, measure, measures, notes))
                 continue;
+            var sampled = crop;
             String supported = supportedMeter(readCrop(gray, width, height, crop));
             if (supported.isBlank()) {
                 var trimmed = MeterDoubleRuleCrop.trim(
@@ -145,16 +155,20 @@ public final class MeterFontMatcher {
                 if (trimmed != crop
                         && MeterChangeDetector.followingMeasure(trimmed, width, height, measures) == measure
                         && MeterChangeDetector.precedesNotes(
-                                trimmed, labels, gray, width, height, measure, measures, notes))
+                                trimmed, labels, gray, width, height, measure, measures, notes)) {
                     supported = supportedMeter(readCrop(gray, width, height, trimmed));
+                    sampled = trimmed;
+                }
             }
             if (supported.isBlank() && !choices.containsKey(measure)) {
                 var cropped =
                         TerminalTripleMeter.crop(
                                 crop, labels, gray, width, height, measure, measures, notes);
                 if (cropped != null
-                        && "3/4".equals(supportedMeter(readCrop(gray, width, height, cropped))))
+                        && "3/4".equals(supportedMeter(readCrop(gray, width, height, cropped)))) {
                     supported = "3/4";
+                    sampled = cropped;
+                }
             }
             if (supported.isBlank()) {
                 if (page.boundarySeeds().contains(crop)) {
@@ -168,6 +182,8 @@ public final class MeterFontMatcher {
             String[] digits = supported.split("/");
             var reading = new ScoreMeterChange(measure, Integer.parseInt(digits[0]), Integer.parseInt(digits[1]));
             choices.computeIfAbsent(measure, ignored -> new HashSet<>()).add(reading);
+            if (bounded != null)
+                bounded.computeIfAbsent(reading, ignored -> new java.util.LinkedHashSet<>()).add(sampled);
         }
         // The fallback only supplies an unclaimed owner. Standard music-font readings take precedence.
         serifChoices.forEach(choices::putIfAbsent);
@@ -180,8 +196,13 @@ public final class MeterFontMatcher {
                 pairedCompounds.computeIfAbsent(measure, ignored -> new HashSet<>()).add(paired);
         }
         pairedCompounds.forEach(choices::putIfAbsent);
-        return choices.values().stream().filter(readings -> readings.size() == 1)
+        var selected = choices.values().stream().filter(readings -> readings.size() == 1)
                 .flatMap(Set::stream).toList();
+        if (bounded != null) {
+            for (var meter : selected)
+                for (var crop : bounded.getOrDefault(meter, Set.of())) witness.accept(meter, crop);
+        }
+        return selected;
     }
 
     private static final class Serif {

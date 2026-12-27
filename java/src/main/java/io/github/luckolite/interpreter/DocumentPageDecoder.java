@@ -70,7 +70,7 @@ public final class DocumentPageDecoder {
             PreparedGeometry pending = null;
             var reviews = new Main.ReviewSession();
             for (int count; (count = in.read()) != -1;) {
-                if (count != 2 && (count < 5 || count > 17 || (count & 1) == 0))
+                if (count != 2 && (count < 5 || count > 19 || (count & 1) == 0))
                     throw new IOException("Invalid document page arguments");
                 String[] page = new String[count];
                 for (int i = 0; i < count; i++) {

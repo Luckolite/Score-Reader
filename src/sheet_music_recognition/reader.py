@@ -890,7 +890,8 @@ class Interpreter:
         frame = prepare_scan_frame(gray)
         return worker.predict(gray) if frame is None else frame.restore(worker.predict(frame.gray), gray.shape)
 
-    def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *, run_decoder=None):
+    def _decode_page(self, prepared, meter, key_fifths, page_index, instrument, *,
+                     run_decoder=None, meter_context=None):
         if run_decoder is None:
             run_decoder = getattr(self, "_inprocess_decoder", None)
         gray, labels, annotations, corrected = prepared[:4]
@@ -914,8 +915,14 @@ class Interpreter:
             if layout != "auto":
                 arguments.extend(["--layout", layout])
 
-            def decode(options, pixels=gray.size):
-                if run_decoder is not None:
+            def decode(options, pixels=gray.size, *, isolated=False):
+                if isolated and meter_context is not None and getattr(meter_context, 'isolated_decoder', None):
+                    meter_context.isolated_decoder(options, pixels)
+                elif isolated:
+                    run = run_page_decoder(java_executable(), self.jar, pixels, options)
+                    if run.returncode:
+                        raise RuntimeError('Decoder failed: ' + run.stderr.strip())
+                elif run_decoder is not None:
                     run_decoder(options, pixels)
                 elif not self._try_reusable_decoder(options, pixels):
                     run = run_page_decoder(java_executable(), self.jar, pixels, options)
@@ -929,7 +936,9 @@ class Interpreter:
             response = Path(folder) / "crop.mask"
             original = getattr(prepared, "original", None)
             option = "--request-detail" if original is not None else "--request-crop"
-            result = decode(arguments + [option, str(request)])
+            evidence_request = (["--report-meter-evidence", "1"]
+                                if meter_context is not None and meter_context.observe_page(page_index) else [])
+            result = decode(arguments + [option, str(request)] + evidence_request)
             if result.get("sourceRequest"):
                 # Use the original for accepted layouts and distant paper candidates.
                 if callable(original):
@@ -1053,6 +1062,19 @@ class Interpreter:
                 except (OSError, RuntimeError, subprocess.TimeoutExpired):
                     # Retain the first usable read if the optional retry fails.
                     pass
+            evidence = result.pop("meterEvidence", {})
+            if meter_context is not None:
+                from .inherited_meter import retain_rhythm_only
+                if cropped or inferred_meter is not None or result.get("recognitionReview"):
+                    evidence = {}
+                proof = meter_context.take_proof(page_index, evidence, meter, folder, result["score"])
+                if proof:
+                    try:
+                        candidate = decode(arguments + list(proof), isolated=True)
+                    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+                        pass
+                    else:
+                        result = retain_rhythm_only(result, candidate)
         result["paperWhitening"] = dict(policy=RASTER_POLICY, modelSha256=PAPER_FIELD_SHA256,
                                        segmentationRasterSha256=corrected.raw_sha256,
                                        annotationRasterSha256=annotation_hash,

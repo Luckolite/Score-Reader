@@ -232,12 +232,21 @@ public final class SheetInterpreter {
             Integer initialKeyFifths,
             boolean standardViolin)
             throws Exception {
+        return analyzeWithPrintedSources(labels, gray, width, height, annotations, ocr, physicalPage,
+                decoderGray, preparedTabs, inheritedMeter, initialKeyFifths, standardViolin, null);
+    }
+
+    static AnalyzedPage analyzeWithPrintedSources(
+            byte[] labels, byte[] gray, int width, int height, Annotations annotations, MusicalOcr ocr,
+            int physicalPage, byte[] decoderGray, TablaturePlatform.Prepared preparedTabs,
+            ScoreMeterChange inheritedMeter, Integer initialKeyFifths, boolean standardViolin,
+            InheritedMeterProof meterProof) throws Exception {
         try (var tupletRetries = TupletNumeralInk.memoizeRetries();
                 var restIsolation = SixteenthRestDetector.memoizeRestIsolation();
                 var beamConnections = BeamInkConnectivity.memoizeConnections();
                 var staffTracks = RegionalStaffSeeds.memoizePage()) {
             return analyzePage(labels, gray, width, height, annotations, ocr, physicalPage,
-                    decoderGray, preparedTabs, inheritedMeter, initialKeyFifths, standardViolin);
+                    decoderGray, preparedTabs, inheritedMeter, initialKeyFifths, standardViolin, meterProof);
         }
     }
 
@@ -253,7 +262,7 @@ public final class SheetInterpreter {
             TablaturePlatform.Prepared preparedTabs,
             ScoreMeterChange inheritedMeter,
             Integer initialKeyFifths,
-            boolean standardViolin)
+            boolean standardViolin, InheritedMeterProof meterProof)
             throws Exception {
         if (decoderGray != null && (gray == null || decoderGray.length != gray.length))
             throw new IllegalArgumentException("Decoder grayscale dimensions must match source");
@@ -1575,6 +1584,9 @@ public final class SheetInterpreter {
         complete = DottedFlagClosure.apply(complete, gray, width, height, staffs);
         complete = DottedFlagClosure.shortFlags(complete, labels, annotationGray, width, height, staffs);
         complete = DottedFlagClosure.compactFlags(complete, gray, annotationGray, width, height, staffs);
+        if (meterProof != null && complete.meterChanges().isEmpty()
+                && meterProof.applies(physicalPage, width, height, inheritedMeter, annotationGray, labels, gray))
+            complete = DenseFlagClosure.applyInherited(complete, gray, annotationGray, width, height, staffs, inheritedMeter);
         complete = RepeatedLedgerDyad.apply(complete, labels, annotationGray, width, height, staffs);
         complete = StaffDirectionInk.apply(complete, annotationGray, width, height, staffs);
         if (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)
