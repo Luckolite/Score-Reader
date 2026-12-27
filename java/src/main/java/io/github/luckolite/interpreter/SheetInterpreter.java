@@ -685,6 +685,14 @@ public final class SheetInterpreter {
             if (reviewed == current)
                 reviewed = WrittenMeterLaneEvidence.reviewShortOpening(current, labels, gray, annotationGray,
                         width, height, measures, notes, rhythm.rests(), openingLimit);
+            if (reviewed == current) {
+                var extended = WrittenMeterLaneEvidence.extendedOpening(current, annotationGray, width, height,
+                        measures, notes, rhythm.rests(), openingLimit);
+                if (extended != null) {
+                    reviewed = extended.meter();
+                    notes = extended.notes();
+                }
+            }
             if (reviewed != current) {
                 if (current != null) {
                     meters.remove(current);

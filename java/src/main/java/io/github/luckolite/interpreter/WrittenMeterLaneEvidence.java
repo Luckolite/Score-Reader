@@ -130,6 +130,115 @@ final class WrittenMeterLaneEvidence {
         return exact >= (clean == null ? 3 : 2) ? raw : current;
     }
 
+    record ExtendedOpening(ScoreMeterChange meter, List<ScoreNoteEvent> notes) {}
+
+    /** Close both displaced-numeral crops, then verify the written clock independently. */
+    static ExtendedOpening extendedOpening(ScoreMeterChange current, byte[] source, int width, int height,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, int openingLimit) {
+        if (current != null && ((current.quarterBeats() != 3 && current.quarterBeats() != 4)
+                || current.numerator() == 6 && current.denominator() == 8)
+                || source == null || source.length != (long) width * height
+                || measures.isEmpty() || openingLimit < 3
+                || rests.stream().anyMatch(rest -> rest.measureIndex() < Math.min(6, openingLimit))) return null;
+        if (repeatedPairedClock(notes, 1, openingLimit) != 3) return null;
+
+        var opening = measures.get(0);
+        float[] upper = openingRails(source, width, height, opening, notes, 0);
+        if (upper == null) return null;
+        float[] lower = openingRails(source, width, height, opening, notes, 1);
+        if (lower == null) return null;
+        float gap = (upper[1] + lower[1]) * .5f;
+        float separation = lower[0] - upper[0];
+        if (Math.abs(upper[1] - lower[1]) > .15f * gap || separation < 6.5f * gap || separation > 15 * gap)
+            return null;
+        float anchor = opening.left() * width;
+        var frames = new float[][]{upper, lower};
+        for (float shift : new float[]{0, -.25f, .25f, -.5f, .5f}) {
+            float x = anchor + shift * gap;
+            if (!ExtendedMeterCounters.sixEight(source, width, height, x, upper[0], upper[1])
+                    || !ExtendedMeterCounters.sixEight(source, width, height, x, lower[0], lower[1])) continue;
+            var retained = removeExtendedNumeralHeads(notes, opening, frames, x, width, height);
+            if (retained != null && repeatedPairedClock(retained, openingLimit) == 3)
+                return new ExtendedOpening(new ScoreMeterChange(0, 6, 8), retained);
+        }
+        return null;
+    }
+
+    private static List<ScoreNoteEvent> removeExtendedNumeralHeads(List<ScoreNoteEvent> notes,
+            MeasureRegion opening, float[][] frames, float origin, int width, int height) {
+        int[] claimed = new int[2];
+        float[] firstAttack = {Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY};
+        var suppressed = new java.util.HashSet<ScoreNoteEvent>();
+        for (var note : notes) {
+            if (note.measureIndex() != 0) continue;
+            if (note.staffCount() != 2 || note.staffIndex() < 0 || note.staffIndex() > 1) return null;
+            int staff = note.staffIndex();
+            float first = frames[staff][0], gap = frames[staff][1];
+            float x = (opening.left() + note.positionInMeasure() * (opening.right() - opening.left())) * width;
+            float y = (note.pageY() * height - first) / gap;
+            if (x >= origin + 2.55f * gap) {
+                firstAttack[staff] = Math.min(firstAttack[staff], x);
+                continue;
+            }
+            int slot = y >= .72f && y <= 1.8f ? 1 : y >= 2.35f && y <= 3.65f ? 2 : 0;
+            if (slot == 0 || (claimed[staff] & slot) != 0 || x < origin + .18f * gap || x > origin + 2.25f * gap
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL || note.stemDirection() != 0
+                    || note.unbeamedDurationBeats() != 4 || note.beamCount() != 0 || note.tupletDivisor() != 1
+                    || note.augmentationDots() != 0 || note.crossStaffBeam() || note.tiedFromPrevious()
+                    || note.boundaryTies() != 0 || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0)
+                return null;
+            claimed[staff] |= slot;
+            suppressed.add(note);
+        }
+        for (int i = 0; i < 2; i++)
+            if (!Float.isFinite(firstAttack[i]) || firstAttack[i] - origin < 3.25f * frames[i][1]) return null;
+        if (suppressed.isEmpty()) return notes;
+        if (claimed[0] != 3 || claimed[1] != 3) return null;
+        return notes.stream().filter(note -> !suppressed.contains(note)).toList();
+    }
+
+    private static float[] openingRails(byte[] gray, int width, int height, MeasureRegion bar,
+            List<ScoreNoteEvent> notes, int staff) {
+        int left = Math.round((bar.left() * .72f + bar.right() * .28f) * width);
+        int right = Math.round((bar.left() * .16f + bar.right() * .84f) * width);
+        int top = Math.max(0, Math.round(bar.top() * height));
+        int bottom = Math.min(height, Math.round(bar.bottom() * height));
+        int maxGap = Math.min(32, Math.round(.022f * width));
+        if (left < 0 || right > width || right - left < 12 || top >= bottom || maxGap < 6) return null;
+        var darkness = new float[bottom - top];
+        for (int y=top; y<bottom; y++) {
+            int sum = 0;
+            for (int x=left; x<right; x++) sum += 255 - (gray[y*width+x] & 255);
+            darkness[y-top] = sum / (255f * (right-left));
+        }
+        var support = new java.util.HashMap<Integer,Float>();
+        for (var note : notes) {
+            if (note.measureIndex() != 0 || note.staffCount() != 2 || note.staffIndex() != staff) continue;
+            for (int spacing=6; spacing<=maxGap; spacing++) {
+                int seed = Math.round(note.pageY()*height + (note.staffStep() * .5f - 4) * spacing) - top;
+                for (int offset=-2; offset<=2; offset++) {
+                    int first = seed + offset;
+                    if (first < 1 || first + 4*spacing + 1 >= darkness.length) continue;
+                    float line = 1, space = 0;
+                    for (int i=0; i<5; i++) {
+                        int y=first+i*spacing;
+                        line = Math.min(line, Math.max(darkness[y], Math.max(darkness[y-1],darkness[y+1])));
+                        if (i < 4) space += darkness[y+(spacing+1)/2];
+                    }
+                    if (line < .26f || line - space*.175f < .16f) continue;
+                    int frame = first * (maxGap+1) + spacing;
+                    support.merge(frame, line - space*.175f - Math.abs(offset)*.03f, Float::sum);
+                }
+            }
+        }
+        var best = support.entrySet().stream().max(java.util.Map.Entry.<Integer,Float>comparingByValue()
+                .thenComparingInt(entry -> -entry.getKey())).orElse(null);
+        if (best == null) return null;
+        int code = best.getKey();
+        return new float[]{top + code / (maxGap+1), code % (maxGap+1)};
+    }
+
     private static ScoreMeterChange openingGlyphs(byte[] labels, byte[] gray,
             int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes) {
         for (var meter : MeterFontMatcher.standaloneReadings(labels, gray, width, height, measures, notes)) {
@@ -139,10 +248,14 @@ final class WrittenMeterLaneEvidence {
     }
 
     private static double repeatedPairedClock(List<ScoreNoteEvent> notes, int limit) {
+        return repeatedPairedClock(notes, 0, limit);
+    }
+
+    private static double repeatedPairedClock(List<ScoreNoteEvent> notes, int firstBar, int limit) {
         int sample = Math.min(6, limit);
         double selected = Double.NaN;
         int agreeing = 0;
-        for (int bar = 0; bar < sample; bar++) {
+        for (int bar = firstBar; bar < sample; bar++) {
             var totals = barTotals(notes, bar);
             if (totals.complete().size() != 2) continue;
             double upper = totals.complete().get(0);
@@ -151,7 +264,7 @@ final class WrittenMeterLaneEvidence {
             selected = upper;
             agreeing++;
         }
-        return agreeing >= 3 && agreeing * 2 > sample ? selected : Double.NaN;
+        return agreeing >= 3 && agreeing * 2 > sample - firstBar ? selected : Double.NaN;
     }
 
     /** A complete repeated clock in a cropped grand staff can supply an omitted meter.

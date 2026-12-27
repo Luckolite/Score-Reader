@@ -2696,8 +2696,8 @@
       "source_sha256": "0a6547f2a73bf2845ee0374076de510bf26acd81f957fc3bba789da21b155905",
       "source_normalized_sha256": "2288c5921ca64a52b6611c9a947ba8f0f945bcde2d7ff0118a5670a1754f7616",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
-      "standalone_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
-      "standalone_normalized_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "standalone_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
+      "standalone_normalized_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "license": "Apache-2.0",
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "reviewed_source_state": "committed-app-source",
@@ -2705,7 +2705,8 @@
       "review_note": "Generated Android and Windows guides accept an unambiguous 4/4 matching both printed staves before falling back to a conflicting 1/4 header. Explicit and origin-owned readings stay authoritative. Standalone already consults MeterFontMatcher before its paired header.",
       "layout_sync_review": "Both select registered origins then paired-header evidence only if no earlier opening meter is present. The guide template supplies its own list insertion prefix.",
       "integrated_source_review": "Both recover partial paired signatures and use overlapping voice evidence for opening measure lengths. Standalone inlines the generated step. Both select registered origins then paired-header evidence only if no earlier opening meter is present. The guide template supplies its own list insertion prefix.",
-      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
@@ -13488,9 +13489,9 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "d231b3cb20b5b56c2a2fced74111f38c9a26906ce7b97cd93b27bb4ff5296c5d",
-      "source_normalized_sha256": "d231b3cb20b5b56c2a2fced74111f38c9a26906ce7b97cd93b27bb4ff5296c5d",
-      "standalone_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "source_sha256": "9c9f963f8d24837e72fac1e16508802582db5e2348cc25df54a524ea105751df",
+      "source_normalized_sha256": "9c9f963f8d24837e72fac1e16508802582db5e2348cc25df54a524ea105751df",
+      "standalone_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "license": "Apache-2.0",
       "review_note": "Both no-OCR callers use the shared opening quarter evidence after their existing optical routes. Earlier geometry and caller-owned signatures keep precedence.",
       "reviewed_app_commit": "f9dcfd67ebedf3845ae0358d2fb2cfb1532b821f",
@@ -13505,7 +13506,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "standalone_normalized_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13739,7 +13740,8 @@
       "local_integration_review": "Retain app/worker guide template and standalone inline adapter. Run retained beam consensus on later pages, then B108 closing-rest and ledger-tuplet stages.",
       "accuracy_review": "The generated desktop compatibility path reports rejected-read disagreements via a diagnostic channel. Standalone Main uses its decoded-result field and preserves the matching geometry and note comparison.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
-      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
+      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -18142,16 +18144,17 @@
       "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
       "reviewed_source_state": "committed-app-source",
       "shared_notation_review": "Shared written-lane duration and tolerance proofs for meter corroboration.",
-      "source_sha256": "d34389efa24c1cf8ea4a5791a258fc3f7fa139a5cd40578933dec3fd01d302aa",
-      "source_normalized_sha256": "d34389efa24c1cf8ea4a5791a258fc3f7fa139a5cd40578933dec3fd01d302aa",
-      "standalone_sha256": "d61d5940dc8dc42411eee9d6602fb346036b7a27bcbe018cec5a43441a632ac8",
-      "standalone_normalized_sha256": "d61d5940dc8dc42411eee9d6602fb346036b7a27bcbe018cec5a43441a632ac8",
+      "source_sha256": "4e42495db0c5e86931479f0ab0ad15cc651b1c94e74050dd6c2e4fb4a8891254",
+      "source_normalized_sha256": "4e42495db0c5e86931479f0ab0ad15cc651b1c94e74050dd6c2e4fb4a8891254",
+      "standalone_sha256": "1d667cf4bcfb422695652900af5ea4bbb5b6fb9508c412622e047f0fbc85a16c",
+      "standalone_normalized_sha256": "1d667cf4bcfb422695652900af5ea4bbb5b6fb9508c412622e047f0fbc85a16c",
       "parallel_interpreter_review": "Shared rhythmic meter corroboration, preserving each buildÃ¢â‚¬â„¢s independent reading-list contract.",
       "fresh_work_meter_review": "A repeated complete written staff clock supplies a cropped opening meter while independently stemmed voices and contrary complete clocks veto inference.",
       "review_note": "Use exact staff topology identity so unrelated large-system lanes cannot share a written clock.",
       "free_time_and_deep_rails_review": "Reuse the existing complete written-lane check for independent surrounding measure clocks.",
       "large_staff_and_filled_chord_review": "Use exact staff topology identity so unrelated large-system lanes cannot share a written clock.",
-      "contrary_evidence_review": "Track complete lane clocks separately from possible totals."
+      "contrary_evidence_review": "Track complete lane clocks separately from possible totals.",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "ArticulationGlyphFlood.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArticulationGlyphFlood.java",
@@ -20598,8 +20601,8 @@
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "source_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
       "source_normalized_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
-      "standalone_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
-      "standalone_normalized_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "standalone_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
+      "standalone_normalized_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "historical_piano_voice_review": "The generated Android and Windows guide callers and standalone use the same low ledger half-rest call after pedal-alias removal and before triplet handling.",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "The same header reader and meter ownership run between multi-rest projection and whole-meter handling in the two templates and inline standalone.",
@@ -20611,7 +20614,8 @@
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
       "sequence68_review": "Reviewed corresponding optical and timing changes in both implementations of note-rhythm.java.",
-      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "BeamedNaturalRestOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamedNaturalRestOwnership.java",
@@ -22465,12 +22469,13 @@
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "source_sha256": "d959f3f78fcd9c46b11aaa448fb68e3f86341d469c9b21ddab08a6f11563459a",
       "source_normalized_sha256": "325ab53b867c59fc9e584d57241d5415602d1f60b3b9588c9d4942d003a16bb8",
-      "standalone_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
-      "standalone_normalized_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "standalone_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
+      "standalone_normalized_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "layout_sync_review": "The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "integrated_source_review": "Android and Windows generate the alias filters from this fragment. SheetInterpreter invokes the whole and paired filters and delegates harmonic and staff cleanup to FingeringAnnotationFilter. The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
-      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "OctaveFloodFillTraversalParityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OctaveFloodFillTraversalParityTest.java",
@@ -22661,12 +22666,13 @@
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "source_sha256": "099933708232fe7ec73734f7394043ef50da6344bc9201a96fa27525a88a1812",
       "source_normalized_sha256": "43dff697fcd129b3e0be423957a9bbf4b9fd142c70c529973b39e9dd2e2dfe90",
-      "standalone_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
-      "standalone_normalized_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "standalone_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
+      "standalone_normalized_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "layout_sync_review": "Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "integrated_source_review": "Both run the shared printed beam recovery with raw and prepared images. The app uses a generated phase and standalone calls the decoder directly. Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
-      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "prepare-expression.java.inc": {
       "source_path": "tools/guide-sources/fragments/prepare-expression.java.inc",
@@ -22676,12 +22682,13 @@
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "source_sha256": "306a08a3335d75eef25dce2d9467af86fdb605fbbfbc67ad5d6ea24a17a4d963",
       "source_normalized_sha256": "6d64d5ec7ae7f487df8d7f45f05e99bd0a36b78b635aa3d7c9d64b336ba648cd",
-      "standalone_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
-      "standalone_normalized_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "standalone_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
+      "standalone_normalized_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "layout_sync_review": "The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "integrated_source_review": "The generated guide prepares expression inputs for the app page model. The standalone page pipeline builds the corresponding observations inline and exports them through Main. The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
-      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "measure-boundaries.java.inc": {
       "source_path": "tools/guide-sources/fragments/measure-boundaries.java.inc",
@@ -22691,8 +22698,8 @@
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "source_sha256": "d2d0c73898343ef203351b12c966431cf78c99ef652943ec41e5e66d995701ff",
       "source_normalized_sha256": "1d73e8ed33cbfc7fc9be56c26e5f7943032fac99a12b75af79a14ad9e2282cb1",
-      "standalone_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
-      "standalone_normalized_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "standalone_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
+      "standalone_normalized_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "layout_sync_review": "Both restore clipped openings and closings and recover interrupted header meters. Standalone performs its ledger and overlapping-row checks before evaluating interrupted openings. The guides provide a boundary reader.",
       "integrated_source_review": "Both call PairedBeamDivider and ContinuousBeamDivider before assigning the remaining boundaries. The generated fragment serves Android and the Windows worker. Standalone inlines these calls in SheetInterpreter.",
       "sequence48_review": "HeaderMeterBoundary runs after FingeringGuideBarlines in both the shared fragment and standalone recognition path.",
@@ -22700,7 +22707,8 @@
       "sequence49_review": "Preserve header removal evidence across meter inference and printed system start checks.",
       "sequence57_review": "Reviewed corresponding optical and timing changes in both implementations of measure-boundaries.java.",
       "sequence90_review": "Retain the original header for independent bracket recovery. Never restore a dismissed instrument-name column.",
-      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "PenultimateHarmonicQuarterClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClockTest.java",
@@ -31580,12 +31588,13 @@
       "license": "Apache-2.0",
       "source_sha256": "a1385026c8759b1770c48d818ada80a9475cdc3da62027677fae8070f6d39f58",
       "source_normalized_sha256": "7db504f10921da91c05e74037bb6c5d74fd6a42e66a78214de75a2068cae4166",
-      "standalone_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
-      "standalone_normalized_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "standalone_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
+      "standalone_normalized_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
-      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "AlignedAugmentations.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedAugmentations.java",
@@ -32824,12 +32833,13 @@
       "license": "Apache-2.0",
       "source_sha256": "1b75cf510e5d3f0a32eadcb712b8fcf591169ffdeca5f41af68ce8616b2c9ea5",
       "source_normalized_sha256": "1b75cf510e5d3f0a32eadcb712b8fcf591169ffdeca5f41af68ce8616b2c9ea5",
-      "standalone_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
-      "standalone_normalized_sha256": "3ccce4da7289d296dc3cc18a82c022128f1937e9e07aaea158f034cbc0cdea01",
+      "standalone_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
+      "standalone_normalized_sha256": "d2089bc5711d99d2d75c684cbe25442ed0b6afb47ab93ab2a39efef9b6cb9f9b",
       "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
-      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules."
+      "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
@@ -35707,6 +35717,26 @@
       "review_note": "Authored owner contradictions, split-system numbering, disputed geometry and incomplete pickup controls.",
       "reviewed_app_commit": "5bd449957b3986996bf9430a27bbb1ccc925d70a",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
+    },
+    "ExtendedMeterCounters.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/ExtendedMeterCounters.java",
+      "source_sha256": "62c162b1e3cba6ab9194d6a32c5a471dd5f18aed4c19e834d5d59c1fa703c639",
+      "source_normalized_sha256": "62c162b1e3cba6ab9194d6a32c5a471dd5f18aed4c19e834d5d59c1fa703c639",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ExtendedMeterCounters.java",
+      "standalone_sha256": "15fb25278d91d15f09d382686b071f6cf666f664fdbec8beb42c04c50c38f5b7",
+      "standalone_normalized_sha256": "15fb25278d91d15f09d382686b071f6cf666f664fdbec8beb42c04c50c38f5b7",
+      "license": "Apache-2.0",
+      "review_note": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
+    },
+    "ExtendedMeterCountersTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ExtendedMeterCountersTest.java",
+      "source_sha256": "ee204e4e3e180941590e9d19dafb12370e33c8c80eac8356f6e516e970634a72",
+      "source_normalized_sha256": "ee204e4e3e180941590e9d19dafb12370e33c8c80eac8356f6e516e970634a72",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ExtendedMeterCountersTest.java",
+      "standalone_sha256": "4cf8542aa0f54667b750865f49160ba0848d73c10d8e0f89fb2caac3b774d571",
+      "standalone_normalized_sha256": "4cf8542aa0f54667b750865f49160ba0848d73c10d8e0f89fb2caac3b774d571",
+      "license": "Apache-2.0",
+      "review_note": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
     }
   },
   "finite_curved_approach_review": {
