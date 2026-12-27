@@ -40,6 +40,17 @@ def releasing_links(rows, relations, compatible=lambda earlier, current: True):
             for _, earlier in values[first:last]:
                 if rows[earlier]['start'] < row['start'] and compatible(rows[earlier], row):
                     candidates.add(earlier)
+        if len(candidates) > 1:
+            # A fast repeated pitch can fit several consecutive releases inside
+            # the jitter window. Only the immediate, exact same-lane predecessor
+            # can win, and only when no other candidate overlaps its sounding span.
+            exact = [i for i in candidates if rows[i]['lane'] == row['lane']
+                     and abs(rows[i]['end'] - row['start']) <= 1e-7]
+            if len(exact) == 1:
+                owner = exact[0]
+                if all(rows[i]['lane'] == row['lane'] and rows[i]['end'] <= rows[owner]['start'] + 1e-7
+                       for i in candidates if i != owner):
+                    candidates = {owner}
         if len(candidates) == 1:
             proposed[index] = candidates.pop()
     uses = Counter(proposed.values())

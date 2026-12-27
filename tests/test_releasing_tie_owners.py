@@ -107,6 +107,29 @@ class ReleasingTieTests(unittest.TestCase):
         self.assertEqual({}, releasing_links(rows, lambda row: [(row['lane'], 0)]))
         self.assertEqual({0: 1}, releasing_links(rows, lambda row: [(row['lane'], .01)]))
 
+    def test_consecutive_fast_releases_do_not_steal_exact_tie(self):
+        for duration in (1 / 8, 1 / 9, 1 / 16):
+            with self.subTest(duration=duration):
+                notes = [note(i * duration, duration, i > 0) for i in range(5)]
+                played = attacks(notes)
+                self.assertEqual([0], [t for t, s, _, _ in played if s & 240 == 144])
+                self.assertEqual([round(5 * duration * 480)],
+                                 [t for t, s, _, _ in played if s & 240 == 128])
+
+    def test_exact_link_requires_nonoverlapping_same_lane_predecessors(self):
+        for change in ({}, dict(end=.1), dict(lane=1), dict(end=.125)):
+            with self.subTest(change=change):
+                old = dict(start=0., end=.0625, lane=0)
+                old.update(change)
+                prior = dict(start=.0625, end=.125, lane=0)
+                tied = dict(start=.125, end=.1875, lane=0, tied=True)
+                nearby = lambda row: [(0, .125), (1, .125)]
+                self.assertEqual({0: 2} if not change else {},
+                                 releasing_links([tied, old, prior], nearby))
+                self.assertFalse(releasing_links([tied, dict(tied), old, prior], nearby))
+                prior['end'] = .124
+                self.assertFalse(releasing_links([tied, old, prior], nearby))
+
     def test_actual_python_sound_aggregation_before_mocked_bridge_transport(self):
         for notes, expected in [([note(0, 2), note(1, .5), note(2, 1, True)], [(0, 3), (1, 1.5)]),
                                 ([note(0, 2), note(1, 1), note(2, 1, True)], [(0, 2), (1, 2), (2, 3)]),

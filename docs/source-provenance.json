@@ -35117,6 +35117,22 @@
       "standalone_sha256": "b707a173fb9213cee7773a3a6aeea64903ab775b2138aa321a42d61dabf2dfe2",
       "standalone_normalized_sha256": "b707a173fb9213cee7773a3a6aeea64903ab775b2138aa321a42d61dabf2dfe2",
       "reviewed_app_commit": "3cfb443f79e9eea4105051ce7a225e83976ff4c8"
+    },
+    "src/sheet_music_recognition/tie_owners.py": {
+      "standalone_path": "src/sheet_music_recognition/tie_owners.py",
+      "license": "Apache-2.0",
+      "origin": "Standalone source-linked tied releases prefer the exact same-lane predecessor when earlier releases do not overlap.",
+      "standalone_sha256": "322d36f9087636a0e509baee047572fd6c99598f3638235d37a37be406dee592",
+      "standalone_normalized_sha256": "322d36f9087636a0e509baee047572fd6c99598f3638235d37a37be406dee592",
+      "review_note": "Standalone source-linked tied releases prefer the exact same-lane predecessor when earlier releases do not overlap."
+    },
+    "tests/test_releasing_tie_owners.py": {
+      "standalone_path": "tests/test_releasing_tie_owners.py",
+      "license": "Apache-2.0",
+      "origin": "Original regression coverage for dense tied reattacks and preserved ambiguity with parallel sources.",
+      "standalone_sha256": "6fc3837ecf132af7c2e510cebe5a969b8bcd6cf87bc60119ff44b6510f9bee58",
+      "standalone_normalized_sha256": "6fc3837ecf132af7c2e510cebe5a969b8bcd6cf87bc60119ff44b6510f9bee58",
+      "review_note": "Original regression coverage for dense tied reattacks and preserved ambiguity with parallel sources."
     }
   },
   "finite_curved_approach_review": {
