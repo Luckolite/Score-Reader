@@ -8353,6 +8353,8 @@ final class OmrScoreInterpreter {
                             head.centerX, head.centerY, head.minX, head.maxX))
                             || (pairedOpeningFour != null && pairedOpeningFour.ownsDashedRuleHead(
                                     gray, width, height, head.centerX, head.centerY, opening.right() * width))
+                            || PairedOpeningFourInk.openStroke(gray, width, height, opening.left() * width,
+                                    staffs, head.centerX, head.centerY, head.maxX - head.minX + 1, head.maxY - head.minY + 1)
                             || pairedMeterIsland(labels, width, height, opening, staffs,
                                     head.centerX, head.centerY, head.minX, head.maxX)
                             || PrintedNoteContrast.paperTexture(

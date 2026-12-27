@@ -110,4 +110,33 @@ public class PairedOpeningFourInkTest {
     private static void line(byte[] gray, int y, int from, int to) {
         Arrays.fill(gray, y * WIDTH + from, y * WIDTH + to, (byte) 45);
     }
+
+    @Test public void tallOpenDigitsRequireEachDiagonalAndTheCommonJoin() {
+        var upper = new OmrScoreInterpreter.Staff(80, 144, 16);
+        var lower = new OmrScoreInterpreter.Staff(240, 304, 16);
+        upper.count = lower.count = 2;
+        lower.index = 1;
+        var pair = java.util.List.of(upper, lower);
+        byte[] raw = new byte[WIDTH * HEIGHT];
+        Arrays.fill(raw, (byte) 255);
+        for (int y : new int[]{80, 144, 240, 304}) {
+            for (int j = -11; j <= 25; j++)
+                Arrays.fill(raw, (y + j) * WIDTH + 198, (y + j) * WIDTH + 203, (byte) 0);
+            for (int j = 1; j <= 6; j++)
+                Arrays.fill(raw, (y + j) * WIDTH + 176, (y + j) * WIDTH + 210, (byte) 0);
+            for (int j = -27; j <= 5; j++) {
+                int x = 178 - j / 2;
+                Arrays.fill(raw, (y + j) * WIDTH + x - 3, (y + j) * WIDTH + x + 3, (byte) 0);
+            }
+        }
+        assertFalse(PairedOpeningFourInk.openStroke(raw, WIDTH, HEIGHT, 198, pair, 205, 308, 9, 7));
+        for (int y = 80; y <= 304; y++) raw[y * WIDTH + 100] = 0;
+        assertTrue(PairedOpeningFourInk.openStroke(raw, WIDTH, HEIGHT, 198, pair, 205, 308, 9, 7));
+        assertTrue(PairedOpeningFourInk.openStroke(raw, WIDTH, HEIGHT, 198, pair, 205, 84, 6, 6));
+        assertFalse(PairedOpeningFourInk.openStroke(raw, WIDTH, HEIGHT, 198, pair, 242, 308, 9, 7));
+        assertFalse(PairedOpeningFourInk.openStroke(raw, WIDTH, HEIGHT, 198, pair, 205, 308, 19, 16));
+        for (int y = 212; y < 240; y++)
+            Arrays.fill(raw, y * WIDTH + 170, y * WIDTH + 196, (byte) 255);
+        assertFalse(PairedOpeningFourInk.openStroke(raw, WIDTH, HEIGHT, 198, pair, 205, 308, 9, 7));
+    }
 }

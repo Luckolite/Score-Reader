@@ -31,6 +31,50 @@ final class PairedOpeningFourInk {
         }
     }
 
+    // In a tall handwritten 4 the crossbar straddles an outer staff rule.
+    // It can leave a small head label just beyond the shaft. Require four
+    // separate open digits on one axis, with a physical join to their left.
+    static boolean openStroke(byte[] gray, int width, int height, float edge,
+            java.util.List<OmrScoreInterpreter.Staff> staffs, float x, float y, int w, int h) {
+        if (staffs.size() < 2 || x < edge || x - edge > 32) return false;
+        var a = staffs.get(0);
+        var b = staffs.get(1);
+        float gap = (a.gap + b.gap) * .5f;
+        if (a.count != 2 || b.count != 2 || a.index != 0 || b.index != 1 || !(gap >= 10 && gap <= 32)
+                || Math.abs(a.gap - b.gap) > gap * .1f || b.top - a.top < 7 * gap || b.top - a.top > 13 * gap
+                || x - edge > gap || w > gap || h > gap || x < 8 * gap || x + gap >= width
+                || a.top < 2 * gap || b.bottom + 2 * gap >= height) return false;
+        float near = Math.min(Math.min(Math.abs(y - a.top), Math.abs(y - a.bottom)),
+                Math.min(Math.abs(y - b.top), Math.abs(y - b.bottom)));
+        if (near > .55f * gap) return false;
+        for (int shaft = Math.round(x - gap * .7f); shaft <= Math.round(x); shaft++) {
+            if (!openDigit(gray, width, shaft, a.top, gap) || !openDigit(gray, width, shaft, a.bottom, gap)
+                    || !openDigit(gray, width, shaft, b.top, gap) || !openDigit(gray, width, shaft, b.bottom, gap))
+                continue;
+            for (int bar = Math.round(shaft - gap * 7); bar <= Math.round(shaft - gap * 5); bar++)
+                if (OmrMeasurePostProcessor.verticalRuleAt(gray, width, bar,
+                        Math.round(a.top), Math.round(b.bottom), gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean openDigit(byte[] gray, int width, int x, float y, float gap) {
+        int upright = 0, slant = 0, cross = 0, clear = 0;
+        for (int i = 0; i < 8; i++) {
+            float t = i / 7f;
+            int row = Math.round(y + gap * (-.65f + 2.1f * t));
+            if ((gray[row * width + x] & 255) < 150) upright++;
+            int diagonal = Math.round(y - gap * (.22f + 1.38f * t));
+            int column = Math.round(x - gap * (1.26f - .71f * t));
+            if ((gray[diagonal * width + column] & 255) < 150) slant++;
+            int arm = Math.round(x + gap * (-1.32f + 1.66f * t));
+            if ((gray[Math.round(y + gap * .25f) * width + arm] & 255) < 150) cross++;
+            int space = Math.round(y + gap * (.62f + .82f * t));
+            if ((gray[space * width + Math.round(x - gap * .7f)] & 255) > 175) clear++;
+        }
+        return upright >= 6 && slant >= 5 && cross >= 6 && clear >= 5;
+    }
+
     static boolean staffRuleOnly(byte[] gray, int width, int height, float x, float line, float gap) {
         if (gray == null || gap < 20 || gap > 42) return false;
         int center = Math.round(x), row = Math.round(line);
