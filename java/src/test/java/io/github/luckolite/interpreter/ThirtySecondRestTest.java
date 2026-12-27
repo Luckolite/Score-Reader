@@ -200,4 +200,32 @@ public class ThirtySecondRestTest {
         Arrays.fill(full, W * 73, W * 74, (byte) 255);
         assertEquals(.25, clipped(full), 0);
     }
+
+    private List<ScoreRestEvent> wide(byte[] gray, byte[] original) {
+        var rests = new java.util.ArrayList<ScoreRestEvent>();
+        boolean[] rules = new boolean[66];
+        for (int y = 76; y <= 124; y += 16) rules[y - 64] = true;
+        SixteenthRestDetector.inspectOwnedMode(gray, original, W, H,
+                List.of(new MeasureRegion(0, 1, 0, 1)), List.of(),
+                new SixteenthRestDetector.Staff(60, 124, 16, 0, 1), 64, 129, rules,
+                163, 189, rests, new java.util.ArrayList<>(), true, false, false, false,
+                false, false, false, 92f / H, false, null);
+        return rests;
+    }
+
+    @Test public void wideFlaggedContourNeedsTheCompleteOriginalDiagonal() {
+        byte[] upright = raster(3, true), wide = upright.clone();
+        for (int row = 64; row < 124; row++) {
+            int shift = Math.round((94 - row) / 10f);
+            for (int x = 148; x <= 210; x++) wide[row * W + x] = upright[row * W + x - shift];
+        }
+        var detected = wide(wide, wide);
+        assertEquals(1, detected.size());
+        assertEquals(.125, detected.get(0).durationBeats(), 0);
+        assertEquals(detected, wide(wide, wide.clone()));
+        byte[] broken = wide.clone();
+        Arrays.fill(broken, W * 73, W * 74, (byte) 255);
+        assertTrue(wide(wide, broken).isEmpty());
+        assertTrue(wide(broken, broken).isEmpty());
+    }
 }

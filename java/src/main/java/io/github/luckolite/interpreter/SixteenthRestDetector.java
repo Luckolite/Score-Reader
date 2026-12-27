@@ -3749,6 +3749,26 @@ final class SixteenthRestDetector {
             bulbs = FlaggedRestContourEvidence.restBulbs(ink, lines, top, first, maxY, gap, false);
         }
         if (bulbs.size() != 3 || bulbs.get(0) >= minY || bulbs.get(1) <= minY) return false;
+        if (!descendingBulbShaft(pixels, width, left, edge, gap, bulbs)) return false;
+        return FlaggedRestContourEvidence.completeFlaggedRestContour(pixels, width, height, measures, notes,
+                staff, top, maxY, lines, left, edge, first, maxY, gap, false, false, true,
+                false, false, false, ink, false, null);
+    }
+
+    private static boolean sameRestInk(byte[] gray, byte[] source, int width, int left, int right,
+            int top, int bottom) {
+        if (gray == source) return true;
+        if (source == null || source.length != gray.length) return false;
+        for (int y = top; y <= bottom; y++) {
+            for (int i = y * width + left, last = i + right - left; i <= last; i++)
+                if (((gray[i] & 255) < 170) != ((source[i] & 255) < 170)) return false;
+        }
+        return true;
+    }
+
+    private static boolean descendingBulbShaft(byte[] pixels, int width, int left, int edge,
+            float gap, List<Integer> bulbs) {
+        if (bulbs.size() != 3) return false;
         int priorX = -1, priorY = -1;
         for (int center : bulbs) {
             int x = edge;
@@ -3769,9 +3789,7 @@ final class SixteenthRestDetector {
             priorX = x;
             priorY = center;
         }
-        return FlaggedRestContourEvidence.completeFlaggedRestContour(pixels, width, height, measures, notes,
-                staff, top, maxY, lines, left, edge, first, maxY, gap, false, false, true,
-                false, false, false, ink, false, null);
+        return true;
     }
 
     private static int counterRowInk(
@@ -4139,8 +4157,17 @@ final class SixteenthRestDetector {
         // The new full-depth bulb-only view is restricted to a complete two-bulb
         // rest. It cannot reinterpret existing deep eighth or quarter phases.
         if (deepLowered && bulbOnly && (!sixteenth || thirtySecond)) return;
-        // Only complete two-bulb rests may exceed the ordinary contour width.
-        if (wideContour && (!sixteenth || quarter || half || whole || thirtySecond)) return;
+        // A third staggered bulb adds width. Retain the ordinary contour and
+        // foot checks below, and require the actual diagonal through all three.
+        if (wideContour) {
+            if (thirtySecond) {
+                if (quarterBudget != null || !ordinary || lowered || bulbOnly
+                        || right - left + 1 > 1.8f * gap
+                        || !sameRestInk(gray, ownershipGray, width, left, right, minY, maxY)
+                        || !descendingBulbShaft(gray, width, left, right, gap,
+                                FlaggedRestContourEvidence.restBulbs(ink, line, top, minY, maxY, gap, false))) return;
+            } else if (!sixteenth || quarter || half || whole) return;
+        }
         if (sixteenth
                 && !quarter
                 && !half
