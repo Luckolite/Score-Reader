@@ -12221,15 +12221,15 @@
     },
     "ScoreNavigationDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationDetector.java",
-      "source_sha256": "7948d419c7384a51042f983622271533350d99445e37fe2c68fa3af5088f2014",
-      "source_normalized_sha256": "7948d419c7384a51042f983622271533350d99445e37fe2c68fa3af5088f2014",
-      "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
-      "standalone_sha256": "808a94c5062b68dc495f7173aff493f6a7cd1a59e929b0484bcdae509f411ed0",
+      "source_sha256": "c63a23441c875f645c3f001f6c0da7b313221bce4b9ea6438bacb9749c518325",
+      "source_normalized_sha256": "c63a23441c875f645c3f001f6c0da7b313221bce4b9ea6438bacb9749c518325",
+      "review_note": "Both runtimes preserve verified sign ink, decline competing split jump readings, and retain separately printed navigation actions.",
+      "standalone_sha256": "59cc0de269df776fc8f6dfb4bf423990fde85ea52ffbe02c39ad22e026de6603",
       "reviewed_source_state": "Verified phrase ownership and shared barline anchoring in the app and standalone. Original synthetic controls cover Coda glyphs and repeated Segno.",
-      "reviewed_app_commit": "92008877ade222263a8c7cbd37f75239a81fb71b",
+      "reviewed_app_commit": "39ed2a45e77f253941b0f1e7434ea31348f7ed38",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNavigationDetector.java",
       "recognition151_review_note": "Both producers retain raised Segno destinations, PDF navigation evidence, and the shared-barline Segno rule.",
-      "standalone_normalized_sha256": "808a94c5062b68dc495f7173aff493f6a7cd1a59e929b0484bcdae509f411ed0",
+      "standalone_normalized_sha256": "59cc0de269df776fc8f6dfb4bf423990fde85ea52ffbe02c39ad22e026de6603",
       "shared_direction_review": "Namespace-equivalent printed navigation and owner selection. NavigationEvidencePolicy preserves numbered coda, repeat qualifier, and trailing system behavior of the paired build. ASCII separators use a direct scan. Non-ASCII text keeps the original runtime regex."
     },
     "ScoreNavigationNoteProjection.java": {
@@ -34804,6 +34804,19 @@
       "standalone_sha256": "d1745d0425c27ea3d3c8dd1f8946f66da0adbe23b7a6d15504d6feddc400b287",
       "standalone_normalized_sha256": "d1745d0425c27ea3d3c8dd1f8946f66da0adbe23b7a6d15504d6feddc400b287",
       "review_note": "Standalone now runs the existing app footer ownership controls."
+    },
+    "NavigationCollisionTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/NavigationCollisionTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/NavigationCollisionTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "origin": "Original synthetic regression coverage.",
+      "source_sha256": "53a78a6b80c64a4f93d5eb5b26107dcee7e02b59ca9b6c0c5eb4fa3500ddf362",
+      "source_normalized_sha256": "53a78a6b80c64a4f93d5eb5b26107dcee7e02b59ca9b6c0c5eb4fa3500ddf362",
+      "review_note": "Paired original sign, suffix disagreement, and nearby independent instruction fixtures.",
+      "standalone_sha256": "bdef9c266c9bcb771f47f7f40ef47f48930bcf3e922fbb67711579466c3655ce",
+      "standalone_normalized_sha256": "bdef9c266c9bcb771f47f7f40ef47f48930bcf3e922fbb67711579466c3655ce",
+      "reviewed_app_commit": "39ed2a45e77f253941b0f1e7434ea31348f7ed38"
     }
   },
   "finite_curved_approach_review": {

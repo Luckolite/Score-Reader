@@ -96,9 +96,20 @@ final class ScoreNavigationDetector {
 
     private ScoreNavigationDetector() {}
 
+    // NUMBERED_CODA always requires a nonzero ASCII digit. Most OCR labels
+    // and candidate substrings can bypass the full pattern.
+    private static boolean possibleNumberedCoda(String text) {
+        if (!NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS) return false;
+        for (int i = text.length() - 1; i >= 5; i--) {
+            char c = text.charAt(i);
+            if (c >= '1' && c <= '9') return true;
+        }
+        return false;
+    }
+
     static ScorePlaybackDirection.Kind kind(String text) {
         if (text == null) return null;
-        if (NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS) {
+        if (possibleNumberedCoda(text)) {
             var matcher = NUMBERED_CODA.matcher(text.strip());
             if (matcher.matches()) return numberedCodaKind(matcher.group(1));
         }
@@ -150,7 +161,7 @@ final class ScoreNavigationDetector {
     }
 
     private static Phrase phrase(String text, float left, float right, float top, float bottom) {
-        if (NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS) {
+        if (possibleNumberedCoda(text)) {
             var matcher = NUMBERED_CODA.matcher(text.strip());
             if (matcher.matches()) {
                 var named = numberedCodaKind(matcher.group(1));
@@ -361,6 +372,78 @@ final class ScoreNavigationDetector {
         return result;
     }
 
+    // Verified sign components expose a center and height, not their full horizontal
+    // bounds. Only reject a contrary OCR label tightly confined to a single sign.
+    private static boolean signOwnsInk(PlayingTechniqueDetector.Word word, List<Glyph> signs,
+            int width, int height) {
+        float w = (word.right() - word.left()) * width;
+        float h = (word.bottom() - word.top()) * height;
+        if (!(h > 0 && w >= .45f * h && w <= 1.25f * h)) return false;
+        for (var sign : signs) {
+            if (sign.kind() != ScorePlaybackDirection.Kind.SEGNO
+                    && sign.kind() != ScorePlaybackDirection.Kind.CODA) continue;
+            float size = (sign.bottom() - sign.top()) * height;
+            if (!(size > 0 && Math.abs((word.left() + word.right()) * .5f - sign.centerX())
+                            * width <= .12f * size
+                    && Math.abs(word.top() - sign.top()) * height <= .14f * size
+                    && Math.abs(word.bottom() - sign.bottom()) * height <= .14f * size)) continue;
+            var reading = phrase(word.text(), word.left(), word.right(), word.top(), word.bottom());
+            return reading != null && !reading.numbered() && reading.kind() != sign.kind();
+        }
+        return false;
+    }
+
+    private static boolean sameSuffix(
+            PlayingTechniqueDetector.Word a, PlayingTechniqueDetector.Word b) {
+        float w = Math.max(a.right() - a.left(), b.right() - b.left());
+        float h = Math.max(a.bottom() - a.top(), b.bottom() - b.top());
+        return w > 0 && h > 0
+                && Math.min(a.right(), b.right()) - Math.max(a.left(), b.left()) >= .85f * w
+                && Math.min(a.bottom(), b.bottom()) - Math.max(a.top(), b.top()) >= .85f * h;
+    }
+
+    // Rival interpretations of one suffix must not turn into a jump by input order.
+    // Preserve the entire envelope even on abstention so individual words cannot
+    // act as a bare jump, an independent Fine or an extra Coda destination.
+    private static Phrase suffixOwner(List<PlayingTechniqueDetector.Word> line, int index,
+            String prefix, Phrase joined, List<Phrase> disputed) {
+        var next = line.get(index);
+        var owner = joined;
+        float right = joined.right(), bottom = joined.bottom();
+        boolean conflict = false;
+        for (int j = index + 1; j < line.size() && line.get(j).left() < next.right(); j++) {
+            var other = line.get(j);
+            boolean same = sameSuffix(next, other);
+            if (!same && (other.left() != next.left() || other.top() != next.top()
+                    || other.bottom() != next.bottom())) continue;
+            var rival = phrase(prefix + " " + other.text(), joined.left(), other.right(),
+                    joined.top(), other.bottom());
+            if (rival == null) continue;
+            if (same) {
+                conflict |= joined.kind() != rival.kind()
+                        || !joined.codaNumber().equals(rival.codaNumber());
+            } else {
+                // At the same origin a wider box may include a trailing destination number.
+                if (joined.kind() != rival.kind() || joined.numbered() == rival.numbered()
+                        || rival.numbered() != (other.right() > next.right())) continue;
+                if (rival.numbered()) {
+                    conflict |= owner.numbered() && !owner.codaNumber().equals(rival.codaNumber());
+                    owner = rival;
+                }
+            }
+            // Only this local candidate line is mutable. A duplicate token must
+            // not consume a following standalone digit.
+            line.remove(j--);
+            right = Math.max(right, other.right());
+            bottom = Math.max(bottom, other.bottom());
+        }
+        if (right != owner.right() || bottom != owner.bottom())
+            owner = new Phrase(owner.kind(), owner.left(), right, owner.top(), bottom,
+                    owner.codaNumber(), owner.printedText());
+        if (conflict) disputed.add(owner);
+        return owner;
+    }
+
     static List<ScorePlaybackDirection> detect(
             List<PlayingTechniqueDetector.Word> input,
             List<Glyph> glyphs,
@@ -375,6 +458,8 @@ final class ScoreNavigationDetector {
         var punctuatedDaCapo = NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS ? new java.util.HashSet<Phrase>() : null;
         var words = new ArrayList<PlayingTechniqueDetector.Word>();
         if (input != null) words.addAll(input);
+        if (!marks.isEmpty()) words.removeIf(word -> signOwnsInk(word, marks, width, height));
+        var disputed = new ArrayList<Phrase>();
         words.sort(
                 Comparator.comparingDouble(PlayingTechniqueDetector.Word::top)
                         .thenComparingDouble(PlayingTechniqueDetector.Word::left));
@@ -410,13 +495,22 @@ final class ScoreNavigationDetector {
                 var next = line.get(i);
                 float h = Math.max(bottom - word.top(), next.bottom() - next.top());
                 if ((next.left() - right) * width > h * height * 1.3f) break;
+                String prefix = text;
                 text += " " + next.text();
                 right = next.right();
                 bottom = Math.max(bottom, next.bottom());
                 var joined = phrase(text, word.left(), right, word.top(), bottom);
                 // Bare chord names can straddle a barline. Keep complete instructions.
                 if (joined != null && !(NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS && i == 1 && joined.kind() == ScorePlaybackDirection.Kind.DA_CAPO
-                        && splitChordNames(word, next, measures))) longest = joined;
+                        && splitChordNames(word, next, measures))) {
+                    longest = joined;
+                    if (i + 1 == line.size() || line.get(i + 1).left() >= right) continue;
+                    longest = suffixOwner(line, i, prefix, joined, disputed);
+                    if (disputed.contains(longest)) break;
+                    right = longest.right();
+                    bottom = longest.bottom();
+                    if (!longest.printedText().isEmpty()) text = longest.printedText();
+                }
             }
             if (longest != null) {
                 phrases.add(longest);
@@ -427,7 +521,7 @@ final class ScoreNavigationDetector {
         }
         // Use the complete printed phrase to assign any adjacent Coda symbol.
         var completePhrases = phrases.stream()
-                .filter(phrase -> phrases.stream().noneMatch(other ->
+                .filter(phrase -> !disputed.contains(phrase) && phrases.stream().noneMatch(other ->
                         other != phrase
                                 && other.left() <= phrase.left()
                                 && other.right() >= phrase.right()
