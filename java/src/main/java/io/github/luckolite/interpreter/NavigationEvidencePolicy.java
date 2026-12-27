@@ -4,7 +4,7 @@ package io.github.luckolite.interpreter;
 
 /** Selects the decoder's existing advanced printed navigation evidence. */
 final class NavigationEvidencePolicy {
-    static final boolean EXTENDED_PRINTED_DIRECTIONS = false;
+    static final boolean EXTENDED_PRINTED_DIRECTIONS = true;
 
     private NavigationEvidencePolicy() {}
 }
