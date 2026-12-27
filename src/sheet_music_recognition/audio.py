@@ -12,7 +12,7 @@ import tempfile
 from .continuous_slide_curve import SlideClock
 from .dynamic_performance import timeline
 from .midi import performance_events, performed_document, _performance_events_prepared
-from .typed_events import event_kind, validate_unpitched
+from .typed_events import event_kind, validate_export_event
 from .typed_performance import unpitched_intervals
 from dataclasses import dataclass
 
@@ -61,7 +61,7 @@ def _sample_events(document, bpm, *, unpitched_preview=None):
             raise ValueError('Unpitched audio needs an explicit UnpitchedAudioPreview policy')
         for page in document['pages']:
             for note in page['events']:
-                validate_unpitched(note)
+                validate_export_event(note, require_staff=True)
         document, bpm, expressive_document = performed_document(document, bpm)
         pitched = dict(document, pages=[dict(page, events=[note for note in page['events']
             if event_kind(note) == 'PITCHED']) for page in document['pages']])

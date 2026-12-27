@@ -41,6 +41,51 @@ def audio(document):
 
 
 class TypedConsumerTests(unittest.TestCase):
+    def test_raw_pitched_rows_are_checked_before_playback_and_notation(self):
+        import tempfile
+        from pathlib import Path
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        out = Path(temp.name) / "score.musicxml"
+        from sheet_music_recognition.musicxml import write_musicxml
+        for mixed in (False, True):
+            for field, values in [('midi', (False, -1, 128, None, 64.0, '64')),
+                                  ('staffIndex', (False, -1, 1, None)),
+                                  ('staffCount', (True, 0, None))]:
+                for value in values:
+                    with self.subTest(mixed=mixed, field=field, value=value):
+                        note = dict(pitched(1), **{field: value})
+                        doc = score([unpitched() if mixed else pitched(), note], directions=repeat())
+                        with self.assertRaisesRegex(ValueError, 'MIDI integer|staff index'):
+                            write_musicxml(doc, out)
+                        with self.assertRaisesRegex(ValueError, 'MIDI integer|staff index'):
+                            performance_events(doc, unpitched_preview=UnpitchedMidiPreview(37, 80, .1))
+                        with self.assertRaisesRegex(ValueError, 'MIDI integer|staff index'):
+                            _sample_events(doc, 120, unpitched_preview=UnpitchedAudioPreview())
+
+    def test_legacy_notation_can_omit_staff_but_not_pitch(self):
+        import tempfile
+        from pathlib import Path
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        out = Path(temp.name) / "score.musicxml"
+        from sheet_music_recognition.musicxml import write_musicxml
+        for field in ('staffIndex', 'staffCount', 'midi'):
+            note = pitched()
+            del note[field]
+            doc = score([note])
+
+            if field == 'midi':
+                with self.assertRaisesRegex(ValueError, 'MIDI integer'):
+                    write_musicxml(doc, out)
+            else:
+                write_musicxml(doc, out)
+                self.assertIn(b'<pitch>', out.read_bytes())
+            with self.assertRaises(ValueError):
+                performance_events(doc)
+            with self.assertRaises(ValueError):
+                _sample_events(doc, 120)
+
     def test_linear_unpitched_navigation_has_no_pitch_query(self):
         doc = score([unpitched(), pitched()])
         self.assertEqual(doc, project_navigation(doc))

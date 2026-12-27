@@ -21,6 +21,18 @@ def validate_staff(event, *, required):
         raise ValueError('Invalid staff index or count for decoded event')
 
 
+def validate_export_event(event, *, require_staff):
+    """Validate the decoded row before navigation, spelling or sounding conversion."""
+    kind = event_kind(event)
+    if kind == 'UNPITCHED':
+        validate_unpitched(event, require_staff=require_staff)
+    else:
+        if type(event.get('midi')) is not int or not 0 <= event['midi'] <= 127:
+            raise ValueError('Decoded note pitch must be a MIDI integer in 0..127')
+        validate_staff(event, required=require_staff)
+    return kind
+
+
 def validate_unpitched(event, *, require_staff=False):
     """Display position describes notation, never a sounding MIDI pitch."""
     if event_kind(event) != 'UNPITCHED':

@@ -12,7 +12,7 @@ from .page_extent import performed_extent
 from .printed_tab_capo import apply_capo
 from .navigation import _project_navigation
 from .source_tempo_clock import timed_changes
-from .typed_events import event_kind, validate_unpitched
+from .typed_events import event_kind, validate_export_event
 from .tie_owners import releasing_links, sound_lanes, tie_pitch
 from .typed_performance import unpitched_intervals
 from .guitar_effect import validate as validate_guitar, pitch_offset as guitar_pitch_offset
@@ -49,9 +49,7 @@ def _check_unpitched_clock(document, policy):
     unpitched = False
     for page in document['pages']:
         for note in page['events']:
-            event_kind(note)
-            validate_unpitched(note)
-            if event_kind(note) != 'UNPITCHED':
+            if validate_export_event(note, require_staff=True) != 'UNPITCHED':
                 continue
             unpitched = True
             start, duration, extent = note['startBeat'], note['durationBeats'], page['totalBeats']

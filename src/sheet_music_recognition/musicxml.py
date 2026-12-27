@@ -37,7 +37,7 @@ from .natural_harmonic_notation import MARK as NATURAL_HARMONIC_MARK
 from .printed_chord_export import owns as owns_chord
 from .printed_staff_labels import opening_labels, owns as owns_staff_label
 from .rest_kinds import rest_kind, full_measure_span
-from .typed_events import event_kind, validate_unpitched, notation_order, display_position
+from .typed_events import event_kind, validate_export_event, notation_order, display_position
 
 
 # Keep the existing MusicXML entry points for callers of the harmonic proofs.
@@ -385,8 +385,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     from .boundary_ties import resolve_boundary_ties
     for page in document['pages']:
         for event in page['events']:
-            event_kind(event)
-            validate_unpitched(event)
+            validate_export_event(event, require_staff=False)
         for row in page.get('score', {}).get('rests', []):
             if rest_kind(row) == 'FULL_MEASURE':
                 full_measure_span(page, row)
@@ -676,8 +675,6 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         printed_voice_sides.update(shared_sides)
         parallel_lower_rest = parallel_lower_rest_owners(page, source_notes, written_clocks)
         for note_index, (n, clock) in enumerate(zip(page['events'], written_clocks, strict=True)):
-            if event_kind(n) == 'PITCHED' and (not isinstance(n['midi'], int) or not 0 <= n['midi'] <= 127):
-                raise ValueError('MusicXML note pitch must be a MIDI integer in 0..127')
             start, duration, is_grace = clock
             placement = written.get(note_index)
             measure_index = n.get('measureIndex')

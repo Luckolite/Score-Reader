@@ -15264,11 +15264,11 @@
     "src/sheet_music_recognition/midi.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
       "reviewed_sha256": "5d5513b4c022fe3796781fbd3b34085e774028d655f33b888fbfcb93f0c0887e",
-      "reviewed_app_commit": "09a502fc0f57fe644ffa3b82a2b5450de6b48ed5",
+      "reviewed_app_commit": "1e0b43ffb268cbc7cdb6d275b04a1a249c004d62",
       "reviewed_source_state": "committed",
-      "review_note": "Supply arrangement-specific clocks to existing MIDI and PCM gain projection without extra render calls.",
-      "standalone_sha256": "5d5513b4c022fe3796781fbd3b34085e774028d655f33b888fbfcb93f0c0887e",
-      "standalone_normalized_sha256": "5d5513b4c022fe3796781fbd3b34085e774028d655f33b888fbfcb93f0c0887e",
+      "review_note": "Check typed raw rows before playback projection while retaining independent handling of transformed pitches.",
+      "standalone_sha256": "5523a72f3e1f5c83357bb7d3358cef620d5669dda5a480c18bad37df8f5da7e7",
+      "standalone_normalized_sha256": "5523a72f3e1f5c83357bb7d3358cef620d5669dda5a480c18bad37df8f5da7e7",
       "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
       "midi_performance_review": "Use the existing first-compatible pitched channel and bypass effect processing for the ordinary empty effect. Android uses its existing direct pitch-end channel table.",
       "standalone_path": "src/sheet_music_recognition/midi.py"
@@ -15276,21 +15276,21 @@
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
       "reviewed_sha256": "4fa825a1e5db3feec4aba1071776ae3f354d9fece9a827f01f9b7eef07fa1ba3",
-      "review_note": "Bind proved second-pass text to the earliest retained written target without changing note placement or unrolling navigation.",
+      "review_note": "Check decoded pitch and explicit lane ownership prior to spelling or tie resolution. Legacy omitted lanes remain available for notation.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "4fa825a1e5db3feec4aba1071776ae3f354d9fece9a827f01f9b7eef07fa1ba3",
+      "standalone_sha256": "94eb2040424fdc06d39ce846c8f09398bd188d4d024f7213ff3563df0795a6a7",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
-      "reviewed_app_commit": "7d32f4da303fbee18e3048013bd4aaca0dd21602",
+      "reviewed_app_commit": "1e0b43ffb268cbc7cdb6d275b04a1a249c004d62",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
       "recognition106_review_note": "Preserves Python written hairpin clocks and strict staff topology; existing exact-column mixed-topology abstention remains.",
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "4fa825a1e5db3feec4aba1071776ae3f354d9fece9a827f01f9b7eef07fa1ba3",
+      "standalone_normalized_sha256": "94eb2040424fdc06d39ce846c8f09398bd188d4d024f7213ff3563df0795a6a7",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
@@ -33497,11 +33497,11 @@
       "standalone_path": "src/sheet_music_recognition/audio.py",
       "license": "Apache-2.0",
       "reviewed_sha256": "a5ba041bebfe3b2fb081c1aa8db0aabdc874aa3482a508a4747576d1220d3561",
-      "reviewed_app_commit": "6355a0d6c91348398ca54e04c7bb9feb8479f7b3",
+      "reviewed_app_commit": "1e0b43ffb268cbc7cdb6d275b04a1a249c004d62",
       "reviewed_source_state": "committed",
-      "review_note": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests.",
-      "standalone_sha256": "a5ba041bebfe3b2fb081c1aa8db0aabdc874aa3482a508a4747576d1220d3561",
-      "standalone_normalized_sha256": "a5ba041bebfe3b2fb081c1aa8db0aabdc874aa3482a508a4747576d1220d3561",
+      "review_note": "Validate both types before separating pitched and unpitched audio preview events.",
+      "standalone_sha256": "83a4abf21c2a612efb55bc66fd481cf280630a85a24476bc978b05d8785ada1b",
+      "standalone_normalized_sha256": "83a4abf21c2a612efb55bc66fd481cf280630a85a24476bc978b05d8785ada1b",
       "accuracy_review": "Original staff-local dynamic projection for MIDI and PCM. Reviewed against ScoreDynamicsEnvelope and ScoreGainProjection with synthetic route, percussion and polyphony tests."
     },
     "src/sheet_music_recognition/dynamic_performance.py": {
@@ -35270,10 +35270,10 @@
       "standalone_path": "src/sheet_music_recognition/typed_events.py",
       "license": "Apache-2.0",
       "origin": "Original standalone implementation and regressions.",
-      "standalone_sha256": "698c65460d7986bbc3f3a143dbfab2e9d9e849c040e9b78415429fda6aeab001",
-      "standalone_normalized_sha256": "698c65460d7986bbc3f3a143dbfab2e9d9e849c040e9b78415429fda6aeab001",
-      "review_note": "Check explicit staff coordinates on unpitched events and preserve legacy notation-only rows without lane fields. No new pitch or percussion address is inferred.",
-      "reviewed_app_commit": "7082b500314a7975107bbd79bd85a6c448efad96"
+      "standalone_sha256": "09bc8cdf8a4ad36af35b11ca9f2bc8a403b676a867ded73c35e9fd20f01a3412",
+      "standalone_normalized_sha256": "09bc8cdf8a4ad36af35b11ca9f2bc8a403b676a867ded73c35e9fd20f01a3412",
+      "review_note": "Check raw pitched MIDI identity and explicit staff ownership before projecting decoded events. Notation permits omitted legacy staff fields.",
+      "reviewed_app_commit": "1e0b43ffb268cbc7cdb6d275b04a1a249c004d62"
     },
     "src/sheet_music_recognition/grand_staff_export.py": {
       "standalone_path": "src/sheet_music_recognition/grand_staff_export.py",
@@ -35377,10 +35377,10 @@
       "standalone_path": "tests/test_unpitched_consumers.py",
       "license": "Apache-2.0",
       "origin": "Original standalone typed unpitched preview and procedural regression controls.",
-      "standalone_normalized_sha256": "a26fd446d412abfd6dc6cd978a64bb79ffd719b1afb9c59014653eeaa9a606f9",
-      "standalone_sha256": "a26fd446d412abfd6dc6cd978a64bb79ffd719b1afb9c59014653eeaa9a606f9",
-      "review_note": "Original repeated unpitched carry and invalid-lane controls exercise preview and MusicXML. Normal repeats retain their distinct attack owners.",
-      "reviewed_app_commit": "7082b500314a7975107bbd79bd85a6c448efad96"
+      "standalone_normalized_sha256": "eab9e626bd6b97ff313887e944f13e76935eb54fee6126bba45d2b456d56dfa7",
+      "standalone_sha256": "eab9e626bd6b97ff313887e944f13e76935eb54fee6126bba45d2b456d56dfa7",
+      "review_note": "Original pitched and mixed malformed record controls distinguish omitted legacy staff fields from explicit invalid metadata across notation and playback.",
+      "reviewed_app_commit": "1e0b43ffb268cbc7cdb6d275b04a1a249c004d62"
     }
   },
   "finite_curved_approach_review": {
