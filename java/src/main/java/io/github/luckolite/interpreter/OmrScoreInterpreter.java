@@ -1133,7 +1133,7 @@ final class OmrScoreInterpreter {
         var dottedHollowChordHeads = new java.util.IdentityHashMap<Component, HollowChordBody>();
         recoverDottedHollowBassChords(labels, gray, annotationGray, width, height, staffs, measures,
                 symbolComponents, rawHeadComponents, recoveredFadedHeads, unlabelledHalfShafts, dottedHollowChordHeads);
-        recoverFragmentedHollowThirds(labels, gray, annotationGray, width, height, staffs, symbolComponents,
+        recoverFragmentedHollowPairs(labels, gray, annotationGray, width, height, staffs, symbolComponents,
                 rawHeadComponents, recoveredFadedHeads, unlabelledHalfShafts);
         recoverSmallHollowSeconds(labels, gray, annotationGray, width, height, staffs, rawHeadComponents,
                 recoveredFadedHeads, unlabelledHalfShafts);
@@ -44217,35 +44217,43 @@ final class OmrScoreInterpreter {
     }
 
     /** A column of independently printed dots can recover the hollow bodies on one capped chord stem. */
-    // A single symbol mask can cover a pair of open heads in neighboring spaces.
+    // Open chords can leave one joined symbol mask or two isolated masks in alternate spaces.
     // Recover them before key detection can claim their local accidentals.
-    private static void recoverFragmentedHollowThirds(byte[] labels, byte[] gray, byte[] raw,
+    private static void recoverFragmentedHollowPairs(byte[] labels, byte[] gray, byte[] raw,
             int width, int height, List<Staff> staffs, List<Component> symbols, List<Component> heads,
             List<Component> recovered, Map<Component, Integer> halfShafts) {
         if (!sameRaster(gray, raw) || gray.length != (long) width * height) return;
         for (var symbol : symbols) {
             int dx = symbol.maxX - symbol.minX + 1, dy = symbol.maxY - symbol.minY + 1;
-            if (dx < 12 || dy < dx || dy > 2 * dx || symbol.area < dx * (float) dy * .2f) continue;
+            if (dx < 12 || dy < dx * .58f || dy > 2 * dx || symbol.area < dx * (float) dy * .2f) continue;
             var owner = nearestHeadStaff(staffs, symbol.centerY);
             if (owner == null) continue;
             float gap = owner.pitchGap;
             if (!(gap >= 12 && gap <= 40) || dx < gap || dx > 1.45f * gap
-                    || dy < gap * 1.30f || dy > gap * 2.18f) continue;
+                    || dy < gap * .85f || dy > gap * 2.18f) continue;
+            boolean split = dy < gap * 1.15f;
+            if (!split && dy < dx) continue;
             int x = Math.round((symbol.minX + symbol.maxX) * .5f);
-            int line = Math.round(owner.bottom - Math.round((owner.bottom - symbol.centerY) / gap) * gap);
+            float phase = split ? .5f : 0;
+            float center = owner.bottom - (Math.round((owner.bottom - symbol.centerY) / gap - phase) + phase) * gap;
+            float offset = split ? gap : gap * .5f;
+            int line = Math.round(split ? center - gap : center);
             if (x < gap || x + gap >= width || line < gap * 2 || line + gap * 2 >= height
-                    || line < owner.top - .2f * gap || line > owner.bottom + .2f * gap) continue;
+                    || line - offset < owner.top - .7f * gap || line + offset > owner.bottom + .7f * gap) continue;
+            if (split && Math.abs(center - symbol.centerY) > gap * .18f) continue;
             var first = fragmentedHollowBody(labels, gray, raw, width, height, x,
-                    Math.round(line - gap * .5f), gap);
-            if (first == null) continue;
+                    Math.round(line - offset), gap);
+            if (first == null || split && !fragmentedPartner(labels, width, x, Math.round(line - gap), gap)) continue;
             var second = fragmentedHollowBody(labels, gray, raw, width, height, x,
-                    Math.round(line + gap * .5f), gap);
+                    Math.round(line + offset), gap);
             if (second == null) continue;
             if (first.stem[2] != second.stem[2] || Math.abs(first.stem[0] - second.stem[0]) > gap * .15f
                     || Math.abs(first.stem[1] - second.stem[1]) > gap * .2f) continue;
             int shaft = first.stem[0], direction = first.stem[2], marked = 0;
             if (shaft <= 0 || shaft + 1 >= width || Math.abs(first.stem[1] - line) < gap * 2) continue;
-            for (int i = Math.round(1.15f * gap); i < 2 * gap; i++) {
+            float start = offset + .65f * gap;
+            if (split && (line < 2.5f * gap || line + 2.5f * gap >= height)) continue;
+            for (int i = Math.round(start); i < offset + 1.5f * gap; i++) {
                 int at = (line + direction * i) * width + shaft;
                 if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST
                         || labels[at - 1] == OmrMeasurePostProcessor.STEM_OR_REST
@@ -44254,16 +44262,25 @@ final class OmrScoreInterpreter {
             if (marked < .55f * gap) continue;
             boolean occupied = false;
             for (var head : heads)
-                if (Math.abs(head.centerX - x) < .85f * gap && Math.abs(head.centerY - line) < 1.2f * gap
-                        && head.area > .20f * gap * gap) occupied = true;
+                if (Math.abs(head.centerX - x) < .85f * gap && Math.abs(head.centerY - line) < offset + .7f * gap
+                        && (head.area > .20f * gap * gap
+                            || split && Math.abs(head.centerY - line) < .55f * gap)) occupied = true;
             if (occupied) continue;
-            heads.removeIf(h -> Math.abs(h.centerX - x) < .7f * gap && Math.abs(h.centerY - line) < gap);
+            heads.removeIf(h -> Math.abs(h.centerX - x) < .7f * gap && Math.abs(h.centerY - line) < offset + .5f * gap);
             for (var body : List.of(first, second)) {
                 heads.add(body.head);
                 recovered.add(body.head);
                 halfShafts.put(body.head, -body.stem[2]);
             }
         }
+    }
+
+    private static boolean fragmentedPartner(byte[] labels, int width, int x, int y, float gap) {
+        int half = Math.round(.5f * gap), marked = 0;
+        for (int row = y - half; row <= y + half; row++)
+            for (int col = x - half; col <= x + half; col++)
+                if (labels[row * width + col] == OmrMeasurePostProcessor.SYMBOL) marked++;
+        return marked >= .3f * gap * gap;
     }
 
     private record FragmentedHollow(Component head, int[] stem) {}

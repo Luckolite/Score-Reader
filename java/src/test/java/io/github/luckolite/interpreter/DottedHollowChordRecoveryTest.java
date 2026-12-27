@@ -74,7 +74,13 @@ public class DottedHollowChordRecoveryTest {
         assertTrue(dottedBassHalves(false, true).isEmpty());
     }
     private static List<ScoreNoteEvent> fragmentedPair(int gap, int direction, int mask) {
+        return fragmentedPair(gap, direction, mask, 0);
+    }
+
+    private static List<ScoreNoteEvent> fragmentedPair(int gap, int direction, int mask, int style) {
         int width = 20 * gap, height = 16 * gap, x = 8 * gap, line = (direction < 0 ? 10 : 6) * gap;
+        if (style == 2) line += direction * gap / 2;
+        int shift = style == 2 ? gap / 2 : 0;
         byte[] labels = new byte[width * height], gray = new byte[labels.length];
         Arrays.fill(gray, (byte) 250);
         for (int row = 6 * gap; row <= 10 * gap; row += gap)
@@ -85,14 +91,16 @@ public class DottedHollowChordRecoveryTest {
         int dx = Math.round(.6f * gap);
         for (int i = -gap; i <= gap; i++)
             for (int j = -dx; j <= dx; j++) {
-                int at = (line + i) * width + x + j;
+                int at = (line + i + Integer.signum(i) * shift) * width + x + j;
                 double u = j / (.64 * gap), v = (i - Math.copySign(gap * .5, i) + j * .45) / (.43 * gap);
                 if (u * u + v * v < 1 && u * u + v * v > .38) gray[at] = 0;
+                if (style == 1 && (Math.abs(j) > gap * .55 || Math.abs(i) > gap * .60 && Math.abs(i) < gap * .78)) continue;
+                if (style == 2 && i == 0) continue;
                 labels[at] = Math.abs(i) >= gap * .78 && Math.abs(j) < gap * .26
                         ? OmrMeasurePostProcessor.NOTEHEAD : OmrMeasurePostProcessor.SYMBOL;
             }
         if (mask != 1)
-            for (int i = 0; i < 4 * gap; i++)
+            for (int i = -shift; i < 4 * gap; i++)
                 for (int j = 0; j < 2; j++) {
                     int at = (line + direction * i) * width + x - direction * (dx - j);
                     gray[at] = 0;
@@ -101,7 +109,7 @@ public class DottedHollowChordRecoveryTest {
         byte[] raw = gray.clone();
         if (mask == 2)
             for (int i = 0; i < gap; i++)
-                Arrays.fill(raw, (line + i) * width + x - dx, (line + i) * width + x + dx, (byte) 0);
+                Arrays.fill(raw, (line + i + shift) * width + x - dx, (line + i + shift) * width + x + dx, (byte) 0);
         return OmrScoreInterpreter.analyze(labels, gray, width, height,
                 List.of(new MeasureRegion(.05f, .95f, .20f, .86f)), raw).notes();
     }
@@ -120,5 +128,18 @@ public class DottedHollowChordRecoveryTest {
                 assertEquals(0, fragmentedPair(gap, direction, 3).size()); // Unlabelled stroke.
             }
         }
+    }
+
+    @Test public void trimmedMaskAndSeparatedMasksStillNeedBothOpenHeadsAndALabelledStem() {
+        for (int style : new int[] {1, 2})
+            for (int direction : new int[] {-1, 1}) {
+                var notes = fragmentedPair(28, direction, 0, style);
+                int center = (direction < 0 ? 0 : 8) + (style == 2 ? -direction : 0);
+                assertEquals("style " + style + " direction " + direction, List.of(center - style, center + style),
+                        notes.stream().map(ScoreNoteEvent::staffStep).sorted().toList());
+                for (var note : notes) assertEquals(2, note.unbeamedDurationBeats(), 0);
+                for (int mask = 1; mask <= 3; mask++)
+                    assertTrue(fragmentedPair(28, direction, mask, style).isEmpty());
+            }
     }
 }
