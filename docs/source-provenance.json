@@ -8426,15 +8426,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "d89b2552accb5fe64eb0e216aa41f007ec81410c90b9be51a6318f980731b192",
+      "source_sha256": "bd4b9642d5af5db8ded28817b31c657f30726096fe27ad6381021751fab8f723",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Use the printed four-copy meter footprint to protect header ownership and paired same-key sharp reprints. Verified local attacks and existing meter interpretation retain their roles.",
-      "source_normalized_sha256": "d89b2552accb5fe64eb0e216aa41f007ec81410c90b9be51a6318f980731b192",
+      "source_normalized_sha256": "bd4b9642d5af5db8ded28817b31c657f30726096fe27ad6381021751fab8f723",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "e847dd36790580737a030ee65e5a8a803b377926273ccfb38a7ccf023f41b4ec",
+      "standalone_sha256": "b19ce8c6619076a196719c77dfeb92f3283447cbad10b76cbca5d63bae22bc5e",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "82ca27af5c87398596ff8110ebd06ea22a06ac68",
+      "reviewed_app_commit": "ff48f575f33f20dabdeb0ce137cca7e96c7790b8",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -8445,7 +8445,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "e847dd36790580737a030ee65e5a8a803b377926273ccfb38a7ccf023f41b4ec",
+      "standalone_normalized_sha256": "b19ce8c6619076a196719c77dfeb92f3283447cbad10b76cbca5d63bae22bc5e",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8672,7 +8672,8 @@
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
       "sharp_or_concert_review": "Both readers exclude a following attack's sharp from detached flag ownership only when the two raster planes show a bare stem with clear left and right channels. The sharp and next note remain intact.",
-      "split_clef_signature_ownership_review": "Paired split-bass recognition rejects a reduced-clef candidate only when both its curl and dot position are already independently owned by a printed key signature."
+      "split_clef_signature_ownership_review": "Paired split-bass recognition rejects a reduced-clef candidate only when both its curl and dot position are already independently owned by a printed key signature.",
+      "oversized_meter_and_clipped_treble_review": "Paired raw and corrected ink distinguish clipped treble curls and reserve verified tall 3/4 header fragments before interpreting noteheads and incoming ties."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -17370,14 +17371,15 @@
     "OpeningTrebleInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningTrebleInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpeningTrebleInk.java",
-      "source_sha256": "c64fb8e0c00bb5569c068d2e43edfd4e635d8fc88de3903e4cf084d7838aeecb",
-      "source_normalized_sha256": "c64fb8e0c00bb5569c068d2e43edfd4e635d8fc88de3903e4cf084d7838aeecb",
-      "standalone_sha256": "9ef479aa0f9f39a5dfb4d76faa542d66190b7af0f4b956f9c989464fbccd511a",
-      "standalone_normalized_sha256": "9ef479aa0f9f39a5dfb4d76faa542d66190b7af0f4b956f9c989464fbccd511a",
-      "reviewed_app_commit": "ee2de8f58734676b52cf42d0b996006c920a7344",
+      "source_sha256": "bc4e078b1709ce7f79d007cbf5ae8c91bc2f28ba8aa2fd5cdded7f087e0b6c66",
+      "source_normalized_sha256": "bc4e078b1709ce7f79d007cbf5ae8c91bc2f28ba8aa2fd5cdded7f087e0b6c66",
+      "standalone_sha256": "77fe00d294f3750932e7ca122e4fe436a6ebd9a053302be763b7775ea5f36afb",
+      "standalone_normalized_sha256": "77fe00d294f3750932e7ca122e4fe436a6ebd9a053302be763b7775ea5f36afb",
+      "reviewed_app_commit": "ff48f575f33f20dabdeb0ce137cca7e96c7790b8",
       "reviewed_source_state": "committed",
       "review_note": "Package-normalized paired proof of the opening clef and connected rule ownership.",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "oversized_meter_and_clipped_treble_review": "Paired raw and corrected ink distinguish clipped treble curls and reserve verified tall 3/4 header fragments before interpreting noteheads and incoming ties."
     },
     "PairedOpeningFourInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedOpeningFourInk.java",
@@ -17406,14 +17408,15 @@
     "OpeningTrebleInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningTrebleInkTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningTrebleInkTest.java",
-      "source_sha256": "647978f771ddf37100e5fffa07d55222c1fe6516fb6ebf78e9b4621d3b06663a",
-      "source_normalized_sha256": "647978f771ddf37100e5fffa07d55222c1fe6516fb6ebf78e9b4621d3b06663a",
-      "standalone_sha256": "413749766a4d222be82c5540a36794e416b3b183abd821f6804cfcda2e979cbd",
-      "standalone_normalized_sha256": "413749766a4d222be82c5540a36794e416b3b183abd821f6804cfcda2e979cbd",
-      "reviewed_app_commit": "cfb75e82852766c5fc85fe3d3cb57410f81448a9",
+      "source_sha256": "cc6726a9053e186fe24bde7cd356620d718898fceabb9a69b5712048bf46d316",
+      "source_normalized_sha256": "cc6726a9053e186fe24bde7cd356620d718898fceabb9a69b5712048bf46d316",
+      "standalone_sha256": "a8c09735311ae8efa6c1e3f27162181394973dc09d21dbb73de5f0a064d90f3e",
+      "standalone_normalized_sha256": "a8c09735311ae8efa6c1e3f27162181394973dc09d21dbb73de5f0a064d90f3e",
+      "reviewed_app_commit": "ff48f575f33f20dabdeb0ce137cca7e96c7790b8",
       "reviewed_source_state": "committed",
       "review_note": "Package-normalized full-file equality on the reviewed paired camera and notation changes.",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "oversized_meter_and_clipped_treble_review": "Paired raw and corrected ink distinguish clipped treble curls and reserve verified tall 3/4 header fragments before interpreting noteheads and incoming ties."
     },
     "PairedOpeningFourInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedOpeningFourInkTest.java",
@@ -33443,13 +33446,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IncomingBoundaryInkTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/IncomingBoundaryInkTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "afa27a0a8aff988b296b697b95c3e07f125a31332dfd0617692226ff70da9c44",
-      "source_normalized_sha256": "afa27a0a8aff988b296b697b95c3e07f125a31332dfd0617692226ff70da9c44",
-      "standalone_sha256": "dc2d1d627a8b9a87e8057766996cb66eb97054ca77206a10483f0dfe913eaa4e",
-      "standalone_normalized_sha256": "dc2d1d627a8b9a87e8057766996cb66eb97054ca77206a10483f0dfe913eaa4e",
-      "reviewed_app_commit": "93e53b29f6d1a03c29cabdb51551d7500e9d7ed6",
+      "source_sha256": "0e6c94de413b57e26bb3e6480f3d0014b94c6f3e46218e2d7010ffee3cd46144",
+      "source_normalized_sha256": "0e6c94de413b57e26bb3e6480f3d0014b94c6f3e46218e2d7010ffee3cd46144",
+      "standalone_sha256": "243647c465abe9a4f9ed6a79e0aefd245eb21ddd295ba867d21d79b84f93e58d",
+      "standalone_normalized_sha256": "243647c465abe9a4f9ed6a79e0aefd245eb21ddd295ba867d21d79b84f93e58d",
+      "reviewed_app_commit": "ff48f575f33f20dabdeb0ce137cca7e96c7790b8",
       "accuracy_review": "Compare actual flag roots and connected shafts on the reread. Separate shared chord tie ink and reject false incoming arcs on headers and hollow seconds, and distinguish returning flags and beam corners.",
-      "review_note": "Paired original tests cover false short outgoing tie shapes at hollow-headed stacks."
+      "review_note": "Paired original tests cover false short outgoing tie shapes at hollow-headed stacks.",
+      "oversized_meter_and_clipped_treble_review": "Paired raw and corrected ink distinguish clipped treble curls and reserve verified tall 3/4 header fragments before interpreting noteheads and incoming ties."
     },
     "CompactStaffCrossingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactStaffCrossingTest.java",

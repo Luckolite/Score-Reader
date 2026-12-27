@@ -19,12 +19,8 @@ final class OpeningTrebleInk {
 
         boolean[] ink = clefInk(gray, width, left, top, w, h, first, gap, 155);
         boolean[] seen = new boolean[ink.length];
-        int[] queue = new int[ink.length], body = new int[0];
-        for (int i = 0; i < ink.length; i++) {
-            if (!ink[i] || seen[i]) continue;
-            int size = flood(ink, seen, queue, i, w, h, true);
-            if (size > body.length) body = Arrays.copyOf(queue, size);
-        }
+        int[] queue = new int[ink.length];
+        int[] body = largest(ink, seen, queue, w, h);
         if (body.length < gap * gap * 4f || body.length > gap * gap * 9f) return labels;
         var box = bounds(body, body.length, w, h);
         if (box.touches(w, h) || box.width() < gap * 2.3f || box.width() > gap * 3.4f
@@ -40,6 +36,68 @@ final class OpeningTrebleInk {
         byte[] result = labels.clone();
         for (int i : body) result[(top + i / w) * width + left + i % w] = OmrMeasurePostProcessor.CLEF_OR_KEY;
         return result;
+    }
+
+    private static int[] largest(boolean[] ink, boolean[] seen, int[] queue, int w, int h) {
+        int[] body = new int[0];
+        for (int i = 0; i < ink.length; i++) {
+            if (!ink[i] || seen[i]) continue;
+            int size = flood(ink, seen, queue, i, w, h, true);
+            if (size > body.length) body = Arrays.copyOf(queue, size);
+        }
+        return body;
+    }
+
+    // A narrow clef label can stop at both outside rules. Follow the printed
+    // stroke outside the mask and require a crown and two distinct lower eyes.
+    static Box narrowCrown(byte[] labels, byte[] gray, int width, int height,
+            int x, float first, float gap, float firstNote) {
+        if (gap < 9 || gap > 32 || x > width * .32f) return null;
+        int left = Math.round(x - 1.4f * gap), right = Math.round(x + 2.1f * gap);
+        int top = Math.round(first - 1.95f * gap), bottom = Math.round(first + 6.35f * gap);
+        int w = right - left, h = bottom - top;
+        if (left < 0 || right > width || top < 0 || bottom > height) return null;
+        boolean[] ink = clefInk(gray, width, left, top, w, h, first, gap, 155);
+        boolean[] seen = new boolean[ink.length];
+        int[] queue = new int[ink.length];
+        int[] body = largest(ink, seen, queue, w, h);
+        if (body.length < gap * gap * 4 || body.length > gap * gap * 9) return null;
+        var box = bounds(body, body.length, w, h);
+        if (box.touches(w, h) || box.width() < gap * 2.3f || box.width() > gap * 3.4f
+                || box.height() < gap * 5.9f || box.height() > gap * 7.7f
+                || top + box.top > first - .65f * gap || top + box.bottom < first + 4.6f * gap
+                || left + box.right >= firstNote) return null;
+        int heads = 0, support = 0;
+        Arrays.fill(ink, false);
+        for (int i : body) {
+            ink[i] = true;
+            int label = labels[(top + i / w) * width + left + i % w];
+            if (label == OmrMeasurePostProcessor.CLEF_OR_KEY) support++;
+            if (label == OmrMeasurePostProcessor.NOTEHEAD && ++heads > .02f * gap * gap) return null;
+        }
+        if (support < gap * gap) return null;
+        Arrays.fill(seen, false);
+        Box crown = null, outer = null, inner = null;
+        for (int i = 0; i < ink.length; i++) {
+            if (ink[i] || seen[i]) continue;
+            int size = flood(ink, seen, queue, i, w, h, false);
+            if (size < gap * gap * .15f || size > gap * gap * .9f) continue;
+            var hole = bounds(queue, size, w, h);
+            if (hole.touches(w, h)) continue;
+            float phase = (top + hole.centerY() - first) / gap;
+            if (Math.abs(phase) < .6f && hole.width() <= gap * .65f && hole.height() >= gap) {
+                if (crown != null) return null;
+                crown = hole;
+            }
+            if (Math.abs(phase - 3) > .5f || hole.height() < gap * .5f || hole.height() > gap * 1.15f)
+                continue;
+            if (hole.width() >= gap * .75f && hole.width() < gap * 1.35f) outer = hole;
+            if (hole.width() <= gap * .65f && hole.width() > gap * .25f) inner = hole;
+        }
+        if (crown == null || outer == null || inner == null
+                || Math.abs(crown.centerX() - inner.centerX()) > gap * .4f
+                || outer.centerX() - inner.centerX() < gap * .5f) return null;
+        return new Box(left + box.left, top + box.top, left + box.right, top + box.bottom);
     }
 
     static boolean[] clefInk(byte[] gray, int width, int left, int top, int w, int h,

@@ -160,4 +160,75 @@ public final class IncomingBoundaryInkTest {
             assertTrue((boolean) accept.invoke(proof, new int[]{180, 186, 191, 197, 202}, rows));
         }
     }
+
+    private static final int WIDTH = 900, HEIGHT = 480, X = 240, GAP = 24;
+    private static byte[] largeMeter() {
+        byte[] paper = new byte[WIDTH * HEIGHT];
+        Arrays.fill(paper, (byte) 250);
+        for (int top : new int[]{80, 320}) {
+            for (int i = 0; i <= 4; i++) Arrays.fill(paper,
+                    (top + GAP * i) * WIDTH, (top + GAP * i + 1) * WIDTH, (byte) 30);
+            for (int row = -30; row < 138; row++) {
+                for (int col = -28; col <= 28; col++) {
+                    int distance = col * col + 3 * (row - 27) * (row - 27);
+                    boolean cap = row >= -25 && row <= -17 && Math.abs(col) < 24;
+                    boolean slant = row > -18 && row < 10 && Math.abs(col + row * .8 - 8) < 4;
+                    boolean bowl = row > 26 || col >= -6;
+                    bowl &= distance <= 722 && distance >= 192 || row >= 8 && row <= 15 && col >= -6 && col <= 21;
+                    boolean four = row >= 49 && row <= 101 && Math.abs(col + (row - 60) * .57) <= 4
+                            || row >= 75 && row <= 131 && col >= 11 && col <= 16
+                            || row >= 96 && row <= 103;
+                    if (cap || slant || bowl || four) paper[(top + row) * WIDTH + X + col] = 26;
+                }
+            }
+        }
+        return paper;
+    }
+
+    @Test public void pairedDigitsRequireBothStavesBothPlanesAndOnlySmallFragments() throws Exception {
+        var top = new OmrScoreInterpreter.Staff(80, 176, GAP);
+        var bottom = new OmrScoreInterpreter.Staff(320, 416, GAP);
+        top.count = bottom.count = 2;
+        bottom.index = 1;
+        byte[] paper = largeMeter();
+        var pieces = new java.util.ArrayList<>();
+        for (int y : new int[]{80, 320}) {
+            pieces.add(IncomingTieGridScenes.make("Component", 88, X-5, X+5, y+4, y+14, (float) X, y+10f));
+            pieces.add(IncomingTieGridScenes.make("Component", 88, X+17, X+27, y+94, y+104, X+22f, y+99f));
+        }
+        var attack = IncomingTieGridScenes.make("Component", 550, 300, 329, 92, 116, 314f, 104f);
+        pieces.add(attack);
+        var fn = OmrScoreInterpreter.class.getDeclaredMethod("reserveTallMeterTips", List.class,
+                List.class, float.class, byte[].class, byte[].class, int.class, int.class,
+                top.getClass(), bottom.getClass());
+        fn.setAccessible(true);
+        var out = new java.util.ArrayList<>();
+        fn.invoke(null, pieces, out, 214f, paper, paper.clone(), WIDTH, HEIGHT, top, bottom);
+        assertEquals(pieces.subList(0, 4), out);
+        out.clear();
+        byte[] missing = paper.clone();
+        Arrays.fill(missing, 286 * WIDTH, 320 * WIDTH, (byte) 250);
+        fn.invoke(null, pieces, out, 214f, paper, missing, WIDTH, HEIGHT, top, bottom);
+        assertTrue(out.isEmpty());
+        pieces.add(IncomingTieGridScenes.make("Component", 510, 205, 232, 167, 190, 219f, 179f));
+        fn.invoke(null, pieces, out, 214f, paper, paper.clone(), WIDTH, HEIGHT, top, bottom);
+        assertTrue(out.isEmpty());
+    }
+
+    @Test public void aBowOutsideTheNumeralCanStillEnterTheFirstNote() throws Exception {
+        byte[] paper = largeMeter();
+        var event = new ScoreNoteEvent(0, .3f, 4, 0, 2, 128f / HEIGHT, false, 0, 0, 2, 1, 1, 0, 0, 30);
+        Object note = IncomingTieGridScenes.make("DetectedNote", event,
+                IncomingTieGridScenes.make("Component", 480, 308, 333, 118, 138, 320f, 128f), (float) GAP);
+        Object proof = IncomingTieGridScenes.make("BoundaryShoulder", new byte[paper.length],
+                paper, WIDTH, HEIGHT, note, List.of(note), false, null);
+        var accept = proof.getClass().getDeclaredMethod("accept", int[].class, float[].class);
+        accept.setAccessible(true);
+        int[] cols = {219, 229, 240, 251, 261};
+        float[] arc = {111, 117, 119, 117, 111};
+        assertFalse((boolean) accept.invoke(proof, cols, arc));
+        assertTrue((boolean) accept.invoke(proof, cols, new float[]{137, 143, 145, 143, 137}));
+        Arrays.fill(paper, 52 * WIDTH, 65 * WIDTH, (byte) 250);
+        assertTrue((boolean) accept.invoke(proof, cols, arc));
+    }
 }

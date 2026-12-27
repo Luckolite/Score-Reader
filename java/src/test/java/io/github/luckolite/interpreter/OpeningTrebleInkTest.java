@@ -54,4 +54,33 @@ public class OpeningTrebleInkTest {
         double dx = (x - centerX) / rx, dy = (y - centerY) / ry;
         return dx * dx + dy * dy <= 1;
     }
+
+    @Test public void narrowMaskNeedsBothLowerEyesAndTheCrownOnOneBody() {
+        byte[] labels = new byte[WIDTH * HEIGHT];
+        byte[] gray = new byte[labels.length];
+        Arrays.fill(gray, (byte) 250);
+        for (int y = 110; y <= 315; y++) {
+            for (int x = 130; x < 240; x++) {
+                boolean top = ellipse(x, y, 176, 150, 18, 31) && !ellipse(x, y, 176, 150, 6, 18);
+                boolean coil = ellipse(x, y, 182, 232, 42, 44)
+                        && !ellipse(x, y, 173, 240, 7, 11) && !ellipse(x, y, 201, 236, 13, 12);
+                boolean tail = x >= 181 && x <= 187 && y >= 172 && y <= 309;
+                if (top || coil || tail) gray[y * WIDTH + x] = 45;
+                if (x >= 152 && x <= 198 && y >= TOP && y < TOP + 4 * GAP)
+                    labels[y * WIDTH + x] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+            }
+        }
+        var original = OpeningTrebleInk.narrowCrown(labels, gray, WIDTH, HEIGHT, 180, TOP, GAP, 250);
+        org.junit.Assert.assertNotNull(original);
+        org.junit.Assert.assertNull(OpeningTrebleInk.narrowCrown(labels, gray, WIDTH, HEIGHT, 180, TOP, GAP, 210));
+        for (int[] center : new int[][]{{176, 150}, {173, 240}, {201, 236}}) {
+            var damaged = gray.clone();
+            for (int y = center[1] - 20; y <= center[1] + 20; y++)
+                Arrays.fill(damaged, y * WIDTH + center[0] - 14, y * WIDTH + center[0] + 15, (byte) 45);
+            org.junit.Assert.assertNull(OpeningTrebleInk.narrowCrown(labels, damaged, WIDTH, HEIGHT, 180, TOP, GAP, 250));
+        }
+        for (int y = 195; y < 204; y++)
+            Arrays.fill(labels, y * WIDTH + 181, y * WIDTH + 188, OmrMeasurePostProcessor.NOTEHEAD);
+        org.junit.Assert.assertNull(OpeningTrebleInk.narrowCrown(labels, gray, WIDTH, HEIGHT, 180, TOP, GAP, 250));
+    }
 }

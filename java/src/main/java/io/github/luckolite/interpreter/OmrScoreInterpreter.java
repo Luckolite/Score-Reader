@@ -14575,6 +14575,24 @@ final class OmrScoreInterpreter {
                     }
                 }
             }
+            if (staffs.size() == 2 && staff.count == 2 && staff.index == 0 && firstNoteX < width
+                    && initial == ScoreNoteEvent.CLEF_UNKNOWN && clefs.isEmpty() && sameRaster(gray, source)) {
+                for (var glyph : glyphs) {
+                    float w = glyph.maxX - glyph.minX + 1, h = glyph.maxY - glyph.minY + 1;
+                    if (glyph.maxX >= firstNoteX || w < gap * 1.2f || w > gap * 2.4f
+                            || h < gap * 3.5f || h > gap * 5 || Math.abs(glyph.minY - staff.top) > gap
+                            || Math.abs(glyph.maxY - staff.bottom) > gap) continue;
+                    int x = (glyph.minX + glyph.maxX) / 2;
+                    var box = OpeningTrebleInk.narrowCrown(labels, gray, width, height, x, staff.top, gap, firstNoteX);
+                    if (box != null && (gray == source || box.equals(OpeningTrebleInk.narrowCrown(
+                            labels, source, width, height, x, staff.top, gap, firstNoteX)))) {
+                        initial = OctaveClefDigit.aboveAtRoundedBoundary(gray, width, height,
+                                box.left(), box.top(), box.right(), staff.top, gap)
+                                ? ScoreNoteEvent.CLEF_TREBLE_OTTAVA : ScoreNoteEvent.CLEF_TREBLE;
+                        break;
+                    }
+                }
+            }
             for (int i = 0; i < result.size(); i++) {
                 DetectedNote n = result.get(i);
                 if (noteStaffs[i] != staff) continue;
@@ -16695,11 +16713,76 @@ final class OmrScoreInterpreter {
     private static void reserveTallMeterTips(List<Component> heads, List<Component> aliases, float edge,
             byte[] gray, byte[] raw, int width, int height, Staff upper, Staff lower) {
         float end = edge + 4 * lower.gap;
+        if (upper.count == 2 && lower.count == 2 && upper.index == 0 && lower.index == 1
+                && upper.gap >= 12 && upper.gap <= 32 && Math.abs(lower.gap - upper.gap) <= .05f * upper.gap
+                && edge >= 7 * upper.gap && edge < width * .3f && lower.top - upper.top >= 8 * upper.gap) {
+            for (var head : heads) {
+                float x = head.centerX;
+                if (x < edge || x >= end || Math.abs(head.centerY - upper.top - .4f * upper.gap) > .2f * upper.gap
+                        || head.area > .38f * upper.gap * upper.gap) continue;
+                if (tallThreeFour(gray, width, height, upper, x) && tallThreeFour(gray, width, height, lower, x)
+                        && tallThreeFour(raw, width, height, upper, x) && tallThreeFour(raw, width, height, lower, x)) {
+                    reserveDigitPieces(heads, aliases, upper, lower, x);
+                    break;
+                }
+            }
+        }
         for (var head : heads) {
             if (head.centerX <= end && tallMeterWing(head.centerX, head.centerY, head.area,
                     head.maxX - head.minX, head.maxY - head.minY, edge, gray, raw, width, height,
                     upper, lower)) aliases.add(head);
         }
+    }
+
+    // A large 3 over 4 can break into a head on the waist and one or two on
+    // the crossbar. Require both digits on both staves and veto any full head.
+    private static void reserveDigitPieces(List<Component> heads, List<Component> aliases,
+            Staff upper, Staff lower, float x) {
+        int occupied = 0;
+        var pieces = new ArrayList<Component>();
+        for (var head : heads) {
+            Staff staff = head.centerY < (upper.bottom + lower.top) * .5f ? upper : lower;
+            float gap = staff.gap;
+            float dx = (head.centerX - x) / gap, dy = (head.centerY - staff.top) / gap;
+            if (Math.abs(dx) > 1.6f || dy < -1.8f || dy > 5.8f) continue;
+            boolean waist = Math.abs(dx) <= .2f && Math.abs(dy - .4f) <= .2f;
+            boolean tip = Math.abs(Math.abs(dx) - .95f) <= .22f && Math.abs(dy - 4.1f) <= .22f;
+            if ((!waist && !tip) || head.area > .38f * gap * gap
+                    || head.maxX - head.minX > .8f * gap || head.maxY - head.minY > .8f * gap) return;
+            occupied |= (waist ? 1 : 2) << (2 * staff.index);
+            pieces.add(head);
+        }
+        if (occupied == 15) aliases.addAll(pieces);
+    }
+
+    static boolean tallThreeFour(byte[] plane, int width, int height, Staff staff, float x) {
+        float gap = staff.gap;
+        if (x < 2 * gap || x + 2 * gap >= width - 1 || staff.top < 2 * gap
+                || staff.top + 6 * gap >= height - 1) return false;
+        // Away from staff rules, count ink in twelfths of a space. The cap,
+        // slant, waist and lower bowl of the 3 must sit over an open 4.
+        return digitRun(plane, width, staff, x, -10, -10, 10) >= 19
+                && digitRun(plane, width, staff, x, -5, -10, 2) == 0
+                && digitRun(plane, width, staff, x, -5, 4, 11) >= 3
+                && digitRun(plane, width, staff, x, 5, -3, 10) >= 11
+                && digitRun(plane, width, staff, x, 16, -12, -6) >= 2
+                && digitRun(plane, width, staff, x, 16, -3, 3) == 0
+                && digitRun(plane, width, staff, x, 16, 5, 12) >= 3
+                && digitRun(plane, width, staff, x, 20, -8, 7) >= 14
+                && digitRun(plane, width, staff, x, 30, -3, 3) >= 2
+                && digitRun(plane, width, staff, x, 41, -10, -3) >= 3
+                && digitRun(plane, width, staff, x, 41, -2, 4) == 0
+                && digitRun(plane, width, staff, x, 41, 5, 10) >= 2
+                && digitRun(plane, width, staff, x, 51, -11, 11) >= 21
+                && digitRun(plane, width, staff, x, 63, 5, 10) >= 2;
+    }
+
+    private static int digitRun(byte[] plane, int width, Staff staff, float x, int y, int start, int end) {
+        int row = Math.round(staff.top + y * staff.gap / 12) * width;
+        int count = 0;
+        for (int col = start; col <= end; col++)
+            if ((plane[row + Math.round(x + col * staff.gap / 12)] & 255) < 145) count++;
+        return count;
     }
 
     // A large stacked meter can extend two spaces past each outside rule.
@@ -77054,6 +77137,17 @@ final class OmrScoreInterpreter {
                     if (labels[y * width + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) header++;
                 }
                 if (seen >= 5 && header * 5 >= seen * 3) return false;
+                // The lower bowl of a large 3 can be as smooth as an incoming tie.
+                // A separate bow outside the numeral still belongs to the note.
+                if (seen >= 5 && gap >= 12 && gap <= 32 && right - left >= 1.6f * gap
+                        && right - left <= 2.2f * gap && note.event.staffCount() == 2) {
+                    float top = note.head.centerY + (note.event.staffStep() - 8) * .5f * gap;
+                    boolean inside = true;
+                    for (int i = a; i <= b; i++)
+                        if (rows[i] < top + .75f * gap || rows[i] > top + 1.95f * gap) inside = false;
+                    if (inside && tallThreeFour(gray, width, height, new Staff(top, top + 4 * gap, gap),
+                            (left + right) * .5f)) return false;
+                }
             }
             if (right - left > gap * 2.2f) return true;
             if (hollowSecondOwns(left, right, rows, a, b, gap)) return false;
