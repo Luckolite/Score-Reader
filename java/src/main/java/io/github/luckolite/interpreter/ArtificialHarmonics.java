@@ -598,6 +598,16 @@ final class ArtificialHarmonics {
                             && pairedTouch.beamCount() == 0
                             && pairedTouch.unbeamedDurationBeats() >= ScoreNoteEvent.DURATION_HALF))
                 continue;
+            // A rule on each side of an ordinary hollow fourth can outline a false
+            // diamond. Repeated half-note ink on the same shaft disproves that cue.
+            if (ruleCrossedTouch && !joinedHalfTouch && pairedTouch != null
+                    && n.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF
+                    && n.augmentationDots() == 0 && n.beamCount() == 0
+                    && sameHalfChordHead(n, pairedTouch)
+                    && Math.abs(pairedTouch.positionInMeasure() - n.positionInMeasure())
+                            * (m.right() - m.left()) * w <= gap * .2f
+                    && repeatedHalfHead(gray, w, h, x, y, gap)
+                    && (original == gray || repeatedHalfHead(original, w, h, x, y, gap))) continue;
             if (pairedTouch != null && sharedStemHalfChord(n, pairedTouch, notes, m,
                     original == null ? gray : original, w, h, x, y, gap)) continue;
             replacements.put(n, n.withOctaveShift(2));
@@ -739,6 +749,39 @@ final class ArtificialHarmonics {
                 && filledQuarterCore(gray, width, height, x, y, gap)
                 && filledQuarterCore(original, width, height, x, y, gap)
                 && beamedLedgerFourth(labels, gray, original, width, height, x, y, gap);
+    }
+
+    // Register the upper contour against the stopped note, excluding the central
+    // staff line and the outer rows crossed by adjacent rules. Require both ink
+    // and paper so blank or saturated patches cannot vote for an ordinary chord.
+    static boolean repeatedHalfHead(byte[] ink, int width, int height, float x, float y, float gap) {
+        if (ink == null || !(gap >= 9 && gap <= 40) || width <= 0 || height <= 0
+                || ink.length / width < height) return false;
+        int left = Math.round(x - .63f * gap), right = Math.round(x + .63f * gap);
+        int center = Math.round(y - 1.5f * gap), outer = Math.round(.37f * gap);
+        int inner = Math.round(.12f * gap);
+        int start = Math.round(1.4f * gap), end = Math.round(1.6f * gap);
+        if (left < 0 || right >= width || center < outer || center + outer + end >= height)
+            return false;
+        int samples = 2 * (outer - inner + 1) * (right - left + 1);
+        int limit = samples * 46;
+        for (int shift = start; shift <= end; shift++) {
+            int difference = 0, dark = 0, light = 0;
+            for (int row = -outer; row <= outer && difference <= limit; row++) {
+                if (Math.abs(row) < inner) continue;
+                int offset = (center + row) * width;
+                for (int col = left; col <= right; col++) {
+                    int a = ink[offset + col] & 255;
+                    int b = ink[offset + shift * width + col] & 255;
+                    difference += Math.abs(a - b);
+                    if (a < 120 && b < 120) dark++;
+                    if (a > 180 && b > 180) light++;
+                }
+            }
+            if (difference <= limit && dark >= samples * .2f && light >= samples * .12f)
+                return true;
+        }
+        return false;
     }
 
     /** Shared-stem hollow chord heads can give a false fourth-diamond contour. */

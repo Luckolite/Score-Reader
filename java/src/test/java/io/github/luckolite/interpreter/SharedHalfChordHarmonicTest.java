@@ -51,4 +51,35 @@ public class SharedHalfChordHarmonicTest {
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.DURATION_HALF, 1, 0, 0,
                 ScoreNoteEvent.CLEF_BASS).withStemDirection(-1);
     }
+
+    @Test
+    public void registeredOpenHeadsDifferFromStoppedHarmonicDiamond() {
+        for (int g : new int[]{10, 14, 18, 22, 28}) {
+            for (boolean diamond : new boolean[]{false, true}) {
+                byte[] ink = new byte[WIDTH * HEIGHT];
+                Arrays.fill(ink, (byte) 255);
+                for (int i = 0; i < 2; i++) {
+                    int cy = Y - i * 3 * g / 2;
+                    for (int y = -g; y <= g; y++) {
+                        for (int x = -g; x <= g; x++) {
+                            double a = (x - .44 * y) / (.69 * g);
+                            double b = (y + .44 * x) / (.43 * g);
+                            double r = i == 1 && diamond
+                                    ? (Math.abs(x) + Math.abs(y)) / (.63 * g)
+                                    : Math.sqrt(a * a + b * b);
+                            if (r >= .63 && r <= 1) ink[(cy + y) * WIDTH + X + x] = 0;
+                        }
+                    }
+                }
+                for (int i = -2; i <= 2; i++)
+                    Arrays.fill(ink, (Y + i * g) * WIDTH, (Y + i * g + 1) * WIDTH, (byte) 0);
+                assertEquals("gap " + g, !diamond,
+                        ArtificialHarmonics.repeatedHalfHead(ink, WIDTH, HEIGHT, X, Y, g));
+            }
+        }
+        byte[] blank = new byte[WIDTH * HEIGHT];
+        assertEquals(false, ArtificialHarmonics.repeatedHalfHead(blank, WIDTH, HEIGHT, X, Y, GAP));
+        Arrays.fill(blank, (byte) 255);
+        assertEquals(false, ArtificialHarmonics.repeatedHalfHead(blank, WIDTH, HEIGHT, X, Y, GAP));
+    }
 }
