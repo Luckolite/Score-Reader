@@ -17827,6 +17827,15 @@ final class OmrScoreInterpreter {
                         singleBarCancellation
                                 ? singleBarRun
                                 : densestSignatureRun(glyphs, staff.gap);
+                // The first chord's accidentals can follow a complete change.
+                // Keep them out of the header only when the isolated prefix
+                // cancels the actual key and passes the same printed-bar proof.
+                if (!singleBarCancellation && !firstInRow && prior != null && prior != 0
+                        && separatedReplacement(glyphs, run, prior, staff.gap, firstHead)
+                        && cancellationEvidence(labels, gray, width, height,
+                                run.subList(0, Math.abs(prior)), staff, candidates).cancels(prior))
+                    singleBarCancellation = !singleBarCancellationRun(labels, gray, width, height,
+                            run, recognized, staff, boundary, firstHead).isEmpty();
                 if (measureIndex == 0 && firstInRow && clef != null
                         && completeHeaderClef(clef, staff)
                         && ExplicitEmptySignature.matchesWideMeter(
@@ -22113,6 +22122,22 @@ final class OmrScoreInterpreter {
             previous = y;
         }
         return glyphs;
+    }
+
+    private static boolean separatedReplacement(List<SignatureGlyph> glyphs, List<SignatureGlyph> run,
+            int prior, float gap, float firstHead) {
+        int count = run.size(), naturals = Math.abs(prior);
+        if (naturals < 1 || naturals > 7 || count < naturals + 2 || count - naturals > 7
+                || count >= glyphs.size() || !Float.isFinite(firstHead)
+                || glyphs.get(count).x - run.get(count - 1).x <= gap * 1.85f
+                || firstHead - glyphs.get(glyphs.size() - 1).x >= gap
+                || firstHead - glyphs.get(count).x > gap * 2.25f) return false;
+        for (int i = 0; i < count; i++) {
+            if (run.get(i) != glyphs.get(i)) return false;
+            if (i < naturals && run.get(i).accidental != ScoreNoteEvent.ACCIDENTAL_NATURAL) return false;
+        }
+        return run.get(naturals).accidental == (prior < 0
+                ? ScoreNoteEvent.ACCIDENTAL_SHARP : ScoreNoteEvent.ACCIDENTAL_FLAT);
     }
 
     private static List<SignatureGlyph> densestSignatureRun(

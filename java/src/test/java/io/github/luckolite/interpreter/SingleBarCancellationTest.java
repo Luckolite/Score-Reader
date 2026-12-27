@@ -169,4 +169,37 @@ public class SingleBarCancellationTest {
                 if (f.labels[y * f.W + x] == 3) f.ink(x + 21, y - 24, 3);
         assertEquals(List.of(), f.keys());
     }
+
+    private List<Integer> replacement(int previous, boolean physicalBar, int localX) {
+        var f = new JoinedSignatureSharpTest();
+        f.row(100, 0, 0, false);
+        if (previous >= 1) flat(f, 80, 132);
+        if (previous == 2) flat(f, 101, 108);
+        var row = f.measures.get(0);
+        f.measures.set(0, new MeasureRegion(row.left(), 204f / f.W, row.top(), row.bottom()));
+        f.measures.add(new MeasureRegion(207f / f.W, row.right(), row.top(), row.bottom()));
+        if (physicalBar) bar(f, 205);
+        for (int i = 0; i < 2; i++) {
+            int left = 210 + i * 21, cy = 132 - 24 * i;
+            for (int y = -22; y <= 9; y++) for (int x = 0; x <= 1; x++) {
+                f.ink(left + x, cy + y, 3);
+                f.ink(left + x + 9, cy - y, 3);
+            }
+            for (int dy : new int[]{-8, 8}) for (int j = -1; j <= 1; j++)
+                for (int x = 1; x <= 9; x++) f.ink(left + x, cy + dy + j, 3);
+        }
+        f.sharp(257, 100);
+        f.sharp(278, 124);
+        f.sharp(299, 92);
+        f.sharp(localX, 132);
+        return f.keys();
+    }
+
+    @Test public void chordAfterCancellationCannotExtendThePrintedSignature() {
+        assertEquals(List.of(-2, 3), replacement(2, true, 331));
+        assertEquals(List.of(-2), replacement(2, false, 331));
+        assertEquals(List.of(-1), replacement(1, true, 331));
+        assertEquals(List.of(), replacement(0, true, 331));
+        assertEquals(List.of(-2), replacement(2, true, 323));
+    }
 }
