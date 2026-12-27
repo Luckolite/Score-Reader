@@ -65,6 +65,48 @@ public final class NavigationCollisionTest {
         assertEquals(List.of(), detect(jump, al, coda, longer, label("Coda 1", 670, 75, 71)));
     }
 
+    @Test public void repeatedWordsCannotShortenANumberedReturn() {
+        var jump = label("D.S.", 600, 75, 40);
+        var al = label("al", 645, 75, 20);
+        var al2 = label("AL", 646, 76, 20);
+        var coda = label("Coda", 670, 75, 50);
+        var number = label("2", 725, 75, 16);
+        var twin = label("D.S. al Coda 2", 601, 76, 141);
+        var rival = label("D.S. al Coda 1", 601, 76, 141);
+        var expected = detect(jump, al, coda, number);
+        assertEquals(1, expected.size());
+        assertEquals("printed-coda:2", expected.get(0).details().codaTargetId());
+        assertEquals(expected, detect(jump, al, al2, coda, number, twin));
+        assertEquals(expected, detect(twin, number, coda, al2, al, jump));
+        var alternatives = detect(jump, al, al2, coda, number, rival);
+        assertEquals(2, alternatives.size());
+        assertEquals(alternatives, detect(rival, number, coda, al2, al, jump));
+        assertEquals(List.of("printed-coda:1", "printed-coda:2"), alternatives.stream()
+                .map(mark -> mark.details().codaTargetId()).sorted().toList());
+        assertEquals(List.of(), detect(jump, al, al, coda, coda, number, label("1", 725, 75, 16)));
+    }
+
+    @Test public void overlappingNumbersAbstainButSeparateLinesKeepBothOwners() {
+        for (String prefix : List.of("D.C. al Coda ", "To Coda ", "Coda ")) {
+            var one = label(prefix + "1", 600, 75, 115);
+            var two = label(prefix + "2", 601, 76, 115);
+            var wider = label(prefix + "2", 600, 75, 116);
+            var separate = label(prefix + "2", 600, 48, 115);
+            if (prefix.startsWith("D.C.")) {
+                for (var marks : List.of(detect(one, two), detect(two, one), detect(wider, one))) {
+                    assertEquals(2, marks.size());
+                    var route = ScoreNavigationPlan.create(2, marks, new ScoreMeterMap(4, List.of()));
+                    assertEquals(false, route.traversal().performanceQualified());
+                }
+            } else {
+                assertEquals(List.of(), detect(one, two));
+                assertEquals(List.of(), detect(two, one));
+                assertEquals(List.of(), detect(wider, one));
+            }
+            assertEquals(2, detect(one, separate).size());
+        }
+    }
+
     @Test public void segnoInkOwnsOnlyTheMatchingBox() {
         var ink = new NavigationSegnoGlyphsTest();
         ink.body();

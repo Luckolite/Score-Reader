@@ -160,6 +160,30 @@ final class ScoreNavigationDetector {
         return c == ' ' || c >= '\t' && c <= '\r' || c == '.' || c == ',' || c == ':' || c == ';';
     }
 
+    // Skip a candidate line when its first word cannot begin any spelling in
+    // plainKind. Keep partial initials, separators and non-ASCII glyphs.
+    private static boolean possiblePrefix(String text) {
+        char first = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c > 127) return true;
+            if (navigationSeparator(c)) continue;
+            c = Character.toLowerCase(c);
+            if (first == 0) {
+                if ("cdfst".indexOf(c) < 0) return false;
+                first = c;
+            } else {
+                return switch (first) {
+                    case 'c', 't' -> c == 'o';
+                    case 'd' -> c == 'a' || c == 'c' || c == 's';
+                    case 'f' -> c == 'i';
+                    default -> c == 'e';
+                };
+            }
+        }
+        return true;
+    }
+
     private static Phrase phrase(String text, float left, float right, float top, float bottom) {
         if (possibleNumberedCoda(text)) {
             var matcher = NUMBERED_CODA.matcher(text.strip());
@@ -395,11 +419,36 @@ final class ScoreNavigationDetector {
 
     private static boolean sameSuffix(
             PlayingTechniqueDetector.Word a, PlayingTechniqueDetector.Word b) {
-        float w = Math.max(a.right() - a.left(), b.right() - b.left());
-        float h = Math.max(a.bottom() - a.top(), b.bottom() - b.top());
-        return w > 0 && h > 0
-                && Math.min(a.right(), b.right()) - Math.max(a.left(), b.left()) >= .85f * w
-                && Math.min(a.bottom(), b.bottom()) - Math.max(a.top(), b.top()) >= .85f * h;
+        return sameExtent(a.left(), a.right(), b.left(), b.right())
+                && sameExtent(a.top(), a.bottom(), b.top(), b.bottom());
+    }
+
+    private static boolean sameExtent(float a, float b, float c, float d) {
+        float extent = Math.max(b - a, d - c);
+        return extent > 0 && Math.min(b, d) - Math.max(a, c) >= .85f * extent;
+    }
+
+    // A complete OCR box and its individually recognized words may describe
+    // one numbered instruction. Conflicting numbers have no unique owner.
+    private static boolean superseded(Phrase phrase, Phrase other, List<Phrase> disputed) {
+        if (other == phrase) return false;
+        if (phrase.numbered() && other.numbered() && phrase.kind() == other.kind()
+                && sameExtent(phrase.left(), phrase.right(), other.left(), other.right())
+                && sameExtent(phrase.top(), phrase.bottom(), other.top(), other.bottom())) {
+            if (disputed.contains(other)) return true;
+            // Retain two complete rival returns so traversal can flag their conflict.
+            if (!phrase.codaNumber().equals(other.codaNumber())) return !phrase.kind().jump();
+            if (phrase.left() != other.left()) return other.left() < phrase.left();
+            if (phrase.right() != other.right()) return other.right() > phrase.right();
+            if (phrase.top() != other.top()) return other.top() < phrase.top();
+            if (phrase.bottom() != other.bottom()) return other.bottom() > phrase.bottom();
+            return other.printedText().compareTo(phrase.printedText()) < 0;
+        }
+        return other.left() <= phrase.left()
+                && other.right() >= phrase.right()
+                && (other.left() < phrase.left() || other.right() > phrase.right())
+                && Math.abs(other.bottom() - phrase.bottom()) <= .5f * Math.max(
+                        other.bottom() - other.top(), phrase.bottom() - phrase.top());
     }
 
     // Rival interpretations of one suffix must not turn into a jump by input order.
@@ -462,7 +511,8 @@ final class ScoreNavigationDetector {
         var disputed = new ArrayList<Phrase>();
         words.sort(
                 Comparator.comparingDouble(PlayingTechniqueDetector.Word::top)
-                        .thenComparingDouble(PlayingTechniqueDetector.Word::left));
+                        .thenComparingDouble(PlayingTechniqueDetector.Word::left)
+                        .thenComparing(PlayingTechniqueDetector.Word::text));
         for (var word : words) {
             Phrase longest = phrase(word.text(), word.left(), word.right(), word.top(), word.bottom());
             if (longest == null) longest = mergedCodaTrigger(word, marks);
@@ -478,6 +528,7 @@ final class ScoreNavigationDetector {
                     longest = new Phrase(prefix, word.left(), edge, word.top(), word.bottom());
                 }
             }
+            if (longest == null && !possiblePrefix(word.text())) continue;
             // OCR may split D.C./D.S., al, and Fine/Coda. Prefer the complete
             // phrase over its plain-jump prefix; join immediate same-line words only.
             var line = new ArrayList<PlayingTechniqueDetector.Word>();
@@ -500,8 +551,18 @@ final class ScoreNavigationDetector {
                 right = next.right();
                 bottom = Math.max(bottom, next.bottom());
                 var joined = phrase(text, word.left(), right, word.top(), bottom);
+                if (joined == null) {
+                    // Repeated OCR of an interior token such as "al" must not
+                    // consume a word slot and strand a plain D.S. prefix.
+                    for (int j = i + 1; j < line.size() && line.get(j).left() < next.right(); j++) {
+                        var other = line.get(j);
+                        if (sameSuffix(next, other) && next.text().equalsIgnoreCase(other.text()))
+                            line.remove(j--);
+                    }
+                    continue;
+                }
                 // Bare chord names can straddle a barline. Keep complete instructions.
-                if (joined != null && !(NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS && i == 1 && joined.kind() == ScorePlaybackDirection.Kind.DA_CAPO
+                if (!(NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS && i == 1 && joined.kind() == ScorePlaybackDirection.Kind.DA_CAPO
                         && splitChordNames(word, next, measures))) {
                     longest = joined;
                     if (i + 1 == line.size() || line.get(i + 1).left() >= right) continue;
@@ -521,13 +582,8 @@ final class ScoreNavigationDetector {
         }
         // Use the complete printed phrase to assign any adjacent Coda symbol.
         var completePhrases = phrases.stream()
-                .filter(phrase -> !disputed.contains(phrase) && phrases.stream().noneMatch(other ->
-                        other != phrase
-                                && other.left() <= phrase.left()
-                                && other.right() >= phrase.right()
-                                && (other.left() < phrase.left() || other.right() > phrase.right())
-                                && Math.abs(other.bottom() - phrase.bottom()) <= .5f * Math.max(
-                                        other.bottom() - other.top(), phrase.bottom() - phrase.top())))
+                .filter(phrase -> !disputed.contains(phrase)
+                        && phrases.stream().noneMatch(other -> superseded(phrase, other, disputed)))
                 .toList();
         var result = new ArrayList<ScorePlaybackDirection>();
         var pairedPhrases = new java.util.HashSet<Phrase>();
