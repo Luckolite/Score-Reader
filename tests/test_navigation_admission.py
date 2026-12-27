@@ -49,6 +49,39 @@ class NavigationAdmissionTest(unittest.TestCase):
     def test_actual_expressive_bridge_refuses_unexpanded_measure_repeat(self):
         self.refuses_before_output(unresolved(True))
 
+    def test_jump_cannot_acquire_a_different_page_by_offset(self):
+        import copy
+
+        for expressive in (False, True):
+            for owner, at, beat, valid in ((0, 3, 0, False), (1, -1, 0, False),
+                                           (0, 2, 1, False), (0, True, 0, False),
+                                           (0, 2, 0, True), (0, 1, 4, True)):
+                with self.subTest(expressive=expressive, owner=owner, at=at, beat=beat):
+                    pages = [document([4, 4], [note(0, p, 1), note(4, p+1, 1)], [])['pages'][0]
+                             for p in (60, 64)]
+                    for i, page in enumerate(pages):
+                        page['sourcePage'] = i + 1
+                    mark = direction(at, 7)
+                    if beat:
+                        mark['details'] = dict(eventId='printed-return', quarterBeatOffset=beat,
+                                               printedText='D.C.')
+                    pages[owner]['score']['playbackDirections'] = [mark]
+                    if expressive:
+                        pages[0]['score']['expressiveEvents'] = unresolved(True)['pages'][0]['score']['expressiveEvents']
+                    doc = dict(pages=pages)
+                    before = copy.deepcopy(doc)
+                    with tempfile.TemporaryDirectory() as folder:
+                        path = Path(folder) / 'visit.mid'
+                        if valid:
+                            write_midi(doc, path)
+                            self.assertEqual([60, 61, 60, 61, 64, 65],
+                                             [p for p, _, _ in note_intervals(path.read_bytes())])
+                        else:
+                            with self.assertRaisesRegex(ValueError, 'semantic integer|outside page'):
+                                write_midi(doc, path)
+                            self.assertFalse(path.exists())
+                    self.assertEqual(before, doc)
+
     def test_partial_score_requires_retained_pages_between_repeat_edges(self):
         for expressive in (False, True):
             for later_page, local_repeat, expected in (

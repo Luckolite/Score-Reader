@@ -9,7 +9,7 @@ from collections import defaultdict
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
 from .navigation import (arrangement_ranges, require_retained_navigation, source_pages_adjacent, _navigation_pages,
                          _document_route, _excluded_visits, _repeat_witnesses,
-                         _requires_route, _pass_exclusions)
+                         _requires_route, _pass_exclusions, _page_directions)
 from .printed_tempo_spans import preserve_end, resolve_pages, has_open
 from .semantic_wire import TEMPO_MARKING_VERSION, encode
 from .typed_events import event_kind, validate_unpitched
@@ -605,11 +605,7 @@ def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
         from .source_tempo_clock import rhythmic_changes
         for change in rhythmic_changes(page):
             numeric.append(dict(change, measureIndex=change['measureIndex']+len(beats)))
-        for supplied in page.get('score', {}).get('playbackDirections', []):
-            direction = copy.deepcopy(supplied); direction['measureBoundary'] += len(beats)
-            if direction.get('details', {}).get('end') is not None:
-                direction['details']['end']['measureIndex'] += len(beats)
-            directions.append(direction)
+        directions.extend(_page_directions(page, len(beats)))
         beats.extend(local); offset += starts[-1]
     data = bytearray(struct.pack('>idi', 0x45585031, bpm, len(beats)))
     data += pack_measure_beats(beats)

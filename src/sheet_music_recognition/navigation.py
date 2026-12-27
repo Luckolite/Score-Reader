@@ -1,14 +1,13 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Project decoded note events through the production Java route, without re-inference."""
-import copy
 import math
 import struct
 import warnings
 from bisect import bisect_left, bisect_right
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
 from ._written_bars import written_successor
-from .semantic_wire import encode
+from .semantic_wire import encode, integer, owned_start
 from .tie_owners import tie_pitch
 from .slide_performance import mark_linear_slide_visits
 from .typed_events import event_kind, validate_unpitched, unique_event_indexes
@@ -491,11 +490,19 @@ def _navigation_pages(pages):
 
 
 def _page_directions(page, offset):
+    # Check the local anchor before adding earlier pages. Otherwise an invalid
+    # negative index or an overrun can silently become a different page's jump.
+    count = len(page['measureBeats'])
     for direction in page.get('score', {}).get('playbackDirections', []):
-        row = copy.deepcopy(direction)
-        row['measureBoundary'] += offset
-        if row.get('details', {}).get('end') is not None:
-            row['details']['end']['measureIndex'] += offset
+        boundary = integer(direction['measureBoundary'], 0, count)
+        details = direction.get('details', {})
+        if not isinstance(details, dict):
+            raise ValueError('Unknown navigation detail')
+        owned_start(dict(measureIndex=boundary, quarterBeatOffset=details.get('quarterBeatOffset', 0)), count)
+        row = dict(direction, measureBoundary=boundary + offset)
+        end = details.get('end')
+        if end is not None:
+            row['details'] = dict(details, end=dict(end, measureIndex=end['measureIndex'] + offset))
         yield row
 
 
