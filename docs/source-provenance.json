@@ -33134,16 +33134,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "b75ab208df42da453945fbb2c83c466af2077df07303ae430d0fdec6bbdae1dd",
-      "source_normalized_sha256": "b75ab208df42da453945fbb2c83c466af2077df07303ae430d0fdec6bbdae1dd",
+      "source_sha256": "6c3545f70371aabc0954a634225624410f3a550e0f8baf942a7112793e156ceb",
+      "source_normalized_sha256": "6c3545f70371aabc0954a634225624410f3a550e0f8baf942a7112793e156ceb",
       "standalone_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
       "standalone_normalized_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
-      "reviewed_app_commit": "3d9e3de25cbe390c438b5a81b4672f1595d775b0",
+      "reviewed_app_commit": "4a47a5ba0b9fb1c855a3b7a5cb87b0eae484a9cf",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
-      "review_note": "Android writes a projected transposition across roster changes only if all contributing attacks agree. Standalone preserves the separate rest-owned parts and checks the local source width in part_pitch.py. The voice helper is unchanged.",
-      "accuracy_review": "Android writes a projected transposition across roster changes only if all contributing attacks agree. Standalone preserves the separate rest-owned parts and checks the local source width in part_pitch.py. The voice helper is unchanged.",
-      "accuracy_reviewed_app_base": "35fcf9ff71ff6bb9d605b0eea3f4010c157c88af",
-      "accuracy_reviewed_reader_base": "21d7881eaa9f32fe67aef98c3f999fc936a0d18d"
+      "review_note": "Android preserves paired staff placement through an isolated unresolved clef only when adjacent explicit clefs support its playback register. Standalone already exports separate physical staves and keeps event pitch and timing. The voice evidence helper is unchanged.",
+      "accuracy_review": "Android preserves paired staff placement through an isolated unresolved clef only when adjacent explicit clefs support its playback register. Standalone already exports separate physical staves and keeps event pitch and timing. The voice evidence helper is unchanged.",
+      "accuracy_reviewed_app_base": "4a47a5ba0b9fb1c855a3b7a5cb87b0eae484a9cf",
+      "accuracy_reviewed_reader_base": "396aa7702ec3d5f03015b13871d14e364b3946dc"
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
