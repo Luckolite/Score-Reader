@@ -59,7 +59,7 @@ final class GapStaffSystemReview {
         var source = StaffRosterReview.find(semantics, local, width, to - from);
         Tone tone = null;
         if (source == null) {
-            tone = Tone.measure(semantics, local);
+            tone = Tone.measure(semantics, local, 0, local.length);
             if (tone != null) {
                 tone.apply(local, 0, local.length);
                 source = StaffRosterReview.find(semantics, local, width, to - from);
@@ -146,14 +146,20 @@ final class GapStaffSystemReview {
         if (!TrailingStaffSystemReview.simpleTail(a) || !TrailingStaffSystemReview.simpleTail(b)) return original;
         var first = plan.crops().get(0);
         var second = plan.crops().get(1);
-        var proof = gray;
-        if (plan.tone() != null) {
-            proof = gray.clone();
-            plan.tone().apply(proof, plan.sourceTop() * width, plan.sourceBottom() * width);
-        }
         int[] clefs = { plan.clefs().get(0), plan.clefs().get(1) };
         if (!StaffRosterReview.corroboratesComplete(a, first, b, second, plan.evidence(),
-                labels, proof, width, height, 1, clefs)) return original;
+                labels, gray, width, height, 1, clefs)) {
+            // Rails can pass on faint ink when the same source misses the
+            // stricter barline and notehead checks. Calibrate the proof region
+            // without changing either crop or its decoded score.
+            int start = plan.sourceTop() * width, end = plan.sourceBottom() * width;
+            var tone = plan.tone() != null ? plan.tone() : Tone.measure(labels, gray, start, end);
+            if (tone == null) return original;
+            byte[] proof = gray.clone();
+            tone.apply(proof, start, end);
+            if (!StaffRosterReview.corroboratesComplete(a, first, b, second, plan.evidence(),
+                    labels, proof, width, height, 1, clefs)) return original;
+        }
         var bars = new ArrayList<MeasureRegion>();
         for (var bar : a.measures())
             bars.add(new MeasureRegion(first.sourceX(bar.left()) / width, first.sourceX(bar.right()) / width,
@@ -253,11 +259,11 @@ final class GapStaffSystemReview {
 
     /** Relative contrast uses the original mask to sample ink, and never modifies the model input. */
     record Tone(int ink, int paper) {
-        static Tone measure(byte[] labels, byte[] gray) {
+        static Tone measure(byte[] labels, byte[] gray, int start, int end) {
             int[] ink = new int[256];
             int[] paper = new int[256];
             int inkCount = 0;
-            for (int i = 0; i < labels.length; i++) {
+            for (int i = start; i < end; i++) {
                 int value = gray[i] & 255;
                 paper[value]++;
                 if (labels[i] == OmrMeasurePostProcessor.STAFF || labels[i] == OmrMeasurePostProcessor.NOTEHEAD) {
@@ -267,7 +273,7 @@ final class GapStaffSystemReview {
             }
             if (inkCount < 100) return null;
             int dark = quantile(ink, inkCount / 8);
-            int light = quantile(paper, (int) (gray.length * .9));
+            int light = quantile(paper, (int) ((end - start) * .9));
             return dark >= 95 && light - dark >= 48 ? new Tone(dark, light) : null;
         }
 

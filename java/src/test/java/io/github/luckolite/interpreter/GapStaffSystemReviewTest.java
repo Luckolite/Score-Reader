@@ -130,6 +130,39 @@ public final class GapStaffSystemReviewTest {
         assertTrue(GapStaffSystemReview.agreedInheritedPitch(page, proof, plan, -1));
     }
 
+    @Test
+    public void faintBarlineCanCorroborateAlreadyDetectedRailsButMissingInkCannot() {
+        var raster = new Raster();
+        for (int at = 0; at < raster.gray.length; at++) {
+            if (raster.labels[at] == OmrMeasurePostProcessor.STAFF
+                    || raster.labels[at] == OmrMeasurePostProcessor.NOTEHEAD) raster.gray[at] = (byte) 130;
+        }
+        for (int y = 140; y <= 235; y++) raster.gray[y * WIDTH + RIGHT] = (byte) 165;
+        var page = raster.page(ScoreNoteEvent.CLEF_BASS);
+        var plan = raster.plan(ScoreNoteEvent.CLEF_BASS);
+        assertNotNull(plan);
+        assertNull(plan.tone());
+        var a = detailAt(plan.crops().get(0));
+        var b = detailAt(plan.crops().get(1));
+        var found = GapStaffSystemReview.recover(page, a, b, plan, raster.labels, raster.gray, WIDTH, HEIGHT);
+        assertEquals(3, found.measures().size());
+        assertEquals(6, found.notes().size());
+        for (int y = 140; y <= 235; y++) raster.gray[y * WIDTH + RIGHT] = (byte) 250;
+        assertSame(page, GapStaffSystemReview.recover(page, a, b, plan, raster.labels, raster.gray, WIDTH, HEIGHT));
+    }
+
+    private static ScorePageInterpretation detailAt(StaffRosterReview.Crop crop) {
+        float cropWidth = crop.right() - crop.left(), cropHeight = crop.bottom() - crop.top();
+        float left = LEFT / cropWidth, right = RIGHT / cropWidth;
+        float top = (140 - crop.top()) / cropHeight, bottom = (235 - crop.top()) / cropHeight;
+        float position = (90f - LEFT) / (RIGHT - LEFT);
+        return new ScorePageInterpretation(List.of(new MeasureRegion(left, right, top, bottom)),
+                List.of(new ScoreNoteEvent(0, position, 5, 0, 2, (157 - crop.top()) / cropHeight, false, 0, 0)
+                                .withClef(ScoreNoteEvent.CLEF_TREBLE),
+                        new ScoreNoteEvent(0, position, 5, 1, 2, (220 - crop.top()) / cropHeight, false, 0, 0)
+                                .withClef(ScoreNoteEvent.CLEF_BASS)));
+    }
+
     private static final class Raster {
         final byte[] labels = new byte[WIDTH * HEIGHT];
         final byte[] gray = new byte[labels.length];
@@ -175,13 +208,16 @@ public final class GapStaffSystemReviewTest {
         }
 
         GapStaffSystemReview.Plan plan(int followingClef) {
-            var page = new ScorePageInterpretation(List.of(new MeasureRegion(.05f, .8f, .04f, .24f),
+            return GapStaffSystemReview.plan(page(followingClef), labels, gray, WIDTH, HEIGHT);
+        }
+
+        private ScorePageInterpretation page(int followingClef) {
+            return new ScorePageInterpretation(List.of(new MeasureRegion(.05f, .8f, .04f, .24f),
                     new MeasureRegion(.05f, .8f, .75f, .96f)),
                     List.of(note(0, 0, ScoreNoteEvent.CLEF_TREBLE, .1f),
                             note(0, 1, ScoreNoteEvent.CLEF_BASS, .2f),
                             note(1, 0, ScoreNoteEvent.CLEF_TREBLE, .8f),
                             note(1, 1, followingClef, .9f)));
-            return GapStaffSystemReview.plan(page, labels, gray, WIDTH, HEIGHT);
         }
 
         private static ScoreNoteEvent note(int bar, int staff, int clef, float y) {
