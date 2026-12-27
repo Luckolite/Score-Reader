@@ -97,7 +97,7 @@ public class CorrectedObliqueFrameOriginalTest {
                 assertNotNull("Incomplete root baseline", expected);
                 assertEquals(
                         "Whole connected exterior must not be trimmed into a new boxed-role veto",
-                        expected,
+                        BoxedRehearsalFFixture.currentBaseline(expected),
                         CorrectedObliqueFrameOriginalProbe.actual(scene, text));
             }
     }

@@ -124,6 +124,7 @@ public class ScoreNoteEventKindTest {
         Map<String, Object> before = values(source);
         assertCopy(source, source.withStemDirection(1), Map.of("stemDirection", 1));
         assertCopy(source, source.withPositionInMeasure(.75f), Map.of("positionInMeasure", .75f));
+        assertCopy(source, source.withMeasureIndex(3), Map.of("measureIndex", 3));
         assertCopy(
                 source,
                 source.withTupletRatio(7, 4),
@@ -185,6 +186,7 @@ public class ScoreNoteEventKindTest {
                 Set.of(
                         "withStemDirection",
                         "withPositionInMeasure",
+                        "withMeasureIndex",
                         "withStaffStep",
                         "withBeamAndStem",
                         "withBeamCount",
@@ -217,6 +219,7 @@ public class ScoreNoteEventKindTest {
     public void everyExistingCopyAlsoKeepsPitchedClassification() throws Exception {
         var source = unpitched().withKind(ScoreNoteEvent.Kind.PITCHED);
         assertCopy(source, source.withStemDirection(1), Map.of("stemDirection", 1));
+        assertCopy(source, source.withMeasureIndex(3), Map.of("measureIndex", 3));
         assertCopy(source, source.withPositionInMeasure(.75f), Map.of("positionInMeasure", .75f));
         assertCopy(
                 source,

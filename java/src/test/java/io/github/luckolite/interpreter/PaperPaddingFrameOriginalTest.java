@@ -53,7 +53,7 @@ public class PaperPaddingFrameOriginalTest {
                 assertNotNull("Incomplete frozen baseline", expected);
                 assertEquals(
                         "Foreign italic/dot/unknown ink is not owned by this frame",
-                        expected,
+                        BoxedRehearsalFFixture.currentBaseline(expected),
                         PaperPaddingFrameOriginalProbe.actual(scene, text));
             }
     }

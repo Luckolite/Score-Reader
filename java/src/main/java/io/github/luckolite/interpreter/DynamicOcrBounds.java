@@ -44,6 +44,7 @@ final class DynamicOcrBounds {
     // Adjacent italic letters may cross the ownership midpoint of paired staves.
     // Require interlocking boxes on the same text line before testing a full glyph.
     private static void joinLetters(List<PlayingTechniqueDetector.Word> boxes,
+            List<PlayingTechniqueDetector.Word> words,
             List<PlayingTechniqueDetector.Staff> staffs, int width, int height) {
         if (boxes.size() < 2 || boxes.size() > 192) return;
         for (int i = 0; i < boxes.size(); i++) {
@@ -78,6 +79,19 @@ final class DynamicOcrBounds {
                     }
                 }
                 if (!between) continue;
+                // An enclosing fp needs both independent glyph proposals. The matcher
+                // still has to prove each letter before the compound is admitted.
+                boolean compound = false;
+                for (var word : words) {
+                    if (CompoundDynamicEvidence.literal(word) && CompoundDynamicEvidence.valid(word)
+                            && word.left() <= l.left() && word.right() >= r.right()
+                            && word.top() <= Math.min(a.top(), b.top())
+                            && word.bottom() >= Math.max(a.bottom(), b.bottom())) {
+                        compound = true;
+                        break;
+                    }
+                }
+                if (compound) continue;
                 boxes.set(i, new PlayingTechniqueDetector.Word("", l.left(), Math.min(a.top(), b.top()),
                         r.right(), Math.max(a.bottom(), b.bottom())));
                 boxes.remove(j);
@@ -118,7 +132,7 @@ final class DynamicOcrBounds {
             List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height,
             List<PlayingTechniqueDetector.Staff> staffs) {
         var boxes = new ArrayList<>(ScoreDynamicsDetector.symbolBoxes(gray, staffs, width, height));
-        if (staffs.size() > 1) joinLetters(boxes, staffs, width, height);
+        if (staffs.size() > 1) joinLetters(boxes, words, staffs, width, height);
         boxes.removeIf(box -> lowSuffix(box, gray, width, height, staffs));
         for (var word : words)
             if (Float.isFinite(ScoreDynamicsDetector.level(word.text()))

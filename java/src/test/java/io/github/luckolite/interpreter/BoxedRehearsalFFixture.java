@@ -71,6 +71,12 @@ final class BoxedRehearsalFFixture {
         return answer.stream().filter(x -> x.direction() == 0).toList();
     }
 
+    static String currentBaseline(String legacy) {
+        // The frozen snapshots predate section resets. Require the default on every change.
+        return legacy.replace("sharedTiming=false]", "sharedTiming=false, sectionReset=false]")
+                .replace("sharedTiming=true]", "sharedTiming=true, sectionReset=false]");
+    }
+
     static void dynamic(String scene, String text, float expectedDb) throws Exception {
         var found = new BoxedRehearsalFFixture(scene).detect(text);
         assertEquals(scene + " actual detector must retain one literal dynamic", 1, found.size());

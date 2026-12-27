@@ -5380,16 +5380,16 @@
     },
     "DynamicOcrBounds.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DynamicOcrBounds.java",
-      "source_sha256": "ac2006224270f84e89b78ffa9e9e5e2831417dae7dc2c7549c24a234cf50f31c",
+      "source_sha256": "98d3849a22924620abe699f09046d00dcad148f37fb52afa24d1d28f2976f544",
       "reviewed_app_commit": "ab3c6bad4bdb710476d189622ec697a897c403c1",
-      "source_normalized_sha256": "ac2006224270f84e89b78ffa9e9e5e2831417dae7dc2c7549c24a234cf50f31c",
+      "source_normalized_sha256": "98d3849a22924620abe699f09046d00dcad148f37fb52afa24d1d28f2976f544",
       "scoped_reviewed_app_commit": "b6a62e8565212585e999cc55a7b3577cbab5e8b5",
-      "standalone_sha256": "24e1f9339b65ac0a1300df5bca77f1f3846951f585f7168846a63b3173cfcefb",
-      "review_note": "The two glyph readers join close aligned split components crossing a staff midpoint and reject low suffix fragments before template admission.",
+      "standalone_sha256": "2e5841fe4136996b3932394dfa8dd860dda94f84ca6bdc278c9bbe9bca367e31",
+      "review_note": "Keep separate interlocking glyph proposals for independent visual verification inside a complete fp literal.",
       "reviewed_source_state": "committed",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DynamicOcrBounds.java",
-      "standalone_normalized_sha256": "24e1f9339b65ac0a1300df5bca77f1f3846951f585f7168846a63b3173cfcefb",
+      "standalone_normalized_sha256": "2e5841fe4136996b3932394dfa8dd860dda94f84ca6bdc278c9bbe9bca367e31",
       "staff_strip_bounds_review": {
         "prior_review": {
           "source_sha256": "9e28acf6e027d43f8a893a98f27bd8bca09a63c8b5319940d9f49a2afbedeb7b",
@@ -35487,11 +35487,11 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DynamicOcrBoundsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DynamicOcrBoundsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "3d6cbb3ff4c74d9005fa6f829e9c372c9ede409431da37c12d2c5c9bcfa6f110",
-      "source_normalized_sha256": "3d6cbb3ff4c74d9005fa6f829e9c372c9ede409431da37c12d2c5c9bcfa6f110",
-      "review_note": "The shared graphic controls distinguish a low trailing letter, a pair of tall ascenders, and widely separated marks.",
-      "standalone_sha256": "bd2a6e38f73e17af8b600c7f3b4f1daf3232c13e05f0787abce6521bbca03084",
-      "standalone_normalized_sha256": "bd2a6e38f73e17af8b600c7f3b4f1daf3232c13e05f0787abce6521bbca03084",
+      "source_sha256": "d52c64e24c5a3b0c97b728a11605b2267b823741d91c266288f1313998789c8d",
+      "source_normalized_sha256": "d52c64e24c5a3b0c97b728a11605b2267b823741d91c266288f1313998789c8d",
+      "review_note": "Verify an enclosing fp preserves separate proposals without auto-qualification and a clipped literal cannot do so.",
+      "standalone_sha256": "455b40f9920311782dd08fa36fef8e970b569fed27064a19ef2df6c620802959",
+      "standalone_normalized_sha256": "455b40f9920311782dd08fa36fef8e970b569fed27064a19ef2df6c620802959",
       "reviewed_app_commit": "ab3c6bad4bdb710476d189622ec697a897c403c1"
     },
     "src/sheet_music_recognition/page_extent.py": {

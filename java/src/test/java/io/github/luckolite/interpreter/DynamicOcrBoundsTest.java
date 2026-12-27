@@ -43,6 +43,12 @@ public class DynamicOcrBoundsTest {
         rect(g, 38, 57, 49, 65, 0);
         assertEquals(2, ScoreDynamicsDetector.symbolBoxes(g, pair, w, h).size());
         assertTrue(DynamicOcrBounds.glyphBoxes(List.of(), g, w, h, pair).isEmpty());
+        var fp = new PlayingTechniqueDetector.Word("fp", .27f, 45f / h, .5f, 75f / h);
+        var proposals = DynamicOcrBounds.glyphBoxes(List.of(fp), g, w, h, pair);
+        assertEquals(2, proposals.size());
+        assertFalse(proposals.stream().anyMatch(CompoundDynamicEvidence::qualified));
+        var clipped = new PlayingTechniqueDetector.Word("fp", .27f, 45f / h, .45f, 75f / h);
+        assertTrue(DynamicOcrBounds.glyphBoxes(List.of(clipped), g, w, h, pair).isEmpty());
         rect(g, 45, 51, 49, 58, 0);
         var complete = DynamicOcrBounds.glyphBoxes(List.of(), g, w, h, pair);
         assertEquals(1, complete.size());

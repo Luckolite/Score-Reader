@@ -29,7 +29,7 @@ public class BoxedFrameExteriorOriginalTest {
                 assertNotNull("Incomplete root baseline", expected);
                 assertEquals(
                         "Unowned frame ink cannot create a NEW boxed-role veto: " + scene,
-                        expected,
+                        BoxedRehearsalFFixture.currentBaseline(expected),
                         BoxedFrameExteriorProbe.actual(scene, text));
             }
     }
