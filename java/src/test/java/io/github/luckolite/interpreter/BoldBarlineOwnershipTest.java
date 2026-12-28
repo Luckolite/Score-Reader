@@ -41,6 +41,28 @@ public final class BoldBarlineOwnershipTest {
         assertFalse(provesShared(connected));
     }
 
+    @Test
+    public void partialBarLabelNeedsAFiniteRuleInBothRasters() {
+        byte[] source = paper(UPPER);
+        byte[] prepared = source.clone();
+        byte[] labels = new byte[W * H];
+        line(source, X, X + 1, UPPER[0], UPPER[4]);
+        line(prepared, X, X + 1, UPPER[0], UPPER[4]);
+        for (int y = UPPER[0]; y <= UPPER[2] + 8; y++)
+            labels[y * W + X] = OmrMeasurePostProcessor.STEM_OR_REST;
+        assertTrue(provesPartial(labels, prepared, source));
+        assertFalse(provesPartial(labels, prepared, paper(UPPER)));
+        assertFalse(provesPartial(labels, paper(UPPER), source));
+        assertFalse(provesPartial(new byte[labels.length], prepared, source));
+        line(source, X - 1, X + 2, UPPER[4], UPPER[4] + 18);
+        assertFalse(provesPartial(labels, prepared, source));
+    }
+
+    private static boolean provesPartial(byte[] labels, byte[] prepared, byte[] source) {
+        return OmrMeasurePostProcessor.corroboratedPartialDivider(
+                labels, prepared, source, W, H, X, UPPER, GAP);
+    }
+
     private static boolean provesSingle(byte[] page) {
         return FiniteBarlineEvidence.provesBoldFiniteRule(page, W, H, X, UPPER, GAP, 0);
     }

@@ -109,7 +109,68 @@ final class OmrMeasurePostProcessor {
         groupSpacedParts(systems, staffs, labels, gray, width, height);
         joinClippedEnsemble(systems, staffs, labels, gray, width, height);
         connectedPairDividers(systems, labels, gray, source, width, height);
+        recoverCorroboratedSingleStaffDividers(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
+    }
+
+    /** Recover a divider whose label is incomplete in the final physical staff frame. */
+    private static void recoverCorroboratedSingleStaffDividers(List<SystemRun> systems, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height) {
+        if (prepared == null || source == null || source == prepared || source.length != prepared.length
+                || systems.size() < 5) return;
+        for (var system : systems) {
+            if (system.members.size() != 1) continue;
+            var staff = system.firstStaff;
+            float gap = staff.gap;
+            if (gap < 9 || gap > 26 || system.boundaries.size() < 6) continue;
+            int minimum = MeasureBoundaryColumns.minimumMeasureGap(width, gap);
+            var cuts = new ArrayList<Integer>();
+            var rows = new int[5];
+            for (int i = 1; i < system.boundaries.size(); i++) {
+                int left = system.boundaries.get(i - 1), right = system.boundaries.get(i);
+                cuts.add(left);
+                if (right - left < gap * 11) continue;
+                int first = -1, last = -1;
+                for (int x = left + minimum; x <= right - minimum; x++) {
+                    var measured = staff.track == null ? null : staff.track.at(x);
+                    float localGap = measured == null ? gap : measured[1];
+                    float bottom = measured == null
+                            ? staff.bottom + staff.slope * (x - width * .5f) : measured[0];
+                    for (int line = 0; line < 5; line++)
+                        rows[line] = Math.round(bottom - (4 - line) * localGap);
+                    if (!corroboratedPartialDivider(labels, prepared, source, width, height, x, rows, localGap))
+                        continue;
+                    if (first < 0) first = x;
+                    if (last >= 0 && x - last > gap * .35f) {
+                        // More than one shaft in an unresolved span requires another hypothesis.
+                        last = -1;
+                        break;
+                    }
+                    last = x;
+                }
+                if (last > first && last - first <= gap * .65f) cuts.add((first + last) / 2);
+            }
+            cuts.add(system.boundaries.get(system.boundaries.size() - 1));
+            if (cuts.size() != system.boundaries.size() && cuts.size() <= 32)
+                system.boundaries = List.copyOf(cuts);
+        }
+    }
+
+    static boolean corroboratedPartialDivider(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int x, int[] rows, float gap) {
+        if (x < 1 || x >= width - 1 || rows[0] < 0 || rows[4] >= height) return false;
+        int covered = 0;
+        for (int y = rows[0]; y <= rows[4]; y++) {
+            int at = y * width + x;
+            if (isVerticalInk(labels[at - 1]) || isVerticalInk(labels[at]) || isVerticalInk(labels[at + 1]))
+                covered++;
+        }
+        // The two registered planes must back the same finite rule. Normalization
+        // alone can generate an isolated-looking stroke from a crease or a blot.
+        return covered >= gap * 2.4f
+                && FiniteBarlineEvidence.isolatedFullHeightRule(source, width, height, x, rows, gap, 0)
+                && FiniteBarlineEvidence.provesFiniteBarline(labels, prepared, width, height, x, rows, gap, 0)
+                && !ClosedHeadBarlineGuard.attached(source, width, height, x, rows[0], rows[4], gap);
     }
 
     /** Long shared rules can disappear from every local staff vote. Require both
