@@ -63,4 +63,20 @@ public class PaddedEndingSelectorTest {
         read(g, "1.", 299);
         assertArrayEquals(old, g);
     }
+    @Test
+    public void lastPixelCenterCanTouchTheFittedSelectorLimit() {
+        assertEquals(List.of(1), readWithLongSelector(77).get(0).passes());
+        assertTrue(readWithLongSelector(78).isEmpty());
+    }
+
+    private List<PrintedEndingBrackets.Mark> readWithLongSelector(int inkBottom) {
+        byte[] gray = page(true);
+        for (int y = 73; y <= inkBottom; y++)
+            Arrays.fill(gray, y * 600 + 316, y * 600 + 320, (byte) 0);
+        return PrintedEndingBrackets.detect(gray, 600, 240,
+                List.of(new PlayingTechniqueDetector.Staff(120, 188, 17, 0, 1)),
+                List.of(new MeasureRegion(.1f, .5f, .45f, .88f),
+                        new MeasureRegion(.51f, .92f, .45f, .88f)),
+                List.of(new PlayingTechniqueDetector.Word("1.", 299 / 600f, 38 / 240f, 335 / 600f, 90 / 240f)));
+    }
 }

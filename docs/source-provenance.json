@@ -10013,9 +10013,9 @@
     },
     "PrintedEndingBrackets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedEndingBrackets.java",
-      "source_sha256": "68153b19ce58bf4fb0af35df16800cbf993b11bbb0d426d5069bb1caabbfcb89",
-      "source_normalized_sha256": "68153b19ce58bf4fb0af35df16800cbf993b11bbb0d426d5069bb1caabbfcb89",
-      "standalone_sha256": "5ac6a3888c0c4c1822c7bad996122dd5ed2ad0c6f43d1fbab43b4fb914229372",
+      "source_sha256": "a7dd039aa96bfef266bd08972b7d487721499f6de413a3bc788805d4488b0c8d",
+      "source_normalized_sha256": "a7dd039aa96bfef266bd08972b7d487721499f6de413a3bc788805d4488b0c8d",
+      "standalone_sha256": "2b1ec17028217027856ad5ee670f32047a28697391ffbcf2622dd1d9946a94ec",
       "review_note": "Retains multi-pass bracket OCR only beside the proved hook or within a proved roof, and admits disjoint interior and terminal alternatives with complete pass coverage. Portable detection preserves its independently reviewed selector prefilter.",
       "reviewed_source_state": "Committed combined source snapshot; paired package deployment and whole-library accuracy acceptance pending.",
       "reviewed_app_commit": "538042fcd1a60243050cba8e05e0d0125f7d7d46",
@@ -10036,7 +10036,9 @@
         "reviewed_app_commit": "d060fc71949fcf5dc4da031987a66f2180cc80b8",
         "scope": "Ports the same extended opening roof reach, constrained to a roof that spans the first measure. Existing source differences remain tracked."
       },
-      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace."
+      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
+      "paired_selector_review": "Compared complete sources modulo the Java namespace before and after the cropped selector edge correction.",
+      "standalone_normalized_sha256": "2b1ec17028217027856ad5ee670f32047a28697391ffbcf2622dd1d9946a94ec"
     },
     "PrintedExpressionGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionGlyphs.java",
@@ -35904,6 +35906,15 @@
       "source_normalized_sha256": "783299ebfc64774017a3ffadcac071522c451f74e31b72cb5993644a4ae300e4",
       "standalone_sha256": "7d3727c07856d68ceb7e78e67b78d6cdb6ee237a41916cc3e086892bb7852bb6",
       "standalone_normalized_sha256": "7d3727c07856d68ceb7e78e67b78d6cdb6ee237a41916cc3e086892bb7852bb6"
+    },
+    "PaddedEndingSelectorTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PaddedEndingSelectorTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PaddedEndingSelectorTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "dd25489e6dabb0c03bbf39479c72871295e4baf4472f95f881fad56f796ca274",
+      "source_normalized_sha256": "dd25489e6dabb0c03bbf39479c72871295e4baf4472f95f881fad56f796ca274",
+      "standalone_sha256": "14eb15bd3e44d7062ba5526d2ed8269fbe7f896cc5f5a32166ee2d49b50bddfc",
+      "standalone_normalized_sha256": "14eb15bd3e44d7062ba5526d2ed8269fbe7f896cc5f5a32166ee2d49b50bddfc"
     }
   },
   "finite_curved_approach_review": {

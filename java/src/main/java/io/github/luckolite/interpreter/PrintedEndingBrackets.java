@@ -202,11 +202,13 @@ final class PrintedEndingBrackets {
                             t = inkTop;
                             b = inkBottom + 1;
                             roofY = top + first + slope * (l - left) + intercept;
+                            // The cropped ink ends at the last pixel center. Its exclusive
+                            // integer edge is half a pixel below that fitted position.
                             if (l < segmentLeft
                                     || l > segmentLeft + 5 * gap
                                     || r >= segmentRight
                                     || t < roofY
-                                    || b > roofY + Math.min(4 * gap, hook) + gap * .15f) continue;
+                                    || b - .5f > roofY + Math.min(4 * gap, hook) + gap * .15f) continue;
                         }
                         if (matched != null) {
                             ambiguous = true;
