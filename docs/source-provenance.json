@@ -11723,17 +11723,19 @@
     },
     "ScoreBoundaryClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryClock.java",
-      "source_sha256": "003c02e3eeef369f4388b60261125df265552bb88efaaae2edda86ba3d5d553d",
-      "source_normalized_sha256": "7e267a95b04594853221b14cb9a5f2392a378fa0cef4d7614913f68d78f8ea6b",
+      "source_sha256": "85531f22b804a29dc58eaaa9f8f06d9a8122bdbed085e56ca12c162dfcd394a5",
+      "source_normalized_sha256": "85531f22b804a29dc58eaaa9f8f06d9a8122bdbed085e56ca12c162dfcd394a5",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
       "review_note": "The app applies independently proved free-time spans after repeat splitting; standalone Main uses the same shared span proof before event construction. App and Windows honor an explicit three-beat optical proof on a two-measure page with four nominal quarter beats and no local meter. Standalone Main already applies WrittenThreeBeatSpans directly. The separate three-measure minimum for two-beat or inferred spans remains unchanged. Android and Windows use the active page meter to reject a three-beat hint that would truncate a non-four-quarter bar. Standalone WrittenThreeBeatSpans already checks for a four-quarter source clock. Local meter disagreement preserves the existing evidence. Android and Windows interactive conversion retain only compatible source-owned optical spans when reducing staves. The standalone exports a resolved measure clock without interactive conversion or the guide transfer. Android and Windows apply accepted physical split ticks to navigation and playback before repeat visits. This render-only context does not change guide serialization. Standalone Main emits resolved measureBeats and written continuation indices for its Python MIDI and MusicXML consumers.",
-      "standalone_sha256": "ae6edee0f0463d732a85eb39aa12370140ecb9c8a683fbb70d0a4fe08b0bbd7b",
+      "standalone_sha256": "8808e2847085b6c0c50042ec72a16af4428dcbe3824ecfcb760570a9e055b5f9",
       "reviewed_app_commit": "2d41bcbc25e36e8b692c975c923bd6fad5e617c8",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreBoundaryClock.java",
       "standalone_normalized_sha256": "8808e2847085b6c0c50042ec72a16af4428dcbe3824ecfcb760570a9e055b5f9",
       "current_source_review": "Retained printed cadence capacity and boundary timing use the same fields and limits. Standalone retains its indexed meter lookup.",
       "free_time_and_deep_rails_review": "The app applies independently proved free-time spans after repeat splitting; standalone Main uses the same shared span proof before event construction.",
-      "saved_conversion_roster_review": "The app boundary context also carries an optional roster for its saved octave conversion. Standalone has no retained conversion state and continues to resolve braces on the original document pages."
+      "saved_conversion_roster_review": "The app boundary context also carries an optional roster for its saved octave conversion. Standalone has no retained conversion state and continues to resolve braces on the original document pages.",
+      "scoped_reviewed_app_commit": "434a85646a507734ae287cce123ff73b07c2ec2e",
+      "retained_expanded_roster_review": "The app and native worker accept a hash-bound all-expanded piano roster in the retained conversion clock. Standalone resolves the source document without a saved app conversion."
     },
     "ScoreBoundaryTies.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBoundaryTies.java",
@@ -36098,15 +36100,16 @@
       "standalone_path": "src/sheet_music_recognition/_mixed_staff_layout.py",
       "license": "Apache-2.0",
       "braced_system_tie_review": "Both source-role resolvers retain frame-bound optical brace ownership for silent or sparsely occupied staffs. The app uses its typed guide and stable audio lanes; standalone persists its JSON proof.",
-      "source_sha256": "8acf08a9cc9e4e8834b1093c065c2c6de54457348b9eeb5d65d773ef57512daf",
-      "source_normalized_sha256": "8acf08a9cc9e4e8834b1093c065c2c6de54457348b9eeb5d65d773ef57512daf",
+      "source_sha256": "847c9479e22aa20c5515c302894c9ba7b430cb5c5a0ef87a05625c4be7bdc94c",
+      "source_normalized_sha256": "847c9479e22aa20c5515c302894c9ba7b430cb5c5a0ef87a05625c4be7bdc94c",
       "standalone_sha256": "5c99c2c25a00158e94aaa5bec8bf2230fe568440b8175de0337a7d063130a5b0",
       "standalone_normalized_sha256": "5c99c2c25a00158e94aaa5bec8bf2230fe568440b8175de0337a7d063130a5b0",
       "reviewed_app_commit": "2d41bcbc25e36e8b692c975c923bd6fad5e617c8",
       "braced_page_boundary_review": "Both arrangement resolvers accept an expanded opening followed by a compact system when every original brace proves the lower pair. Unbraced inference still requires a compact opening.",
       "saved_conversion_roster_review": "The app validates its saved roster against note and rest lanes in the hash-bound selected source. Standalone uses the already equivalent original-page proof and does not read the app archive.",
-      "scoped_reviewed_app_commit": "a7053499092708c6622cd5dcba7d19d2a0f5de96",
-      "uniform_brace_roster_review": "Both exports accept a complete original lower-brace roster even without compaction. Compaction and playback still use the existing two-staff bar mapping."
+      "scoped_reviewed_app_commit": "434a85646a507734ae287cce123ff73b07c2ec2e",
+      "uniform_brace_roster_review": "Both exports accept a complete original lower-brace roster even without compaction. Compaction and playback still use the existing two-staff bar mapping.",
+      "retained_expanded_roster_review": "Saved app octave conversions carry the authenticated piano grouping through reopening even with no compact measures. The standalone exporter uses the equivalent original-page braces directly."
     },
     "BracedTieClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BracedTieClockTest.java",
