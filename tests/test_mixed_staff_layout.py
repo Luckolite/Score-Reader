@@ -109,3 +109,60 @@ class MultiPageRosterTests(unittest.TestCase):
                 root = self.render(multipage(boundary,gapped))
                 self.assertEqual([3,3,0],[len(part.findall('measure[1]/note[pitch]'))
                                          for part in root.findall('part')])
+
+
+class LogicalRosterPerformanceTests(unittest.TestCase):
+    def test_opening_piano_level_follows_the_staff_when_voice_enters(self):
+        from sheet_music_recognition.midi import performed_document
+        from sheet_music_recognition.staff_layout import retain
+
+        source = document()
+        page = source['pages'][0]
+        page['totalBeats'] = 12
+        for event in page['events']:
+            event['tiedFromPrevious'] = False
+        page['score']['dynamicChanges'] = [dict(measureIndex=0, positionInMeasure=0,
+            staffCount=2, staffIndex=0, direction=0, decibels=6)]
+        certified = retain(source)
+        self.assertEqual('voice-over-piano', certified['logicalStaffLayout']['model'])
+        before = copy.deepcopy(certified)
+        played, _, _ = performed_document(certified)
+        self.assertEqual(before, certified)
+        self.assertEqual([(3, 1, 0., 0., 6, 6)], played['_dynamicCurves'])
+        notes = played['pages'][0]['events']
+        self.assertEqual((3, 1), notes[0]['_logicalStaff'])
+        self.assertEqual((2, 0), (notes[0]['staffCount'], notes[0]['staffIndex']))
+        incoming = next(note for note in notes if note['measureIndex'] == 1 and note['staffIndex'] == 1)
+        self.assertEqual((3, 1), incoming['_logicalStaff'])
+        voice = next(note for note in notes if note['measureIndex'] == 1 and note['staffIndex'] == 0)
+        self.assertEqual((3, 0), voice['_logicalStaff'])
+
+    def test_tie_merges_the_same_piano_staff_across_the_roster_change(self):
+        from sheet_music_recognition.midi import performance_events
+
+        score = document()
+        page = score['pages'][0]
+        page['totalBeats'] = 12
+        for event in page['events']:
+            event['tiedFromPrevious'] = False
+        page['events'][2]['startBeat'] = 3
+        incoming = next(event for event in page['events'] if event['measureIndex'] == 1
+                        and event['staffIndex'] == 1 and event['startBeat'] == 4)
+        incoming.update(midi=66, tiedFromPrevious=True)
+        ppq, messages, _ = performance_events(score)
+        attacks = [(tick / ppq, message[1]) for tick, _, message in messages
+                   if message[0] & 0xf0 == 0x90 and message[2]]
+        self.assertIn((3, 66), attacks)
+        self.assertIn((4, 72), attacks)
+        self.assertNotIn((4, 66), attacks)
+
+    def test_stale_layout_and_supplied_performance_tags_are_rejected(self):
+        from sheet_music_recognition.staff_layout import has_accompaniment, playback, retain
+
+        edited = document(spaced=False)
+        edited['logicalStaffLayout'] = retain(document())['logicalStaffLayout']
+        edited['pages'][0]['events'][0]['_logicalStaff'] = (3, 2)
+        self.assertFalse(has_accompaniment(edited))
+        played, mixed = playback(edited)
+        self.assertFalse(mixed)
+        self.assertNotIn('_logicalStaff', played['pages'][0]['events'][0])

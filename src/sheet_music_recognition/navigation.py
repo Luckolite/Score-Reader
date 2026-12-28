@@ -143,8 +143,8 @@ def _omitted_tail(page, mark, indexes, owned):
             or proof[0].get('pageIndex') != physical - 1
             or proof[0].get('staffIndex') != staff or proof[0].get('staffCount') != count):
         return set()
-    words = ' '.join(str(proof[0].get('printedText', '')).casefold().replace('’', "'").split())
-    if words.rstrip('-–—').rstrip() not in ("don't play 2nd time", "don't play second time"):
+    words = ' '.join(str(proof[0].get('printedText', '')).casefold().replace('â€™', "'").split())
+    if words.rstrip('-â€“â€”').rstrip() not in ("don't play 2nd time", "don't play second time"):
         return set()
     lane = []
     attack = None
@@ -698,6 +698,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
     tempo_positions = [at for at, _ in tempos]
     output_notes, output_tempos, spans = [], [], []
     prior_end = None
+    from .staff_layout import sound_staff
     run_predecessors = {}
     unpitched_visits = {}
     sustains = {}
@@ -746,7 +747,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
                     if b < finish:
                         sustains[id(note)] = b, head
                     continue
-            lane = (note['staffCount'], note['staffIndex'], tie_pitch(note))
+            lane = (*sound_staff(note), tie_pitch(note))
             tied = bool(note['tiedFromPrevious'])
             if onset < source_start: tied = contiguous and not join
             elif tied:
@@ -755,7 +756,7 @@ def _project_one(document, bpm=120, source_page_offset=0, *, reset_tempo=False, 
                 # performed note happens to end nearby. Only source notes
                 # already visited in this contiguous run can own that tie.
                 lanes = [lane]
-                if note['staffIndex'] == 0 and note['staffCount'] in (1, 2):
+                if '_logicalStaff' not in note and note['staffIndex'] == 0 and note['staffCount'] in (1, 2):
                     lanes.append((3-note['staffCount'], 0, lane[2]))
                 tied = any(run_predecessors.get(lane, float('inf')) < onset for lane in lanes)
             output_notes.append(dict(note, measureIndex=index, startBeat=performed+a-source_start,

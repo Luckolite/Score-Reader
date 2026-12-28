@@ -13,6 +13,7 @@ from .printed_tab_capo import apply_capo
 from .navigation import _project_navigation
 from .source_tempo_clock import timed_changes
 from .typed_events import event_kind, validate_export_event
+from .staff_layout import playback as bind_staff_lanes, sound_staff
 from .tie_owners import releasing_links, sound_lanes, tie_pitch
 from .typed_performance import unpitched_intervals
 from .guitar_effect import validate as validate_guitar, pitch_offset as guitar_pitch_offset
@@ -90,6 +91,7 @@ def performed_document(document, bpm=120):
     from .part_pitch import sounding
     document = performed_extent(sounding(resolve_boundary_ties(document)))
     document = realize_rhythmic_feel(document)
+    document, mixed_staff_layout = bind_staff_lanes(document)
     if not math.isfinite(bpm) or not 15 <= bpm <= 400:
         raise ValueError("Initial BPM must be 15..400 quarter notes per minute")
     from .performance import _perform_expressions
@@ -101,7 +103,8 @@ def performed_document(document, bpm=120):
     else:
         document, bpm = expressive_document, 120
     document = dynamic_performance.bind(source, resolve_slides(document),
-                                        expressive_document is not None, opening_bpm, source_clocks)
+                                        expressive_document is not None, opening_bpm, source_clocks,
+                                        mixed_staff_layout=mixed_staff_layout)
     return document, bpm, expressive_document is not None
 
 
@@ -228,7 +231,7 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                 continue
             start = max(0, round((offset + note["startBeat"]) * ppq))
             end = max(start + 1, round((offset + note["startBeat"] + note["durationBeats"]) * ppq))
-            lane = (note["staffCount"], note["staffIndex"], tie_pitch(note))
+            lane = (*sound_staff(note), tie_pitch(note))
             subdivision = note.get("tremoloBeats", 0)
             if subdivision not in (0, .5, .25, .125, .0625):
                 raise ValueError("Unsupported tremolo subdivision")
@@ -250,11 +253,11 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                         or note.get('tiedFromPrevious')):
                     raise ValueError('Unsupported conflicting continuous slide performance')
             # Dynamics belong to the staff. Pedal controllers belong to the instrument.
-            controller = lane[0]
-            if pedal_pair and lane[0] == pedal_pair[2] and lane[1] not in pedal_pair[:2]:
+            controller = note['staffCount']
+            if pedal_pair and controller == pedal_pair[2] and note['staffIndex'] not in pedal_pair[:2]:
                 controller = 0  # Shared dry channels never receive the piano controller.
             source_rows.append(dict(start=start, end=end, lane=lane, controller=controller, tied=note['tiedFromPrevious'],
-                                    eligible=not note.get('grace', False), step=step,
+                                    eligible=not note.get('grace', False), logical='_logicalStaff' in note, step=step,
                                     effect=note.get('guitarEffect', {}), gliss=gliss, continuous=continuous, note=note))
         offset += page["totalBeats"]
     links = releasing_links(source_rows, lambda row: sound_lanes(row, ppq // 8, round(ppq * .04)),

@@ -61,5 +61,5 @@ def sound_lanes(row, tolerance, hidden_tolerance):
     lane = row['lane']
     yield lane, tolerance
     count, staff, pitch = lane
-    if staff == 0 and count in (1, 2):
+    if not row.get('logical') and staff == 0 and count in (1, 2):
         yield (3 - count, staff, pitch), hidden_tolerance

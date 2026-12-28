@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+from .staff_layout import system_breaks as _system_breaks
 from . import printed_pedal_direction
 from . import (
     articulation_export, beam_export, bow_export, clef_export, cue_caption, fingering_export,
@@ -184,23 +185,6 @@ def _bind_glissandos(notes):
 def _chord_stem(chord):
     stems = {tone['retainedStemDirection'] for tone in chord if tone['retainedStemDirection']}
     return stems.pop() if len(stems) == 1 else 0
-
-
-def _system_breaks(score, count):
-    regions = score.get('measures') or ()
-    if len(regions) != count:
-        return set()
-    result = set()
-    previous = None
-    for i, region in enumerate(regions):
-        top, bottom = region.get('top'), region.get('bottom')
-        if not (type(top) in (float, int) and type(bottom) in (float, int) and 0 <= top < bottom <= 1):
-            previous = None
-            continue
-        if previous is not None and previous < top:
-            result.add(i)
-        previous = bottom
-    return result
 
 
 def _tempo_tick(mark, bar):
@@ -403,6 +387,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     first decoded page. Without this context the defaults are 4/4 and zero fifths.
     """
     from .boundary_ties import resolve_boundary_ties
+    from .staff_layout import has_accompaniment
+    mixed_opening = has_accompaniment(document)
     for page in document['pages']:
         for event in page['events']:
             validate_export_event(event, require_staff=False)
@@ -477,7 +463,6 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     part_maps = [intervals(page) for page in document['pages']]
     from . import _mixed_staff_layout
     roster = grand_staff_export.roster_pages(document['pages'])
-    mixed_opening = _mixed_staff_layout.accompaniment(roster, _system_breaks)
     physical_staff = (_mixed_staff_layout.accompaniment_lane if mixed_opening
                       else _mixed_staff_layout.physical_lane)
     tab_tunings = set()

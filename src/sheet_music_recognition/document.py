@@ -21,6 +21,7 @@ from .clef_continuity import resolve as resolve_document_clefs
 from .clock_context import bind_document
 from .page_processing_budget import decoder_timeout_seconds
 from .reader import _DEFAULT_METER
+from .staff_layout import retain as retain_staff_layout
 from .signature_context import omitted_page_context, outgoing, printed_restart
 
 
@@ -549,11 +550,11 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
             page = recognize(image, 1, annotations[0] if annotations is not None else None, True)
             accept(page, 1, 1, 1)
 
-    return resolve_boundary_ties({
+    return retain_staff_layout(resolve_boundary_ties({
         "schemaVersion": 1,
         "inputName": source.name,
         "initialBpm": bpm,
         "initialMeter": initial_meter,
         "initialKeyFifths": initial_key,
         "pages": resolve_document_clefs(results, initial_key),
-    })
+    }))

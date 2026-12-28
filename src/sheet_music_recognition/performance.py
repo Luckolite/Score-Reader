@@ -459,6 +459,7 @@ def _pedal_pair(pages, controls):
 
 
 def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
+    from .staff_layout import sound_staff
     pages = resolve_pages(pages)
     beats, numeric, expressions, bindings, sounds, aliases, payloads, directions = [], [], [], {}, [], {}, [], []
     paired_sounds = {}
@@ -475,7 +476,7 @@ def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
             if index in paired:
                 start, end = source_offset+paired[index]['start'], source_offset+paired[index]['end']
             source_rows.append(dict(start=start, end=end,
-                    lane=(note['staffCount'], note['staffIndex'], tie_pitch(note)),
+                    lane=(*sound_staff(note), tie_pitch(note)), logical='_logicalStaff' in note,
                     tied=note.get('tiedFromPrevious', False), eligible=not note.get('grace', False), note=note))
             source_keys.append((page_index, index))
         source_offset += page['totalBeats']
@@ -542,8 +543,7 @@ def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
                 principal = payloads[old]
                 if (revisit and index not in paired and old not in paired_sounds and not subdivision
                         and not principal.get('tremoloBeats')
-                        and principal['staffIndex'] == note['staffIndex']
-                        and principal['staffCount'] == note['staffCount']
+                        and sound_staff(principal) == sound_staff(note)
                         and not any(row.get('guitarEffect') or row.get('_slideOrigins')
                                     or row.get('_printedCueSilent') or '_excludedVisit' in row
                                     for row in (principal, note))):
@@ -736,7 +736,8 @@ def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
 
 def perform_expressions(document, bpm):
     """Return a fixed-tempo performance document only when supported printed evidence exists."""
-    return _perform_expressions(document, bpm, None)
+    from .staff_layout import playback as bind_staff_lanes
+    return _perform_expressions(bind_staff_lanes(document)[0], bpm, None)
 
 
 def _perform_expressions(document, bpm, source_clocks):
