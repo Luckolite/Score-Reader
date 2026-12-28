@@ -115,6 +115,7 @@ final class OmrMeasurePostProcessor {
         restoreClosedRailCaps(systems, source, gray, width, height);
         recoverSlantedOpeningDivider(systems, gray, source, width, height);
         CurvedSystemOpening.recoverPairedClosings(systems, labels, gray, source, width, height);
+        CurvedSystemOpening.recoverPairedOpenings(systems, labels, gray, source, width, height);
         for (var system : systems) {
             if (system.members.size() != 1) continue;
             var row = system.firstStaff;
@@ -6402,7 +6403,8 @@ final class OmrMeasurePostProcessor {
                             (system.bottom + Math.max(shiftLeft, shiftRight) + system.gap * 2.1f)
                                     / height);
             if (system.firstStaff.track != null) {
-                float[] a = system.firstStaff.track.at(rawLeft),
+                float[] a = index == 0 && system.openingUpper != null ? system.openingUpper.at(rawLeft)
+                                : system.firstStaff.track.at(rawLeft),
                         b = system.firstStaff.track.at(rawRight);
                 top =
                         Math.max(
@@ -6411,7 +6413,8 @@ final class OmrMeasurePostProcessor {
                                         / height);
             }
             if (system.lastStaff.track != null) {
-                float[] a = system.lastStaff.track.at(rawLeft),
+                float[] a = index == 0 && system.openingLower != null ? system.openingLower.at(rawLeft)
+                                : system.lastStaff.track.at(rawLeft),
                         b = system.lastStaff.track.at(rawRight);
                 bottom = Math.min(1, (Math.max(a[0], b[0]) + system.gap * 2.1f) / height);
             }
@@ -7373,6 +7376,7 @@ final class OmrMeasurePostProcessor {
         final StaffRun firstStaff;
         // Connector evidence belongs to the adjacent staff, not the system's average scale.
         StaffRun lastStaff;
+        StaffPitchTrack openingUpper, openingLower;
         final List<StaffRun> members = new ArrayList<>();
 
         SystemRun(StaffRun staff) {

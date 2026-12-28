@@ -15,17 +15,93 @@ import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.joinedStro
 final class CurvedSystemOpening {
     private CurvedSystemOpening() {}
 
+    /** Recover a shared opening when the two curved staffs were detected with inset left edges. */
+    static void recoverPairedOpenings(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height) {
+        if (prepared == null || source == null || prepared == source || prepared.length != source.length) return;
+        for (var system : systems) {
+            if (!curvedPair(system) || system.boundaries.size() < 5) continue;
+            var upper = system.firstStaff;
+            var lower = system.lastStaff;
+            float gap = system.gap;
+            var cuts = system.boundaries;
+            int first = cuts.get(0), second = cuts.get(1);
+            if (Math.abs(first - Math.min(upper.left(), lower.left())) > gap * .6f
+                    || Math.abs(second - Math.max(upper.left(), lower.left())) > gap * .6f
+                    || second - first < gap * 2.5f || second - first > gap * 6f
+                    || cuts.get(2) - second < gap * 5f) continue;
+            int left = Math.max(4, first - Math.round(gap * 22));
+            int right = first - Math.round(gap * 3);
+            int anchor = second + Math.round(gap * 5);
+            if (anchor >= Math.min(upper.right(), lower.right())) continue;
+            var hi = edgeContinuation(upper, labels, source, width, height, anchor, left, -1);
+            var low = edgeContinuation(lower, labels, source, width, height, anchor, left, -1);
+            if (hi == null || low == null
+                    || !continuesAcross(hi, prepared, source, width, height, first, gap)
+                    || !continuesAcross(low, prepared, source, width, height, second, gap)
+                    || staffDivider(hi, prepared, source, width, first, gap)
+                    || staffDivider(low, prepared, source, width, first, gap)
+                    || staffDivider(hi, prepared, source, width, second, gap)
+                    || staffDivider(low, prepared, source, width, second, gap)) continue;
+            int actual = openingConnector(hi, low, prepared, source, width, height, left, right, gap);
+            if (actual < 0) continue;
+            var revised = new ArrayList<>(cuts);
+            revised.remove(1);
+            revised.set(0, actual);
+            system.boundaries = List.copyOf(revised);
+            system.openingUpper = hi;
+            system.openingLower = low;
+        }
+    }
+
+    private static int openingConnector(StaffPitchTrack hi, StaffPitchTrack low, byte[] prepared,
+            byte[] source, int width, int height, int left, int right, float gap) {
+        int count = 0, sum = 0, first = -1;
+        int lean = Math.round(gap * 2.15f);
+        for (int x = left; x <= right; x++) {
+            var frame = hi.at(x);
+            int top = Math.round(frame[0] - 4 * frame[1]);
+            if (top < 0 || !opensRails(hi, prepared, source, width, height, x, gap)) continue;
+            for (int shift = -lean; shift <= lean; shift++) {
+                int mate = x + shift, bottom = Math.round(low.at(mate)[0]);
+                if (bottom >= height || bottom - top < gap * 8 || bottom - top > gap * 22
+                        || !joinedStroke(prepared, source, width, x, mate, top, bottom, gap, .83f)
+                        || !opensRails(low, prepared, source, width, height, mate, gap)) continue;
+                int center = Math.round((x + mate) * .5f);
+                if (first < 0) first = center;
+                if (Math.abs(center - first) > gap * .8f) return -1;
+                count++;
+                sum += center;
+                break;
+            }
+        }
+        return count >= 2 ? Math.round(sum / (float) count) : -1;
+    }
+
+    private static boolean opensRails(StaffPitchTrack track, byte[] prepared, byte[] source,
+            int width, int height, int edge, float gap) {
+        // Allow for clef and signature ink in the immediate opening shoulder.
+        return railShoulder(track, prepared, source, width, height, edge + Math.round(gap * 2.7f),
+                        edge + Math.round(gap * 7f), gap, .55f, true)
+                && railShoulder(track, prepared, source, width, height, edge - Math.round(gap * 2.8f),
+                        edge - Math.round(gap * .8f), gap, .20f, false);
+    }
+
+    private static boolean curvedPair(SystemRun system) {
+        return system.members.size() == 2 && system.firstStaff.track() != null && system.lastStaff.track() != null
+                && system.gap >= 8 && system.gap <= 24
+                && Math.max(Math.abs(system.firstStaff.slope()), Math.abs(system.lastStaff.slope())) >= .025f;
+    }
+
     /** A paired row may inherit a clipped lower edge and a paper-edge stroke from its separate staves. */
     static void recoverPairedClosings(List<SystemRun> systems, byte[] labels, byte[] prepared,
             byte[] source, int width, int height) {
         if (prepared == null || source == null || prepared == source || prepared.length != source.length) return;
         for (var system : systems) {
-            if (system.members.size() != 2 || system.boundaries.size() < 6) continue;
+            if (!curvedPair(system) || system.boundaries.size() < 6) continue;
             var upper = system.firstStaff;
             var lower = system.lastStaff;
             float gap = system.gap;
-            if (upper.track() == null || lower.track() == null || gap < 8 || gap > 24
-                    || Math.max(Math.abs(upper.slope()), Math.abs(lower.slope())) < .025f) continue;
             var cuts = system.boundaries;
             int last = cuts.size() - 1;
             int clipped = cuts.get(last - 2), closing = cuts.get(last - 1), far = cuts.get(last);
@@ -37,8 +113,8 @@ final class CurvedSystemOpening {
             int anchor = clipped - Math.round(gap * 12);
             if (anchor < Math.max(upper.left(), lower.left()) + gap * 3) continue;
             int end = closing + Math.round(gap * 1.3f);
-            var first = closingContinuation(upper, labels, source, width, height, anchor, end);
-            var second = closingContinuation(lower, labels, source, width, height, anchor, end);
+            var first = edgeContinuation(upper, labels, source, width, height, anchor, end, 1);
+            var second = edgeContinuation(lower, labels, source, width, height, anchor, end, 1);
             if (first == null || second == null
                     || !continuesAcross(first, prepared, source, width, height, clipped, gap)
                     || !continuesAcross(second, prepared, source, width, height, clipped, gap)) continue;
@@ -53,8 +129,8 @@ final class CurvedSystemOpening {
         }
     }
 
-    private static StaffPitchTrack closingContinuation(StaffRun row, byte[] labels, byte[] source,
-            int width, int height, int anchor, int end) {
+    private static StaffPitchTrack edgeContinuation(StaffRun row, byte[] labels, byte[] source,
+            int width, int height, int anchor, int end, int direction) {
         var fit = nearestSourceSample(row, labels, source, width, height, anchor);
         if (fit == null) {
             int pad = Math.round(row.gap() * 2f);
@@ -68,15 +144,19 @@ final class CurvedSystemOpening {
         }
         var points = new ArrayList<float[]>();
         points.add(new float[]{anchor, fit[0], fit[1]});
-        for (int section = 0; section < 3; section++) {
+        for (int section = 0; section < 4; section++) {
             var seed = points.get(points.size() - 1);
-            if (end - seed[0] <= row.gap()) return new StaffPitchTrack(points);
-            int stop = Math.min(end, Math.round(seed[0] + row.gap() * 13));
-            var tail = CurvedStaffTrack.extend(source, width, height, stop, seed);
+            int remaining = Math.round((end - seed[0]) * direction);
+            if (remaining <= row.gap()) break;
+            int stop = Math.round(seed[0]) + direction * Math.min(remaining, Math.round(row.gap() * 13));
+            var tail = direction > 0 ? CurvedStaffTrack.extend(source, width, height, stop, seed)
+                    : CurvedStaffTrack.extendLeft(source, width, height, stop, seed);
             if (tail.isEmpty()) return null;
             points.addAll(tail);
         }
-        return end - points.get(points.size() - 1)[0] <= row.gap() ? new StaffPitchTrack(points) : null;
+        if ((end - points.get(points.size() - 1)[0]) * direction > row.gap()) return null;
+        if (direction < 0) java.util.Collections.reverse(points);
+        return new StaffPitchTrack(points);
     }
 
     private static boolean continuesAcross(StaffPitchTrack track, byte[] prepared, byte[] source,
