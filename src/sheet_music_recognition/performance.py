@@ -186,7 +186,8 @@ def _resolve_rest_direction(expression, page, column_index):
                           scope='UNRESOLVED' if has_open(expression) else 'SCORE')
 
 
-def _rest_column_span(page, m, staff, count, position, tolerance, column_index=None):
+def _rest_column_span(page, m, staff, count, position, tolerance, column_index=None,
+                      *, printed_tail_prefix=False):
     belongs = lambda row: row['measureIndex'] == m and row['staffIndex'] == staff and row['staffCount'] == count
     rests = [r for r in page.get('score', {}).get('rests', []) if belongs(r)]
     for row in rests:
@@ -218,9 +219,19 @@ def _rest_column_span(page, m, staff, count, position, tolerance, column_index=N
     start = max((n['startBeat']+n['durationBeats']-bar_start for r, n in columns if r['positionInMeasure'] == before), default=0)
     end = min((n['startBeat']-bar_start for r, n in columns if r['positionInMeasure'] == after), default=beats)
     slot = [r for r in rests if rest_kind(r) == 'LITERAL' and before < r['positionInMeasure'] < after]
-    if any(not math.isfinite(r['durationBeats']) or r['durationBeats'] <= 0 for r in slot) \
-            or not math.isclose(end-start, sum(r['durationBeats'] for r in slot), abs_tol=1e-7):
+    if any(not math.isfinite(r['durationBeats']) or r['durationBeats'] <= 0 for r in slot):
         return None
+    length = sum(r['durationBeats'] for r in slot)
+    if not math.isclose(end-start, length, abs_tol=1e-7):
+        # A timed release can own a printed rest prefix of a longer padded tail.
+        # Keep this opt-in for notation: pedal hooks still require an exact silence slot.
+        previous = [r for r, n in columns if r['positionInMeasure'] == before
+                    and math.isclose(n['startBeat'] + n['durationBeats'] - bar_start, start, abs_tol=1e-7)]
+        if (not printed_tail_prefix or after != 2 or len(slot) != 1 or not 0 < length < end-start
+                or not previous or not all(math.isclose(r.get('followingRestBeats', 0), length, abs_tol=1e-7)
+                                           for r in previous)):
+            return None
+        end = start + length
     if any(n['startBeat']-bar_start < end-1e-7 and n['startBeat']+n['durationBeats']-bar_start > start+1e-7 for _, n in columns):
         return None
     # The target identity stores binary32 while the rest row uses a decimal position.

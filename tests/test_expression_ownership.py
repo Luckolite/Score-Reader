@@ -50,6 +50,17 @@ class ExpressionOwnershipTest(unittest.TestCase):
                 target.update(staffIndex=1, staffCount=2)
             self.assertFalse(_column_members(mark, page))
 
+    def test_printed_tail_prefix_does_not_extend_to_padding_or_own_a_pedal(self):
+        page = doc()['pages'][0]
+        page['score']['rests'][0]['durationBeats'] = .5
+        raw = page['score']['notes'][0]
+        raw['followingRestBeats'] = .5
+        self.assertIsNone(_rest_column_span(page, 0, 0, 1, .7, .018))
+        span = _rest_column_span(page, 0, 0, 1, .7, .018, printed_tail_prefix=True)
+        self.assertEqual([1, 1.5], [edge['quarterBeatOffset'] for edge in span])
+        raw['followingRestBeats'] = 1
+        self.assertIsNone(_rest_column_span(page, 0, 0, 1, .7, .018, printed_tail_prefix=True))
+
     def test_reassigned_note_cannot_time_a_pedal_or_prove_an_adjacent_rest(self):
         page = doc()['pages'][0]
         mark = rail((0, 1, bits(.2), bits(.02)), (1, 0, 0, 0))[0]

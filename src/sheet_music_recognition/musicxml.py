@@ -580,7 +580,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             if not isinstance(m, int) or not 0 <= m < len(page['measureBeats']):
                 continue
             span = _rest_column_span(page, m, row['staffIndex'], row['staffCount'],
-                                     row['positionInMeasure'], 0, column_index)
+                                     row['positionInMeasure'], 0, column_index, printed_tail_prefix=True)
             if span is None:
                 continue
             bar = bars[first_bar+m]
