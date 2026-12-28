@@ -41,10 +41,16 @@ final class MeasureGridReview {
 
     static Evidence inspect(ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] ink, byte[] source, int width, int height) {
-        if (ink == null || ink.length != (long) width * height || staffs.isEmpty()
-                || !score.multiRestGroups().isEmpty()) return new Evidence(0, 0);
+        if (ink == null || ink.length != (long) width * height || staffs.isEmpty()) return new Evidence(0, 0);
         var bars = score.measures();
         boolean[] occupied = new boolean[bars.size()];
+        var internalRestBoundaries = new java.util.BitSet(bars.size());
+        for (var group : score.multiRestGroups()) {
+            int first = group.firstMeasureIndex();
+            int end = Math.min(bars.size(), first + group.measureCount());
+            for (int index = first + 1; index < end; index++)
+                if (bars.get(index - 1).equals(bars.get(index))) internalRestBoundaries.set(index);
+        }
         for (var note : score.notes()) {
             int index = note.measureIndex();
             if (index >= 0 && index < occupied.length) occupied[index] = true;
@@ -57,6 +63,7 @@ final class MeasureGridReview {
         Set<PlayingTechniqueDetector.Staff> disputedRows = new HashSet<>();
         for (boolean hasContent : occupied) if (!hasContent) empty++;
         for (int index = 1; index < bars.size(); index++) {
+            if (internalRestBoundaries.get(index)) continue;
             var before = bars.get(index - 1);
             var after = bars.get(index);
             float top = Math.max(before.top(), after.top()) * height;
@@ -90,17 +97,20 @@ final class MeasureGridReview {
             }
         }
         return new Evidence(supported, unsupported, empty,
-                omittedRules(score, staffs, ink, source, width, height, disputedRows));
+                omittedRules(score, staffs, ink, source, width, height, disputedRows, internalRestBoundaries));
     }
 
     /** Search only inside written measure regions and use the original raster. */
     private static List<Head> omittedRules(ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
-            byte[] ink, byte[] source, int width, int height, Set<PlayingTechniqueDetector.Staff> disputedRows) {
+            byte[] ink, byte[] source, int width, int height, Set<PlayingTechniqueDetector.Staff> disputedRows,
+            java.util.BitSet internalRestBoundaries) {
         if (source == null || source.length != (long) width * height) return List.of();
         var omitted = new java.util.ArrayList<Head>();
         var bars = score.measures();
         java.util.Map<Integer, List<ScoreNoteEvent>> stems = null;
         for (int index = 0; index < bars.size(); index++) {
+            // A collapsed rest has only its two printed ends, not its internal logical bars.
+            if (internalRestBoundaries.get(index) || internalRestBoundaries.get(index + 1)) continue;
             var bar = bars.get(index);
             var rows = staffs.stream().filter(staff -> {
                 float center = (staff.top() + staff.bottom()) * .5f;

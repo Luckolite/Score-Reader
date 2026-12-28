@@ -13,6 +13,26 @@ public final class MeasureGridReviewTest {
     private static final List<PlayingTechniqueDetector.Staff> STAFFS = List.of(
             new PlayingTechniqueDetector.Staff(50, 90, 10, 0, 1));
 
+    @Test public void collapsedRestDoesNotDisableReviewOfAnIndependentMissingDivider() {
+        byte[] raster = ink();
+        for (int y = 50; y <= 90; y++)
+            for (int x : new int[] {80, 120, 240}) raster[y * WIDTH + x] = 0;
+        var collapsed = new MeasureRegion(.1f, .3f, .29f, .7f);
+        var written = new MeasureRegion(.3f, .9f, .29f, .7f);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x = 140; x <= 330; x += 16)
+            notes.add(new ScoreNoteEvent(2, (x - 120) / 240f, 4, 0, 1, .5f, false, 0));
+        var page = new ScorePageInterpretation(List.of(collapsed, collapsed, written), notes)
+                .withRests(List.of(ScoreRestEvent.fullMeasure(0, .5f, .5f, .05f, 0, 1),
+                        ScoreRestEvent.fullMeasure(1, .5f, .5f, .05f, 0, 1)))
+                .withMultiRestGroups(List.of(new ScoreMultiRestGroup(0, 2, 0, 1)));
+        var evidence = MeasureGridReview.inspect(page, STAFFS, raster, WIDTH, HEIGHT);
+        assertEquals(0, evidence.empty());
+        assertEquals(1, evidence.omitted());
+        assertEquals(.6, evidence.omittedRules().get(0).x(), .01);
+        assertTrue(evidence.needsDetail());
+    }
+
     @Test public void missingRuleProofRequestsReviewAndAProvedGridCanReplaceIt() {
         var raster = ink();
         var original = score(.5f, .1f, .25f, .375f, .5f, .625f, .75f, .9f);

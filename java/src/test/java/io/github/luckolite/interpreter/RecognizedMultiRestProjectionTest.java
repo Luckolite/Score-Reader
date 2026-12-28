@@ -282,6 +282,23 @@ public final class RecognizedMultiRestProjectionTest {
         return result;
     }
 
+    @Test public void countNumeralMustClearTheSelectedLocalRail() {
+        byte[] labels = new byte[W * H], gray = new byte[labels.length];
+        var region = new MeasureRegion(.2f, .8f, .22f, .55f);
+        var selected = new SelectedMeasureOrigins();
+        var system = new Object();
+        selected.begin(labels, gray, W, H);
+        selected.born(system, new int[] {120, 136, 152, 168, 184}, 16, 200, 800, 0, null);
+        selected.emitted(system, List.of(selected.member(system, 16, 200, 800, 0, null)), region, 200, 800);
+        selected.prepared(labels);
+        var origins = new RecognizedMultiRestOrigins(selected);
+        origins.begin(labels, gray, W, H, List.of(region));
+        assertTrue(origins.countAboveSelectedStaff(0,
+                new MeasureNumberReconciler.NumberToken(4, .47f, .24f, .53f, .29f)));
+        assertFalse(origins.countAboveSelectedStaff(0,
+                new MeasureNumberReconciler.NumberToken(4, .47f, .24f, .53f, .32f)));
+    }
+
     @Test
     public void existingRecognitionAndFourAliasesYieldFourFullRests() throws Exception {
         positive(scene(4, "plain", false, false), 4);

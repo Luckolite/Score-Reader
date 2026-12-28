@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "RecognizedMultiRestProjectionTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecognizedMultiRestProjectionTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RecognizedMultiRestProjectionTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "32d29a287b34f428b0e548f40a04e1ed393cdbee1c4c33fa9de069681a97eb58",
+      "source_normalized_sha256": "32d29a287b34f428b0e548f40a04e1ed393cdbee1c4c33fa9de069681a97eb58",
+      "standalone_sha256": "449df3f6e23244c5bcd3d2c7097e5d86a6578c64ce379340a2a262d841b9fd2b",
+      "standalone_normalized_sha256": "449df3f6e23244c5bcd3d2c7097e5d86a6578c64ce379340a2a262d841b9fd2b",
+      "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
+      "localized_multirest_review": "The paired fixture verifies an OCR numeral above an invocation-bound staff and rejects one inside those rails."
+    },
     "DarkPaperBraceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DarkPaperBraceTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DarkPaperBraceTest.java",
@@ -1921,26 +1932,30 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "d108ea79873b19bd48ae92d10aad4cdb9708fb6c9735b45c4e0838a1ae93b4ed",
-      "standalone_sha256": "52583f9d79d2d176ed1125c5dbf78c53382a5431947251122e8ffa01b6f687b6",
+      "source_sha256": "725fe60448f7f46f019a3fd06fd93a0f9e88c7a3f75f88a87425563fdb4100e3",
+      "standalone_sha256": "ccf8e840727fb713eb1423e0453b00bcedb67d1aebd6c6a12386306b4c804b49",
       "reviewed_app_commit": "6e1c8bbd1eaeda44fd32ca9360a038cec80119e4",
       "review_note": "The paired grid review fits every selected staff along a connected original-ink divider and checks staff spacing, shaft continuity and head ownership before proposing a missing cut.",
-      "scoped_reviewed_app_commit": "790ca718dad50d250b83a7f16ef884f4f58444da",
+      "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "registered_route_review": "Local rail revalidation and source-backed recovery of a missing divider even when a wrong divider keeps the count unchanged.",
-      "source_normalized_sha256": "d108ea79873b19bd48ae92d10aad4cdb9708fb6c9735b45c4e0838a1ae93b4ed",
-      "standalone_normalized_sha256": "52583f9d79d2d176ed1125c5dbf78c53382a5431947251122e8ffa01b6f687b6",
-      "registered_staff_grid_review": "Structural review continues using the same finite-end rule through the shared evidence helper."
+      "source_normalized_sha256": "725fe60448f7f46f019a3fd06fd93a0f9e88c7a3f75f88a87425563fdb4100e3",
+      "standalone_normalized_sha256": "ccf8e840727fb713eb1423e0453b00bcedb67d1aebd6c6a12386306b4c804b49",
+      "registered_staff_grid_review": "Structural review continues using the same finite-end rule through the shared evidence helper.",
+      "localized_multirest_review": "Only logical boundaries inside an identical printed rest box are exempt from structural review."
     },
     "MeasureGridReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasureGridReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasureGridReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "041c5fa5ae47c8256779668b21aa9630df1c667e709fc1ae32877402dc2f96b7",
-      "standalone_sha256": "e48389628221b6603e89e0b6d6f36662e828223601d22db523677056bc10e5dd",
+      "source_sha256": "e27962f230f21a3e0541f7fec18b3b3b25f74aff0280c86490b65d9e68cb02df",
+      "standalone_sha256": "81f462045ba2fe7a9bccd33fbade2ec6578e5e8a5aca25fef819448e1174a48c",
       "reviewed_app_commit": "6e1c8bbd1eaeda44fd32ca9360a038cec80119e4",
       "review_note": "Paired controls cover true missing single, paired and ensemble dividers, including failed source connection, unregistered middle staff and off-axis branch.",
-      "scoped_reviewed_app_commit": "5bcdc8b79c91afea344a6fc53dcc9be4c9649a99",
-      "registered_route_review": "Original angled, locally displaced staff proof and same-count boundary swap with prepared-only and crease counterexamples."
+      "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
+      "registered_route_review": "Original angled, locally displaced staff proof and same-count boundary swap with prepared-only and crease counterexamples.",
+      "source_normalized_sha256": "e27962f230f21a3e0541f7fec18b3b3b25f74aff0280c86490b65d9e68cb02df",
+      "standalone_normalized_sha256": "81f462045ba2fe7a9bccd33fbade2ec6578e5e8a5aca25fef819448e1174a48c",
+      "localized_multirest_review": "The paired fixture checks that an actual collapsed rest does not hide a missing divider elsewhere."
     },
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",
@@ -7632,21 +7647,22 @@
         "scope": "Paired compound opening proof with the printed count, common-time header, breve plate and hanging whole plate. Earlier detector differences remain under prior review."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MultiMeasureRestDetector.java",
-      "source_sha256": "a45d12daddae8b6e35dbbb37bf69d1cc6a0278a4f2730962fb4c3804cc5e21b5",
+      "source_sha256": "183c2804493e0310c8c37588fed51221a018feb28ca22de93b1b6ec6a20b408c",
       "reviewed_app_commit": "1378e98b27204671adff2bdad07ac7e6c510c6e3",
-      "source_normalized_sha256": "a45d12daddae8b6e35dbbb37bf69d1cc6a0278a4f2730962fb4c3804cc5e21b5",
+      "source_normalized_sha256": "183c2804493e0310c8c37588fed51221a018feb28ca22de93b1b6ec6a20b408c",
       "review_note": "Invocation-local physical region birth and actual accepted multi-rest identity project logical full rests only for exact source and sealed aliases; no origin is reconstructed from equal values. Interior written heads survive rest-fragment cleanup when an eligible own shaft exists, selected before cap-length competition. Native and standalone consumers use equivalent ordered lifecycle; original procedural regressions contain no private score pixels. Recognition82, Guide290/audio96 unchanged layouts.",
       "reviewed_source_state": "committed-app-source",
-      "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
-      "standalone_sha256": "ebe6dc49e2662080e7d43dfa2c698b09857955471f2bebfc9e83d40e5997578f",
+      "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
+      "standalone_sha256": "27d6aaf02d7593a6ba1b74b4b1d9af090f4765f7299a49887dd9c1bbdfd14a24",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MultiMeasureRestDetector.java",
       "shared_multi_rest_review": "Shared candidate and count recognition throughout both builds. The cached geometry is retained on the paired path and the standalone path retains inline one-shot geometry.",
-      "standalone_normalized_sha256": "ebe6dc49e2662080e7d43dfa2c698b09857955471f2bebfc9e83d40e5997578f",
+      "standalone_normalized_sha256": "27d6aaf02d7593a6ba1b74b4b1d9af090f4765f7299a49887dd9c1bbdfd14a24",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
       "photo_recognition_review": "Shared dark-core retry on pale paper only over a capped multi-rest.",
-      "contrary_evidence_review": "Resolve same-glyph count conflicts only with independent raster proof and retain disjoint candidates."
+      "contrary_evidence_review": "Resolve same-glyph count conflicts only with independent raster proof and retain disjoint candidates.",
+      "localized_multirest_review": "The accepted source staff must support placement of the rest count when its local printed rails are known."
     },
     "MusicMetadataCatalogue.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/MusicMetadataCatalogue.java",
@@ -11421,18 +11437,20 @@
     },
     "RecognizedMultiRestOrigins.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RecognizedMultiRestOrigins.java",
-      "source_sha256": "93c7eb423c2a4cd77b7fd2eab9ee1cd942c34d1af7cf4c5c0730cc8405b39267",
-      "source_normalized_sha256": "93c7eb423c2a4cd77b7fd2eab9ee1cd942c34d1af7cf4c5c0730cc8405b39267",
-      "standalone_sha256": "8f65ffeb1a4b80c18804301b686b07b7e6c9c8b2ca5963b9378aeee9588b86de",
+      "source_sha256": "42736b2b5c1a34dea5bb5d3e1446dde75cde0225cc601236911d0443ee3800ab",
+      "source_normalized_sha256": "42736b2b5c1a34dea5bb5d3e1446dde75cde0225cc601236911d0443ee3800ab",
+      "standalone_sha256": "4f1e39dbc559397d118298601763a612395201807fc09d4c9f58549b368a77d3",
       "license": "Apache-2.0",
       "review_note": "Invocation-local physical region birth and actual accepted multi-rest identity project logical full rests only for exact source and sealed aliases; no origin is reconstructed from equal values. Interior written heads survive rest-fragment cleanup when an eligible own shaft exists, selected before cap-length competition. Native and standalone consumers use equivalent ordered lifecycle; original procedural regressions contain no private score pixels. Recognition82, Guide290/audio96 unchanged layouts.",
       "reviewed_app_commit": "2f1943d73e3655c7f9d2d99e44e5ca2a6e4592ae",
-      "scoped_reviewed_app_commit": "2f1943d73e3655c7f9d2d99e44e5ca2a6e4592ae",
+      "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RecognizedMultiRestOrigins.java",
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_app_state": "Reviewed recognition103 source committed; cumulative matched rollout deferred during active goal.",
-      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace."
+      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
+      "standalone_normalized_sha256": "4f1e39dbc559397d118298601763a612395201807fc09d4c9f58549b368a77d3",
+      "localized_multirest_review": "The existing measure origin supplies local rail placement for count admission in both recognition packages."
     },
     "RecognizedMultiRestProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RecognizedMultiRestProjection.java",

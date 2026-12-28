@@ -138,6 +138,8 @@ final class MultiMeasureRestDetector {
             if (MultiRestBarGeometry.cappedRestWindow(gray, width, height, measures.get(measureIndex)) != null
                     && !MultiRestCountPlacement.aboveStaff(token, labels, gray, width, height, measures.get(measureIndex)))
                 continue;
+            if (origins != null && !origins.countAboveSelectedStaff(measureIndex, token))
+                continue;
             countsByMeasure.computeIfAbsent(measureIndex, ignored -> new ArrayList<>())
                     .add(new LocatedCount(token, matched[0]));
         }

@@ -88,6 +88,23 @@ final class RecognizedMultiRestOrigins {
                 pairedLanes(parent, token, readings)));
     }
 
+    /** Use the accepted local rail frame when an OCR numeral overlaps its purported rest staff. */
+    boolean countAboveSelectedStaff(int index, MeasureNumberReconciler.NumberToken token) {
+        if (incomplete || index < 0 || index >= rawOrder.size()) return true;
+        var owner = physical(rawOrder.get(index));
+        if (owner == null) return true;
+        int x = Math.round((token.left() + token.right()) * .5f * w);
+        boolean registered = false;
+        for (var member : owner.members) {
+            var rows = member.physicalRows(x, w);
+            if (rows == null) continue;
+            registered = true;
+            float gap = (rows[4] - rows[0]) * .25f;
+            if (token.bottom() * h <= rows[0] + gap * .28f) return true;
+        }
+        return !registered;
+    }
+
     /** Both physical staves must have their own count above their own printed rest. */
     private List<RestLane> pairedLanes(
             MeasureRegion parent, MeasureNumberReconciler.NumberToken count,
