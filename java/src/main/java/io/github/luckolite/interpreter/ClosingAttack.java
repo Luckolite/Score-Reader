@@ -93,35 +93,61 @@ final class ClosingAttack {
                 if (ownership.test(earlier, next) && matchingSeam(earlier, next)) matches++;
             if (matches != 1) continue;
 
-            var first = chord.get(0);
             float span = (float) spans.applyAsDouble(bar);
-            double duration = ScoreNoteTiming.writtenDurationBeats(first);
-            double start = span - duration;
-            if (span < 1.5 || span > 6 || span * 2 != Math.rint(span * 2) || start < 0
-                    || !spatialChord(chord, notes, span, duration, start)) continue;
-            boolean free = true;
-            for (var earlier : before) {
-                if (last - earlier.positionInMeasure() <= .018f) continue;
-                double beat = ScoreNoteTiming.beatInMeasure(earlier, notes, span);
-                double length = ScoreNoteTiming.resolvedWrittenDurationBeats(earlier, notes, span);
-                if (ScoreNoteTiming.grace(earlier) || beat + length > start + .0001) {
-                    free = false;
-                    break;
-                }
-            }
-            var otherStaves = ScoreNoteTiming.measureNotes(first, notes);
-            for (var other : otherStaves) {
-                if (other.staffIndex() == first.staffIndex() || Math.abs(other.positionInMeasure() - last) > .018f)
-                    continue;
-                double beat = ScoreNoteTiming.beatInMeasure(other, notes, span);
-                if (Math.abs(beat - start) > .0001) {
-                    free = false;
-                    break;
-                }
-            }
-            if (free) for (var head : chord) result.put(head, new BracedOnset(span, start));
+            var onset = closingChordOnset(before, chord, notes, last, span);
+            if (onset != null) for (var head : chord) result.put(head, onset);
         }
         return result;
+    }
+
+    /** The next page still has to prove which of these printed shoulders continues. */
+    static java.util.Map<ScoreNoteEvent, BracedOnset> bracedPageTails(ScorePageInterpretation score,
+            List<MixedStaffBrace.SystemPair> braces, float span) {
+        if (braces.isEmpty() || score.measures().size() == 1 && score.openingPickup()) return java.util.Map.of();
+        int bar = score.measures().size() - 1;
+        if (score.measures().get(bar).cadenceQuarterBeats() != 0) return java.util.Map.of();
+        int count = braces.get(braces.size() - 1).staffCount();
+        if (count != 2 && count != 3) return java.util.Map.of();
+        var notes = score.notes();
+        var result = new java.util.IdentityHashMap<ScoreNoteEvent, BracedOnset>();
+        for (int hand = count - 2; hand < count; hand++) {
+            int lane = hand;
+            int clef = lane == count - 1 ? ScoreNoteEvent.CLEF_BASS : ScoreNoteEvent.CLEF_TREBLE;
+            var voice = notes.stream().filter(n ->
+                    n.measureIndex() == bar && n.staffCount() == count && n.staffIndex() == lane).toList();
+            if (voice.isEmpty() || voice.size() > 48) continue;
+            double last = voice.stream().mapToDouble(ScoreNoteEvent::positionInMeasure).max().orElse(-1);
+            if (last < .65f) continue;
+            var chord = voice.stream().filter(n -> last - n.positionInMeasure() <= .018f).toList();
+            if (chord.stream().anyMatch(n -> n.clefBottomDiatonic() != clef
+                        || n.harmonicSemitones() != 0 || n.openStringTouch() != null || (n.boundaryTies() & 3) != 0)
+                    || chord.stream().noneMatch(n -> (n.boundaryTies() & 12) != 0)) continue;
+            var onset = closingChordOnset(voice, chord, notes, last, span);
+            if (onset != null) for (var head : chord) result.put(head, onset);
+        }
+        return result;
+    }
+
+    private static BracedOnset closingChordOnset(List<ScoreNoteEvent> voice, List<ScoreNoteEvent> chord,
+            List<ScoreNoteEvent> notes, double last, float span) {
+        var first = chord.get(0);
+        double duration = ScoreNoteTiming.writtenDurationBeats(first);
+        double start = span - duration;
+        if (span < 1.5 || span > 6 || span * 2 != Math.rint(span * 2) || start < 0
+                || !spatialChord(chord, notes, span, duration, start)) return null;
+        for (var earlier : voice) {
+            if (last - earlier.positionInMeasure() <= .018f) continue;
+            double beat = ScoreNoteTiming.beatInMeasure(earlier, notes, span);
+            double length = ScoreNoteTiming.resolvedWrittenDurationBeats(earlier, notes, span);
+            if (ScoreNoteTiming.grace(earlier) || beat + length > start + .0001) return null;
+        }
+        for (var other : ScoreNoteTiming.measureNotes(first, notes)) {
+            if (other.staffIndex() == first.staffIndex() || Math.abs(other.positionInMeasure() - last) > .018f)
+                continue;
+            double beat = ScoreNoteTiming.beatInMeasure(other, notes, span);
+            if (Math.abs(beat - start) > .0001) return null;
+        }
+        return new BracedOnset(span, start);
     }
 
     private static boolean spatialChord(List<ScoreNoteEvent> chord, List<ScoreNoteEvent> notes,

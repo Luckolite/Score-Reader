@@ -66,6 +66,26 @@ public class MixedStaffTieGuideTest {
         assertEquals(1, notes.get(1).staffIndex());
         assertFalse(notes.get(0).tiedFromPrevious());
         assertEquals(expected, notes.get(1).tiedFromPrevious());
+        if (braces && incoming) {
+            checkUniformPage(labels, source, 0, 320, 2, 12);
+            checkUniformPage(labels, source, 310, H, 3, 3);
+        }
+    }
+
+    private static void checkUniformPage(byte[] labels, byte[] source, int top, int bottom,
+            int staffCount, int shoulder) {
+        int height = bottom - top;
+        var pageLabels = Arrays.copyOfRange(labels, top * W, bottom * W);
+        var pageSource = Arrays.copyOfRange(source, top * W, bottom * W);
+        var origins = new SelectedMeasureOrigins();
+        var geometry = NativeDecoderStages.geometry(pageLabels, pageSource, pageSource, W, height, origins, null);
+        assertTrue(origins.mixedStaffFrames(geometry.measures(), geometry.labels()).isEmpty());
+        var decoded = OmrScoreInterpreter.analyzePage(geometry.labels(), pageSource, W, height, geometry.measures(),
+                pageSource, List.of(), null, geometry.sourceTracks(), List.of());
+        assertTrue(decoded.score().notes().stream().anyMatch(n -> (n.boundaryTies() & shoulder) != 0));
+        var proved = MixedStaffBrace.pageEdgeProof(decoded.tieBraces(), decoded.score().notes(), origins,
+                geometry.measures(), geometry.labels(), decoded::physicalStaffs, pageSource, pageSource, W, height);
+        assertEquals(List.of(staffCount), proved.stream().map(MixedStaffBrace.SystemPair::staffCount).toList());
     }
 
     private static Path fontPath() {

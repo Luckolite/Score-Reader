@@ -13019,20 +13019,21 @@
     },
     "SelectedMeasureOrigins.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SelectedMeasureOrigins.java",
-      "source_sha256": "76df35dfdcf39a923fe95f96af057411406bd13d518ec6e8d09d5d87d4e2741b",
-      "source_normalized_sha256": "4d8fb91c0b655ef6046b7e8fadf42d12b47477975e3e73deca82ec62374e641e",
-      "standalone_sha256": "6f7cb5b053f0bd5bb58c43b0ca1ecf8cf7f104f4a6cdcd766c9e1e71f6e4d530",
+      "source_sha256": "029112b7910fa5d367f7c824059dc9650520fe7aba726676300af591ad596863",
+      "source_normalized_sha256": "44c0a4be125beca6925d58f2455cfbebdcf892e366b155b81d9807f393da6442",
+      "standalone_sha256": "20d96de9a75c03752a4609ccfacb43ecbef2767d2f8cbf4d1e3a4ac3a7301821",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed paired source; runtime qualification pending",
       "review_note": "Invocation-local physical region birth and actual accepted multi-rest identity project logical full rests only for exact source and sealed aliases; no origin is reconstructed from equal values. Interior written heads survive rest-fragment cleanup when an eligible own shaft exists, selected before cap-length competition. Native and standalone consumers use equivalent ordered lifecycle; original procedural regressions contain no private score pixels. Recognition82, Guide290/audio96 unchanged layouts. A two-copy opening meter stays with its exact first playable region and only fills an absent opening reading.",
-      "reviewed_app_commit": "f465a8eb56739556be2437d49ad5503a76b4485b",
+      "reviewed_app_commit": "c9285bb409f0eb56964f0caa49f931b48f0e8f84",
       "scoped_reviewed_app_commit": "f465a8eb56739556be2437d49ad5503a76b4485b",
       "reviewed_app_base_commit": "0d34aeb62ad5b9dcac6f27854f646ed44bdb7f1c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SelectedMeasureOrigins.java",
-      "standalone_normalized_sha256": "680d0d52a31d8ffb1d7cd9ca6a16b7367e0dc8ff633f3cf6612e8108f8b16c59",
+      "standalone_normalized_sha256": "e17f0b9381eab01f9e8d6548c9e3c3c4aa9f2f24f8071febcd96525d3b8468a3",
       "app_optimization_port_review": "Filters selected origins before running existing membership checks.",
       "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations.",
-      "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker."
+      "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
+      "uniform_braced_edge_review": "The same exact producer registration can expose uniform two- or three-staff frames only for page-edge proof. The prior mixed-only calls preserve their routing behavior."
     },
     "SeparateBeamGroups.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SeparateBeamGroups.java",
@@ -13521,12 +13522,12 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "a2e0aaacb2447ca4c3c4204623f9ec52b74afb49f2916e40e3ca24d527c8a218",
-      "source_normalized_sha256": "9090a20689ab080c593cded5b26c9c45432226ed0015b6290da907122847dec3",
-      "standalone_sha256": "c832a6f7637ee7407ea80e9ee88f0b509156a392f947d63d68955bea695fae5f",
+      "source_sha256": "e82c5324947d79655bf921b4454ced19cb2558d4494ff7c34736b2b23fca5a9a",
+      "source_normalized_sha256": "02de950f3fc5aa87f920f94949396727be807bcfe159062978e3555a84f21a4d",
+      "standalone_sha256": "049eec60c99a204ff0801c0f65b63e94d432bd95275fb957a7df6bca32f4453c",
       "license": "Apache-2.0",
       "review_note": "Both no-OCR callers use the shared opening quarter evidence after their existing optical routes. Earlier geometry and caller-owned signatures keep precedence.",
-      "reviewed_app_commit": "f9dcfd67ebedf3845ae0358d2fb2cfb1532b821f",
+      "reviewed_app_commit": "c9285bb409f0eb56964f0caa49f931b48f0e8f84",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -13538,7 +13539,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "feef2d692aad86154c2d941b6bcfb6281a4be84f7077b62506df571757064c45",
+      "standalone_normalized_sha256": "0163d6e6a109f87b7770c98b42865b6e2f8e81706ef4986c6ecb6d05639b3c1f",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -13774,7 +13775,8 @@
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
-      "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker."
+      "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
+      "uniform_braced_edge_review": "Standalone and generated Windows guides call the shared two-raster brace proof after a uniform page's ordinary pitched shoulder has been read. Normal decode clocks are unaffected."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -24186,15 +24188,16 @@
       "license": "Apache-2.0",
       "source_sha256": "c5cf3929c769ecb65faa90e3a3b91b846c9fbf2572646992bc279b1ad43d521e",
       "source_normalized_sha256": "6c85603253da9a31dd67c75b6851cd3b5567d9b002b42f2ee51d964cbfa5e150",
-      "standalone_sha256": "5351104d7fe95cc5b476dfccdde69856e24da964a143412011809af82e797cd2",
-      "standalone_normalized_sha256": "bc30f1069719b49be58e2103afe6ef073a353fb3ba6f7a62467079d8cc7bb8bd",
-      "reviewed_app_commit": "fe76136fc9bd6c7da718d8e8053dc77bbed3b662",
+      "standalone_sha256": "5748a63e4a7c2000b66928583647d49288d7dcb20ec6e6ff70b22a1126c86825",
+      "standalone_normalized_sha256": "5a62513efa6f2a38c108d00134f756dc29c62183d25f2f28ab92888577fe9f1d",
+      "reviewed_app_commit": "c9285bb409f0eb56964f0caa49f931b48f0e8f84",
       "reviewed_source_state": "committed-app-source",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of ClosingAttack.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ClosingAttack.",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of ClosingAttack.",
       "braced_tie_clock_review": "The recognized brace seam anchors an otherwise spatial terminal attack to its written release when the verified hand has a matching downbeat continuation, preserving note lengths and established clock authority.",
-      "braced_page_boundary_review": "The shared closing clock accepts a confirmed page tie only when both ordinary printed shoulder directions agree."
+      "braced_page_boundary_review": "The shared closing clock accepts a confirmed page tie only when both ordinary printed shoulder directions agree.",
+      "uniform_braced_edge_review": "Standalone exposes an uncommitted final-chord clock candidate from its independently decoded page. Android and Windows already resolve that shared timing after assembling adjacent page notes."
     },
     "ClosingAttackTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosingAttackTest.java",
@@ -35817,15 +35820,16 @@
       "license": "Apache-2.0",
       "review_note": "Both decoders attach the same source-registered brace witnesses to system bounds.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MixedStaffBrace.java",
-      "source_sha256": "214b6204c6e4f424260db3faf3dd05f4966e59546719bb9407b5fb4c225afa60",
-      "source_normalized_sha256": "7f73043cd442745bd7e0fdf747c1c141552c1cc5d83c63b6946d049c65ed987c",
-      "standalone_sha256": "ecb04282a4f843efbb36145112e68cf41f0c91a100f829f19f282f1a0de2ee9e",
-      "standalone_normalized_sha256": "d320829244a9a7f5386e86975c466a09e22355fa7aa0b9a6acf12949c3c27060",
+      "source_sha256": "65da74a64bf79016f9cb32515f9152388807cf49e3f1634377c1f39a220a77db",
+      "source_normalized_sha256": "cc8092c5812f4835821f2a5eb0f385f35e6cba0c6baf91de5c674e23ce0e6c44",
+      "standalone_sha256": "582f5a3f5ac82fc9bf022565e33d930af80a12b4e2183d6a699e9476dfbd490d",
+      "standalone_normalized_sha256": "343a7a584c57f09fa79759e5f4148fa0a48ce94f0c9d6a9afff4ce5c1842260e",
       "reviewed_source_state": "isolated-curved-opening-integration",
       "curved_opening_review": "Both decoders associate a physical role witness with measured rails when the nominal staff frames disagree on curved pages.",
       "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
-      "reviewed_app_commit": "fe76136fc9bd6c7da718d8e8053dc77bbed3b662",
-      "braced_page_boundary_review": "Both Java matchers use the same lower-pair staff and clef identity. The app builds edge witnesses from bound typed pages, and the standalone document uses the equivalent JSON witnesses."
+      "reviewed_app_commit": "c9285bb409f0eb56964f0caa49f931b48f0e8f84",
+      "braced_page_boundary_review": "Both Java matchers use the same lower-pair staff and clef identity. The app builds edge witnesses from bound typed pages, and the standalone document uses the equivalent JSON witnesses.",
+      "uniform_braced_edge_review": "Both decoders add the original bound uniform-page edge witness without changing the existing same-page and cross-page brace tests."
     },
     "IndependentStaffInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IndependentStaffInkTest.java",
@@ -35988,10 +35992,12 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MixedStaffTieGuideTest.java",
       "license": "Apache-2.0",
       "braced_system_tie_review": "Original generated staff, brace and returning-arc fixture. The app verifies its local-resolution marker.",
-      "source_sha256": "c3e909df285122e9e879d4e4f834d1ddde8c2af67b09c8e0ed8fd1d433478f20",
-      "source_normalized_sha256": "97e5aafa05cad59ab291720a6107ec6bd92fe1647bf0105d966167324335c463",
-      "standalone_sha256": "82b6895f72f836c2b5709a4998060b8bb42d03f3f5e4f50171ed7f3fc707c5b6",
-      "standalone_normalized_sha256": "7b8a69e3c1f793a1d609cba6eb382cf5b16c353e6e02fccb5f8b389d0ebc5273"
+      "source_sha256": "4d48fcb6b4e6c6e387f93bb2d6abd3756b79d07cd7ad91d3148873e18870d7fb",
+      "source_normalized_sha256": "57755ac5824682d50f36cd5c88e53eff6422d2a3ee595ad5274c36fc1938deb0",
+      "standalone_sha256": "8f00dffc152d03ce38a2efd7c6f2ab4a4b21dd98ab73dd615e283e0b8ade27a4",
+      "standalone_normalized_sha256": "96adcac3b9ecefb9c5709a3258be8a2aee06a8f44c273c0c7120c81f49bcc3fb",
+      "reviewed_app_commit": "c9285bb409f0eb56964f0caa49f931b48f0e8f84",
+      "uniform_braced_edge_review": "Original synthetic ink checks both halves separately, including the outgoing pair and the incoming trio."
     },
     "ScoreLogicalStaffs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreLogicalStaffs.java",
@@ -36011,8 +36017,10 @@
       "license": "Apache-2.0",
       "source_sha256": "e9ef52f34f216e5df2f9462661c726a582df9515038a230fd31011c35cc6779e",
       "source_normalized_sha256": "3ea5b288ea9ad7a08c9939643f6ef02e8d520bbcdf18ca253a013a43c8c98373",
-      "standalone_sha256": "53db2fd318fa47435eda8d758189cebd64860480658fc4c3d8f3dd20825c3fe8",
-      "standalone_normalized_sha256": "92d70395ef292c503c36490ec8f7d9b1d9d6fd062bf4986a6b36bb132d970474"
+      "standalone_sha256": "bd1d4a6a98e40e05dea7748cf62975f088c5fd5b46cff1e9791b865e9a9bffd2",
+      "standalone_normalized_sha256": "f5a073e1611a8d0f164c55ea977e182243fa69e04ac36e0242f1042cde635fb3",
+      "reviewed_app_commit": "c9285bb409f0eb56964f0caa49f931b48f0e8f84",
+      "uniform_braced_edge_review": "Shared clocks retain their existing controls. Standalone verifies its producer exposes a candidate only while the source clock is still spatial."
     }
   },
   "finite_curved_approach_review": {

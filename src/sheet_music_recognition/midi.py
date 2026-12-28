@@ -89,7 +89,7 @@ def performed_document(document, bpm=120):
     document = prepare_slides(trill_performance.bind(bind_performance_gates(apply_capo(playback_document(document)))))
     unpitched_intervals(document)
     from .part_pitch import sounding
-    document = performed_extent(sounding(resolve_boundary_ties(document)))
+    document = performed_extent(sounding(resolve_boundary_ties(document, align_braced_clock=True)))
     document = realize_rhythmic_feel(document)
     document, mixed_staff_layout = bind_staff_lanes(document)
     if not math.isfinite(bpm) or not 15 <= bpm <= 400:

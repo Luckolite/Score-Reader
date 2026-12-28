@@ -19,6 +19,24 @@ final class MixedStaffBrace {
 
     private MixedStaffBrace() {}
 
+    /** A uniform page still owns one half of a possible mixed-roster page seam. */
+    static List<SystemPair> pageEdgeProof(List<SystemPair> existing, List<ScoreNoteEvent> notes,
+            SelectedMeasureOrigins origins, List<MeasureRegion> measures, byte[] labels,
+            java.util.function.Supplier<List<PlayingTechniqueDetector.Staff>> staffs,
+            byte[] source, byte[] prepared, int width, int height) {
+        if (!existing.isEmpty() || origins == null || !hasPageEdgeShoulder(notes, measures.size())) return existing;
+        var frames = origins.braceStaffFrames(measures, labels, false);
+        return frames.isEmpty() ? existing : prove(frames, staffs.get(), measures, source, prepared, width, height);
+    }
+
+    static boolean hasPageEdgeShoulder(List<ScoreNoteEvent> notes, int measureCount) {
+        int last = measureCount - 1;
+        return notes.stream().anyMatch(n -> n.kind() == ScoreNoteEvent.Kind.PITCHED
+                && (n.staffCount() == 2 || n.staffCount() == 3) && (n.boundaryTies() & ~15) == 0
+                && (n.measureIndex() == last && (n.boundaryTies() & 12) != 0
+                    || n.measureIndex() == 0 && (n.boundaryTies() & 3) != 0));
+    }
+
     static boolean continuesAcrossPage(List<SystemPair> braces, ScoreNoteEvent earlier, ScoreNoteEvent later) {
         if (!continues(braces, earlier, later) || ((earlier.boundaryTies() | later.boundaryTies()) & 16) != 0)
             return false;

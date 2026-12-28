@@ -233,6 +233,10 @@ public final class SelectedMeasureOrigins {
 
     /** Physical rows selected by this exact measure producer, separate from pitch overrides. */
     List<PhysicalMember> mixedStaffFrames(List<MeasureRegion> measures, byte[] labels) {
+        return braceStaffFrames(measures, labels, true);
+    }
+
+    List<PhysicalMember> braceStaffFrames(List<MeasureRegion> measures, byte[] labels, boolean requireMixed) {
         if (incomplete || finalLabels != labels || measures.isEmpty()) return List.of();
         var members = new ArrayList<PhysicalMember>();
         var seen = new IdentityHashMap<Object, Boolean>();
@@ -249,7 +253,7 @@ public final class SelectedMeasureOrigins {
                 if (seen.put(member.owner, true) == null) members.add(member);
             }
         }
-        return two && three ? List.copyOf(members) : List.of();
+        return !requireMixed || two && three ? List.copyOf(members) : List.of();
     }
 
     /** Carry a proved header only while its exact first playable region survives. */

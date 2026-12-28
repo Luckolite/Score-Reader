@@ -41,6 +41,38 @@ public class BracedTieClockTest {
         assertEquals(3.25, onset(List.of(start, other, continuation(0, true)), start, true), 0);
     }
 
+    @Test public void theDecoderOffersAClosingCandidateWithoutChangingItsPageClock() {
+        var bar = new MeasureRegion(.1f, .9f, .1f, .3f);
+        var bounds = List.of(bar.left(), bar.right(), bar.top(), bar.bottom());
+        var score = new ScorePageInterpretation(List.of(bar), List.of(tail(0).withBoundaryTies(4)), 1);
+        var braces = List.of(new MixedStaffBrace.SystemPair(0, 1, 2, bounds, bounds));
+        var event = new java.util.HashMap<String, Object>();
+        event.put("startBeat", 3.25);
+        event.put("durationBeats", 1.);
+        event.put("durationFallback", false);
+        event.put("sourceNoteIndex", 0);
+        var written = new ScoreNoteTiming.WrittenPlacement(3.25, 1, -1, -1, false, 0);
+        event.put("writtenPlacement", written);
+        try (var session = ScoreNoteTiming.beginTimingSession(score)) {
+            Main.attachBracedClosingAttacks(score, braces, List.of(event), new float[]{4}, new double[]{0, 4});
+            assertEquals(java.util.Map.of("sourceOnsetBeats", 3.25, "onsetBeats", 3., "durationBeats", 1.,
+                            "retainedWritten", true),
+                    event.remove("bracedClosingAttack"));
+            assertEquals(3.25, event.get("startBeat"));
+            assertEquals(written, event.get("writtenPlacement"));
+
+            event.put("writtenPlacement", new ScoreNoteTiming.WrittenPlacement(3.125, 1, -1, -1, false, 0));
+            Main.attachBracedClosingAttacks(score, braces, List.of(event), new float[]{4}, new double[]{0, 4});
+            org.junit.Assert.assertFalse(event.containsKey("bracedClosingAttack"));
+            event.remove("writtenPlacement");
+            Main.attachBracedClosingAttacks(score, braces, List.of(event), new float[]{4}, new double[]{0, 4});
+            assertEquals(java.util.Map.of("sourceOnsetBeats", 3.25, "onsetBeats", 3., "durationBeats", 1.,
+                            "retainedWritten", false),
+                    event.remove("bracedClosingAttack"));
+            org.junit.Assert.assertFalse(event.containsKey("writtenPlacement"));
+        }
+    }
+
     private static double onset(List<ScoreNoteEvent> notes, ScoreNoteEvent note, boolean verified) {
         var score = new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .9f, .1f, .3f),
                 new MeasureRegion(.1f, .9f, .5f, .8f)), notes, 1);

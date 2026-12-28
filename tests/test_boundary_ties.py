@@ -7,7 +7,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 from sheet_music_recognition.boundary_ties import resolve_boundary_ties
 from sheet_music_recognition.midi import write_midi
-from sheet_music_recognition.musicxml import write_musicxml
+from sheet_music_recognition.musicxml import DIVISIONS, write_musicxml
 from test_navigation_midi import note_intervals
 
 
@@ -23,7 +23,8 @@ def document():
 
 
 class BoundaryTieTests(unittest.TestCase):
-    def test_independent_page_shoulders_follow_the_braced_piano_hand(self):
+    @staticmethod
+    def braced_pair():
         doc = document()
         for i, page in enumerate(doc['pages']):
             region = dict(left=.1, right=.95, top=.1, bottom=.35)
@@ -41,6 +42,10 @@ class BoundaryTieTests(unittest.TestCase):
             bounds = list(region.values())
             page['printedSystemBraces'] = [dict(firstMeasureIndex=0, measureCount=1,
                 staffCount=count, openingBounds=bounds, closingBounds=list(bounds))]
+        return doc
+
+    def test_independent_page_shoulders_follow_the_braced_piano_hand(self):
+        doc = self.braced_pair()
         resolved = resolve_boundary_ties(doc)
         self.assertTrue(resolved['pages'][1]['events'][0]['tiedFromPrevious'])
         self.assertEqual(resolved, resolve_boundary_ties(resolved))
@@ -50,7 +55,10 @@ class BoundaryTieTests(unittest.TestCase):
             write_midi(doc, midi)
             write_musicxml(doc, xml)
             self.assertEqual([(60, 1440, 2400)], note_intervals(midi.read_bytes()))
-            self.assertEqual(['start', 'stop'], [mark.get('type') for mark in ET.parse(xml).findall('.//tie')])
+            tree = ET.parse(xml)
+            self.assertEqual(['start', 'stop'], [mark.get('type') for mark in tree.findall('.//tie')])
+            self.assertEqual([3 * DIVISIONS, DIVISIONS],
+                             [int(e.text) for e in tree.findall('.//part/measure[1]/note/duration')])
         for variation in ('missing-brace', 'singer', 'foreign-page', 'missing-shoulder'):
             rival = copy.deepcopy(doc)
             page = rival['pages'][1]
@@ -64,6 +72,47 @@ class BoundaryTieTests(unittest.TestCase):
                 page['events'][0]['boundaryTies'] = page['score']['notes'][0]['boundaryTies'] = 0
             with self.subTest(variation=variation):
                 self.assertFalse(resolve_boundary_ties(rival)['pages'][1]['events'][0]['tiedFromPrevious'])
+
+    def test_verified_page_tie_keeps_the_written_barline_without_rewriting_the_source(self):
+        doc = self.braced_pair()
+        page = doc['pages'][0]
+        event = page['events'][0]
+        page['score']['notes'][0]['positionInMeasure'] = .8231405
+        event.update(startBeat=3.25, durationFallback=False,
+                     writtenPlacement=dict(onsetBeats=3.25, durationBeats=1, principalIndex=-1),
+                     bracedClosingAttack=dict(sourceOnsetBeats=3.25, onsetBeats=3., durationBeats=1,
+                                              retainedWritten=True))
+        before = copy.deepcopy(doc)
+        resolved = resolve_boundary_ties(doc, align_braced_clock=True)
+        self.assertEqual(3., resolved['pages'][0]['events'][0]['writtenPlacement']['onsetBeats'])
+        self.assertEqual([4], resolved['pages'][0]['measureBeats'])
+        self.assertEqual(before, doc)
+        with tempfile.TemporaryDirectory() as folder:
+            midi = Path(folder) / 'seam.mid'
+            xml = Path(folder) / 'seam.musicxml'
+            write_midi(doc, midi)
+            write_musicxml(doc, xml)
+            self.assertEqual([(60, 1440, 2400)], note_intervals(midi.read_bytes()))
+            tree = ET.parse(xml)
+            self.assertEqual(['start', 'stop'], [mark.get('type') for mark in tree.findall('.//tie')])
+            self.assertEqual([3 * DIVISIONS, DIVISIONS],
+                             [int(e.text) for e in tree.findall('.//part/measure[1]/note/duration')])
+
+        for variation in ('stale-clock', 'no-candidate', 'no-shoulder', 'no-brace'):
+            with self.subTest(variation=variation):
+                rival = copy.deepcopy(doc)
+                rival_event = rival['pages'][0]['events'][0]
+                following = rival['pages'][1]
+                if variation == 'stale-clock':
+                    rival_event['writtenPlacement']['onsetBeats'] = 3.125
+                elif variation == 'no-candidate':
+                    del rival_event['bracedClosingAttack']
+                elif variation == 'no-shoulder':
+                    following['events'][0]['boundaryTies'] = following['score']['notes'][0]['boundaryTies'] = 0
+                else:
+                    del following['printedSystemBraces']
+                unchanged = resolve_boundary_ties(rival, align_braced_clock=True)
+                self.assertEqual(3.25, unchanged['pages'][0]['events'][0]['startBeat'])
 
     def test_regrouped_page_uses_explicit_source_permutation_in_both_exports(self):
         import xml.etree.ElementTree as ET

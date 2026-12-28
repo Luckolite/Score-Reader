@@ -1373,6 +1373,8 @@ public final class Main {
                                 lateDyadOnsets[timingOwner], .25, -1, -1, false, 0));
                 }
             }
+            if (beats.length > 0 && !cadences[beats.length - 1])
+                attachBracedClosingAttacks(score, tieBraces, events, beats, starts);
         }
         HarmonicBeamBarline.placeTails(
                 decoded.harmonicTails(), score.notes(), events, beats, starts);
@@ -1857,6 +1859,35 @@ public final class Main {
     static void attachWrittenPlacements(
             List<ScoreNoteEvent> notes, List<Map<String, Object>> events, float[] beats) {
         attachWrittenPlacements(notes, events, beats, new boolean[beats.length]);
+    }
+
+    static void attachBracedClosingAttacks(ScorePageInterpretation score, List<MixedStaffBrace.SystemPair> braces,
+            List<Map<String, Object>> events, float[] beats, double[] starts) {
+        int bar = beats.length - 1;
+        var candidates = ClosingAttack.bracedPageTails(score, braces, beats[bar]);
+        if (candidates.isEmpty() || events.size() != score.notes().size()) return;
+        for (int i = 0; i < score.notes().size(); i++) {
+            var note = score.notes().get(i);
+            var candidate = candidates.get(note);
+            if (candidate == null) continue;
+            var event = events.get(i);
+            double sourceOnset = ScoreNoteTiming.beatInMeasure(note, beats[bar]);
+            double duration = ScoreNoteTiming.writtenDurationBeats(note);
+            if (!Boolean.FALSE.equals(event.get("durationFallback"))
+                    || !java.util.Objects.equals(event.getOrDefault("sourceNoteIndex", i), i)
+                    || !(event.get("startBeat") instanceof Number start) || start.doubleValue() != starts[bar] + sourceOnset
+                    || !(event.get("durationBeats") instanceof Number length) || length.doubleValue() != duration)
+                continue;
+            boolean retained = event.containsKey("writtenPlacement");
+            var placement = event.get("writtenPlacement");
+            if (!retained)
+                placement = ScoreNoteTiming.writtenPlacement(note, score.notes(), beats[bar]).orElse(null);
+            if (!(placement instanceof ScoreNoteTiming.WrittenPlacement written) || written.grace()
+                    || written.onsetBeats() != sourceOnset || written.durationBeats() != duration)
+                continue;
+            event.put("bracedClosingAttack", Map.of("sourceOnsetBeats", sourceOnset,
+                    "onsetBeats", candidate.onset(), "durationBeats", duration, "retainedWritten", retained));
+        }
     }
 
     private static void attachWrittenPlacements(

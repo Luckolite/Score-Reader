@@ -226,7 +226,85 @@ def _indexed_shoulders(page, notes, owned):
     return dict(page, events=ordered)
 
 
-def resolve_boundary_ties(document):
+def _anchored_braced_release(before, after, matches, seam):
+    """Use a retained spatial-clock candidate only for a complete, proved hand at this seam."""
+    if seam is None or not matches:
+        return before
+    events = before['events']
+    notes = before.get('score', {}).get('notes', ())
+    spans = before.get('measureBeats', ())
+    total = before['totalBeats']
+    if not spans or not math.isclose(sum(spans), total, abs_tol=1e-7):
+        return before
+    last, span = len(spans) - 1, spans[-1]
+    origin = total - span
+    changed = {}
+    for current, earlier in matches:
+        source = events[earlier]
+        source_anchor = source.get('bracedClosingAttack')
+        if not isinstance(source_anchor, dict) or not _same_braced_hand(
+                seam, source, after['events'][current], before, after):
+            continue
+        if not _owns_written_head(source, earlier, notes):
+            continue
+        column = notes[earlier].get('positionInMeasure')
+        if type(column) not in (int, float) or not .65 <= column <= 1:
+            continue
+        chord = {}
+        for i, event in enumerate(events):
+            if event.get('measureIndex') != last or physical_lane(event) != physical_lane(source):
+                continue
+            if not _owns_written_head(event, i, notes):
+                return before
+            position = notes[i].get('positionInMeasure')
+            if (type(position) not in (int, float) or not math.isfinite(position)
+                    or position > column + .018):
+                return before
+            if position < column - .018:
+                continue
+            anchor = event.get('bracedClosingAttack')
+            placement = event.get('writtenPlacement')
+            if not isinstance(anchor, dict) or event.get('durationFallback') is not False:
+                return before
+            onset, target, length = (anchor.get(key) for key in ('sourceOnsetBeats', 'onsetBeats', 'durationBeats'))
+            if (not all(type(value) in (int, float) and math.isfinite(value) for value in (onset, target, length))
+                    or target != source_anchor.get('onsetBeats') or length != source_anchor.get('durationBeats')
+                    or length <= 0 or target < 0 or abs(target + length - span) > 1e-7
+                    or not .0001 < onset - target <= min(.5, .5 * length) + .0001
+                    or event.get('startBeat') != origin + onset or event.get('durationBeats') != length):
+                return before
+            if anchor.get('retainedWritten') is True:
+                if (not isinstance(placement, dict) or placement.get('principalIndex') != -1
+                        or placement.get('onsetBeats') != onset or placement.get('durationBeats') != length):
+                    return before
+            elif anchor.get('retainedWritten') is False and 'writtenPlacement' not in event:
+                placement = dict(principalIndex=-1, ordinal=-1, afterGrace=False, stealPercent=0, durationBeats=length)
+            else:
+                return before
+            chord[i] = dict(event, startBeat=origin + target,
+                            writtenPlacement=dict(placement, onsetBeats=target))
+        if earlier not in chord:
+            return before
+        changed.update(chord)
+    if not changed:
+        return before
+    updated = [changed.get(i, event) for i, event in enumerate(events)]
+    if (any(not _usable_endpoint(event) or event['startBeat'] + event['durationBeats'] > total + .0001
+            for event in updated)
+            or any(abs(updated[i]['startBeat'] + updated[i]['durationBeats'] - total) > .04
+                   for _, i in matches)):
+        return before
+    # Reject an alternate shoulder that could become eligible at the corrected boundary.
+    for i, event in enumerate(updated):
+        if i in changed or not event.get('boundaryTies', 0) & 12:
+            continue
+        if any(physical_lane(event) == physical_lane(updated[j])
+               and event.get('boundaryPitch') == updated[j].get('boundaryPitch') for _, j in matches):
+            return before
+    return dict(before, events=updated)
+
+
+def resolve_boundary_ties(document, *, align_braced_clock=False):
     from .part_pitch import intervals
     pages = list(document["pages"])
     eligible = []
@@ -348,6 +426,10 @@ def resolve_boundary_ties(document):
                 restarts = {part['firstPage'] for part in arrangement_ranges(pages)}
             if index in restarts:
                 matches = []
+        if align_braced_clock and matches:
+            anchored = _anchored_braced_release(before, after, matches, braced_seam)
+            if anchored is not before:
+                pages[index - 1] = before = anchored
         if legacy and (not contiguous or (restarts and index in restarts)):
             if any(events[i]['startBeat'] > 0 for i in legacy):
                 legacy.difference_update(_local_links(events))

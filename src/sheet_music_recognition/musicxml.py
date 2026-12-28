@@ -396,7 +396,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         for row in page.get('score', {}).get('rests', []):
             if rest_kind(row) == 'FULL_MEASURE':
                 full_measure_span(page, row)
-    document = resolve_boundary_ties(bound_estimated_releases(document))
+    document = resolve_boundary_ties(bound_estimated_releases(document), align_braced_clock=True)
     from .printed_tempo_spans import resolve_pages, preserve_end, GRADUAL
     document = dict(document, pages=resolve_pages(document['pages'], copy_input=False))
     single_shared_direction = grand_staff_export.has_complete_pair(document['pages'])

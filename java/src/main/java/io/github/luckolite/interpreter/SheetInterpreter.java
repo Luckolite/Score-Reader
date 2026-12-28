@@ -445,7 +445,9 @@ public final class SheetInterpreter {
         var pageAnalysis = OmrScoreInterpreter.analyzePage(
                 labels, gray, width, height, measures, annotationGray, rejectedLedgerRows, null, geometry.sourceTracks(),
                 selectedOrigins.mixedStaffFrames(geometry.measures(), geometry.labels()));
-        var tieBraces = pageAnalysis.tieBraces();
+        var tieBraces = MixedStaffBrace.pageEdgeProof(pageAnalysis.tieBraces(), pageAnalysis.score().notes(),
+                selectedOrigins, geometry.measures(), geometry.labels(), pageAnalysis::physicalStaffs,
+                annotationGray, gray, width, height);
         var score = pageAnalysis.score();
         var clockAnalysis = score;
         score =
