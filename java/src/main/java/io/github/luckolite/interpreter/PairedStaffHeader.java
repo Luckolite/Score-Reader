@@ -736,6 +736,51 @@ final class PairedStaffHeader {
         return false;
     }
 
+    /** A clef and a matching complete signature on both staves may precede the
+     * row's opening repeat. The space up to the repeat must have no musical ink. */
+    static boolean keyOnlyRepeatPrefix(byte[] labels, byte[] gray, int width, int height,
+            int origin, int cut, float upper, float lower, float gap) {
+        if (gap < 10 || gap > 28 || origin < 0 || cut >= width
+                || cut - origin < gap * 5 || cut - origin > gap * 16) return false;
+        int upperStart = soloStart(gray, width, height, upper, gap, cut);
+        int lowerStart = soloStart(gray, width, height, lower, gap, cut);
+        if (Math.min(upperStart, lowerStart) < 0 || Math.abs(upperStart - lowerStart) >= gap * .6f
+                || Math.abs(origin - upperStart) > gap) return false;
+        origin = Math.min(upperStart, lowerStart);
+        var a = new Strip(labels, gray, width, height, origin, upper, gap);
+        var b = new Strip(labels, gray, width, height, origin, lower, gap);
+        if (a.clef == ScoreNoteEvent.CLEF_UNKNOWN || b.clef == ScoreNoteEvent.CLEF_UNKNOWN) return false;
+        int limit = Math.min(COLS - 1, Math.round((cut - origin) * 10 / gap) - 8);
+        return keyOnlyRepeatPrefix(a, b, limit, true) || keyOnlyRepeatPrefix(a, b, limit, false);
+    }
+
+    private static boolean keyOnlyRepeatPrefix(Strip a, Strip b, int limit, boolean flat) {
+        int left = a.end, right = b.end, count = 0;
+        for (int i = 0; i < 7; i++) {
+            Hit one = a.rawAccidental(flat, i, left), two = b.rawAccidental(flat, i, right);
+            if (one.score < .61f || two.score < .61f || one.score + two.score < 1.32f
+                    || Math.abs(one.left - two.left) > 5 || one.left < left - 2 || two.left < right - 2
+                    || Math.max(one.right, two.right) > limit - 8) break;
+            if (!quietHeaderColumns(a, left + 3, one.left - 2)
+                    || !quietHeaderColumns(b, right + 3, two.left - 2)) return false;
+            left = one.right;
+            right = two.right;
+            count++;
+        }
+        return count >= 2 && quietHeaderColumns(a, left + 3, limit)
+                && quietHeaderColumns(b, right + 3, limit);
+    }
+
+    private static boolean quietHeaderColumns(Strip strip, int start, int end) {
+        int marks = 0;
+        for (int x = start; x <= end; x++)
+            for (int y = TOP - 15; y <= TOP + 55; y++) {
+                boolean railFringe = y >= TOP - 2 && y <= TOP + 42 && Math.floorMod(y - TOP + 2, 10) < 5;
+                if (!railFringe && (strip.ink[x][y] & 1) != 0 && ++marks > 6) return false;
+            }
+        return true;
+    }
+
     // The bar start can cross the final sharp of a dense key. Only let
     // physical ink on both staves complete a strong ordered prefix. A meter
     // boundary is never eligible, nor is a sign wholly after the start.

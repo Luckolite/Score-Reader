@@ -5686,6 +5686,8 @@ final class OmrMeasurePostProcessor {
             SelectedMeasureOrigins origins,
             Consumer<MeasureRegion> onProvisionalMeasure) {
         List<Integer> boundaries = system.boundaries;
+        int openingRegionCount = output.size();
+        int openingRepeatInkRight = -1;
         boolean skippedOpeningHeader = false;
         ScoreMeterChange openingMeter = null;
         int openingMeterCut = -1;
@@ -5881,9 +5883,17 @@ final class OmrMeasurePostProcessor {
                     continue;
                 }
             }
-            if (index == 0 && boundaries.size() > 2
-                    && openingRepeatMeterPocket(labels, gray, width, height, system, playableLeft,
-                            playableRight, rawRight, boundaries.get(2) - inset, top, bottom)) continue;
+            if (openingRepeatInkRight >= 0) {
+                playableLeft = Math.max(playableLeft, openingRepeatInkRight + 1);
+                openingRepeatInkRight = -1;
+            } else if (index + 2 < boundaries.size() && output.size() == openingRegionCount) {
+                int nextRight = boundaries.get(index + 2) - inset;
+                if (index == 0 && openingRepeatMeterPocket(labels, gray, width, height, system,
+                        playableLeft, playableRight, rawRight, nextRight, top, bottom)) continue;
+                openingRepeatInkRight = openingRepeatKeyPocket(labels, gray, width, height, system,
+                        boundaries.get(0), playableLeft, playableRight, rawRight, nextRight, top, bottom);
+                if (openingRepeatInkRight >= 0) continue;
+            }
             if (index == 0 && boundaries.size() > 2
                     && outsideOpeningConnector(
                             labels, gray, width, height, system, rawLeft, rawRight,
@@ -6092,6 +6102,51 @@ final class OmrMeasurePostProcessor {
         float bottom = local == null ? staff.bottom + staff.slope * (x - width * .5f) : local[0];
         return StaffMeterCounterInk.threeOverFourCounters(gray, width, height, x,
                 Math.round(bottom - 4 * gap), Math.round(bottom), gap);
+    }
+
+    private static int openingRepeatKeyPocket(byte[] labels, byte[] gray, int width, int height,
+            SystemRun system, int origin, int left, int right, int cut, int nextRight, float top, float bottom) {
+        float gap = system.gap;
+        if (gray == null || system.members.size() != 2 || gap < 10 || gap > 28
+                || left < 0 || right >= width || nextRight <= cut + gap * 4
+                || cut - origin < gap * 5 || cut - origin > gap * 16) return -1;
+        var upper = system.firstStaff;
+        var lower = system.lastStaff;
+        if (Math.abs(upper.gap - lower.gap) >= gap * .12f) return -1;
+        int sample = cut - Math.round(gap * 2.05f);
+        float[] u = pocketStaffRules(gray, width, height, upper, sample);
+        float[] l = pocketStaffRules(gray, width, height, lower, sample);
+        if (u == null || l == null || Math.abs((u[4] - u[0]) - (l[4] - l[0])) >= gap * .48f) return -1;
+        if (!PairedStaffHeader.keyOnlyRepeatPrefix(labels, gray, width, height, origin, cut,
+                u[0], l[0], (u[4] - u[0] + l[4] - l[0]) / 8f)) return -1;
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(upper.top, upper.bottom, upper.gap, 0, 2),
+                new PlayingTechniqueDetector.Staff(lower.top, lower.bottom, lower.gap, 1, 2));
+        var slot = new MeasureRegion(left / (float) width, right / (float) width, top, bottom);
+        var music = new MeasureRegion((2 * cut - right) / (float) width, nextRight / (float) width, top, bottom);
+        int radius = Math.round(gap * .4f);
+        boolean connector = false;
+        for (int x = cut - radius; x <= cut + radius && !connector; x++)
+            connector = verticalRuleAt(gray, width, x, Math.round(u[4]), Math.round(l[0]), gap);
+        if (!connector) return -1;
+        int rightmostDot = -1;
+        for (var mark : PrintedRepeatGlyphs.detect(gray, width, height, staffs, List.of(slot, music))) {
+            if (mark.boundary() != 1 || mark.outgoing() || mark.x() * width < cut - gap * .6f
+                    || mark.x() * width > cut + gap * 1.5f) continue;
+            int inkRight = PrintedRepeatGlyphs.incomingInkRight(gray, width, height, mark,
+                    staffs.get(mark.staffIndex()));
+            if (inkRight >= 0 && inkRight < nextRight - gap * 3)
+                rightmostDot = Math.max(rightmostDot, inkRight);
+        }
+        return rightmostDot;
+    }
+
+    private static float[] pocketStaffRules(byte[] gray, int width, int height, StaffRun staff, int sample) {
+        float[] track = staff.track == null ? null : staff.track.at(sample);
+        float gap = track == null ? staff.gap : track[1];
+        float top = track == null ? staff.top + staff.slope * (sample - width * .5f) : track[0] - 4 * gap;
+        int[] rows = new int[5];
+        for (int i = 0; i < rows.length; i++) rows[i] = Math.round(top + i * gap);
+        return FiniteBarlineEvidence.connectionStaffRows(gray, width, height, sample, rows, gap, 0);
     }
 
     /** A meter-only prefix outside an incoming repeat cannot create a silent bar. */

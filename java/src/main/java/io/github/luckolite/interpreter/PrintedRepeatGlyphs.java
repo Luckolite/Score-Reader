@@ -8,7 +8,7 @@ import java.util.*;
 final class PrintedRepeatGlyphs {
     record Mark(int boundary, boolean outgoing, float x, int staffIndex, int staffCount) {}
 
-    private record Dot(float x, float y) {}
+    private record Dot(float x, float y, int right) {}
 
     private record Bar(int left, int right) {
         float center() {
@@ -196,7 +196,7 @@ final class PrintedRepeatGlyphs {
             Arrays.fill(band, first * width, (last + 1) * width, (byte) 255);
         }
         var dots = dots(band, width, 0, bottom - top, gap, new DotScratch(), 140).stream()
-                .map(dot -> new Dot(dot.x(), dot.y() + top)).toList();
+                .map(dot -> new Dot(dot.x(), dot.y() + top, dot.right)).toList();
         DotNeighbors neighbors;
         if (PrintedRepeatGlyphPolicy.INDEX_WIDE_PAIRS) neighbors = new DotNeighbors(dots, gap);
         var result = new ArrayList<WideRepeat>();
@@ -432,6 +432,32 @@ final class PrintedRepeatGlyphs {
         }
         result.sort(Comparator.comparingInt(Mark::boundary).thenComparing(Mark::outgoing));
         return List.copyOf(result);
+    }
+
+    /** Right edge of the ink paired with an already proved incoming bar. */
+    static int incomingInkRight(byte[] gray, int width, int height, Mark mark,
+            PlayingTechniqueDetector.Staff staff) {
+        float gap = staff.gap();
+        float axis = mark.x() * width;
+        int top = Math.max(0, Math.round(staff.top() - gap));
+        int bottom = Math.min(height - 1, Math.round(staff.bottom() + gap));
+        var dots = dotsWithDarkCores(gray, width, top, bottom, gap, new DotScratch());
+        int edge = -1;
+        for (var a : dots) {
+            if (a.x < axis || a.x > axis + gap * 1.5f) continue;
+            for (var b : dots) {
+                if (!alignedDots(a, b, 1, gap)) continue;
+                float cy = (a.y + b.y) * .5f;
+                if (Math.abs(cy - (staff.top() + staff.bottom()) * .5f) > gap * .45f) continue;
+                float cx = (a.x + b.x) * .5f;
+                var inner = repeatInner(bars(gray, width, height, cx, cy, b.y - a.y, gap, -1), cx, gap);
+                if (inner == null || Math.abs(axis - inner.center()) > gap * .20f) continue;
+                int right = Math.max(a.right, b.right);
+                if (edge >= 0 && Math.abs(edge - right) > gap * .25f) return -1;
+                edge = Math.max(edge, right);
+            }
+        }
+        return edge;
     }
 
     /** A slur can touch the upper dot immediately after a narrow opening measure. */
@@ -813,7 +839,7 @@ final class PrintedRepeatGlyphs {
                     for (var core : dots(patch, size, 0, size - 1, gap, coreScratch, threshold)) {
                         if (Math.abs(core.x - radius) > gap * .3f) continue;
                         float x = left + core.x, y = first + core.y;
-                        var mate = new Dot(x, y);
+                        var mate = new Dot(x, y, left + core.right);
                         if (alignedDots(dot, mate, direction, gap)) result.add(mate);
                     }
                     if (result.size() != before) break;
@@ -898,7 +924,7 @@ final class PrintedRepeatGlyphs {
                     || w / (float) h < .5f
                     || w / (float) h > 2
                     || size < w * h * .5f) continue;
-            result.add(new Dot(sx / (float) size, top + sy / (float) size));
+            result.add(new Dot(sx / (float) size, top + sy / (float) size, right));
         }
         return result;
     }
