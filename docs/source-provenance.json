@@ -4419,13 +4419,15 @@
     },
     "CodaGlyphInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CodaGlyphInk.java",
-      "source_sha256": "4091eb20a459aaafda3eb202c93af43e086286c75a2c1b99f4f3d40192a6132a",
-      "source_normalized_sha256": "4091eb20a459aaafda3eb202c93af43e086286c75a2c1b99f4f3d40192a6132a",
-      "standalone_sha256": "79fb80fe0cc20332b05a8915a7ee2fe200c4d067834f4b8dc5ad9e5b9e429ec7",
-      "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
+      "source_sha256": "d7fca9cab442fd9735fa31499c3f0534ae94d2747031acd9f0074241e0ff8da8",
+      "source_normalized_sha256": "781f4b3c4e0cd548ff24ad11841af2de4cdf741a5a6345913a285c030fb97dea",
+      "standalone_sha256": "37d52d466e96049879c62297954b3f8a7d1e4e4f189a9fd23d32efe84b4a4329",
+      "reviewed_source_state": "isolated-paired-navigation",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
       "reviewed_app_commit": "c54aa86d1633b88b9ffc28a7f79e65b4e7c7d5d6",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CodaGlyphInk.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CodaGlyphInk.java",
+      "standalone_normalized_sha256": "5d5d036c4eccf23a8c73fec72792e8c546a9ada5929ac7d99691ad0314109a74",
+      "navigation_optical_review": "Both products add contrast-specific crossed-ring verification while preserving their existing default classifiers."
     },
     "CoherentNumberedWorkReadConsensus.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/CoherentNumberedWorkReadConsensus.java",
@@ -7833,36 +7835,41 @@
     },
     "NavigationCodaGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationCodaGlyphs.java",
-      "source_sha256": "6bdf2413ab2b04f6ea5b1d93dd227f3eb92a3c0e6cdd8c1e354fb6340d26fc5f",
-      "source_normalized_sha256": "6bdf2413ab2b04f6ea5b1d93dd227f3eb92a3c0e6cdd8c1e354fb6340d26fc5f",
-      "standalone_sha256": "ea8b76cf6583e1f88532dccfc42859bac7c8249b6043bc90d29c28e01a9ec170",
-      "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
+      "source_sha256": "d1d65d45ae9588b4ea2998d62bdf2a140992279f4d42f447634ba7e85b17e56b",
+      "source_normalized_sha256": "ebea69c71be1d67cf321a8137342705c6ec9a60d679effb86a36ce55ae76780d",
+      "standalone_sha256": "6504ae732e018436ed598af9efee3ab5e4bcda4b3c72bb8d1b68551353c2fc19",
+      "reviewed_source_state": "isolated-paired-navigation",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
       "reviewed_app_commit": "2f1943d73e3655c7f9d2d99e44e5ca2a6e4592ae",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NavigationCodaGlyphs.java",
-      "standalone_normalized_sha256": "ea8b76cf6583e1f88532dccfc42859bac7c8249b6043bc90d29c28e01a9ec170",
+      "standalone_normalized_sha256": "ca2c99c58fa4c6719cd893335f62643f51fed5de3690d70d5a65d9f17e887ce5",
       "app_optimization_port_review": "Scans connected ink once per necessary threshold, retaining coda ownership and template checks.",
-      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace."
+      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
+      "navigation_optical_review": "Both products require the source exposure to corroborate additional Coda outlines."
     },
     "NavigationSegnoGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationSegnoGlyphs.java",
-      "source_sha256": "28925df3e953f74fa11fc9c8412c9bc15e0b2df86e031c067dceceb16cd14ac7",
+      "source_sha256": "88afc757cbd7df136f4c6a5e628008ac275dd1aa7fe9fe28cc37596a47a68533",
       "reviewed_app_commit": "ba8cbf4ac0ff60257a216068f8a8353c82948636",
-      "source_normalized_sha256": "28925df3e953f74fa11fc9c8412c9bc15e0b2df86e031c067dceceb16cd14ac7",
+      "source_normalized_sha256": "e9b983e6062646a588618d246c1d811f2eb457559be526419ad758d98d2909b7",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NavigationSegnoGlyphs.java",
       "shared_detector_review": "Namespace-equivalent horizontal run capture. The faint-ink scan runs only when the stronger pass encounters intermediate ink.",
-      "standalone_sha256": "9498b96930b6fc7563c3a342f83159acdf7e088fa2a3332a772150d4fdf0a191",
-      "standalone_normalized_sha256": "9498b96930b6fc7563c3a342f83159acdf7e088fa2a3332a772150d4fdf0a191"
+      "standalone_sha256": "dbf3104b5f1a2d3d7d8d10e435fbb5113f14f4d61593cdb8daac16cae6eca4bd",
+      "standalone_normalized_sha256": "ed29503713fe9e81df506c248c77b1eaac57ae48064f64c391e7c704c3824b0c",
+      "reviewed_source_state": "isolated-paired-navigation",
+      "navigation_optical_review": "Both products require both exposures to corroborate dark dot cores."
     },
     "NavigationSignGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationSignGlyphs.java",
-      "source_sha256": "d85ea7bdfe9d7cbe6a6fc56be9e7d50cfe0afc2ee8e844ba643d594633b76818",
-      "source_normalized_sha256": "7c57b7af564ad5ee9f124f3e0b7d087e0894391cfeb05789dc2570d77eda5f87",
-      "standalone_sha256": "830fb03e1a5c05d87616f0c89d449c45a94cc167d712446199fe3ee28f3c1444",
-      "reviewed_source_state": "Committed combined source snapshot; paired package deployment and whole-library accuracy acceptance pending.",
+      "source_sha256": "8d80656c850d56934d9b1b3fa9a7900cd6aeed23b7ff7c5f4fb476a50ee042ff",
+      "source_normalized_sha256": "5cd4b5a230e90f7cdce9f60e49b46b42911225e5f8754a067dfae815a5afb188",
+      "standalone_sha256": "46071e773d3aa9401f8714850263d6b87060b3810ac92abe4df6e339ef0596bf",
+      "reviewed_source_state": "isolated-paired-navigation",
       "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
       "reviewed_app_commit": "c0374eebf5c075b83813a66051faa22bcb431360",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NavigationSignGlyphs.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NavigationSignGlyphs.java",
+      "standalone_normalized_sha256": "a6038741b9035988f6dc35b886989d8b7d4aa5ba62350c00e3519192e118ae6b",
+      "navigation_optical_review": "The same navigation entry point receives both exposures in the standalone and generated product guides."
     },
     "NeighboringStaffPhase.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NeighboringStaffPhase.java",
@@ -12264,16 +12271,17 @@
     },
     "ScoreNavigationDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationDetector.java",
-      "source_sha256": "a30ca757b96938321c090e926273898450803aa431443bf5b48451a73ccf280b",
-      "source_normalized_sha256": "a30ca757b96938321c090e926273898450803aa431443bf5b48451a73ccf280b",
+      "source_sha256": "a671c780e0a04848a54a4d8ebdb1fbbc686777740b8e7a1cb1984f5504280c0a",
+      "source_normalized_sha256": "98f6d1e43e3899a1879ea9d6fd844d226e15ff512a7e20748d9bbc5053b1f9b7",
       "review_note": "Coalesce overlaid OCR words and resolve coincident numbered Coda labels before attaching signs. Leave independent lines and contradictory complete jumps to traversal. Skip impossible split prefixes.",
-      "standalone_sha256": "a21fe8d08f9f95f70919c582144d58e7e09941ce128588dbe7376570962ea6ce",
-      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
+      "standalone_sha256": "58f3735868ed6f046037db0d50564150156fbe8be4fa230f08a11dd8bc2d19a7",
+      "reviewed_source_state": "isolated-paired-navigation",
       "reviewed_app_commit": "19ecd52733b086952aae35a91ce5da6f53326548",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNavigationDetector.java",
       "recognition151_review_note": "Both producers retain raised Segno destinations, PDF navigation evidence, and the shared-barline Segno rule.",
-      "standalone_normalized_sha256": "a21fe8d08f9f95f70919c582144d58e7e09941ce128588dbe7376570962ea6ce",
-      "shared_direction_review": "Namespace-equivalent printed navigation and owner selection. NavigationEvidencePolicy preserves numbered coda, repeat qualifier, and trailing system behavior of the paired build. ASCII separators use a direct scan. Non-ASCII text keeps the original runtime regex."
+      "standalone_normalized_sha256": "35863e437cb31bb87bde645db121576eecfeb9b9dfe74c03c09bcabdb6562eec",
+      "shared_direction_review": "Namespace-equivalent printed navigation and owner selection. NavigationEvidencePolicy preserves numbered coda, repeat qualifier, and trailing system behavior of the paired build. ASCII separators use a direct scan. Non-ASCII text keeps the original runtime regex.",
+      "navigation_optical_review": "Both products require a verified below-system suffix, prior Segno when applicable, optical trigger at a barline, and labelled Coda destination."
     },
     "ScoreNavigationNoteProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationNoteProjection.java",
@@ -12985,10 +12993,14 @@
     },
     "SegnoFragmentInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SegnoFragmentInk.java",
-      "source_sha256": "ff8457727ff8ed4e42b57c7b30ce752b3c5d310fb8f755c6e884fa2ed1b0c9f0",
+      "source_sha256": "a968a2447f32e56cf7132b08454507f6d50656ecf5d126b1fb2ed598794c0fce",
       "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
-      "source_normalized_sha256": "ff8457727ff8ed4e42b57c7b30ce752b3c5d310fb8f755c6e884fa2ed1b0c9f0",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SegnoFragmentInk.java"
+      "source_normalized_sha256": "0503385cb373554f1c2fc7b66881e9d7af641cfdf4b503e2a92d72fe8b70b1ee",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SegnoFragmentInk.java",
+      "standalone_sha256": "652307368931bface1edaa253e0ed7955537b7503cd24a4c68ddd9c054ef8826",
+      "standalone_normalized_sha256": "7b372c26a62d106e73f48dd80fb3be6bf7c51ca7579381c01a2cc8d9945b1faf",
+      "reviewed_source_state": "isolated-paired-navigation",
+      "navigation_optical_review": "Both products retain their prior glyph matcher and use the same dark-core fallback."
     },
     "SelectedMeasureOrigins.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SelectedMeasureOrigins.java",
@@ -13494,7 +13506,7 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "c91f58617547f15935903f4075eef85fc60b79201d6025c11cbe530613885a83",
       "source_normalized_sha256": "5a97f2de13102060dbf43943635c0e77b06aff712397a0d8bc33cdd8d954c8a1",
-      "standalone_sha256": "678642c8304c8963a4475e6c3a2b587a5eeddefab5f2c8550f5743620cdeb8e2",
+      "standalone_sha256": "2b53be6ec695d112f925b099ce88409a07869319b2495500a1f018ca71180c69",
       "license": "Apache-2.0",
       "review_note": "Both no-OCR callers use the shared opening quarter evidence after their existing optical routes. Earlier geometry and caller-owned signatures keep precedence.",
       "reviewed_app_commit": "f9dcfd67ebedf3845ae0358d2fb2cfb1532b821f",
@@ -13509,7 +13521,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "7c0ea7535abc29f6a4125c2924578f094fdf028a64ef6b37401c16f77f6beebd",
+      "standalone_normalized_sha256": "06a957415b08b0a45b0ee14e9a5e7392686e417b7caa2cc9d0bf6cea2596002a",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -22682,17 +22694,18 @@
       "source_path": "tools/guide-sources/fragments/prepare-expression.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "reviewed_source_state": "committed-app-source",
+      "reviewed_source_state": "isolated-paired-navigation",
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
-      "source_sha256": "306a08a3335d75eef25dce2d9467af86fdb605fbbfbc67ad5d6ea24a17a4d963",
-      "source_normalized_sha256": "6d64d5ec7ae7f487df8d7f45f05e99bd0a36b78b635aa3d7c9d64b336ba648cd",
-      "standalone_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
-      "standalone_normalized_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
+      "source_sha256": "6ad1d48dc31b334316518c80c45031f2a5ce3b1286e7328d115ae2744df8d143",
+      "source_normalized_sha256": "c69e44251412b90ac65639e9fe38ab290e53d1ed50ee5b27221cdcd207096221",
+      "standalone_sha256": "2b53be6ec695d112f925b099ce88409a07869319b2495500a1f018ca71180c69",
+      "standalone_normalized_sha256": "06a957415b08b0a45b0ee14e9a5e7392686e417b7caa2cc9d0bf6cea2596002a",
       "layout_sync_review": "The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "integrated_source_review": "The generated guide prepares expression inputs for the app page model. The standalone page pipeline builds the corresponding observations inline and exports them through Main. The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
-      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture."
+      "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
+      "navigation_optical_review": "The generated app and desktop expression phase and standalone SheetInterpreter pass the same original and decoder rasters."
     },
     "measure-boundaries.java.inc": {
       "source_path": "tools/guide-sources/fragments/measure-boundaries.java.inc",
@@ -32839,8 +32852,8 @@
       "license": "Apache-2.0",
       "source_sha256": "5bbb485fdd943304db7a8f1ee6d60730fba4b9fefc9b9dd355d0c6eef24ca96c",
       "source_normalized_sha256": "1da1f6ab68df4e696ad4d3bfdc51272297b03cf4e8330bb52b3f0286fe40fa25",
-      "standalone_sha256": "678642c8304c8963a4475e6c3a2b587a5eeddefab5f2c8550f5743620cdeb8e2",
-      "standalone_normalized_sha256": "7c0ea7535abc29f6a4125c2924578f094fdf028a64ef6b37401c16f77f6beebd",
+      "standalone_sha256": "2b53be6ec695d112f925b099ce88409a07869319b2495500a1f018ca71180c69",
+      "standalone_normalized_sha256": "06a957415b08b0a45b0ee14e9a5e7392686e417b7caa2cc9d0bf6cea2596002a",
       "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -35841,6 +35854,17 @@
       "standalone_normalized_sha256": "9a117dbabee2b477479adfad0efef9f5e0d9724fa2692235ffbe3b9e20cbe0a3",
       "reviewed_source_state": "isolated-courtesy-closing-integration",
       "courtesy_closing_review": "Both decoders end a single-staff playable range at a double rule only when both raster planes prove a cancellation preview and the tail has no independent note or rest."
+    },
+    "CodaInstructionSymbolTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CodaInstructionSymbolTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CodaInstructionSymbolTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "c9ed0dadaea1b9d277e3281cea0ea35456063f525dffda68430f003a36440d28",
+      "source_normalized_sha256": "712c8b671f8819c3685a1886c90b0dbfdad5eff3048ec0a8a0464fa2e5c8053b",
+      "standalone_sha256": "edea01213328216f730ce2b0221856d6fb8c7549d8dbee6ca98ef4700e899a30",
+      "standalone_normalized_sha256": "1e335c8a13df1b59f88217a4bacebf37bacb5b4a352ae9471ba9e0a643f4a53a",
+      "reviewed_source_state": "isolated-paired-navigation",
+      "navigation_optical_review": "Each package verifies the same complete return and rejects incomplete optical anchors."
     }
   },
   "finite_curved_approach_review": {

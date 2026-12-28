@@ -17,6 +17,11 @@ final class NavigationSegnoGlyphs {
 
     static List<ScoreNavigationDetector.Glyph> detect(
             byte[] gray, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        return detect(gray, null, width, height, staffs);
+    }
+
+    static List<ScoreNavigationDetector.Glyph> detect(byte[] gray, byte[] source,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         if (gray == null
                 || width <= 0
                 || height <= 0
@@ -94,7 +99,10 @@ final class NavigationSegnoGlyphs {
                             || w / h < .55f
                             || w / h > .95f) continue;
                     float glyphGap = Math.max(gap, Math.max(w / 3f, h / 3.5f));
-                    if (!SegnoFragmentInk.matches(gray, width, height, l, top + t, r, top + b, glyphGap))
+                    if (!SegnoFragmentInk.matches(gray, width, height, l, top + t, r, top + b, glyphGap)
+                            && (source == null || source == gray || source.length != gray.length
+                                    || !SegnoFragmentInk.darkDotCores(gray, width, height, l, top + t, r, top + b, glyphGap)
+                                    || !SegnoFragmentInk.darkDotCores(source, width, height, l, top + t, r, top + b, glyphGap)))
                         continue;
                     float cx = (l + r) * .5f / width, cy = (2 * top + t + b) * .5f / height;
                     if (result.stream()

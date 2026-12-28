@@ -104,6 +104,39 @@ final class SegnoFragmentInk {
         return false;
     }
 
+    /** Recheck the two dark dot cores when antialiasing connects their rims to the crossed body. */
+    static boolean darkDotCores(byte[] gray, int width, int height,
+            int left, int top, int right, int bottom, float gap) {
+        int w = right - left + 1, h = bottom - top + 1;
+        if (w < gap || w > gap * 3 || h < gap * 1.6f || h > gap * 3.5f
+                || w / (float) h < .55f || w / (float) h > .95f) return false;
+        int[] box = {left, top, right, bottom};
+        if (!crossingDiagonal(gray, width, box, 110, gap)) return false;
+        int minX = Math.max(0, left - Math.round(gap * .35f));
+        int maxX = Math.min(width, right + 1 + Math.round(gap * .35f));
+        int minY = Math.max(0, top - Math.round(gap * .25f));
+        int maxY = Math.min(height, bottom + 1 + Math.round(gap * .25f));
+        float cx = (left + right) * .5f, cy = (top + bottom) * .5f;
+        var scan = new PrintedInkComponents();
+        for (int level = 35; level <= 125; level += 4) {
+            boolean[] dots = new boolean[2];
+            scan.scan(gray, width, minX, minY, maxX, maxY, level, (l, t, r, b, pixels) -> {
+                int dw = r - l, dh = b - t;
+                if (dw < gap * .13f || dw > gap * .55f || dh < gap * .15f || dh > gap * .58f
+                        || dw / (float) dh < .38f || dw / (float) dh > 1.8f || pixels < dw * dh * .44f)
+                    return true;
+                float dx = (l + r - 1) * .5f - cx, dy = (t + b - 1) * .5f - cy;
+                if (Math.abs(dx) < w * .31f || Math.abs(dx) > w * .65f
+                        || Math.abs(dy) < h * .03f || Math.abs(dy) > h * .29f) return true;
+                if (dx < 0 && dy > 0) dots[0] = true;
+                if (dx > 0 && dy < 0) dots[1] = true;
+                return true;
+            });
+            if (dots[0] && dots[1]) return true;
+        }
+        return false;
+    }
+
     private static boolean crossingDiagonal(
             byte[] gray, int width, int[] body, int threshold, float gap) {
         int hits = 0, total = 0;

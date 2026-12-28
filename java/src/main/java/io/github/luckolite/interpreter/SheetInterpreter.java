@@ -947,7 +947,7 @@ public final class SheetInterpreter {
                                                 ScoreNavigationDetector.detect(
                                                         ScoreNavigationDetector.withPdfDestinations(words, tabWords),
                                                         NavigationSignGlyphs.detect(
-                                                                gray, width, height, staffs),
+                                                                gray, annotationGray, width, height, staffs),
                                                         staffs,
                                                         finalScore.measures(),
                                                         width,

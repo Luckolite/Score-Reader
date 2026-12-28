@@ -4,8 +4,12 @@ package io.github.luckolite.interpreter;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /** Anchors explicit navigation words and already-verified glyphs to printed bar boundaries. */
@@ -349,6 +353,98 @@ final class ScoreNavigationDetector {
         return boundary;
     }
 
+    private record InlineCodaJump(ScorePlaybackDirection.Kind kind, Glyph suffix, int boundary) {}
+
+    private static InlineCodaJump inlineBelowCodaJump(PlayingTechniqueDetector.Word word,
+            List<Glyph> glyphs, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures, int width, int height) {
+        String text = navigationText(word.text().toLowerCase(Locale.ROOT));
+        ScorePlaybackDirection.Kind kind = switch (text) {
+            case "dsal", "dalsegnoal" -> ScorePlaybackDirection.Kind.DAL_SEGNO_AL_CODA;
+            case "dcal", "dacapoal" -> ScorePlaybackDirection.Kind.DA_CAPO_AL_CODA;
+            default -> null;
+        };
+        if (kind == null) return null;
+        InlineCodaJump result = null;
+        for (var glyph : glyphs) {
+            if (glyph.kind() != ScorePlaybackDirection.Kind.CODA) continue;
+            float signHeight = (glyph.bottom() - glyph.top()) * height;
+            float vertical = Math.abs(word.top() + word.bottom() - glyph.top() - glyph.bottom()) * .5f * height;
+            if (signHeight <= 0 || vertical > signHeight * .5f
+                    || glyph.centerX() < word.left() + (word.right() - word.left()) * .6f
+                    || glyph.centerX() > word.right() + signHeight * .4f / width) continue;
+            // The last part of the OCR box includes the sign. Bind the text to the bar it closes.
+            float end = glyph.centerX() - signHeight * .5f / width;
+            if (end <= word.left()) continue;
+            var phrase = new Phrase(kind, word.left(), end, word.top(), word.bottom());
+            int boundary = trailingBelowBoundary(phrase, staffs, measures, width, height);
+            if (boundary < 0) continue;
+            if (result != null) return null;
+            result = new InlineCodaJump(kind, glyph, boundary);
+        }
+        return result;
+    }
+
+    private static void addInlineCodaTraversal(InlineCodaJump jump, List<ScorePlaybackDirection> directions,
+            Set<Integer> explicitCodaDestinations,
+            Map<ScorePlaybackDirection, Integer> opticalCodaAnchors) {
+        if (directions.stream().anyMatch(direction -> direction.kind().jump())) return;
+        int boundary = jump.boundary();
+        int origin = 0;
+        if (jump.kind() == ScorePlaybackDirection.Kind.DAL_SEGNO_AL_CODA) {
+            var segnos = directions.stream().filter(direction -> direction.kind() == ScorePlaybackDirection.Kind.SEGNO
+                    && direction.measureBoundary() < boundary).toList();
+            if (segnos.size() != 1) return;
+            origin = segnos.get(0).measureBoundary();
+        }
+        final int start = origin;
+        // Only an unlabelled optical sign at a preceding shared barline can be the return trigger.
+        var triggers = directions.stream().filter(direction -> {
+            int anchor = opticalCodaAnchors.getOrDefault(direction, -1);
+            return direction.kind() == ScorePlaybackDirection.Kind.CODA
+                    && !explicitCodaDestinations.contains(direction.measureBoundary())
+                    && anchor > start && anchor < boundary;
+        }).toList();
+        var destinations = directions.stream().filter(direction ->
+                direction.kind() == ScorePlaybackDirection.Kind.CODA
+                        && direction.measureBoundary() >= boundary).toList();
+        if (triggers.size() != 1 || destinations.size() != 1
+                || !explicitCodaDestinations.contains(destinations.get(0).measureBoundary())) return;
+        var trigger = triggers.get(0);
+        directions.set(directions.indexOf(trigger),
+                new ScorePlaybackDirection(opticalCodaAnchors.get(trigger), ScorePlaybackDirection.Kind.TO_CODA));
+        directions.add(new ScorePlaybackDirection(boundary, jump.kind()));
+    }
+
+    private static boolean leadingCodaCaption(List<PlayingTechniqueDetector.Word> words,
+            PlayingTechniqueDetector.Staff staff, MeasureRegion bar, int width, int height) {
+        for (var word : words) {
+            if (kind(word.text()) != ScorePlaybackDirection.Kind.CODA) continue;
+            float center = (word.top() + word.bottom()) * .5f * height;
+            float distance = (bar.left() - word.right()) * width;
+            if (center >= staff.top() && center <= staff.bottom()
+                    && distance >= 0 && distance <= staff.gap() * 10) return true;
+        }
+        return false;
+    }
+
+    private static int codaBarline(Glyph mark, PlayingTechniqueDetector.Staff staff,
+            List<MeasureRegion> measures, int width, int height) {
+        int found = -1;
+        float center = (staff.top() + staff.bottom()) * .5f / height;
+        for (int i = 1; i < measures.size(); i++) {
+            var before = measures.get(i - 1);
+            var after = measures.get(i);
+            float gap = (after.left() - before.right()) * width;
+            if (center < Math.max(before.top(), after.top()) || center > Math.min(before.bottom(), after.bottom())
+                    || gap < 0 || gap > staff.gap() * 2 + .5f
+                    || mark.centerX() < before.right() || mark.centerX() > after.left()) continue;
+            if (found >= 0) return -1;
+            found = i;
+        }
+        return found;
+    }
+
     private static Phrase mergedCodaTrigger(PlayingTechniqueDetector.Word word, List<Glyph> glyphs) {
         String text = word.text().strip();
         var suffix = TRAILING_CODA_ARTIFACT.matcher(text);
@@ -508,6 +604,12 @@ final class ScoreNavigationDetector {
         var words = new ArrayList<PlayingTechniqueDetector.Word>();
         if (input != null) words.addAll(input);
         if (!marks.isEmpty()) words.removeIf(word -> signOwnsInk(word, marks, width, height));
+        var inlineCodaJumps = new ArrayList<InlineCodaJump>();
+        for (var word : words) {
+            var jump = inlineBelowCodaJump(word, marks, staffs, measures, width, height);
+            if (jump != null) inlineCodaJumps.add(jump);
+        }
+        for (var jump : inlineCodaJumps) marks.remove(jump.suffix());
         var disputed = new ArrayList<Phrase>();
         words.sort(
                 Comparator.comparingDouble(PlayingTechniqueDetector.Word::top)
@@ -618,6 +720,8 @@ final class ScoreNavigationDetector {
         var raisedCodaPhrases = new java.util.HashMap<Glyph, Phrase>();
         var belowSystemPhrases = NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS ? new java.util.HashMap<Glyph, Phrase>() : null;
         var labelledDestinations = new java.util.HashSet<Glyph>();
+        var explicitCodaDestinations = new HashSet<Integer>();
+        var opticalCodaAnchors = new HashMap<ScorePlaybackDirection, Integer>();
         for (var phrase : completePhrases) {
             if (pairedPhrases.contains(phrase)) continue;
             var symbol = codaGlyphsByPhrase.get(phrase);
@@ -718,6 +822,8 @@ final class ScoreNavigationDetector {
                 while (picked + 1 < measures.size()
                         && measures.get(picked).equals(measures.get(picked + 1))) picked++;
             int boundary = picked + (outgoing ? 1 : 0);
+            if (mark.kind() == ScorePlaybackDirection.Kind.CODA && phrasesByGlyph != null
+                    && phrasesByGlyph.get(mark) != null) explicitCodaDestinations.add(boundary);
             ScorePlaybackDirection direction;
             if (NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS) {
                 var sourcePhrase = phrasesByGlyph.get(mark);
@@ -726,6 +832,12 @@ final class ScoreNavigationDetector {
                 direction = withReturnRepeatInstruction(direction, sourcePhrase, words, owner, width, height);
             } else direction = new ScorePlaybackDirection(boundary, mark.kind());
             if (!result.contains(direction)) result.add(direction);
+            if (mark.kind() == ScorePlaybackDirection.Kind.CODA && glyphs != null && glyphs.contains(mark)) {
+                if (firstOnStaff == picked && leadingCodaCaption(words, owner, measures.get(picked), width, height))
+                    explicitCodaDestinations.add(boundary);
+                int opticalBoundary = codaBarline(mark, owner, measures, width, height);
+                if (opticalBoundary >= 0) opticalCodaAnchors.put(direction, opticalBoundary);
+            }
         }
         // A final D.C. paired with a unique earlier Fine stops at that printed cue.
         if (NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS && terminalDaCapo != null
@@ -749,6 +861,8 @@ final class ScoreNavigationDetector {
                     && result.contains(new ScorePlaybackDirection(
                             direction.measureBoundary(), ScorePlaybackDirection.Kind.TO_CODA)));
         }
+        if (inlineCodaJumps.size() == 1)
+            addInlineCodaTraversal(inlineCodaJumps.get(0), result, explicitCodaDestinations, opticalCodaAnchors);
         result.sort(
                 Comparator.comparingInt(ScorePlaybackDirection::measureBoundary)
                         .thenComparingInt(d -> d.kind().wireId()));

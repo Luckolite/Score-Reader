@@ -14,4 +14,11 @@ final class NavigationSignGlyphs {
         marks.addAll(NavigationCodaGlyphs.detect(gray, width, height, staffs));
         return List.copyOf(marks);
     }
+
+    static List<ScoreNavigationDetector.Glyph> detect(byte[] gray, byte[] source,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        var marks = new ArrayList<>(NavigationSegnoGlyphs.detect(gray, source, width, height, staffs));
+        marks.addAll(NavigationCodaGlyphs.detect(gray, source, width, height, staffs));
+        return List.copyOf(marks);
+    }
 }

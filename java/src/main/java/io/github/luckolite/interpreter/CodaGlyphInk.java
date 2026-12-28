@@ -22,6 +22,11 @@ final class CodaGlyphInk {
             int right,
             int bottom,
             float gap) {
+        return matches(gray, width, height, left, top, right, bottom, gap, 175);
+    }
+
+    static boolean matches(byte[] gray, int width, int height, int left, int top, int right, int bottom,
+            float gap, int threshold) {
         if (gray == null
                 || width <= 0
                 || height <= 0
@@ -37,13 +42,13 @@ final class CodaGlyphInk {
         int w = right - left + 1, h = bottom - top + 1;
         if (!fits(w, h, gap) || (long) w * h > 65536) return false;
         // A coda must have both cross strokes before its enclosed paper is examined.
-        if (!hasCrossStroke(gray, width, left, top, w, h, 1, width)
-                || !hasCrossStroke(gray, width, left, top, h, w, width, 1)) return false;
+        if (!hasCrossStroke(gray, width, left, top, w, h, 1, width, threshold)
+                || !hasCrossStroke(gray, width, left, top, h, w, width, 1, threshold)) return false;
         int stride = w + 2, firstRow = stride + 1;
         boolean[] paper = new boolean[stride * (h + 2)];
         for (int y = 0; y < h; y++) {
             int row = (top + y) * width + left, crop = firstRow + y * stride;
-            for (int x = 0; x < w; x++) paper[crop + x] = (gray[row + x] & 255) >= 175;
+            for (int x = 0; x < w; x++) paper[crop + x] = (gray[row + x] & 255) >= threshold;
         }
         int[] queue = new int[w * h];
         int holes = 0, quadrants = 0;
@@ -107,7 +112,7 @@ final class CodaGlyphInk {
 
     private static boolean hasCrossStroke(
             byte[] gray, int width, int left, int top, int breadth, int length,
-            int acrossStep, int alongStep) {
+            int acrossStep, int alongStep, int threshold) {
         int offset = top * width + left;
         int required = (int) Math.ceil(length * .85f);
         for (int across = Math.max(0, breadth / 2 - 2);
@@ -115,7 +120,7 @@ final class CodaGlyphInk {
             int remaining = required, at = offset + across * acrossStep;
             for (int along = 0; along < length && remaining <= length - along;
                     along++, at += alongStep) {
-                if ((gray[at] & 255) < 175 && --remaining == 0) return true;
+                if ((gray[at] & 255) < threshold && --remaining == 0) return true;
             }
         }
         return false;
