@@ -303,7 +303,7 @@ final class PrintedRepeatNavigation {
             CaptionedRepeatRecovery.Ocr repeatOcr,
             TieShoulder tieShoulder) {
         score = RepeatBarlineNoteAliases.remove(score, staffs, gray, annotationGray, width, height);
-        var repeats = new ArrayList<>(PrintedRepeatGlyphs.detect(gray, width, height, staffs, score.measures()));
+        var repeats = new ArrayList<>(PrintedRepeatGlyphs.detect(gray, annotationGray, width, height, staffs, score.measures()));
         if (score.firstMeasureNumber() <= 1 && score.playbackDirections().isEmpty()) {
             var loops = PrintedNumberedRowLoops.resolve(repeats, words, staffs, score.measures(),
                     annotationGray, width, height, Math.max(0, physicalPage));

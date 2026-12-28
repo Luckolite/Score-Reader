@@ -355,6 +355,12 @@ final class PrintedRepeatGlyphs {
             int height,
             List<PlayingTechniqueDetector.Staff> staffs,
             List<MeasureRegion> measures) {
+        return detect(gray, null, width, height, staffs, measures);
+    }
+
+    static List<Mark> detect(
+            byte[] gray, byte[] source, int width, int height,
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures) {
         if (gray == null
                 || width <= 0
                 || height <= 0
@@ -363,6 +369,8 @@ final class PrintedRepeatGlyphs {
                 || measures == null) return List.of();
         var result = new ArrayList<Mark>();
         var scratch = new DotScratch();
+        boolean paired = source != null && source != gray && source.length == gray.length;
+        var sourceScratch = paired ? new DotScratch() : null;
         for (var staff : staffs) {
             float gap = staff.gap();
             if (!Float.isFinite(gap) || gap < 5 || gap > Math.min(width, height) / 8f) continue;
@@ -392,15 +400,25 @@ final class PrintedRepeatGlyphs {
                     float midpointDistance = Math.abs(cy - (staff.top() + staff.bottom()) * .5f);
                     if (midpointDistance > gap * 2.3f) continue;
                     // Either flank can prove the staff rules for both bar sides.
-                    if (!staffRails(gray, width, height, cx, cy, measuredGap, -1)
-                            && !staffRails(gray, width, height, cx, cy, measuredGap, 1)) continue;
+                    boolean standardRails = staffRails(gray, width, height, cx, cy, measuredGap, -1)
+                            || staffRails(gray, width, height, cx, cy, measuredGap, 1);
+                    if (!standardRails && !paired) continue;
                     Mark mark = null;
                     for (int side = -1; side <= 1; side += 2) {
-                        var inner = repeatInner(
-                                bars(gray, width, height, cx, cy, measuredGap, gap, side), cx, gap);
+                        var pair = bars(gray, width, height, cx, cy, measuredGap, gap, side);
+                        var inner = repeatInner(pair, cx, gap);
                         if (inner == null) continue;
-                        int boundary = boundary(measures, staff, inner.center(), side > 0, width, height);
+                        boolean outgoing = side > 0;
+                        int boundary = boundary(measures, staff, inner.center(), outgoing, width, height);
                         if (boundary < 0) continue;
+                        if (!standardRails) {
+                            var measure = measures.get(boundary - (outgoing ? 1 : 0));
+                            float edge = (outgoing ? measure.right() : measure.left()) * width;
+                            var outer = pair.get(outgoing ? 1 : 0);
+                            if (Math.abs(inner.center() - edge) > gap * .75f
+                                    || !corroboratesLocalRepeat(gray, source, width, height, a, b,
+                                            inner, outer, side, gap, sourceScratch)) continue;
+                        }
                         if (mark != null) {
                             mark = null;
                             break;
@@ -432,6 +450,62 @@ final class PrintedRepeatGlyphs {
         }
         result.sort(Comparator.comparingInt(Mark::boundary).thenComparing(Mark::outgoing));
         return List.copyOf(result);
+    }
+
+    private static boolean corroboratesLocalRepeat(byte[] prepared, byte[] source, int width, int height,
+            Dot upper, Dot lower, Bar inner, Bar outer, int side, float gap, DotScratch scratch) {
+        float cx = (upper.x + lower.x) * .5f, cy = (upper.y + lower.y) * .5f;
+        float dotGap = lower.y - upper.y;
+        // The prepared plane already supplies a thin and heavy bar. Look for the
+        // same two cores in the original without letting dark paper join them.
+        boolean sourcePair = false;
+        for (int tone : new int[]{170, 135, 105}) {
+            var pair = bars(source, width, height, cx, cy, dotGap, gap, side, tone);
+            var sourceInner = repeatInner(pair, cx, gap);
+            if (sourceInner != null && Math.abs(sourceInner.center() - inner.center()) <= gap * .18f
+                    && Math.abs(pair.get(side > 0 ? 1 : 0).center() - outer.center()) <= gap * .18f) {
+                sourcePair = true;
+                break;
+            }
+        }
+        if (!sourcePair || !sourceRepeatDots(source, width, height, upper, lower, gap, scratch)) return false;
+
+        // The ordinary flank test assumes straight, long, clear rules. Fit five
+        // local rules beside the proved outer shaft on both exposures instead.
+        float x = outer.center() + side * gap * .35f;
+        float bottom = cy + dotGap * 2;
+        var normalized = PrintedDirectionStaff.printedRules(prepared, width, height, x, bottom, gap);
+        var original = PrintedDirectionStaff.printedRules(source, width, height, x, bottom, gap);
+        return normalized != null && original != null
+                && Math.abs(normalized[0] - original[0]) <= gap * .22f
+                && Math.abs(normalized[1] - original[1]) <= gap * .08f
+                && dotsMatchStaff(cy, dotGap, normalized) && dotsMatchStaff(cy, dotGap, original);
+    }
+
+    private static boolean dotsMatchStaff(float center, float gap, float[] staff) {
+        return Math.abs(center - (staff[0] - 2 * staff[1])) <= staff[1] * .30f
+                && Math.abs(gap - staff[1]) <= staff[1] * .22f;
+    }
+
+    private static boolean sourceRepeatDots(byte[] source, int width, int height, Dot upper, Dot lower,
+            float gap, DotScratch scratch) {
+        int pad = Math.round(gap * .65f);
+        int left = Math.round(Math.min(upper.x, lower.x)) - pad;
+        int right = Math.round(Math.max(upper.x, lower.x)) + pad;
+        int top = Math.round(upper.y) - pad, bottom = Math.round(lower.y) + pad;
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return false;
+        int w = right - left + 1, h = bottom - top + 1;
+        byte[] crop = new byte[w * h];
+        for (int row = 0; row < h; row++)
+            System.arraycopy(source, (top + row) * width + left, crop, row * w, w);
+        boolean first = false, second = false;
+        float tolerance = gap * .22f;
+        for (var dot : dots(crop, w, 0, h - 1, gap, scratch, 140)) {
+            float x = left + dot.x, y = top + dot.y;
+            first |= Math.abs(x - upper.x) <= tolerance && Math.abs(y - upper.y) <= tolerance;
+            second |= Math.abs(x - lower.x) <= tolerance && Math.abs(y - lower.y) <= tolerance;
+        }
+        return first && second;
     }
 
     /** Right edge of the ink paired with an already proved incoming bar. */

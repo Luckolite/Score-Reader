@@ -10358,9 +10358,9 @@
     },
     "PrintedRepeatGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphs.java",
-      "source_sha256": "4e39cb0ba8b38fa09cba2348fa46a532abd59bfe61ad9974c3e541ecd666851d",
-      "source_normalized_sha256": "85d707955e26ed008bb753e7c943224be2ffd03bde6700293d909db691122b8b",
-      "standalone_sha256": "0b15d42e3a2ec792fb1373368a72c340da7f6f13b1c90c31bef7877bc213ef5b",
+      "source_sha256": "d5523d10771717f8c63ea20d23a8ec74e26e8360dd504719bb86bc0bf4924e5f",
+      "source_normalized_sha256": "d77cdf4ddb977b7881f3761fe47d60e03524f3beccbf28630c7f27b640312a05",
+      "standalone_sha256": "959542ac498a646cbd7bd19a3af4c05f0566bc0b593e0a90ee91868a66f8cbeb",
       "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
       "reviewed_source_state": "committed-app-source",
       "reviewed_app_commit": "ee68fd58814fce9bdea005822e494ea7b302e468",
@@ -10369,20 +10369,22 @@
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared printed repeat scan source with original ordered dot and bar-pair paths.",
-      "standalone_normalized_sha256": "0b15d42e3a2ec792fb1373368a72c340da7f6f13b1c90c31bef7877bc213ef5b",
-      "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps."
+      "standalone_normalized_sha256": "959542ac498a646cbd7bd19a3af4c05f0566bc0b593e0a90ee91868a66f8cbeb",
+      "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps.",
+      "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files."
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
-      "source_sha256": "8c278e03099a6f265f11efe3acec80c3b80fa7f27e27918aae667db82e6651a6",
-      "source_normalized_sha256": "8c278e03099a6f265f11efe3acec80c3b80fa7f27e27918aae667db82e6651a6",
-      "standalone_sha256": "d810fe8cb540e18840c271a1c0f98bbb63a196e328d381e8628c773439b44975",
+      "source_sha256": "f8a745e20ecb2d69a46e2b04ebe1d483dc60c733ab1e951617dd683b4ca94624",
+      "source_normalized_sha256": "482714241eb396f1dd0fbdf0ecb1ab6b803a56d6a43882e1bc892420d033daf3",
+      "standalone_sha256": "ddd630828428c18b0db329664bffffba2c0f33f9ea47b09586d17116d94fe28e",
       "review_note": "Canonicalize only exact bar ends and suppress disputed explicit repeat counts while retaining the sign. Portable classes now agree after package normalization.",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
       "reviewed_app_commit": "1ca71a5f93820ad356d3799c0618695de37ac18e",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatNavigation.java",
-      "standalone_normalized_sha256": "d810fe8cb540e18840c271a1c0f98bbb63a196e328d381e8628c773439b44975",
-      "paired_source_review": "The same helper is used on both sides after package normalization. Removed unused app-only constants and aligned placement of PLAY_COUNT."
+      "standalone_normalized_sha256": "ba4d5cca53080a34d7df92a7edca1cfd4c0fb04c7bdf1227532d8e3db55497cd",
+      "paired_source_review": "The same helper is used on both sides after package normalization. Removed unused app-only constants and aligned placement of PLAY_COUNT.",
+      "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files."
     },
     "PrintedRestBarHeads.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestBarHeads.java",
@@ -35893,6 +35895,15 @@
       "source_normalized_sha256": "725c02ef4cea12234e76f2a2e23c8212d94767fc6c34e91a44eefdfcf7b4d995",
       "standalone_sha256": "3fda3121b53f77917e98a2aab0410df7e663450cc92964bbc01113d20bc87be7",
       "standalone_normalized_sha256": "3fda3121b53f77917e98a2aab0410df7e663450cc92964bbc01113d20bc87be7"
+    },
+    "LocalRepeatRailsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalRepeatRailsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LocalRepeatRailsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "783299ebfc64774017a3ffadcac071522c451f74e31b72cb5993644a4ae300e4",
+      "source_normalized_sha256": "783299ebfc64774017a3ffadcac071522c451f74e31b72cb5993644a4ae300e4",
+      "standalone_sha256": "7d3727c07856d68ceb7e78e67b78d6cdb6ee237a41916cc3e086892bb7852bb6",
+      "standalone_normalized_sha256": "7d3727c07856d68ceb7e78e67b78d6cdb6ee237a41916cc3e086892bb7852bb6"
     }
   },
   "finite_curved_approach_review": {
