@@ -19,12 +19,45 @@ final class MixedStaffBrace {
 
     private MixedStaffBrace() {}
 
+    /** Only a change at the seam of two proved systems can keep a piano hand. */
+    static boolean continues(List<SystemPair> braces, ScoreNoteEvent earlier, ScoreNoteEvent later) {
+        return later.staffIndex() - later.staffCount() == earlier.staffIndex() - earlier.staffCount()
+                && later.staffIndex() >= later.staffCount() - 2
+                && earlier.staffIndex() >= earlier.staffCount() - 2
+                && !earlier.crossStaffBeam() && !later.crossStaffBeam()
+                && earlier.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN
+                && earlier.clefBottomDiatonic() == later.clefBottomDiatonic()
+                && provesTransition(braces, earlier, later);
+    }
+
+    static boolean provesTransition(List<SystemPair> braces, ScoreNoteEvent earlier, ScoreNoteEvent later) {
+        if (braces.isEmpty() || earlier.staffCount() + later.staffCount() != 5
+                || Math.min(earlier.staffCount(), later.staffCount()) != 2
+                || later.measureIndex() != earlier.measureIndex() + 1) return false;
+        for (int i = 1; i < braces.size(); i++) {
+            var right = braces.get(i);
+            if (right.firstMeasureIndex() != later.measureIndex()
+                    || right.staffCount() != later.staffCount()) continue;
+            var left = braces.get(i - 1);
+            return left.firstMeasureIndex() + left.measureCount() == later.measureIndex()
+                    && left.staffCount() == earlier.staffCount();
+        }
+        return false;
+    }
+
     static List<SystemPair> prove(List<SelectedMeasureOrigins.PhysicalMember> tracks,
             List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures,
             byte[] source, byte[] prepared, int width, int height) {
         if (tracks.size() < 2 || staffs.size() != tracks.size() || measures.isEmpty() || source == null
                 || prepared == null || source.length != (long) width * height || prepared.length != source.length)
             return List.of();
+        var verifiedTracks = new ArrayList<SelectedMeasureOrigins.PhysicalMember>(tracks.size());
+        for (var track : tracks) {
+            var verified = track.track == null ? straightBraceFrame(track, source, prepared, width, height) : track;
+            if (verified == null) return List.of();
+            verifiedTracks.add(verified);
+        }
+        tracks = verifiedTracks;
         var systems = new ArrayList<SystemPair>();
         int start = 0, first = 0;
         while (start < measures.size()) {
@@ -55,6 +88,51 @@ final class MixedStaffBrace {
             start = end;
         }
         return first == staffs.size() ? List.copyOf(systems) : List.of();
+    }
+
+    /** Fail closed when notation processing has changed the proved system boundaries. */
+    static List<SystemPair> retain(List<SystemPair> braces, List<MeasureRegion> measures) {
+        int first = 0;
+        for (var proof : braces) {
+            int end = first + proof.measureCount();
+            if (first != proof.firstMeasureIndex() || end <= first || end > measures.size()
+                    || !proof.openingBounds().equals(bounds(measures.get(first)))
+                    || !proof.closingBounds().equals(bounds(measures.get(end - 1)))) return List.of();
+            for (int bar = first + 1; bar < end; bar++)
+                if (measures.get(bar - 1).bottom() < measures.get(bar).top()) return List.of();
+            if (end < measures.size() && measures.get(end - 1).bottom() >= measures.get(end).top())
+                return List.of();
+            first = end;
+        }
+        return first == measures.size() ? braces : List.of();
+    }
+
+    static List<SystemPair> exportProof(List<SystemPair> early, List<SelectedMeasureOrigins.PhysicalMember> tracks,
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures,
+            byte[] source, byte[] prepared, int width, int height) {
+        var retained = retain(early, measures);
+        return retained.isEmpty() ? prove(tracks, staffs, measures, source, prepared, width, height) : retained;
+    }
+
+    private static SelectedMeasureOrigins.PhysicalMember straightBraceFrame(
+            SelectedMeasureOrigins.PhysicalMember member, byte[] source, byte[] prepared, int width, int height) {
+        if (member.rows == null || member.rows.length != 5 || !Float.isFinite(member.gap + member.slope)
+                || member.gap < 6 || member.gap > 36 || member.right - member.left < 12 * member.gap) return null;
+        for (int line = 0; line < 4; line++) {
+            if (Math.abs(member.rows[4] - member.rows[line] - (4 - line) * member.gap) > member.gap * .25f)
+                return null;
+        }
+        var track = StaffPitchTrack.linear(width, member.rows[4], member.gap, member.slope);
+        PrintedStaffAdmission.Rules rules =
+                (line, x) -> member.rows[4] - (4 - line) * member.gap + member.slope * (x - width * .5f);
+        for (byte[] plane : source == prepared ? new byte[][] {source} : new byte[][] {source, prepared}) {
+            var evidence = PrintedStaffAdmission.railEvidence(plane, width, height, member.left, member.right,
+                    member.gap, rules);
+            if (evidence.alignedColumns() < evidence.columns() * .24f
+                    || evidence.longestRun() < member.gap * 3) return null;
+        }
+        return new SelectedMeasureOrigins.PhysicalMember(member.owner, member.rows, member.gap,
+                member.left, member.right, member.slope, track);
     }
 
     private static boolean sameStaffFrame(SelectedMeasureOrigins.PhysicalMember track,

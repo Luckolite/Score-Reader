@@ -443,7 +443,9 @@ public final class SheetInterpreter {
                         sourceAnnotations, tabSourceGray, width, height, measures);
         var staffMeasures = List.copyOf(measures);
         var pageAnalysis = OmrScoreInterpreter.analyzePage(
-                labels, gray, width, height, measures, annotationGray, rejectedLedgerRows, null, geometry.sourceTracks());
+                labels, gray, width, height, measures, annotationGray, rejectedLedgerRows, null, geometry.sourceTracks(),
+                selectedOrigins.mixedStaffFrames(geometry.measures(), geometry.labels()));
+        var tieBraces = pageAnalysis.tieBraces();
         var score = pageAnalysis.score();
         var clockAnalysis = score;
         score =
@@ -545,7 +547,7 @@ public final class SheetInterpreter {
         var scriptHeader = ScriptHeader.recover(gray, annotationGray, width, height, staffs,
                 measures, score.keyChanges(), notes);
         notes = scriptHeader.notes();
-        notes = ScoreTiePitchGuard.apply(notes, scriptHeader.keys());
+        notes = ScoreTiePitchGuard.apply(notes, scriptHeader.keys(), MixedStaffBrace.retain(tieBraces, measures));
         notes = DottedCadenceShortBeams.apply(notes, measures, staffs, gray, width, height);
         List<PlayingTechniqueDetector.Word> dynamicEvidence = words;
         DirectionWordProvenance.Acquisition dynamicAcquisition = null;
@@ -1670,7 +1672,7 @@ public final class SheetInterpreter {
                 List.copyOf(printedOctaveSpans), List.copyOf(beamedTouches),
                 mixedBeamTransition.printedFingeringThreeOwners(), staffs,
                 PrintedTempoReview.inspect(tempoWords, gray, width, height, complete.measures(), complete.tempoChanges()),
-                MixedStaffBrace.prove(geometry.sourceTracks(), pageAnalysis.physicalStaffs(),
+                MixedStaffBrace.exportProof(tieBraces, geometry.sourceTracks(), pageAnalysis.physicalStaffs(),
                         complete.measures(), annotationGray, gray, width, height));
     }
 }

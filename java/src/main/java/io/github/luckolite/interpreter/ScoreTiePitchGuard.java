@@ -18,6 +18,11 @@ final class ScoreTiePitchGuard {
         return apply(notes, keys, false, true);
     }
 
+    static List<ScoreNoteEvent> apply(List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys,
+            List<MixedStaffBrace.SystemPair> braces) {
+        return apply(notes, keys, false, true, braces);
+    }
+
     /** Resolve a held alteration or an evidenced contradiction after pages are assembled.
      * Do not rerun page-local absence checks or infer C major for an unknown key. */
     static List<ScoreNoteEvent> recheckWithKeyContext(
@@ -55,6 +60,12 @@ final class ScoreTiePitchGuard {
 
     private static List<ScoreNoteEvent> apply(
             List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys, boolean contextOnly, boolean pageLocal) {
+        return apply(notes, keys, contextOnly, pageLocal, List.of());
+    }
+
+    private static List<ScoreNoteEvent> apply(
+            List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys, boolean contextOnly, boolean pageLocal,
+            List<MixedStaffBrace.SystemPair> braces) {
         List<ScoreNoteEvent> result = contextOnly ? null : new ArrayList<>(notes);
         boolean carried = false;
         PitchCache pitches = null;
@@ -74,7 +85,7 @@ final class ScoreTiePitchGuard {
             }
             if ((current.boundaryTies() & 3) != 0) mayCarry = true;
             var active = result == null ? notes : result;
-            int accidental = mayCarry ? heldAccidental(active, i, pitches) : Integer.MIN_VALUE;
+            int accidental = mayCarry ? heldAccidental(active, i, pitches, braces) : Integer.MIN_VALUE;
             if (accidental != Integer.MIN_VALUE) {
                 if (accidental != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
                     if (result == null) result = new ArrayList<>(notes);
@@ -84,7 +95,7 @@ final class ScoreTiePitchGuard {
                 }
                 continue;
             }
-            boolean changed = explicitPitchChange(active, i, pitches);
+            boolean changed = explicitPitchChange(active, i, pitches, braces);
             if (contextOnly && !changed) continue;
             if (current.measureIndex() == 0 && !changed) continue;
             int pitch = pitches.get(i, current);
@@ -94,7 +105,8 @@ final class ScoreTiePitchGuard {
                 ScoreNoteEvent earlier = active.get(j);
                 if (current.measureIndex() - earlier.measureIndex() > 1) break;
                 if (earlier.kind() != ScoreNoteEvent.Kind.PITCHED
-                        || !sameContinuingStaff(earlier, current)) continue;
+                        || !sameContinuingStaff(earlier, current)
+                                && !MixedStaffBrace.continues(braces, earlier, current)) continue;
                 if (earlier.measureIndex() == current.measureIndex()
                         && earlier.positionInMeasure() >= current.positionInMeasure() - .018f)
                     continue;
@@ -143,8 +155,9 @@ final class ScoreTiePitchGuard {
      * same written register. A key change cannot retune a held note. A missing
      * opening key defers that decision to document assembly.
      */
-    private static int heldAccidental(List<ScoreNoteEvent> notes, int i, PitchCache pitches) {
-        int source = heldSource(notes, i);
+    private static int heldAccidental(List<ScoreNoteEvent> notes, int i, PitchCache pitches,
+            List<MixedStaffBrace.SystemPair> braces) {
+        int source = heldSource(notes, i, braces);
         if (source < 0) return Integer.MIN_VALUE;
         var earlier = notes.get(source);
         var current = notes.get(i);
@@ -173,6 +186,10 @@ final class ScoreTiePitchGuard {
     }
 
     private static int heldSource(List<ScoreNoteEvent> notes, int i) {
+        return heldSource(notes, i, List.of());
+    }
+
+    private static int heldSource(List<ScoreNoteEvent> notes, int i, List<MixedStaffBrace.SystemPair> braces) {
         var current = notes.get(i);
         if (current.leadingRestBeats() > 0 || (current.boundaryTies() & 3) != 0
                 || !ordinary(current)) return -1;
@@ -182,8 +199,12 @@ final class ScoreTiePitchGuard {
             var n = notes.get(j);
             int bars = current.measureIndex() - n.measureIndex();
             if (bars > 1 || bars < 0) break;
-            if (n.staffIndex() != current.staffIndex()) continue;
-            if (n.staffCount() != current.staffCount()) return -1;
+            boolean hand = MixedStaffBrace.continues(braces, n, current);
+            if (!hand && n.staffIndex() != current.staffIndex()) continue;
+            if (!hand && n.staffCount() != current.staffCount()) {
+                if (MixedStaffBrace.provesTransition(braces, n, current)) continue;
+                return -1;
+            }
             if (column >= 0 && !sameColumn(n, notes.get(column))) break;
             // An unpitched attack still occupies its column, but cannot own a written tie.
             boolean matching = n.kind() == ScoreNoteEvent.Kind.PITCHED
@@ -228,7 +249,7 @@ final class ScoreTiePitchGuard {
     /** Two different printed accidentals on one staff position cannot form a tie.
      * An inherited accidental is compared only with known key and clef evidence. */
     private static boolean explicitPitchChange(
-            List<ScoreNoteEvent> notes, int index, PitchCache pitches) {
+            List<ScoreNoteEvent> notes, int index, PitchCache pitches, List<MixedStaffBrace.SystemPair> braces) {
         ScoreNoteEvent current = notes.get(index);
         if (current.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return false;
         int register = current.diatonicPitchIdentity() + 7 * current.octaveShift();
@@ -236,7 +257,7 @@ final class ScoreTiePitchGuard {
             ScoreNoteEvent earlier = notes.get(j);
             if (current.measureIndex() - earlier.measureIndex() > 1) break;
             if (earlier.kind() != ScoreNoteEvent.Kind.PITCHED
-                    || !sameContinuingStaff(earlier, current)
+                    || !sameContinuingStaff(earlier, current) && !MixedStaffBrace.continues(braces, earlier, current)
                     || earlier.diatonicPitchIdentity() + 7 * earlier.octaveShift() != register
                     || earlier.harmonicSemitones() != current.harmonicSemitones()) continue;
             if (earlier.measureIndex() == current.measureIndex()

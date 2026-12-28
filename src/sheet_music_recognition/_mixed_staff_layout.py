@@ -65,8 +65,10 @@ def accompaniment(pages, system_breaks, *, require_braces=False):
         return all_proved
     if len(expanded_gaps) < 2:
         return False
+    if any(gap is None for gap in compact_gaps):
+        return False
     typical = median(compact_gaps)
-    return all(.6 * typical <= gap <= 1.65 * typical
+    return all(gap is not None and .6 * typical <= gap <= 1.65 * typical
                for gap in (*compact_gaps, *expanded_gaps))
 
 
@@ -97,11 +99,18 @@ def _systems(page, system_breaks):
                     return []
                 counts.add(count)
                 lanes[index].append(note)
-        if len(counts) != 1:
+        proof = braces.get(left)
+        proved = proof is not None
+        if proved:
+            if counts - {proof}:
+                return []
+            count = proof
+        elif len(counts) == 1:
+            count = counts.pop()
+        else:
             return []
-        count = counts.pop()
-        if (count not in (2, 3) or set(lanes) != set(range(count))
-                or any(len(row) < 3 for row in lanes.values())):
+        dense = len(lanes) == count and all(len(row) >= 3 for row in lanes.values())
+        if count not in (2, 3) or not proved and not dense:
             return []
         # A page-level brace can constrain a consistent roster. A different
         # pair on any page leaves the proposed document ownership ambiguous.
@@ -115,11 +124,12 @@ def _systems(page, system_breaks):
                    or type(note.get('pageY')) not in (int, float)
                    or not 0 <= note['pageY'] <= 1 for note in row):
                 return []
-        centers = [median(note['pageY'] for note in lanes[i]) for i in range(count)]
-        gap = centers[-1] - centers[-2]
-        proved = braces.get(left) == count
-        if gap <= 0 or (count == 3 and (centers[1] <= centers[0]
-                                        or not proved and centers[1] - centers[0] < 1.2 * gap)):
+        centers = {i: median(note['pageY'] for note in row) for i, row in lanes.items()}
+        ordered = [centers[i] for i in sorted(centers)]
+        if any(a >= b for a, b in zip(ordered, ordered[1:])):
+            return []
+        gap = centers[count - 1] - centers[count - 2] if dense else None
+        if not proved and count == 3 and centers[1] - centers[0] < 1.2 * gap:
             return []
         systems.append((count, gap, proved))
         counts_by_measure.extend([count] * (right - left))

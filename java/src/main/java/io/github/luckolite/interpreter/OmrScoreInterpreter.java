@@ -171,7 +171,8 @@ final class OmrScoreInterpreter {
         }
     }
 
-    record PageAnalysis(Analysis score, List<PlayingTechniqueDetector.Staff> physicalStaffs) {}
+    record PageAnalysis(Analysis score, List<PlayingTechniqueDetector.Staff> physicalStaffs,
+            List<MixedStaffBrace.SystemPair> tieBraces) {}
 
     interface DecodePreview {
         void staffs(List<PlayingTechniqueDetector.Staff> staffs);
@@ -199,14 +200,24 @@ final class OmrScoreInterpreter {
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures,
             byte[] annotationGray, List<MeasureRegion> rejectedLedgerRows, DecodePreview preview,
             List<SelectedMeasureOrigins.PhysicalMember> tracks) {
+        return analyzePage(labels, gray, width, height, measures, annotationGray, rejectedLedgerRows,
+                preview, tracks, List.of());
+    }
+
+    static PageAnalysis analyzePage(byte[] labels, byte[] gray, int width, int height,
+            List<MeasureRegion> measures, byte[] annotationGray, List<MeasureRegion> rejectedLedgerRows,
+            DecodePreview preview, List<SelectedMeasureOrigins.PhysicalMember> tracks,
+            List<SelectedMeasureOrigins.PhysicalMember> selectedFrames) {
         var staffs = findStaffs(labels, gray, width, height, measures);
         staffs = reconcilePhysicalTracks(staffs, tracks, measures, annotationGray, width, height);
         var physicalStaffs = techniqueGeometry(staffs);
         if (preview != null) preview.staffs(List.copyOf(physicalStaffs));
+        var tieBraces = selectedFrames.isEmpty() ? List.<MixedStaffBrace.SystemPair>of()
+                : MixedStaffBrace.prove(selectedFrames, physicalStaffs, measures, annotationGray, gray, width, height);
         var score = measures.isEmpty() ? new Analysis(List.of(), List.of())
                 : analyzeDetectedStaffs(labels, gray, width, height, measures, annotationGray,
-                        new RawCourtesyBudget(64_000_000L, 16L * 1024 * 1024), rejectedLedgerRows, staffs, preview);
-        return new PageAnalysis(score, physicalStaffs);
+                        new RawCourtesyBudget(64_000_000L, 16L * 1024 * 1024), rejectedLedgerRows, staffs, preview, tieBraces);
+        return new PageAnalysis(score, physicalStaffs, tieBraces);
     }
 
     private static Analysis analyze(
@@ -293,6 +304,14 @@ final class OmrScoreInterpreter {
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures,
             byte[] annotationGray, RawCourtesyBudget rawCourtesy, List<MeasureRegion> rejectedLedgerRows,
             List<Staff> staffs, DecodePreview preview) {
+        return analyzeDetectedStaffs(labels, gray, width, height, measures, annotationGray, rawCourtesy,
+                rejectedLedgerRows, staffs, preview, List.of());
+    }
+
+    private static Analysis analyzeDetectedStaffs(
+            byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures,
+            byte[] annotationGray, RawCourtesyBudget rawCourtesy, List<MeasureRegion> rejectedLedgerRows,
+            List<Staff> staffs, DecodePreview preview, List<MixedStaffBrace.SystemPair> tieBraces) {
         removeRejectedLedgerStaffs(staffs, rejectedLedgerRows, measures, height);
         for (Staff staff : staffs) lowerPrintedPitchFrame(staff, annotationGray, width, height);
         if (staffs.isEmpty())
@@ -5183,7 +5202,7 @@ final class OmrScoreInterpreter {
                 restoreUpperLedgerTiePitches(removeSplitDuplicates(detected), upperLedgerTies, ledgerQuarterTies),
                 staffs, gray, annotationGray, ledgerQuarterTies, tieSources,
                 recoveredThirdFlatInk(recoveredThirdPartners, writtenAccidentalChoices, clefKeyMembers),
-                changingStaffTieSources);
+                changingStaffTieSources, tieBraces);
         retainCompactMiddleTies(withTies, compactChords, compactMiddleBows, tieSources);
         List<DetectedNote> joined = applyAccidentalState(
                 withTies, beamedThirdNaturals.keySet(), sharpFragments.keySet(), flatBowls.keySet(),
@@ -77887,6 +77906,16 @@ final class OmrScoreInterpreter {
             Map<Component, Component> tieSources,
             Map<Component, int[]> recoveredThirdFlatMasks,
             Map<Component, Component> changingStaffTieSources) {
+        return markTieContinuations(labels, gray, width, height, source, staffs, guideGray, annotationGray,
+                ledgerQuarterTies, tieSources, recoveredThirdFlatMasks, changingStaffTieSources, List.of());
+    }
+
+    private static List<DetectedNote> markTieContinuations(
+            byte[] labels, byte[] gray, int width, int height, List<DetectedNote> source,
+            List<Staff> staffs, byte[] guideGray, byte[] annotationGray,
+            Map<Component, Component> ledgerQuarterTies, Map<Component, Component> tieSources,
+            Map<Component, int[]> recoveredThirdFlatMasks,
+            Map<Component, Component> changingStaffTieSources, List<MixedStaffBrace.SystemPair> braces) {
         List<DetectedNote> result = new ArrayList<>(source);
         var accepted = new ArrayList<OwnedPrintedTie>();
         restoreDisplacedOpeningTiePitches(labels, gray, width, height, staffs, result);
@@ -77900,7 +77929,13 @@ final class OmrScoreInterpreter {
             int previousIndex = witnessedLedgerQuarterSource(result, currentIndex, ledgerQuarterTies.get(current.head));
             boolean printedLedgerTie = previousIndex >= 0;
             if (!printedLedgerTie)
-                previousIndex = previousSamePitch(result, currentIndex, width, labels, gray, height, staffs);
+                previousIndex = previousSamePitch(result, currentIndex, width, labels, gray, height, staffs, braces);
+            boolean bracedSystemTie = false;
+            if (!braces.isEmpty() && previousIndex >= 0
+                    && MixedStaffBrace.continues(braces, result.get(previousIndex).event, current.event)) {
+                bracedSystemTie = hasTieArc(labels, gray, width, height, result.get(previousIndex), current);
+                if (!bracedSystemTie) previousIndex = -1;
+            }
             boolean repeatedSustainTie = false;
             if (previousIndex < 0) {
                 previousIndex = tiedSustainBeforeOpposedRepeat(labels, gray, annotationGray,
@@ -77908,6 +77943,7 @@ final class OmrScoreInterpreter {
                 repeatedSustainTie = previousIndex >= 0;
             }
             boolean tied = printedLedgerTie
+                    || bracedSystemTie
                     || repeatedSustainTie
                     || previousIndex >= 0
                             && hasTieArc(
@@ -78150,7 +78186,8 @@ final class OmrScoreInterpreter {
                     tieSources.put(pair.end.head, pair.start.head);
                 else if (changingStaffTieSources != null
                         && pair.start.event.staffCount() != pair.end.event.staffCount()
-                        && ScoreTiePitchGuard.sameContinuingStaff(pair.start.event, pair.end.event))
+                        && (ScoreTiePitchGuard.sameContinuingStaff(pair.start.event, pair.end.event)
+                                || MixedStaffBrace.continues(braces, pair.start.event, pair.end.event)))
                     changingStaffTieSources.put(pair.end.head, pair.start.head);
             }
         }
@@ -79286,13 +79323,20 @@ final class OmrScoreInterpreter {
             byte[] gray,
             int height,
             List<Staff> staffs) {
+        return previousSamePitch(notes, currentIndex, width, labels, gray, height, staffs, List.of());
+    }
+
+    private static int previousSamePitch(
+            List<DetectedNote> notes, int currentIndex, int width, byte[] labels, byte[] gray,
+            int height, List<Staff> staffs, List<MixedStaffBrace.SystemPair> braces) {
         DetectedNote current = notes.get(currentIndex);
 
         if (current.event.kind() != ScoreNoteEvent.Kind.PITCHED) return -1;
         DetectedNote previousOnset = null;
         for (int index = currentIndex - 1; index >= 0; index--) {
             DetectedNote previous = notes.get(index);
-            if (!ScoreTiePitchGuard.sameContinuingStaff(previous.event, current.event)) continue;
+            if (!ScoreTiePitchGuard.sameContinuingStaff(previous.event, current.event)
+                    && !MixedStaffBrace.continues(braces, previous.event, current.event)) continue;
             if (previous.event.staffCount() != current.event.staffCount()
                     && !systemBreakTieCandidate(previous, current, width)) continue;
             if (current.event.measureIndex() - previous.event.measureIndex() > 1) break;

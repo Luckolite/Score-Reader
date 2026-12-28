@@ -186,6 +186,26 @@ class LogicalRosterPerformanceTests(unittest.TestCase):
         voice = next(note for note in notes if note['measureIndex'] == 1 and note['staffIndex'] == 0)
         self.assertEqual((3, 0), voice['_logicalStaff'])
 
+    def test_braced_piano_keeps_its_tie_when_the_other_printed_staves_are_silent(self):
+        from sheet_music_recognition.midi import performance_events
+        from sheet_music_recognition.staff_layout import has_accompaniment
+
+        source = MixedStaffLayoutTests.optically_braced_document()
+        page = source['pages'][0]
+        selected = [(n, e) for n, e in zip(page['score']['notes'], page['events'], strict=True)
+                    if (e['measureIndex'], e['staffIndex'], e['startBeat']) in ((0, 0, 0), (1, 1, 4))]
+        page['score']['measures'] = page['score']['measures'][:2]
+        page['printedSystemBraces'] = page['printedSystemBraces'][:2]
+        page['measureBeats'], page['totalBeats'] = [4, 4], 8
+        page['score']['notes'] = [n for n, _ in selected]
+        page['events'] = [dict(e, sourceNoteIndex=i, startBeat=3+i, tiedFromPrevious=i == 1)
+                          for i, (_, e) in enumerate(selected)]
+        self.assertTrue(has_accompaniment(source))
+        _, events, _ = performance_events(source)
+        self.assertEqual(1, sum(1 for _, _, message in events if message[0] & 0xf0 == 0x90 and message[2]))
+        page['printedSystemBraces'][1]['openingBounds'][0] += .01
+        self.assertFalse(has_accompaniment(source))
+
     def test_tie_merges_the_same_piano_staff_across_the_roster_change(self):
         from sheet_music_recognition.midi import performance_events
 

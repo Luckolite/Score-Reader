@@ -231,6 +231,27 @@ public final class SelectedMeasureOrigins {
         return origin != null && origin.invocation == invocation ? origin : null;
     }
 
+    /** Physical rows selected by this exact measure producer, separate from pitch overrides. */
+    List<PhysicalMember> mixedStaffFrames(List<MeasureRegion> measures, byte[] labels) {
+        if (incomplete || finalLabels != labels || measures.isEmpty()) return List.of();
+        var members = new ArrayList<PhysicalMember>();
+        var seen = new IdentityHashMap<Object, Boolean>();
+        boolean two = false, three = false;
+        for (var measure : measures) {
+            var frame = origin(measure, labels, sourceGray, width, height);
+            if (frame == null) return List.of();
+            int count = frame.members.size();
+            if (count == 2) two = true;
+            else if (count == 3) three = true;
+            else return List.of();
+            for (var member : frame.members) {
+                if (member.rows == null || member.rows.length != 5) return List.of();
+                if (seen.put(member.owner, true) == null) members.add(member);
+            }
+        }
+        return two && three ? List.copyOf(members) : List.of();
+    }
+
     /** Carry a proved header only while its exact first playable region survives. */
     ScoreMeterChange openingMeterFor(List<MeasureRegion> measures) {
         if (incomplete || measures.isEmpty()) return null;
