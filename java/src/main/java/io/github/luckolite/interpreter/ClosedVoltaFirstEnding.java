@@ -38,6 +38,53 @@ final class ClosedVoltaFirstEnding {
                 a.left().x() / (float) width, 0, repeat.staffCount(), false, false);
     }
 
+    /** The real closing repeat and following second ending constrain a multi-bar first ending. */
+    static PrintedEndingBrackets.Mark recoverPaired(PrintedRepeatGlyphs.Mark repeat,
+            List<MeasureRegion> measures, PlayingTechniqueDetector.Staff staff,
+            byte[] gray, byte[] raw, int width, int height) {
+        int last = repeat.boundary() - 1;
+        if (last < 0 || last >= measures.size() || gray == raw || raw == null
+                || gray == null || raw.length != (long) width * height || gray.length != raw.length) return null;
+        float center = (staff.top() + staff.bottom()) * .5f / height, gap = staff.gap();
+        int right = Math.round(repeat.x() * width);
+        PrintedEndingBrackets.Mark found = null;
+        for (int index = last; index >= 0; index--) {
+            var opening = measures.get(index);
+            if (center < opening.top() - gap / height || center > opening.bottom() + gap / height) break;
+            int left = Math.round(opening.left() * width);
+            if (right - left < gap * 8) continue;
+            var prepared = pairedRoof(gray, width, height, staff, left, right, true);
+            if (prepared == null || PrintedRepeatGlyphs.boundary(measures, staff, prepared.left().x(), false,
+                    width, height) != index) continue;
+            var original = pairedRoof(raw, width, height, staff, left, right, false);
+            if (original == null || !near(prepared.left(), original.left(), gap)
+                    || !near(prepared.right(), original.right(), gap)
+                    || Math.abs(prepared.digit().left - original.digit().left) > gap * .24f
+                    || Math.abs(prepared.digit().top - original.digit().top) > gap * .24f
+                    || PrintedRepeatGlyphs.boundary(measures, staff, original.left().x(), false,
+                            width, height) != index
+                    || PrintedRepeatGlyphs.boundary(measures, staff, prepared.right().x(), true,
+                            width, height) != repeat.boundary()
+                    || PrintedRepeatGlyphs.boundary(measures, staff, original.right().x(), true,
+                            width, height) != repeat.boundary()) continue;
+            if (found != null) return null;
+            found = new PrintedEndingBrackets.Mark(index, repeat.boundary(), List.of(1), "1",
+                    prepared.left().x() / (float) width, staff.index(), staff.count(), false, false);
+        }
+        return found;
+    }
+
+    private static Proof pairedRoof(byte[] ink, int width, int height,
+            PlayingTechniqueDetector.Staff staff, int left, int right, boolean requireClearOne) {
+        Hook start = hook(ink, width, height, staff, left, 1);
+        if (start == null) return null;
+        Hook end = hook(ink, width, height, staff, right, -1, start);
+        int radius = Math.max(2, Math.round(staff.gap() * .21f));
+        if (end == null || !roof(ink, width, height, start, end, staff.gap(), radius)) return null;
+        var digit = selector(ink, width, height, start, staff.gap(), true, requireClearOne);
+        return digit == null ? null : new Proof(start, end, digit);
+    }
+
     private static boolean near(Hook a, Hook b, float gap) {
         return Math.abs(a.x() - b.x()) <= .24f * gap && Math.abs(a.roofY() - b.roofY()) <= .24f * gap;
     }
@@ -55,6 +102,11 @@ final class ClosedVoltaFirstEnding {
 
     private static Hook hook(byte[] ink, int width, int height, PlayingTechniqueDetector.Staff staff,
             int nominal, int armDirection) {
+        return hook(ink, width, height, staff, nominal, armDirection, null);
+    }
+
+    private static Hook hook(byte[] ink, int width, int height, PlayingTechniqueDetector.Staff staff,
+            int nominal, int armDirection, Hook left) {
         float gap = staff.gap();
         int xInset = Math.round(.9f * gap), arm = Math.round(2.9f * gap), depth = Math.round(1.55f * gap);
         int top = Math.max(2, Math.round(staff.top() - 7f * gap));
@@ -65,6 +117,7 @@ final class ClosedVoltaFirstEnding {
             int armEnd = x + armDirection * arm;
             if (x < 1 || x >= width - 1 || armEnd < 0 || armEnd >= width) continue;
             for (int y = top; y <= bottom; y++) {
+                if (left != null && Math.abs(y - left.roofY()) > (x - left.x()) * .035f) continue;
                 if (!darkCenter(ink, width, x, y)) continue;
                 int horizontal = 0, vertical = 0;
                 for (int k = 3; k <= arm; k++) if (nearRoofInk(ink, width, x + armDirection * k, y)) horizontal++;
@@ -84,11 +137,21 @@ final class ClosedVoltaFirstEnding {
     }
 
     private static boolean nearRoofInk(byte[] ink, int width, int x, int y) {
-        for (int dy = -2; dy <= 2; dy++) if ((ink[(y + dy) * width + x] & 255) < 152) return true;
+        return nearRoofInk(ink, width, x, y, 2);
+    }
+
+    private static boolean nearRoofInk(byte[] ink, int width, int x, int y, int radius) {
+        for (int dy = -radius; dy <= radius; dy++)
+            if ((ink[(y + dy) * width + x] & 255) < 152) return true;
         return false;
     }
 
     private static boolean roof(byte[] ink, int width, int height, Hook a, Hook b, float gap) {
+        return roof(ink, width, height, a, b, gap, 2);
+    }
+
+    private static boolean roof(byte[] ink, int width, int height, Hook a, Hook b, float gap, int radius) {
+        int flank = radius + 3;
         int dx = b.x() - a.x(), dy = b.roofY() - a.roofY();
         if (dx <= 0 || Math.abs(dy) > dx * .035f) return false;
         int inset = Math.round(gap * .45f), gapLimit = Math.round(gap * .58f);
@@ -96,9 +159,9 @@ final class ClosedVoltaFirstEnding {
         for (int dxFromStart = inset; dxFromStart < dx - inset; dxFromStart++) {
             int x = a.x() + dxFromStart;
             int y = Math.round(a.roofY() + dy * dxFromStart / (float) dx);
-            if (y < 5 || y + 5 >= height) return false;
-            if (nearRoofInk(ink, width, x, y) && ((ink[(y - 5) * width + x] & 255) >= 148
-                    || (ink[(y + 5) * width + x] & 255) >= 148)) {
+            if (y < flank || y + flank >= height) return false;
+            if (nearRoofInk(ink, width, x, y, radius) && ((ink[(y - flank) * width + x] & 255) >= 148
+                    || (ink[(y + flank) * width + x] & 255) >= 148)) {
                 hits++;
                 misses = 0;
             } else if (++misses > gapLimit) return false;
@@ -108,6 +171,11 @@ final class ClosedVoltaFirstEnding {
 
     private static RawNumeralComponents.Component selector(byte[] ink, int width, int height,
             Hook hook, float gap) {
+        return selector(ink, width, height, hook, gap, false, true);
+    }
+
+    private static RawNumeralComponents.Component selector(byte[] ink, int width, int height,
+            Hook hook, float gap, boolean allowPlain, boolean requireClearOne) {
         int x0 = hook.x() + Math.round(.34f * gap), x1 = hook.x() + Math.round(3.16f * gap);
         int y0 = hook.roofY() + Math.round(.29f * gap), y1 = hook.roofY() + Math.round(2.42f * gap);
         if (x0 < 0 || x1 >= width || y0 < 0 || y1 >= height) return null;
@@ -123,8 +191,15 @@ final class ClosedVoltaFirstEnding {
                     || !serifOne(digit, width)) continue;
             var reading = JoinedDigitTemplates.inspect(ink, width, height, new java.util.BitSet(),
                     digit.left, digit.top, digit.right, digit.bottom, () -> {}, true);
-            if (reading == null || reading.digit() != 1 || reading.best() < .58f
-                    || reading.best() - reading.runner() < .07f) continue;
+            if (reading == null || reading.scores()[1] != reading.best()) continue;
+            if (requireClearOne && (reading.digit() != 1 || reading.best() < .58f
+                    || reading.best() - reading.runner() < .07f)) continue;
+            if (!requireClearOne && reading.best() < .55f) continue;
+            if (allowPlain && !hasFollowingSelector(ink, width, height, components, digit, y1, gap)) {
+                if (result != null) return null;
+                result = digit;
+                continue;
+            }
             for (var dot : components) {
                 if (!period(dot, digit, gap) || hasFollowingSelector(ink, width, height, components, dot, y1, gap))
                     continue;

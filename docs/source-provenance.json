@@ -10377,16 +10377,17 @@
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
-      "source_sha256": "f8a745e20ecb2d69a46e2b04ebe1d483dc60c733ab1e951617dd683b4ca94624",
-      "source_normalized_sha256": "482714241eb396f1dd0fbdf0ecb1ab6b803a56d6a43882e1bc892420d033daf3",
-      "standalone_sha256": "ddd630828428c18b0db329664bffffba2c0f33f9ea47b09586d17116d94fe28e",
+      "source_sha256": "be3f980e63a9893a749b718c11be75ab5e81801be1babbef9e5b5d0d65892b46",
+      "source_normalized_sha256": "3aed78090269fe9904543bf61d4eed271097750d0156b32001b273f4c472ed6c",
+      "standalone_sha256": "f5e1bc49bb9813534e4a0ccb0564260604312782de2a6d319b3a54ea711f089a",
       "review_note": "Canonicalize only exact bar ends and suppress disputed explicit repeat counts while retaining the sign. Portable classes now agree after package normalization.",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
       "reviewed_app_commit": "1ca71a5f93820ad356d3799c0618695de37ac18e",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatNavigation.java",
-      "standalone_normalized_sha256": "ba4d5cca53080a34d7df92a7edca1cfd4c0fb04c7bdf1227532d8e3db55497cd",
+      "standalone_normalized_sha256": "fbd663c99dc626dd3e9faa3365a786d1727d0c846b0c97d12cd150cd154f088b",
       "paired_source_review": "The same helper is used on both sides after package normalization. Removed unused app-only constants and aligned placement of PLAY_COUNT.",
-      "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files."
+      "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files.",
+      "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation."
     },
     "PrintedRestBarHeads.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestBarHeads.java",
@@ -20153,27 +20154,29 @@
     },
     "ClosedVoltaFirstEnding.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedVoltaFirstEnding.java",
-      "source_sha256": "6c350b8f8fe213dc97d49da73304ba17ed6c42ffca6de827cf5a6de8a54386b5",
-      "source_normalized_sha256": "6c350b8f8fe213dc97d49da73304ba17ed6c42ffca6de827cf5a6de8a54386b5",
+      "source_sha256": "3bbe892bcf97e5d25aaa570f796d2ac6755aa83ecaad6bc1fe2a39d698a22816",
+      "source_normalized_sha256": "3bbe892bcf97e5d25aaa570f796d2ac6755aa83ecaad6bc1fe2a39d698a22816",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosedVoltaFirstEnding.java",
-      "standalone_sha256": "cadc131d2e8b742fb6d4c838dfa0380a73e0acfefab6a4ce85b51c6096aeb0c7",
+      "standalone_sha256": "3f881f06e053b8bc323b4a4e4a0975031478c8dd2f4598dd6fa80c2fa67ff588",
       "reviewed_app_commit": "ac0769d56f4fa75e3cd0e4ed4cc2912074715c06",
       "license": "Apache-2.0",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "cadc131d2e8b742fb6d4c838dfa0380a73e0acfefab6a4ce85b51c6096aeb0c7",
-      "reviewed_source_state": "Committed."
+      "standalone_normalized_sha256": "3f881f06e053b8bc323b4a4e4a0975031478c8dd2f4598dd6fa80c2fa67ff588",
+      "reviewed_source_state": "Committed.",
+      "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation."
     },
     "ClosedVoltaFirstEndingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosedVoltaFirstEndingTest.java",
-      "source_sha256": "da768b42f5bd846bc6b7ef5c76c1cfcd8ddf9acdf6daa441e053e1bed40a0619",
-      "source_normalized_sha256": "da768b42f5bd846bc6b7ef5c76c1cfcd8ddf9acdf6daa441e053e1bed40a0619",
+      "source_sha256": "c942913a4cb31a4649380aa6a37daaa8961788874face29edd3c252c60da7492",
+      "source_normalized_sha256": "c942913a4cb31a4649380aa6a37daaa8961788874face29edd3c252c60da7492",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClosedVoltaFirstEndingTest.java",
-      "standalone_sha256": "9e3c5e7b885023b99ace65dda16a7d3f08311dbb4c7e6c64d839470e59d3e1cf",
+      "standalone_sha256": "638011867f2287892d637fc44d8ba354c37a2821d77afdda40b953e292dadc3c",
       "reviewed_app_commit": "ac0769d56f4fa75e3cd0e4ed4cc2912074715c06",
       "license": "Apache-2.0",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "9e3c5e7b885023b99ace65dda16a7d3f08311dbb4c7e6c64d839470e59d3e1cf",
-      "reviewed_source_state": "Committed."
+      "standalone_normalized_sha256": "638011867f2287892d637fc44d8ba354c37a2821d77afdda40b953e292dadc3c",
+      "reviewed_source_state": "Committed.",
+      "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation."
     },
     "DownstemSecondFragmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DownstemSecondFragmentTest.java",

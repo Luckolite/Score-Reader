@@ -314,6 +314,8 @@ final class PrintedRepeatNavigation {
         var endings = new ArrayList<>(PrintedEndingBrackets.detect(
                 gray, width, height, staffs, score.measures(), words, repeats));
         var pendingEndings = new ArrayList<PrintedRepeatGlyphs.Mark>();
+        recoverAfterSecondEndings(score.measures(), staffs, gray, annotationGray, width, height,
+                repeats, endings, pendingEndings);
         var recovered = RepeatBarlineNoteAliases.recoverOutgoing(
                 score.measures(), staffs, repeats, gray, annotationGray, width, height);
         for (var closure : recovered) {
@@ -655,6 +657,53 @@ final class PrintedRepeatNavigation {
                         details.targetId(), details.codaTargetId(), details.repeatGroupId(),
                         count.plays(), details.passes(), details.end(), details.afterJumpRepeats(),
                         printedText, proofs));
+    }
+
+    private static void recoverAfterSecondEndings(List<MeasureRegion> measures,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] prepared, byte[] source, int width, int height,
+            List<PrintedRepeatGlyphs.Mark> repeats, List<PrintedEndingBrackets.Mark> endings,
+            List<PrintedRepeatGlyphs.Mark> pending) {
+        if (prepared == null || source == null || source == prepared) return;
+        for (var second : List.copyOf(endings)) {
+            int boundary = second.start();
+            if (!second.passes().equals(List.of(2)) || second.staffCount() != 1
+                    || boundary <= 0 || boundary >= measures.size()
+                    || endings.stream().anyMatch(first -> first.end() == boundary && first.passes().contains(1))) continue;
+            var last = measures.get(boundary - 1);
+            var row = staffs.stream().filter(staff -> staff.count() == 1 && staff.index() == second.staffIndex()
+                    && (staff.top() + staff.bottom()) * .5f >= last.top() * height
+                    && (staff.top() + staff.bottom()) * .5f <= last.bottom() * height).toList();
+            if (row.size() != 1) continue;
+            var staff = row.get(0);
+            var close = repeats.stream().filter(mark -> mark.outgoing() && mark.boundary() == boundary
+                    && mark.staffCount() == 1 && mark.staffIndex() == staff.index()).findFirst().orElse(null);
+            boolean inferredClose = close == null;
+            if (close == null) {
+                float x = last.right() * width, center = (staff.top() + staff.bottom()) * .5f, gap = staff.gap();
+                var a = CaptionedRepeatEdge.find(prepared, width, height, x, center, gap, true);
+                var b = CaptionedRepeatEdge.find(source, width, height, x, center, gap, true);
+                if (a == null || b == null || Math.abs(a.x() - b.x()) * width > gap * .25f
+                        || Math.abs(a.staffCenter() - b.staffCenter()) > gap * .25f
+                        || PrintedRepeatGlyphs.boundary(measures, staff, b.x() * width, true, width, height) != boundary) continue;
+                close = new PrintedRepeatGlyphs.Mark(boundary, true, b.x(), staff.index(), staff.count());
+            }
+            var first = ClosedVoltaFirstEnding.recoverPaired(close, measures, staff, prepared, source, width, height);
+            if (first == null) {
+                if (inferredClose) pending.add(close);
+                continue;
+            }
+            endings.add(first);
+            if (!inferredClose) continue;
+            // A recovered closing under a volta cannot establish the beginning
+            // of the repeat. Keep the mark as evidence until an opening owns it.
+            var previous = repeats.stream().filter(mark -> mark.staffIndex() == staff.index()
+                            && mark.staffCount() == staff.count() && mark.boundary() < boundary)
+                    .max(Comparator.comparingInt(PrintedRepeatGlyphs.Mark::boundary)
+                            .thenComparing(PrintedRepeatGlyphs.Mark::outgoing)).orElse(null);
+            if (previous != null && !previous.outgoing() && previous.boundary() <= first.start())
+                repeats.add(close);
+            else pending.add(close);
+        }
     }
 
     private static boolean endsAtBoundary(List<PrintedEndingBrackets.Mark> endings, PrintedRepeatGlyphs.Mark repeat) {

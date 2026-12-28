@@ -56,6 +56,25 @@ public final class ClosedVoltaFirstEndingTest {
         assertNull(ClosedVoltaFirstEnding.recover(REPEAT, BARS, STAVES, gray, rival, W, H));
     }
 
+    @Test
+    public void pairedPlainFirstSelectorCanOwnTwoMeasures() {
+        var measures = List.of(
+                BARS.get(0),
+                new MeasureRegion(246f / W, 337f / W, 94f / H, 264f / H),
+                new MeasureRegion(341f / W, 470f / W, 94f / H, 264f / H));
+        var close = new PrintedRepeatGlyphs.Mark(3, true, 473f / W, 0, 2);
+        byte[] prepared = ink();
+        for (int y = 70; y < 76; y++) Arrays.fill(prepared, y * W + 274, y * W + 280, (byte) 255);
+        byte[] source = prepared.clone();
+        var ending = ClosedVoltaFirstEnding.recoverPaired(close, measures, STAVES.get(0), prepared, source, W, H);
+        assertNotNull(ending);
+        assertEquals(1, ending.start());
+        assertEquals(3, ending.end());
+        assertEquals(List.of(1), ending.passes());
+        for (int y = 46; y < 76; y++) Arrays.fill(source, y * W + 254, y * W + 273, (byte) 255);
+        assertNull(ClosedVoltaFirstEnding.recoverPaired(close, measures, STAVES.get(0), prepared, source, W, H));
+    }
+
     private static byte[] ink() {
         byte[] gray = new byte[W * H];
         Arrays.fill(gray, (byte) 255);
