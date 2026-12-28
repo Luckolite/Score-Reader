@@ -2,10 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
+import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 
 /** Reads a closed first ending whose right edge belongs to an independently proved repeat. */
 final class ClosedVoltaFirstEnding {
+    private static final float[] CONTRAST_LEVELS = {.18f, .25f, .32f, .39f, .46f, .53f};
+
     private record Hook(int x, int roofY) {}
     private record Proof(Hook left, Hook right, RawNumeralComponents.Component digit) {}
 
@@ -73,6 +77,200 @@ final class ClosedVoltaFirstEnding {
         }
         return found;
     }
+
+    record EndingPair(PrintedEndingBrackets.Mark first, PrintedEndingBrackets.Mark second) {}
+
+    private record OpenRoof(int y, int right, SelectorBox digit) {}
+
+    private record SelectorBox(int left, int top, float margin) {}
+
+    /**
+     * A proved back-repeat on a single staff can join an interrupted first roof to an
+     * open second roof. Both inputs must show the hooks, the numerals and the roof geometry.
+     */
+    static EndingPair recoverCoveredPair(PrintedRepeatGlyphs.Mark repeat, List<MeasureRegion> measures,
+            PlayingTechniqueDetector.Staff staff, byte[] gray, byte[] raw, int width, int height) {
+        int boundary = repeat.boundary();
+        if (boundary <= 0 || boundary >= measures.size() || !repeat.outgoing()
+                || repeat.staffCount() != 1 || staff.count() != 1 || staff.index() != repeat.staffIndex()
+                || width <= 0 || height <= 0 || raw == gray || raw == null || gray == null
+                || raw.length != (long) width * height || gray.length != raw.length) return null;
+        float gap = staff.gap(), center = (staff.top() + staff.bottom()) * .5f / height;
+        if (!Float.isFinite(gap) || gap < 5 || gap > Math.min(width, height) / 8f) return null;
+        var second = measures.get(boundary);
+        if (center < second.top() || center > second.bottom()) return null;
+        if (boundary + 1 < measures.size()) {
+            var next = measures.get(boundary + 1);
+            if (center >= next.top() && center <= next.bottom()) return null;
+        }
+        int edge = Math.round(repeat.x() * width), rowEnd = Math.round(second.right() * width);
+        if (rowEnd - edge < 6 * gap || rowEnd + Math.round(gap) >= width) return null;
+        EndingPair found = null;
+        for (int index = boundary - 1; index >= 0; index--) {
+            var opening = measures.get(index);
+            if (center < opening.top() - gap / height || center > opening.bottom() + gap / height) break;
+            int left = Math.round(opening.left() * width);
+            if (edge - left < gap * 8) continue;
+            Hook start = hook(gray, width, height, staff, left, 1);
+            Hook sourceStart = hook(raw, width, height, staff, left, 1);
+            if (start == null || sourceStart == null || !near(start, sourceStart, gap)
+                    || PrintedRepeatGlyphs.boundary(measures, staff, start.x(), false, width, height) != index
+                    || PrintedRepeatGlyphs.boundary(measures, staff, sourceStart.x(), false, width, height) != index)
+                continue;
+            var one = selector(gray, width, height, start, gap, true, true);
+            var sourceOne = selector(raw, width, height, sourceStart, gap, true, false);
+            if (one == null || sourceOne == null || Math.abs(one.left - sourceOne.left) > .24f * gap
+                    || Math.abs(one.top - sourceOne.top) > .24f * gap) continue;
+            Hook close = hook(gray, width, height, staff, edge, -1, start);
+            Hook sourceClose = hook(raw, width, height, staff, edge, -1, sourceStart);
+            if (close == null || sourceClose == null || !near(close, sourceClose, gap)
+                    || PrintedRepeatGlyphs.boundary(measures, staff, close.x(), true, width, height) != boundary
+                    || PrintedRepeatGlyphs.boundary(measures, staff, sourceClose.x(), true, width, height) != boundary)
+                continue;
+            var after = openRoof(gray, width, height, close, rowEnd, gap);
+            var sourceAfter = openRoof(raw, width, height, sourceClose, rowEnd, gap);
+            if (after == null || sourceAfter == null || Math.abs(after.y() - sourceAfter.y()) > .24f * gap
+                    || Math.abs(after.right() - sourceAfter.right()) > .25f * gap
+                    || Math.abs(after.digit().left() - sourceAfter.digit().left()) > .24f * gap
+                    || Math.abs(after.digit().top() - sourceAfter.digit().top()) > .24f * gap) continue;
+            if (!sharedCoveredRoof(gray, raw, width, height, start, close, sourceStart, sourceClose, gap)) continue;
+            if (found != null) return null;
+            found = new EndingPair(
+                    new PrintedEndingBrackets.Mark(index, boundary, List.of(1), "1",
+                            start.x() / (float) width, staff.index(), staff.count(), false, false),
+                    new PrintedEndingBrackets.Mark(boundary, boundary + 1, List.of(2), "2",
+                            close.x() / (float) width, staff.index(), staff.count(), true, true));
+        }
+        return found;
+    }
+
+    private static OpenRoof openRoof(byte[] ink, int width, int height, Hook edge, int rowEnd, float gap) {
+        int from = edge.x() + Math.round(.55f * gap), limit = rowEnd + Math.round(.65f * gap);
+        int phase = Math.max(2, Math.round(.36f * gap));
+        int bestY = -1, hits = 0, bestRight = -1;
+        for (int y = edge.roofY() - phase; y <= edge.roofY() + phase; y++) {
+            if (y < 0 || y + gap * 2 >= height) continue;
+            int count = 0, end = -1;
+            for (int x = from; x < limit; x++) {
+                if ((ink[y * width + x] & 255) < 112) {
+                    count++;
+                    end = x;
+                }
+            }
+            if (count > hits) {
+                hits = count;
+                bestY = y;
+                bestRight = end;
+            }
+        }
+        if (hits < (rowEnd - from) * .90f || Math.abs(bestRight - rowEnd) > gap * .50f) return null;
+        int depth = Math.round(gap * 1.25f), near = Math.max(1, Math.round(gap * .14f));
+        for (int x = bestRight - near; x <= bestRight + near; x++) {
+            int dark = 0;
+            for (int d = 4; d <= depth; d++) if ((ink[(bestY + d) * width + x] & 255) < 140) dark++;
+            if (dark >= gap * .55f) return null;
+        }
+        var digit = contrastTwo(ink, width, height, edge.x(), bestY, gap);
+        return digit == null ? null : new OpenRoof(bestY, bestRight, digit);
+    }
+
+    private static boolean sharedCoveredRoof(byte[] gray, byte[] raw, int width, int height,
+            Hook first, Hook last, Hook sourceFirst, Hook sourceLast, float gap) {
+        int curvature = Math.round(.5f * gap);
+        for (int bow = -curvature; bow <= curvature; bow++) {
+            if (coveredRoof(gray, width, height, first, last, gap, bow)
+                    && coveredRoof(raw, width, height, sourceFirst, sourceLast, gap, bow)) return true;
+        }
+        return false;
+    }
+
+    /** Sample a bounded bow. Within a short interruption the neighborhood must still contain ink. */
+    private static boolean coveredRoof(byte[] ink, int width, int height, Hook a, Hook b, float gap, int bow) {
+        int radius = Math.max(2, Math.round(gap * .21f)), flank = radius + 3;
+        int inset = Math.round(gap * .45f), clutter = Math.round(gap * 1.15f);
+        int dx = b.x() - a.x(), dy = b.roofY() - a.roofY();
+        if (dx <= 0 || Math.abs(dy) > dx * .035f) return false;
+        int ordinary = 0, missing = 0, blank = 0;
+        for (int d = inset; d < dx - inset; d++) {
+            float t = d / (float) dx;
+            int x = a.x() + d, y = Math.round(a.roofY() + dy * t + 4 * bow * t * (1 - t));
+            if (y < clutter || y + clutter >= height) return false;
+            if (nearRoofInk(ink, width, x, y, radius) && ((ink[(y - flank) * width + x] & 255) >= 148
+                    || (ink[(y + flank) * width + x] & 255) >= 148)) {
+                ordinary++;
+                missing = blank = 0;
+            } else {
+                if (++missing > 4.6f * gap) return false;
+                if (nearRoofInk(ink, width, x, y, clutter)) blank = 0;
+                else if (++blank > .61f * gap) return false;
+            }
+        }
+        return ordinary >= (dx - 2 * inset) * .77f;
+    }
+
+    /** Find a stable isolated numeral over several thresholds between local ink and paper. */
+    private static SelectorBox contrastTwo(byte[] ink, int width, int height, int close, int roof, float gap) {
+        int left = close + Math.round(.66f * gap), right = close + Math.round(2.9f * gap);
+        int top = roof + Math.max(2, Math.round(.12f * gap)), bottom = roof + Math.round(1.9f * gap);
+        if (left < 0 || top < 0 || right >= width || bottom >= height) return null;
+        int w = right - left + 1, h = bottom - top + 1;
+        if ((long) w * h > 16_384) return null;
+        int[] histogram = new int[256];
+        for (int y = top; y <= bottom; y++)
+            for (int x = left; x <= right; x++) histogram[ink[y * width + x] & 255]++;
+        int dark = quantile(histogram, w * h / 20), paper = quantile(histogram, w * h * 4 / 5);
+        if (paper - dark < 50) return null;
+        byte[] mask = new byte[w * h];
+        var boxes = new ArrayList<SelectorBox>();
+        SelectorBox best = null;
+        for (float contrast : CONTRAST_LEVELS) {
+            int threshold = dark + Math.round((paper - dark) * contrast);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++)
+                    mask[y * w + x] = (byte) ((ink[(top + y) * width + left + x] & 255) < threshold ? 0 : 255);
+            }
+            var graph = RawNumeralComponents.capture(mask, w, h, 0, 0, w - 1, h - 1, () -> {}, () -> {});
+            SelectorBox candidate = null;
+            for (var component : graph.components()) {
+                int glyphWidth = component.right - component.left + 1;
+                int glyphHeight = component.bottom - component.top + 1;
+                if (component.left == 0 || component.top == 0 || component.right == w - 1
+                        || component.bottom == h - 1 || component.left > .92f * gap || component.top > .66f * gap
+                        || glyphWidth < .40f * gap || glyphWidth > 1.45f * gap
+                        || glyphHeight < .76f * gap || glyphHeight > 1.64f * gap) continue;
+                var reading = JoinedDigitTemplates.inspect(mask, w, h, new BitSet(),
+                        component.left, component.top, component.right, component.bottom, () -> {}, true);
+                if (reading == null) continue;
+                float margin = reading.best() - reading.runner();
+                if (reading.best() != reading.scores()[2]) {
+                    if (reading.best() > .70f && margin > .11f) return null;
+                    continue;
+                }
+                if (reading.best() < .59f || margin < .015f) continue;
+                if (candidate != null) return null;
+                candidate = new SelectorBox(left + component.left, top + component.top, margin);
+            }
+            if (candidate == null) continue;
+            boxes.add(candidate);
+            if (best == null || candidate.margin() > best.margin()) best = candidate;
+        }
+        if (best == null || best.margin() < .04f) return null;
+        int matching = 0;
+        for (var box : boxes) {
+            if (Math.abs(best.left() - box.left()) <= .19f * gap
+                    && Math.abs(best.top() - box.top()) <= .19f * gap) matching++;
+        }
+        return matching >= 2 ? best : null;
+    }
+
+    private static int quantile(int[] histogram, int rank) {
+        for (int value = 0; value < histogram.length; value++) {
+            rank -= histogram[value];
+            if (rank < 0) return value;
+        }
+        return histogram.length - 1;
+    }
+
 
     private static Proof pairedRoof(byte[] ink, int width, int height,
             PlayingTechniqueDetector.Staff staff, int left, int right, boolean requireClearOne) {

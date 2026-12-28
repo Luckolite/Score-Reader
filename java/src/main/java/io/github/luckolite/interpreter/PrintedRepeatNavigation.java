@@ -316,6 +316,7 @@ final class PrintedRepeatNavigation {
         var pendingEndings = new ArrayList<PrintedRepeatGlyphs.Mark>();
         recoverAfterSecondEndings(score.measures(), staffs, gray, annotationGray, width, height,
                 repeats, endings, pendingEndings);
+        recoverCoveredEndings(score.measures(), staffs, gray, annotationGray, width, height, repeats, endings);
         var recovered = RepeatBarlineNoteAliases.recoverOutgoing(
                 score.measures(), staffs, repeats, gray, annotationGray, width, height);
         for (var closure : recovered) {
@@ -703,6 +704,39 @@ final class PrintedRepeatNavigation {
             if (previous != null && !previous.outgoing() && previous.boundary() <= first.start())
                 repeats.add(close);
             else pending.add(close);
+        }
+    }
+
+    private static void recoverCoveredEndings(List<MeasureRegion> measures,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] prepared, byte[] source, int width, int height,
+            List<PrintedRepeatGlyphs.Mark> repeats, List<PrintedEndingBrackets.Mark> endings) {
+        if (prepared == null || source == null || source == prepared) return;
+        for (var repeat : repeats) {
+            int boundary = repeat.boundary();
+            if (!repeat.outgoing() || repeat.staffCount() != 1 || boundary <= 0 || boundary >= measures.size()
+                    || endsAtBoundary(endings, repeat)) continue;
+            var last = measures.get(boundary);
+            var matching = staffs.stream().filter(staff -> staff.index() == repeat.staffIndex() && staff.count() == 1
+                    && (staff.top() + staff.bottom()) * .5f >= last.top() * height
+                    && (staff.top() + staff.bottom()) * .5f <= last.bottom() * height).toList();
+            if (matching.size() != 1) continue;
+            var pair = ClosedVoltaFirstEnding.recoverCoveredPair(repeat, measures, matching.get(0),
+                    prepared, source, width, height);
+            if (pair == null) continue;
+            // Existing spans may already prove the second ending. Never replace a conflicting span.
+            PrintedEndingBrackets.Mark existingSecond = null;
+            boolean conflict = false;
+            for (var ending : endings) {
+                if (ending.staffIndex() != repeat.staffIndex() || ending.staffCount() != repeat.staffCount()
+                        || ending.start() >= pair.second().end() || ending.end() <= pair.first().start()) continue;
+                if (existingSecond == null && ending.start() == boundary && ending.end() == pair.second().end()
+                        && ending.passes().equals(pair.second().passes())) existingSecond = ending;
+                else conflict = true;
+            }
+            if (!conflict) {
+                endings.add(pair.first());
+                if (existingSecond == null) endings.add(pair.second());
+            }
         }
     }
 

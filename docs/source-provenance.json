@@ -10377,17 +10377,18 @@
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
-      "source_sha256": "be3f980e63a9893a749b718c11be75ab5e81801be1babbef9e5b5d0d65892b46",
-      "source_normalized_sha256": "3aed78090269fe9904543bf61d4eed271097750d0156b32001b273f4c472ed6c",
-      "standalone_sha256": "f5e1bc49bb9813534e4a0ccb0564260604312782de2a6d319b3a54ea711f089a",
+      "source_sha256": "b9ed662eb8eea1a33b39728cb9a28b385c3217690d2387f4067c11fbeb7698f0",
+      "source_normalized_sha256": "f3ffa2a95596673492ac75a0a8c41974c69a54590f4219532a725b9f890a8b8c",
+      "standalone_sha256": "87121fff972cba2e267f18bd58e9f5d592da9922a02f4b78bd7caa54f615981d",
       "review_note": "Canonicalize only exact bar ends and suppress disputed explicit repeat counts while retaining the sign. Portable classes now agree after package normalization.",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
       "reviewed_app_commit": "1ca71a5f93820ad356d3799c0618695de37ac18e",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatNavigation.java",
-      "standalone_normalized_sha256": "fbd663c99dc626dd3e9faa3365a786d1727d0c846b0c97d12cd150cd154f088b",
+      "standalone_normalized_sha256": "01179abf06aac424ba016115e389aba3672b251e1698d1fabd7643f997dd138e",
       "paired_source_review": "The same helper is used on both sides after package normalization. Removed unused app-only constants and aligned placement of PLAY_COUNT.",
       "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files.",
-      "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation."
+      "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation.",
+      "covered_ending_review": "Paired print evidence verifies both selectors and the covered roof before route assembly. Source bodies match modulo namespace."
     },
     "PrintedRestBarHeads.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestBarHeads.java",
@@ -20154,29 +20155,31 @@
     },
     "ClosedVoltaFirstEnding.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedVoltaFirstEnding.java",
-      "source_sha256": "3bbe892bcf97e5d25aaa570f796d2ac6755aa83ecaad6bc1fe2a39d698a22816",
-      "source_normalized_sha256": "3bbe892bcf97e5d25aaa570f796d2ac6755aa83ecaad6bc1fe2a39d698a22816",
+      "source_sha256": "ba3c2bd1bce777bd36fb0e5d0d6b71381ec75737a4216c8dd4c8045886c146e1",
+      "source_normalized_sha256": "ba3c2bd1bce777bd36fb0e5d0d6b71381ec75737a4216c8dd4c8045886c146e1",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosedVoltaFirstEnding.java",
-      "standalone_sha256": "3f881f06e053b8bc323b4a4e4a0975031478c8dd2f4598dd6fa80c2fa67ff588",
+      "standalone_sha256": "d6cd9f3cc2c98fb5fe95f3e04b1285ac59eb0bea28c671b2d28a8041fb53ab3e",
       "reviewed_app_commit": "ac0769d56f4fa75e3cd0e4ed4cc2912074715c06",
       "license": "Apache-2.0",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "3f881f06e053b8bc323b4a4e4a0975031478c8dd2f4598dd6fa80c2fa67ff588",
+      "standalone_normalized_sha256": "d6cd9f3cc2c98fb5fe95f3e04b1285ac59eb0bea28c671b2d28a8041fb53ab3e",
       "reviewed_source_state": "Committed.",
-      "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation."
+      "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation.",
+      "covered_ending_review": "Paired print evidence verifies both selectors and the covered roof before route assembly. Source bodies match modulo namespace."
     },
     "ClosedVoltaFirstEndingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosedVoltaFirstEndingTest.java",
-      "source_sha256": "c942913a4cb31a4649380aa6a37daaa8961788874face29edd3c252c60da7492",
-      "source_normalized_sha256": "c942913a4cb31a4649380aa6a37daaa8961788874face29edd3c252c60da7492",
+      "source_sha256": "00be6df5cd4e2809c4e329dcd557ae3e36a57b05d584fa4d01f6e5daa38bdfb8",
+      "source_normalized_sha256": "00be6df5cd4e2809c4e329dcd557ae3e36a57b05d584fa4d01f6e5daa38bdfb8",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClosedVoltaFirstEndingTest.java",
-      "standalone_sha256": "638011867f2287892d637fc44d8ba354c37a2821d77afdda40b953e292dadc3c",
+      "standalone_sha256": "ebfc6e88a7f7d2b5bce53f7cf176c44c56f150401c2f20cb5b0259710f95a125",
       "reviewed_app_commit": "ac0769d56f4fa75e3cd0e4ed4cc2912074715c06",
       "license": "Apache-2.0",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "638011867f2287892d637fc44d8ba354c37a2821d77afdda40b953e292dadc3c",
+      "standalone_normalized_sha256": "ebfc6e88a7f7d2b5bce53f7cf176c44c56f150401c2f20cb5b0259710f95a125",
       "reviewed_source_state": "Committed.",
-      "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation."
+      "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation.",
+      "covered_ending_review": "Paired print evidence verifies both selectors and the covered roof before route assembly. Source bodies match modulo namespace."
     },
     "DownstemSecondFragmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DownstemSecondFragmentTest.java",

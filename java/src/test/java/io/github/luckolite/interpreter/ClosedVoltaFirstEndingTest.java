@@ -75,6 +75,54 @@ public final class ClosedVoltaFirstEndingTest {
         assertNull(ClosedVoltaFirstEnding.recoverPaired(close, measures, STAVES.get(0), prepared, source, W, H));
     }
 
+    @Test
+    public void coveredFirstRoofNeedsAnIndependentlyProvedSecondEnding() {
+        int width = 680, rowEnd = 650, roof = ROOF + 3;
+        var staff = new PlayingTechniqueDetector.Staff(104, 168, 16, 0, 1);
+        var measures = List.of(
+                new MeasureRegion(40f / width, 242f / width, 94f / H, 264f / H),
+                new MeasureRegion(246f / width, 337f / width, 94f / H, 264f / H),
+                new MeasureRegion(341f / width, 470f / width, 94f / H, 264f / H),
+                new MeasureRegion(478f / width, (float) rowEnd / width, 94f / H, 264f / H));
+        var repeat = new PrintedRepeatGlyphs.Mark(3, true, (float) RIGHT / width, 0, 1);
+        byte[] prepared = new byte[width * H];
+        Arrays.fill(prepared, (byte) 255);
+        byte[] template = ink();
+        for (int y = 0; y < H; y++) System.arraycopy(template, y * W, prepared, y * width, W);
+        for (int y = 70; y < 76; y++) Arrays.fill(prepared, y * width + 274, y * width + 280, (byte) 255);
+        for (int y = roof; y <= roof + 1; y++) Arrays.fill(prepared, y * width + RIGHT, y * width + rowEnd, (byte) 55);
+        // A wide stroke crosses and covers part of the first ending near the middle.
+        for (int y = 35; y <= 48; y++) Arrays.fill(prepared, y * width + 321, y * width + 355, (byte) 55);
+        String[] numeral = {
+            "....###....", "..#######..", ".#########.", ".#...#####.", "......####.",
+            ".......###.", ".......###.", ".......##..", "......###..", "......##...",
+            ".....##....", ".....#.....", "....#......", "...#......#", "..#########",
+            "..########.", ".#########.", "##########."
+        };
+        int digitX = RIGHT + 20, digitY = roof + 6;
+        for (int row = 0; row < numeral.length; row++) {
+            for (int col = 0; col < numeral[row].length(); col++) {
+                if (numeral[row].charAt(col) == '#') prepared[(digitY + row) * width + digitX + col] = 55;
+            }
+        }
+        byte[] source = prepared.clone();
+        var pair = ClosedVoltaFirstEnding.recoverCoveredPair(repeat, measures, staff, prepared, source, width, H);
+        assertNotNull(pair);
+        assertEquals(1, pair.first().start());
+        assertEquals(3, pair.first().end());
+        assertEquals(3, pair.second().start());
+        assertEquals(4, pair.second().end());
+
+        for (int y = digitY; y < digitY + numeral.length; y++)
+            Arrays.fill(source, y * width + digitX, y * width + digitX + 12, (byte) 255);
+        assertNull(ClosedVoltaFirstEnding.recoverCoveredPair(repeat, measures, staff, prepared, source, width, H));
+
+        source = prepared.clone();
+        for (int y = 31; y <= 55; y++) Arrays.fill(source, y * width + 321, y * width + 355, (byte) 255);
+        assertNull(ClosedVoltaFirstEnding.recoverCoveredPair(repeat, measures, staff, prepared, source, width, H));
+    }
+
+
     private static byte[] ink() {
         byte[] gray = new byte[W * H];
         Arrays.fill(gray, (byte) 255);
