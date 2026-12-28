@@ -86,7 +86,12 @@ public final class CropTransportTest {
         cameraReview[args.length + 1] = root.resolve("unused-review.bin").toString();
         Main.main(cameraReview);
         assertTrue(Files.readString(score).contains("\"events\""));
+        cameraReview[args.length] = "--review-crop-raster";
+        Main.main(cameraReview);
+        assertFalse(Files.readString(score).contains("\"cropReviewAccepted\""));
         cameraReview[9] = "--request-crop";
+        assertThrows(IOException.class, () -> Main.main(cameraReview));
+        cameraReview[args.length] = "--review-raster";
         assertThrows(IOException.class, () -> Main.main(cameraReview));
         assertFalse(result.contains("\"cropRequest\""));
     }

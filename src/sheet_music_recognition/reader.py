@@ -1001,6 +1001,7 @@ class Interpreter:
             cropped = "cropRequest" in result
             crop_options = []
             crop_pixels = 0
+            crop_accepted = False
             if cropped:
                 w, h = result["cropRequest"]
                 crop_pixels = w * h
@@ -1023,7 +1024,8 @@ class Interpreter:
                 option = "--supply-auto-crop" if meter is _DEFAULT_METER else "--supply-crop"
                 crop_options = [option, str(response)]
                 result = decode(arguments + crop_options, max(gray.size, w * h))
-                if result.pop("cropAccepted", False):
+                crop_accepted = result.pop("cropAccepted", False)
+                if crop_accepted:
                     corrected = paper
             roster = result.pop("staffRosterRequest", None)
             if roster is not None and not cropped and getattr(self, "_retry_uncertain", True):
@@ -1080,20 +1082,27 @@ class Interpreter:
                                                        partial=len(roster) == 1 or system_crop)
             deep = result.pop("deepReviewRequested", False)
             structural = result.pop("structureReviewRequested", False)
+            crop_structural = result.pop("cropStructureReviewRequested", False) and crop_accepted and structural
             target = result.pop("reviewWidth", 1792 if gray.shape[1] == 2048 else 2048)
             if not isinstance(target, int) or not 512 <= target <= 2048:
                 raise ValueError("Invalid review width")
+            review_height, review_width = gray.shape
+            if crop_structural:
+                review_height, review_width = h, w
+                target = 1792 if w == 2048 else 2048
             review_preparation_failed = False
             if (result.pop("reviewRequest", False) and getattr(self, "_retry_uncertain", True)
                     and (structural or not cropped and "--crop-source" not in arguments)
                     and (structural or deep or (meter is _DEFAULT_METER and page_index in (None, 0)
                                   and not annotations.get("meters")))
-                    and round(gray.shape[0] * target / gray.shape[1]) * target <= 20_000_000):
+                    and round(review_height * target / review_width) * target <= 20_000_000):
                 dispatched = False
                 try:
-                    review = getattr(prepared, "review_gray", None)
+                    review_source = (np.fromfile(request, dtype=np.uint8).reshape(h, w)
+                                     if crop_structural else gray)
+                    review = None if crop_structural else getattr(prepared, "review_gray", None)
                     if review is None or review.shape[1] != target:
-                        review = grayscale(Image.fromarray(gray), target)
+                        review = grayscale(Image.fromarray(review_source), target)
                     worker = self._new_review_worker()
                     if worker.model_sha256 != self.model_sha256:
                         raise ValueError("The recognition model changed during a page read")
@@ -1101,12 +1110,13 @@ class Interpreter:
                     paper = worker.paper_whitening.correct(review, mask)
                     response = Path(folder) / "review.bin"
                     with response.open("xb") as stream:
-                        stream.write(hashlib.sha256(memoryview(gray)).digest())
+                        stream.write(hashlib.sha256(memoryview(review_source)).digest())
                         stream.write(struct.pack(">i", review.shape[0]))
                         for raster in (review, mask, paper.decoder_gray):
                             stream.write(memoryview(np.ascontiguousarray(raster)))
                     dispatched = True
-                    candidate = decode(arguments + crop_options + ["--review-raster", str(response)],
+                    option = "--review-crop-raster" if crop_structural else "--review-raster"
+                    candidate = decode(arguments + crop_options + [option, str(response)],
                                        max(gray.size, crop_pixels, review.size))
                 except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
                     # The original raster still supports a written-clock check if
@@ -1122,7 +1132,12 @@ class Interpreter:
                 if candidate.get("pitchDisputes"):
                     result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0],
                                                        retainedOriginal=True, pitchDisputes=candidate["pitchDisputes"])
-                if candidate.pop("partialReviewAccepted", False):
+                if candidate.pop("cropReviewAccepted", False):
+                    candidate.pop("cropAccepted", None)
+                    result, corrected = candidate, paper
+                    # Java projects the selected rectified raster directly to the original page.
+                    result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0])
+                elif candidate.pop("partialReviewAccepted", False):
                     result = candidate
                     result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0],
                                                        partial=True)

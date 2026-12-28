@@ -48,6 +48,47 @@ class CropTransportTest(unittest.TestCase):
         self.assertEqual(2, worker.predict.call_count)
         self.assertNotIn("structureReviewRequested", result)
 
+    def test_missing_rule_on_accepted_crop_reuses_its_plane_and_source_coordinates(self):
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine._model_path, engine._threads, engine.model_sha256 = Path("custom.tflite"), 2, "custom"
+        source = np.full((48, 1024), 245, np.uint8)
+        crop = np.full((54, 1024), 200, np.uint8)
+        prepared = reader._PreparedPage(source, np.zeros_like(source), {},
+                WhiteningResult(source, False, "source", "source"))
+        worker = Mock(model_sha256="custom")
+        worker.predict.side_effect = np.zeros_like
+        worker.paper_whitening.correct.side_effect = lambda gray, _: WhiteningResult(gray, False, "read", "read")
+        original_events = [dict(x=256, y=12)]
+        corrected_events = [dict(x=384, y=18)]
+
+        for accept in (True, False):
+            with self.subTest(accept=accept):
+                def decode(args, pixels):
+                    option = args[-2]
+                    if option == "--request-crop":
+                        Path(args[-1]).write_bytes(crop.tobytes())
+                        result = dict(cropRequest=[1024, 54])
+                    elif option == "--supply-crop":
+                        result = dict(events=original_events, cropAccepted=True, reviewRequest=True,
+                                      structureReviewRequested=True, cropStructureReviewRequested=True,
+                                      measureGridUncertain=True)
+                    else:
+                        self.assertEqual("--review-crop-raster", option)
+                        self.assertIn("--supply-crop", args)
+                        packet = Path(args[-1]).read_bytes()
+                        self.assertEqual(hashlib.sha256(crop).digest(), packet[:32])
+                        self.assertEqual(108 * 2048, pixels)
+                        self.assertEqual(bytes([200]) * pixels, packet[36:36 + pixels])
+                        result = dict(cropReviewAccepted=accept, cropAccepted=True, events=corrected_events)
+                    Path(args[1]).write_text(json.dumps(result), encoding="utf-8")
+
+                with patch.object(reader, "Interpreter", return_value=worker):
+                    result = engine._decode_page(prepared, (2, 4), 0, 3, None, run_decoder=decode)
+                self.assertEqual(corrected_events if accept else original_events, result["events"])
+                self.assertEqual(not accept, result.get("measureGridUncertain", False))
+                self.assertNotIn("cropStructureReviewRequested", result)
+        self.assertEqual(4, worker.predict.call_count)
+
     def test_over_limit_uses_bounded_oriented_luminance_with_no_strip_seams(self):
         from PIL import Image, ImageOps
         rgba = np.random.default_rng(42).integers(0, 256, (180, 240, 4), dtype=np.uint8)
