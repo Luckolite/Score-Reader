@@ -15,6 +15,123 @@ import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.joinedStro
 final class CurvedSystemOpening {
     private CurvedSystemOpening() {}
 
+    /** A clipped member can contribute a rail extent where the printed pair has no divider. */
+    static void replaceClippedPairBoundary(List<SystemRun> systems, byte[] prepared, byte[] source,
+            int width, int height) {
+        if (prepared == null || source == null || prepared == source || prepared.length != source.length) return;
+        for (var system : systems) {
+            if (system.members.size() != 2 || system.gap < 8 || system.gap > 26) continue;
+            var upper = system.firstStaff;
+            var lower = system.lastStaff;
+            if (upper.track() == null || lower.track() == null) continue;
+            float gap = system.gap;
+            int shortEnd = Math.min(upper.right(), lower.right());
+            int longEnd = Math.max(upper.right(), lower.right());
+            if (longEnd - shortEnd < gap * 16 || longEnd - shortEnd > gap * 64) continue;
+            var cuts = system.boundaries;
+            for (int index = 1; index + 2 < cuts.size(); index++) {
+                int cut = cuts.get(index);
+                if (Math.abs(cut - shortEnd) > gap * .65f || sharesCut(upper, lower, cut, gap)
+                        || cut - cuts.get(index - 1) < gap * 7 || cuts.get(index + 1) - cut < gap * 7) continue;
+                // Both staff bodies must continue past the provisional end. The
+                // adjacent proved joined cuts establish this is one paired system.
+                var frame = pairFrame(upper, lower, source, width, height, cut);
+                if (frame == null || !openStaffSeam(frame, prepared, source, width, height, cut, gap)) continue;
+                if (joinedNear(upper, lower, prepared, source, width, height, cuts.get(index - 1), gap) < 0
+                        || joinedNear(upper, lower, prepared, source, width, height, cuts.get(index + 1), gap) < 0) continue;
+
+                int replacement = findTailDivider(upper, lower, prepared, source, width, height, cuts, index, gap);
+                if (replacement < 0) continue;
+                var revised = new TreeSet<>(cuts);
+                revised.remove(cut);
+                revised.add(replacement);
+                system.boundaries = List.copyOf(revised);
+                break;
+            }
+        }
+    }
+
+    private record PairFrame(float[] upper, float[] lower) {}
+
+    private static PairFrame pairFrame(StaffRun upper, StaffRun lower, byte[] source, int width, int height, int x) {
+        var hi = nominalRailFit(upper, source, width, height, x);
+        var lo = nominalRailFit(lower, source, width, height, x);
+        if (hi == null || lo == null || lo[0] - 4 * lo[1] - hi[0] < 2 * Math.min(hi[1], lo[1])) return null;
+        return new PairFrame(hi, lo);
+    }
+
+    private static float[] nominalRailFit(StaffRun row, byte[] source, int width, int height, int x) {
+        for (float shift : CLIPPED_RULE_OFFSETS) {
+            var fit = PrintedDirectionStaff.printedRules(
+                    source, width, height, x, row.bottom() + shift * row.gap(), row.gap());
+            if (fit != null) return fit;
+        }
+        return null;
+    }
+
+    private static final float[] CLIPPED_RULE_OFFSETS = {
+        0, -.5f, .5f, -1, 1, -1.5f, 1.5f, -2, 2, -2.5f, 2.5f, -3, 3, -3.5f, 3.5f, -4, 4, -4.5f, 4.5f
+    };
+
+    private static boolean openStaffSeam(PairFrame frame, byte[] prepared, byte[] source,
+            int width, int height, int x, float gap) {
+        return railsPassCut(frame.upper(), prepared, source, width, height, x, gap)
+                && railsPassCut(frame.lower(), prepared, source, width, height, x, gap);
+    }
+
+    private static boolean railsPassCut(float[] rails, byte[] prepared, byte[] source,
+            int width, int height, int x, float gap) {
+        int near = Math.round(gap * .65f), far = Math.round(gap * 2.65f);
+        for (float slope : CLIPPED_RAIL_SLOPES) {
+            var track = StaffPitchTrack.linear(width, rails[0] - slope * (x - width * .5f), rails[1], slope);
+            boolean left = railShoulder(track, prepared, source, width, height, x - far, x - near, gap, .58f, true);
+            boolean right = railShoulder(track, prepared, source, width, height, x + near, x + far, gap, .58f, true)
+                    || railShoulder(track, prepared, source, width, height, x + far, x + Math.round(gap * 4.6f),
+                            gap, .58f, true);
+            if (left && right) return !staffDivider(track, prepared, source, width, x, gap);
+        }
+        return false;
+    }
+
+    private static final float[] CLIPPED_RAIL_SLOPES = {0, -.05f, .05f, -.10f, .10f, -.15f, .15f};
+
+    private static int joinedNear(StaffRun upper, StaffRun lower, byte[] prepared, byte[] source,
+            int width, int height, int center, float gap) {
+        var frame = pairFrame(upper, lower, source, width, height, center);
+        if (frame == null) return -1;
+        int top = Math.round(frame.upper()[0] - 4 * frame.upper()[1]);
+        int bottom = Math.round(frame.lower()[0]);
+        if (top < 0 || bottom >= height || bottom - top > 22 * gap) return -1;
+        int pad = Math.round(gap * .65f), lean = Math.round(gap * .8f);
+        for (int a = center - pad; a <= center + pad; a++)
+            for (int b = Math.max(center - pad, a - lean); b <= Math.min(center + pad, a + lean); b++)
+                if (joinedStroke(prepared, source, width, a, b, top, bottom, gap, .85f))
+                    return (a + b) / 2;
+        return -1;
+    }
+
+    private static int findTailDivider(StaffRun upper, StaffRun lower, byte[] prepared, byte[] source,
+            int width, int height, List<Integer> cuts, int rejected, float gap) {
+        int result = -1;
+        int gutter = Math.round((upper.bottom() + lower.top()) * .5f);
+        int inset = Math.round(gap * 8), probe = Math.round(gap);
+        if (gutter - 2 * probe < 0 || gutter + probe >= height) return -1;
+        for (int index = rejected + 2; index < cuts.size(); index++) {
+            int left = cuts.get(index - 1), right = cuts.get(index);
+            if (right - left < gap * 25 || right - left > gap * 65) continue;
+            for (int x = left + inset; x <= right - inset; x++) {
+                // Only refit rails beside candidates with original gutter ink.
+                if (!joinedStroke(prepared, source, width, x, x, gutter - probe, gutter + probe,
+                        gap, .85f)) continue;
+                int found = joinedNear(upper, lower, prepared, source, width, height, x, gap);
+                if (found < 0) continue;
+                if (result >= 0 && Math.abs(found - result) > gap * .85f) return -1;
+                if (result < 0) result = found;
+            }
+        }
+        return result;
+    }
+
     /** Refit the rules around a joined shaft between two already aligned paired cuts. */
     static void recoverLocalPairDividers(List<SystemRun> systems, byte[] prepared, byte[] source,
             int width, int height) {
