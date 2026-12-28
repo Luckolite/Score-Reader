@@ -294,7 +294,7 @@ final class PairedStaffHeader {
     record SingleOpening(OmrScoreInterpreter.Analysis score, MeterChangeDetector.OpeningMeterOwnership ownership) {}
 
     // Key signatures follow a known order, but the printed positions depend
-    // on the clef. Require the complete run up to an independent printed meter.
+    // on the clef. Confirm the opening run with a meter or the next printed row.
     static SingleOpening singleKey(OmrScoreInterpreter.Analysis score,
             MeterChangeDetector.OpeningMeterOwnership prior,
             List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures,
@@ -307,7 +307,8 @@ final class PairedStaffHeader {
         int clef = first.clefBottomDiatonic();
         if (first.measureIndex() != 0 || first.kind() != ScoreNoteEvent.Kind.PITCHED
                 || clef != ScoreNoteEvent.CLEF_BASS && clef != ScoreNoteEvent.CLEF_TREBLE
-                && clef != ScoreNoteEvent.CLEF_ALTO && clef != ScoreNoteEvent.CLEF_TENOR) return new SingleOpening(score, prior);
+                && clef != ScoreNoteEvent.CLEF_ALTO && clef != ScoreNoteEvent.CLEF_TENOR
+                && clef != ScoreNoteEvent.CLEF_UNKNOWN) return new SingleOpening(score, prior);
         var bar = measures.get(0);
         float firstX = (bar.left() + first.positionInMeasure() * (bar.right() - bar.left())) * w;
         for (var staff : staffs) {
@@ -320,16 +321,26 @@ final class PairedStaffHeader {
             int origin = soloStart(gray, w, h, top, gap, firstX);
             if (origin < 0) continue;
             var a = new Strip(labels, gray, w, h, origin, top, gap);
-            var one = printedKey(a, clef);
-            if (one == null) continue;
             var b = source == gray ? a : new Strip(labels, source, w, h, origin, top, gap);
-            var two = b == a ? one : printedKey(b, clef);
-            if (two == null || one.fifths != two.fifths
-                    || Math.abs(one.meter - two.meter) > 2
-                    || one.num.agreed(two.num) < 2 || one.den.agreed(two.den) == 0) continue;
+            int headerClef = clef;
+            if (headerClef == ScoreNoteEvent.CLEF_UNKNOWN) {
+                headerClef = rawOpeningClef(a);
+                if (headerClef == ScoreNoteEvent.CLEF_UNKNOWN || b != a && rawOpeningClef(b) != headerClef) continue;
+            }
+            var one = printedKey(a, headerClef);
+            var two = b == a ? one : printedKey(b, headerClef);
+            if (one == null || two == null || one.fifths != two.fifths
+                    || Math.abs(one.meter - two.meter) > 2) continue;
+            boolean numericMeter = one.num.agreed(two.num) >= 2 && one.den.agreed(two.den) > 0;
+            float end = origin + Math.max(one.meter, two.meter) * gap / 10;
+            if (clef == ScoreNoteEvent.CLEF_UNKNOWN || !numericMeter) {
+                // When the opening clef or meter is weak, confirmation must come from a
+                // matching run on a physical row boundary and clear space before the attacks.
+                if (Math.abs(one.fifths) < 3 || firstX - end < gap * .8f
+                        || !recursOnFollowingRow(score.keyChanges(), measures, one.fifths)) continue;
+            }
             // Preserve genuine attacks in the signature region. A stemless
             // quarter prediction can instead be the bowl of a sign.
-            float end = origin + Math.max(one.meter, two.meter) * gap / 10;
             for (var n : score.notes()) {
                 if (n.measureIndex() != 0) continue;
                 if (n.staffCount() != 1) return new SingleOpening(score, prior);
@@ -343,7 +354,7 @@ final class PairedStaffHeader {
             keys.add(0, new ScoreKeyChange(0, one.fifths));
             var result = new OmrScoreInterpreter.Analysis(score.notes(), keys, score.rests(), score.tremoloSource(),
                     score.clockProducerSource(), score.clockContextSource());
-            if (prior.meter() == null && (one.num.value == 2 || one.num.value == 3)
+            if (numericMeter && prior.meter() == null && (one.num.value == 2 || one.num.value == 3)
                     && one.den.value == 4 && openingQuarterMeter(a, one.meter) == one.num.value
                     && (a == b || openingQuarterMeter(b, two.meter) == one.num.value)) {
                 prior = numeralOwnership(prior, bar, w, gap, origin + 3.4f * gap, end,
@@ -352,6 +363,23 @@ final class PairedStaffHeader {
             return new SingleOpening(result, prior);
         }
         return new SingleOpening(score, prior);
+    }
+
+    private static int rawOpeningClef(Strip strip) {
+        Hit treble = match(strip.ink, G, 11, TOP + 30, 10, 5, 20, 34, 2);
+        Hit bass = match(strip.ink, F, 11, TOP + 10, 10, 5, 20, 34, 2);
+        Hit best = treble.score > bass.score ? treble : bass;
+        if (best.score < .50f || Math.abs(treble.score - bass.score) < .08f)
+            return ScoreNoteEvent.CLEF_UNKNOWN;
+        return best == treble ? ScoreNoteEvent.CLEF_TREBLE : ScoreNoteEvent.CLEF_BASS;
+    }
+
+    private static boolean recursOnFollowingRow(List<ScoreKeyChange> keys, List<MeasureRegion> measures, int fifths) {
+        if (keys.isEmpty()) return false;
+        var next = keys.get(0);
+        int m = 1;
+        while (m < measures.size() && measures.get(m).top() < measures.get(0).bottom()) m++;
+        return m < measures.size() && next.measureIndex() == m && next.fifths() == fifths;
     }
 
     private static int soloStart(byte[] image, int w, int h, float top, float gap, float first) {
