@@ -1569,6 +1569,85 @@ final class PairedStaffHeader {
     }
 
 
+    private record CommonKeyCopy(float start, float end, boolean cut) {}
+
+    /** A repeated key at the next row can corroborate an incomplete opening.
+     * The opening still needs its own aligned signatures and printed C signs. */
+    private static Evidence openingCommonKey(OmrScoreInterpreter.Analysis score, List<MeasureRegion> measures,
+            byte[] labels, byte[] gray, byte[] source, int w, int h) {
+        if (score.keyChanges().isEmpty() || labels == null || gray == null || source == null
+                || labels.length != (long) w * h || gray.length != labels.length || source.length != labels.length)
+            return null;
+        int fifths = score.keyChanges().get(0).fifths();
+        if (fifths == 0 || !recursOnFollowingRow(score.keyChanges(), measures, fifths)) return null;
+        var bar = measures.get(0);
+        var staffs = OmrScoreInterpreter.techniqueStaffs(labels, source, w, h, List.of(bar)).stream()
+                .filter(staff -> (staff.top() + staff.bottom()) * .5f > bar.top() * h
+                        && (staff.top() + staff.bottom()) * .5f < bar.bottom() * h).toList();
+        if (staffs.size() != 2 || staffs.get(0).index() != 0 || staffs.get(1).index() != 1
+                || staffs.get(0).count() != 2 || staffs.get(1).count() != 2) return null;
+        float firstStem = Float.POSITIVE_INFINITY;
+        for (var note : score.notes()) {
+            if (note.measureIndex() != 0) break;
+            if (note.staffCount() != 2) return null;
+            if (note.stemDirection() != 0 && note.kind() == ScoreNoteEvent.Kind.PITCHED)
+                firstStem = Math.min(firstStem, (bar.left() + note.positionInMeasure()
+                        * (bar.right() - bar.left())) * w);
+        }
+        if (!Float.isFinite(firstStem)) return null;
+        CommonKeyCopy upper = null;
+        float edge = bar.left() * w;
+        for (var staff : staffs) {
+            float[] rails = PrintedDirectionStaff.printedRules(source, w, h, edge + staff.gap(),
+                    staff.bottom(), staff.gap());
+            if (rails == null) return null;
+            float gap = rails[1], top = rails[0] - 4 * gap;
+            int origin = soloStart(source, w, h, top, gap, edge);
+            if (origin < 0) return null;
+            var raw = commonKeyCopy(new Strip(labels, source, w, h, origin, top, gap), origin, gap, fifths);
+            var decoded = source == gray ? raw
+                    : commonKeyCopy(new Strip(labels, gray, w, h, origin, top, gap), origin, gap, fifths);
+            if (raw == null || decoded == null || raw.cut != decoded.cut
+                    || Math.abs(raw.start - decoded.start) > gap * .35f
+                    || Math.abs(raw.end - decoded.end) > gap * .35f
+                    || firstStem < Math.max(raw.end, decoded.end) + gap * .65f) return null;
+            int candidates = 0;
+            float center = top + 2 * gap;
+            for (var note : score.notes()) {
+                if (note.measureIndex() != 0) break;
+                if (note.staffIndex() != staff.index()) continue;
+                float x = edge + note.positionInMeasure() * (bar.right() - bar.left()) * w;
+                if (x < raw.start - gap * .3f || x > raw.end + gap * .3f) continue;
+                if (++candidates > 1 || note.stemDirection() != 0 || note.beamCount() != 0
+                        || note.tiedFromPrevious() || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || Math.abs(note.pageY() * h - center) > gap * 1.15f) return null;
+            }
+            if (upper != null) {
+                if (upper.cut != raw.cut || Math.abs(upper.start - raw.start) > gap * .45f
+                        || Math.abs(upper.end - raw.end) > gap * .45f) return null;
+                return new Evidence(-1, -1, fifths, new ScoreMeterChange(0, raw.cut ? 2 : 4, raw.cut ? 2 : 4),
+                        Math.min(upper.start, raw.start), Math.max(upper.end, raw.end));
+            }
+            upper = raw;
+        }
+        return null;
+    }
+
+    private static CommonKeyCopy commonKeyCopy(Strip strip, int origin, float gap, int fifths) {
+        if (strip.clef == ScoreNoteEvent.CLEF_UNKNOWN) return null;
+        int end = strip.end;
+        for (int i = 0; i < Math.abs(fifths); i++) {
+            var glyph = strip.rawAccidental(fifths < 0, i, end);
+            if (glyph.score < .62f || glyph.left < end - 2) return null;
+            end = glyph.right;
+        }
+        var meter = match(strip.ink, COMMON, end + 12, TOP + 20, 9, 3, 13, 22, 1);
+        if (meter.score < .60f || meter.left < end + 3 || !quietHeaderColumns(strip, end + 2, meter.left - 2))
+            return null;
+        return new CommonKeyCopy(origin + meter.left * gap / 10, origin + meter.right * gap / 10,
+                barred(strip, meter.left, meter.right));
+    }
+
     static Evidence opening(OmrScoreInterpreter.Analysis score, List<MeasureRegion> measures,
             byte[] labels, byte[] gray, int w, int h) {
         return opening(score, measures, labels, gray, gray, w, h);
@@ -1579,7 +1658,8 @@ final class PairedStaffHeader {
         if (measures.isEmpty() || score.notes().isEmpty()) return null;
         var first = measures.get(0);
         float y = (first.top() + first.bottom()) / 2;
-        for (var m : measures) if (m.top() >= y || m.bottom() <= y) return null;
+        for (var m : measures) if (m.top() >= y || m.bottom() <= y)
+            return openingCommonKey(score, measures, labels, gray, raw, w, h);
         for (var n : score.notes()) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return null;
         int existing = score.keyChanges().stream().filter(k -> k.measureIndex() == 0)
                 .mapToInt(ScoreKeyChange::fifths).findFirst().orElse(0);
@@ -1638,6 +1718,9 @@ final class PairedStaffHeader {
             truncated = keys.removeIf(key -> key.measureIndex() == 0);
             keys.add(0, change);
         }
+        if (evidence.upper < 0 && evidence.lower < 0 && evidence.digitStart <= 0)
+            return new OmrScoreInterpreter.Analysis(score.notes(), keys, score.rests(), score.tremoloSource(),
+                    score.clockProducerSource(), score.clockContextSource());
         var notes = new ArrayList<ScoreNoteEvent>(score.notes().size());
         boolean[] seen = new boolean[2];
         int[] initial = {-1, -1};
