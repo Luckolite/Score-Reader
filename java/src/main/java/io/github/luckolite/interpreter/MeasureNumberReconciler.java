@@ -147,7 +147,7 @@ final class MeasureNumberReconciler {
         List<MeasureRegion> safeDetected = detected == null ? List.of() : detected;
         tokens = withoutClefOverlaps(tokens, labels, width, height);
         if (tokens == null || tokens.isEmpty())
-            return stabilizeAndExpandUnanchored(safeDetected, multiMeasureRests, gray, width, height);
+            return stabilizeAndExpandUnanchored(safeDetected, multiMeasureRests, gray, source, width, height);
         safeDetected = removeTallSystemStem(safeDetected, tokens, multiMeasureRests, gray, width, height);
         List<Row> anchorLayout = rows(safeDetected);
         for (Row row : anchorLayout) {
@@ -162,7 +162,7 @@ final class MeasureNumberReconciler {
         // Printed-number jumps include the silent bars represented by a confirmed multi-rest.
         List<NumberToken> anchors = trustedAnchors(tokens, anchorLayout);
         if (anchors.size() < 2)
-            return stabilizeAndExpandUnanchored(safeDetected, multiMeasureRests, gray, width, height);
+            return stabilizeAndExpandUnanchored(safeDetected, multiMeasureRests, gray, source, width, height);
         // Even if semantic segmentation missed every staff, a trusted run of printed system
         // numbers can still supply approximate rows. augmentedRows intentionally supports this;
         // returning early for an empty detection list made that recovery path unreachable.
@@ -608,9 +608,9 @@ final class MeasureNumberReconciler {
      * page does not print enough system numbers to form a trusted sequence. */
     private static List<MeasureRegion> stabilizeAndExpandUnanchored(
             List<MeasureRegion> detected, List<NumberToken> multiMeasureRests,
-            byte[] gray, int width, int height) {
+            byte[] gray, byte[] source, int width, int height) {
         List<MeasureRegion> stabilized =
-                stabilizeSystemCounts(detected, multiMeasureRests, gray, width, height);
+                stabilizeSystemCounts(detected, multiMeasureRests, gray, source, width, height);
         if (multiMeasureRests == null || multiMeasureRests.isEmpty()) return stabilized;
         List<MeasureRegion> result = new ArrayList<>();
         List<Row> layout = rows(stabilized);
@@ -629,7 +629,7 @@ final class MeasureNumberReconciler {
      */
     private static List<MeasureRegion> stabilizeSystemCounts(
             List<MeasureRegion> source, List<NumberToken> multiMeasureRests,
-            byte[] gray, int width, int height) {
+            byte[] gray, byte[] originalGray, int width, int height) {
         List<Row> layout = rows(source);
         if (layout.size() < 5) return List.copyOf(source);
 
@@ -682,11 +682,49 @@ final class MeasureNumberReconciler {
             boolean falseExtra = count == dominant + 1 && narrowest < referenceWidth * .46f;
             boolean missedBoundary = count + 1 == dominant && widest > referenceWidth * 1.65f;
             var fitted = falseExtra || missedBoundary ? fitCount(row.measures, dominant) : row.measures;
+            if (falseExtra && removesSourceDivider(row.measures, fitted, gray, originalGray, width, height))
+                fitted = row.measures;
             if (missedBoundary && PrintedMeasureBoundaryEvidence.paperContradictsSingleSplit(
                     row.measures, fitted, gray, width, height)) fitted = row.measures;
             result.addAll(fitted);
         }
         return List.copyOf(result);
+    }
+
+    private static boolean removesSourceDivider(
+            List<MeasureRegion> original, List<MeasureRegion> fitted,
+            byte[] gray, byte[] source, int width, int height) {
+        if (source == null || gray == null || source.length != (long) width * height
+                || gray.length != source.length) return false;
+        for (int i = 1; i < original.size(); i++) {
+            var left = original.get(i - 1);
+            var right = original.get(i);
+            if (fitted.stream().noneMatch(bar -> bar.left() <= left.left() && bar.right() >= right.right()))
+                continue;
+
+            int cut = Math.round((left.right() + right.left()) * width * .5f);
+            float top = (left.top() + right.top()) * height * .5f;
+            float bottom = (left.bottom() + right.bottom()) * height * .5f;
+            float gap = (bottom - top) / 8.2f;
+            if (gap < 5 || gap > 40 || (right.left() - left.right()) * width > gap * 2) continue;
+
+            // Use local raw rails. The region's padded bounds and the page's nominal
+            // rail angle are too imprecise to test a short barline on a curved system.
+            float floor = (top + bottom) * .5f + 2 * gap;
+            var rails = StaffEndpointInk.localRules(source, width, height, cut, floor, gap, 175);
+            if (rails == null)
+                rails = PrintedDirectionStaff.printedRules(source, width, height, cut, floor, gap);
+            if (rails == null) continue;
+            int last = Math.round(rails[0]), first = Math.round(rails[0] - 4 * rails[1]);
+            int radius = Math.round(gap * .5f), lean = Math.round(gap * .35f);
+            if (first < 0 || last >= height) continue;
+            for (int x = cut - radius; x <= cut + radius; x++)
+                for (int dx = -lean; dx <= lean; dx++)
+                    if (OmrMeasurePostProcessor.joinedStroke(
+                            gray, source, width, x, x + dx, first, last, rails[1], .75f))
+                        return true;
+        }
+        return false;
     }
 
     private static boolean matchesEarlierSystemSpan(List<Row> rows, int index) {

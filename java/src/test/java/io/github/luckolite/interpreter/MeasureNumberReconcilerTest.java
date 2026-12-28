@@ -509,6 +509,31 @@ public final class MeasureNumberReconcilerTest {
     }
 
     @Test
+    public void dominantCountPreservesShortBarWithSourceDivider() {
+        List<MeasureRegion> detected = regularPage(5, 3);
+        float top = .70f;
+        detected.add(new MeasureRegion(.10f, .16f, top, top + .06f));
+        detected.add(new MeasureRegion(.164f, .36f, top, top + .06f));
+        detected.add(new MeasureRegion(.364f, .62f, top, top + .06f));
+        detected.add(new MeasureRegion(.624f, .896f, top, top + .06f));
+        int width = 1000, height = 1000;
+        byte[] source = new byte[width * height];
+        java.util.Arrays.fill(source, (byte) 255);
+        for (int y = 715; y <= 743; y += 7)
+            java.util.Arrays.fill(source, y * width + 100, y * width + 896, (byte) 35);
+        byte[] prepared = source.clone();
+        for (int y = 715; y <= 743; y++) {
+            int x = 163 - (y - 715) / 10;
+            prepared[y * width + x] = 0;
+        }
+
+        assertEquals(18, MeasureNumberReconciler.reconcile(
+                detected, List.of(), List.of(), null, prepared, source, width, height).size());
+        assertEquals(detected, MeasureNumberReconciler.reconcile(
+                detected, List.of(), List.of(), null, prepared, prepared, width, height));
+    }
+
+    @Test
     public void dominantSystemCountRemovesTinyStemMeasuresWithoutPrintedNumbers() {
         List<MeasureRegion> detected = regularPage(5, 3);
         float top = .70f;

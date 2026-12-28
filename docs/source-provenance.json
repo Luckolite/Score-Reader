@@ -7127,15 +7127,15 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureNumberReconciler.java",
-      "source_sha256": "e6595a1d78f966565e37d95517c121934baeff542d94a70439379ae5b6509e8a",
+      "source_sha256": "b47e29d10cd5c282db568e7814aba2a3b1d46a187815f27847c38489bed1c080",
       "reviewed_app_commit": "b1058c2aeee0ac4859b603c5e10f29bab979bb4c",
-      "source_normalized_sha256": "e6595a1d78f966565e37d95517c121934baeff542d94a70439379ae5b6509e8a",
+      "source_normalized_sha256": "b47e29d10cd5c282db568e7814aba2a3b1d46a187815f27847c38489bed1c080",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Separate zero-offset agreement from at least two trusted printed system starts from an unknown first-measure number.",
-      "scoped_reviewed_app_commit": "21815e0e7f8fc53e0cc41b9667eae3f9be85d4f7",
-      "standalone_sha256": "af18977ba6e2b583879c922ebe9baed829f8de0ce6d137d9078b1067ffcd0927",
+      "scoped_reviewed_app_commit": "c10056ded1294812c4720afe2c8365a5f5c15e87",
+      "standalone_sha256": "e7632eae451da72bd719bd6fdb80c29a0afa9bc5d8945e7e476998e39879042b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureNumberReconciler.java",
-      "standalone_normalized_sha256": "102a8c814c011a8e72859700ff43e5be069daf8180347e88d4af53aef4ad1943",
+      "standalone_normalized_sha256": "e7632eae451da72bd719bd6fdb80c29a0afa9bc5d8945e7e476998e39879042b",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "optimization_port_review": "Skips row-layout and token routing work when no measure numbers were supplied.",
       "benchmark_replay_review": {
@@ -7145,7 +7145,12 @@
         "scope": "Matching early return preserves detected system bars when independently printed anchors already account for the gap. Existing app-only lower-margin and terminal-system logic remains."
       },
       "shared_notation_review": "Identical measure numbering and row reconciliation source. The compile-time margin policy and the terminal rhythm proof retain the prior behavior of each build.",
-      "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization."
+      "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
+      "unanchored_merge_review": {
+        "reviewed_app_commit": "c10056ded1294812c4720afe2c8365a5f5c15e87",
+        "shared_regression_sha256": "59a94522ba1603b9cb862245a312ead32450c4ef695887b35f9ab1ebe914a77b",
+        "scope": "Matching unnumbered measure-fit guard, original-raster staff and shaft evidence, and original regression for source-backed and prepared-only dividers."
+      }
     },
     "MeasureRegion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureRegion.java",
