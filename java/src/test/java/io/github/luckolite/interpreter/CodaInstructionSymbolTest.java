@@ -78,5 +78,42 @@ public final class CodaInstructionSymbolTest {
         }
         assertFalse(ScoreNavigationDetector.detect(words.subList(0, 1), signs, staffs, bars, 1000, 600)
                 .stream().anyMatch(mark -> mark.kind() == DAL_SEGNO_AL_CODA));
+        var withClosingSign = new ArrayList<>(signs);
+        withClosingSign.add(new ScoreNavigationDetector.Glyph(SEGNO, .798f, .36f, .401f));
+        var linked = ScoreNavigationDetector.detect(words, withClosingSign, staffs, bars, 1000, 600);
+        var outgoing = linked.stream().filter(mark -> mark.kind() == DAL_SEGNO_AL_CODA).findFirst().orElseThrow();
+        var target = linked.stream().filter(mark -> mark.kind() == SEGNO && mark.measureBoundary() == 1)
+                .findFirst().orElseThrow();
+        assertFalse(target.details().eventId().isEmpty());
+        assertEquals(target.details().eventId(), outgoing.details().targetId());
+        assertTrue(linked.stream().anyMatch(mark -> mark.kind() == SEGNO && mark.measureBoundary() == 4));
+        assertTrue(linked.stream().anyMatch(mark -> mark.kind() == TO_CODA && mark.measureBoundary() == 2));
+
+        withClosingSign.set(signs.size(), new ScoreNavigationDetector.Glyph(SEGNO, .66f, .36f, .401f));
+        assertFalse(ScoreNavigationDetector.detect(words, withClosingSign, staffs, bars, 1000, 600)
+                .stream().anyMatch(mark -> mark.kind() == DAL_SEGNO_AL_CODA));
+    }
+
+    @Test
+    public void completeCodaAtStaffRailRequiresBothRasterPlanes() {
+        int width = 400, height = 220, left = 170, top = 50, size = 37;
+        int center = left + size / 2, staffTop = 94;
+        byte[] prepared = new byte[width * height];
+        Arrays.fill(prepared, (byte) 255);
+        byte[] ink = CodaGlyphInkTest.draw(size, "coda");
+        for (int y = 0; y < size; y++)
+            System.arraycopy(ink, y * size, prepared, (top + y) * width + left, size);
+        for (int y = top + size; y <= staffTop + 10; y++) prepared[y * width + center] = 0;
+        Arrays.fill(prepared, staffTop * width + 30, staffTop * width + width - 30, (byte) 0);
+        var staves = List.of(new PlayingTechniqueDetector.Staff(staffTop, 134, 10, 0, 1));
+        var paired = NavigationCodaGlyphs.detect(prepared, prepared.clone(), width, height, staves);
+        assertEquals(1, paired.size());
+        assertEquals(center, paired.get(0).centerX() * width, 1);
+        assertTrue(NavigationCodaGlyphs.detect(prepared, width, height, staves).isEmpty());
+
+        byte[] original = prepared.clone();
+        for (int y = top; y <= top + size; y++)
+            Arrays.fill(original, y * width + left, y * width + left + size, (byte) 255);
+        assertTrue(NavigationCodaGlyphs.detect(prepared, original, width, height, staves).isEmpty());
     }
 }

@@ -41,10 +41,15 @@ final class NavigationCodaGlyphs {
                     continue;
                 components.scan(gray, width, 0, top, width, bottom + 1, level, (l, t, endX, endY, count) -> {
                     int r = endX - 1, b = endY - 1, w = endX - l, h = endY - t;
-                    if (t == top || b == bottom && (level >= 80 || b < staff.top())
+                    boolean clipped = b == bottom && (level >= 80 || b < staff.top());
+                    // A Coda arm may continue down into the barline. The ordinary
+                    // band can separate that tail while retaining the entire ring.
+                    boolean croppedAboveRule = paired && clipped && b == ordinary;
+                    if (t == top || clipped && !croppedAboveRule
                             || staff.top() - b > gap * MAX_PAIRED_STAFF_DISTANCE || !CodaGlyphInk.fits(w, h, gap))
                         return true;
-                    boolean ordinaryMatch = level >= 80 && CodaGlyphInk.matches(gray, width, height, l, t, r, b, gap);
+                    boolean ordinaryMatch = level >= 80 && !clipped
+                            && CodaGlyphInk.matches(gray, width, height, l, t, r, b, gap);
                     if (!ordinaryMatch && (!paired || !adaptive(gray, width, height, l, t, r, b, gap)
                             || !sourceOutline(source, width, height, l, t, r, b, gap))) return true;
                     float cx = (l + r) * .5f / width, cy = (t + b) * .5f / height;

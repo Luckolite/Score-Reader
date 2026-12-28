@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -387,15 +388,18 @@ final class ScoreNavigationDetector {
 
     private static void addInlineCodaTraversal(InlineCodaJump jump, List<ScorePlaybackDirection> directions,
             Set<Integer> explicitCodaDestinations,
-            Map<ScorePlaybackDirection, Integer> opticalCodaAnchors) {
+            Map<ScorePlaybackDirection, Integer> opticalCodaAnchors,
+            Set<ScorePlaybackDirection> closingSegnos, int width, int height) {
         if (directions.stream().anyMatch(direction -> direction.kind().jump())) return;
         int boundary = jump.boundary();
+        ScorePlaybackDirection originMark = null;
         int origin = 0;
         if (jump.kind() == ScorePlaybackDirection.Kind.DAL_SEGNO_AL_CODA) {
             var segnos = directions.stream().filter(direction -> direction.kind() == ScorePlaybackDirection.Kind.SEGNO
-                    && direction.measureBoundary() < boundary).toList();
+                    && direction.measureBoundary() < boundary && !closingSegnos.contains(direction)).toList();
             if (segnos.size() != 1) return;
-            origin = segnos.get(0).measureBoundary();
+            originMark = segnos.get(0);
+            origin = originMark.measureBoundary();
         }
         final int start = origin;
         // Only an unlabelled optical sign at a preceding shared barline can be the return trigger.
@@ -413,7 +417,28 @@ final class ScoreNavigationDetector {
         var trigger = triggers.get(0);
         directions.set(directions.indexOf(trigger),
                 new ScorePlaybackDirection(opticalCodaAnchors.get(trigger), ScorePlaybackDirection.Kind.TO_CODA));
-        directions.add(new ScorePlaybackDirection(boundary, jump.kind()));
+        if (originMark != null && !closingSegnos.isEmpty()) {
+            // The second printed Segno is at the very barline carrying this jump.
+            // Preserve the printed sign and explicitly link the earlier destination.
+            String id = "printed-coda-return:" + boundary + ":" + Math.round(jump.suffix().centerX() * width)
+                    + ":" + Math.round(jump.suffix().top() * height);
+            String target = originMark.details().eventId();
+            if (target.isEmpty()) {
+                target = id + ":segno";
+                directions.set(directions.indexOf(originMark), identifiedNavigation(origin, ScorePlaybackDirection.Kind.SEGNO,
+                        target, ""));
+            }
+            directions.add(identifiedNavigation(boundary, jump.kind(), id, target));
+        } else {
+            directions.add(new ScorePlaybackDirection(boundary, jump.kind()));
+        }
+    }
+
+    private static ScorePlaybackDirection identifiedNavigation(
+            int boundary, ScorePlaybackDirection.Kind kind, String id, String target) {
+        return new ScorePlaybackDirection(boundary, kind, new ScorePlaybackDirection.Details(
+                0, id, target, "", "", 2, List.of(), Optional.empty(),
+                ScorePlaybackDirection.AfterJumpRepeats.DEFAULT, "", List.of()));
     }
 
     private static boolean leadingCodaCaption(List<PlayingTechniqueDetector.Word> words,
@@ -722,6 +747,7 @@ final class ScoreNavigationDetector {
         var labelledDestinations = new java.util.HashSet<Glyph>();
         var explicitCodaDestinations = new HashSet<Integer>();
         var opticalCodaAnchors = new HashMap<ScorePlaybackDirection, Integer>();
+        var closingSegnos = new HashSet<ScorePlaybackDirection>();
         for (var phrase : completePhrases) {
             if (pairedPhrases.contains(phrase)) continue;
             var symbol = codaGlyphsByPhrase.get(phrase);
@@ -832,6 +858,10 @@ final class ScoreNavigationDetector {
                 direction = withReturnRepeatInstruction(direction, sourcePhrase, words, owner, width, height);
             } else direction = new ScorePlaybackDirection(boundary, mark.kind());
             if (!result.contains(direction)) result.add(direction);
+            if (segno && glyphs != null && glyphs.contains(mark) && inlineCodaJumps.size() == 1
+                    && inlineCodaJumps.get(0).boundary() == picked + 1 && previousOnStaff == picked
+                    && Math.abs(mark.centerX() - measures.get(picked).right()) * width <= owner.gap() * .7f)
+                closingSegnos.add(direction);
             if (mark.kind() == ScorePlaybackDirection.Kind.CODA && glyphs != null && glyphs.contains(mark)) {
                 if (firstOnStaff == picked && leadingCodaCaption(words, owner, measures.get(picked), width, height))
                     explicitCodaDestinations.add(boundary);
@@ -862,7 +892,8 @@ final class ScoreNavigationDetector {
                             direction.measureBoundary(), ScorePlaybackDirection.Kind.TO_CODA)));
         }
         if (inlineCodaJumps.size() == 1)
-            addInlineCodaTraversal(inlineCodaJumps.get(0), result, explicitCodaDestinations, opticalCodaAnchors);
+            addInlineCodaTraversal(inlineCodaJumps.get(0), result, explicitCodaDestinations, opticalCodaAnchors,
+                    closingSegnos, width, height);
         result.sort(
                 Comparator.comparingInt(ScorePlaybackDirection::measureBoundary)
                         .thenComparingInt(d -> d.kind().wireId()));
