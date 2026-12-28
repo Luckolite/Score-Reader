@@ -19,14 +19,19 @@ final class MixedStaffBrace {
 
     private MixedStaffBrace() {}
 
-    /** A uniform page still owns one half of a possible mixed-roster page seam. */
-    static List<SystemPair> pageEdgeProof(List<SystemPair> existing, List<ScoreNoteEvent> notes,
+    /** Retain a uniform expanded page's printed piano pair, or evidence for a page-edge tie. */
+    static List<SystemPair> pageProof(List<SystemPair> existing, List<ScoreNoteEvent> notes,
             SelectedMeasureOrigins origins, List<MeasureRegion> measures, byte[] labels,
             java.util.function.Supplier<List<PlayingTechniqueDetector.Staff>> staffs,
             byte[] source, byte[] prepared, int width, int height) {
-        if (!existing.isEmpty() || origins == null || !hasPageEdgeShoulder(notes, measures.size())) return existing;
+        if (!existing.isEmpty() || origins == null || !needsSourceProof(notes, measures.size())) return existing;
         var frames = origins.braceStaffFrames(measures, labels, false);
         return frames.isEmpty() ? existing : prove(frames, staffs.get(), measures, source, prepared, width, height);
+    }
+
+    static boolean needsSourceProof(List<ScoreNoteEvent> notes, int measureCount) {
+        return !notes.isEmpty() && notes.stream().allMatch(note -> note.staffCount() == 3)
+                || hasPageEdgeShoulder(notes, measureCount);
     }
 
     static boolean hasPageEdgeShoulder(List<ScoreNoteEvent> notes, int measureCount) {

@@ -389,7 +389,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     from .boundary_ties import resolve_boundary_ties
     from .staff_layout import has_accompaniment, has_braced_accompaniment
     mixed_opening = has_accompaniment(document)
-    braced_accompaniment = mixed_opening and has_braced_accompaniment(document)
+    braced_accompaniment = has_braced_accompaniment(document)
     for page in document['pages']:
         for event in page['events']:
             validate_export_event(event, require_staff=False)

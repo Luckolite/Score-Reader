@@ -89,6 +89,21 @@ class MixedStaffLayoutTests(unittest.TestCase):
             self.assertEqual(['1'] * 3 + ['2'] * 3, [n.findtext('staff') for n in measure.findall('note[pitch]')])
             self.assertEqual([str(DIVISIONS * 4)], [n.text for n in measure.findall('backup/duration')])
 
+    def test_uniform_expanded_page_uses_system_braces_without_page_roster_hint(self):
+        source = document(opening=False)
+        page = source['pages'][0]
+        page['printedSystemBraces'] = []
+        for index, region in enumerate(page['score']['measures']):
+            edges = [region[key] for key in ('left', 'right', 'top', 'bottom')]
+            page['printedSystemBraces'].append(dict(firstMeasureIndex=index, measureCount=1,
+                staffCount=3, openingBounds=edges, closingBounds=list(edges)))
+        voice, piano = self.render(source).findall('part')
+        self.assertEqual([3, 3, 3], [len(bar.findall('note[pitch]')) for bar in voice.findall('measure')])
+        self.assertEqual([6, 6, 6], [len(bar.findall('note[pitch]')) for bar in piano.findall('measure')])
+        self.assertEqual('brace', piano.findtext('measure[1]/attributes/part-symbol'))
+        page['printedSystemBraces'][1]['openingBounds'][0] += .01
+        self.assertEqual(3, len(self.render(source).findall('part')))
+
     def test_missing_and_stale_braces_cannot_join_parts(self):
         from sheet_music_recognition.staff_layout import has_accompaniment, retain
         for mutation in ('missing', 'changed-measure', 'incorrect-count'):

@@ -83,9 +83,16 @@ public class MixedStaffTieGuideTest {
         var decoded = OmrScoreInterpreter.analyzePage(geometry.labels(), pageSource, W, height, geometry.measures(),
                 pageSource, List.of(), null, geometry.sourceTracks(), List.of());
         assertTrue(decoded.score().notes().stream().anyMatch(n -> (n.boundaryTies() & shoulder) != 0));
-        var proved = MixedStaffBrace.pageEdgeProof(decoded.tieBraces(), decoded.score().notes(), origins,
+        var proved = MixedStaffBrace.pageProof(decoded.tieBraces(), decoded.score().notes(), origins,
                 geometry.measures(), geometry.labels(), decoded::physicalStaffs, pageSource, pageSource, W, height);
         assertEquals(List.of(staffCount), proved.stream().map(MixedStaffBrace.SystemPair::staffCount).toList());
+        var unbroken = decoded.score().notes().stream().map(note -> note.withBoundaryTies(0)).toList();
+        assertFalse(MixedStaffBrace.hasPageEdgeShoulder(unbroken, geometry.measures().size()));
+        var notation = MixedStaffBrace.pageProof(List.of(), unbroken, origins, geometry.measures(),
+                geometry.labels(), decoded::physicalStaffs, pageSource, pageSource, W, height);
+        assertEquals(staffCount == 3 ? proved : List.of(), notation);
+        assertEquals(List.of(), MixedStaffBrace.pageProof(List.of(), unbroken, origins, geometry.measures(),
+                geometry.labels().clone(), decoded::physicalStaffs, pageSource, pageSource, W, height));
     }
 
     private static Path fontPath() {

@@ -59,8 +59,10 @@ def accompaniment(pages, system_breaks, *, require_braces=False):
             else:
                 expanded_first |= not compact_gaps
                 expanded_gaps.append(gap)
-    if not compact_gaps or not expanded_gaps:
+    if not expanded_gaps:
         return False
+    if not compact_gaps:
+        return require_braces and all_proved
     if all_proved or require_braces:
         return all_proved
     if expanded_first or len(expanded_gaps) < 2:
