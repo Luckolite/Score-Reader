@@ -40,15 +40,15 @@ public class BracedCrossStaffBeamSourceTest {
         require(CrossStaffBeamDetector.markOpposed(List.of(note(1,2,1,.3f),note(0,2,-1,.4f)),
                 HEADS,source,WIDTH,HEIGHT).stream().filter(ScoreNoteEvent::crossStaffBeam).count()==2, "legacy pair");
         var beam = ScoreBeamSource.capture(2,2,List.of(),List.of());
-        var attached = BracedCrossStaffBeamSource.append(beam,owners);
+        var attached = BracedCrossStaffBeamSource.append(beam,owners,notes);
         require(attached.groups().size()==1 && attached.resolve().groups().get(0).bridgeMask(0)==1,
                 "physical endpoints and primary beam");
         var reordered = attached.edited(List.of(1,0)).resolve().groups().get(0);
         require(reordered.columns().get(0).owners().equals(List.of(1))
                 && reordered.columns().get(1).owners().equals(List.of(0)), "owner-preserving reorder");
         require(attached.edited(List.of(1,1)).resolve().groups().get(0).bridgeMask(0)==0, "lost or duplicated owner");
-        require(BracedCrossStaffBeamSource.append(attached,owners)==attached, "existing groups preserved");
-        require(BracedCrossStaffBeamSource.append(beam.edited(List.of(0,0)),owners).groups().isEmpty(),
+        require(BracedCrossStaffBeamSource.append(attached,owners,notes)==attached, "existing groups preserved");
+        require(BracedCrossStaffBeamSource.append(beam.edited(List.of(0,0)),owners,notes).groups().isEmpty(),
                 "duplicate anchors cannot be claimed");
 
         var physical = List.of(new PlayingTechniqueDetector.Staff(170,210,10,1,3),
@@ -81,4 +81,3 @@ public class BracedCrossStaffBeamSourceTest {
         if (!pass) throw new AssertionError(name);
     }
 }
-

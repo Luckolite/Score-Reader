@@ -1454,7 +1454,7 @@ public final class ScoreNoteTiming {
         if (score.rests().isEmpty() || score.beamSource().groups().isEmpty()) return java.util.Set.of();
         var notes = score.notes();
         var confirmed = java.util.Collections.<ScoreNoteEvent>newSetFromMap(new java.util.IdentityHashMap<>());
-        for (var group : score.beamSource().resolve().groups()) {
+        for (var group : BracedCrossStaffBeamSource.physicalBeamRuns(score.beamSource().resolve(), notes)) {
             int mask = group.source().bridges().get(0);
             if ((mask != 3 && mask != 7) || !group.source().hooks().isEmpty()
                     || group.source().bridges().stream().anyMatch(bridge -> bridge != mask)
@@ -1486,7 +1486,7 @@ public final class ScoreNoteTiming {
         var source = score.beamSource().resolve();
         var longer = new java.util.ArrayList<Integer>();
         var shortest = new java.util.HashMap<java.util.List<Integer>, java.util.List<Integer>>();
-        for (var group : source.groups()) {
+        for (var group : BracedCrossStaffBeamSource.physicalBeamRuns(source, notes)) {
             if (group.columns().stream().anyMatch(c -> !c.usable()
                     || c.owners().size() != c.source().members().size())) continue;
             int bridges = group.source().bridges().get(0);

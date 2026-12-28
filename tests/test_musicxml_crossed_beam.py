@@ -161,3 +161,40 @@ class BracedEnsembleCrossingTests(unittest.TestCase):
                 if proof:
                     self.assertEqual(['2', '1'], [n.findtext('staff') for n in beamed])
                     self.assertEqual(1, len({n.findtext('voice') for n in beamed}))
+
+    def test_joins_anchored_arms_without_splitting_the_piano_voice(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from sheet_music_recognition.musicxml import write_musicxml
+
+        edges=dict(left=.1,right=.9,top=.12,bottom=.75)
+        rows=[(0,.1,.2,0,1,72,0), (2,.12,.72,0,.25,48,1), (2,.2,.72,.25,.25,49,1),
+              (1,.3,.56,.5,.5,60,-1), (1,.45,.56,1,.5,61,-1)]
+        notes,events=[],[]
+        for index, (staff,x,y,start,duration,pitch,stem) in enumerate(rows):
+            fields=dict(staffIndex=staff,staffCount=3,measureIndex=0)
+            notes.append(dict(fields,pageY=y,positionInMeasure=x,clefBottomDiatonic=18 if staff==2 else 30,
+                              staffStep=0,stemDirection=stem,beamCount={.25:2,.5:1,1:0}[duration]))
+            events.append(dict(fields,startBeat=start,durationBeats=duration,midi=pitch,sourceNoteIndex=index))
+        anchors=[dict(pageIndex=0,noteIndex=i) for i in range(5)]
+        def group(id,indices,rails):
+            return dict(id=id,columns=[dict(members=[anchors[i]]) for i in indices],bridges=rails,hooks=[])
+        for crossing in (False, True):
+            with self.subTest(crossing=crossing), TemporaryDirectory() as directory:
+                groups = ([group('chain', [1, 2, 3, 4], [3, 1, 1])] if crossing
+                          else [group('left', [1, 2], [3]), group('right', [3, 4], [1])])
+                score = dict(measures=[edges], notes=notes,
+                             beamSource=dict(groups=groups, detachedColumns=[], noteOrigins=anchors))
+                brace = dict(firstMeasureIndex=0, measureCount=1, staffCount=3,
+                             openingBounds=list(edges.values()), closingBounds=list(edges.values()))
+                out = Path(directory) / 'crossing.musicxml'
+                write_musicxml(dict(pages=[dict(score=score, events=events, measureBeats=[4],
+                                               printedSystemBraces=[brace])]), out)
+                voice, piano = ET.parse(out).findall('part')
+                self.assertEqual(1, len(voice.findall('measure/note/pitch')))
+                self.assertEqual(4, len(piano.findall('measure/note/pitch')))
+                primary = [b.text for b in piano.findall("measure/note/beam[@number='1']")]
+                self.assertEqual(['begin', 'continue', 'continue', 'end'] if crossing
+                                 else ['begin', 'end', 'begin', 'end'], primary)
+                if crossing:
+                    self.assertEqual(1, len({n.findtext('voice') for n in piano.findall('measure/note[beam]')}))

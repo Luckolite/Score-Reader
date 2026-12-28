@@ -5,7 +5,7 @@
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from dataclasses import dataclass
-from itertools import accumulate
+from itertools import accumulate, groupby
 from xml.etree.ElementTree import Element, SubElement
 
 from .musicxml_notation import note_type
@@ -45,6 +45,42 @@ def bind(source, events):
             columns.append(())
         groups.append((columns, group['bridges'], group['hooks']))
     return groups
+
+
+def physical_beam_runs(groups, source_groups, events):
+    """Preserve the original same-staff runs for voice and duration evidence."""
+    runs = []
+    for group, source in zip(groups, source_groups, strict=True):
+        columns, rails, hooks = group
+        cuts = []
+        lanes = []
+        if len(columns) >= 3 and source.get('tupletMark') is None:
+            for column, original in zip(columns, source['columns'], strict=True):
+                if not column or len(column) != len(original['members']):
+                    break
+                local = {(events[i].get('measureIndex'), events[i].get('staffCount'), events[i].get('staffIndex'))
+                         for i in column}
+                if len(local) != 1:
+                    break
+                lane = next(iter(local))
+                if (type(lane[0]) is not int or lane[1] != 3 or lane[2] not in (1, 2)
+                        or lanes and lane[0] != lanes[0][0]):
+                    break
+                lanes.append(lane)
+            if len(lanes) == len(columns):
+                cuts = [i for i in range(1, len(lanes)) if lanes[i] != lanes[i-1]]
+                if any(rails[i-1] != 1 for i in cuts):
+                    cuts = []
+        if not cuts:
+            runs.append((group, source.get('tupletMark')))
+            continue
+        boundaries = [0, *cuts, len(columns)]
+        for first, end in zip(boundaries, boundaries[1:]):
+            if end - first >= 2:
+                local_hooks = [dict(h, columnIndex=h['columnIndex']-first) for h in hooks
+                               if first <= h['columnIndex'] < end]
+                runs.append(((columns[first:end], rails[first:end-1], local_hooks), None))
+    return runs
 
 
 def opposed_attacks(groups, beamed_owners, bar_starts):
@@ -359,3 +395,97 @@ def finish_owned_crossings(root, groups, rendered_columns, divisions, printed_re
             beam.text = value
             node.insert(list(node).index(node.find('staff'))+1,beam)
         measure[:] = [lower if n is rest else padding if n is lower else n for n in nodes]
+
+
+def finish_owned_piano_chains(part, groups, rendered_columns, printed_rests=()):
+    """Render a complete anchored cross-staff chain within the joined piano."""
+    measures = {node: measure for measure in part.findall('measure') for node in measure}
+    for group in groups:
+        owners, rails, _ = group
+        if not 3 <= len(owners) <= 32 or not all(len(c) == 1 for c in owners):
+            continue
+        columns = [rendered_columns.get(frozenset(c)) for c in owners]
+        if any(c is None or c.grace_position is not None or c.node.find('chord') is not None
+               or c.node.find('time-modification') is not None for c in columns):
+            continue
+        if any(a.end != b.start or not a.precedes(b, mask) or
+               mask >= 1 << min(a.levels, b.levels) for a, b, mask in zip(columns, columns[1:], rails)):
+            continue
+        measure = measures.get(columns[0].node)
+        if measure is None or any(measures.get(c.node) is not measure for c in columns):
+            continue
+        staffs = [c.node.findtext('staff') for c in columns]
+        if set(staffs) != {'1', '2'}:
+            continue
+        upper = {c.node.findtext('voice') for c, staff in zip(columns, staffs) if staff == '1'}
+        lower = {c.node.findtext('voice') for c, staff in zip(columns, staffs) if staff == '2'}
+        if len(upper) != 1 or len(lower) != 1 or upper == lower:
+            continue
+        voice = next(iter(upper))
+        cursor = 0
+        starts = {}
+        nodes = list(measure)
+        for node in nodes:
+            if node.tag in ('backup', 'forward'):
+                cursor += int(node.findtext('duration')) * (1 if node.tag == 'forward' else -1)
+            elif node.tag == 'note' and node.find('chord') is None and node.find('grace') is None:
+                starts[node] = cursor
+                cursor += int(node.findtext('duration'))
+        origin = starts.get(columns[0].node, -1) - columns[0].start
+        if any(starts.get(c.node, -1) != c.start + origin or
+               int(c.node.findtext('duration', '0')) != c.end - c.start for c in columns):
+            continue
+        upper_gaps = {}
+        for node, start in starts.items():
+            if (not node.attrib and node.findtext('voice') == voice and node.findtext('staff') == '1'
+                    and [child.tag for child in node][:3] == ['rest', 'duration', 'voice']
+                    and all(child.tag in ('rest', 'duration', 'voice', 'type', 'dot', 'staff') for child in node)
+                    and not node[0].attrib and not len(node[0])):
+                upper_gaps.setdefault(start, []).append(node)
+        changes = {}
+        admitted = True
+        for staff, run in groupby(zip(staffs, columns), key=lambda value: value[0]):
+            if staff != '2':
+                continue
+            chain = [column for _, column in run]
+            if any(c.node.find('tie') is not None or
+                   (nodes.index(c.node) + 1 < len(nodes) and nodes[nodes.index(c.node) + 1].find('chord') is not None)
+                   for c in chain):
+                admitted = False
+                break
+            left, right = chain[0].start, chain[-1].end
+            if any(start < right and end > left for start, end in printed_rests):
+                admitted = False
+                break
+            gaps = []
+            position = left + origin
+            while position < right + origin:
+                choices = upper_gaps.get(position, ())
+                if len(choices) != 1:
+                    break
+                duration = int(choices[0].findtext('duration'))
+                if duration <= 0:
+                    break
+                gaps.append(choices[0])
+                position += duration
+            if not gaps or position != right + origin:
+                admitted = False
+                break
+            changes[gaps[0]] = [c.node for c in chain]
+            changes.update({gap: [] for gap in gaps[1:]})
+            for c in chain:
+                pad = Element('forward')
+                for tag in ('duration', 'voice', 'staff'):
+                    SubElement(pad, tag).text = c.node.findtext(tag)
+                changes[c.node] = [pad]
+        if not admitted:
+            continue
+        for column in columns:
+            column.node.find('voice').text = voice
+            for beam in column.node.findall('beam'):
+                column.node.remove(beam)
+        measure[:] = [n for node in nodes for n in changes.get(node, (node,))]
+        # Reuse normal rail/hook output now that every column belongs to one voice.
+        rebound = {frozenset(c): WrittenColumn(column.node, 'piano', column.bar, int(voice),
+                   column.start, column.end) for c, column in zip(owners, columns)}
+        write([group], rebound)

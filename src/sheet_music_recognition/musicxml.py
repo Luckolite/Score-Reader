@@ -451,6 +451,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     printed_rest_groups = []
     printed_triplets = []
     printed_beams = []
+    staff_beam_runs = []
     continuations = set()
     octave_owned = {}
     accidental_source_marks = set()
@@ -596,9 +597,14 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             beam = checked_beams(beam, len(source_notes))
             groups = beam_export.bind(beam, page['events'])
             first_event = len(events)
-            for group, (identities, bridges, hooks) in zip(beam['groups'], groups, strict=True):
+            for identities, bridges, hooks in groups:
                 columns = [tuple(first_event + index for index in col) for col in identities]
                 printed_beams.append((columns, bridges, hooks))
+            staff_runs = beam_export.physical_beam_runs(groups, beam['groups'], page['events'])
+            groups = [group for group, _ in staff_runs]
+            for (identities, bridges, hooks), tuplet_mark in staff_runs:
+                columns = [tuple(first_event + index for index in col) for col in identities]
+                staff_beam_runs.append((columns, bridges, hooks))
                 leading_sixteenths = len(columns) == 4 and bridges == [3, 1, 1]
                 if not all(columns) or not (leading_sixteenths or len(columns) == 3 and bridges == [1, 1]):
                     continue
@@ -611,7 +617,6 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                     if len(figures) != 1:
                         break
                     pattern.append(figures.pop())
-                tuplet_mark = group.get('tupletMark')
                 dotted = pattern == [(1, 1), (2, 0), (1, 0)]
                 if (leading_sixteenths and pattern == [(2, 0), (2, 0), (1, 0), (1, 0)]
                         or not leading_sixteenths and (pattern in ([(1, 0), (2, 0), (1, 0)], [(1, 0)] * 3)
@@ -1082,7 +1087,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     misc = element(identification, 'miscellaneous')
     element(misc, 'miscellaneous-field', 'Concert-pitch reconstruction; recognition and estimated timing require review.', name='interpretation')
     part_list = element(root, 'part-list')
-    beam_continuations = {i for columns, _, _ in printed_beams for column in columns[1:] for i in column}
+    beam_continuations = {i for columns, _, _ in staff_beam_runs for column in columns[1:] for i in column}
     beamed_owners = {owner for columns, _, _ in printed_beams for column in columns for owner in column}
     crossed_heads = set()
     rendered_beam_columns = {}
@@ -1333,7 +1338,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                 pair_voices[pair] = voice + 1
             for n in chord:
                 n['voice'] = voice + 1
-        beam_export.retain_voices(printed_beams, groups, bar_starts, bar_ends)
+        beam_export.retain_voices(staff_beam_runs, groups, bar_starts, bar_ends)
         by_source = {n['sourceIdentity']: n for n in notes}
         mixed_edges = {}
         mixed_bars = set()
@@ -1696,7 +1701,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             emitted_measures = part.findall('measure')
             octave_staff_spans[part] = [(emitted_measures[first:last + 1], shift, bounds)
                                         for first, last, shift, bounds in staff_spans]
-    beam_export.write(printed_beams, rendered_beam_columns)
+    beam_export.write(staff_beam_runs, rendered_beam_columns)
     if sum(map(len, octave_staff_spans.values())) != len(printed_octaves):
         raise ValueError('A printed octave span has no unique exported staff')
     octave_shift_export.apply(root, octave_owned, octave_measure_pages, octave_staff_spans,
@@ -1717,6 +1722,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         if piano is not None:
             beam_export.finish_owned_crossings(root, printed_beams, rendered_beam_columns, DIVISIONS,
                                                 upper_rests, part=piano)
+            beam_export.finish_owned_piano_chains(piano, printed_beams, rendered_beam_columns, upper_rests)
     first_score = document['pages'][0].get('score', {})
     known_meter = 'initialMeter' in document or any(
         c.get('measureIndex') == 0 for c in first_score.get('meterChanges', []))
