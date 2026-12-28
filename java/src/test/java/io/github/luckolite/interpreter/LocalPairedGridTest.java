@@ -34,6 +34,47 @@ public final class LocalPairedGridTest {
         assertEquals(FAR, repair(continued, continued.clone(), new byte[continued.length]).get(4).intValue());
     }
 
+    @Test public void trimsOnlyAnExteriorCutBeforeTheCommonPrintedOpening() {
+        int near = 240, physical = 248, exterior = 80;
+        List<Integer> cuts = List.of(exterior, near, START, CLOSING);
+        byte[] source = printedPair(CLOSING);
+        for (int y = 0; y < HEIGHT; y++)
+            Arrays.fill(source, y * WIDTH, y * WIDTH + physical, (byte) 255);
+        for (int y = floor(UPPER, physical) - 4 * GAP; y <= floor(LOWER, physical); y++)
+            source[y * WIDTH + physical] = 25;
+
+        byte[] labels = new byte[source.length];
+        int speck = physical - 8;
+        labels[(floor(UPPER, speck) - 3 * GAP) * WIDTH + speck] = OmrMeasurePostProcessor.NOTEHEAD;
+        List<Integer> repaired = opening(source, source.clone(), labels, cuts);
+        assertEquals(3, repaired.size());
+        assertEquals(physical, repaired.get(0), 2);
+
+        int outside = exterior + 3 * GAP;
+        labels[floor(LOWER, outside) * WIDTH + outside] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertEquals(cuts, opening(source, source.clone(), labels, cuts));
+
+        byte[] rawWithoutConnector = source.clone();
+        for (int y = floor(UPPER, physical); y < floor(LOWER, physical) - 4 * GAP; y++)
+            rawWithoutConnector[y * WIDTH + physical] = (byte) 255;
+        assertEquals(cuts, opening(rawWithoutConnector, source, new byte[labels.length], cuts));
+    }
+
+    private static List<Integer> opening(byte[] source, byte[] prepared, byte[] labels, List<Integer> cuts) {
+        int exterior = cuts.get(0), near = cuts.get(1);
+        var first = new OmrMeasurePostProcessor.StaffRun(UPPER - 4 * GAP, UPPER, GAP, near, CLOSING,
+                cuts.subList(1, cuts.size()), 0, StaffPitchTrack.linear(WIDTH, UPPER, GAP, 0));
+        var second = new OmrMeasurePostProcessor.StaffRun(LOWER - 4 * GAP, LOWER, GAP, exterior, CLOSING,
+                cuts, 0, StaffPitchTrack.linear(WIDTH, LOWER, GAP, -.034f));
+        var system = new OmrMeasurePostProcessor.SystemRun(first);
+        system.members.add(second);
+        system.lastStaff = second;
+        system.bottom = second.bottom();
+        system.boundaries = cuts;
+        CurvedSystemOpening.trimOrphanPairedOpenings(List.of(system), labels, prepared, source, WIDTH, HEIGHT);
+        return system.boundaries;
+    }
+
     private static List<Integer> repair(byte[] source, byte[] prepared, byte[] labels) {
         var upper = new OmrMeasurePostProcessor.StaffRun(UPPER - 4 * GAP, UPPER, GAP, 100, CLOSING,
                 List.of(100, START, CLOSING), 0, StaffPitchTrack.linear(WIDTH, UPPER, GAP, 0));

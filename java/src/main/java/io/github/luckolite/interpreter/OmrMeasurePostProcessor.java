@@ -116,6 +116,7 @@ final class OmrMeasurePostProcessor {
         recoverSlantedOpeningDivider(systems, gray, source, width, height);
         CurvedSystemOpening.recoverPairedClosings(systems, labels, gray, source, width, height);
         CurvedSystemOpening.recoverPairedOpenings(systems, labels, gray, source, width, height);
+        CurvedSystemOpening.trimOrphanPairedOpenings(systems, labels, gray, source, width, height);
         CurvedSystemOpening.trimOrphanPairedClosings(systems, labels, gray, source, width, height);
         CurvedSystemOpening.recoverLocalPairDividers(systems, gray, source, width, height);
         for (var system : systems) {

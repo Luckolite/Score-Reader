@@ -38,6 +38,74 @@ final class CurvedSystemOpening {
         }
     }
 
+    /** Drops a single-staff exterior cut when both original rails share a later opening. */
+    static void trimOrphanPairedOpenings(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height) {
+        if (prepared == null || source == null || prepared == source || prepared.length != source.length) return;
+        for (var system : systems) {
+            if (system.members.size() != 2 || system.gap < 8 || system.gap > 30
+                    || system.boundaries.size() < 4) continue;
+            var upper = system.firstStaff;
+            var lower = system.lastStaff;
+            if (upper.track() == null || lower.track() == null) continue;
+            var cuts = system.boundaries;
+            int far = cuts.get(0), edge = cuts.get(1);
+            float gap = system.gap;
+            if (edge - far < 3 * gap || edge - far > 15 * gap
+                    || Math.abs(far - Math.min(upper.left(), lower.left())) > gap * .85f
+                    || Math.abs(edge - Math.max(upper.left(), lower.left())) > gap * .85f) continue;
+            var hi = localOpeningTrack(upper, source, width, height, edge, gap);
+            var lo = localOpeningTrack(lower, source, width, height, edge, gap);
+            if (hi == null || lo == null) continue;
+            int actual = openingConnector(hi, lo, prepared, source, width, height,
+                    Math.max(3, edge - Math.round(gap)), edge + Math.round(gap * 2), gap);
+            if (actual < 0 || !noHeadBefore(labels, width, height, far, actual, gap, hi)
+                    || !noHeadBefore(labels, width, height, far, actual, gap, lo)) continue;
+            var revised = new ArrayList<>(cuts.subList(1, cuts.size()));
+            revised.set(0, actual);
+            system.boundaries = List.copyOf(revised);
+            system.openingUpper = hi;
+            system.openingLower = lo;
+        }
+    }
+
+    private static boolean noHeadBefore(byte[] labels, int width, int height, int far, int edge,
+            float gap, StaffPitchTrack track) {
+        for (int x = far; x < edge - gap * .45f; x++) {
+            var frame = track.at(x);
+            int top = Math.max(0, Math.round(frame[0] - 6 * frame[1]));
+            int bottom = Math.min(height - 1, Math.round(frame[0] + 2 * frame[1]));
+            for (int y = top; y <= bottom; y++) {
+                int at = y * width + x;
+                byte head = OmrMeasurePostProcessor.NOTEHEAD;
+                if (labels[at] != head) continue;
+                if (x < edge - gap) return false;
+                // A connector can have an isolated pixel classified as a head.
+                // Keep a close fragment when it has another head pixel beside it.
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                        if ((dx != 0 || dy != 0) && x + dx >= 0 && x + dx < width
+                                && y + dy >= 0 && y + dy < height
+                                && labels[at + dy * width + dx] == head) return false;
+            }
+        }
+        return true;
+    }
+
+    private static StaffPitchTrack localOpeningTrack(StaffRun row, byte[] source, int width, int height,
+            int edge, float gap) {
+        // Sample past the clefs and signature, where both sets of lines are readable.
+        int near = edge + Math.round(gap * 6.7f), farther = edge + Math.round(gap * 8.8f);
+        if (farther >= width) return null;
+        var first = localSourceRules(source, width, height, near, row.track().at(near));
+        var second = localSourceRules(source, width, height, farther, row.track().at(farther));
+        if (first == null || second == null || Math.abs(first[0] - second[0]) > gap * .6f
+                || Math.abs(first[1] - second[1]) > gap * .15f) return null;
+        return StaffPitchTrack.fromVerifiedSamples(List.of(
+                new float[] {near, first[0], first[1]},
+                new float[] {farther, second[0], second[1]}));
+    }
+
     /** The row union can admit a paper edge reported by only one of the two staves. */
     static void trimOrphanPairedClosings(List<SystemRun> systems, byte[] labels, byte[] prepared,
             byte[] source, int width, int height) {
