@@ -6249,12 +6249,22 @@ final class OmrMeasurePostProcessor {
         int firstRow = Math.max(0, top);
         int lastRow = Math.min(height - 1, bottom);
         if (firstRow > lastRow) return false;
-        for (int y = firstRow; y <= lastRow; y++) {
+        boolean blank = true;
+        for (int y = firstRow; y <= lastRow && blank; y++) {
             for (int x = left; x <= right; x++) {
                 int pixel = y * width + x;
-                if (labels[pixel] != 0 || (gray[pixel] & 255) < 150) return false;
+                if (labels[pixel] != 0 || (gray[pixel] & 255) < 150) {
+                    blank = false;
+                    break;
+                }
             }
         }
+        // A scan edge can leave vertical marks after the final rule. Where two
+        // or more staves terminate together, test the rail extent rather than
+        // requiring the margin to be white.
+        if (!blank && (system.members.size() < 2 || right - left > system.gap * 5
+                || countLabel(labels, width, height, NOTEHEAD, left, right, firstRow, lastRow)
+                        >= Math.max(2, Math.round(system.gap * .45f)))) return false;
         // Confirm the closing rule from source ink on each staff before dropping the tail.
         for (StaffRun staff : system.members) {
             float[] local = staff.track == null ? null : staff.track.at(rule);
@@ -6267,8 +6277,30 @@ final class OmrMeasurePostProcessor {
                     || ClosedHeadBarlineGuard.attached(gray, width, height, rule, first, last, gap)) {
                 return false;
             }
+            if (!blank && !staffEndsAtRule(gray, width, height, staff, rule, left, right, gap)) return false;
         }
         return true;
+    }
+
+    private static boolean staffEndsAtRule(byte[] gray, int width, int height, StaffRun staff,
+            int rule, int left, int right, float gap) {
+        int before = rule - Math.round(gap * 1.5f);
+        if (before <= staff.left || railCountAt(gray, width, height, staff, before) < 4) return false;
+        int step = Math.max(1, Math.round(gap * .33f));
+        for (int x = left; x <= right; x += step)
+            if (railCountAt(gray, width, height, staff, x) >= 3) return false;
+        return true;
+    }
+
+    private static int railCountAt(byte[] gray, int width, int height, StaffRun staff, int x) {
+        float[] local = staff.track == null ? null : staff.track.at(x);
+        float gap = local == null ? staff.gap : local[1];
+        float bottom = local == null ? staff.bottom + staff.slope * (x - width * .5f) : local[0];
+        int count = 0, radius = Math.max(2, Math.round(gap * .27f));
+        for (int i = 0; i < 5; i++)
+            if (thinHorizontalInk(gray, width, height, x, Math.round(bottom - i * gap), radius, gap, 205))
+                count++;
+        return count;
     }
 
     /** On a system break, real double dividers and independent keys on both staves
