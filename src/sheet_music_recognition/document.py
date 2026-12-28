@@ -21,7 +21,7 @@ from .clef_continuity import resolve as resolve_document_clefs
 from .clock_context import bind_document
 from .page_processing_budget import decoder_timeout_seconds
 from .reader import _DEFAULT_METER
-from .signature_context import outgoing, printed_restart
+from .signature_context import omitted_page_context, outgoing, printed_restart
 
 
 class _DecoderPipeError(RuntimeError):
@@ -107,6 +107,19 @@ def _decoder_pipe(java, jar):
                         process.kill()
 
 
+def _signature_pitch_change(page, candidate, before, after):
+    owner = before.get('sourceNoteIndex')
+    notes = page['score']['notes']
+    if (page['initialKeyFifths'] == candidate['initialKeyFifths']
+            or type(owner) is not int or not 0 <= owner < len(notes)
+            or type(before.get('midi')) is not int or type(after.get('midi')) is not int
+            or abs(before['midi'] - after['midi']) > 2):
+        return False
+    note = notes[owner]
+    return (note.get('writtenAccidental') == 2 and note.get('measureIndex') == before.get('measureIndex')
+            and note.get('staffIndex') == before.get('staffIndex'))
+
+
 def _same_replay_source(page, candidate):
     """The fallback signature may change pitch or bar length, never the printed owners."""
     if any(page.get(k) != candidate.get(k) for k in page.keys() | candidate.keys()
@@ -130,17 +143,8 @@ def _same_replay_source(page, candidate):
         if (type(bar) is not int or not 0 <= bar < len(beats)
                 or any(a.get(k) != b.get(k) for k in a.keys() | b.keys() if k not in ("midi", "startBeat"))):
             return False
-        if a.get("midi") != b.get("midi"):
-            owner = a.get("sourceNoteIndex")
-            if (page["initialKeyFifths"] == candidate["initialKeyFifths"] or type(owner) is not int
-                    or not 0 <= owner < len(page["score"]["notes"])
-                    or type(a.get("midi")) is not int or type(b.get("midi")) is not int
-                    or abs(a["midi"] - b["midi"]) > 2):
-                return False
-            note = page["score"]["notes"][owner]
-            if (note.get("writtenAccidental") != 2 or note.get("measureIndex") != bar
-                    or note.get("staffIndex") != a.get("staffIndex")):
-                return False
+        if a.get('midi') != b.get('midi') and not _signature_pitch_change(page, candidate, a, b):
+            return False
         old_start, new_start = offsets[bar]
         # Compare bar-relative phase. A closing attack can already be clamped to
         # fit its written duration against the old or new right edge.
@@ -155,6 +159,32 @@ def _same_replay_source(page, candidate):
     return True
 
 
+def _same_signature_owners(page, candidate):
+    """A known meter may rebuild the clocks. It cannot replace a visual owner."""
+    recalculate = ('initialMeter', 'initialKeyFifths', 'measureBeats', 'totalBeats', 'events',
+                   'timingReviewMeasures', 'warnings')
+    if any(page.get(k) != candidate.get(k) for k in page.keys() | candidate.keys() if k not in recalculate):
+        return False
+    if ([warning for warning in page.get('warnings', ()) if not warning.startswith('Check rhythm in these')]
+            != [warning for warning in candidate.get('warnings', ()) if not warning.startswith('Check rhythm in these')]):
+        return False
+    if (len(page['events']) != len(candidate['events'])
+            or len(page['measureBeats']) != len(candidate['measureBeats'])):
+        return False
+    derived = {'midi'}
+    if page['initialMeter'] != candidate['initialMeter']:
+        derived.update(('writtenPlacement', 'startBeat', 'durationBeats', 'durationFallback'))
+    elif page['measureBeats'] != candidate['measureBeats'] or page['totalBeats'] != candidate['totalBeats']:
+        return False
+    for before, after in zip(page['events'], candidate['events']):
+        if any(before.get(k) != after.get(k) for k in before.keys() | after.keys()
+               if k not in derived):
+            return False
+        if before.get('midi') != after.get('midi') and not _signature_pitch_change(page, candidate, before, after):
+            return False
+    return True
+
+
 def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
                        key_fifths=0, width=None, annotations=None, progress=None, instrument=None,
                        _release_after_prediction=False, _rendered_raster=False):
@@ -162,7 +192,9 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
     source = Path(source)
     if not 15 <= bpm <= 400:
         raise ValueError("BPM must be 15..400")
-    if meter is not _DEFAULT_METER:
+    allow_meter = meter is _DEFAULT_METER
+    allow_key = key_fifths == 0
+    if not allow_meter:
         meter = tuple(meter)
     if len(meter) != 2 or any(type(value) is not int for value in meter):
         raise ValueError("meter must be a numerator/denominator integer pair")
@@ -171,6 +203,7 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
     source_bytes = source.read_bytes()
     source_sha = hashlib.sha256(source_bytes).hexdigest()
     initial_meter = list(meter)
+    initial_key = key_fifths
     key = key_fifths
     results = []
     before_preview = None
@@ -314,7 +347,15 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                 finally:
                     page.close()
 
-            if selected_count > 1 and getattr(engine.interpret, "__func__", None) is Interpreter.interpret:
+            native = getattr(engine.interpret, "__func__", None) is Interpreter.interpret
+            can_read_context = (native and annotations is None and (allow_key or allow_meter)
+                                and getattr(engine, '_inprocess_decoder', None) is None)
+
+            def omitted_predecessor(index, number):
+                return (can_read_context and number > 1
+                        and (index == 0 or selected[index - 1] != number - 1))
+
+            if native and (selected_count > 1 or omitted_predecessor(0, selected[0])):
                 engine._validate_decode_context(meter, key, selected[0] - 1, instrument)
 
                 def prepare(number, index):
@@ -422,11 +463,61 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                         return page
                     return retry
 
+                def decode_with_predecessor(prepared, index, number):
+                    nonlocal key, meter, initial_key
+                    try:
+                        page = decode(prepared, meter, key, number - 1, instrument)
+                    except _DecoderPipeError:
+                        if selected_count != 1:
+                            raise
+                        page = engine._decode_page(prepared, meter, key, number - 1, instrument,
+                                                   run_decoder=isolated_retry)
+                    score = page['score']
+                    wants_key = allow_key and not any(mark['measureIndex'] == 0 for mark in score.get('keyChanges', ()))
+                    wants_meter = allow_meter and not any(mark['measureIndex'] == 0 for mark in score.get('meterChanges', ()))
+                    if (not score['measures'] or score.get('firstMeasureNumber') == 1
+                            or not (wants_key or wants_meter)):
+                        return page
+                    try:
+                        prior = render(number - 1, index, lambda image, supplied, **extra: engine._prepare_page(
+                            image, width, supplied, **extra))
+                        previous = engine._decode_page(prior, _DEFAULT_METER, 0, number - 2, instrument,
+                                                       run_decoder=isolated_retry)
+                        del prior
+                        inherited_key, inherited_meter = omitted_page_context(
+                            previous, page, key, meter, wants_key, wants_meter)
+                        if (inherited_key, inherited_meter) == (key, meter):
+                            return page
+                        candidate = engine._decode_page(prepared, inherited_meter, inherited_key,
+                                                        number - 1, instrument, run_decoder=isolated_retry)
+                    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+                        return page
+                    if not _same_signature_owners(page, candidate):
+                        return page
+                    context_source = dict(documentSha256=source_sha, predecessor=number - 1)
+                    if inherited_key != key:
+                        context_source['keyFifths'] = inherited_key
+                    if inherited_meter != meter:
+                        context_source['meter'] = list(inherited_meter)
+                    candidate['openingSignatureContext'] = context_source
+                    key, meter = inherited_key, inherited_meter
+                    if index == 0:
+                        initial_key = key
+                        initial_meter[:] = meter
+                    return candidate
+
                 prepared = prepare(selected[0], 0)
                 with _document_page_decoder(engine) as decode, ThreadPoolExecutor(
                         max_workers=1, thread_name_prefix="score-decoder") as worker:
                     for index, number in enumerate(selected):
                         engine._validate_decode_context(meter, key, number - 1, instrument)
+                        if omitted_predecessor(index, number):
+                            # The omitted page and the selected page share the two-raster budget.
+                            page = worker.submit(decode_with_predecessor, prepared, index, number).result()
+                            accept(page, number, source_count, selected_count)
+                            if index + 1 < selected_count:
+                                prepared = prepare(selected[index + 1], index + 1)
+                            continue
                         if delayed is not None:
                             # Do not allocate a third raster while the previous one can still be used.
                             page = worker.submit(decode_ordered, prepared, number - 1).result()
@@ -463,6 +554,6 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
         "inputName": source.name,
         "initialBpm": bpm,
         "initialMeter": initial_meter,
-        "initialKeyFifths": key_fifths,
-        "pages": resolve_document_clefs(results, key_fifths),
+        "initialKeyFifths": initial_key,
+        "pages": resolve_document_clefs(results, initial_key),
     })

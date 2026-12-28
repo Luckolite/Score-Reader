@@ -317,6 +317,98 @@ class BoundarySignatureContextTest(unittest.TestCase):
                     expected = [0, -2, -1, -1]
                 self.assertEqual(expected, initial)
 
+    def test_interior_selection_probes_only_the_immediate_source_page(self):
+        from sheet_music_recognition.document import _DecoderPipeError
+        from sheet_music_recognition.reader import Interpreter
+
+        for mode in ('numbered', 'unnumbered', 'restart', 'changed_staff', 'new_opening',
+                     'changed_owner', 'unavailable', 'fully_explicit', 'meter_override',
+                     'new_after_final_bar', 'gap', 'pipe_failure'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / 'selection.pdf'
+                path.write_bytes(b'original test input')
+                previous, current = example()['pages']
+                before, after = previous['score'], current['score']
+                before['measures'] = [{'top': .1}]
+                after['measures'] = [{'top': .24 if mode == 'new_opening' else .1}]
+                before['firstMeasureNumber'] = 9 if mode == 'numbered' else 0
+                after['firstMeasureNumber'] = {'numbered': 10, 'restart': 1}.get(mode, 0)
+                for score in (before, after):
+                    score['notes'] = [dict(measureIndex=0, staffCount=2, staffIndex=0, clefBottomDiatonic=30),
+                                      dict(measureIndex=0, staffCount=2, staffIndex=1, clefBottomDiatonic=18)]
+                if mode == 'new_after_final_bar':
+                    previous['printedBarlineStyles'] = [dict(measureIndex=0, style='light-heavy')]
+                if mode == 'changed_staff':
+                    after['notes'][1]['clefBottomDiatonic'] = 30
+                if mode == 'fully_explicit':
+                    after.update(keyChanges=[dict(measureIndex=0, fifths=2)],
+                                 meterChanges=[dict(measureIndex=0, numerator=3, denominator=4)])
+                pdf = MagicMock()
+                pdf.__len__.return_value = 3
+                source = pdf.__getitem__.return_value
+                source.get_size.return_value = (100, 100)
+                source.get_textpage.return_value.get_text_range.return_value = ""
+                source.get_textpage.return_value.count_chars.return_value = 0
+                source.render.return_value.to_pil.side_effect = lambda: Image.new('L', (64, 64))
+                engine = Interpreter.__new__(Interpreter)
+                engine._decoder_scope = True
+                engine._validate_decode_context = Mock()
+                calls = []
+
+                def prepare(instance, image, width, supplied, **extra):
+                    return object()
+
+                def decode(instance, prepared, meter, key, index, instrument, *, run_decoder=None):
+                    calls.append((index, tuple(meter), key))
+                    if mode == 'pipe_failure' and index == 2 and run_decoder is None:
+                        raise _DecoderPipeError('no reusable preview')
+                    if index == 1 and mode == 'unavailable':
+                        raise RuntimeError('context unavailable')
+                    if index == 0 and mode != 'gap':
+                        raise AssertionError('scanned past the immediate predecessor')
+                    page = copy.deepcopy(previous if index == 1 else current)
+                    page.update(initialKeyFifths=key, initialMeter=list(meter))
+                    if index == 2 and key and mode == 'changed_owner':
+                        page['score']['notes'][0]['staffIndex'] = 1
+                    return page
+
+                opts = {'meter': (3, 4), 'key_fifths': 2} if mode == 'meter_override' else {}
+                progress = Mock()
+                with (patch.dict(sys.modules, {'pypdfium2': Mock(PdfDocument=Mock(return_value=pdf), raw=Mock())}),
+                      patch.object(Interpreter, '_prepare_page', prepare),
+                      patch.object(Interpreter, '_decode_page', decode)):
+                    selected_pages = [1, 3] if mode == 'gap' else [3]
+                    doc = interpret_document(engine, path, pages=selected_pages, width=64, progress=progress, **opts)
+                self.assertEqual(selected_pages, [page['sourcePage'] for page in doc['pages']])
+                self.assertEqual(selected_pages, [call.args[2] for call in progress.call_args_list])
+                rows = [index for index, _, _ in calls]
+                if mode == 'gap':
+                    self.assertEqual([0, 2, 1, 2], rows)
+                elif mode == 'pipe_failure':
+                    self.assertEqual([2, 2, 1, 2], rows)
+                elif mode in ('numbered', 'unnumbered', 'changed_owner'):
+                    self.assertEqual([2, 1, 2], rows)
+                elif mode in ('fully_explicit', 'meter_override', 'restart'):
+                    self.assertEqual([2], rows)
+                else:
+                    self.assertEqual([2, 1], rows)
+                selected = doc['pages'][-1]
+                inherited = mode in ('numbered', 'unnumbered', 'gap', 'pipe_failure')
+                key = -2 if inherited else opts.get('key_fifths', 0)
+                meter = [6, 8] if inherited else list(opts.get('meter', (4, 4)))
+                self.assertEqual(key, selected['initialKeyFifths'])
+                self.assertEqual(meter, selected['initialMeter'])
+                self.assertEqual(0 if mode == 'gap' else key, doc['initialKeyFifths'])
+                self.assertEqual([4, 4] if mode == 'gap' else meter, doc['initialMeter'])
+                from sheet_music_recognition.signature_context import openings
+                if inherited:
+                    self.assertEqual(2, selected['openingSignatureContext']['predecessor'])
+                    self.assertEqual((-2, (6, 8)), list(openings(doc['pages'], 0, (4, 4)))[-1][1:])
+                    selected['sourcePage'] = 4
+                    self.assertEqual((0, (4, 4)), next(openings([selected], 0, (4, 4)))[1:])
+                else:
+                    self.assertNotIn('openingSignatureContext', selected)
+
     def test_decoder_receives_context_only_for_the_intended_page(self):
         pdf = MagicMock()
         pdf.__len__.return_value = 3

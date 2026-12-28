@@ -1,7 +1,8 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Carry active signatures and proved next-page declarations across page edges."""
-from .navigation import source_pages_adjacent
+from ._written_bars import written_successor
+from .navigation import _digest, _page_origin, source_pages_adjacent
 
 
 def _last(changes, count, adjacent, fields):
@@ -34,10 +35,83 @@ def printed_restart(previous, following):
     return type(right) is int and (right == 1 or type(left) is int and 0 < right < left)
 
 
+def _edge_clefs(score, bar):
+    lanes = {}
+    for note in score.get('notes', ()):
+        if note.get('measureIndex') != bar or note.get('kind', 'PITCHED') != 'PITCHED':
+            continue
+        count, staff, clef = (note.get(k) for k in ('staffCount', 'staffIndex', 'clefBottomDiatonic'))
+        if type(count) is not int or type(staff) is not int or not 0 <= staff < count:
+            return {}
+        if type(clef) is int and clef >= 0:
+            lane = count, staff
+            if lane in lanes and lanes[lane] != clef:
+                return {}
+            lanes[lane] = clef
+    return lanes
+
+
+def omitted_page_context(previous, following, key, meter, allow_key, allow_meter):
+    """Use a physically adjacent PDF page's printed evidence when the seam agrees."""
+    left, right = previous['score'], following['score']
+    count = len(left['measures'])
+    if not count or not right['measures'] or not written_successor(previous, following):
+        return key, meter
+    later = right.get('firstMeasureNumber', 0)
+    numbered = written_successor(previous, following, require_numbers=True)
+    if not numbered:
+        # With no sequential numbers, require multiple written edge lanes and a
+        # compact continuation with no independent opening gesture. Unknown clefs
+        # can leave a hole in the witness, but cannot contradict an observed lane.
+        incoming = _edge_clefs(right, 0)
+        outgoing_clefs = _edge_clefs(left, count - 1)
+        counts = {lane[0] for lane in incoming | outgoing_clefs}
+        if (later or right.get('openingPickup') or right['measures'][0]['top'] > .14
+                or any(mark['measureIndex'] == 0 for mark in right.get('tempoChanges', ()))
+                or any(mark.get('measureBoundary') == count for mark in left.get('playbackDirections', ()))
+                or any(mark.get('measureIndex') == count - 1 and mark.get('style') == 'light-heavy'
+                       for mark in previous.get('printedBarlineStyles', ()))
+                or len(counts) != 1 or len(incoming.keys() & outgoing_clefs.keys()) < 2
+                or any(incoming[lane] != outgoing_clefs[lane] for lane in incoming.keys() & outgoing_clefs.keys())):
+            return key, meter
+    prior_key, prior_meter = outgoing(left, count, True, None, None)
+    opening_key = next((row['fifths'] for row in right.get('keyChanges', ()) if row['measureIndex'] == 0), None)
+    opening_meter = next(((row['numerator'], row['denominator']) for row in right.get('meterChanges', ())
+                          if row['measureIndex'] == 0), None)
+    if not numbered and (opening_key is not None and prior_key is not None and opening_key != prior_key
+                         or opening_meter is not None and prior_meter is not None and opening_meter != prior_meter):
+        return key, meter
+    return (prior_key if allow_key and opening_key is None and prior_key is not None else key,
+            prior_meter if allow_meter and opening_meter is None and prior_meter is not None else meter)
+
+
 def _empty(page):
     # Older events-only documents may not carry a measure roster.
     measures = page.get('measureBeats', page.get('score', {}).get('measures'))
     return measures is not None and not measures
+
+
+def _bound_opening_context(page):
+    witness = page.get('openingSignatureContext')
+    if not isinstance(witness, dict):
+        return {}
+    origin = _page_origin(page)
+    source = origin.get('documentSha256')
+    physical = origin.get('physicalPageIndex')
+    total = origin.get('physicalPageCount')
+    if (not _digest(source) or source != witness.get('documentSha256')
+            or type(physical) is not int or type(total) is not int or not 1 <= physical < total
+            or page.get('sourcePage') != physical + 1 or witness.get('predecessor') != physical):
+        return {}
+    result = {}
+    key = witness.get('keyFifths')
+    if type(key) is int and -7 <= key <= 7 and key == page.get('initialKeyFifths'):
+        result['keyFifths'] = key
+    meter = witness.get('meter')
+    if (isinstance(meter, list) and len(meter) == 2 and all(type(n) is int and 1 <= n <= 32 for n in meter)
+            and not meter[1] & (meter[1] - 1) and meter == page.get('initialMeter')):
+        result['meter'] = tuple(meter)
+    return result
 
 
 def openings(pages, key, meter=None, *, page_keys=False):
@@ -45,6 +119,9 @@ def openings(pages, key, meter=None, *, page_keys=False):
     for i, page in enumerate(pages):
         if page_keys:
             key = page.get('initialKeyFifths', key)
+        context = _bound_opening_context(page)
+        key = context.get('keyFifths', key)
+        meter = context.get('meter', meter)
         yield page, key, meter
         if i + 1 < len(pages):
             score = page.get('score', {})
