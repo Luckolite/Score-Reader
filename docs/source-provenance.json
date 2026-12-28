@@ -36100,16 +36100,16 @@
       "standalone_path": "src/sheet_music_recognition/_mixed_staff_layout.py",
       "license": "Apache-2.0",
       "braced_system_tie_review": "Both source-role resolvers retain frame-bound optical brace ownership for silent or sparsely occupied staffs. The app uses its typed guide and stable audio lanes; standalone persists its JSON proof.",
-      "source_sha256": "847c9479e22aa20c5515c302894c9ba7b430cb5c5a0ef87a05625c4be7bdc94c",
-      "source_normalized_sha256": "847c9479e22aa20c5515c302894c9ba7b430cb5c5a0ef87a05625c4be7bdc94c",
-      "standalone_sha256": "5c99c2c25a00158e94aaa5bec8bf2230fe568440b8175de0337a7d063130a5b0",
-      "standalone_normalized_sha256": "5c99c2c25a00158e94aaa5bec8bf2230fe568440b8175de0337a7d063130a5b0",
+      "source_sha256": "8466aa3389fc91e533b764c12dca0f1df4eee47cb87ffddd182769a3b42dc5e5",
+      "source_normalized_sha256": "8466aa3389fc91e533b764c12dca0f1df4eee47cb87ffddd182769a3b42dc5e5",
+      "standalone_sha256": "3b52cd23f3e0fcb655b94243b7dde45fd9b2c0d95775f389d2b1b9b8a112d661",
+      "standalone_normalized_sha256": "3b52cd23f3e0fcb655b94243b7dde45fd9b2c0d95775f389d2b1b9b8a112d661",
       "reviewed_app_commit": "2d41bcbc25e36e8b692c975c923bd6fad5e617c8",
       "braced_page_boundary_review": "Both arrangement resolvers accept an expanded opening followed by a compact system when every original brace proves the lower pair. Unbraced inference still requires a compact opening.",
       "saved_conversion_roster_review": "The app validates its saved roster against note and rest lanes in the hash-bound selected source. Standalone uses the already equivalent original-page proof and does not read the app archive.",
-      "scoped_reviewed_app_commit": "434a85646a507734ae287cce123ff73b07c2ec2e",
+      "scoped_reviewed_app_commit": "78f592e26f18fe88c90d866cc3992e97618bdcf6",
       "uniform_brace_roster_review": "Both exports accept a complete original lower-brace roster even without compaction. Compaction and playback still use the existing two-staff bar mapping.",
-      "retained_expanded_roster_review": "Saved app octave conversions carry the authenticated piano grouping through reopening even with no compact measures. The standalone exporter uses the equivalent original-page braces directly."
+      "retained_expanded_roster_review": "The original printed brace preserves part ownership through a clef change on its registered staff. Without a source brace both runtimes still require conventional clef evidence for the inferred grouping."
     },
     "BracedTieClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BracedTieClockTest.java",

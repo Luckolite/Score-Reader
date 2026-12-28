@@ -6,6 +6,7 @@ from collections import defaultdict
 from statistics import median
 
 from ._written_bars import written_successor
+from .clef_export import LAYOUT
 from .navigation import _bound_source_adjacent
 
 
@@ -146,8 +147,9 @@ def _systems(page, system_breaks):
                                             lowerStaffIndex=count - 1, staffCount=count):
             return []
         for index, row in lanes.items():
-            allowed = (18, -1) if index == count - 1 else (30,)
-            if any(note.get('clefBottomDiatonic') not in allowed
+            # Clef is a roster clue only when the printed staff pairing is unproved.
+            allowed = (*LAYOUT, -1) if proved else (18, -1) if index == count - 1 else (30,)
+            if any(type(note.get('clefBottomDiatonic')) is not int or note['clefBottomDiatonic'] not in allowed
                    or type(note.get('pageY')) not in (int, float)
                    or not 0 <= note['pageY'] <= 1 for note in row):
                 return []

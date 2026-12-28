@@ -104,6 +104,20 @@ class MixedStaffLayoutTests(unittest.TestCase):
         page['printedSystemBraces'][1]['openingBounds'][0] += .01
         self.assertEqual(3, len(self.render(source).findall('part')))
 
+    def test_proved_piano_ownership_survives_a_lower_staff_clef_change(self):
+        source = self.optically_braced_document()
+        page = source['pages'][0]
+        for note in page['score']['notes']:
+            if note['measureIndex'] == 1 and note['staffIndex'] == 2:
+                note['clefBottomDiatonic'] = 30
+        voice, piano = self.render(source).findall('part')
+        self.assertEqual([0, 3, 3], [len(bar.findall('note[pitch]')) for bar in voice.findall('measure')])
+        self.assertEqual([6, 6, 6], [len(bar.findall('note[pitch]')) for bar in piano.findall('measure')])
+        self.assertEqual('F', piano.findtext("measure[1]/attributes/clef[@number='2']/sign"))
+        self.assertEqual('G', piano.findtext("measure[2]/attributes/clef[@number='2']/sign"))
+        page.pop('printedSystemBraces')
+        self.assertEqual(3, len(self.render(source).findall('part')))
+
     def test_missing_and_stale_braces_cannot_join_parts(self):
         from sheet_music_recognition.staff_layout import has_accompaniment, retain
         for mutation in ('missing', 'changed-measure', 'incorrect-count'):
