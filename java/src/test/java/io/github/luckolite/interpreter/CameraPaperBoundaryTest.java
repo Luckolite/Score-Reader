@@ -49,6 +49,47 @@ public class CameraPaperBoundaryTest {
     }
 
     @Test
+    public void aProvedClippedCornerMasksOnlyTheTwoAvailableSides() {
+        byte[] gray = new byte[WIDTH * HEIGHT];
+        for (int y = 0; y < HEIGHT; y++)
+            for (int x = 0; x < WIDTH; x++)
+                gray[y * WIDTH + x] = (byte) (54 + ((x / 21 + y / 17) & 1) * 28);
+        for (int y = 170; y < HEIGHT; y++)
+            Arrays.fill(gray, y * WIDTH, y * WIDTH + 546, (byte) 212);
+        byte[] labels = new byte[gray.length];
+        Arrays.fill(labels, (byte) 4);
+        var boundary = CameraPaperBoundary.detect(gray, WIDTH, HEIGHT);
+        assertNotNull(boundary);
+
+        var cleanRegions = List.of(new MeasureRegion(.14f, .72f, .47f, .57f));
+        var regions = List.of(cleanRegions.get(0), new MeasureRegion(.20f, .99f, .38f, .44f));
+        var interior = new ArrayList<ScoreNoteEvent>();
+        int staffRow = 0;
+        for (int i = 0; i < 24; i++)
+            interior.add(new ScoreNoteEvent(staffRow, .12f + i * .03f, 2, 0, 1, .51f, false, 0));
+        var noisy = new ArrayList<>(interior);
+        for (float x : new float[]{.89f, .91f, .93f, .95f, .97f})
+            noisy.add(new ScoreNoteEvent(1, x, 2, 0, 1, .41f, false, 0));
+        var before = new ScorePageInterpretation(regions, noisy);
+        var retry = boundary.recoveryBoundary(before);
+        assertNotNull(retry);
+        assertTrue(retry.preservesInterior(before, new ScorePageInterpretation(cleanRegions, interior)));
+        assertFalse(retry.preservesInterior(before,
+                new ScorePageInterpretation(cleanRegions, interior.subList(1, interior.size()))));
+
+        byte[] masked = gray.clone();
+        retry.maskOutside(labels, masked, null, WIDTH, HEIGHT);
+        assertEquals(0, labels[50 * WIDTH + 400]);
+        assertEquals(0, labels[450 * WIDTH + 610]);
+        assertEquals(4, labels[450 * WIDTH]);
+        assertEquals(4, labels[(HEIGHT - 1) * WIDTH + 380]);
+        // Two fitted straight portions cannot imply a corner if their meeting is absent.
+        for (int y = 145; y < 237; y++)
+            Arrays.fill(gray, y * WIDTH + 478, y * WIDTH + 570, (byte) 58);
+        assertNull(CameraPaperBoundary.detect(gray, WIDTH, HEIGHT));
+    }
+
+    @Test
     public void masksOnlyExteriorOfVisiblePaperWithoutChangingSourceCoordinates() {
         byte[] labels = new byte[WIDTH * HEIGHT];
         byte[] gray = new byte[labels.length];

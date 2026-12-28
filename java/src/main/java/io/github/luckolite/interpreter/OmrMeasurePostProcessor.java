@@ -4811,6 +4811,12 @@ final class OmrMeasurePostProcessor {
                                 upper, labels, gray, width, height, true);
                         lowerBoundaries = withoutOwnedLedgerStems(lowerBoundaries, upperEvidence,
                                 staff, labels, gray, width, height, false);
+                        if (pairedClosingTail(labels, gray, source, width, height, upper, staff,
+                                upperBoundaries, lowerBoundaries, gap))
+                            upperBoundaries = upperBoundaries.subList(0, upperBoundaries.size() - 1);
+                        else if (pairedClosingTail(labels, gray, source, width, height, staff, upper,
+                                lowerBoundaries, upperBoundaries, gap))
+                            lowerBoundaries = lowerBoundaries.subList(0, lowerBoundaries.size() - 1);
                         int last = lowerBoundaries.size() - 1;
                         if (last >= 3 && upperBoundaries.size() == last + 1
                                 && lowerBoundaries.get(last) == staff.right
@@ -4845,6 +4851,62 @@ final class OmrMeasurePostProcessor {
             systems.add(new SystemRun(staff));
         }
         return systems;
+    }
+
+    /** A shorter detected staff edge cannot subdivide rails that reach a proved shared closing bar. */
+    private static boolean pairedClosingTail(byte[] labels, byte[] prepared, byte[] source, int width, int height,
+            StaffRun clipped, StaffRun complete, List<Integer> shortCuts, List<Integer> longCuts, float gap) {
+        int last = shortCuts.size() - 1;
+        if (last < 3 || longCuts.size() != shortCuts.size() || gap < 8
+                || Math.abs(clipped.gap - complete.gap) > gap * .14f) return false;
+        int edge = shortCuts.get(last), end = longCuts.get(last);
+        if (edge != clipped.right || end != complete.right || end - edge < 2.2f * gap
+                || end - edge > 12 * gap || !nearStaffCut(longCuts, shortCuts.get(last - 1), gap)
+                || !nearStaffCut(longCuts, shortCuts.get(last - 2), gap)) return false;
+        if (source == null) source = prepared;
+        return confirmsPairedClosingTail(labels, source, width, height, clipped, complete, edge, end, gap)
+                && (source == prepared
+                        || confirmsPairedClosingTail(labels, prepared, width, height, clipped, complete, edge, end, gap));
+    }
+
+    private static boolean confirmsPairedClosingTail(byte[] labels, byte[] gray, int width, int height,
+            StaffRun clipped, StaffRun complete, int edge, int end, float gap) {
+        var upper = clipped.top < complete.top ? clipped : complete;
+        var lower = upper == clipped ? complete : clipped;
+        int radius = Math.max(2, Math.round(gap * .7f));
+        for (int x = edge - radius; x <= edge + radius; x++)
+            if (hasSourceDivider(labels, gray, width, height, x, clipped)) return false;
+        float midpoint = (edge + end) * .5f;
+        float[] track = clipped.track == null ? null : clipped.track.at(midpoint);
+        float hint = track == null ? clipped.bottom + clipped.slope * (midpoint - width * .5f) : track[0];
+        float[] phase = null;
+        for (float shift : new float[] {0, -.35f, .35f, -.65f, .65f}) {
+            var profile = PrintedDirectionStaff.printedRules(gray, width, height, midpoint, hint + shift * gap, gap);
+            if (profile == null) continue;
+            if (phase != null && Math.abs(profile[0] - phase[0]) > gap * .24f) return false;
+            phase = profile;
+        }
+        if (phase == null) return false;
+        int samples = 0, proved = 0;
+        for (int x = edge + radius; x <= end - radius; x += Math.max(2, Math.round(gap * .35f))) {
+            int count = 0;
+            float bottom = phase[0] + clipped.slope * (x - midpoint);
+            for (int line = 0; line < 5; line++)
+                if (thinHorizontalInk(gray, width, height, x, Math.round(bottom - line * phase[1]),
+                        Math.round(gap * .3f), gap, 205))
+                    count++;
+            samples++;
+            if (count >= 4) proved++;
+        }
+        if (samples < 4 || proved < samples * .72f) return false;
+        for (int x = end - radius; x <= Math.min(width - 1, end + radius); x++) {
+            float[] top = upper.track == null ? null : upper.track.at(x);
+            float[] bot = lower.track == null ? null : lower.track.at(x);
+            int first = Math.round(top == null ? upper.top + upper.slope * (x - width * .5f) : top[0] - 4 * top[1]);
+            int last = Math.round(bot == null ? lower.bottom + lower.slope * (x - width * .5f) : bot[0]);
+            if (verticalRuleAt(gray, width, x, first, last, gap)) return true;
+        }
+        return false;
     }
 
     /** A tilted lower staff can leave the image early while a common closing

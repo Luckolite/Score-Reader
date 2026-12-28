@@ -56,16 +56,58 @@ final class CameraPaperBoundary {
         if (width < 512 || height < 512 || gray.length != (long) width * height) return null;
         int[][] grid = sample(gray, width, height);
         Edge[] edges = new Edge[4];
+        int present = 0;
         for (int side = 0; side < 4; side++) {
-            edges[side] = findEdge(grid, side);
-            if (edges[side] == null || Math.abs(edges[side].slope()) > MAX_SLOPE
-                    || edges[side].at(0) < -1 || edges[side].at(LAST) < -1
-                    || edges[side].at(0) > MAX_DEPTH || edges[side].at(LAST) > MAX_DEPTH)
-                return null;
+            var edge = findEdge(grid, side);
+            if (edge == null) continue;
+            if (Math.abs(edge.slope()) > MAX_SLOPE || edge.at(0) < -1 || edge.at(LAST) < -1
+                    || edge.at(0) > MAX_DEPTH || edge.at(LAST) > MAX_DEPTH) return null;
+            edges[side] = edge;
+            present++;
         }
-        if (edges[0].at(64) + edges[1].at(64) > 48 || edges[2].at(64) + edges[3].at(64) > 48)
-            return null;
-        return new CameraPaperBoundary(edges);
+        if (present == 4) {
+            if (edges[0].at(64) + edges[1].at(64) > 48 || edges[2].at(64) + edges[3].at(64) > 48)
+                return null;
+            return new CameraPaperBoundary(edges);
+        }
+        return present == 2 && corroboratesClippedCorner(grid, edges) ? new CameraPaperBoundary(edges) : null;
+    }
+
+    /** Confirm two perpendicular visible edges without inventing boundaries at clipped image sides. */
+    private static boolean corroboratesClippedCorner(int[][] grid, Edge[] edges) {
+        int horizontal = edges[0] == null ? 1 : 0;
+        int vertical = edges[2] == null ? 3 : 2;
+        if (edges[horizontal] == null || edges[vertical] == null) return false;
+        for (int side : new int[] {horizontal, vertical}) {
+            var alternate = smoothPaperEdge(grid, side);
+            if (alternate == null || Math.abs(alternate.at(FIRST_SAMPLE) - edges[side].at(FIRST_SAMPLE)) > 1.8
+                    || Math.abs(alternate.at(FIRST_SAMPLE + 2 * (SAMPLE_COUNT - 1))
+                            - edges[side].at(FIRST_SAMPLE + 2 * (SAMPLE_COUNT - 1))) > 1.8) return false;
+        }
+        Edge across = edges[horizontal], upright = edges[vertical];
+        if (horizontal == 1) across = new Edge(-across.slope(), LAST - across.intercept());
+        if (vertical == 3) upright = new Edge(-upright.slope(), LAST - upright.intercept());
+        var corner = intersection(across, upright);
+        int x = (int) Math.round(corner.x() * GRID - .5), y = (int) Math.round(corner.y() * GRID - .5);
+        if (x < 4 || x > LAST - 4 || y < 4 || y > LAST - 4) return false;
+        int inwardX = vertical == 2 ? 1 : -1, inwardY = horizontal == 0 ? 1 : -1;
+        for (int distance : new int[] {5, 9}) {
+            int xx = x + inwardX * distance, yy = y + inwardY * distance;
+            int inside = grid[yy][xx];
+            if (inside < 145 || inside - grid[y - inwardY * 3][xx] < 28
+                    || inside - grid[yy][x - inwardX * 3] < 28) return false;
+        }
+        // The page is still visible at the opposite image edges. A missing transition
+        // in textured background is weaker evidence than a bright cropped paper edge.
+        int farX = vertical == 2 ? LAST - 1 : 1;
+        int farY = horizontal == 0 ? LAST - 1 : 1;
+        for (int at : new int[] {42, 58, 74})
+            if (grid[at][farX] < 145 || grid[farY][at] < 145) return false;
+        return true;
+    }
+
+    private boolean isClippedFrame() {
+        return edges[0] == null || edges[1] == null || edges[2] == null || edges[3] == null;
     }
 
     /** A patterned surround can generate both staff and head labels. For a nearly
@@ -1419,11 +1461,34 @@ final class CameraPaperBoundary {
     }
 
     CameraPaperBoundary recoveryBoundary(ScorePageInterpretation page) {
+        if (isClippedFrame()) return clippedMarginRegions(page).isEmpty() ? null : this;
         if (hasExteriorNotes(page)) return this;
         for (int side = 0; side < edges.length; side++)
             if (hasWholeExteriorMeasure(page, side))
                 return hasRepeatedMarginRegions(page, side) ? this : new CameraPaperBoundary(edges, side);
         return marginGeometry(page).repeated() ? new CameraPaperBoundary(edges, -1, true) : null;
+    }
+
+    /** Require several off-paper heads on one proved side, even if the phantom overlaps title ink. */
+    private java.util.BitSet clippedMarginRegions(ScorePageInterpretation page) {
+        int measures = page.measures().size();
+        int[][] exterior = new int[4][measures];
+        int[] securelyInside = new int[measures];
+        for (var note : page.notes()) {
+            var head = center(page, note);
+            double x = head.x() * GRID - .5, y = head.y() * GRID - .5;
+            boolean nearEdge = false;
+            for (int side = 0; side < edges.length; side++) {
+                if (outsideSide(side, x, y, MARGIN)) exterior[side][head.measure()]++;
+                nearEdge |= outsideSide(side, x, y, -MARGIN);
+            }
+            if (!nearEdge) securelyInside[head.measure()]++;
+        }
+        var marked = new java.util.BitSet();
+        for (int side = 0; side < edges.length; side++)
+            for (int m = 0; m < measures; m++)
+                if (exterior[side][m] >= 4 && securelyInside[m] <= exterior[side][m] / 4) marked.set(m);
+        return marked;
     }
 
     private record MarginGeometry(java.util.BitSet regions, boolean repeated) {}
@@ -1582,6 +1647,17 @@ final class CameraPaperBoundary {
                 retained++;
             } else if (discovered != null) discovered.add(next);
         }
+        if (isClippedFrame()) {
+            if (exteriorAfter != 0 || retained != after.size() || retained * 10 < before.size() * 9
+                    || before.isEmpty() || candidate.measures().size() >= baseline.measures().size()) return false;
+            var exteriorRegions = clippedMarginRegions(baseline);
+            int replacements = 0;
+            for (int i = 0; i < before.size(); i++)
+                if (!used[i] && !exteriorRegions.get(before.get(i).measure())
+                        && (++replacements > 2 || !sourceRestReplacesHead(before.get(i), candidate,
+                                sourceGray, width, height))) return false;
+            return !exteriorRegions.isEmpty();
+        }
         if (geometryRetry) {
             if (exteriorAfter != 0 || retained != after.size() || retained * 5 < before.size() * 4
                     || before.isEmpty() || candidate.measures().size() >= baseline.measures().size()
@@ -1605,6 +1681,46 @@ final class CameraPaperBoundary {
         return discovered != null && retained * 5 >= Math.max(before.size(), after.size()) * 4
                 && provesRecoveredSystems(baseline.measures(), candidate.measures(), discovered,
                         sourceLabels, sourceGray, width, height);
+    }
+
+    /** An interior center may be retired when the new literal rest also reads in original ink. */
+    private static boolean sourceRestReplacesHead(Center head, ScorePageInterpretation page,
+            byte[] source, int width, int height) {
+        if (source == null || source.length != (long) width * height) return false;
+        for (var rest : page.rests()) {
+            if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .5) continue;
+            var bar = page.measures().get(rest.measureIndex());
+            float x = (bar.left() + (bar.right() - bar.left()) * rest.positionInMeasure()) * width;
+            float y = rest.pageY() * height;
+            float extent = rest.pageHeight() * height;
+            if (extent < 9 || extent > 55 || Math.abs(x - head.x() * width) > extent * .4
+                    || Math.abs(y - head.y() * height) > extent * .55) continue;
+            if (originalEighthRest(source, width, height, x, y, extent)) return true;
+        }
+        return false;
+    }
+
+    private static boolean originalEighthRest(byte[] source, int width, int height, float x, float y, float extent) {
+        int left = Math.round(x - 2.1f * extent), right = Math.round(x + 2.1f * extent);
+        int top = Math.round(y - 2.2f * extent), bottom = Math.round(y + 2.4f * extent);
+        if (left < 0 || top < 0 || right >= width || bottom >= height) return false;
+        int w = right - left, h = bottom - top;
+        byte[] crop = new byte[w * h];
+        for (int row = 0; row < h; row++)
+            System.arraycopy(source, (top + row) * width + left, crop, row * w, w);
+        var region = new MeasureRegion(0, 1, 0, 1);
+        for (float estimate : new float[] {.57f, .63f}) {
+            float gap = extent * estimate;
+            for (float offset : new float[] {1.15f, 1.45f, 1.75f, 2.05f}) {
+                float floor = y - top + gap * offset;
+                var staff = new SixteenthRestDetector.Staff(floor - gap * 4, floor, gap, 0, 1);
+                for (var rest : SixteenthRestDetector.detect(crop, w, h, List.of(region), List.of(staff), List.of()))
+                    if (rest.kind() == ScoreRestEvent.Kind.LITERAL && rest.durationBeats() == .5
+                            && Math.abs(left + rest.positionInMeasure() * w - x) <= gap * .35f
+                            && Math.abs(top + rest.pageY() * h - y) <= gap * .35f) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean provesRecoveredSystems(List<MeasureRegion> before, List<MeasureRegion> after,
@@ -1772,10 +1888,10 @@ final class CameraPaperBoundary {
     }
 
     private boolean outside(double x, double y) {
-        return y + MARGIN < edges[0].at(x)
-                || LAST - y + MARGIN < edges[1].at(x)
-                || x + MARGIN < edges[2].at(y)
-                || LAST - x + MARGIN < edges[3].at(y)
+        return outsideSide(0, x, y, MARGIN)
+                || outsideSide(1, x, y, MARGIN)
+                || outsideSide(2, x, y, MARGIN)
+                || outsideSide(3, x, y, MARGIN)
                 || tightSide >= 0 && sampledSide(tightSide, x, y)
                         && outsideSide(tightSide, x, y, WHOLE_MEASURE_MARGIN);
     }
@@ -1792,7 +1908,7 @@ final class CameraPaperBoundary {
             case 2 -> x;
             default -> LAST - x;
         };
-        return depth + margin < edges[side].at(side < 2 ? x : y);
+        return edges[side] != null && depth + margin < edges[side].at(side < 2 ? x : y);
     }
 
     private static void whiten(byte[] labels, byte[] gray, byte[] corrected, int start, int end) {
