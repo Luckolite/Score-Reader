@@ -329,8 +329,7 @@ final class PrintedRepeatNavigation {
             else repeats.add(mark);
         }
         int pageIndex = Math.max(0, physicalPage);
-        // Unnumbered first bars use zero. A known continuation still needs its printed repeat start.
-        boolean scoreBeginning = physicalPage == 0 && score.firstMeasureNumber() <= 1;
+        boolean scoreBeginning = provesImplicitBeginning(score, words, annotationGray, width, height, physicalPage);
         int implicitLimit = resolveVampOpenings(repeats, words, staffs, score.measures(),
                 annotationGray == null ? gray : annotationGray, width, height);
         var found = assemble(repeats, endings, pageIndex, scoreBeginning, implicitLimit);
@@ -776,6 +775,15 @@ final class PrintedRepeatNavigation {
             }
         }
         return group.isEmpty();
+    }
+
+    /** Image order is not score order: a separately scanned continuation can be source page zero. */
+    static boolean provesImplicitBeginning(ScorePageInterpretation score,
+            List<PlayingTechniqueDetector.Word> words, byte[] ink, int width, int height, int sourcePage) {
+        if (sourcePage != 0 || score.measures().isEmpty()) return false;
+        int number = score.firstMeasureNumber();
+        return number == 1 || number == 0 && words != null && ink != null && ink.length == (long) width * height
+                && PrintedNumberedRowLoops.openingHeading(score, words, ink, width, height);
     }
 
     static Result assemble(

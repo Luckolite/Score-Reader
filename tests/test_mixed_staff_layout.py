@@ -65,3 +65,47 @@ class MixedStaffLayoutTests(unittest.TestCase):
         root = self.render(document(opening=False))
         self.assertEqual([3,3,3],[len(part.findall('measure[1]/note[pitch]'))
                                  for part in root.findall('part')])
+
+def multipage(boundary=False, gapped=False):
+    template=document()['pages'][0]
+    rows=((0,), (1, 2), (0, 1), (2,))
+    pages=[]
+    number=1
+    for i, indices in enumerate(rows):
+        notes, events, measures=[], [], []
+        for j, source in enumerate(indices):
+            region=template['score']['measures'][source]
+            top=.1+.24*j
+            delta=top-region['top']
+            measures.append(dict(region, top=top, bottom=region['bottom']+delta))
+            for note, event in zip(template['score']['notes'],template['events'],strict=True):
+                if note['measureIndex'] != source:
+                    continue
+                notes.append(dict(note,measureIndex=j,pageY=note['pageY']+delta))
+                events.append(dict(event,measureIndex=j,sourceNoteIndex=len(notes)-1,
+                                   startBeat=event['startBeat']+4*(j-source)))
+        index=i+(gapped and i>=2)
+        origin=dict(documentSha256=('b' if boundary and i>=2 else 'a')*64,
+                    physicalPageIndex=index,physicalPageCount=5 if gapped else 4,
+                    width=801,height=1198,rasterSha256=str(i+1)*64,labelsSha256=str(i+5)*64)
+        pages.append(dict(measureBeats=[4]*len(indices),events=events,sourcePage=index+1,
+                          score=dict(notes=notes,measures=measures,firstMeasureNumber=number,
+                                     clockContextSource=dict(origin=origin))))
+        number+=len(indices)
+    return dict(pages=pages)
+
+
+class MultiPageRosterTests(unittest.TestCase):
+    render = MixedStaffLayoutTests.render
+    def test_restores_hidden_voice_on_its_original_part_after_return(self):
+        root = self.render(multipage())
+        self.assertEqual([[0,3,3,0,3,3],[3]*6,[3]*6],
+                         [[len(bar.findall('note[pitch]')) for bar in part.findall('measure')]
+                          for part in root.findall('part')])
+
+    def test_document_gap_and_independent_origins_cannot_share_roles(self):
+        for boundary,gapped in ((True, False),(False, True)):
+            with self.subTest(boundary=boundary,gapped=gapped):
+                root = self.render(multipage(boundary,gapped))
+                self.assertEqual([3,3,0],[len(part.findall('measure[1]/note[pitch]'))
+                                         for part in root.findall('part')])

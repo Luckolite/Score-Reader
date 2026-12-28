@@ -477,8 +477,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     part_maps = [intervals(page) for page in document['pages']]
     from . import _mixed_staff_layout
     roster = grand_staff_export.roster_pages(document['pages'])
-    mixed_opening = len(roster) == 1 and _mixed_staff_layout.opening_accompaniment(
-        roster[0], _system_breaks(roster[0]['score'], len(roster[0]['measureBeats'])))
+    mixed_opening = _mixed_staff_layout.accompaniment(roster, _system_breaks)
     physical_staff = (_mixed_staff_layout.accompaniment_lane if mixed_opening
                       else _mixed_staff_layout.physical_lane)
     tab_tunings = set()

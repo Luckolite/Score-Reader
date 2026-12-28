@@ -91,4 +91,20 @@ public class ImplicitOpeningRepeatTest {
                         .sourceId()
                         .startsWith("implicit-score-beginning:"));
     }
+
+    @Test
+    public void standaloneScanNeedsEvidenceOfScoreBeginning() {
+        assertFalse(provesBeginning(0, 0));
+        assertFalse(provesBeginning(5, 0));
+        assertFalse(provesBeginning(1, 1));
+        assertTrue(provesBeginning(1, 0));
+    }
+
+    private static boolean provesBeginning(int firstMeasure, int sourcePage) {
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .9f, .1f, .9f)),
+                List.of(), firstMeasure, List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of(), List.of());
+        return PrintedRepeatNavigation.provesImplicitBeginning(score, List.of(), new byte[100],
+                10, 10, sourcePage);
+    }
 }
