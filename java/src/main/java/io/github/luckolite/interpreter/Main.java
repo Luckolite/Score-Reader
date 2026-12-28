@@ -216,14 +216,25 @@ public final class Main {
                 && grid.needsDetail()) {
             // Compare in source coordinates: candidate camera results have already been projected.
             result.put("measureGridUncertain", true);
-            if (cropResponse == null && !result.containsKey("pageLayout")) {
+            if (review == null && cropResponse == null && !result.containsKey("pageLayout")) {
                 var raw = readFrame(labels, gray, decoderGray, width, height, annotations,
                         physicalPage, initialMeter, initialKey, standardViolin, false, meterProof);
-                if (raw.tabs().recognized().isEmpty() && MeasureGridReview.stronger(grid, measureGrid(raw, width, height))) {
+                if (raw.tabs().recognized().isEmpty()
+                        && MeasureGridReview.stronger(grid, measureGrid(raw, width, height), raw.decoded().score().measures())) {
                     var candidate = finishPage(raw, width, height, annotations, physicalPage,
                             initialMeter, initialKey, standardViolin, null, raw.decoded().score());
                     if (MeasureGridReview.comparable(sourceHeads(result, width, height),
                             sourceHeads(candidate, width, height))) result = candidate;
+                }
+            }
+            if (width >= 1024 && result.containsKey("measureGridCandidate") && !result.containsKey("pageLayout")) {
+                if (review != null) {
+                    var alternative = reviewPage(review, gray, width, height, annotations, physicalPage,
+                            initialMeter, initialKey, standardViolin, null, result, null, 0, null, grid);
+                    if (alternative != null) result = alternative;
+                } else if (cropRequest != null || cropResponse != null) {
+                    result.put("reviewRequest", true);
+                    result.put("structureReviewRequested", true);
                 }
             }
         }
@@ -274,7 +285,10 @@ public final class Main {
                     }
                     result.put("reviewRequest", true);
                     if (reduced > 0) result.put("reviewWidth", reduced);
-                    if (grid.needsDetail()) result.put("measureGridUncertain", true);
+                    if (grid.needsDetail()) {
+                        result.put("measureGridUncertain", true);
+                        result.put("structureReviewRequested", true);
+                    }
                     if (grid.needsDetail() || reduced > 0 || physicalPage > 0 || width == 2048
                             || !score.meterChanges().isEmpty()) result.put("deepReviewRequested", true);
                 }
@@ -796,10 +810,21 @@ public final class Main {
                     initial, key, violin, null, fresh.decoded().score());
             if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()) return null;
             var alternate = (ScorePageInterpretation) candidate.get("score");
-            if (grid.needsDetail() && MeasureGridReview.prefers(primary, grid, alternate, measureGrid(fresh, target, h))) {
-                candidate.put("reviewAccepted", true);
-                return candidate;
+            if (grid.needsDetail()) {
+                var evidence = measureGrid(fresh, target, h);
+                boolean improvesGrid = primary != null
+                        ? MeasureGridReview.prefers(primary, grid, alternate, evidence)
+                        : !alternate.measures().isEmpty() && alternate.notes().size() >= 12
+                            && alternate.multiRestGroups().isEmpty()
+                            && MeasureGridReview.stronger(grid, evidence, alternate.measures())
+                            && MeasureGridReview.comparable(sourceHeads(original, width, height),
+                                    sourceHeads(candidate, target, h));
+                if (improvesGrid) {
+                    candidate.put("reviewAccepted", true);
+                    return candidate;
+                }
             }
+            if (primary == null) return null;
             var retained = physicalPage > 0 ? alternate : RecognitionReview.keepOpeningKey(primary, alternate, request, key);
             if (retained != alternate) {
                 alternate = retained;
@@ -1023,7 +1048,7 @@ public final class Main {
     private static MeasureGridReview.Evidence measureGrid(ReadFrame frame, int width, int height) {
         byte[] ink = frame.decoderGray() == null ? frame.gray() : frame.decoderGray();
         return MeasureGridReview.inspect(frame.decoded().score(), frame.decoded().physicalStaffs(),
-                ink, width, height);
+                ink, frame.gray(), width, height);
     }
 
     private static ReadFrame readFrame(byte[] labels, byte[] gray, byte[] decoderGray,

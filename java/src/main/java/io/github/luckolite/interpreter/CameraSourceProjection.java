@@ -56,6 +56,14 @@ final class CameraSourceProjection {
             throws ReflectiveOperationException {
         result.put("width", width);
         result.put("height", sourceHeight);
+        if (result.get("measureGridCandidate") instanceof MeasureGridReview.Evidence grid && grid.omitted() > 0) {
+            var omitted = grid.omittedRules().stream().map(point -> {
+                var source = project.apply(point.x(), point.y());
+                return new MeasureGridReview.Head(unit(source.x()), unit(source.y()));
+            }).toList();
+            result.put("measureGridCandidate",
+                    new MeasureGridReview.Evidence(grid.supported(), grid.unsupported(), grid.empty(), omitted));
+        }
         var scoreData = fields(score);
         scoreData.put("measures", score.measures().stream().map(projectRegion).toList());
         var notes = new ArrayList<Map<String, Object>>(score.notes().size());

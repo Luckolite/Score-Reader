@@ -38,6 +38,34 @@ public final class MeasureGridReviewTest {
                 MeasureGridReview.inspect(score, STAFFS, raster, WIDTH, HEIGHT));
     }
 
+    @Test public void findsAnOmittedDividerInsideAnOtherwiseSupportedGrid() {
+        int height = 300;
+        var rows = List.of(new PlayingTechniqueDetector.Staff(92, 132, 10, 0, 2),
+                new PlayingTechniqueDetector.Staff(146, 186, 10, 1, 2));
+        var raster = new byte[WIDTH * height];
+        Arrays.fill(raster, (byte) 255);
+        for (var staff : rows)
+            for (int y = (int) staff.top(); y <= staff.bottom(); y += 10)
+                Arrays.fill(raster, y * WIDTH, (y + 1) * WIDTH, (byte) 0);
+        for (int y = 92; y <= 186; y++)
+            for (int x : new int[]{150, 200, 250}) raster[y * WIDTH + x] = 0;
+        var merged = score(.5f, .1f, .375f, .625f, .9f);
+        var split = score(.5f, .1f, .375f, .5f, .625f, .9f);
+        var before = MeasureGridReview.inspect(merged, rows, raster, WIDTH, height);
+        var after = MeasureGridReview.inspect(split, rows, raster, WIDTH, height);
+        assertEquals(1, before.omitted());
+        assertTrue(before.needsDetail());
+        assertEquals(0, after.omitted());
+        assertTrue(MeasureGridReview.prefers(merged, before, split, after));
+        assertFalse(MeasureGridReview.prefers(merged, before, score(.5f, .1f, .375f, .55f, .625f, .9f), after));
+
+        var original = raster.clone();
+        for (int y = 133; y < 146; y++) original[y * WIDTH + 200] = (byte) 255;
+        var disconnected = MeasureGridReview.inspect(merged, rows, raster, original, WIDTH, height);
+        assertEquals(0, disconnected.omitted());
+        assertFalse(disconnected.needsDetail());
+    }
+
     private static byte[] ink() {
         byte[] raster = new byte[WIDTH * HEIGHT];
         Arrays.fill(raster, (byte) 255);

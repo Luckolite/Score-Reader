@@ -13,6 +13,41 @@ from sheet_music_recognition.whitening import WhiteningResult
 
 
 class CropTransportTest(unittest.TestCase):
+    def test_structural_review_preserves_the_camera_response_and_supplied_meter(self):
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine._model_path, engine._threads, engine.model_sha256 = Path("custom.tflite"), 2, "custom"
+        original = np.full((48, 1024), 245, np.uint8)
+        crop = np.full((54, 1024), 200, np.uint8)
+        prepared = reader._PreparedPage(original, np.zeros_like(original), {},
+                WhiteningResult(original, False, "original", "original"))
+        worker = Mock(model_sha256="custom")
+        worker.predict.side_effect = np.zeros_like
+        worker.paper_whitening.correct.side_effect = lambda gray, _: WhiteningResult(gray, False, "read", "read")
+
+        def decode(args, pixels):
+            self.assertEqual(["2", "4"], args[2:4])
+            option = args[-2]
+            if option == "--request-crop":
+                Path(args[-1]).write_bytes(crop.tobytes())
+                result = dict(cropRequest=[1024, 54])
+            elif option == "--supply-crop":
+                result = dict(events=[], cropAccepted=True, reviewRequest=True,
+                              structureReviewRequested=True, reviewWidth=1536)
+            else:
+                self.assertEqual("--review-raster", option)
+                camera = Path(args[args.index("--supply-crop") + 1]).read_bytes()
+                self.assertEqual(hashlib.sha256(crop).digest(), camera[:32])
+                self.assertEqual(hashlib.sha256(original).digest(), Path(args[-1]).read_bytes()[:32])
+                self.assertEqual(72 * 1536, pixels)
+                result = dict(events=[dict(x=384, y=18)], reviewAccepted=True)
+            Path(args[1]).write_text(json.dumps(result), encoding="utf-8")
+
+        with patch.object(reader, "Interpreter", return_value=worker):
+            result = engine._decode_page(prepared, (2, 4), 0, 3, None, run_decoder=decode)
+        self.assertEqual([dict(x=256, y=12)], result["events"])
+        self.assertEqual(2, worker.predict.call_count)
+        self.assertNotIn("structureReviewRequested", result)
+
     def test_over_limit_uses_bounded_oriented_luminance_with_no_strip_seams(self):
         from PIL import Image, ImageOps
         rgba = np.random.default_rng(42).integers(0, 256, (180, 240, 4), dtype=np.uint8)

@@ -999,8 +999,11 @@ class Interpreter:
                     request = Path(folder) / "original-crop.gray"
                 result = decode(arguments + ["--request-crop", str(request)])
             cropped = "cropRequest" in result
+            crop_options = []
+            crop_pixels = 0
             if cropped:
                 w, h = result["cropRequest"]
+                crop_pixels = w * h
                 if (not 1 <= w <= gray.shape[1] or (w != gray.shape[1] and w < 1024)
                         or h < 1 or w * h > 20_000_000 or request.stat().st_size != w * h):
                     raise ValueError("Invalid crop dimensions from the page decoder")
@@ -1018,7 +1021,8 @@ class Interpreter:
                     stream.write(memoryview(np.ascontiguousarray(paper.decoder_gray)))
                 del worker, crop, mask
                 option = "--supply-auto-crop" if meter is _DEFAULT_METER else "--supply-crop"
-                result = decode(arguments + [option, str(response)], max(gray.size, w * h))
+                crop_options = [option, str(response)]
+                result = decode(arguments + crop_options, max(gray.size, w * h))
                 if result.pop("cropAccepted", False):
                     corrected = paper
             roster = result.pop("staffRosterRequest", None)
@@ -1075,13 +1079,14 @@ class Interpreter:
                     result["recognitionReview"] = dict(analysisWidth=roster[0][2], analysisHeight=roster[0][3],
                                                        partial=len(roster) == 1 or system_crop)
             deep = result.pop("deepReviewRequested", False)
+            structural = result.pop("structureReviewRequested", False)
             target = result.pop("reviewWidth", 1792 if gray.shape[1] == 2048 else 2048)
             if not isinstance(target, int) or not 512 <= target <= 2048:
                 raise ValueError("Invalid review width")
             review_preparation_failed = False
             if (result.pop("reviewRequest", False) and getattr(self, "_retry_uncertain", True)
-                    and not cropped and "--crop-source" not in arguments
-                    and (deep or (meter is _DEFAULT_METER and page_index in (None, 0)
+                    and (structural or not cropped and "--crop-source" not in arguments)
+                    and (structural or deep or (meter is _DEFAULT_METER and page_index in (None, 0)
                                   and not annotations.get("meters")))
                     and round(gray.shape[0] * target / gray.shape[1]) * target <= 20_000_000):
                 dispatched = False
@@ -1101,7 +1106,8 @@ class Interpreter:
                         for raster in (review, mask, paper.decoder_gray):
                             stream.write(memoryview(np.ascontiguousarray(raster)))
                     dispatched = True
-                    candidate = decode(arguments + ["--review-raster", str(response)], max(gray.size, review.size))
+                    candidate = decode(arguments + crop_options + ["--review-raster", str(response)],
+                                       max(gray.size, crop_pixels, review.size))
                 except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
                     # The original raster still supports a written-clock check if
                     # preparation failed before dispatch. Never retry a timeout.

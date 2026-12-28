@@ -8,25 +8,37 @@ import java.util.List;
 final class MeasureGridReview {
     private MeasureGridReview() {}
 
-    record Evidence(int supported, int unsupported, int empty) {
+    record Evidence(int supported, int unsupported, int empty, List<Head> omittedRules) {
         Evidence(int supported, int unsupported) { this(supported, unsupported, 0); }
+        Evidence(int supported, int unsupported, int empty) { this(supported, unsupported, empty, List.of()); }
+        int omitted() { return omittedRules.size(); }
 
         boolean needsDetail() {
-            return empty >= 2 || unsupported >= 2 && unsupported * 5 >= supported + unsupported;
+            return omitted() > 0 || empty >= 2 || unsupported >= 2 && unsupported * 5 >= supported + unsupported;
         }
     }
 
     static Evidence inspect(ScorePageInterpretation score, byte[] ink, int width, int height) {
-        if (score == null || score.notes().size() < 12 || score.measures().size() < 2)
+        return inspect(score, ink, ink, width, height);
+    }
+
+    static Evidence inspect(ScorePageInterpretation score, byte[] ink, byte[] source, int width, int height) {
+        if (score == null || score.notes().size() < 12 || score.measures().isEmpty()
+                || ink == null || ink.length != (long) width * height)
             return new Evidence(0, 0);
         var rails = RawStaffLineDetector.detectDeskewed(ink, width, height).stream()
                 .map(line -> new PlayingTechniqueDetector.Staff(line.top(), line.bottom(), line.gap(), 0, 1))
                 .toList();
-        return inspect(score, rails, ink, width, height);
+        return inspect(score, rails, ink, source, width, height);
     }
 
     static Evidence inspect(ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] ink, int width, int height) {
+        return inspect(score, staffs, ink, ink, width, height);
+    }
+
+    static Evidence inspect(ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] ink, byte[] source, int width, int height) {
         if (ink == null || ink.length != (long) width * height || staffs.isEmpty()
                 || !score.multiRestGroups().isEmpty()) return new Evidence(0, 0);
         var bars = score.measures();
@@ -67,7 +79,80 @@ final class MeasureGridReview {
             if (proved * 3 >= eligible * 2) supported++;
             else unsupported++;
         }
-        return new Evidence(supported, unsupported, empty);
+        return new Evidence(supported, unsupported, empty, omittedRules(bars, staffs, source, width, height));
+    }
+
+    /** Search only inside written measure regions and use the original raster. */
+    private static List<Head> omittedRules(List<MeasureRegion> bars, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] source, int width, int height) {
+        if (source == null || source.length != (long) width * height) return List.of();
+        var omitted = new java.util.ArrayList<Head>();
+        for (var bar : bars) {
+            var rows = staffs.stream().filter(staff -> {
+                float center = (staff.top() + staff.bottom()) * .5f;
+                return center >= bar.top() * height && center <= bar.bottom() * height;
+            }).sorted(java.util.Comparator.comparingDouble(PlayingTechniqueDetector.Staff::top)).toList();
+            if (rows.isEmpty() || rows.size() > 2) continue;
+            var upper = rows.get(0);
+            var lower = rows.get(rows.size() - 1);
+            float gap = Math.min(upper.gap(), lower.gap());
+            if (gap < 6 || gap > 35
+                    || rows.size() == 2 && (lower.top() - upper.bottom() < gap
+                            || lower.top() - upper.bottom() > gap * 9
+                            || Math.max(upper.gap(), lower.gap()) > gap * 1.22)) continue;
+            int minimum = Math.max(22, Math.round(gap * 3.25f));
+            int left = Math.max(minimum, Math.round(bar.left() * width) + minimum);
+            int right = Math.min(width - 1 - minimum, Math.round(bar.right() * width) - minimum);
+            if (right - left < minimum) continue;
+            int top = Math.round(upper.top()), bottom = Math.round(lower.bottom());
+            if (top < gap || bottom + gap >= height) continue;
+            int[] first = nominalRows(upper), last = nominalRows(lower);
+            for (int x = left; x <= right; x++) {
+                if (!sampledAxis(source, width, x, top, bottom)) continue;
+                float[] a = FiniteBarlineEvidence.connectionStaffRows(source, width, height, x, first, upper.gap(), 0);
+                if (a == null) continue;
+                float[] b = upper == lower ? a
+                        : FiniteBarlineEvidence.connectionStaffRows(source, width, height, x, last, lower.gap(), 0);
+                if (b == null || !provedAxis(source, width, height, x, a, b, gap)) continue;
+                omitted.add(new Head(x / (double) width, (top + bottom) / (2.0 * height)));
+                x += minimum;
+            }
+        }
+        return List.copyOf(omitted);
+    }
+
+    private static int[] nominalRows(PlayingTechniqueDetector.Staff staff) {
+        var rows = new int[5];
+        for (int i = 0; i < rows.length; i++) rows[i] = Math.round(staff.top() + i * staff.gap());
+        return rows;
+    }
+
+    private static boolean sampledAxis(byte[] source, int width, int x, int top, int bottom) {
+        for (int i = 1; i <= 7; i++) {
+            int y = top + i * (bottom - top) / 8;
+            if ((source[y * width + x] & 255) >= RawStaffLineDetector.DARK) return false;
+        }
+        return true;
+    }
+
+    private static boolean provedAxis(byte[] source, int width, int height, int x, float[] upper,
+            float[] lower, float gap) {
+        int top = Math.round(upper[0]), bottom = Math.round(lower[4]);
+        if (upper == lower) {
+            int[] rows = new int[5];
+            for (int i = 0; i < rows.length; i++) rows[i] = Math.round(upper[i]);
+            return FiniteBarlineEvidence.isolatedFullHeightRule(source, width, height, x, rows, gap, 0)
+                    && !ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap);
+        }
+        int dark = 0;
+        for (int y = top; y <= bottom; y++)
+            if ((source[y * width + x] & 255) < RawStaffLineDetector.DARK) dark++;
+        return dark >= (bottom - top + 1) * .97f
+                && GrandStaffBarlineInk.grandThinAxis(source, width, x, top, bottom, gap, upper, lower)
+                && !ClosedHeadBarlineGuard.attached(source, width, height, x,
+                        top, Math.round(upper[4]), gap)
+                && !ClosedHeadBarlineGuard.attached(source, width, height, x,
+                        Math.round(lower[0]), bottom, gap);
     }
 
     private static boolean verticalRule(byte[] ink, int width, int center, int radius, int top, int bottom) {
@@ -83,16 +168,41 @@ final class MeasureGridReview {
 
     static boolean prefers(ScorePageInterpretation primary, Evidence original,
             ScorePageInterpretation candidate, Evidence alternate) {
-        return stronger(original, alternate) && !candidate.measures().isEmpty()
+        return stronger(original, alternate, candidate.measures()) && !candidate.measures().isEmpty()
                 && candidate.notes().size() >= 12 && candidate.multiRestGroups().isEmpty()
                 && comparable(heads(primary), heads(candidate));
     }
 
-    static boolean stronger(Evidence original, Evidence alternate) {
+    static boolean stronger(Evidence original, Evidence alternate, List<MeasureRegion> candidate) {
         int removedUnsupported = original.unsupported() - alternate.unsupported();
         int removedEmpty = original.empty() - alternate.empty();
-        return original.needsDetail() && removedUnsupported >= 0 && removedEmpty >= 0
-                && removedUnsupported + removedEmpty >= 2 && alternate.supported() >= original.supported();
+        int recovered = original.omitted() - alternate.omitted();
+        int addedSupported = alternate.supported() - original.supported();
+        return original.needsDetail() && removedUnsupported >= 0 && removedEmpty >= 0 && recovered >= 0
+                && addedSupported >= 0 && (removedUnsupported + removedEmpty >= 2
+                        || recovered > 0 && addedSupported >= recovered
+                            && recoveredRules(candidate, original.omittedRules()) >= recovered);
+    }
+
+    private static int recoveredRules(List<MeasureRegion> bars, List<Head> omitted) {
+        boolean[] matched = new boolean[omitted.size()];
+        int recovered = 0;
+        for (int i = 1; i < bars.size(); i++) {
+            var left = bars.get(i - 1);
+            var right = bars.get(i);
+            if (left.left() >= right.left()) continue;
+            double top = Math.max(left.top(), right.top()), bottom = Math.min(left.bottom(), right.bottom());
+            for (int j = 0; j < omitted.size(); j++) {
+                var point = omitted.get(j);
+                if (!matched[j] && top <= point.y() && point.y() <= bottom
+                        && Math.abs(left.right() - point.x()) <= .012 && Math.abs(right.left() - point.x()) <= .012) {
+                    matched[j] = true;
+                    recovered++;
+                    break;
+                }
+            }
+        }
+        return recovered;
     }
 
     record Head(double x, double y) {}
