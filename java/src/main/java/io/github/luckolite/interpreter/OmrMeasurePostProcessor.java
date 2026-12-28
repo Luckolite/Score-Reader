@@ -116,6 +116,8 @@ final class OmrMeasurePostProcessor {
         recoverSlantedOpeningDivider(systems, gray, source, width, height);
         CurvedSystemOpening.recoverPairedClosings(systems, labels, gray, source, width, height);
         CurvedSystemOpening.recoverPairedOpenings(systems, labels, gray, source, width, height);
+        CurvedSystemOpening.trimOrphanPairedClosings(systems, labels, gray, source, width, height);
+        CurvedSystemOpening.recoverLocalPairDividers(systems, gray, source, width, height);
         for (var system : systems) {
             if (system.members.size() != 1) continue;
             var row = system.firstStaff;
@@ -5772,8 +5774,13 @@ final class OmrMeasurePostProcessor {
 
     static boolean joinedStroke(byte[] gray, byte[] source, int width, int a, int b,
             int firstRow, int lastRow, float gap, float fraction) {
+        int flank = Math.max(1, Math.round(gap * .11f)) * 3;
+        return joinedStroke(gray, source, width, a, b, firstRow, lastRow, gap, fraction, flank);
+    }
+
+    static boolean joinedStroke(byte[] gray, byte[] source, int width, int a, int b,
+            int firstRow, int lastRow, float gap, float fraction, int flank) {
         int radius = Math.max(1, Math.round(gap * .11f));
-        int flank = radius * 3;
         if (Math.min(a, b) < flank || Math.max(a, b) + flank >= width || lastRow <= firstRow) return false;
         int proved = 0, misses = 0;
         for (int y = firstRow; y <= lastRow; y++) {

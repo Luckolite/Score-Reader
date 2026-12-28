@@ -15,6 +15,116 @@ import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.joinedStro
 final class CurvedSystemOpening {
     private CurvedSystemOpening() {}
 
+    /** Refit the rules around a joined shaft between two already aligned paired cuts. */
+    static void recoverLocalPairDividers(List<SystemRun> systems, byte[] prepared, byte[] source,
+            int width, int height) {
+        if (prepared == null || source == null || prepared == source || prepared.length != source.length) return;
+        for (var system : systems) {
+            if (system.members.size() != 2 || system.gap < 8 || system.gap > 30) continue;
+            var upper = system.firstStaff;
+            var lower = system.lastStaff;
+            if (upper.track() == null || lower.track() == null) continue;
+            var cuts = system.boundaries;
+            var revised = new TreeSet<>(cuts);
+            for (int i = 1; i < cuts.size(); i++) {
+                int left = cuts.get(i - 1), right = cuts.get(i);
+                float gap = system.gap;
+                if (right - left < 32 * gap || right - left > 65 * gap
+                        || !sharesCut(upper, lower, left, gap) || !sharesCut(upper, lower, right, gap)) continue;
+                int cut = localPairDivider(upper, lower, prepared, source, width, height, left, right, gap);
+                if (cut >= 0) revised.add(cut);
+            }
+            if (revised.size() > cuts.size()) system.boundaries = List.copyOf(revised);
+        }
+    }
+
+    /** The row union can admit a paper edge reported by only one of the two staves. */
+    static void trimOrphanPairedClosings(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height) {
+        if (prepared == null || source == null || prepared == source || prepared.length != source.length) return;
+        for (var system : systems) {
+            if (system.members.size() != 2 || system.gap < 8 || system.gap > 30
+                    || system.boundaries.size() < 4) continue;
+            var upper = system.firstStaff;
+            var lower = system.lastStaff;
+            if (upper.track() == null || lower.track() == null) continue;
+            var cuts = system.boundaries;
+            int last = cuts.size() - 1, far = cuts.get(last), edge = cuts.get(last - 1);
+            float gap = system.gap;
+            if (far - edge < 3 * gap || far - edge > 10 * gap
+                    || !sharesCut(upper, lower, edge, gap) || sharesCut(upper, lower, far, gap)) continue;
+            var hi = localClosingTrack(upper, source, width, height, edge, gap);
+            var lo = localClosingTrack(lower, source, width, height, edge, gap);
+            if (hi == null || lo == null) continue;
+            if (!terminatesPair(hi, lo, labels, prepared, source, width, height, edge, far, gap)) continue;
+            system.boundaries = List.copyOf(cuts.subList(0, last));
+        }
+    }
+
+    private static StaffPitchTrack localClosingTrack(StaffRun row, byte[] source, int width, int height,
+            int edge, float gap) {
+        int near = edge - Math.round(gap * 2.8f), away = edge - Math.round(gap * 4.8f);
+        if (near < 0 || near >= width || away < 0 || away >= width) return null;
+        var nearRules = localSourceRules(source, width, height, near, row.track().at(near));
+        var awayRules = localSourceRules(source, width, height, away, row.track().at(away));
+        if (nearRules == null || awayRules == null) return null;
+        if (Math.abs(nearRules[0] - awayRules[0]) > gap * .65f
+                || Math.abs(nearRules[1] - awayRules[1]) > gap * .15f) return null;
+        return StaffPitchTrack.fromVerifiedSamples(List.of(
+                new float[] {away, awayRules[0], awayRules[1]},
+                new float[] {near, nearRules[0], nearRules[1]}));
+    }
+
+    private static boolean sharesCut(StaffRun upper, StaffRun lower, int cut, float gap) {
+        return upper.boundaries().stream().anyMatch(x -> Math.abs(x - cut) <= gap * .85f)
+                && lower.boundaries().stream().anyMatch(x -> Math.abs(x - cut) <= gap * .85f);
+    }
+
+    private static int localPairDivider(StaffRun upper, StaffRun lower, byte[] prepared, byte[] source,
+            int width, int height, int left, int right, float gap) {
+        int inset = (right - left) / 4, first = -1, last = -1;
+        int lean = Math.round(gap * .7f);
+        for (int x = left + inset; x <= right - inset; x++) {
+            var above = upper.track().at(x);
+            var below = lower.track().at(x);
+            int top = Math.round(above[0] + gap * .2f);
+            int bottom = Math.round(below[0] - 4 * below[1] - gap * .2f);
+            if (top < 0 || bottom >= height || bottom - top < 2 * gap) continue;
+
+            // Reject gutters without a narrow source-backed stroke before fitting either staff.
+            boolean joined = false;
+            for (int dx = -lean; dx <= lean && !joined; dx += 2)
+                joined = joinedStroke(prepared, source, width, x, x + dx, top, bottom, gap, .8f);
+            if (!joined) continue;
+            var hi = localSourceRules(source, width, height, x, above);
+            var lo = localSourceRules(source, width, height, x, below);
+            if (hi == null || lo == null) continue;
+            int start = Math.round(hi[0] - 4 * hi[1]), end = Math.round(lo[0]);
+            if (start < 0 || end >= height || end - start < gap * 8 || end - start > gap * 23) continue;
+            for (int offset = -lean; offset <= lean; offset++) {
+                int a = x - Math.floorDiv(offset, 2), b = a + offset;
+                // A note can touch the shaft within the staff. Keep the narrow gutter
+                // proof, and verify the full stroke against paper farther from its axis.
+                if (!joinedStroke(prepared, source, width, a, b, start, end, gap, .85f,
+                        Math.round(gap * .84f))) continue;
+                if (first >= 0 && x - first > gap * .8f) return -1;
+                if (first < 0) first = x;
+                last = x;
+                break;
+            }
+        }
+        return first < 0 ? -1 : (first + last) / 2;
+    }
+
+    private static float[] localSourceRules(byte[] source, int width, int height, int x, float[] estimated) {
+        for (float shift : new float[] {0, -1, 1, -2, 2, -2.5f, 2.5f}) {
+            var fit = PrintedDirectionStaff.printedRules(source, width, height, x,
+                    estimated[0] + shift * estimated[1], estimated[1]);
+            if (fit != null) return fit;
+        }
+        return null;
+    }
+
     /** Recover a shared opening when the two curved staffs were detected with inset left edges. */
     static void recoverPairedOpenings(List<SystemRun> systems, byte[] labels, byte[] prepared,
             byte[] source, int width, int height) {
