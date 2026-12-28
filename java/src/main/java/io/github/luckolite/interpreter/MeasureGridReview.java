@@ -172,8 +172,8 @@ final class MeasureGridReview {
             CurvedSystemOpening.PairAxis axis, float gap) {
         // An adjoining mark can obscure one end of a joined rule. A stroke
         // that continues outside both outer rails can be a paper or scan edge.
-        boolean finite = axisEndsAt(source, width, height, axis.from(), axis.top(), -1, gap)
-                || axisEndsAt(source, width, height, axis.to(), axis.bottom(), 1, gap);
+        boolean finite = FiniteBarlineEvidence.axisEndsAt(source, width, height, axis.from(), axis.top(), -1, gap)
+                || FiniteBarlineEvidence.axisEndsAt(source, width, height, axis.to(), axis.bottom(), 1, gap);
         return finite && !ClosedHeadBarlineGuard.attached(source, width, height,
                         axis.xAt((axis.top() + axis.upperBottom()) / 2), axis.top(), axis.upperBottom(), gap)
                 && !ClosedHeadBarlineGuard.attached(source, width, height,
@@ -309,32 +309,13 @@ final class MeasureGridReview {
                 if (!narrow && (staff.count() != 1
                         || !OmrMeasurePostProcessor.joinedStroke(ink, source, width, from, to,
                                 top, bottom, gap, .86f, Math.round(gap * .84f))
-                        || !axisEndsAt(source, width, height, from, top, -1, gap)
-                        || !axisEndsAt(source, width, height, to, bottom, 1, gap))) continue;
+                        || !FiniteBarlineEvidence.axisEndsAt(source, width, height, from, top, -1, gap)
+                        || !FiniteBarlineEvidence.axisEndsAt(source, width, height, to, bottom, 1, gap))) continue;
                 if (!ClosedHeadBarlineGuard.attached(
                         source, width, height, (from + to) / 2, top, bottom, gap)) return true;
             }
         }
         return false;
-    }
-
-    private static boolean axisEndsAt(byte[] source, int width, int height,
-            int x, int y, int direction, float gap) {
-        int inner = Math.round(gap * .35f), outer = Math.round(gap);
-        int flank = Math.round(gap * .55f), radius = Math.max(1, Math.round(gap * .11f));
-        if (x < flank || x + flank >= width || y + direction * outer < 0
-                || y + direction * outer >= height) return false;
-        int extension = 0;
-        for (int distance = inner; distance <= outer; distance++) {
-            int at = (y + direction * distance) * width + x;
-            int paper = Math.min(source[at - flank] & 255, source[at + flank] & 255);
-            for (int dx = -radius; dx <= radius; dx++) {
-                if ((source[at + dx] & 255) + 12 > paper) continue;
-                extension++;
-                break;
-            }
-        }
-        return extension * 4 <= outer - inner + 1;
     }
 
     private static boolean verticalRule(byte[] ink, int width, int center, int radius, int top, int bottom) {

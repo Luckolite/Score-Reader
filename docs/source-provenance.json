@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "RegisteredStaffGridTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredStaffGridTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredStaffGridTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "1ee9ecf286808f42f0f4e0f5242c97a47049778f37c91f951168123516f025a3",
+      "source_normalized_sha256": "1ee9ecf286808f42f0f4e0f5242c97a47049778f37c91f951168123516f025a3",
+      "standalone_sha256": "d02ca21c879341c3d6442a195f7646a13895ce6419bdc9c7ad8e921a02c9ff21",
+      "standalone_normalized_sha256": "d02ca21c879341c3d6442a195f7646a13895ce6419bdc9c7ad8e921a02c9ff21",
+      "scoped_reviewed_app_commit": "790ca718dad50d250b83a7f16ef884f4f58444da",
+      "registered_staff_grid_review": "Original paired fixtures cover finite oriented dividers, exclusion of staffless margins, clipped registered staff ends, and one-raster and head-ownership vetoes."
+    },
     "BracedCrossStaffBeamChainTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BracedCrossStaffBeamChainTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BracedCrossStaffBeamChainTest.java",
@@ -1888,12 +1899,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "90e09e87102ca9f5d3904bff04cf79355c7d95b611fe5723d2923f5f534f34fa",
-      "standalone_sha256": "cb2f8672369a7801a3faff23fd5efde08f00db68a1fb927d33a827ee95080f6e",
+      "source_sha256": "d108ea79873b19bd48ae92d10aad4cdb9708fb6c9735b45c4e0838a1ae93b4ed",
+      "standalone_sha256": "52583f9d79d2d176ed1125c5dbf78c53382a5431947251122e8ffa01b6f687b6",
       "reviewed_app_commit": "6e1c8bbd1eaeda44fd32ca9360a038cec80119e4",
       "review_note": "The paired grid review fits every selected staff along a connected original-ink divider and checks staff spacing, shaft continuity and head ownership before proposing a missing cut.",
-      "scoped_reviewed_app_commit": "5bcdc8b79c91afea344a6fc53dcc9be4c9649a99",
-      "registered_route_review": "Local rail revalidation and source-backed recovery of a missing divider even when a wrong divider keeps the count unchanged."
+      "scoped_reviewed_app_commit": "790ca718dad50d250b83a7f16ef884f4f58444da",
+      "registered_route_review": "Local rail revalidation and source-backed recovery of a missing divider even when a wrong divider keeps the count unchanged.",
+      "source_normalized_sha256": "d108ea79873b19bd48ae92d10aad4cdb9708fb6c9735b45c4e0838a1ae93b4ed",
+      "standalone_normalized_sha256": "52583f9d79d2d176ed1125c5dbf78c53382a5431947251122e8ffa01b6f687b6",
+      "registered_staff_grid_review": "Structural review continues using the same finite-end rule through the shared evidence helper."
     },
     "MeasureGridReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasureGridReviewTest.java",
@@ -8400,14 +8414,14 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "9f9ab83d8f787157f8e608f16e8d9f831472f55b657ce4841e760287b54ddb2e",
+      "source_sha256": "fed0787565577bacd752192463bcc89b48a21622b526340e7f1ae87b434b0352",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "9f9ab83d8f787157f8e608f16e8d9f831472f55b657ce4841e760287b54ddb2e",
+      "source_normalized_sha256": "fed0787565577bacd752192463bcc89b48a21622b526340e7f1ae87b434b0352",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "df06a3645971a4d52dde768627e10065a7bcf6f91161bcbfac5f3325bf7be27b",
+      "standalone_sha256": "15f62a17ba0b8c9c7a162697e750fbfd4cb513ae3053578679957dd64feb5e86",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
-      "scoped_reviewed_app_commit": "30856e76fb586570c8944776c8e0e43d540c69be",
+      "scoped_reviewed_app_commit": "790ca718dad50d250b83a7f16ef884f4f58444da",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
       "reviewed_app_state": "Reviewed and committed recognition 147 sources. Original synthetic controls cover tempo dots, paired equation strokes, and a compact staff with real musical ink.",
@@ -8425,7 +8439,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "df06a3645971a4d52dde768627e10065a7bcf6f91161bcbfac5f3325bf7be27b",
+      "standalone_normalized_sha256": "15f62a17ba0b8c9c7a162697e750fbfd4cb513ae3053578679957dd64feb5e86",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8478,7 +8492,8 @@
       "paired_curved_opening_review": "Both packages run the same source-backed paired endpoint proof after ordinary cut recovery and before emitting measure regions.",
       "local_paired_grid_review": "Both packages refit the original staff rails around independently joined paired dividers, and remove an orphan right edge only after both rails end and no exterior notehead would be lost.",
       "paired_exterior_opening_review": "Both packages verify both original and prepared planes before dropping a single-member exterior opening cut, then use the confirmed local opening tracks for the first region.",
-      "clipped_paired_grid_review": "Both packages replace the interior endpoint of a clipped staff only after source ink proves that both staffs continue through it, two neighboring connectors belong to the pair, and a unique later joined divider is missing."
+      "clipped_paired_grid_review": "Both packages replace the interior endpoint of a clipped staff only after source ink proves that both staffs continue through it, two neighboring connectors belong to the pair, and a unique later joined divider is missing.",
+      "registered_staff_grid_review": "Both runtimes reconcile disputed physical staff ends and recover verified oriented dividers before decoding written onsets."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -18477,12 +18492,14 @@
       "reviewed_app_commit": "676b79bb44c8520370ae8f55b9d9ceee0d3ecaf8",
       "reviewed_source_state": "Updated paired rhythm sources match after Java namespace and line-ending normalization.",
       "parallel_interpreter_review": "Finite printed-barline bounds, line crossing, and skewed stem evidence shared across source layouts.",
-      "source_sha256": "6829d0cc05b3c46cbcb0e39d9941877eac7d6d7b66266b8f448f41ae4a02191f",
-      "source_normalized_sha256": "6829d0cc05b3c46cbcb0e39d9941877eac7d6d7b66266b8f448f41ae4a02191f",
-      "standalone_sha256": "846fe8304a2f07198c5ad30ab2344ffeefcb5ed4c2f5dbdb509d82290474aca5",
-      "standalone_normalized_sha256": "846fe8304a2f07198c5ad30ab2344ffeefcb5ed4c2f5dbdb509d82290474aca5",
+      "source_sha256": "53828fe52d1a30412d64b0c427ffa6da3074000fb1af53e80081ff29875dc872",
+      "source_normalized_sha256": "53828fe52d1a30412d64b0c427ffa6da3074000fb1af53e80081ff29875dc872",
+      "standalone_sha256": "75cb37da76005be710cc79661d06c7cb6d98d08b70c89356ef69a134b4be4a17",
+      "standalone_normalized_sha256": "75cb37da76005be710cc79661d06c7cb6d98d08b70c89356ef69a134b4be4a17",
       "rhythm_figure_review": "Checks printed stems and beam continuity at candidate boundaries.",
-      "finite_divider_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace."
+      "finite_divider_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace.",
+      "scoped_reviewed_app_commit": "790ca718dad50d250b83a7f16ef884f4f58444da",
+      "registered_staff_grid_review": "Both runtimes use the existing finite-end proof for registered vertical and oriented strokes."
     },
     "StaffLabelProjectionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffLabelProjectionTest.java",

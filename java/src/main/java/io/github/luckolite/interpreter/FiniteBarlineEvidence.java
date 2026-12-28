@@ -16,6 +16,25 @@ import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.isVertical
 final class FiniteBarlineEvidence {
     private FiniteBarlineEvidence() {}
 
+    static boolean axisEndsAt(byte[] source, int width, int height,
+            int x, int y, int direction, float gap) {
+        int inner = Math.round(gap * .35f), outer = Math.round(gap);
+        int flank = Math.round(gap * .55f), radius = Math.max(1, Math.round(gap * .11f));
+        if (x < flank || x + flank >= width || y + direction * outer < 0
+                || y + direction * outer >= height) return false;
+        int extension = 0;
+        for (int distance = inner; distance <= outer; distance++) {
+            int at = (y + direction * distance) * width + x;
+            int paper = Math.min(source[at - flank] & 255, source[at + flank] & 255);
+            for (int dx = -radius; dx <= radius; dx++) {
+                if ((source[at + dx] & 255) + 12 > paper) continue;
+                extension++;
+                break;
+            }
+        }
+        return extension * 4 <= outer - inner + 1;
+    }
+
     /** Paper between a full rule and an adjacent head or pencil mark defeats the head veto.
      * Require a narrow continuous axis across all four spaces, including pale scanned rules. */
     static boolean detachedRule(byte[] labels, byte[] gray, int width, int height, int x, int[] rows,

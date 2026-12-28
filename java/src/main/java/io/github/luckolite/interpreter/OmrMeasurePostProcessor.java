@@ -112,6 +112,7 @@ final class OmrMeasurePostProcessor {
         joinClippedEnsemble(systems, staffs, labels, gray, width, height);
         connectedPairDividers(systems, labels, gray, source, width, height);
         recoverCorroboratedSingleStaffDividers(systems, labels, gray, source, width, height);
+        recoverOrientedSingleStaffDividers(systems, labels, gray, source, width, height);
         restoreClosedRailCaps(systems, source, gray, width, height);
         recoverSlantedOpeningDivider(systems, gray, source, width, height);
         CurvedSystemOpening.recoverPairedClosings(systems, labels, gray, source, width, height);
@@ -135,6 +136,60 @@ final class OmrMeasurePostProcessor {
         }
         return new StaffSystems(systems, gray, width, height);
     }
+
+    /** Adjudicate a disputed staff end in the same physical frame on both rasters. */
+    static int corroboratedStaffEnd(byte[] labels, byte[] gray, byte[] source, int width,
+            int height, StaffRun staff, int trimmedRight) {
+        float gap = staff.gap;
+        if (gray == null || source == null || gray == source || source.length != gray.length
+                || gap < 6 || gap > 30 || staff.boundaries.size() < 4) return trimmedRight;
+        int span = Math.round(gap * 6);
+        int proposed = staff.right;
+        int previous = staff.boundaries.get(staff.boundaries.size() - 2);
+        boolean restoration = proposed - trimmedRight >= span;
+        boolean unsupportedMargin = proposed == trimmedRight && proposed - previous >= span;
+        if (!restoration && !unsupportedMargin) return trimmedRight;
+        int[] rows = new int[5];
+        for (int line = 0; line < 5; line++) rows[line] = Math.round(staff.top + line * gap);
+        int[] raw = StaffEndpointInk.rawStaffColumns(source, width, height, rows, gap, staff.slope, staff.track);
+        int[] prepared = StaffEndpointInk.rawStaffColumns(gray, width, height, rows, gap, staff.slope, staff.track);
+        if (restoration) {
+            int originalEnd = StaffEndpointInk.continuousPrintedRight(raw, trimmedRight, gap);
+            int preparedEnd = StaffEndpointInk.continuousPrintedRight(prepared, trimmedRight, gap);
+            if (Math.min(originalEnd, preparedEnd) >= proposed - 1
+                    && StaffEndpointInk.clippedClosingHead(labels, width, height, trimmedRight,
+                            proposed, rows, gap, staff.slope)) {
+                return proposed;
+            }
+            return trimmedRight;
+        }
+
+        int sample = Math.round(gap * 3);
+        int shoulder = 0, outside = 0;
+        for (int x = previous - sample; x < previous; x++) {
+            if (x >= 0 && raw[x] >= 4 && prepared[x] >= 4) shoulder++;
+        }
+        for (int x = previous + Math.round(gap); x <= proposed; x++) {
+            if (raw[x] >= 3 || prepared[x] >= 3) outside++;
+        }
+        // An isolated mask hit has no staff owner past a closed rail with no printed continuation.
+        if (shoulder < sample * .60f || outside != 0 || proposed - previous < gap * 8)
+            return trimmedRight;
+        var phase = staff.track == null ? null : staff.track.at(previous);
+        float bottom = phase == null ? staff.bottom + staff.slope * (previous - width * .5f) : phase[0];
+        float spacing = phase == null ? gap : phase[1];
+        int radius = Math.max(2, Math.round(gap * .4f));
+        for (int x = previous - 2; x <= previous + 2; x++) {
+            for (int y = Math.round(bottom) - radius; y <= Math.round(bottom) + radius; y++) {
+                if (ClosedStaffBarPhase.provesClosingRule(source, width, height, x, y, spacing)
+                        && ClosedStaffBarPhase.provesClosingRule(gray, width, height, x, y, spacing)) {
+                    return previous;
+                }
+            }
+        }
+        return trimmedRight;
+    }
+
 
     private static void removeCompressedInteriorFragments(List<StaffRun> rows, byte[] prepared,
             byte[] source, int width, int height) {
@@ -265,6 +320,88 @@ final class OmrMeasurePostProcessor {
                 && FiniteBarlineEvidence.isolatedFullHeightRule(source, width, height, x, rows, gap, 0)
                 && !ClosedHeadBarlineGuard.attached(source, width, height, x, rows[0], rows[4], gap)
                 && FiniteBarlineEvidence.detachedPreparedAxis(labels, prepared, width, height, x, rows, gap);
+    }
+
+    /** Recover an interior rule in the physical staff frame before decoding note onsets. */
+    private static void recoverOrientedSingleStaffDividers(List<SystemRun> systems, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height) {
+        if (prepared == null || source == null || source == prepared || source.length != prepared.length)
+            return;
+        for (var system : systems) {
+            if (system.members.size() != 1 || system.boundaries.size() < 4) continue;
+            var staff = system.firstStaff;
+            float gap = staff.gap;
+            if (gap < 7 || gap > 26) continue;
+            int margin = Math.round(2.75f * gap);
+            var cuts = new ArrayList<Integer>();
+            for (int i = 1; i < system.boundaries.size(); i++) {
+                int left = system.boundaries.get(i - 1), right = system.boundaries.get(i);
+                cuts.add(left);
+                int first = -1, last = -1, best = -1, bestScore = 0;
+                for (int x = left + margin; x <= right - margin; x++) {
+                    var measured = staff.track == null ? null : staff.track.at(x);
+                    float localGap = measured == null ? gap : measured[1];
+                    float hint = measured == null
+                            ? staff.bottom + staff.slope * (x - width * .5f) : measured[0];
+                    int middle = Math.round(hint - 2 * localGap);
+                    if (middle < 0 || middle >= height || x < 1 || x >= width - 1) continue;
+                    if ((source[middle * width + x] & 255) >= 190) continue;
+                    var rails = PrintedDirectionStaff.nearbyPrintedRules(source, width, height, x, hint, localGap);
+                    if (rails == null) continue;
+                    int top = Math.round(rails[0] - 4 * rails[1]), bottom = Math.round(rails[0]);
+                    int score = orientedDividerAt(labels, prepared, source, width, height, x, top, bottom, rails[1]);
+                    if (score == 0) continue;
+                    if (first < 0) first = x;
+                    if (last >= 0 && x - last > gap * .45f) {
+                        best = -1;
+                        break;
+                    }
+                    last = x;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = x;
+                    }
+                }
+                if (best >= 0 && last - first <= gap * .7f) {
+                    cuts.add(best);
+                }
+            }
+            cuts.add(system.boundaries.get(system.boundaries.size() - 1));
+            if (cuts.size() != system.boundaries.size() && cuts.size() <= 32)
+                system.boundaries = List.copyOf(cuts);
+        }
+    }
+
+    static int orientedDividerAt(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int x, int top, int bottom, float gap) {
+        int lean = Math.max(2, Math.round(gap * .7f));
+        int reach = Math.round(gap);
+        if (top < reach || bottom + reach >= height || x < reach + lean || x + reach + lean >= width)
+            return 0;
+        int best = 0;
+        for (int displacement = -lean; displacement <= lean; displacement++) {
+            int from = x - displacement / 2, to = from + displacement;
+            if (!joinedStroke(prepared, source, width, from, to, top, bottom, gap, .85f)) continue;
+            if (!FiniteBarlineEvidence.axisEndsAt(source, width, height, from, top, -1, gap)
+                    || !FiniteBarlineEvidence.axisEndsAt(source, width, height, to, bottom, 1, gap)) continue;
+            if (ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap)) continue;
+            int semantic = 0, dark = 0;
+            boolean head = false;
+            for (int y = top; y <= bottom; y++) {
+                int column = from + Math.round((to - from) * (y - top) / (float) (bottom - top));
+                int at = y * width + column;
+                if ((source[at] & 255) < 155 && (prepared[at] & 255) < 155) dark++;
+                boolean inkLabel = false;
+                for (int offset = -1; offset <= 1; offset++) {
+                    byte label = labels[at + offset];
+                    if (label == NOTEHEAD) head = true;
+                    inkLabel |= isVerticalInk(label) || label == CLEF_OR_KEY;
+                }
+                if (inkLabel) semantic++;
+            }
+            if (!head && semantic >= gap * 2.4f && dark >= gap * 2.6f) best = Math.max(best, dark);
+        }
+        return best;
     }
 
     /** Finish a cropped last measure at its printed cap even when its tail contains only a rest. */
@@ -2489,6 +2626,7 @@ final class OmrMeasurePostProcessor {
                                 staff.slope,
                                 staff.track)) printedRight = staff.right;
             }
+            printedRight = corroboratedStaffEnd(labels, gray, source, width, height, staff, printedRight);
             if (printedLeft <= staff.left && printedRight >= staff.right) continue;
             var boundaries = new ArrayList<Integer>();
             boundaries.add(printedLeft);
