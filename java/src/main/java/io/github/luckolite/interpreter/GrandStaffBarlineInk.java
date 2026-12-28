@@ -62,11 +62,34 @@ final class GrandStaffBarlineInk {
             float gap,
             float[] upperRows,
             float[] lowerRows) {
+        return finiteEnds(gray, w, bar, gap, upperRows[0], lowerRows[4])
+                && thinSegment(gray, w, bar, top, bottom, gap, upperRows, lowerRows);
+    }
+
+    /** A system-wide stroke only has finite ends at the outside of the complete roster. */
+    static boolean ensembleThinAxis(byte[] gray, int width, int shaft, float gap, float[][] rails) {
+        if (!finiteEnds(gray, width, shaft, gap, rails[0][0], rails[rails.length - 1][4])) return false;
+        for (int i = 1; i < rails.length; i++) {
+            int top = Math.round(rails[i - 1][0]);
+            int bottom = Math.round(i == rails.length - 1 ? rails[i][4] : rails[i][0] - 1);
+            if (!thinSegment(gray, width, shaft, top, bottom, gap, rails[i - 1], rails[i])) return false;
+        }
+        return true;
+    }
+
+    private static boolean finiteEnds(byte[] gray, int w, int bar, float gap, float first, float last) {
         int height = gray.length / w;
         for (int side = -1; side <= 1; side += 2) {
-            int y = Math.round(side < 0 ? upperRows[0] - gap * .5f : lowerRows[4] + gap * .5f);
+            int y = Math.round(side < 0 ? first - gap * .5f : last + gap * .5f);
             if (y < 0 || y >= height || (gray[y * w + bar] & 255) < 165) return false;
         }
+        return true;
+    }
+
+    private static boolean thinSegment(byte[] gray, int w, int bar, int top, int bottom,
+            float gap, float[] upperRows, float[] lowerRows) {
+        int reach = (int) Math.ceil(gap * .6f);
+        int maxWidth = Math.max(3, (int) Math.ceil(gap * .4f));
         for (int y = top; y <= bottom; y++) {
             float nearest = Float.POSITIVE_INFINITY;
             for (int i = 0; i < 5; i++) {
@@ -76,12 +99,12 @@ final class GrandStaffBarlineInk {
             if (nearest <= gap * .24f) continue;
             int width = 1;
             for (int side = -1; side <= 1; side += 2)
-                for (int d = 1; d <= Math.ceil(gap * .6f); d++) {
+                for (int d = 1; d <= reach; d++) {
                     int xx = bar + side * d;
                     if (xx < 0 || xx >= w || (gray[y * w + xx] & 255) >= 165) break;
                     width++;
                 }
-            if (width > Math.max(3, Math.ceil(gap * .4f))) return false;
+            if (width > maxWidth) return false;
         }
         return true;
     }

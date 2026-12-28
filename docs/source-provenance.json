@@ -1818,19 +1818,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "0eea74da3dbc0e0969afcdbcffa872b75df60643067ad765750f164d40a6df62",
-      "standalone_sha256": "e13387227fbe86eb6c7648c01f2bd3b6582354bbdbdfed66828b55c79cb7f4f9",
-      "reviewed_app_commit": "26002acbacf0bee0cfb6a013ed7eb9c7755e0053",
-      "review_note": "Paired source-raster proof for omitted rules. A full-height shaft attached in the original raster to its decoded notehead cannot trigger structural rereading."
+      "source_sha256": "bc15430b6609ffa16f26be7c337119bacace7fbe64eede413cb5730b822bbfa2",
+      "standalone_sha256": "582774f0c12373c2ff405a4efa97e931a7deb817ab2ea0327bf000a92156f57c",
+      "reviewed_app_commit": "6e1c8bbd1eaeda44fd32ca9360a038cec80119e4",
+      "review_note": "The paired grid review fits every selected staff along a connected original-ink divider and checks staff spacing, shaft continuity and head ownership before proposing a missing cut."
     },
     "MeasureGridReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasureGridReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasureGridReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "6f85d1aed4e13ef71f58ea1f12a28db0de35ffcad2132292dba301d0582d54f0",
-      "standalone_sha256": "786ef1cbbb98c03328c7181f61c038d24fba453cd03014d81c16b6b715e95c14",
-      "reviewed_app_commit": "26002acbacf0bee0cfb6a013ed7eb9c7755e0053",
-      "review_note": "Paired synthetic controls for a genuine omitted divider, false corrected-only ink, a misplaced alternate cut, and an apparently complete shaft with physically joined or disconnected notehead ink."
+      "source_sha256": "e8dd8ffc5f10de2e6bc79db8349a2da9889626d816eea42ccc8767bbb385452e",
+      "standalone_sha256": "57e1ed73ea704c9aa700d589dc14d8d314f85771a65f3910b389984bdf366b0d",
+      "reviewed_app_commit": "6e1c8bbd1eaeda44fd32ca9360a038cec80119e4",
+      "review_note": "Paired controls cover true missing single, paired and ensemble dividers, including failed source connection, unregistered middle staff and off-axis branch."
     },
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",
@@ -18043,13 +18043,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffBarlineInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffBarlineInk.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
+      "reviewed_app_commit": "6e1c8bbd1eaeda44fd32ca9360a038cec80119e4",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Shared grand-staff line axis and notehead ownership.",
-      "source_sha256": "64a94b0b79042ef6720887ef52281d0a0f7e5c2a06387a7509a6b5a9a39ebbda",
-      "source_normalized_sha256": "64a94b0b79042ef6720887ef52281d0a0f7e5c2a06387a7509a6b5a9a39ebbda",
-      "standalone_sha256": "921aff97f9b85fe91dfa0b5696319c675896e2302b9cac4b02835d59db92ea6f",
-      "standalone_normalized_sha256": "921aff97f9b85fe91dfa0b5696319c675896e2302b9cac4b02835d59db92ea6f",
+      "parallel_interpreter_review": "The paired thin-axis proof checks the outside endpoints once and uses the adjacent fitted rails across all staves in a connected system.",
+      "source_sha256": "27a87dbe65f2e7c2e6a0b1c0bb968ed2554c7f8588dc226e1affe0a703014eb2",
+      "source_normalized_sha256": "27a87dbe65f2e7c2e6a0b1c0bb968ed2554c7f8588dc226e1affe0a703014eb2",
+      "standalone_sha256": "c0c771516359381de62c4b93cade8c452ce6d3039a0d4868d009c4693c008885",
+      "standalone_normalized_sha256": "c0c771516359381de62c4b93cade8c452ce6d3039a0d4868d009c4693c008885",
       "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
     },
     "MeasureNumberAnchorPolicy.java": {

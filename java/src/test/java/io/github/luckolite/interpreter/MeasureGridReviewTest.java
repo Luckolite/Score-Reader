@@ -84,6 +84,61 @@ public final class MeasureGridReviewTest {
         assertFalse(MeasureGridReview.inspect(owned, STAFFS, touching, WIDTH, HEIGHT).needsDetail());
     }
 
+    @Test public void omittedEnsembleRuleNeedsOneFiniteShaftAcrossEverySelectedStaff() {
+        int height = 300;
+        var rows = List.of(new PlayingTechniqueDetector.Staff(92, 132, 10, 0, 3),
+                new PlayingTechniqueDetector.Staff(146, 186, 10, 1, 3),
+                new PlayingTechniqueDetector.Staff(200, 240, 10, 2, 3));
+        byte[] original = new byte[WIDTH * height];
+        Arrays.fill(original, (byte) 255);
+        for (var row : rows)
+            for (int y = (int) row.top(); y <= row.bottom(); y += 10)
+                Arrays.fill(original, y * WIDTH, (y + 1) * WIDTH, (byte) 0);
+        for (int y = 92; y <= 240; y++)
+            for (int x : new int[]{150, 200, 250}) original[y * WIDTH + x] = 0;
+        var merged = ensembleScore(.1f, .375f, .625f, .9f);
+        var split = ensembleScore(.1f, .375f, .5f, .625f, .9f);
+        var missing = MeasureGridReview.inspect(merged, rows, original, WIDTH, height);
+        var full = MeasureGridReview.inspect(split, rows, original, WIDTH, height);
+        assertEquals(1, missing.omitted());
+        assertEquals(.5, missing.omittedRules().get(0).x(), 1e-6);
+        assertTrue(MeasureGridReview.prefers(merged, missing, split, full));
+        assertFalse(full.needsDetail());
+
+        byte[] broken = original.clone();
+        for (int y = 189; y <= 191; y++) broken[y * WIDTH + 200] = (byte) 255;
+        assertEquals(0, MeasureGridReview.inspect(merged, rows, original, broken, WIDTH, height).omitted());
+
+        byte[] middleBranch = original.clone();
+        for (int y = 161; y <= 163; y++)
+            Arrays.fill(middleBranch, y * WIDTH + 200, y * WIDTH + 212, (byte) 0);
+        assertEquals(0, MeasureGridReview.inspect(merged, rows, middleBranch, WIDTH, height).omitted());
+
+        byte[] unregisteredMiddle = original.clone();
+        for (int y = 146; y <= 186; y += 10) {
+            Arrays.fill(unregisteredMiddle, y * WIDTH, (y + 1) * WIDTH, (byte) 255);
+            unregisteredMiddle[y * WIDTH + 200] = 0;
+        }
+        assertEquals(0, MeasureGridReview.inspect(merged, rows, original, unregisteredMiddle, WIDTH, height).omitted());
+    }
+
+    private static ScorePageInterpretation ensembleScore(float... edges) {
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int bar = 0; bar < edges.length - 1; bar++) {
+            float left = edges[bar], right = edges[bar + 1];
+            bars.add(new MeasureRegion(left, right, .3f, .82f));
+            for (int staff = 0; staff < 3; staff++)
+                for (int i = 0; i < 12; i++) {
+                    float x = .12f + i * .064f;
+                    if (x >= left && x < right)
+                        notes.add(new ScoreNoteEvent(bar, (x - left) / (right - left), 4, staff, 3,
+                                (112 + 54 * staff) / 300f, false, 0));
+                }
+        }
+        return new ScorePageInterpretation(bars, notes);
+    }
+
     private static byte[] ink() {
         byte[] raster = new byte[WIDTH * HEIGHT];
         Arrays.fill(raster, (byte) 255);

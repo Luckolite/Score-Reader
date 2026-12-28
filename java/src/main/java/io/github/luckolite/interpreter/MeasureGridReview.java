@@ -95,33 +95,26 @@ final class MeasureGridReview {
                 float center = (staff.top() + staff.bottom()) * .5f;
                 return center >= bar.top() * height && center <= bar.bottom() * height;
             }).sorted(java.util.Comparator.comparingDouble(PlayingTechniqueDetector.Staff::top)).toList();
-            if (rows.isEmpty() || rows.size() > 2) continue;
-            var upper = rows.get(0);
-            var lower = rows.get(rows.size() - 1);
-            float gap = Math.min(upper.gap(), lower.gap());
-            if (gap < 6 || gap > 35
-                    || rows.size() == 2 && (lower.top() - upper.bottom() < gap
-                            || lower.top() - upper.bottom() > gap * 9
-                            || Math.max(upper.gap(), lower.gap()) > gap * 1.22)) continue;
+            if (rows.isEmpty()) continue;
+            float gap = connectedStaffGap(rows);
+            if (gap == 0) continue;
             int minimum = Math.max(22, Math.round(gap * 3.25f));
             int left = Math.max(minimum, Math.round(bar.left() * width) + minimum);
             int right = Math.min(width - 1 - minimum, Math.round(bar.right() * width) - minimum);
             if (right - left < minimum) continue;
-            int top = Math.round(upper.top()), bottom = Math.round(lower.bottom());
+            int top = Math.round(rows.get(0).top()), bottom = Math.round(rows.get(rows.size() - 1).bottom());
             if (top < gap || bottom + gap >= height) continue;
-            int[] first = nominalRows(upper), last = nominalRows(lower);
+            var nominal = rows.stream().map(MeasureGridReview::nominalRows).toArray(int[][]::new);
+            var rails = new float[rows.size()][];
             for (int x = left; x <= right; x++) {
                 if (!sampledAxis(source, width, x, top, bottom)) continue;
-                float[] a = FiniteBarlineEvidence.connectionStaffRows(source, width, height, x, first, upper.gap(), 0);
-                if (a == null) continue;
-                float[] b = upper == lower ? a
-                        : FiniteBarlineEvidence.connectionStaffRows(source, width, height, x, last, lower.gap(), 0);
-                if (b == null || !provedAxis(source, width, height, x, a, b, gap)) continue;
-                if (upper == lower) {
+                if (!fitRails(source, width, height, x, rows, nominal, rails)
+                        || !provedAxis(source, width, height, x, rails, gap)) continue;
+                if (rows.size() == 1) {
                     if (stems == null) stems = score.notes().stream()
                             .filter(note -> note.kind() == ScoreNoteEvent.Kind.PITCHED && note.stemDirection() != 0)
                             .collect(java.util.stream.Collectors.groupingBy(ScoreNoteEvent::measureIndex));
-                    if (ownsShaft(stems.getOrDefault(index, List.of()), bar, source, width, height, x, a, gap))
+                    if (ownsShaft(stems.getOrDefault(index, List.of()), bar, source, width, height, x, rails[0], gap))
                         continue;
                 }
                 omitted.add(new Head(x / (double) width, (top + bottom) / (2.0 * height)));
@@ -129,6 +122,34 @@ final class MeasureGridReview {
             }
         }
         return List.copyOf(omitted);
+    }
+
+    private static float connectedStaffGap(List<PlayingTechniqueDetector.Staff> rows) {
+        float smallest = Float.POSITIVE_INFINITY, largest = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            var staff = rows.get(i);
+            float gap = staff.gap();
+            if (!(gap >= 6) || !Float.isFinite(gap)) return 0;
+            smallest = Math.min(smallest, gap);
+            largest = Math.max(largest, gap);
+            if (i > 0) {
+                var prior = rows.get(i - 1);
+                float space = staff.top() - prior.bottom();
+                float local = Math.min(gap, prior.gap());
+                if (!(space >= local && space <= local * 9)) return 0;
+            }
+        }
+        return smallest <= 35 && largest <= smallest * 1.22 ? smallest : 0;
+    }
+
+    private static boolean fitRails(byte[] source, int width, int height, int x,
+            List<PlayingTechniqueDetector.Staff> rows, int[][] nominal, float[][] rails) {
+        for (int i = 0; i < rows.size(); i++) {
+            rails[i] = FiniteBarlineEvidence.connectionStaffRows(
+                    source, width, height, x, nominal[i], rows.get(i).gap(), 0);
+            if (rails[i] == null || i > 0 && rails[i][0] <= rails[i - 1][4]) return false;
+        }
+        return true;
     }
 
     private static boolean ownsShaft(List<ScoreNoteEvent> notes, MeasureRegion bar, byte[] source,
@@ -173,8 +194,8 @@ final class MeasureGridReview {
         return true;
     }
 
-    private static boolean provedAxis(byte[] source, int width, int height, int x, float[] upper,
-            float[] lower, float gap) {
+    private static boolean provedAxis(byte[] source, int width, int height, int x, float[][] rails, float gap) {
+        float[] upper = rails[0], lower = rails[rails.length - 1];
         int top = Math.round(upper[0]), bottom = Math.round(lower[4]);
         if (upper == lower) {
             int[] rows = new int[5];
@@ -182,15 +203,22 @@ final class MeasureGridReview {
             return FiniteBarlineEvidence.isolatedFullHeightRule(source, width, height, x, rows, gap, 0)
                     && !ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap);
         }
-        int dark = 0;
-        for (int y = top; y <= bottom; y++)
-            if ((source[y * width + x] & 255) < RawStaffLineDetector.DARK) dark++;
-        return dark >= (bottom - top + 1) * .97f
-                && GrandStaffBarlineInk.grandThinAxis(source, width, x, top, bottom, gap, upper, lower)
-                && !ClosedHeadBarlineGuard.attached(source, width, height, x,
-                        top, Math.round(upper[4]), gap)
-                && !ClosedHeadBarlineGuard.attached(source, width, height, x,
-                        Math.round(lower[0]), bottom, gap);
+        int dark = 0, blank = 0, maxBlank = Math.max(1, Math.round(gap * .2f));
+        for (int y = top; y <= bottom; y++) {
+            if ((source[y * width + x] & 255) < RawStaffLineDetector.DARK) {
+                dark++;
+                blank = 0;
+            } else if (rails.length > 2 && ++blank > maxBlank) return false;
+        }
+        if (dark < (bottom - top + 1) * .97f) return false;
+        boolean thin = rails.length == 2
+                ? GrandStaffBarlineInk.grandThinAxis(source, width, x, top, bottom, gap, upper, lower)
+                : GrandStaffBarlineInk.ensembleThinAxis(source, width, x, gap, rails);
+        if (!thin) return false;
+        for (float[] row : rails)
+            if (ClosedHeadBarlineGuard.attached(source, width, height, x,
+                    Math.round(row[0]), Math.round(row[4]), gap)) return false;
+        return true;
     }
 
     private static boolean verticalRule(byte[] ink, int width, int center, int radius, int top, int bottom) {
