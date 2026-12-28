@@ -5055,6 +5055,7 @@ final class OmrMeasurePostProcessor {
         if (bottom - top < Math.max(3, Math.round(gap * .45f))) return false;
         List<Integer> candidates =
                 new ArrayList<>(upper.boundaries.size() + lower.boundaries.size());
+        boolean alignedBars = sharedInteriorBarlines(upper.lastStaff, lower, gap);
         if (requireMultipleInteriorRules) {
             List<Integer> boundaries = upper.lastStaff.boundaries;
             candidates.addAll(boundaries.subList(1, boundaries.size() - 1));
@@ -5063,7 +5064,7 @@ final class OmrMeasurePostProcessor {
             candidates.addAll(lower.boundaries);
             // Header recognition can inset the reported left edge past a real system bar.
             // Extend that search only when the physical staves agree on the ordered interior bars.
-            if (sharedInteriorBarlines(upper.lastStaff, lower, gap)) {
+            if (alignedBars) {
                 int left = Math.min(upper.lastStaff.left, lower.left);
                 candidates.add(left - Math.round(gap * .85f));
             }
@@ -5080,6 +5081,10 @@ final class OmrMeasurePostProcessor {
                 checked[x] = true;
                 if (bottom - top > gap * 10
                         && !tallConnectorOwned(x, upper.lastStaff, lower, gap)) continue;
+                // An opening clef can obscure nearby rules. The other bars still align.
+                boolean opening = !requireMultipleInteriorRules && alignedBars
+                        && Math.abs(x - upper.lastStaff.left) <= gap * 1.65f
+                        && Math.abs(x - lower.left) <= gap * 1.65f;
                 if (verticalRuleAt(gray, width, x, top, bottom, gap)
                         && (horizontalStaffBeside(
                                         gray,
@@ -5089,7 +5094,7 @@ final class OmrMeasurePostProcessor {
                                         upper.lastStaff.top,
                                         upper.lastStaff.gap,
                                         upper.lastStaff.slope,
-                                        upper.lastStaff.track)
+                                        upper.lastStaff.track, 170, 3, opening ? .3f : .6f)
                                 || staggeredCueBracket(
                                         gray, width, height, x, upper.lastStaff, lower, gap))
                         && horizontalStaffBeside(
@@ -5100,7 +5105,7 @@ final class OmrMeasurePostProcessor {
                                 lower.top,
                                 lower.gap,
                                 lower.slope,
-                                lower.track)) {
+                                lower.track, 170, 3, opening ? .3f : .6f)) {
                     if (cameraEdgeWithoutStaff(labels, source, width, height, x, upper.lastStaff, lower, gap))
                         continue;
                     if (upper.members.size() > 1 && !requireMultipleInteriorRules
@@ -5499,8 +5504,14 @@ final class OmrMeasurePostProcessor {
     private static boolean horizontalStaffBeside(
             byte[] gray, int width, int height, int x, float top, float gap, float slope,
             StaffPitchTrack track, int maximumInk, int minimumRules) {
+        return horizontalStaffBeside(gray, width, height, x, top, gap, slope, track, maximumInk, minimumRules, .6f);
+    }
+
+    private static boolean horizontalStaffBeside(
+            byte[] gray, int width, int height, int x, float top, float gap, float slope,
+            StaffPitchTrack track, int maximumInk, int minimumRules, float nearCoverage) {
         // Keep an already proved affine connection; local tracks add curved-rule evidence.
-        if (track != null && horizontalStaffBeside(gray, width, height, x, top, gap, slope, null, maximumInk, minimumRules))
+        if (track != null && horizontalStaffBeside(gray, width, height, x, top, gap, slope, null, maximumInk, minimumRules, nearCoverage))
             return true;
         int radius = Math.max(2, Math.round(gap * .25f));
         for (int side : new int[] {-1, 1}) {
@@ -5535,7 +5546,7 @@ final class OmrMeasurePostProcessor {
                 if (samples >= gap * 2
                         && hits >= samples * .35f
                         && nearSamples >= gap * .5f
-                        && nearHits >= nearSamples * .6f) supported++;
+                        && nearHits >= nearSamples * nearCoverage) supported++;
             }
             if (supported >= minimumRules) return true;
         }

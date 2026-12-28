@@ -6599,6 +6599,13 @@ final class OmrScoreInterpreter {
             restoreHookedSubdivision(voicedNotes, clockFinalHeads, rests, hookedHeads,
                     gray, annotationGray, width, height);
         }
+        var ensembleLead = recoverEnsembleOpeningRest(
+                voicedNotes, rests, measures, restStaffs, annotationGray, width, height);
+        if (ensembleLead != null) {
+            voicedNotes = ensembleLead.notes();
+            rests = ensembleLead.rests();
+        }
+        voicedNotes = attachEnsembleInteriorRest(voicedNotes, rests);
         var lead = recoverDoubleHookLead(voicedNotes, rests, measures, restStaffs,
                 labels, gray, annotationGray, width, height);
         if (lead != null) {
@@ -26409,6 +26416,104 @@ final class OmrScoreInterpreter {
     }
 
     record RestLead(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {}
+
+    /** Keep a detected sixteenth rest between a sustained note and the following beamed run. */
+    private static List<ScoreNoteEvent> attachEnsembleInteriorRest(
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
+        List<ScoreNoteEvent> edited = null;
+        for (var rest : rests) {
+            if (rest.staffCount() < 3 || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .25)
+                continue;
+            var lane = new ArrayList<Integer>();
+            for (int i = 0; i < notes.size(); i++) {
+                var note = notes.get(i);
+                if (note.measureIndex() == rest.measureIndex() && note.staffIndex() == rest.staffIndex()
+                        && note.staffCount() == rest.staffCount()) lane.add(i);
+            }
+            if (lane.size() != 4) continue;
+            lane.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var prior = notes.get(lane.get(0));
+            var first = notes.get(lane.get(1));
+            var second = notes.get(lane.get(2));
+            var third = notes.get(lane.get(3));
+            if (prior.beamCount() != 0 || prior.unbeamedDurationBeats() < 1
+                    || lane.stream().map(notes::get).anyMatch(n -> n.kind() != ScoreNoteEvent.Kind.PITCHED
+                            || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.augmentationDots() != 0
+                            || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || ScoreNoteTiming.grace(n))
+                    || first.beamCount() != 2 || second.beamCount() != 2 || third.beamCount() != 2
+                    || first.tiedFromPrevious()) continue;
+            float pulse = (third.positionInMeasure() - first.positionInMeasure()) / 2;
+            if (pulse <= 0 || Math.abs(second.positionInMeasure() - first.positionInMeasure() - pulse) > pulse * .2f
+                    || Math.abs(first.positionInMeasure() - rest.positionInMeasure() - pulse) > pulse * .25f
+                    || rest.positionInMeasure() - prior.positionInMeasure() < pulse * 1.7f) continue;
+            if (edited == null) edited = new ArrayList<>(notes);
+            edited.set(lane.get(0), prior.withFollowingRest(.25f));
+        }
+        return edited == null ? notes : edited;
+    }
+
+    /** Recover an opening sixteenth rest aligned with attacks on the other ensemble staves. */
+    private static RestLead recoverEnsembleOpeningRest(
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, List<MeasureRegion> bars,
+            List<SixteenthRestDetector.Staff> staffs, byte[] raw, int width, int height) {
+        if (raw == null || raw.length != (long) width * height) return null;
+        var byMeasure = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            if (note.staffCount() < 3
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(note)
+                    || note.measureIndex() < 0 || note.measureIndex() >= bars.size()) continue;
+            byMeasure.computeIfAbsent(note.measureIndex(), key -> new ArrayList<>()).add(i);
+        }
+        RestLead recovered = null;
+        for (var entry : byMeasure.entrySet()) {
+            int measure = entry.getKey();
+            var bar = bars.get(measure);
+            float span = (bar.right() - bar.left()) * width;
+            if (span <= 0) continue;
+            var opening = entry.getValue();
+            opening.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var anchor = notes.get(opening.get(0));
+            float x = bar.left() * width + anchor.positionInMeasure() * span;
+            for (var staff : staffs) {
+                if (staff.count() != anchor.staffCount() || staff.index() == anchor.staffIndex()
+                        || (staff.top() + staff.bottom()) * .5f < bar.top() * height
+                        || (staff.top() + staff.bottom()) * .5f > bar.bottom() * height) continue;
+                var lane = opening.stream().filter(i -> notes.get(i).staffIndex() == staff.index()).limit(3).toList();
+                if (lane.size() != 3) continue;
+                var first = notes.get(lane.get(0));
+                var frame = PrintedRestFrameEvidence.restFrame(staff, x);
+                float gap = frame[1];
+                float offset = (first.positionInMeasure() - anchor.positionInMeasure()) * span;
+                if (first.positionInMeasure() >= .35f || gap < 10 || gap > 28
+                        || offset < gap * 1.2f || offset > gap * 5.5f
+                        || x - bar.left() * width < gap * .65f || first.tiedFromPrevious()
+                        || first.leadingRestBeats() != 0 || lane.stream().map(notes::get).anyMatch(
+                                n -> n.beamCount() != 2 || n.augmentationDots() != 0
+                                        || n.crossStaffBeam() || n.tupletDivisor() != 1)
+                        || rests.stream().anyMatch(r -> r.measureIndex() == measure
+                                && r.staffIndex() == staff.index() && r.positionInMeasure() < first.positionInMeasure()))
+                    continue;
+                if (opening.stream().map(notes::get).noneMatch(n ->
+                        n.staffIndex() != staff.index() && n.staffIndex() != anchor.staffIndex()
+                                && Math.abs(n.positionInMeasure() - anchor.positionInMeasure()) * span < gap * .35f))
+                    continue;
+                var glyphs = RawBeamedTwoBulbRests.find(raw, width, height,
+                        Math.round(x - gap), Math.round(frame[0] - gap * 6),
+                        Math.round(x + gap), Math.round(frame[0] - gap), gap);
+                if (glyphs.size() != 1) continue;
+                var glyph = glyphs.get(0);
+                if (recovered == null) recovered = new RestLead(new ArrayList<>(notes), new ArrayList<>(rests));
+                recovered.notes().set(lane.get(0), first.withLeadingRest(.25f));
+                recovered.rests().add(new ScoreRestEvent(measure, anchor.positionInMeasure(),
+                        (glyph.top() + glyph.bottom()) * .5f / height,
+                        (glyph.bottom() - glyph.top() + 1f) / height, first.staffIndex(), first.staffCount(), .25));
+            }
+        }
+        if (recovered != null) recovered.rests().sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return recovered;
+    }
 
     // A dotted eighth on the lower staff places the third upper sixteenth.
     // Require both printed hooks and a tail before adding or shortening a rest.
