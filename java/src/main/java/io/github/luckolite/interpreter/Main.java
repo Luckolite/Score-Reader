@@ -1229,6 +1229,11 @@ public final class Main {
         var pendingTies = ScoreTiePitchGuard.pendingOpening(score.notes());
         var events = new ArrayList<Map<String, Object>>();
         try (var timing = ScoreNoteTiming.beginTimingSession(score)) {
+            var tieBraces = MixedStaffBrace.retain(decoded.systemBraces(), score.measures());
+            if (tieBraces.stream().anyMatch(row -> row.staffCount() == 2)
+                    && tieBraces.stream().anyMatch(row -> row.staffCount() == 3))
+                timing.bindBracedTieClock(score.notes(), i -> beats[i],
+                    (before, after) -> MixedStaffBrace.continues(tieBraces, before, after));
             for (int noteIndex = 0; noteIndex < score.notes().size(); noteIndex++) {
                 var note = score.notes().get(noteIndex);
                 int bar = note.measureIndex();

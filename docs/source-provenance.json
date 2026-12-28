@@ -12425,17 +12425,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "b9b8dd2528f491718f6a0cb39f538bbc0bca1bc50f88dd0de556a809c0b90855",
+      "source_sha256": "729392903d28561681433ce207529c357a25273a49a834748ae8e58eabf0e2bc",
       "review_note": "Both timing paths reuse verified rapid rails during a score timing session.",
-      "source_normalized_sha256": "b9b8dd2528f491718f6a0cb39f538bbc0bca1bc50f88dd0de556a809c0b90855",
+      "source_normalized_sha256": "00a18e75cc3826f314f167f6b1c4d794673e03544950e02bb309e2f0b1e56df7",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "8ecc4230b0f99b97db9ef9b64233f185a175ef878e44d31745387c4f49bc7123",
+      "standalone_sha256": "d01abd994299ffd0a4eefda503f1e041e4c1aefc7abb9a71cfd00cc8ce31d4ea",
       "reviewed_app_commit": "a2a50eb9c03fb104a07cdc52085a8dd1d1d22955",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "8ecc4230b0f99b97db9ef9b64233f185a175ef878e44d31745387c4f49bc7123",
+      "standalone_normalized_sha256": "0d7c193d7649f9697332c165f17183ddd5a570bca7877eb321311d7d58018cd9",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12466,7 +12466,8 @@
       "sequence101_review": "The same occupied-onset check in both decoders keeps a final eighth from merging with a closer attack whose stem is missing.",
       "local_integration_review": "Merge the existing grace-led terminal-clock guard with B108 timing updates; overlapping changes differed in formatting and explanatory comment.",
       "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback.",
-      "printed_review": "Both timing engines consult the same verified placement scope. Android also binds the scope on a marked guide session. Standalone preserves the accepted events in its document because its guide 302 has no marker."
+      "printed_review": "Both timing engines consult the same verified placement scope. Android also binds the scope on a marked guide session. Standalone preserves the accepted events in its document because its guide 302 has no marker.",
+      "braced_tie_clock_review": "The recognized brace seam anchors an otherwise spatial terminal attack to its written release when the verified hand has a matching downbeat continuation, preserving note lengths and established clock authority."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -24182,15 +24183,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosingAttack.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosingAttack.java",
       "license": "Apache-2.0",
-      "source_sha256": "1ed61ceb3d6b43010e724f08edaf0f4e35b638daa6d80cf231d181b6526ac6df",
-      "source_normalized_sha256": "1ed61ceb3d6b43010e724f08edaf0f4e35b638daa6d80cf231d181b6526ac6df",
-      "standalone_sha256": "c9c543cd296aef006564f74434bcd0b12b0b100f6d577debb31ea4cce062c48f",
-      "standalone_normalized_sha256": "c9c543cd296aef006564f74434bcd0b12b0b100f6d577debb31ea4cce062c48f",
+      "source_sha256": "6ecfd21c3d2797462c8504e9aa82ac48bfe78df9fbe1ff88d494eb4a656af13a",
+      "source_normalized_sha256": "229e25c368df44d4652c5c7b6f0996a25c89085f90efd6a2945d89c9b2a5c2dc",
+      "standalone_sha256": "4d75245c0faf26185cb3c0a775d236f609ead6a550d8239a1ce95bc4365e9a34",
+      "standalone_normalized_sha256": "6308503c41d10e29a1852a93c7791d4776e65fa4a7b8a2f3b038a943be531de4",
       "reviewed_app_commit": "d0b4405406afd9bb8c28799110be6780173c72a0",
       "reviewed_source_state": "committed-app-source",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of ClosingAttack.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ClosingAttack.",
-      "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of ClosingAttack."
+      "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of ClosingAttack.",
+      "braced_tie_clock_review": "The recognized brace seam anchors an otherwise spatial terminal attack to its written release when the verified hand has a matching downbeat continuation, preserving note lengths and established clock authority."
     },
     "ClosingAttackTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosingAttackTest.java",
@@ -35995,6 +35997,15 @@
       "source_normalized_sha256": "5d8fbd45358143d67c60b7f55a9e9cc7b985a70b3c508dfd1c537626bf03fe37",
       "standalone_sha256": "e56c4f8a1ccd196f77b791ec190f22bb040f09b5fedbaec052f8eaf79e3b5421",
       "standalone_normalized_sha256": "5d21a49539eca1a5e771237930710e40d81daf25797c14981611d63f7c07f435"
+    },
+    "BracedTieClockTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BracedTieClockTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BracedTieClockTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e9ef52f34f216e5df2f9462661c726a582df9515038a230fd31011c35cc6779e",
+      "source_normalized_sha256": "3ea5b288ea9ad7a08c9939643f6ef02e8d520bbcdf18ca253a013a43c8c98373",
+      "standalone_sha256": "53db2fd318fa47435eda8d758189cebd64860480658fc4c3d8f3dd20825c3fe8",
+      "standalone_normalized_sha256": "92d70395ef292c503c36490ec8f7d9b1d9d6fd062bf4986a6b36bb132d970474"
     }
   },
   "finite_curved_approach_review": {

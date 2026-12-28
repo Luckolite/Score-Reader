@@ -212,6 +212,16 @@ public final class ScoreNoteTiming {
     /** Bounded, thread-confined reuse while the caller resolves an unchanged score snapshot. */
     public static final class TimingSession implements AutoCloseable {
         private ScorePageInterpretation meteredScore;
+        private List<ScoreNoteEvent> bracedSource;
+        private java.util.Map<ScoreNoteEvent, ClosingAttack.BracedOnset> bracedOnsets = java.util.Map.of();
+
+        /** Bind the closing clock of an already authenticated mixed roster. */
+        void bindBracedTieClock(List<ScoreNoteEvent> notes,
+                java.util.function.IntToDoubleFunction spans,
+                java.util.function.BiPredicate<ScoreNoteEvent, ScoreNoteEvent> ownership) {
+            bracedOnsets = ClosingAttack.bracedOnsets(notes, spans, ownership);
+            bracedSource = notes;
+        }
         private final java.util.IdentityHashMap<List<ScoreNoteEvent>, ScoreWrittenAttackClock.RapidRail>
                 rapidRails = new java.util.IdentityHashMap<>();
         private final TimingSession previous = SESSION.get();
@@ -970,6 +980,11 @@ public final class ScoreNoteTiming {
             ScoreNoteEvent target, List<ScoreNoteEvent> notes, float beatsPerMeasure) {
         var accepted = AcceptedClock.find(target, notes, beatsPerMeasure);
         if (accepted != null) return accepted.onset();
+        var timing = SESSION.get();
+        if (timing != null && timing.bracedSource == notes) {
+            var anchor = timing.bracedOnsets.get(target);
+            if (anchor != null && anchor.span() == beatsPerMeasure) return anchor.onset();
+        }
         return beatInMeasure(target, notes, beatsPerMeasure, true);
     }
 

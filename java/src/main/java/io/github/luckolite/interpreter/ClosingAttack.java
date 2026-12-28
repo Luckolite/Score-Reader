@@ -58,6 +58,103 @@ final class ClosingAttack {
         return support ? start : onset;
     }
 
+    record BracedOnset(double span, double onset) {}
+
+    private record Voice(int bar, int count, int lane) {}
+
+    /** A two-ended tie fixes the last complete value at the written seam.
+     * Only resolve notes still using the spatial clock, and move a chord together. */
+    static java.util.Map<ScoreNoteEvent, BracedOnset> bracedOnsets(
+            List<ScoreNoteEvent> notes, java.util.function.IntToDoubleFunction spans,
+            java.util.function.BiPredicate<ScoreNoteEvent, ScoreNoteEvent> ownership) {
+        var voices = new java.util.HashMap<Voice, List<ScoreNoteEvent>>();
+        for (var note : notes) if (note != null && (note.staffCount() == 2 || note.staffCount() == 3))
+            voices.computeIfAbsent(new Voice(note.measureIndex(), note.staffCount(), note.staffIndex()),
+                    key -> new java.util.ArrayList<>()).add(note);
+        var result = new java.util.IdentityHashMap<ScoreNoteEvent, BracedOnset>();
+        for (var next : notes) {
+            if (next == null || next.measureIndex() < 1 || !next.tiedFromPrevious() || !seamNote(next) || next.positionInMeasure() > .35f
+                    || next.staffCount() < 2 || next.staffCount() > 3
+                    || next.staffIndex() < next.staffCount() - 2) continue;
+            var after = voices.get(new Voice(next.measureIndex(), next.staffCount(), next.staffIndex()));
+            if (after.stream().anyMatch(n -> n != next && (n.positionInMeasure() < next.positionInMeasure() - .018f
+                            || Math.abs(n.positionInMeasure() - next.positionInMeasure()) <= .018f
+                                    && sameWrittenPitch(n, next) && sameWrittenPitch(next, n)))
+                    || ScoreNoteTiming.beatInMeasure(next, notes, (float) spans.applyAsDouble(next.measureIndex()))
+                            != 0) continue;
+            int earlierCount = 5 - next.staffCount(), bar = next.measureIndex() - 1;
+            var before = voices.get(new Voice(bar, earlierCount, next.staffIndex() + earlierCount - next.staffCount()));
+            if (before == null || before.size() > 48) continue;
+            double last = before.stream().mapToDouble(ScoreNoteEvent::positionInMeasure).max().orElse(-1);
+            if (last < .65f) continue;
+            var chord = before.stream().filter(n -> last - n.positionInMeasure() <= .018f).toList();
+            int matches = 0;
+            for (var earlier : chord)
+                if (ownership.test(earlier, next) && sameWrittenPitch(earlier, next)) matches++;
+            if (matches != 1) continue;
+
+            var first = chord.get(0);
+            float span = (float) spans.applyAsDouble(bar);
+            double duration = ScoreNoteTiming.writtenDurationBeats(first);
+            double start = span - duration;
+            if (span < 1.5 || span > 6 || span * 2 != Math.rint(span * 2) || start < 0
+                    || !spatialChord(chord, notes, span, duration, start)) continue;
+            boolean free = true;
+            for (var earlier : before) {
+                if (last - earlier.positionInMeasure() <= .018f) continue;
+                double beat = ScoreNoteTiming.beatInMeasure(earlier, notes, span);
+                double length = ScoreNoteTiming.resolvedWrittenDurationBeats(earlier, notes, span);
+                if (ScoreNoteTiming.grace(earlier) || beat + length > start + .0001) {
+                    free = false;
+                    break;
+                }
+            }
+            var otherStaves = ScoreNoteTiming.measureNotes(first, notes);
+            for (var other : otherStaves) {
+                if (other.staffIndex() == first.staffIndex() || Math.abs(other.positionInMeasure() - last) > .018f)
+                    continue;
+                double beat = ScoreNoteTiming.beatInMeasure(other, notes, span);
+                if (Math.abs(beat - start) > .0001) {
+                    free = false;
+                    break;
+                }
+            }
+            if (free) for (var head : chord) result.put(head, new BracedOnset(span, start));
+        }
+        return result;
+    }
+
+    private static boolean spatialChord(List<ScoreNoteEvent> chord, List<ScoreNoteEvent> notes,
+            float span, double duration, double start) {
+        for (var head : chord) {
+            double actual = ScoreNoteTiming.beatInMeasure(head, notes, span);
+            if (!seamNote(head) || head.tiedFromPrevious()
+                    || AcceptedClock.find(head, notes, span) != null
+                    || ScoreNoteTiming.resolvedWrittenDurationBeats(head, notes, span) != duration
+                    || actual != ScoreNoteTiming.beatInMeasure(head, span)
+                    || actual <= start + .0001 || actual > start + Math.min(.5, .5 * duration) + .0001)
+                return false;
+        }
+        return true;
+    }
+
+    private static boolean seamNote(ScoreNoteEvent note) {
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && note.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN
+                && note.boundaryTies() == 0 && !note.crossStaffBeam() && note.tupletDivisor() == 1
+                && !ScoreNoteTiming.grace(note) && NoteOrnament.tremoloBeams(note.articulations()) == 0
+                && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0;
+    }
+
+    private static boolean sameWrittenPitch(ScoreNoteEvent earlier, ScoreNoteEvent later) {
+        return earlier.diatonicPitchIdentity() == later.diatonicPitchIdentity()
+                && earlier.octaveShift() == later.octaveShift()
+                && earlier.harmonicSemitones() == 0 && later.harmonicSemitones() == 0
+                && earlier.openStringTouch() == null && later.openStringTouch() == null
+                && (earlier.writtenAccidental() == later.writtenAccidental()
+                        || later.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+    }
+
     // A sustained lower voice can inherit the upper half rest at the same column.
     // The upper voice then fills the bar exactly, even if it ties into the next bar.
     private static boolean restAbovePedal(ScorePageInterpretation score, ScoreNoteEvent target) {
