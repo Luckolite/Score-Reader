@@ -135,7 +135,74 @@ final class OmrMeasurePostProcessor {
             system.boundaries = List.copyOf(cuts);
         }
         trimDetachedEnsembleStarts(systems, labels, gray, source, width, height);
+        trimDetachedSystemTails(systems, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
+    }
+
+    /** Retire a retained suffix only when the written rails end together before it. */
+    static void trimDetachedSystemTails(List<SystemRun> systems,
+            byte[] prepared, byte[] original, int width, int height) {
+        if (prepared == null || original == null || prepared == original || original.length != prepared.length)
+            return;
+        for (var system : systems) {
+            var cuts = system.boundaries;
+            int last = cuts.size() - 1;
+            if (last < 2 || system.gap < 6 || system.gap > 32) continue;
+            int end = cuts.get(last);
+            for (int index = last - 1; index >= Math.max(1, last - 3); index--) {
+                int cut = cuts.get(index);
+                if (end - cut < system.gap * 5 || cut - cuts.get(index - 1) < system.gap * 4) continue;
+                if (!detachedSystemTail(system, original, prepared, width, height, cut, end)) continue;
+                system.boundaries = List.copyOf(cuts.subList(0, index + 1));
+                break;
+            }
+        }
+    }
+
+    private static boolean detachedSystemTail(SystemRun system, byte[] original, byte[] prepared,
+            int width, int height, int cut, int end) {
+        for (var staff : system.members) {
+            float gap = staff.gap;
+            int margin = Math.round(gap);
+            int stride = Math.max(2, Math.round(gap * .2f));
+            int inside = cut - 4 * margin, before = cut - margin, outside = cut + margin;
+            if (inside < staff.left || end >= width || outside >= end) return false;
+            int supporting = 0, samples = 0;
+            for (int x = inside; x <= before; x += stride) {
+                if (railCountAt(original, width, height, staff, x) >= 4
+                        && railCountAt(prepared, width, height, staff, x) >= 4) supporting++;
+                samples++;
+            }
+            if (supporting < samples * .8f) return false;
+            // Short ligatures and paper can cross one probe. A continuing row cannot
+            // survive as a few stray rail-like pixels on either registered plane.
+            int detachedInk = 0, overlapRun = 0;
+            for (int x = outside; x <= end; x += stride) {
+                boolean printed = railCountAt(original, width, height, staff, x) >= 3
+                        || railCountAt(prepared, width, height, staff, x) >= 3;
+                if (printed) detachedInk++;
+                overlapRun = printed ? overlapRun + stride : 0;
+                if (overlapRun > gap * .65f || detachedInk * stride > gap) return false;
+            }
+            if (system.members.size() == 1
+                    && !nearFiniteStaffClosing(staff, original, prepared, width, height, cut)) return false;
+        }
+        return true;
+    }
+
+    private static boolean nearFiniteStaffClosing(StaffRun staff, byte[] original, byte[] prepared,
+            int width, int height, int cut) {
+        int radius = Math.round(staff.gap * 1.15f);
+        for (int x = Math.max(1, cut - radius); x < width - 1 && x <= cut + radius; x++) {
+            var at = staff.track == null ? null : staff.track.at(x);
+            float gap = at == null ? staff.gap : at[1];
+            float floor = at == null ? staff.bottom + staff.slope * (x - width * .5f) : at[0];
+            for (int phase = -2; phase <= 2; phase++)
+                if (ClosedStaffBarPhase.provesClosingRule(original,width, height, x, floor + phase, gap)
+                        && ClosedStaffBarPhase.provesClosingRule(prepared,width, height, x, floor + phase, gap))
+                    return true;
+        }
+        return false;
     }
 
     /** Adjudicate a disputed staff end in the same physical frame on both rasters. */
