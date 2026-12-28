@@ -114,6 +114,7 @@ final class OmrMeasurePostProcessor {
         recoverCorroboratedSingleStaffDividers(systems, labels, gray, source, width, height);
         restoreClosedRailCaps(systems, source, gray, width, height);
         recoverSlantedOpeningDivider(systems, gray, source, width, height);
+        CurvedSystemOpening.recoverPairedClosings(systems, labels, gray, source, width, height);
         for (var system : systems) {
             if (system.members.size() != 1) continue;
             var row = system.firstStaff;
