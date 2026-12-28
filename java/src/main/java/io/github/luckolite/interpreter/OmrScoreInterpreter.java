@@ -17848,6 +17848,7 @@ final class OmrScoreInterpreter {
                             courtesyVotesAt(
                                     labels,
                                     gray,
+                                    repeatedSharpSource,
                                     width,
                                     height,
                                     courtesyEnds,
@@ -19480,6 +19481,7 @@ final class OmrScoreInterpreter {
     private static List<KeyVote> courtesyVotesAt(
             byte[] labels,
             byte[] gray,
+            byte[] source,
             int width,
             int height,
             List<CourtesyEnding> endings,
@@ -19598,6 +19600,20 @@ final class OmrScoreInterpreter {
                 }
             }
             glyphs.sort(Comparator.comparingDouble(SignatureGlyph::x));
+            if (glyphs.isEmpty() && prior != null && Math.abs(prior) == 1 && staff.count == 1 && rail >= 0) {
+                var optical = CourtesyCancellationClosing.atEnding(labels, gray, source, width, height,
+                        boundary, staff.bottom, gap);
+                if (optical != null) {
+                    var natural = new SignatureGlyph(optical.x(), ScoreNoteEvent.ACCIDENTAL_NATURAL,
+                            optical.pitchY(), null);
+                    var proof = cancellationEvidence(labels, gray, width, height,
+                            List.of(natural), staff, candidates, optical);
+                    if (proof.cancels(prior)) {
+                        result.add(KeyVote.cancellation(proof));
+                        continue;
+                    }
+                }
+            }
             if (glyphs.isEmpty() || glyphs.size() > 7) continue;
             // A padded measure can stop before the double bar. Only a complete
             // cancellation on both printed staves may use its outer rail.
@@ -19709,6 +19725,17 @@ final class OmrScoreInterpreter {
             List<SignatureGlyph> naturals,
             Staff staff,
             List<AccidentalCandidate> candidates) {
+        return cancellationEvidence(labels, gray, width, height, naturals, staff, candidates, null);
+    }
+
+    private static NaturalCancellation cancellationEvidence(
+            byte[] labels,
+            byte[] gray,
+            int width,
+            int height,
+            List<SignatureGlyph> naturals,
+            Staff staff,
+            List<AccidentalCandidate> candidates, CourtesyCancellationClosing.Witness optical) {
         var classes = new ArrayList<Integer>();
         if (naturals.isEmpty() || naturals.size() > 7)
             return new NaturalCancellation(classes, staff.index, staff.count, false);
@@ -19740,7 +19767,9 @@ final class OmrScoreInterpreter {
                     || frame.gap < 3
                     || frame.gap > 64)
                 return new NaturalCancellation(classes, staff.index, staff.count, false);
-            float steps = (frame.bottom - glyph.pitchY) * 2 / frame.gap;
+            float bottom = optical == null ? frame.bottom : optical.staffBottom();
+            float gap = optical == null ? frame.gap : optical.gap();
+            float steps = (bottom - glyph.pitchY) * 2 / gap;
             int step = Math.round(steps);
             if (!Float.isFinite(steps) || Math.abs(steps - step) > .35f)
                 return new NaturalCancellation(classes, staff.index, staff.count, false);

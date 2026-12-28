@@ -117,10 +117,13 @@ final class OmrMeasurePostProcessor {
         for (var system : systems) {
             if (system.members.size() != 1) continue;
             var row = system.firstStaff;
-            int closing = CourtesyCancellationClosing.find(labels, gray, source, width, height,
+            int preview = CourtesyCancellationClosing.trailingPreview(labels, gray, source, width, height,
                     system.boundaries, row.bottom, row.gap);
+            int closing = preview >= 0 ? preview : CourtesyCancellationClosing.find(labels, gray, source, width,
+                    height, system.boundaries, row.bottom, row.gap);
             if (closing < 0) continue;
             var cuts = new ArrayList<>(system.boundaries);
+            if (preview >= 0) cuts.remove(cuts.size() - 1);
             cuts.set(cuts.size() - 1, closing);
             system.boundaries = List.copyOf(cuts);
         }

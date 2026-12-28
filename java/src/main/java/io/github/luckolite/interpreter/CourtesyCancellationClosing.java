@@ -33,8 +33,52 @@ final class CourtesyCancellationClosing {
         if (top < gap * 3 || frame[0] >= height - gap * 3) return -1;
         var closing = closedDoubleRule(normalized, source, width, from, to, top, gap);
         if (closing == null) return -1;
+        return prove(labels, normalized, source, width, end, top, frame, closing) != null
+                ? closing.center() : -1;
+    }
+
+    record Witness(int boundary, float x, float pitchY, float staffBottom, float gap) {}
+
+    /** A detected short last slice can be entirely outside the last playable bar. */
+    static int trailingPreview(byte[] labels, byte[] normalized, byte[] source, int width, int height,
+            List<Integer> bounds, float bottom, float gap) {
+        if (bounds.size() < 4) return -1;
+        int last = bounds.get(bounds.size() - 1);
+        int previous = bounds.get(bounds.size() - 2);
+        if (last - previous < gap * 1.5f || last - previous > gap * 3.7f) return -1;
+        var proof = atEnding(labels, normalized, source, width, height, previous, bottom, gap, last);
+        return proof == null ? -1 : proof.boundary();
+    }
+
+    /** Reread the literal natural and local staff scale at an already located row ending. */
+    static Witness atEnding(byte[] labels, byte[] normalized, byte[] source, int width, int height,
+            float boundary, float bottom, float gap) {
+        return atEnding(labels, normalized, source, width, height, boundary, bottom, gap, -1);
+    }
+
+    private static Witness atEnding(byte[] labels, byte[] normalized, byte[] source, int width, int height,
+            float boundary, float bottom, float gap, int tailEnd) {
+        if (normalized == null || source == null || normalized == source || gap < 9 || gap > 25
+                || boundary < gap * 4 || boundary + gap * 4 >= width) return null;
+        int edge = Math.round(boundary);
+        var frame = fitStaff(normalized, source, width, height, edge - Math.round(gap * 2), bottom, gap);
+        if (frame == null) return null;
+        gap = frame[1];
+        int top = Math.round(frame[0] - 4 * gap);
+        if (top < gap * 3 || frame[0] >= height - gap * 3) return null;
+        var closing = closedDoubleRule(normalized, source, width,
+                edge - Math.round(gap * .65f), edge + Math.round(gap * .65f), top, gap);
+        if (closing == null || Math.abs(closing.center() - edge) > gap * .85f) return null;
+        int end = tailEnd >= 0 ? tailEnd : Math.min(width - 2, closing.center() + Math.round(gap * 3));
+        if (end >= width - 1 || end < closing.center() + gap * 1.65f) return null;
+        return prove(labels, normalized, source, width, end, top, frame, closing);
+    }
+
+    private static Witness prove(byte[] labels, byte[] normalized, byte[] source, int width,
+            int end, int top, float[] frame, ClosingRule closing) {
+        float gap = frame[1];
         var sign = cancellation(normalized, source, width, closing.center(), end, top, gap);
-        if (sign == null) return -1;
+        if (sign == null) return null;
         // Ink belonging to the two ruled shafts or the literal cancellation is not timed ink.
         int key = 0;
         for (int y = top - Math.round(gap); y <= top + Math.round(gap * 5.25f); y++) {
@@ -44,10 +88,10 @@ final class CourtesyCancellationClosing {
                 boolean ruleOwned = x <= closing.right() + Math.round(gap * .15f)
                         && y >= top && y <= frame[0] + 1;
                 if (glyphOwned && label == CLEF_OR_KEY) key++;
-                if (!glyphOwned && !ruleOwned && (label == NOTEHEAD || label == STEM_OR_REST)) return -1;
+                if (!glyphOwned && !ruleOwned && (label == NOTEHEAD || label == STEM_OR_REST)) return null;
             }
         }
-        return key >= gap * .55f ? closing.center() : -1;
+        return key >= gap * .55f ? new Witness(closing.center(), (sign.left() + sign.right()) * .5f, sign.pitchY(), frame[0], gap) : null;
     }
 
     private static float[] fitStaff(byte[] normalized, byte[] source,
@@ -85,7 +129,7 @@ final class CourtesyCancellationClosing {
         return last - first <= gap * .65f ? new ClosingRule(borders.get(borders.size() / 2), last) : null;
     }
 
-    private record Cancellation(int left, int right, int top, int bottom) {
+    private record Cancellation(int left, int right, int top, int bottom, float pitchY) {
         boolean contains(int x, int y) {
             return x >= left && x <= right && y >= top && y <= bottom;
         }
@@ -109,7 +153,7 @@ final class CourtesyCancellationClosing {
             }
         }
         return glyphRight >= 0 && glyphRight - glyphLeft <= gap * 1.8f && glyphBottom - glyphTop <= gap * 3.65f
-                ? new Cancellation(glyphLeft, glyphRight, glyphTop, glyphBottom) : null;
+                ? new Cancellation(glyphLeft, glyphRight, glyphTop, glyphBottom, (glyphTop + glyphBottom) * .5f) : null;
     }
 
     private static boolean pairedRule(byte[] ink, int width, int first, int last,

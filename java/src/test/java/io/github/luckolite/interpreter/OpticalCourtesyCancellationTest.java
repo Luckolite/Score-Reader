@@ -1,0 +1,87 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class OpticalCourtesyCancellationTest {
+    private static final int W = 220;
+    private static final int H = 160;
+    private static final int GAP = 14;
+    private static final int TOP = 46;
+    private static final int BOTTOM = TOP + 4 * GAP;
+    private static final int CLOSING = 138;
+
+    private record Page(byte[] labels, byte[] prepared, byte[] source) {
+        void draw(int x, int y, int w, int h, int label) {
+            for (int j = y; j < y + h; j++) {
+                for (int i = x; i < x + w; i++) {
+                    int at = j * W + i;
+                    labels[at] = (byte) label;
+                    prepared[at] = 0;
+                    source[at] = 0;
+                }
+            }
+        }
+    }
+
+    private Page page(boolean doubleBar, int pitch) {
+        var p = new Page(new byte[W * H], new byte[W * H], new byte[W * H]);
+        Arrays.fill(p.prepared, (byte) 255);
+        Arrays.fill(p.source, (byte) 255);
+        for (int y = TOP; y <= BOTTOM; y += GAP) p.draw(25, y, 156, 1, 4);
+        if (doubleBar) p.draw(128, TOP, 3, BOTTOM - TOP + 1, 1);
+        p.draw(137, TOP, 3, BOTTOM - TOP + 1, 1);
+        p.draw(152, pitch - 22, 3, 32, 3);
+        p.draw(161, pitch - 9, 3, 32, 3);
+        p.draw(154, pitch - 10, 8, 5, 3);
+        p.draw(154, pitch + 6, 8, 5, 3);
+        return p;
+    }
+
+    private CourtesyCancellationClosing.Witness read(Page page) {
+        return CourtesyCancellationClosing.atEnding(page.labels, page.prepared, page.source, W, H,
+                CLOSING, BOTTOM, GAP);
+    }
+
+    @Test
+    public void recoversPitchFromThePhysicalStaff() {
+        var witness = read(page(true, 74));
+        assertNotNull(witness);
+        assertEquals(4, Math.round((witness.staffBottom() - witness.pitchY()) * 2 / witness.gap()));
+    }
+
+    @Test
+    public void theOriginalExposureMustContainTheSign() {
+        var p = page(true, 74);
+        for (int y = 49; y < 98; y++) Arrays.fill(p.source, y * W + 150, y * W + 168, (byte) 255);
+        assertNull(read(p));
+    }
+
+    @Test
+    public void singleRuleDoesNotCloseACourtesyTail() {
+        assertNull(read(page(false, 74)));
+    }
+
+    @Test
+    public void occupiedTailIsNotACourtesyPreview() {
+        var p = page(true, 74);
+        p.draw(171, 81, 6, 5, 2);
+        assertNull(read(p));
+    }
+
+    @Test
+    public void trailingSliceContainsThePreviewRatherThanAMeasure() {
+        var p = page(true, 74);
+        var bounds = List.of(25, 80, CLOSING, 180);
+        int closing = CourtesyCancellationClosing.trailingPreview(
+                p.labels, p.prepared, p.source, W, H, bounds, BOTTOM, GAP);
+        assertTrue(Math.abs(closing - CLOSING) <= 2);
+        p.draw(171, 81, 6, 5, 2);
+        assertEquals(-1, CourtesyCancellationClosing.trailingPreview(
+                p.labels, p.prepared, p.source, W, H, bounds, BOTTOM, GAP));
+    }
+}
