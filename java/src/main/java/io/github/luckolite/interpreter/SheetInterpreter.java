@@ -444,7 +444,8 @@ public final class SheetInterpreter {
         var staffMeasures = List.copyOf(measures);
         var pageAnalysis = OmrScoreInterpreter.analyzePage(
                 labels, gray, width, height, measures, annotationGray, rejectedLedgerRows, null, geometry.sourceTracks(),
-                selectedOrigins.mixedStaffFrames(geometry.measures(), geometry.labels()));
+                selectedOrigins.mixedStaffFrames(geometry.measures(), geometry.labels()),
+                selectedOrigins.resolvedSystems(geometry.measures(), geometry.labels()));
         var tieBraces = MixedStaffBrace.pageProof(pageAnalysis.tieBraces(), pageAnalysis.score().notes(),
                 selectedOrigins, geometry.measures(), geometry.labels(), pageAnalysis::physicalStaffs,
                 annotationGray, gray, width, height);

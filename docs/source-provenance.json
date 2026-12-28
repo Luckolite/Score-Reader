@@ -8463,12 +8463,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "0ad239c743624f34f0aabdd4924527695b5d1798bc7252fc3a837ffaf0d14ffb",
+      "source_sha256": "2ea64595e0fde9f2b141f90c96a51cbe745d7e4f5bf1e5ca3cb1e50d3fd41fdc",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "0ad239c743624f34f0aabdd4924527695b5d1798bc7252fc3a837ffaf0d14ffb",
+      "source_normalized_sha256": "c98094606a773ca3b7e2a90694ae815fc591905a76c226e7d642eb86d016a3b4",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "8f41ee0622744c25748a74f3573b5c10c0867a1c4e4664b1ec54b31b3c1da163",
+      "standalone_sha256": "5445492f2cb62a1050e8da738777a6ad55bc021dae7c0543cf6f597eb60a18b3",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "7ed12e3cf94c86be980f1eb0d62541f91021f7f0",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8545,7 +8545,10 @@
       "registered_staff_grid_review": "Both runtimes reconcile disputed physical staff ends and recover verified oriented dividers before decoding written onsets.",
       "registered_ensemble_route_review": "Both runtimes confirm detached ensemble openings and compare source and prepared physical row ownership before accepting an independently joined system.",
       "detached_system_tail_review": "Retire detached system suffixes only when both source planes show the written rails ending together.",
-      "paired_opening_divider_review": "Pass labeled staff ownership to local paired divider recovery."
+      "paired_opening_divider_review": "Pass labeled staff ownership to local paired divider recovery.",
+      "registered_geometry_review": {
+        "reason": "Both pipelines compare the original and prepared staff rails, reconnect a bounded faded tail, and require finite optical dividers before extending or trimming a selected solo system. Each retains its existing platform entry points and exterior region admission."
+      }
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -8633,13 +8636,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "c61703303a8b99985409e5f90736b9dd645ecc2d89df102e947dfafc641eb6c3",
+      "source_sha256": "08258b4f81c30a19bf24eabd291dcef8630a97a014e8ca5d36294555eef670aa",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "c61703303a8b99985409e5f90736b9dd645ecc2d89df102e947dfafc641eb6c3",
+      "source_normalized_sha256": "1269f43851513e198537bc25f7414badb5b1ff2db1d7b19b9a90bac6f2a0a943",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "587c7f80df501c8879d9a5cb2dedcd141482c75cc10591fc785fd5e3524248a9",
+      "standalone_sha256": "07b0a55358f399e11c2d33a3801f2405b49b964b8c87a51752c2ddc7ae5e20d2",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
       "reviewed_app_commit": "63c380ed40edff737368f2982dd9602d97776f73",
       "scoped_reviewed_app_commit": "c8269590baa218427722b3d7db477837898056c8",
@@ -8883,7 +8886,10 @@
       "oversized_meter_and_clipped_treble_review": "Paired raw and corrected ink distinguish clipped treble curls and reserve verified tall 3/4 header fragments before interpreting noteheads and incoming ties.",
       "opening_thirds_and_clipped_treble_review": "Two printed chord bodies on each lane support local flat ownership even when one chord spans a third. An unresolved lower G clef requires its own retained crown and both lower holes. The two source gates apply to different glyphs and stages.",
       "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
-      "curved_staff_alias_review": "The normalized insertion matches in both decoders. The original raster proves overlapping projected rails belong to a continued staff, with an independent rule-fragment veto before pitch and roster assignment."
+      "curved_staff_alias_review": "The normalized insertion matches in both decoders. The original raster proves overlapping projected rails belong to a continued staff, with an independent rule-fragment veto before pitch and roster assignment.",
+      "registered_geometry_review": {
+        "reason": "Both pipelines retain the selected physical staff and measure identities through note decoding. They recover a head on a registered curved rail only when the competing track produces an unsupported ledger position. Android retains its preview callbacks. Standalone retains its rejected-ledger-row input and legacy decode entry points."
+      }
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13199,9 +13205,9 @@
     },
     "SelectedMeasureOrigins.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SelectedMeasureOrigins.java",
-      "source_sha256": "029112b7910fa5d367f7c824059dc9650520fe7aba726676300af591ad596863",
-      "source_normalized_sha256": "44c0a4be125beca6925d58f2455cfbebdcf892e366b155b81d9807f393da6442",
-      "standalone_sha256": "20d96de9a75c03752a4609ccfacb43ecbef2767d2f8cbf4d1e3a4ac3a7301821",
+      "source_sha256": "2efab1478c92d2d673e992ef05c5b9cd1c01c50fd88d50bf2ef23dd4b83353c9",
+      "source_normalized_sha256": "5b2d30024090410e9766dee3349ec1ffe558b9189fc0c8503310c63cfcf40ab9",
+      "standalone_sha256": "6e922fbe0a936acc2082b257f07821990ff56c22ddc60323089129346df4b623",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed paired source; runtime qualification pending",
       "review_note": "Invocation-local physical region birth and actual accepted multi-rest identity project logical full rests only for exact source and sealed aliases; no origin is reconstructed from equal values. Interior written heads survive rest-fragment cleanup when an eligible own shaft exists, selected before cap-length competition. Native and standalone consumers use equivalent ordered lifecycle; original procedural regressions contain no private score pixels. Recognition82, Guide290/audio96 unchanged layouts. A two-copy opening meter stays with its exact first playable region and only fills an absent opening reading.",
@@ -13213,7 +13219,10 @@
       "app_optimization_port_review": "Filters selected origins before running existing membership checks.",
       "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations.",
       "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
-      "uniform_braced_edge_review": "The same exact producer registration can expose uniform two- or three-staff frames only for page-edge proof. The prior mixed-only calls preserve their routing behavior."
+      "uniform_braced_edge_review": "The same exact producer registration can expose uniform two- or three-staff frames only for page-edge proof. The prior mixed-only calls preserve their routing behavior.",
+      "registered_geometry_review": {
+        "reason": "Identical physical member, measure-region and verified staff-span evidence after namespace normalization."
+      }
     },
     "SeparateBeamGroups.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SeparateBeamGroups.java",
@@ -13702,9 +13711,9 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "a1a4b9b12d909a3b4bbbda623cb18ddfd61a23b8b1e708fc5b6d3311e3da9f45",
-      "source_normalized_sha256": "a1a4b9b12d909a3b4bbbda623cb18ddfd61a23b8b1e708fc5b6d3311e3da9f45",
-      "standalone_sha256": "5647e2cb33f8755a5389a054b5d63b633e391d2d8522fce587c8c12f57e7ac52",
+      "source_sha256": "897bbf8a21b472cfafba95c8f5509068b4fbb7d18749584424607a677b99ce52",
+      "source_normalized_sha256": "4cf23376b0ed95f6e67a61f4fcc3a0f830f8ac4343931eb643c7467cfeddddab",
+      "standalone_sha256": "f51e3ea946904e9f0badb8eaee2671469a511d2e924e7c7f0e653155522d9de2",
       "license": "Apache-2.0",
       "review_note": "Both no-OCR callers use the shared opening quarter evidence after their existing optical routes. Earlier geometry and caller-owned signatures keep precedence.",
       "reviewed_app_commit": "c9285bb409f0eb56964f0caa49f931b48f0e8f84",
@@ -13957,7 +13966,10 @@
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
       "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
       "uniform_braced_edge_review": "Standalone and generated Windows guides call the shared two-raster brace proof after a uniform page's ordinary pitched shoulder has been read. Normal decode clocks are unaffected.",
-      "uniform_brace_roster_review": "The Windows guide and standalone interpreter run the same source-owned uniform expanded brace proof with their registered page origins."
+      "uniform_brace_roster_review": "The Windows guide and standalone interpreter run the same source-owned uniform expanded brace proof with their registered page origins.",
+      "registered_geometry_review": {
+        "reason": "The generated Windows guide passes resolved physical systems from its selected raster into the existing note decoder. Standalone performs the same handoff in SheetInterpreter."
+      }
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",

@@ -8,12 +8,26 @@ import java.util.List;
 
 /** Invocation-local producer identity, never a claim that any predicted row is ink. */
 public final class SelectedMeasureOrigins {
+    record RegisteredPitch(StaffPitchTrack track,List<StaffSpan> spans) {
+        float[] at(float x) {
+            for(var span:spans)
+                if(x>=span.left()&&x<=span.right())return track.at(x);
+            return null;
+        }
+    }
+
+    record StaffSpan(int left,int right) {}
+
     static final class PhysicalMember {
         final Object owner;
         final int[] rows;
         final float gap, slope;
         final int left, right;
         final StaffPitchTrack track;
+        int continuationStart=-1, continuationEnd=-1;
+        boolean continuationOwnsStaff;
+        RegisteredPitch registeredPitch;
+        IdentityHashMap<MeasureRegion,Boolean> resolvedRegions=new IdentityHashMap<>();
 
         PhysicalMember(
                 Object owner,
@@ -165,6 +179,73 @@ public final class SelectedMeasureOrigins {
                 || Float.floatToRawIntBits(original.slope) != Float.floatToRawIntBits(slope)
                 || original.track != track) return;
         born(replacement, original.rows, gap, left, right, slope, track);
+        var replaced=births.get(replacement);
+        if(replaced!=null) {
+            replaced.continuationStart=original.continuationStart;
+            replaced.continuationEnd=original.continuationEnd;
+            replaced.continuationOwnsStaff=original.continuationOwnsStaff;
+            replaced.registeredPitch=original.registeredPitch;
+        }
+
+    }
+
+
+    void reframedTrack(Object prior, Object replacement, float gap, int left, int right,
+            float slope, StaffPitchTrack track) {
+        var member = births.get(prior);
+
+        if (member != null && member.rows != null) {
+            born(replacement, member.rows, gap, left, right, slope, track);
+            var updated=births.get(replacement);
+            if(updated!=null)updated.registeredPitch=member.registeredPitch;
+        }
+    }
+
+
+
+    void markRegisteredPitch(Object owner,RegisteredPitch proof) {
+        var member=births.get(owner);
+        if(member!=null)member.registeredPitch=proof;
+    }
+
+    void markContinuation(Object owner,int start,int end) {
+        var member=births.get(owner);
+        if(member==null || member.track==null || start<member.left || end>member.right || end<=start) return;
+        member.continuationStart=start;
+        member.continuationEnd=end;
+    }
+
+
+    void markCurvedOwnership(Object owner,int start,int end) {
+        markContinuation(owner,start,end);
+        var frame=births.get(owner);
+        if(frame!=null && frame.continuationStart>=0)frame.continuationOwnsStaff=true;
+    }
+
+    List<List<PhysicalMember>> resolvedSystems(List<MeasureRegion> measures, byte[] labels) {
+        if (incomplete || finalLabels != labels || measures.isEmpty()) return List.of();
+        var ordered = new ArrayList<List<PhysicalMember>>();
+        var seen = new IdentityHashMap<Object,List<PhysicalMember>>();
+        var owners = new IdentityHashMap<Object,Boolean>();
+        var byMember=new IdentityHashMap<PhysicalMember,IdentityHashMap<MeasureRegion,Boolean>>();
+        for (var measure: measures) {
+            var origin = origin(measure, labels, sourceGray, width, height);
+            if (origin == null) return List.of();
+            for(var member:origin.members)
+                byMember.computeIfAbsent(member,key->new IdentityHashMap<>()).put(measure,true);
+            var earlier = seen.get(origin.system);
+            if (earlier != null) {
+                if (!earlier.equals(origin.members)) return List.of();
+                continue;
+            }
+            for(var member:origin.members)
+                if (member.rows == null || member.rows.length != 5 || owners.put(member.owner,true) != null)
+                    return List.of();
+            seen.put(origin.system, origin.members);
+            ordered.add(origin.members);
+        }
+        byMember.forEach((member,regions)->member.resolvedRegions=regions);
+        return ordered;
     }
 
     PhysicalMember member(

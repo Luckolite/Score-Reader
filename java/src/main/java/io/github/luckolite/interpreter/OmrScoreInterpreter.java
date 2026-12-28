@@ -207,10 +207,131 @@ final class OmrScoreInterpreter {
     static PageAnalysis analyzePage(byte[] labels, byte[] gray, int width, int height,
             List<MeasureRegion> measures, byte[] annotationGray, List<MeasureRegion> rejectedLedgerRows,
             DecodePreview preview, List<SelectedMeasureOrigins.PhysicalMember> tracks,
+
             List<SelectedMeasureOrigins.PhysicalMember> selectedFrames) {
+        return analyzePage(labels,gray,width,height,measures,annotationGray,rejectedLedgerRows,preview,
+                tracks,selectedFrames,List.of());
+    }
+
+    private static boolean useResolvedSystems(List<Staff> decoded,List<List<SelectedMeasureOrigins.PhysicalMember>> systems,
+            byte[] raw,byte[] prepared,int width,int height) {
+        if (systems.isEmpty()) {
+            return false;
+        }
+        var available=new ArrayList<>(decoded);
+        var matches=new ArrayList<List<Staff>>();
+        for (var system:systems) {
+            var lanes=new ArrayList<Staff>();
+            for (var member:system) {
+                Staff match=null;
+                for(var candidate:available) {
+                    if (Math.abs(member.gap-candidate.pitchGap)>member.gap*.20f) continue;
+                    int votes=0;
+                    for(int i=1;i<8;i++) {
+                        int x=member.left+(member.right-member.left)*i/8;
+                        var frame=member.physicalRows(x,width);
+                        if (frame==null) continue;
+                        float top=staffRuleAt(candidate,0,x,width),bottom=staffRuleAt(candidate,4,x,width);
+                        if (Math.abs(frame[4]-bottom)<=member.gap*.52f && Math.abs(frame[0]-top)<=member.gap*.52f
+                                || Math.abs(member.rows[4]-candidate.bottom)<=member.gap*.45f
+                                && Math.abs(member.rows[0]-candidate.top)<=member.gap*.45f) votes++;
+                    }
+                    if (votes<4) continue;
+                    if (match!=null) {
+                        return false;
+                    }
+                    match=candidate;
+                }
+                if (match==null) {
+                    return false;
+                }
+                lanes.add(match);
+                available.remove(match);
+            }
+            matches.add(lanes);
+        }
+        if (!available.isEmpty()) {
+            if(raw == null || prepared == null || raw == prepared || raw.length != prepared.length) return false;
+            var occupied = new java.util.BitSet(raw.length);
+            var proven = new java.util.ArrayList<SelectedMeasureOrigins.PhysicalMember>();
+            for(var system:systems) for(var member:system) {
+                if(member.track==null) continue;
+                PrintedStaffAdmission.Rules local=(line,x)->member.physicalRows(x,width)[line];
+                var verified=PrintedStaffAdmission.railEvidence(raw,width,height,member.left,member.right,member.gap,local);
+                if(verified.alignedColumns()<verified.columns()*.20f || verified.longestRun()<member.gap*1.5f) continue;
+                OmrMeasurePostProcessor.addOwnedStaffRails(occupied,width,height,member.left,member.right,member.gap,local);
+                proven.add(member);
+            }
+            for(var unowned:available) {
+                boolean above=false,below=false;
+                for(var member:proven) {
+                    float delta=member.rows[0]-unowned.top;
+                    if(delta<0 && delta>=-unowned.pitchGap*14) above=true;
+                    if(delta>0 && delta<=unowned.pitchGap*14) below=true;
+                }
+                if(!above || !below) {
+                    return false;
+                }
+                PrintedStaffAdmission.Rules rules=(line,x)->staffRuleAt(unowned,line,x,width);
+                var total=PrintedStaffAdmission.railEvidence(raw,width,height,0,width-1,unowned.pitchGap,rules);
+                var a=PrintedStaffAdmission.railEvidence(raw,width,height,0,width-1,unowned.pitchGap,rules,occupied);
+                var b=PrintedStaffAdmission.railEvidence(prepared,width,height,0,width-1,unowned.pitchGap,rules,occupied);
+                boolean borrowed=total.alignedColumns()>=unowned.pitchGap*1.5f
+                        && a.alignedColumns()<=total.alignedColumns()*.45f;
+                int residual = Math.max(a.alignedColumns(),b.alignedColumns());
+                borrowed |= total.alignedColumns() >= 12 && residual <= unowned.pitchGap*.16f
+                        && residual <= total.alignedColumns()*.15f;
+                boolean fragments=InteriorStaffScaleEvidence.printedFragments(raw,width,height,0,width-1,
+                        unowned.pitchGap,rules,Math.round(unowned.pitchGap*3),occupied)
+                        || InteriorStaffScaleEvidence.printedFragments(prepared,width,height,0,width-1,
+                        unowned.pitchGap,rules,Math.round(unowned.pitchGap*3),occupied);
+                int coherent=0;
+                int stride=Math.round(unowned.pitchGap*4.5f);
+                for(int x=stride;x<width-stride;x+=stride) {
+                    float floor=rules.y(4,x);
+                    var r=PrintedDirectionStaff.nearbyPrintedRules(raw,width,height,x,floor,unowned.pitchGap);
+                    var p=PrintedDirectionStaff.nearbyPrintedRules(prepared,width,height,x,floor,unowned.pitchGap);
+                    if(r==null||p==null || Math.abs(r[0]-p[0])>unowned.pitchGap*.32f
+                            || Math.abs(r[0]-floor)>unowned.pitchGap*.45f) continue;
+                    int independentRailCount=0;
+                    for(int line=0;line<5;line++) {
+                        int py=Math.round(r[0]-line*r[1]);
+                        if(!occupied.get(py*width+x)) independentRailCount++;
+                    }
+                    if(independentRailCount>=4) coherent++;
+                }
+                if(!borrowed || a.printed() || b.printed() || fragments || coherent>=2) {
+                    return false;
+                }
+            }
+            decoded.removeAll(available);
+        }
+        for (int k=0;k<matches.size();k++) {
+            var system=matches.get(k);
+            for (int i=0;i<system.size();i++) {
+                var staff=system.get(i);
+                staff.index=i;
+                staff.count=system.size();
+                var frame=systems.get(k).get(i);
+                if(frame.continuationStart>=0) staff.provedContinuation=frame;
+                staff.producedRegions=frame.resolvedRegions;
+                staff.registeredPitch=frame.registeredPitch;
+            }
+        }
+        return true;
+    }
+
+    static PageAnalysis analyzePage(byte[] labels, byte[] gray, int width, int height,
+            List<MeasureRegion> measures, byte[] annotationGray, List<MeasureRegion> rejectedLedgerRows,
+            DecodePreview preview, List<SelectedMeasureOrigins.PhysicalMember> tracks,
+            List<SelectedMeasureOrigins.PhysicalMember> selectedFrames,
+            List<List<SelectedMeasureOrigins.PhysicalMember>> resolvedSystems) {
         var staffs = findStaffs(labels, gray, width, height, measures);
         resolveCurvedStaffAliases(staffs, measures, annotationGray, width, height);
-        staffs = reconcilePhysicalTracks(staffs, tracks, measures, annotationGray, width, height);
+        if (!useResolvedSystems(staffs,resolvedSystems,annotationGray,gray,width,height)) {
+            staffs = reconcilePhysicalTracks(staffs, tracks, measures, annotationGray, width, height);
+            useResolvedSystems(staffs,resolvedSystems,annotationGray,gray,width,height);
+        }
         var physicalStaffs = techniqueGeometry(staffs);
         if (preview != null) preview.staffs(List.copyOf(physicalStaffs));
         var tieBraces = selectedFrames.isEmpty() ? List.<MixedStaffBrace.SystemPair>of()
@@ -2348,6 +2469,12 @@ final class OmrScoreInterpreter {
                 staff = lowerCrossedDyad.staff();
                 printedCrossedDyads.add(lowerCrossedDyad);
             }
+
+
+            Staff chordOwner=retainContinuationChordOwner(labels,gray,annotationGray,width,height,head,staff,staffs,heads);
+            boolean supportedContinuationChord=chordOwner!=staff;
+            staff=chordOwner;
+
             if (staff == null) continue;
             int paleBassFlagStep = paleOpeningBassFlagStep(labels, gray, annotationGray,
                     width, height, head, staff, staff, measures, staffs, headComponents);
@@ -2447,7 +2574,7 @@ final class OmrScoreInterpreter {
             }
             if (physicalStaff == null) physicalStaff = nearestHeadStaff(staffs, head.centerY);
             if (gray != null && physicalStaff != null) {
-                float[] frame = localStaffPitch(labels, gray, width, height, physicalStaff, head);
+                float[] frame = ownedHeadPitch(labels, gray, width, height, physicalStaff, head);
                 physicalStaff = new Staff(frame[0] - 4 * frame[1], frame[0], frame[1]);
                 physicalStaff.printedPhase = true;
             }
@@ -2616,7 +2743,7 @@ final class OmrScoreInterpreter {
             boolean flaggedThirdLedgerSpace = thirdLedgerFlags > 0;
             boolean ensembleFirst = false;
             boolean ledgerBeam = false;
-            if (crossedFlaggedStem == 0 && lowerCrossedDyad == null && !flaggedThirdLedgerSpace
+            if (!supportedContinuationChord && crossedFlaggedStem == 0 && lowerCrossedDyad == null && !flaggedThirdLedgerSpace
                     && !lowerOpeningQuarter && hookedStep == 0
                     && !stretchedUpperLedgerSpace
                     && !pairedLowerLedgerSpace
@@ -2807,7 +2934,7 @@ final class OmrScoreInterpreter {
             float position =
                     ((bassGraceCompanion == null ? ruledHalfChordColumns.getOrDefault(head, head.centerX) : bassGraceCompanion.centerX) / width - measure.left())
                             / Math.max(0.0001f, measure.right() - measure.left());
-            float[] nominalPitch = localStaffPitch(labels, gray, width, height, staff, head);
+            float[] nominalPitch = ownedHeadPitch(labels, gray, width, height, staff, head);
             if (staff.pitchTrack != null && !staff.printedPhase && staff.clipped == null && staff.count >= 3) {
                 int shift = missingOuterRule(gray, width, height, head.centerX, nominalPitch[0], nominalPitch[1]);
                 if (shift != 0 && (annotationGray == gray || shift == missingOuterRule(annotationGray,
@@ -28847,8 +28974,68 @@ final class OmrScoreInterpreter {
     }
 
     /** Staff ownership follows a locally verified printed frame when available. */
+
+    private static Staff retainContinuationChordOwner(byte[] labels,byte[] prepared,byte[] source,
+            int width,int height,Component head,Staff proposed,List<Staff> staffs,List<Component> heads) {
+        if(proposed==null || source==null || prepared==source || source.length!=prepared.length
+                || proposed.count!=1) return proposed;
+        Staff earlier=null;
+        for(var staff:staffs) {
+            if(staff==proposed)break;
+            earlier=staff;
+        }
+        if(earlier==null || earlier.count!=1 || earlier.provedContinuation==null
+                || !earlier.provedContinuation.continuationOwnsStaff) return proposed;
+        float[] phase=verifiedContinuationPhase(earlier,head.centerX,width);
+        if(phase==null)return proposed;
+        float gap=phase[1];
+        float distance=head.centerY-phase[0];
+        if(distance<gap*.7f || distance>gap*3.55f)return proposed;
+        var competing=ownershipFrame(proposed,prepared,width,height,head);
+        if(head.centerY>=competing.top-gap*1.7f)return proposed;
+        for(var peer:heads) {
+            float span=head.centerY-peer.centerY;
+            if(span<gap*.9f || span>gap*3.45f || Math.abs(peer.centerX-head.centerX)>gap*.5f
+                    || peer.centerY>phase[0]+gap*.75f || peer.centerY<phase[0]-4*gap
+                    || verifiedContinuationPhase(earlier,peer.centerX,width)==null)continue;
+            if(provedSharedUpstem(prepared,width,height,peer,head,gap)
+                    && provedSharedUpstem(source,width,height,peer,head,gap)
+                    || joinedContinuationChord(prepared,source,width,height,peer,head,gap)) return earlier;
+        }
+        return proposed;
+    }
+
+    private static boolean joinedContinuationChord(byte[] prepared,byte[] source,int width,int height,
+            Component upper,Component lower,float gap) {
+        int[] tip=attachedRawStem(prepared,width,height,upper,gap,2,170);
+        int[] rawTip=attachedRawStem(source,width,height,upper,gap,2,170);
+        if(tip==null||rawTip==null||tip[2]!=-1||rawTip[2]!=-1
+                || Math.abs(tip[0]-rawTip[0])>gap*.16f || Math.abs(tip[1]-rawTip[1])>gap*.45f
+                || upper.centerY-Math.max(tip[1],rawTip[1])<gap*.8f) return false;
+        int start=Math.round((tip[0]+rawTip[0])*.5f);
+        if(Math.abs(start-upper.maxX)>gap*.42f || start<=upper.centerX)return false;
+        int top=Math.round(upper.centerY+gap*.38f),bottom=Math.round(lower.centerY-gap*.35f);
+        int reach=Math.round(gap*.3f);
+        for(int x=start-reach;x<=start+reach;x++) {
+            if(Math.abs(x-lower.maxX)>gap*.42f || x<=lower.centerX)continue;
+
+            if(OmrMeasurePostProcessor.joinedStroke(prepared,source,width,start,x,top,bottom,gap,.63f)
+                    || OmrMeasurePostProcessor.joinedStroke(prepared,source,width,start,x,top,bottom,
+                            gap,.80f,Math.round(gap*.67f))) return true;
+
+        }
+        return false;
+    }
+
     private static Staff ownershipFrame(Staff staff, byte[] gray, int width, int height, Component head) {
         float x = head.centerX;
+        float[] phase=verifiedContinuationPhase(staff,x,width);
+        if(phase!=null && staff.provedContinuation.continuationOwnsStaff) {
+            var owned=new Staff(phase[0]-4*phase[1],phase[0],phase[1]);
+            owned.index=staff.index;
+            owned.count=staff.count;
+            return owned;
+        }
         if (staff.clipped != null || staff.pitchTrack == null || !staff.pitchTrack.verifiedAt(x))
             return staff;
         Staff local = headerPrintedFrame(staff, x);
@@ -59469,8 +59656,51 @@ final class OmrScoreInterpreter {
         return support;
     }
 
+    private static float[] verifiedContinuationPhase(Staff staff,float x,int width) {
+        var continuation=staff.provedContinuation;
+        if(continuation!=null && x>continuation.continuationStart
+                && x<=continuation.continuationEnd) {
+            float[] proved=continuation.track.at(x);
+            float[] alternate=staff.pitchTrack!=null ? staff.pitchTrack.at(x)
+                    : new float[]{staff.pitchBottom+staff.pitchSlope*(x-width*.5f),staff.pitchGap};
+            // A separated five-line group cannot own a head on the proved continuation.
+            // Keep an agreeing sub-line phase for precision in faded local ink.
+            if(Math.abs(proved[0]-alternate[0])>proved[1]*1.5f) return proved;
+        }
+        return null;
+    }
+
+
+    private static float[] verifiedRefitPitch(Staff staff,float x,int width) {
+        if(staff.registeredPitch==null)return null;
+        var proved=staff.registeredPitch.at(x);
+        if(proved==null)return null;
+        float candidate=staff.pitchTrack==null
+                ? staff.pitchBottom+staff.pitchSlope*(x-width*.5f) : staff.pitchTrack.at(x)[0];
+        return Math.abs(candidate-proved[0])>=proved[1]*1.5f?proved:null;
+    }
+
+
+    private static float[] ownedHeadPitch(byte[] labels,byte[] gray,int width,int height,Staff staff,Component head) {
+
+        float[] ordinary=localStaffPitch(labels,gray,width,height,staff,head);
+        float[] fitted=verifiedRefitPitch(staff,head.centerX,width);
+        if(fitted==null)return ordinary;
+        float y=head.centerY;
+        // A refit may rescue a head that otherwise appears many staff spaces
+        // away. Keep the ordinary phase for existing in-staff or ledger reads.
+        float ordinaryStep=(ordinary[0]-y)*2/ordinary[1];
+        float fittedStep=(fitted[0]-y)*2/fitted[1];
+        if((ordinaryStep>=-5&&ordinaryStep<=13)||fittedStep< -2.5f||fittedStep>10.5f
+                || Math.abs(fittedStep-Math.round(fittedStep))>.39f)return ordinary;
+        return fitted;
+
+    }
+
     private static float[] localStaffPitch(
             byte[] labels, byte[] gray, int width, int height, Staff staff, Component head) {
+        float[] owned=verifiedContinuationPhase(staff,head.centerX,width);
+        if(owned!=null)return owned;
         float gap = staff.pitchGap,
                 referenceBottom =
                         staff.pitchBottom + staff.pitchSlope * (head.centerX - width * .5f);
@@ -77247,7 +77477,21 @@ final class OmrScoreInterpreter {
                 result = index;
             }
         }
-        return result;
+
+        var owned=staff.producedRegions;
+        if(owned==null || owned.isEmpty() || result>=0 && owned.containsKey(measures.get(result)))
+            return result;
+        int selected=-1;
+        float margin=staff.gap*.44f/pageHeight;
+        for(int i=0;i<measures.size();i++) {
+            var bar=measures.get(i);
+            if (!owned.containsKey(bar) || x<bar.left()-.004f || x>bar.right()+.004f
+                    || y<bar.top()-margin || y>bar.bottom()+margin) continue;
+            if(selected>=0)return result;
+            selected=i;
+        }
+        return selected>=0?selected:result;
+
     }
 
     /**
@@ -81195,6 +81439,9 @@ final class OmrScoreInterpreter {
         float pitchBottom, pitchGap, pitchSlope;
         boolean printedPhase, printedSlope;
         StaffPitchTrack pitchTrack;
+        SelectedMeasureOrigins.PhysicalMember provedContinuation;
+        IdentityHashMap<MeasureRegion,Boolean> producedRegions;
+        SelectedMeasureOrigins.RegisteredPitch registeredPitch;
         ClippedStaffFrame.Frame clipped;
         StaffPitchTrack sharedRuleTrack;
         boolean sharedRuleTrackChecked;
