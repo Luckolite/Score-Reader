@@ -8,7 +8,11 @@ import java.util.List;
 
 /** Local ink proof for a repeat edge when handwritten dots touch the staff rules. */
 final class CaptionedRepeatEdge {
-    record Witness(float x, int staffCenter) {}
+    record Witness(float x, int staffCenter, DotPair dots) {}
+    record DotPair(float x, float upper, float lower) {
+        float center() { return (upper + lower) * .5f; }
+        float gap() { return lower - upper; }
+    }
 
     private record Rail(int first, int last) {
         int width() { return last - first + 1; }
@@ -32,19 +36,19 @@ final class CaptionedRepeatEdge {
         int center = staffCenter(gray, width, nominalCenter, gap, musicLeft, musicRight);
         if (center < 0) return null;
         var rails = uprightInk(gray, width, center, gap, begin, end);
-        float result = Float.NaN;
+        Witness result = null;
         for (int i = 1; i < rails.size(); i++) {
             Rail left = rails.get(i - 1), right = rails.get(i);
             Rail outer = closing ? right : left, inner = closing ? left : right;
             int innerWidth = inner.width(), outerWidth = outer.width(), space = right.first - left.last - 1;
             if (innerWidth < 2 || innerWidth > gap * .62f || outerWidth < Math.max(innerWidth * 1.35f, gap * .4f)
-                    || outerWidth > gap * 1.3f || space < 2 || space > gap * .95f
-                    || !pairedDots(gray, width, center, gap, closing ? inner.first : inner.last, closing ? -1 : 1))
-                continue;
-            if (Float.isFinite(result)) return null;
-            result = (left.last + right.first) * .5f / width;
+                    || outerWidth > gap * 1.3f || space < 2 || space > gap * .95f) continue;
+            var dots = pairedDots(gray, width, center, gap, closing ? inner.first : inner.last, closing ? -1 : 1);
+            if (dots == null) continue;
+            if (result != null) return null;
+            result = new Witness((left.last + right.first) * .5f / width, center, dots);
         }
-        return Float.isFinite(result) ? new Witness(result, center) : null;
+        return result;
     }
 
     private static int staffCenter(byte[] gray, int width, float nominalCenter, float gap, int left, int right) {
@@ -108,7 +112,7 @@ final class CaptionedRepeatEdge {
         return rails;
     }
 
-    private static boolean pairedDots(byte[] gray, int width, int center, float gap, int inner, int side) {
+    private static DotPair pairedDots(byte[] gray, int width, int center, float gap, int inner, int side) {
         int[] left = scaled(gap, -.55f,-.45f,-.4f), right = scaled(gap,.4f,.45f,.55f);
         int[] dot = {-2,-1,0,1,2}, paperSamples = new int[3], dotSamples = new int[5];
         int top = Math.round(center - 1.6f * gap), bottom = Math.round(center + 1.6f * gap);
@@ -130,7 +134,8 @@ final class CaptionedRepeatEdge {
                         for (float upper : spots) {
                             float spacing = middle - upper;
                             if (spacing >= gap * .62f && spacing <= gap * 1.32f
-                                    && Math.abs((middle + upper) * .5f - center) <= gap * .8f) return true;
+                                    && Math.abs((middle + upper) * .5f - center) <= gap * .8f)
+                                return new DotPair(x, upper, middle);
                         }
                         spots.add(middle);
                     }
@@ -139,7 +144,7 @@ final class CaptionedRepeatEdge {
                 }
             }
         }
-        return false;
+        return null;
     }
 
     private static int[] scaled(float gap, float... distances) {

@@ -10362,9 +10362,9 @@
     },
     "PrintedRepeatGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphs.java",
-      "source_sha256": "d5523d10771717f8c63ea20d23a8ec74e26e8360dd504719bb86bc0bf4924e5f",
-      "source_normalized_sha256": "d77cdf4ddb977b7881f3761fe47d60e03524f3beccbf28630c7f27b640312a05",
-      "standalone_sha256": "959542ac498a646cbd7bd19a3af4c05f0566bc0b593e0a90ee91868a66f8cbeb",
+      "source_sha256": "98a013323ed9e4606cd3b9c5d67f797a8cfe6a22e3052aa1635eff765d9b049d",
+      "source_normalized_sha256": "e652a46ae7b7b3bb3ce513f69f0bb630295ea80b2a9a0acf6e5b8a6ef46ee927",
+      "standalone_sha256": "814a929cf0e90486e4ebe7384eeac4b735864d0f8e98d4938a1e530be98339f9",
       "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
       "reviewed_source_state": "committed-app-source",
       "reviewed_app_commit": "ee68fd58814fce9bdea005822e494ea7b302e468",
@@ -10373,9 +10373,10 @@
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared printed repeat scan source with original ordered dot and bar-pair paths.",
-      "standalone_normalized_sha256": "959542ac498a646cbd7bd19a3af4c05f0566bc0b593e0a90ee91868a66f8cbeb",
+      "standalone_normalized_sha256": "814a929cf0e90486e4ebe7384eeac4b735864d0f8e98d4938a1e530be98339f9",
       "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps.",
-      "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files."
+      "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files.",
+      "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves."
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
@@ -18614,13 +18615,15 @@
     },
     "CaptionedRepeatEdge.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatEdge.java",
-      "source_sha256": "9e58963b07435314457f35faf6e14a896f8760b4557973bb13ba450b410aa993",
-      "source_normalized_sha256": "9e58963b07435314457f35faf6e14a896f8760b4557973bb13ba450b410aa993",
+      "source_sha256": "c4732e33862f24bb9f7af2981f8b8411e99c0d9a6fb322ffd8ef7dece8aa989f",
+      "source_normalized_sha256": "c4732e33862f24bb9f7af2981f8b8411e99c0d9a6fb322ffd8ef7dece8aa989f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CaptionedRepeatEdge.java",
-      "standalone_sha256": "1f759824d5be5edd06d86f4b04c573740930ec23a1db7a5b1bfa0896f2267136",
+      "standalone_sha256": "b6be9eb53484457e52f227a87b751a1c3b124241835a6786c8438854e2a82ee9",
       "reviewed_app_commit": "ad6187c27b2c1b495f76d8f6876f4e8d2c232d0f",
       "license": "Apache-2.0",
-      "review_note": "Shared repeat evidence and playback helper. The committed source matches after line ending and namespace normalization."
+      "review_note": "Shared repeat evidence and playback helper. The committed source matches after line ending and namespace normalization.",
+      "standalone_normalized_sha256": "b6be9eb53484457e52f227a87b751a1c3b124241835a6786c8438854e2a82ee9",
+      "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves."
     },
     "CaptionedRepeatOpeningMeter.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatOpeningMeter.java",
@@ -35934,6 +35937,16 @@
       "standalone_sha256": "296461f682998b35417d37b6a19a0ad7ce01ea13faedb34b23f5388513332df7",
       "standalone_normalized_sha256": "296461f682998b35417d37b6a19a0ad7ce01ea13faedb34b23f5388513332df7",
       "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations."
+    },
+    "AttachedRepeatDotTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AttachedRepeatDotTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AttachedRepeatDotTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "02d20bfdf3230498a7a5dd84033bf9c9cbc79cd867c78051fe5e2642db346af0",
+      "source_normalized_sha256": "02d20bfdf3230498a7a5dd84033bf9c9cbc79cd867c78051fe5e2642db346af0",
+      "standalone_sha256": "da4b9f86563c78e792c2cd5c0b9e8619cad03d564cf0efeb1a01cb562bedaa9c",
+      "standalone_normalized_sha256": "da4b9f86563c78e792c2cd5c0b9e8619cad03d564cf0efeb1a01cb562bedaa9c",
+      "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves."
     }
   },
   "finite_curved_approach_review": {

@@ -369,8 +369,10 @@ final class PrintedRepeatGlyphs {
                 || measures == null) return List.of();
         var result = new ArrayList<Mark>();
         var scratch = new DotScratch();
-        boolean paired = source != null && source != gray && source.length == gray.length;
+        boolean sourceAvailable = source != null && source.length == gray.length;
+        boolean paired = sourceAvailable && source != gray;
         var sourceScratch = paired ? new DotScratch() : null;
+        var localStaffs = new ArrayList<LocalRepeatStaff>();
         for (var staff : staffs) {
             float gap = staff.gap();
             if (!Float.isFinite(gap) || gap < 5 || gap > Math.min(width, height) / 8f) continue;
@@ -442,14 +444,104 @@ final class PrintedRepeatGlyphs {
                     }
                     result.add(mark);
                 }
+            if (sourceAvailable && (staff.count() > 1 || paired && !dots.isEmpty()))
+                localStaffs.add(new LocalRepeatStaff(staff, dots));
             var slurredOpening = openingWithJoinedUpperDot(gray, width, height, staff, measures, dots);
             if (slurredOpening != null && result.stream().noneMatch(mark ->
                     mark.boundary == slurredOpening.boundary && !mark.outgoing
                             && mark.staffIndex == slurredOpening.staffIndex))
                 result.add(slurredOpening);
         }
+        var localCandidates = new ArrayList<LocalRepeat>();
+        for (var row : localStaffs)
+            recoverJoinedDots(gray, source, width, height, row.staff(), measures, row.dots(), result, localCandidates);
+        for (var recovered : localCandidates) {
+            var candidate = recovered.mark();
+            if (result.stream().anyMatch(mark -> mark.boundary() == candidate.boundary()
+                    && mark.staffCount() == candidate.staffCount())) continue;
+            boolean matching = false, conflict = false;
+            for (var evidence : localCandidates) {
+                var other = evidence.mark();
+                if (other.boundary() != candidate.boundary() || other.staffCount() != candidate.staffCount())
+                    continue;
+                if (other.outgoing() != candidate.outgoing()) conflict = true;
+                else if (other.staffIndex() != candidate.staffIndex()
+                        && Math.abs(other.x() - candidate.x()) * width <= recovered.gap() * .50f) matching = true;
+            }
+            if (!conflict && (recovered.isolatedDot() || matching)) result.add(candidate);
+        }
         result.sort(Comparator.comparingInt(Mark::boundary).thenComparing(Mark::outgoing));
         return List.copyOf(result);
+    }
+
+    private record LocalRepeatStaff(PlayingTechniqueDetector.Staff staff, List<Dot> dots) {}
+
+    private record LocalRepeat(Mark mark, float gap, boolean isolatedDot) {}
+
+    /** Search only known interior boundaries left unresolved by the ordinary detector. */
+    private static void recoverJoinedDots(byte[] prepared, byte[] source, int width, int height,
+            PlayingTechniqueDetector.Staff staff, List<MeasureRegion> measures, List<Dot> dots,
+            List<Mark> established, List<LocalRepeat> candidates) {
+        boolean paired = source != prepared;
+        float gap = staff.gap(), center = (staff.top() + staff.bottom()) * .5f;
+        for (int cut = 1; cut < measures.size(); cut++) {
+            var before = measures.get(cut - 1);
+            var after = measures.get(cut);
+            if (center < Math.max(before.top(), after.top()) * height
+                    || center > Math.min(before.bottom(), after.bottom()) * height
+                    || Math.abs(before.right() - after.left()) * width > gap * 1.2f) continue;
+            int boundary = cut;
+            if (established.stream().anyMatch(mark -> mark.boundary() == boundary
+                    && mark.staffCount() == staff.count())) continue;
+            float anchor = (before.right() + after.left()) * width * .5f;
+            for (int side = -1; side <= 1; side += 2) {
+                if (bars(prepared, width, height, anchor - side * gap * 1.55f,
+                        center, gap, gap, side).size() < 2) continue;
+                boolean outgoing = side > 0;
+                var a = CaptionedRepeatEdge.find(prepared, width, height, anchor, center, gap, outgoing);
+                if (a == null) continue;
+                boolean isolated = dots.stream().anyMatch(dot -> Math.abs(dot.x() - a.dots().x()) <= gap * .3f
+                        && Math.min(Math.abs(dot.y() - a.dots().upper()),
+                                Math.abs(dot.y() - a.dots().lower())) <= gap * .34f);
+                if (!isolated && staff.count() < 2) continue;
+                var b = paired ? CaptionedRepeatEdge.find(source, width, height, anchor, center, gap, outgoing) : a;
+                if (b == null || Math.abs(a.x() - b.x()) * width > gap * .23f
+                        || Math.abs(a.dots().x() - b.dots().x()) > gap * .25f
+                        || Math.abs(a.dots().upper() - b.dots().upper()) > gap * .25f
+                        || Math.abs(a.dots().lower() - b.dots().lower()) > gap * .25f) continue;
+                var inner = fullHeightRepeat(prepared, width, height, a, gap, side);
+                var original = paired ? fullHeightRepeat(source, width, height, b, gap, side) : inner;
+                if (inner == null || original == null || Math.abs(inner.center() - original.center()) > gap * .22f
+                        || boundary(measures, staff, inner.center(), outgoing, width, height) != cut
+                        || boundary(measures, staff, original.center(), outgoing, width, height) != cut) continue;
+                var mark = new Mark(cut, outgoing, inner.center() / width, staff.index(), staff.count());
+                candidates.add(new LocalRepeat(mark, gap, paired && isolated));
+            }
+        }
+    }
+
+    private static Bar fullHeightRepeat(byte[] ink, int width, int height, CaptionedRepeatEdge.Witness proof,
+            float gap, int side) {
+        float dotColumn = proof.dots().x(), measuredGap = proof.dots().gap();
+        // A one-pixel phase error can change the apparent width of the thin stroke.
+        // Refit locally and keep the ordinary width and staff-rail requirements.
+        float tolerance = Math.min(1.25f, gap * .08f);
+        float[] spacings = {measuredGap, gap, gap + tolerance, gap - tolerance};
+        for (float center : new float[] {proof.dots().center(), proof.staffCenter()}) {
+            for (float phase : new float[] {center, center + tolerance, center - tolerance}) {
+                for (float spacing : spacings) {
+                    var pair = bars(ink, width, height, dotColumn, phase, spacing, gap, side);
+                    var inner = repeatInner(pair, dotColumn, gap);
+                    if (inner == null) continue;
+                    var outer = pair.get(side > 0 ? 1 : 0);
+                    float seam = (Math.min(inner.right(), outer.right()) + Math.max(inner.left(), outer.left())) * .5f;
+                    if (Math.abs(seam - proof.x() * width) > gap * .30f) continue;
+                    if (staffRails(ink, width, height, dotColumn, phase, spacing, -1)
+                            || staffRails(ink, width, height, dotColumn, phase, spacing, 1)) return inner;
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean corroboratesLocalRepeat(byte[] prepared, byte[] source, int width, int height,
