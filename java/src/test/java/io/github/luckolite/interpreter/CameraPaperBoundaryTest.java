@@ -570,4 +570,23 @@ public class CameraPaperBoundaryTest {
         return gray;
     }
 
+
+
+    @Test public void threeFrameEdgesAdmitAFlatPageReachingTheTopOfThePhoto() {
+        int width = 1_000, height = 1_400;
+        byte[] gray = new byte[width * height];
+        java.util.Arrays.fill(gray, (byte) 45);
+        for (int y = 0; y < 1_250; y++)
+            java.util.Arrays.fill(gray, y * width + 110, y * width + 895, (byte) 217);
+        var crop = CameraPaperBoundary.perspective(gray, width, height);
+        assertNotNull(crop);
+        assertTrue(crop.distant);
+        assertEquals(0, crop.source(.5, 0).y(), .006);
+        assertEquals(.11, crop.source(0, .5).x(), .025);
+        assertEquals(.895, crop.source(1, .5).x(), .025);
+        assertEquals(.89, crop.source(.5, 1).y(), .03);
+
+        java.util.Arrays.fill(gray, (byte) 217);
+        assertNull(CameraPaperBoundary.perspective(gray, width, height));
+    }
 }

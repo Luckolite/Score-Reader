@@ -1211,6 +1211,8 @@ class Interpreter:
             bars = ", ".join(str(i + 1) for i in result["headReviewMeasures"])
             result["warnings"].append(
                 "Check noteheads, staff assignment, dots or accidentals in page measures " + bars + ".")
+        if result.get("measureGridUncertain"):
+            result["warnings"].append("Check measure boundaries against the original page.")
         if result.get("timingReviewMeasures"):
             measures = ", ".join(str(i + 1) for i in result["timingReviewMeasures"])
             result["warnings"].append("Check rhythm in these page measures (counting from 1): " + measures)

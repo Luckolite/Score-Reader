@@ -104,4 +104,22 @@ public class PrintedRepeatCaptionTest {
                 ScorePlaybackDirection.AfterJumpRepeats.DEFAULT, text,
                 List.of(new ScoreExpressiveEvent.Evidence(id, 0, .2f, 0, 1, text))));
     }
+
+    @Test public void interiorVampLocallyLimitsAnUnpairedClosingSign() {
+        var bars = java.util.List.of(new MeasureRegion(.10f, .34f, .38f, .66f),
+                new MeasureRegion(.35f, .58f, .38f, .66f),
+                new MeasureRegion(.59f, .88f, .38f, .66f));
+        var staffs = java.util.List.of(new PlayingTechniqueDetector.Staff(44, 84, 10, 0, 1));
+        var repeat = new java.util.ArrayList<>(java.util.List.of(
+                new PrintedRepeatGlyphs.Mark(3, true, .88f, 0, 1)));
+        byte[] gray = new byte[400 * 120];
+        java.util.Arrays.fill(gray, (byte) 255);
+        var words = java.util.List.of(new PlayingTechniqueDetector.Word("Vamp", .36f, .305f, .43f, .34f));
+        assertEquals(3, PrintedRepeatNavigation.resolveVampOpenings(repeat, words, staffs,
+                bars, gray, 400, 120));
+        assertEquals(1, repeat.size());
+        assertEquals(Integer.MAX_VALUE, PrintedRepeatNavigation.resolveVampOpenings(repeat,
+                java.util.List.of(new PlayingTechniqueDetector.Word("Vamp", .13f, .01f, .21f, .04f)),
+                staffs, bars, gray, 400, 120));
+    }
 }

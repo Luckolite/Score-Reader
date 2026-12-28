@@ -212,6 +212,22 @@ public final class Main {
             result = tryCameraPage(roll, labels, gray, decoderGray, width, height, annotations,
                     physicalPage, initialMeter, initialKey, standardViolin, null, null, null, false, false);
         }
+        if (result != null && result.get("measureGridCandidate") instanceof MeasureGridReview.Evidence grid
+                && grid.needsDetail()) {
+            // Compare in source coordinates: candidate camera results have already been projected.
+            result.put("measureGridUncertain", true);
+            if (cropResponse == null && !result.containsKey("pageLayout")) {
+                var raw = readFrame(labels, gray, decoderGray, width, height, annotations,
+                        physicalPage, initialMeter, initialKey, standardViolin, false, meterProof);
+                if (raw.tabs().recognized().isEmpty() && MeasureGridReview.stronger(grid, measureGrid(raw, width, height))) {
+                    var candidate = finishPage(raw, width, height, annotations, physicalPage,
+                            initialMeter, initialKey, standardViolin, null, raw.decoded().score());
+                    if (MeasureGridReview.comparable(sourceHeads(result, width, height),
+                            sourceHeads(candidate, width, height))) result = candidate;
+                }
+            }
+        }
+        if (result != null && result.containsKey("measureGridCandidate")) result.remove("measureGridCandidate");
         if (result == null) {
             // The pipe sees both the preview and the response. Verify raster
             // content and the complete decoder context before reusing the preview.
@@ -242,20 +258,25 @@ public final class Main {
                 var request = RecognitionReview.plan(score, initialMeter, width, physicalPage,
                         (int[]) result.getOrDefault("timingReviewMeasures", new int[0]), labels, gray, height);
                 int reduced = LargeStaffReview.width(score, gray, width, height);
-                if ((request.needed() || reduced > 0) && review != null) {
+                var grid = base == null ? new MeasureGridReview.Evidence(0, 0) : measureGrid(base, width, height);
+                boolean needsDetail = request.needed() || reduced > 0 || grid.needsDetail();
+                if (needsDetail && review != null) {
                     var alternative = reviewPage(review, gray, width, height, annotations, physicalPage,
-                            initialMeter, initialKey, standardViolin, score, result, request, reduced, base);
+                            initialMeter, initialKey, standardViolin, score, result, request, reduced, base, grid);
                     if (alternative != null) result = alternative;
-                } else if ((request.needed() || reduced > 0) && cropRequest != null) {
+                    else if (grid.needsDetail()) result.put("measureGridUncertain", true);
+                } else if (needsDetail && cropRequest != null) {
                     if (reviewInput != null) {
-                        var retained = request.partialRhythm() && reduced == 0 && base.gray() == gray
-                                && DenseFlagClosure.hasDenseLane(base.decoded().score()) ? base : null;
+                        boolean retainFrame = grid.needsDetail() || request.partialRhythm() && reduced == 0
+                                && base.gray() == gray && DenseFlagClosure.hasDenseLane(base.decoded().score());
+                        var retained = retainFrame ? base : null;
                         session.preview = new ReviewPreview(reviewInput, new LinkedHashMap<>(result), retained);
                     }
                     result.put("reviewRequest", true);
                     if (reduced > 0) result.put("reviewWidth", reduced);
-                    if (reduced > 0 || physicalPage > 0 || width == 2048 || !score.meterChanges().isEmpty())
-                        result.put("deepReviewRequested", true);
+                    if (grid.needsDetail()) result.put("measureGridUncertain", true);
+                    if (grid.needsDetail() || reduced > 0 || physicalPage > 0 || width == 2048
+                            || !score.meterChanges().isEmpty()) result.put("deepReviewRequested", true);
                 }
             }
             if ((cropRequest != null || rosterPacket != null) && result.get("tablatureWarnings") instanceof List<?> warnings
@@ -753,7 +774,8 @@ public final class Main {
     private static Map<String,Object> reviewPage(Path response, byte[] preview, int width, int height,
             SheetInterpreter.Annotations annotations, int physicalPage, ScoreMeterChange initial,
             int key, boolean violin, ScorePageInterpretation primary, Map<String, Object> original,
-            RecognitionReview.ReviewRequest request, int reduced, ReadFrame base) throws Exception {
+            RecognitionReview.ReviewRequest request, int reduced, ReadFrame base,
+            MeasureGridReview.Evidence grid) throws Exception {
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(response)))) {
             if (!Arrays.equals(in.readNBytes(32), java.security.MessageDigest.getInstance("SHA-256").digest(preview)))
                 throw new IOException("Review does not match page");
@@ -774,6 +796,10 @@ public final class Main {
                     initial, key, violin, null, fresh.decoded().score());
             if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()) return null;
             var alternate = (ScorePageInterpretation) candidate.get("score");
+            if (grid.needsDetail() && MeasureGridReview.prefers(primary, grid, alternate, measureGrid(fresh, target, h))) {
+                candidate.put("reviewAccepted", true);
+                return candidate;
+            }
             var retained = physicalPage > 0 ? alternate : RecognitionReview.keepOpeningKey(primary, alternate, request, key);
             if (retained != alternate) {
                 alternate = retained;
@@ -978,8 +1004,26 @@ public final class Main {
             Rescue rescue) throws Exception {
         var frame = readFrame(labels, gray, decoderGray, width, height, annotations, physicalPage,
                 initialMeter, initialKey, standardViolin, rectified);
-        return finishPage(frame, width, height, annotations, physicalPage,
+        var result = finishPage(frame, width, height, annotations, physicalPage,
                 initialMeter, initialKey, standardViolin, rescue, frame.decoded().score());
+        if (rectified) result.put("measureGridCandidate", measureGrid(frame, width, height));
+        return result;
+    }
+
+    private static List<MeasureGridReview.Head> sourceHeads(Map<String, Object> read, int width, int height) {
+        if (!(read.get("events") instanceof List<?> events)) return List.of();
+        var heads = new ArrayList<MeasureGridReview.Head>(events.size());
+        for (Object event : events)
+            if (event instanceof Map<?, ?> map && map.get("midi") instanceof Number
+                    && map.get("x") instanceof Number x && map.get("y") instanceof Number y)
+                heads.add(new MeasureGridReview.Head(x.doubleValue() / width, y.doubleValue() / height));
+        return heads;
+    }
+
+    private static MeasureGridReview.Evidence measureGrid(ReadFrame frame, int width, int height) {
+        byte[] ink = frame.decoderGray() == null ? frame.gray() : frame.decoderGray();
+        return MeasureGridReview.inspect(frame.decoded().score(), frame.decoded().physicalStaffs(),
+                ink, width, height);
     }
 
     private static ReadFrame readFrame(byte[] labels, byte[] gray, byte[] decoderGray,

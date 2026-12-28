@@ -17753,7 +17753,7 @@ final class OmrScoreInterpreter {
             MeasureRegion measure = measures.get(measureIndex);
             Map<Integer, Integer> votes = new HashMap<>();
             SingleReplacement pendingReplacement = null;
-            LocalFlatColumn localFlats = null;
+            LocalFlatColumn localFlats = null, singleStaffChordFlats = null;
             LocalFlatColumn cancelledChord = null;
             float cancellationX = Float.NaN;
             LocalFlatColumn pairedChord = null;
@@ -18351,6 +18351,16 @@ final class OmrScoreInterpreter {
                             }
                         }
                     }
+                    var close = pair != null ? pair : localFlatColumn(labels, gray, repeatedSharpSource,
+                            width, heads, staff, firstHead, run, recognized, false, 1.16f);
+                    if (close != null && staffs.stream().anyMatch(other -> other != staff
+                            && other.index != staff.index && other.count == staff.count
+                            && (other.top + other.bottom) * .5f >= measure.top() * height
+                            && (other.top + other.bottom) * .5f <= measure.bottom() * height
+                            && heads.stream().anyMatch(head -> Math.abs(head.centerX - close.head()) <= staff.gap * .4f
+                                && head.centerY >= other.top - other.gap
+                                && head.centerY <= other.bottom + other.gap)))
+                        singleStaffChordFlats = close;
                     if (pair != null) {
                         incompatibleFlats |= pair.contradicts(localFlats);
                         interlockedFlats |= pair.sharedChord(localFlats);
@@ -18605,7 +18615,12 @@ final class OmrScoreInterpreter {
             }
             // The two aligned dyads have different written intervals, so the flats
             // cannot be copies of one signature. Preserve all independent votes.
-            if (incompatibleFlats && votes.size() == 1 && votes.getOrDefault(-2, 0) == 1) votes.clear();
+            if (votes.size() == 1 && votes.getOrDefault(-2, 0) == 1) {
+                if (singleStaffChordFlats != null) {
+                    if (openingChordFlats != null) singleStaffChordFlats.assignTo(openingChordFlats);
+                    votes.clear();
+                } else if (incompatibleFlats) votes.clear();
+            }
             // The same fourth can appear on both staves. Require four proved
             // chord owners and horizontally interlocked glyphs on each staff.
             if (interlockedFlats && votes.size() == 1 && votes.getOrDefault(-2, 0) == 2) votes.clear();
@@ -21980,9 +21995,15 @@ final class OmrScoreInterpreter {
     private static LocalFlatColumn localFlatColumn(byte[] labels, byte[] gray, byte[] raw, int width,
             List<Component> heads, Staff staff, float firstHead, List<SignatureGlyph> run,
             Map<AccidentalCandidate, Float> recognized, boolean afterRest) {
+        return localFlatColumn(labels, gray, raw, width, heads, staff, firstHead, run, recognized, afterRest, .96f);
+    }
+
+    private static LocalFlatColumn localFlatColumn(byte[] labels, byte[] gray, byte[] raw, int width,
+            List<Component> heads, Staff staff, float firstHead, List<SignatureGlyph> run,
+            Map<AccidentalCandidate, Float> recognized, boolean afterRest, float reach) {
         float gap = staff.pitchGap;
         if (!sameRaster(gray, raw) || !(gap >= 7 && gap <= 40)
-                || firstHead - run.get(1).x < gap * .35f || firstHead - run.get(1).x > gap * .96f) return null;
+                || firstHead - run.get(1).x < gap * .35f || firstHead - run.get(1).x > gap * reach) return null;
         Component low = null, high = null, lowFlat = null, highFlat = null;
         int overlap = 0;
         for (int i = 0; i < 2; i++) {

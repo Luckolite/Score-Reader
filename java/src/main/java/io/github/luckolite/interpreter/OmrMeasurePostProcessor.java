@@ -5106,6 +5106,11 @@ final class OmrMeasurePostProcessor {
                                 lower.gap,
                                 lower.slope,
                                 lower.track, 170, 3, opening ? .3f : .6f)) {
+                    // A correction can create a strong edge at the photo frame. When the
+                    // two rows disagree on their bar grid, the raw margin must also contain ink.
+                    boolean frameMargin = Math.min(x, width - 1 - x) <= 3.25f * gap;
+                    if (frameMargin && !alignedBars && source != null && source.length == gray.length
+                            && !verticalRuleAt(source, width, x, top, bottom, gap)) continue;
                     if (cameraEdgeWithoutStaff(labels, source, width, height, x, upper.lastStaff, lower, gap))
                         continue;
                     if (upper.members.size() > 1 && !requireMultipleInteriorRules

@@ -475,6 +475,12 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     from .signature_context import openings
     from .part_pitch import intervals, notation
     part_maps = [intervals(page) for page in document['pages']]
+    from . import _mixed_staff_layout
+    roster = grand_staff_export.roster_pages(document['pages'])
+    mixed_opening = len(roster) == 1 and _mixed_staff_layout.opening_accompaniment(
+        roster[0], _system_breaks(roster[0]['score'], len(roster[0]['measureBeats'])))
+    physical_staff = (_mixed_staff_layout.accompaniment_lane if mixed_opening
+                      else _mixed_staff_layout.physical_lane)
     tab_tunings = set()
     section = 0
     previous_number = 0
@@ -630,6 +636,9 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         first_event = len(events)
         written = grace_export.plan(page, ticks)
         for bar, staff, beat, count, split in _irregular_pulses(page):
+            if mixed_opening:
+                staff_count = next((n['staffCount'] for n in source_notes if n['measureIndex'] == bar), 0)
+                staff = physical_staff({'staffIndex': staff, 'staffCount': staff_count})[0]
             exact_pulses[first_bar + bar, f'P{staff+1}'].add((beat, count, split))
         nominal_end = local_start
         last_measure = len(page['measureBeats']) - 1
@@ -1109,17 +1118,14 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             return index
         return None
 
-    def physical_staff(row):
-        staff = row.get('staffIndex', 0)
-        return staff, row.get('staffCount', staff+1)
     if full_rests:
         staffs = sorted({physical_staff(n) for n in events}
                         | {physical_staff(r) for r in full_rests}
                         | {physical_staff(m) for m in expressions if m.get('scope') == 'REST'})
     else:
         # Preserve the existing literal-only reconstruction and part identities.
-        staffs = sorted({n.get('staffIndex', 0) for n in events}
-                        | {m['staffIndex'] for m in expressions if m.get('scope') == 'REST'}) or [0]
+        staffs = sorted({physical_staff(n)[0] for n in events}
+                        | {physical_staff(m)[0] for m in expressions if m.get('scope') == 'REST'}) or [0]
     # Consumers assign staff numbers by part order, even if the first ID is P2.
     # Preserve printed positions through silent lanes in a stable staff layout.
     # Mixed layouts lack a unique correspondence between their part numbers.
@@ -1137,10 +1143,14 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     crossed = {(n['staffIndex'], n['start'], n['end']) for n in events if n.get('crossedSixteenth')}
     open_harmonic_measures = []
     octave_staff_spans = {}
-    labels = opening_labels(expressions, grand_staff_export.roster_pages(document['pages']))
+    label_expressions = expressions
+    if mixed_opening:
+        label_expressions = [dict(mark, staffIndex=physical_staff(mark)[0], staffCount=3)
+                             for mark in expressions]
+    labels = opening_labels(label_expressions, roster)
     for identity in staffs:
         staff, count = identity if full_rests else (identity, None)
-        same_staff = lambda row: physical_staff(row) == identity if full_rests else row.get('staffIndex', 0) == staff
+        same_staff = lambda row: physical_staff(row) == identity if full_rests else physical_staff(row)[0] == staff
         ambiguous_index = bool(full_rests) and sum(key[0] == staff for key in staffs) > 1
         part_id = f'P{staff+1}C{count}' if ambiguous_index else f'P{staff+1}'
         name = f'Staff {staff+1} of {count}' if ambiguous_index else f'Staff {staff+1}'
@@ -1170,6 +1180,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             if owns_staff_label(mark) or printed_tab_export.owns(mark):
                 return False
             if owns_chord(mark):
+                if mixed_opening:
+                    return same_staff(dict(mark, staffIndex=0))
                 return staff == 0 and (not full_rests or count == mark.get('staffCount'))
             # The dance instruction applies to the score but is printed once above the system.
             if mark['kind'] == 'UNRESOLVED_DIRECTION' and mark.get('eventId', '').startswith('printed-dance-tempo:'):

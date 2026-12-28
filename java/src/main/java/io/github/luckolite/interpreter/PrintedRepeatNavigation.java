@@ -145,6 +145,60 @@ final class PrintedRepeatNavigation {
         return List.copyOf(result);
     }
 
+    /** A printed vamp above an interior bar contradicts an implicit repeat to score start. */
+    static int resolveVampOpenings(List<PrintedRepeatGlyphs.Mark> repeats,
+            List<PlayingTechniqueDetector.Word> words, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures, byte[] ink, int width, int height) {
+        int limit = Integer.MAX_VALUE;
+        if (words == null || ink == null || ink.length != (long) width * height) return limit;
+        var openings = new ArrayList<PrintedRepeatGlyphs.Mark>();
+        for (var word : words) {
+            if (!OpeningPartTempo.valid(word) || !"Vamp".equalsIgnoreCase(word.text().strip())) continue;
+            for (var staff : staffs) {
+                float gap = staff.gap(), middle = (staff.top() + staff.bottom()) * .5f;
+                float clearance = staff.top() - word.bottom() * height;
+                if (staff.index() != 0 || gap < 6 || clearance < -.2f * gap || clearance > 3.5f * gap)
+                    continue;
+                for (int bar = 1; bar < measures.size(); bar++) {
+                    var opening = measures.get(bar);
+                    float x = opening.left() * width;
+                    if (middle < opening.top() * height || middle > opening.bottom() * height
+                            || Math.abs(word.left() * width - x) > 1.7f * gap
+                            || word.right() > opening.right()) continue;
+                    int first = bar;
+                    int end = repeats.stream().filter(mark -> mark.outgoing() && mark.boundary() > first
+                            && mark.boundary() <= measures.size()
+                            && mark.staffCount() == staff.count()
+                            && middle >= measures.get(mark.boundary() - 1).top() * height
+                            && middle <= measures.get(mark.boundary() - 1).bottom() * height)
+                            .mapToInt(PrintedRepeatGlyphs.Mark::boundary).min().orElse(Integer.MAX_VALUE);
+                    if (end == Integer.MAX_VALUE
+                            || repeats.stream().anyMatch(mark -> !mark.outgoing()
+                                && mark.boundary() >= first && mark.boundary() < end)) continue;
+                    limit = Math.min(limit, end);
+                    var before = measures.get(bar - 1);
+                    float rail = before.right() <= opening.left() && middle >= before.top() * height
+                            && middle <= before.bottom() * height
+                            ? (before.right() * width + x) * .5f : x;
+                    var proof = CaptionedRepeatEdge.find(ink, width, height, rail, middle, gap, false);
+                    if (proof == null) continue;
+                    boolean corroborated = staff.count() == 1 || staffs.stream().anyMatch(other -> {
+                        float center = (other.top() + other.bottom()) * .5f;
+                        if (other.index() == staff.index() || other.count() != staff.count()
+                                || center < opening.top() * height || center > opening.bottom() * height)
+                            return false;
+                        var copy = CaptionedRepeatEdge.find(ink, width, height, rail, center, other.gap(), false);
+                        return copy != null && Math.abs(copy.x() - proof.x()) * width < .45f * gap;
+                    });
+                    if (corroborated) openings.add(new PrintedRepeatGlyphs.Mark(
+                            first, false, proof.x(), staff.index(), staff.count()));
+                }
+            }
+        }
+        repeats.addAll(openings);
+        return limit;
+    }
+
     private static Map<Integer, List<ScoreExpressiveEvent.Evidence>> afterDsCaptions(
             ScorePageInterpretation score, List<PlayingTechniqueDetector.Word> words,
             List<PlayingTechniqueDetector.Staff> staffs, List<PrintedRepeatGlyphs.Mark> repeats,
@@ -277,7 +331,9 @@ final class PrintedRepeatNavigation {
         int pageIndex = Math.max(0, physicalPage);
         // Unnumbered first bars use zero. A known continuation still needs its printed repeat start.
         boolean scoreBeginning = physicalPage == 0 && score.firstMeasureNumber() <= 1;
-        var found = assemble(repeats, endings, pageIndex, scoreBeginning);
+        int implicitLimit = resolveVampOpenings(repeats, words, staffs, score.measures(),
+                annotationGray == null ? gray : annotationGray, width, height);
+        var found = assemble(repeats, endings, pageIndex, scoreBeginning, implicitLimit);
         // Normalization can interrupt a thin roof. Use the source raster to fill gaps in the
         // evidence while keeping already proved selector positions and their span.
         if (annotationGray != null && annotationGray != gray
@@ -294,13 +350,13 @@ final class PrintedRepeatNavigation {
                     repeats.add(mark);
                     return true;
                 });
-                found = assemble(repeats, endings, pageIndex, scoreBeginning);
+                found = assemble(repeats, endings, pageIndex, scoreBeginning, implicitLimit);
             }
         }
         if (!pendingEndings.isEmpty()) {
             int firstPending = pendingEndings.stream().mapToInt(PrintedRepeatGlyphs.Mark::boundary).min().orElseThrow();
             pendingEndings.addAll(isolatePendingRepeatStarts(repeats, pendingEndings));
-            found = assemble(repeats, endings, pageIndex, scoreBeginning, firstPending);
+            found = assemble(repeats, endings, pageIndex, scoreBeginning, Math.min(firstPending, implicitLimit));
         }
         score = captionedOpening(score, words, staffs, repeats, endings, annotationGray,
                 width, height, pageIndex, repeatOcr);

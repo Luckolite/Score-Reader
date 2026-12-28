@@ -186,6 +186,8 @@ final class CameraPaperBoundary {
         Edge right = findEdge(grid, 3);
         CameraPerspective standard = perspective(top, bottom, left, right, width, height);
         if (standard != null) return standard;
+        var croppedFlat = openShortEdgeCrop(grid, width, height, top, bottom, left, right);
+        if (croppedFlat != null) return croppedFlat;
         int known = 0;
         boolean steep = false;
         for (Edge edge : new Edge[]{top, bottom, left, right}) {
@@ -209,6 +211,33 @@ final class CameraPaperBoundary {
         }
         CameraPerspective expanded = perspective(top, bottom, left, right, width, height);
         return expanded != null ? expanded : rolledPaper(grid, gray, width, height);
+    }
+
+    /** A substantially framed, nearly flat sheet can run all the way to one short image edge. */
+    private static CameraPerspective openShortEdgeCrop(int[][] grid, int width, int height,
+            Edge top, Edge bottom, Edge left, Edge right) {
+        if ((top == null) == (bottom == null) || left == null || right == null) return null;
+        boolean croppedTop = top == null;
+        Edge far = croppedTop ? bottom : top;
+        if (Math.abs(far.slope()) > .09 || Math.abs(left.slope()) > .09 || Math.abs(right.slope()) > .09
+                || far.at(GRID / 2) < 4 || far.at(GRID / 2) > 27) return null;
+        for (int sample : new int[]{2, 6, 10}) {
+            int y = croppedTop ? sample : LAST - sample;
+            int l = (int) Math.ceil(left.at(y)), r = (int) Math.floor(LAST - right.at(y));
+            if (l < 7 || r > LAST - 7 || r - l < GRID * .60 || r - l > GRID * .88) return null;
+            int inside = Math.min(grid[y][(2 * l + r) / 3], grid[y][(l + 2 * r) / 3]);
+            int outside = Math.max(grid[y][l - 4], grid[y][r + 4]);
+            if (inside < 155 || inside - outside < 48) return null;
+        }
+        var boundary = new Edge(0, -.5);
+        var corners = paperCorners(croppedTop ? boundary : top, croppedTop ? bottom : boundary, left, right);
+        var frame = CameraPerspective.checkedCorners(corners[0], corners[1], corners[2], corners[3]);
+        if (frame == null) return null;
+        double pad = 1.25 / GRID;
+        double y0 = croppedTop ? 0 : pad, y1 = croppedTop ? 1 - pad : 1;
+        int outputHeight = Math.max(1, (int) Math.round(height * (1 - far.at(GRID * .5) / GRID)));
+        return CameraPerspective.distantSheet(frame.source(pad, y0), frame.source(1 - pad, y0),
+                frame.source(1 - pad, y1), frame.source(pad, y1), outputHeight);
     }
 
     /** Prove a bright paper interior and four edges before widening the search for strong roll. */

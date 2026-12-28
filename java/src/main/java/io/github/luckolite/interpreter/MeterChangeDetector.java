@@ -269,6 +269,9 @@ public final class MeterChangeDetector {
         var sharp = openingSharpAlias(labels, gray, source, width, height, measures, notes);
         if (sharp != null) return new OpeningMeterOwnership(
                 notes.stream().filter(n -> n != sharp).toList(), new ScoreMeterChange(0, 2, 4));
+        var cut = pairedOpeningCutGlyph(gray, source, width, height, measures, notes,
+                RawStaffLineDetector.detectPrepared(gray, width, height));
+        if (cut != null) return cut;
         var duple = captureOpeningDupleAlias(labels, gray, source, width, height, measures, notes);
         if (duple.meter() != null) return duple;
         var common = captureCompactOpeningCommonTime(labels, gray, source, width, height, measures, notes, rests);
@@ -1095,6 +1098,82 @@ public final class MeterChangeDetector {
                 .toList();
     }
 
+    /** Register the printed cut glyph and discard only head aliases owned by both copies. */
+    private static OpeningMeterOwnership pairedOpeningCutGlyph(byte[] gray, byte[] source, int width, int height,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+            List<RawStaffLineDetector.StaffLines> staffs) {
+        if (measures.isEmpty() || gray == null || source == null || gray.length != (long) width * height
+                || source.length != gray.length) return null;
+        var bar = measures.get(0);
+        var pair = staffs.stream().filter(staff -> staff.center() >= bar.top() * height
+                && staff.center() <= bar.bottom() * height)
+                .sorted(java.util.Comparator.comparingInt(RawStaffLineDetector.StaffLines::top)).toList();
+        if (pair.size() != 2) return null;
+        var upper = pair.get(0);
+        var lower = pair.get(1);
+        float gap = upper.gap();
+        if (gap < 7 || Math.abs(gap - lower.gap()) > .18f * gap) return null;
+        int edge = Math.round(bar.left() * width);
+        var opening = notes.stream().filter(note -> note.measureIndex() == 0).toList();
+        if (opening.size() < 2) return null;
+        int lo = Math.max(0, edge - Math.round(3 * gap));
+        int hi = Math.min(width, edge + Math.round(3 * gap));
+        int minimum = Math.max(8, Math.round(1.1f * gap));
+        int maximum = Math.round(1.95f * gap);
+        for (int left = lo; left + minimum <= hi; left++) {
+            for (int right = left + minimum; right <= hi && right - left <= maximum; right++) {
+                if (!cutCopy(gray, source, width, height, left, right, upper)) continue;
+                int tolerance = Math.max(1, Math.round(.28f * gap));
+                for (int dx = -tolerance; dx <= tolerance; dx++) {
+                    if (left + dx < lo || right + dx > hi
+                            || !cutCopy(gray, source, width, height, left + dx, right + dx, lower)) continue;
+                    var owned = cutAliases(opening, pair, bar, width, height, left, right, dx);
+                    if (owned == null) continue;
+                    return new OpeningMeterOwnership(notes.stream().filter(note -> !owned.contains(note)).toList(),
+                            new ScoreMeterChange(0, 2, 2));
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean cutCopy(byte[] gray, byte[] source, int width, int height,
+            int left, int right, RawStaffLineDetector.StaffLines staff) {
+        int top = staff.top();
+        float gap = staff.gap();
+        var crop = new Crop(left, Math.max(0, Math.round(top - .6f * gap)), right,
+                Math.min(height, Math.round(top + 4.6f * gap)), top, gap);
+        return CommonTimeMeter.read(gray, width, height, left, right, top, gap, 0) == 2
+                && (source == gray || CommonTimeMeter.read(source, width, height, left, right, top, gap, 0) == 2)
+                && !CommonTimeMeter.hasCenteredSharp(source, width, height, crop);
+    }
+
+    private static List<ScoreNoteEvent> cutAliases(List<ScoreNoteEvent> opening,
+            List<RawStaffLineDetector.StaffLines> pair, MeasureRegion bar, int width, int height,
+            int left, int right, int lowerShift) {
+        var aliases = new ArrayList<ScoreNoteEvent>(2);
+        int[] owned = new int[2];
+        boolean[] following = new boolean[2];
+        for (var note : opening) {
+            int hand = note.staffIndex();
+            if (note.staffCount() != 2 || hand < 0 || hand >= pair.size()) return null;
+            float shift = hand == 0 ? 0 : lowerShift;
+            float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+            if (x > right + shift) {
+                following[hand] = true;
+                continue;
+            }
+            var staff = pair.get(hand);
+            if (x < left + shift || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.stemDirection() != 0
+                    || note.beamCount() != 0 || note.augmentationDots() != 0 || note.tiedFromPrevious()
+                    || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || Math.abs(note.pageY() * height - staff.center()) > staff.gap()
+                    || ++owned[hand] > 1) return null;
+            aliases.add(note);
+        }
+        return following[0] && following[1] && owned[0] == owned[1] ? aliases : null;
+    }
+
     static List<ScoreMeterChange> rasterCandidates(
             byte[] labels,
             byte[] gray,
@@ -1143,6 +1222,10 @@ public final class MeterChangeDetector {
                 readings.computeIfAbsent(measure, ignored -> new java.util.HashSet<>())
                         .add(new ScoreMeterChange(measure, reading.numerator(), reading.numerator()));
             }
+        if (!readings.containsKey(0) && pairedOpeningCutGlyph(gray, gray, width, height, measures, notes, rawStaffs) != null) {
+            readings.computeIfAbsent(0, ignored -> new java.util.HashSet<>()).add(openingCut);
+            separateCut = true;
+        }
         var commonTimeProofs = new ArrayList<>(
                 PairedInlineCommonTime.prove(labels, gray, width, height, measures, rawStaffs));
         commonTimeProofs.addAll(PairedInlineCommonTime.proveSolo(labels, gray, width, height, measures, rawStaffs));
