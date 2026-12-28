@@ -1656,6 +1656,7 @@ public final class SheetInterpreter {
         complete = RepeatedCurvedEighthRests.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         complete = DottedCompoundEntrances.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         complete = CompoundClosingVoices.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
+        complete = EnsembleRestColumns.retainRaisedEighth(complete, staffs, height);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),

@@ -6606,6 +6606,12 @@ final class OmrScoreInterpreter {
             rests = ensembleLead.rests();
         }
         voicedNotes = attachEnsembleInteriorRest(voicedNotes, rests);
+        var repairedRests = repairEnsembleShortRests(
+                voicedNotes, rests, measures, restStaffs, annotationGray, width, height);
+        if (repairedRests != null) {
+            voicedNotes = repairedRests.notes();
+            rests = repairedRests.rests();
+        }
         var lead = recoverDoubleHookLead(voicedNotes, rests, measures, restStaffs,
                 labels, gray, annotationGray, width, height);
         if (lead != null) {
@@ -26416,6 +26422,135 @@ final class OmrScoreInterpreter {
     }
 
     record RestLead(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {}
+
+    private static RestLead repairEnsembleShortRests(List<ScoreNoteEvent> notes,
+            List<ScoreRestEvent> rests, List<MeasureRegion> bars, List<SixteenthRestDetector.Staff> staffs,
+            byte[] raw, int width, int height) {
+        if (raw == null || raw.length != (long) width * height
+                || staffs.stream().noneMatch(s -> s.count() >= 3)) return null;
+        var edited = new ArrayList<>(notes);
+        var silence = new ArrayList<>(rests);
+        var byBar = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() >= 3 && n.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(n))
+                byBar.computeIfAbsent(n.measureIndex(), unused -> new ArrayList<>()).add(i);
+        }
+        for (var entry : byBar.entrySet()) {
+            int m = entry.getKey();
+            if (m < 0 || m >= bars.size()) continue;
+            var bar = bars.get(m);
+            float left = bar.left() * width, span = (bar.right() - bar.left()) * width;
+            for (var staff : staffs) {
+                float y = (staff.top() + staff.bottom()) * .5f;
+                if (staff.count() < 3 || y < bar.top() * height || y > bar.bottom() * height) continue;
+                var lane = entry.getValue().stream().filter(i -> edited.get(i).staffIndex() == staff.index()
+                        && edited.get(i).staffCount() == staff.count())
+                        .sorted(Comparator.comparingDouble(i -> edited.get(i).positionInMeasure())).toList();
+                if (lane.isEmpty()) continue;
+                boolean monophonic = true;
+                float previous = -1;
+                for (int id : lane) {
+                    var note = edited.get(id);
+                    if (note.positionInMeasure() - previous <= .018f || note.crossStaffBeam()
+                            || note.tupletDivisor() != 1 || note.visualSize() != ScoreNoteEvent.VisualSize.FULL) {
+                        monophonic = false;
+                        break;
+                    }
+                    previous = note.positionInMeasure();
+                }
+                if (!monophonic) continue;
+                float gap = staff.gap();
+                if (gap < 10 || gap > 30) continue;
+                silence.removeIf(r -> r.measureIndex() == m && r.staffIndex() == staff.index()
+                        && r.staffCount() == staff.count() && r.durationBeats() == .25
+                        && Math.abs(r.pageY() * height - y) > gap * 3.1f
+                        && rests.stream().anyMatch(other -> other.measureIndex() == m
+                                && other.staffIndex() != r.staffIndex() && other.staffCount() == r.staffCount()
+                                && other.durationBeats() == r.durationBeats()
+                                && Math.abs(other.positionInMeasure() - r.positionInMeasure()) * span < gap * .28f
+                                && Math.abs(other.pageY() - r.pageY()) * height < gap * .3f));
+
+                var firstNote = edited.get(lane.get(0));
+                if (lane.size() == 1 && firstNote.beamCount() == 1 && firstNote.leadingRestBeats() == 1
+                        && firstNote.positionInMeasure() > .30f && firstNote.positionInMeasure() < .88f) {
+                    var prior = silence.stream().filter(rest -> rest.measureIndex() == m && rest.staffIndex() == staff.index()
+                            && rest.durationBeats() == 1 && rest.positionInMeasure() < firstNote.positionInMeasure()).toList();
+                    if (prior.size() == 1) {
+                        float start = prior.get(0).positionInMeasure();
+                        float at = start + (firstNote.positionInMeasure() - start) * .67f;
+                        var found = ensembleEighth(raw, width, height, bar, staff, m, left + at * span);
+                        if (found != null) {
+                            silence.add(found);
+                            edited.set(lane.get(0), firstNote.withLeadingRest(1.5f));
+                        }
+                    }
+                }
+                for (int k = 0; k < lane.size(); k++) {
+                    int id = lane.get(k);
+                    var before = edited.get(id);
+                    var after = k + 1 < lane.size() ? edited.get(lane.get(k + 1)) : null;
+                    if (before.crossStaffBeam() || before.tupletDivisor() != 1
+                            || after != null && (after.crossStaffBeam() || after.tupletDivisor() != 1)) continue;
+                    float a = before.positionInMeasure(), z = after == null ? 1 : after.positionInMeasure();
+                    if ((z - a) * span < gap * 3 || (z - a) * span > gap * 22) continue;
+                    var between = silence.stream().filter(r -> r.measureIndex() == m && r.staffIndex() == staff.index()
+                            && r.staffCount() == staff.count() && r.positionInMeasure() > a && r.positionInMeasure() < z).toList();
+                    if (between.size() > 1) continue;
+                    float x = left + span * (a + z) * .5f;
+                    var frame = PrintedRestFrameEvidence.restFrame(staff, x);
+                    if (between.size() == 1 && between.get(0).durationBeats() == 1) {
+                        var quarter = between.get(0);
+                        var shortHits = RawBeamedTwoBulbRests.find(raw, width, height,
+                                Math.round(left + span * a + gap * 1.25f), Math.round(frame[0] - gap * 5),
+                                Math.round(left + span * z - gap * .9f), Math.round(frame[0] + gap * .9f), gap);
+                        if (shortHits.size() != 1) continue;
+                        var glyph = shortHits.get(0);
+                        float position = ((glyph.upper().x() + glyph.lower().x()) * .5f - left) / span;
+                        if (Math.abs(quarter.positionInMeasure() - position) * span > gap) continue;
+                        silence.remove(quarter);
+                        silence.add(new ScoreRestEvent(m, position, (glyph.top() + glyph.bottom()) * .5f / height,
+                                (glyph.bottom() - glyph.top() + 1f) / height, staff.index(), staff.count(), .25));
+                        edited.set(id, before.withFollowingRest(.25f));
+                    } else if (between.isEmpty() && after != null && before.followingRestBeats() == 0
+                            && after.beamCount() > 0) {
+                        var found = ensembleEighth(raw, width, height, bar, staff, m, x);
+                        if (found != null) {
+                            silence.add(found);
+                            edited.set(id, before.withFollowingRest(.5f));
+                        }
+                    }
+                }
+            }
+        }
+        if (edited.equals(notes) && silence.equals(rests)) return null;
+        silence.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return new RestLead(edited, silence);
+    }
+
+    private static ScoreRestEvent ensembleEighth(byte[] raw, int width, int height,
+            MeasureRegion bar, SixteenthRestDetector.Staff staff, int measure, float x) {
+        float gap = staff.gap();
+        for (float shift : new float[] {0, -.33f, .33f, -.66f, .66f, -1f, 1f}) {
+            float at = x + shift * gap;
+            float bottom = PrintedRestFrameEvidence.restFrame(staff, at)[0];
+            float middle = bottom - gap * 2;
+            if (at < gap * 3.2f || at >= width - gap * 3.2f
+                    || middle < gap * 2.5f || middle >= height - gap * 2.5f) continue;
+            for (float offset : new float[] {0, .4f, -.4f, .8f, -.8f, 1.2f, 1.6f, 2f, 2.3f}) {
+                float center = middle + offset * gap;
+                if (center < gap * 2.5f || center >= height - gap * 2.5f
+                        || !StaffRestSilhouette.matchesShortEighth(raw, width, at, Math.round(center), gap / 10))
+                    continue;
+                float position = (at / width - bar.left()) / (bar.right() - bar.left());
+                return new ScoreRestEvent(measure, position, center / height, 1.7f * gap / height,
+                        staff.index(), staff.count(), .5);
+            }
+        }
+        return null;
+    }
+
 
     /** Keep a detected sixteenth rest between a sustained note and the following beamed run. */
     private static List<ScoreNoteEvent> attachEnsembleInteriorRest(

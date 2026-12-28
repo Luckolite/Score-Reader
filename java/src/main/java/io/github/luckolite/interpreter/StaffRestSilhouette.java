@@ -40,10 +40,13 @@ final class StaffRestSilhouette {
     private static final List<Template> QUARTERS = new ArrayList<>();
     private static final List<Template> EIGHTHS = new ArrayList<>();
 
+    private static final List<Template> SHORT_EIGHTHS = new ArrayList<>();
+
     static {
         variants(QUARTERS, MODERN, 11, 24, 4, 0);
         variants(QUARTERS, HISTORIC, 10, 18, 3, 0);
         variants(EIGHTHS, EIGHTH, 10, 18, 3, 2);
+        variants(SHORT_EIGHTHS, EIGHTH, 10, 16, 1, 2);
     }
 
     private static void variants(List<Template> to, int[] glyph, int width, int start, int step, int offset) {
@@ -105,6 +108,14 @@ final class StaffRestSilhouette {
             }
         }
         if (best < 52) return 0;
+        return classifyAt(image, w, x, center, step, false);
+    }
+
+    static boolean matchesShortEighth(byte[] image, int w, float x, int center, float step) {
+        return classifyAt(image, w, x, center, step, true) == 2;
+    }
+
+    private static int classifyAt(byte[] image, int w, float x, int center, float step, boolean shortRest) {
         int[] ink = new int[36];
         int area = 0, skipped = 0;
         for (int j = 0; j < ink.length; j++) {
@@ -118,9 +129,10 @@ final class StaffRestSilhouette {
                 if ((image[row + Math.round(x + (i - 16) * step)] & 255) < 155) ink[j] |= 1 << i;
             area += Integer.bitCount(ink[j]);
         }
-        if (skipped > 12 || area < 65 || area > 325) return 0;
+        if (skipped > 12 || area < (shortRest ? 45 : 65) || area > 325) return 0;
         // Dice overlap excludes staff lines. Reject competing durations with similar support.
-        float q = match(ink, area, QUARTERS), e = match(ink, area, EIGHTHS);
+        float q = match(ink, area, QUARTERS), e = match(ink, area, shortRest ? SHORT_EIGHTHS : EIGHTHS);
+        if (shortRest) return e >= .8f && e > q + .12f ? 2 : 0;
         if (Math.max(q, e) < .65f || Math.abs(q - e) < .09f) return 0;
         return q > e ? 1 : 2;
     }

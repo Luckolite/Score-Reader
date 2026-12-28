@@ -135,4 +135,58 @@ final class EnsembleRestColumns {
             return tails!=2 || n<(x1-x0)*(y1-y0)*.45f;
         });
     }
+    /** A raised eighth rest can be closer to the upper edge of the lower staff. */
+    static ScorePageInterpretation retainRaisedEighth(ScorePageInterpretation page,
+            List<PlayingTechniqueDetector.Staff> staffs, int height) {
+        if (staffs.stream().noneMatch(s -> s.count() >= 3)) return page;
+        List<ScoreNoteEvent> notes = new ArrayList<>(page.notes());
+        List<ScoreRestEvent> rests = new ArrayList<>(page.rests());
+        var byBar = new java.util.HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() >= 3 && n.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(n))
+                byBar.computeIfAbsent(n.measureIndex(), key -> new ArrayList<>()).add(i);
+        }
+        for (int index = 0; index < rests.size(); index++) {
+            var rest = rests.get(index);
+            if (rest.staffCount() < 3 || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .5
+                    || rest.measureIndex() < 0 || rest.measureIndex() >= page.measures().size()) continue;
+            int measure = rest.measureIndex();
+            var bar = page.measures().get(measure);
+            float y = rest.pageY() * height;
+            var candidate = staffs.stream().filter(s -> s.index() == rest.staffIndex() + 1
+                    && s.count() == rest.staffCount() && s.top() >= bar.top() * height
+                    && s.bottom() <= bar.bottom() * height
+                    && y >= s.top() - s.gap() && y <= s.top() + s.gap() * .45f).toList();
+            if (candidate.size() != 1) continue;
+            var staff = candidate.get(0);
+            if (staffs.stream().noneMatch(s -> s.index() == rest.staffIndex() && s.count() == rest.staffCount()
+                    && s.top() >= bar.top() * height && s.bottom() <= bar.bottom() * height
+                    && y - s.bottom() > s.gap() * 2)) continue;
+            var lane = byBar.getOrDefault(measure, List.of()).stream()
+                    .filter(i -> notes.get(i).staffIndex() == staff.index())
+                    .sorted(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure())).toList();
+            for (int k = 1; k < lane.size(); k++) {
+                int preceding = lane.get(k - 1);
+                var before = notes.get(preceding);
+                var after = notes.get(lane.get(k));
+                if (rest.positionInMeasure() <= before.positionInMeasure()
+                        || rest.positionInMeasure() >= after.positionInMeasure()
+                        || before.beamCount() != 0 || before.unbeamedDurationBeats() < 2
+                        || before.followingRestBeats() != 0 || after.beamCount() != 1
+                        || after.leadingRestBeats() != 0 || before.crossStaffBeam() || after.crossStaffBeam()
+                        || rests.stream().anyMatch(other -> other.measureIndex() == measure
+                                && other.staffIndex() == staff.index()
+                                && Math.abs(other.positionInMeasure() - rest.positionInMeasure()) < .025f)) continue;
+                notes.set(preceding, before.withFollowingRest(.5f));
+                rests.set(index, new ScoreRestEvent(measure, rest.positionInMeasure(), rest.pageY(), rest.pageHeight(),
+                        staff.index(), rest.staffCount(), .5));
+                break;
+            }
+        }
+        if (notes.equals(page.notes())) return page;
+        return page.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList()).withRests(rests);
+    }
+
+
 }
