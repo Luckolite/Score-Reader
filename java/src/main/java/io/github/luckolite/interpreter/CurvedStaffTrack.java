@@ -21,6 +21,55 @@ final class CurvedStaffTrack {
                 new float[]{width - 1 - seed[0], seed[1], seed[2]}, true);
     }
 
+    /** Continue in verified sections so a deep bend can move beyond the starting search band. */
+    static StaffPitchTrack continueRight(byte[] source, int width, int height,
+            int left, int right, float gap, StaffPitchTrack initial) {
+        if (gap < 6 || gap > 24 || right - left < gap * 22 || right - left > gap * 95) return null;
+        int anchor = Math.min(left + Math.round(gap * 15), left + (right - left) / 3);
+        if (!printedSpan(source, width, height, left, anchor, gap, initial)) return null;
+        var points = new ArrayList<float[]>();
+        for (int i = 0; i <= 4; i++) {
+            int x = left + (anchor - left) * i / 4;
+            var lane = initial.at(x);
+            points.add(new float[]{x, lane[0], lane[1]});
+        }
+        for (int section = 0; section < 6; section++) {
+            var seed = points.get(points.size() - 1);
+            int end = Math.min(right, Math.round(seed[0] + gap * 15));
+            var tail = extend(source, width, height, end, seed);
+            if (tail.isEmpty()) return null;
+            var last = tail.get(tail.size() - 1);
+            var local = new ArrayList<float[]>();
+            local.add(seed);
+            local.addAll(tail);
+            if (!printedSpan(source, width, height, Math.round(seed[0]),
+                    Math.round(last[0]), gap, new StaffPitchTrack(local))) return null;
+            points.addAll(tail);
+            if (right - last[0] <= gap) {
+                var dense = new StaffPitchTrack(points);
+                var sampled = new ArrayList<float[]>();
+                for (int i = 0; i <= 12; i++) {
+                    float x = left + (last[0] - left) * i / 12;
+                    var frame = dense.at(x);
+                    sampled.add(new float[]{x, frame[0], frame[1]});
+                }
+                var result = StaffPitchTrack.fromVerifiedSamples(sampled);
+                return printedSpan(source, width, height, left, Math.round(last[0]), gap, result) ? result : null;
+            }
+        }
+        return null;
+    }
+
+    private static boolean printedSpan(byte[] source, int width, int height, int left, int right,
+            float gap, StaffPitchTrack track) {
+        var evidence = PrintedStaffAdmission.railEvidence(source, width, height, left, right, gap, (line, x) -> {
+            var local = track.at(x);
+            return local[0] - (4 - line) * local[1];
+        });
+        return evidence.alignedColumns() >= evidence.columns() * .60f
+                && evidence.longestRun() >= evidence.minimumRun();
+    }
+
     private static List<float[]> extend(byte[] source, int width, int height, int right,
             float[] seed, boolean reversed) {
         float gap = seed[2];

@@ -8480,16 +8480,16 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "bd5b7b886b78d7819a1247990e112608a2deff3be8b76e135f09b70a634014ef",
+      "source_sha256": "c61703303a8b99985409e5f90736b9dd645ecc2d89df102e947dfafc641eb6c3",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "d96cb3e4b81395e7ce82a3e4af28cdae3893c08e5b7a51266ddcd37e170ca80b",
+      "source_normalized_sha256": "c61703303a8b99985409e5f90736b9dd645ecc2d89df102e947dfafc641eb6c3",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "47f91779c482f01fd6039f1d9dada54fe8fbe225def95d524a8e0627f6a1d0ec",
+      "standalone_sha256": "587c7f80df501c8879d9a5cb2dedcd141482c75cc10591fc785fd5e3524248a9",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
       "reviewed_app_commit": "63c380ed40edff737368f2982dd9602d97776f73",
-      "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
+      "scoped_reviewed_app_commit": "c8269590baa218427722b3d7db477837898056c8",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
       "seeded_flag_pocket_review_note": "Semantic admission uses existing flag-pocket geometry only when a recognized other head has an attached raw shaft matching the same column and direction. Legacy faded-recovery overload delegates with null owner, retaining its behavior. Eight original semantic-seed methods include independent grace shafts; both released curved/straight entrance classes pass. No thresholds, private raster/model/dependency or layout changes.",
@@ -8499,7 +8499,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "62625513ad9cc2e8ec4ba42333c46d5d3a47430f5bae20a6f004d474f2ced472",
+      "standalone_normalized_sha256": "587c7f80df501c8879d9a5cb2dedcd141482c75cc10591fc785fd5e3524248a9",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8729,7 +8729,8 @@
       "split_clef_signature_ownership_review": "Paired split-bass recognition rejects a reduced-clef candidate only when both its curl and dot position are already independently owned by a printed key signature.",
       "oversized_meter_and_clipped_treble_review": "Paired raw and corrected ink distinguish clipped treble curls and reserve verified tall 3/4 header fragments before interpreting noteheads and incoming ties.",
       "opening_thirds_and_clipped_treble_review": "Two printed chord bodies on each lane support local flat ownership even when one chord spans a third. An unresolved lower G clef requires its own retained crown and both lower holes. The two source gates apply to different glyphs and stages.",
-      "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker."
+      "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
+      "curved_staff_alias_review": "The normalized insertion matches in both decoders. The original raster proves overlapping projected rails belong to a continued staff, with an independent rule-fragment veto before pitch and roster assignment."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -35822,15 +35823,24 @@
       "accuracy_review": "Paired original test sources agree after package and whitespace normalization, including shaft continuity and independent dot controls.",
       "review_note": "Both adapters confirm the return reaches its own shaft and preserve detached dots when either raster, symbol continuity or the stem contradicts ownership."
     },
+    "CurvedStaffAliasTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CurvedStaffAliasTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CurvedStaffAliasTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "7c3fd14c0e675150216a08ec2b0e3272cf633fea9a5623bd103f2aec66799096",
+      "standalone_sha256": "cde3e23f853538ec5b1f891a0f37caab04ea0bf56904209355477c1602d33887",
+      "reviewed_app_commit": "c8269590baa218427722b3d7db477837898056c8",
+      "review_note": "Identical original synthetic curve and independent-staff control under the project license."
+    },
     "CurvedStaffTrack.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CurvedStaffTrack.java",
       "license": "Apache-2.0",
-      "review_note": "Both decoders continue a measured staff rail with the same bounded source-raster proof.",
+      "review_note": "Both decoders verify sequential five-rail sections on the source before using a curved continuation to test rail ownership.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CurvedStaffTrack.java",
-      "source_sha256": "700cd32ac84d05fa0c9877eb3d3bdb9c3996b286e77c725ea705e8c6833e9a6f",
-      "source_normalized_sha256": "ca72fc382dddd1ecddba23c9f32f2bb4f7cdf9c37584c935f65e9c786a7ef7a9",
-      "standalone_sha256": "15ce023063be8585bbdefd7ad09e8062ccd81a0b839645494b2644f43ba0faf2",
-      "standalone_normalized_sha256": "a674dd45e4cc91bfa6c5f89e8973bb7eb8b258dda63bdaa3a1325677e3f9ddb2",
+      "source_sha256": "55fc420002e0a9dc8cfe3d185605ace26981174c5a2663fcab2b4c1e7467cd36",
+      "source_normalized_sha256": "55fc420002e0a9dc8cfe3d185605ace26981174c5a2663fcab2b4c1e7467cd36",
+      "standalone_sha256": "04e980402b771d0ec6e9041448933a35a16d163746e2c47beb4f06c8b870f8b6",
+      "standalone_normalized_sha256": "04e980402b771d0ec6e9041448933a35a16d163746e2c47beb4f06c8b870f8b6",
       "reviewed_source_state": "isolated-curved-opening-integration",
       "curved_opening_review": "Both decoders use the same verified rail continuation in either horizontal direction."
     },

@@ -209,6 +209,7 @@ final class OmrScoreInterpreter {
             DecodePreview preview, List<SelectedMeasureOrigins.PhysicalMember> tracks,
             List<SelectedMeasureOrigins.PhysicalMember> selectedFrames) {
         var staffs = findStaffs(labels, gray, width, height, measures);
+        resolveCurvedStaffAliases(staffs, measures, annotationGray, width, height);
         staffs = reconcilePhysicalTracks(staffs, tracks, measures, annotationGray, width, height);
         var physicalStaffs = techniqueGeometry(staffs);
         if (preview != null) preview.staffs(List.copyOf(physicalStaffs));
@@ -28439,6 +28440,66 @@ final class OmrScoreInterpreter {
                 return true;
         }
         return false;
+    }
+
+    /** A projection survives until the original page proves another staff owns its rails. */
+    static void resolveCurvedStaffAliases(List<Staff> staffs, List<MeasureRegion> measures,
+            byte[] source, int width, int height) {
+        if (source == null || source.length != (long) width * height) return;
+        boolean changed = false;
+        for (int i = staffs.size() - 1; i >= 0; i--) {
+            var projection = staffs.get(i);
+            if (projection.count < 2 || projection.pitchTrack != null
+                    || projection.printedPhase || projection.printedSlope) continue;
+            for (int direction : new int[]{-1, 1}) {
+                int at = i + direction;
+                if (at < 0 || at >= staffs.size()) continue;
+                var owner = staffs.get(at);
+                if (owner.pitchTrack == null || owner.pitchTrack.verified()
+                        || Math.abs(owner.pitchGap - projection.pitchGap) > projection.pitchGap * .2f
+                        || Math.min(owner.bottom, projection.bottom) - Math.max(owner.top, projection.top)
+                                < projection.pitchGap) continue;
+                int left = width, right = -1;
+                float a = (owner.top + owner.bottom) * .5f / height;
+                float b = (projection.top + projection.bottom) * .5f / height;
+                for (var bar : measures) {
+                    if (bar.top() > Math.min(a, b) || bar.bottom() < Math.max(a, b)) continue;
+                    left = Math.min(left, Math.max(2, Math.round(bar.left() * width)));
+                    right = Math.max(right, Math.min(width - 3, Math.round(bar.right() * width)));
+                }
+                if (right <= left) continue;
+                var projectionRules = (PrintedStaffAdmission.Rules) (line, x) ->
+                        staffRuleAt(projection, line, x, width);
+                if (!PrintedStaffAdmission.railEvidence(source, width, height, left, right,
+                        projection.pitchGap, projectionRules).printed()) continue;
+                var continued = CurvedStaffTrack.continueRight(
+                        source, width, height, left, right, owner.pitchGap, owner.pitchTrack);
+                if (continued == null || !reusesCurvedStaffInk(
+                        source, width, height, left, right, projection.pitchGap, projectionRules, continued)) continue;
+                staffs.remove(i);
+                changed = true;
+                break;
+            }
+        }
+        if (changed) assignSystemPositions(staffs, measures, height);
+    }
+
+    private static boolean reusesCurvedStaffInk(byte[] source, int width, int height, int left, int right,
+            float gap, PrintedStaffAdmission.Rules projection, StaffPitchTrack owner) {
+        var owned = new java.util.BitSet(source.length);
+        for (int x = left; x <= right && owner.verifiedAt(x); x++) {
+            var frame = owner.at(x);
+            int radius = Math.max(1, Math.round(frame[1] * .32f));
+            for (int line = 0; line < 5; line++) {
+                int center = Math.round(frame[0] - line * frame[1]);
+                for (int y = Math.max(0, center - radius); y <= Math.min(height - 1, center + radius); y++)
+                    owned.set(y * width + x);
+            }
+        }
+        var independent = PrintedStaffAdmission.railEvidence(source, width, height, left, right, gap, projection, owned);
+        return independent.alignedColumns() < 12
+                && !InteriorStaffScaleEvidence.printedFragments(source, width, height, left, right,
+                        gap, projection, Math.round(gap * 3), owned);
     }
 
     /**
