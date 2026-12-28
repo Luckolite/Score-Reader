@@ -1818,19 +1818,23 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "bc15430b6609ffa16f26be7c337119bacace7fbe64eede413cb5730b822bbfa2",
-      "standalone_sha256": "582774f0c12373c2ff405a4efa97e931a7deb817ab2ea0327bf000a92156f57c",
+      "source_sha256": "90e09e87102ca9f5d3904bff04cf79355c7d95b611fe5723d2923f5f534f34fa",
+      "standalone_sha256": "cb2f8672369a7801a3faff23fd5efde08f00db68a1fb927d33a827ee95080f6e",
       "reviewed_app_commit": "6e1c8bbd1eaeda44fd32ca9360a038cec80119e4",
-      "review_note": "The paired grid review fits every selected staff along a connected original-ink divider and checks staff spacing, shaft continuity and head ownership before proposing a missing cut."
+      "review_note": "The paired grid review fits every selected staff along a connected original-ink divider and checks staff spacing, shaft continuity and head ownership before proposing a missing cut.",
+      "scoped_reviewed_app_commit": "5bcdc8b79c91afea344a6fc53dcc9be4c9649a99",
+      "registered_route_review": "Local rail revalidation and source-backed recovery of a missing divider even when a wrong divider keeps the count unchanged."
     },
     "MeasureGridReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasureGridReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasureGridReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "e8dd8ffc5f10de2e6bc79db8349a2da9889626d816eea42ccc8767bbb385452e",
-      "standalone_sha256": "57e1ed73ea704c9aa700d589dc14d8d314f85771a65f3910b389984bdf366b0d",
+      "source_sha256": "041c5fa5ae47c8256779668b21aa9630df1c667e709fc1ae32877402dc2f96b7",
+      "standalone_sha256": "e48389628221b6603e89e0b6d6f36662e828223601d22db523677056bc10e5dd",
       "reviewed_app_commit": "6e1c8bbd1eaeda44fd32ca9360a038cec80119e4",
-      "review_note": "Paired controls cover true missing single, paired and ensemble dividers, including failed source connection, unregistered middle staff and off-axis branch."
+      "review_note": "Paired controls cover true missing single, paired and ensemble dividers, including failed source connection, unregistered middle staff and off-axis branch.",
+      "scoped_reviewed_app_commit": "5bcdc8b79c91afea344a6fc53dcc9be4c9649a99",
+      "registered_route_review": "Original angled, locally displaced staff proof and same-count boundary swap with prepared-only and crease counterexamples."
     },
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",
@@ -9968,20 +9972,21 @@
     },
     "PrintedDirectionStaff.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedDirectionStaff.java",
-      "source_sha256": "3e1602863e3ca45255c60ef4cc24ede1408872e1591347ede74b740c09e8a28c",
-      "source_normalized_sha256": "3e1602863e3ca45255c60ef4cc24ede1408872e1591347ede74b740c09e8a28c",
+      "source_sha256": "ce28ed1670e0f5032c7896859a6ed6fb6fcf2482fa7b8d6bd6334d8b73016cb9",
+      "source_normalized_sha256": "ce28ed1670e0f5032c7896859a6ed6fb6fcf2482fa7b8d6bd6334d8b73016cb9",
       "reviewed_source_state": "working-tree; paired reviewed patch; grouped checks/publication pending",
       "review_note": "Preserve strict local staff proof, then permit independently supported faint five-rail evidence with bounded geometry and agreement across crop widths. When the original owner-required rail fit fails at the unique final written measure, a full-width strict window shifted inside that domain must retain the original query frame, all five query/link rails, unchanged bilateral contrast support and phase agreement. Legacy/interior rail APIs are unchanged.",
       "reviewed_app_commit": "0507d1807c3c04d94ebc85869894c1fa8241ef11",
       "reviewed_app_base_commit": "51fcc1c40fdaee203d09be6ac848665267f8cec9",
-      "standalone_sha256": "0f860305f6fcd33992c2fe8c4f0e452b4fbe10e164aeaa461118e7810030e9d6",
-      "scoped_reviewed_app_commit": "8cada5c76f75338925bc8e5e9bffc0a8b464ce67",
+      "standalone_sha256": "6d95f7047066b7350c3cfbfa00e878f30c049ea8c0ea9c38cd90f709051545ed",
+      "scoped_reviewed_app_commit": "5bcdc8b79c91afea344a6fc53dcc9be4c9649a99",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedDirectionStaff.java",
       "shared_compact_rail_review": "Android and Windows share compact closing-slur capture and cached printed rail reconstruction. Both runtimes matched the 64 standalone slur cases and 960 rail reads. 85 focused Java tests passed.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "parallel_interpreter_review": "Direct staff rail call retargeted to shared raw staff raster evidence.",
-      "standalone_normalized_sha256": "0f860305f6fcd33992c2fe8c4f0e452b4fbe10e164aeaa461118e7810030e9d6",
-      "direct_rail_rows_review": "Read deskewed staff evidence directly from the original raster with identical geometry, contrast, and bilateral checks."
+      "standalone_normalized_sha256": "6d95f7047066b7350c3cfbfa00e878f30c049ea8c0ea9c38cd90f709051545ed",
+      "direct_rail_rows_review": "Read deskewed staff evidence directly from the original raster with identical geometry, contrast, and bilateral checks.",
+      "registered_route_review": "Reuse the same bounded nominal-floor rail fitting in paired acquisition and registered measure review."
     },
     "PrintedDirectionWordStaff.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedDirectionWordStaff.java",
@@ -35948,18 +35953,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CurvedSystemOpening.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CurvedSystemOpening.java",
       "license": "Apache-2.0",
-      "source_sha256": "9eb7994a7b6488fc7ca27d8ab24c081b8815ea766f4aa85bda666fd917c36299",
-      "source_normalized_sha256": "9eb7994a7b6488fc7ca27d8ab24c081b8815ea766f4aa85bda666fd917c36299",
-      "standalone_sha256": "b2853052b91942188a0a0fb6802231b61021936276fd91bbcf118d2939d8f3b9",
-      "standalone_normalized_sha256": "b2853052b91942188a0a0fb6802231b61021936276fd91bbcf118d2939d8f3b9",
+      "source_sha256": "47c8784adfef960416d87056a938de02e935e8c82d2b89973d53808e67646644",
+      "source_normalized_sha256": "47c8784adfef960416d87056a938de02e935e8c82d2b89973d53808e67646644",
+      "standalone_sha256": "522cae16860c0c8ab3dbbc0e1192b09b6fbeb91282f7b3c53917250b5846dc89",
+      "standalone_normalized_sha256": "522cae16860c0c8ab3dbbc0e1192b09b6fbeb91282f7b3c53917250b5846dc89",
       "reviewed_source_state": "isolated-curved-opening-integration",
       "curved_opening_review": "Both decoders require a two-plane system shaft, recovered staff rails, and corroborated piano dividers before rejoining split curved systems.",
       "paired_closing_review": "Both decoders verify a curved common closing through source-backed rails, a finite paired stroke, and absence of heads after the closure before dropping orphan extent cuts.",
       "paired_opening_review": "Both decoders verify the curved paired opening through fitted rails, one original-source connector, and absence of an independently printed bar at either inset extent.",
-      "scoped_reviewed_app_commit": "30856e76fb586570c8944776c8e0e43d540c69be",
+      "scoped_reviewed_app_commit": "5bcdc8b79c91afea344a6fc53dcc9be4c9649a99",
       "local_paired_grid_review": "Both packages refit the original staff rails around independently joined paired dividers, and remove an orphan right edge only after both rails end and no exterior notehead would be lost.",
       "paired_exterior_opening_review": "Both packages verify both original and prepared planes before dropping a single-member exterior opening cut, then use the confirmed local opening tracks for the first region.",
-      "clipped_paired_grid_review": "Both packages replace the interior endpoint of a clipped staff only after source ink proves that both staffs continue through it, two neighboring connectors belong to the pair, and a unique later joined divider is missing."
+      "clipped_paired_grid_review": "Both packages replace the interior endpoint of a clipped staff only after source ink proves that both staffs continue through it, two neighboring connectors belong to the pair, and a unique later joined divider is missing.",
+      "registered_route_review": "Shared source rail and full-depth paired shaft fit at an independently detected gutter candidate."
     },
     "CourtesyCancellationClosing.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CourtesyCancellationClosing.java",

@@ -30,6 +30,21 @@ public final class MeasureGridReviewTest {
                 new MeasureGridReview.Evidence(1, 0)));
     }
 
+    @Test public void confirmsAnExistingSlantedCutOnTheLocalSourceRails() {
+        byte[] source = new byte[WIDTH * HEIGHT];
+        Arrays.fill(source, (byte) 255);
+        for (int y = 72; y <= 112; y += 10)
+            Arrays.fill(source, y * WIDTH, (y + 1) * WIDTH, (byte) 0);
+        byte[] prepared = source.clone();
+        for (int y = 72; y <= 112; y++)
+            prepared[y * WIDTH + 198 + Math.round((y - 72) * .1f)] = 0;
+
+        var written = score(.61f, .1f, .5f, .9f);
+        assertEquals(0, MeasureGridReview.inspect(written, STAFFS, prepared, source, WIDTH, HEIGHT).supported());
+        assertEquals(1, MeasureGridReview.inspect(
+                written, STAFFS, prepared, prepared.clone(), WIDTH, HEIGHT).supported());
+    }
+
     @Test public void aLineOfStaffInkOrAShortStemIsNotABarline() {
         var raster = ink();
         for (int y = 55; y < 85; y++) raster[y * WIDTH + 200] = 0;
@@ -82,6 +97,56 @@ public final class MeasureGridReviewTest {
         assertEquals(1, MeasureGridReview.inspect(owned, STAFFS, original, WIDTH, HEIGHT).omitted());
         assertEquals(1, MeasureGridReview.inspect(merged, STAFFS, touching, WIDTH, HEIGHT).omitted());
         assertFalse(MeasureGridReview.inspect(owned, STAFFS, touching, WIDTH, HEIGHT).needsDetail());
+    }
+
+    @Test public void findsAReplacedDividerAtTheSameMeasureCountOnOffsetSlantedStaves() {
+        int height = 300, gap = 10;
+        var rows = List.of(new PlayingTechniqueDetector.Staff(60, 100, gap, 0, 2),
+                new PlayingTechniqueDetector.Staff(145, 185, gap, 1, 2));
+        byte[] source = new byte[WIDTH * height];
+        Arrays.fill(source, (byte) 255);
+        for (int y : new int[] {82, 92, 102, 112, 122, 170, 180, 190, 200, 210})
+            Arrays.fill(source, y * WIDTH, (y + 1) * WIDTH, (byte) 0);
+        for (int cut : new int[] {150, 200, 250})
+            for (int y = 82; y <= 210; y++)
+                source[y * WIDTH + cut - 4 + Math.round((y - 82) / 16f)] = 0;
+        var swapped = pairedScore(.1f, .375f, .575f, .625f, .9f);
+        var restored = pairedScore(.1f, .375f, .5f, .625f, .9f);
+        var disputed = MeasureGridReview.inspect(swapped, rows, source, WIDTH, height);
+        var valid = MeasureGridReview.inspect(restored, rows, source, WIDTH, height);
+        assertEquals(restored.measures().size(), swapped.measures().size());
+        assertEquals(1, disputed.omitted());
+        assertEquals(.5, disputed.omittedRules().get(0).x(), .02);
+        assertTrue(disputed.needsDetail());
+        assertFalse(valid.needsDetail());
+        assertTrue(MeasureGridReview.prefers(swapped, disputed, restored, valid));
+
+        byte[] rawWithoutJoin = source.clone();
+        for (int y = 123; y < 170; y++)
+            Arrays.fill(rawWithoutJoin, y * WIDTH + 192, y * WIDTH + 209, (byte) 255);
+        assertEquals(0, MeasureGridReview.inspect(swapped, rows, source, rawWithoutJoin, WIDTH, height).omitted());
+
+        byte[] crease = source.clone();
+        for (int y = 55; y < 82; y++) crease[y * WIDTH + 196] = 0;
+        for (int y = 211; y < 236; y++) crease[y * WIDTH + 204] = 0;
+        assertEquals(0, MeasureGridReview.inspect(swapped, rows, crease, WIDTH, height).omitted());
+    }
+
+    private static ScorePageInterpretation pairedScore(float... edges) {
+        var bars = new ArrayList<MeasureRegion>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int bar = 0; bar < edges.length - 1; bar++) {
+            float left = edges[bar], right = edges[bar + 1];
+            bars.add(new MeasureRegion(left, right, .16f, .8f));
+            for (int staff = 0; staff < 2; staff++)
+                for (int i = 0; i < 12; i++) {
+                    float x = .12f + i * .066f;
+                    if (x >= left && x < right)
+                        notes.add(new ScoreNoteEvent(bar, (x - left) / (right - left), 4, staff, 2,
+                                (102 + 88 * staff) / 300f, false, 0));
+                }
+        }
+        return new ScorePageInterpretation(bars, notes);
     }
 
     @Test public void omittedEnsembleRuleNeedsOneFiniteShaftAcrossEverySelectedStaff() {

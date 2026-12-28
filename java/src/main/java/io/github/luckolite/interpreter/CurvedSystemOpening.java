@@ -61,9 +61,12 @@ final class CurvedSystemOpening {
     }
 
     private static float[] nominalRailFit(StaffRun row, byte[] source, int width, int height, int x) {
+        return nominalRailFit(source, width, height, x, row.bottom(), row.gap());
+    }
+
+    private static float[] nominalRailFit(byte[] source, int width, int height, int x, float floor, float gap) {
         for (float shift : CLIPPED_RULE_OFFSETS) {
-            var fit = PrintedDirectionStaff.printedRules(
-                    source, width, height, x, row.bottom() + shift * row.gap(), row.gap());
+            var fit = PrintedDirectionStaff.printedRules(source, width, height, x, floor + shift * gap, gap);
             if (fit != null) return fit;
         }
         return null;
@@ -98,16 +101,42 @@ final class CurvedSystemOpening {
     private static int joinedNear(StaffRun upper, StaffRun lower, byte[] prepared, byte[] source,
             int width, int height, int center, float gap) {
         var frame = pairFrame(upper, lower, source, width, height, center);
-        if (frame == null) return -1;
+        var axis = joinedPairAxis(frame, prepared, source, width, height, center, gap);
+        return axis == null ? -1 : axis.center();
+    }
+
+    /** Fit a source-backed paired divider near a candidate identified in the gutter. */
+    static PairAxis registeredPairAxis(PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower,
+            byte[] prepared, byte[] source, int width, int height, int center, float gap) {
+        var hi = nominalRailFit(source, width, height, center, upper.bottom(), upper.gap());
+        var lo = nominalRailFit(source, width, height, center, lower.bottom(), lower.gap());
+        if (hi == null || lo == null || lo[0] - 4 * lo[1] - hi[0] < 2 * gap) return null;
+        return joinedPairAxis(new PairFrame(hi, lo), prepared, source, width, height, center, gap);
+    }
+
+    record PairAxis(int from, int to, int top, int upperBottom, int lowerTop, int bottom) {
+        int center() {
+            return (from + to) / 2;
+        }
+
+        int xAt(int y) {
+            return from + Math.round((to - from) * (y - top) / (float) (bottom - top));
+        }
+    }
+
+    private static PairAxis joinedPairAxis(PairFrame frame, byte[] prepared, byte[] source,
+            int width, int height, int center, float gap) {
+        if (frame == null) return null;
         int top = Math.round(frame.upper()[0] - 4 * frame.upper()[1]);
         int bottom = Math.round(frame.lower()[0]);
-        if (top < 0 || bottom >= height || bottom - top > 22 * gap) return -1;
+        if (top < 0 || bottom >= height || bottom - top > 22 * gap) return null;
         int pad = Math.round(gap * .65f), lean = Math.round(gap * .8f);
         for (int a = center - pad; a <= center + pad; a++)
             for (int b = Math.max(center - pad, a - lean); b <= Math.min(center + pad, a + lean); b++)
                 if (joinedStroke(prepared, source, width, a, b, top, bottom, gap, .85f))
-                    return (a + b) / 2;
-        return -1;
+                    return new PairAxis(a, b, top, Math.round(frame.upper()[0]),
+                            Math.round(frame.lower()[0] - 4 * frame.lower()[1]), bottom);
+        return null;
     }
 
     private static int findTailDivider(StaffRun upper, StaffRun lower, byte[] prepared, byte[] source,
@@ -302,12 +331,7 @@ final class CurvedSystemOpening {
     }
 
     private static float[] localSourceRules(byte[] source, int width, int height, int x, float[] estimated) {
-        for (float shift : new float[] {0, -1, 1, -2, 2, -2.5f, 2.5f}) {
-            var fit = PrintedDirectionStaff.printedRules(source, width, height, x,
-                    estimated[0] + shift * estimated[1], estimated[1]);
-            if (fit != null) return fit;
-        }
-        return null;
+        return PrintedDirectionStaff.nearbyPrintedRules(source, width, height, x, estimated[0], estimated[1]);
     }
 
     /** Recover a shared opening when the two curved staffs were detected with inset left edges. */

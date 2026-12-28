@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Verifies interior measure boundaries against the visible rails before comparing two reads. */
 final class MeasureGridReview {
@@ -52,6 +54,7 @@ final class MeasureGridReview {
             if (index >= 0 && index < occupied.length) occupied[index] = true;
         }
         int supported = 0, unsupported = 0, empty = 0;
+        Set<PlayingTechniqueDetector.Staff> disputedRows = new HashSet<>();
         for (boolean hasContent : occupied) if (!hasContent) empty++;
         for (int index = 1; index < bars.size(); index++) {
             var before = bars.get(index - 1);
@@ -73,18 +76,26 @@ final class MeasureGridReview {
                 if (x < radius || x + radius >= width || y0 < 0 || y1 >= height
                         || y1 - y0 < 3 * gap) continue;
                 eligible++;
-                if (verticalRule(ink, width, x, radius, y0, y1)) proved++;
+                if (verticalRule(ink, width, x, radius, y0, y1)
+                        || registeredRule(ink, source, width, height, x, radius, staff, top, bottom)) proved++;
             }
             if (eligible == 0) continue;
             if (proved * 3 >= eligible * 2) supported++;
-            else unsupported++;
+            else {
+                unsupported++;
+                for (var staff : staffs) {
+                    float center = (staff.top() + staff.bottom()) * .5f;
+                    if (center >= top && center <= bottom) disputedRows.add(staff);
+                }
+            }
         }
-        return new Evidence(supported, unsupported, empty, omittedRules(score, staffs, source, width, height));
+        return new Evidence(supported, unsupported, empty,
+                omittedRules(score, staffs, ink, source, width, height, disputedRows));
     }
 
     /** Search only inside written measure regions and use the original raster. */
     private static List<Head> omittedRules(ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
-            byte[] source, int width, int height) {
+            byte[] ink, byte[] source, int width, int height, Set<PlayingTechniqueDetector.Staff> disputedRows) {
         if (source == null || source.length != (long) width * height) return List.of();
         var omitted = new java.util.ArrayList<Head>();
         var bars = score.measures();
@@ -98,6 +109,12 @@ final class MeasureGridReview {
             if (rows.isEmpty()) continue;
             float gap = connectedStaffGap(rows);
             if (gap == 0) continue;
+            if (rows.size() == 2 && rows.stream().anyMatch(disputedRows::contains)) {
+                int near = Math.round(gap * 1.4f);
+                int innerLeft = Math.max(near, Math.round(bar.left() * width) + near);
+                int innerRight = Math.min(width - 1 - near, Math.round(bar.right() * width) - near);
+                omitted.addAll(registeredPairOmissions(ink, source, width, height, rows, innerLeft, innerRight, gap));
+            }
             int minimum = Math.max(22, Math.round(gap * 3.25f));
             int left = Math.max(minimum, Math.round(bar.left() * width) + minimum);
             int right = Math.min(width - 1 - minimum, Math.round(bar.right() * width) - minimum);
@@ -117,11 +134,50 @@ final class MeasureGridReview {
                     if (ownsShaft(stems.getOrDefault(index, List.of()), bar, source, width, height, x, rails[0], gap))
                         continue;
                 }
-                omitted.add(new Head(x / (double) width, (top + bottom) / (2.0 * height)));
+                double y = (top + bottom) / (2.0 * height);
+                int candidate = x;
+                if (omitted.stream().noneMatch(rule -> Math.abs(rule.x() * width - candidate) <= gap
+                        && bar.top() <= rule.y() && rule.y() <= bar.bottom()))
+                    omitted.add(new Head(x / (double) width, y));
                 x += minimum;
             }
         }
         return List.copyOf(omitted);
+    }
+
+    private static List<Head> registeredPairOmissions(byte[] ink, byte[] source, int width, int height,
+            List<PlayingTechniqueDetector.Staff> rows, int left, int right, float gap) {
+        var omitted = new java.util.ArrayList<Head>();
+        var upper = rows.get(0);
+        var lower = rows.get(1);
+        int gutter = Math.round((upper.bottom() + lower.top()) * .5f);
+        int half = Math.round(gap);
+        if (gutter - half < 0 || gutter + half >= height) return omitted;
+        int lean = Math.max(2, Math.round(gap * .6f));
+        for (int x = left; x <= right; x++) {
+            boolean gutterInk = false;
+            for (int dx = -lean; dx <= lean && !gutterInk; dx += 2)
+                gutterInk = OmrMeasurePostProcessor.joinedStroke(
+                        ink, source, width, x, x + dx, gutter - half, gutter + half, gap, .86f);
+            if (!gutterInk) continue;
+            var axis = CurvedSystemOpening.registeredPairAxis(upper, lower, ink, source, width, height, x, gap);
+            if (axis == null || !isolatedJoinedRule(source, width, height, axis, gap)) continue;
+            omitted.add(new Head(axis.center() / (double) width, (axis.top() + axis.bottom()) / (2.0 * height)));
+            x += Math.round(gap * 3.25f);
+        }
+        return omitted;
+    }
+
+    private static boolean isolatedJoinedRule(byte[] source, int width, int height,
+            CurvedSystemOpening.PairAxis axis, float gap) {
+        // An adjoining mark can obscure one end of a joined rule. A stroke
+        // that continues outside both outer rails can be a paper or scan edge.
+        boolean finite = axisEndsAt(source, width, height, axis.from(), axis.top(), -1, gap)
+                || axisEndsAt(source, width, height, axis.to(), axis.bottom(), 1, gap);
+        return finite && !ClosedHeadBarlineGuard.attached(source, width, height,
+                        axis.xAt((axis.top() + axis.upperBottom()) / 2), axis.top(), axis.upperBottom(), gap)
+                && !ClosedHeadBarlineGuard.attached(source, width, height,
+                        axis.xAt((axis.lowerTop() + axis.bottom()) / 2), axis.lowerTop(), axis.bottom(), gap);
     }
 
     private static float connectedStaffGap(List<PlayingTechniqueDetector.Staff> rows) {
@@ -219,6 +275,66 @@ final class MeasureGridReview {
             if (ClosedHeadBarlineGuard.attached(source, width, height, x,
                     Math.round(row[0]), Math.round(row[4]), gap)) return false;
         return true;
+    }
+
+    private static boolean registeredRule(byte[] ink, byte[] source, int width, int height,
+            int x, int radius, PlayingTechniqueDetector.Staff staff, float regionTop, float regionBottom) {
+        float gap = staff.gap(), nominal = staff.bottom();
+        if (source == null || source.length != ink.length || gap < 6 || gap > 35) return false;
+        if (registeredRuleAt(ink, source, width, height, x, radius, staff, nominal)) return true;
+
+        // The measure boxes are fitted per segment. Their padded enclosure can locate
+        // a curved outer staff even when the whole-row estimate is several spaces off.
+        float fromBox = staff.count() == 1 ? (regionTop + regionBottom) * .5f + 2 * gap
+                : staff.index() == 0 ? regionTop + 6.1f * gap
+                : staff.index() == staff.count() - 1 ? regionBottom - 2.1f * gap : nominal;
+        return Math.abs(fromBox - nominal) > gap * .6f && Math.abs(fromBox - nominal) <= 5 * gap
+                && registeredRuleAt(ink, source, width, height, x, radius, staff, fromBox);
+    }
+
+    private static boolean registeredRuleAt(byte[] ink, byte[] source, int width, int height,
+            int x, int radius, PlayingTechniqueDetector.Staff staff, float hint) {
+        var rails = PrintedDirectionStaff.nearbyPrintedRules(source, width, height, x, hint, staff.gap());
+        if (rails == null) return false;
+        float gap = rails[1];
+        int top = Math.round(rails[0] - 4 * gap), bottom = Math.round(rails[0]);
+        if (top < 0 || bottom >= height) return false;
+        int lean = Math.max(2, Math.round(gap * .6f));
+        for (int from = x - radius; from <= x + radius; from++) {
+            for (int to = Math.max(x - radius, from - lean); to <= Math.min(x + radius, from + lean); to++) {
+                boolean narrow = OmrMeasurePostProcessor.joinedStroke(
+                        ink, source, width, from, to, top, bottom, gap, .83f);
+                // Wider shoulders can accommodate neighboring ink on a lone staff
+                // when the original stroke ends at both outer rules.
+                if (!narrow && (staff.count() != 1
+                        || !OmrMeasurePostProcessor.joinedStroke(ink, source, width, from, to,
+                                top, bottom, gap, .86f, Math.round(gap * .84f))
+                        || !axisEndsAt(source, width, height, from, top, -1, gap)
+                        || !axisEndsAt(source, width, height, to, bottom, 1, gap))) continue;
+                if (!ClosedHeadBarlineGuard.attached(
+                        source, width, height, (from + to) / 2, top, bottom, gap)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean axisEndsAt(byte[] source, int width, int height,
+            int x, int y, int direction, float gap) {
+        int inner = Math.round(gap * .35f), outer = Math.round(gap);
+        int flank = Math.round(gap * .55f), radius = Math.max(1, Math.round(gap * .11f));
+        if (x < flank || x + flank >= width || y + direction * outer < 0
+                || y + direction * outer >= height) return false;
+        int extension = 0;
+        for (int distance = inner; distance <= outer; distance++) {
+            int at = (y + direction * distance) * width + x;
+            int paper = Math.min(source[at - flank] & 255, source[at + flank] & 255);
+            for (int dx = -radius; dx <= radius; dx++) {
+                if ((source[at + dx] & 255) + 12 > paper) continue;
+                extension++;
+                break;
+            }
+        }
+        return extension * 4 <= outer - inner + 1;
     }
 
     private static boolean verticalRule(byte[] ink, int width, int center, int radius, int top, int bottom) {

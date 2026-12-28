@@ -204,6 +204,17 @@ final class PrintedDirectionStaff {
         return last;
     }
 
+    /** Refit a nominal staff near an already localized printed feature. */
+    static float[] nearbyPrintedRules(byte[] source, int width, int height, int x, float floor, float gap) {
+        for (float shift : NEARBY_RULE_OFFSETS) {
+            var fit = printedRules(source, width, height, x, floor + shift * gap, gap);
+            if (fit != null) return fit;
+        }
+        return null;
+    }
+
+    private static final float[] NEARBY_RULE_OFFSETS = {0, -1, 1, -2, 2, -2.5f, 2.5f};
+
     static float[] printedRules(
             byte[] gray, int width, int height, float x, float hint, float gap) {
         if (!FaintDirectionRails.valid(gray, width, height, x, hint, gap)) return null;
