@@ -5182,6 +5182,8 @@ final class OmrScoreInterpreter {
                 accidentalCarryOwners, changingStaffTieSources);
         retainSlurredLedgerLeads(joined, rawHeadComponents, measures, gray, annotationGray,
                 width, height, paleOpeningGraceHeads);
+        var closingRests = ownClosedStaffRestTails(
+                joined, heads, staffs, measures, annotationGray, gray, width, height);
         logHeadCoverage(staffs, rawHeadComponents, headComponents, heads, demotedDotHeads, joined);
         List<ScoreNoteEvent> result = new ArrayList<>(joined.size());
         for (DetectedNote note : joined) result.add(note.event);
@@ -5472,6 +5474,26 @@ final class OmrScoreInterpreter {
                                         gray,
                                         width,
                                         height));
+            }
+        }
+        if (!closingRests.isEmpty()) {
+            rests = new ArrayList<>(rests);
+            for (var proof : closingRests) {
+                var bar = measures.get(proof.measureIndex());
+                float span = (bar.right() - bar.left()) * width;
+                float tolerance = proof.pageHeight() * height * .23f;
+                rests.removeIf(rest -> rest.measureIndex() == proof.measureIndex() && rest.staffCount() == 1
+                        && Math.abs(rest.positionInMeasure() - proof.positionInMeasure()) * span < tolerance
+                        && Math.abs(rest.pageY() - proof.pageY()) * height < tolerance);
+                int insertion = 0;
+                while (insertion < rests.size()) {
+                    var next = rests.get(insertion);
+                    if (next.measureIndex() > proof.measureIndex()
+                            || next.measureIndex() == proof.measureIndex()
+                                    && next.positionInMeasure() > proof.positionInMeasure()) break;
+                    insertion++;
+                }
+                rests.add(insertion, proof);
             }
         }
         rests = separateWriting(rests, restOwnership, joined, result, heads, measures, gray, annotationGray, width, height);
@@ -6705,6 +6727,50 @@ final class OmrScoreInterpreter {
                 capturedAnalysis.tremoloSource(),
                 capturedAnalysis.clockProducerSource(),
                 context);
+    }
+
+    /** A locally proved original rest and its closing rule own their contours before timing. */
+    private static List<ScoreRestEvent> ownClosedStaffRestTails(List<DetectedNote> joined,
+            List<Component> heads, List<Staff> staffs, List<MeasureRegion> measures,
+            byte[] source, byte[] prepared, int width, int height) {
+        if (source == null || source == prepared || prepared == null || source.length != prepared.length)
+            return List.of();
+        var used = new java.util.BitSet();
+        var owned = new java.util.HashMap<Integer, StaffEndpointInk.ClosingRest>();
+        var repairs = new ArrayList<ScoreRestEvent>();
+        for (var note : joined) {
+            int index = note.event.measureIndex();
+            if (note.event.staffCount() != 1 || used.get(index)) continue;
+            var bar = measures.get(index);
+            if (index + 1 < measures.size() && measures.get(index + 1).left() > bar.left()) continue;
+            float gap = note.staffGap;
+            float right = bar.right() * width;
+            if (note.head.centerX < right - gap || note.head.centerX > right + gap * .2f) continue;
+            used.set(index);
+            for (var staff : staffs) {
+                if (staff.count != 1 || staff.top > note.head.centerY || staff.bottom < note.head.centerY) continue;
+                float oldEdge = right - 2.5f * gap;
+                var tracked = staff.pitchTrack == null ? null : staff.pitchTrack.at(oldEdge);
+                float bottom = tracked == null ? staff.pitchBottom + staff.pitchSlope * (oldEdge - width * .5f) : tracked[0];
+                float localGap = tracked == null ? gap : tracked[1];
+                var rest = StaffEndpointInk.closingRest(source, prepared, width, height,
+                        Math.round(oldEdge), bottom, localGap);
+                if (rest == null || rest.cap().edge() < right || rest.cap().edge() - right > gap
+                        || !rest.owns(note.head.centerX, note.head.centerY)) continue;
+                owned.put(index, rest);
+                repairs.add(new ScoreRestEvent(index, (rest.x() / width - bar.left()) / (bar.right() - bar.left()),
+                        rest.y() / height, rest.height() / height, 0, 1, .5));
+                break;
+            }
+        }
+        if (!owned.isEmpty()) joined.removeIf(candidate -> {
+            var rest = owned.get(candidate.event.measureIndex());
+            if (rest == null || candidate.event.staffCount() != 1
+                    || !rest.owns(candidate.head.centerX, candidate.head.centerY)) return false;
+            heads.remove(candidate.head);
+            return true;
+        });
+        return repairs;
     }
 
     static ExactComponentMembers.Collector tremoloMemberCollector(

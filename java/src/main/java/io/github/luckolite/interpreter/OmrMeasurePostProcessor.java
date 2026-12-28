@@ -110,6 +110,7 @@ final class OmrMeasurePostProcessor {
         joinClippedEnsemble(systems, staffs, labels, gray, width, height);
         connectedPairDividers(systems, labels, gray, source, width, height);
         recoverCorroboratedSingleStaffDividers(systems, labels, gray, source, width, height);
+        restoreClosedRailCaps(systems, source, gray, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -171,6 +172,25 @@ final class OmrMeasurePostProcessor {
                 && FiniteBarlineEvidence.isolatedFullHeightRule(source, width, height, x, rows, gap, 0)
                 && FiniteBarlineEvidence.provesFiniteBarline(labels, prepared, width, height, x, rows, gap, 0)
                 && !ClosedHeadBarlineGuard.attached(source, width, height, x, rows[0], rows[4], gap);
+    }
+
+    /** Finish a cropped last measure at its printed cap even when its tail contains only a rest. */
+    private static void restoreClosedRailCaps(List<SystemRun> systems, byte[] source, byte[] gray,
+            int width, int height) {
+        if (gray == null || source == null || source == gray) return;
+        for (var system : systems) {
+            var staff = system.firstStaff;
+            if (system.members.size() != 1 || staff.track == null || system.boundaries.size() < 4) continue;
+            int last = system.boundaries.size() - 1;
+            int right = system.boundaries.get(last);
+            var phase = staff.track.at(right);
+            var rest = StaffEndpointInk.closingRest(source, gray, width, height, right, phase[0], phase[1]);
+            if (rest == null) continue;
+            int closing = rest.cap().edge();
+            var bounds = new ArrayList<>(system.boundaries);
+            bounds.set(last, closing);
+            system.boundaries = List.copyOf(bounds);
+        }
     }
 
     /** Long shared rules can disappear from every local staff vote. Require both

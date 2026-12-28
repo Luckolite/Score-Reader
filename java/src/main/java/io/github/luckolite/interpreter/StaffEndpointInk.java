@@ -149,6 +149,165 @@ final class StaffEndpointInk {
         return last;
     }
 
+    /** A broad terminal stroke joins all five rails even when the two bars blur together. */
+    record ClosingCap(int edge, float bottom, float gap) {}
+    record ClosingRest(ClosingCap cap, float x, float y, float height) {
+        boolean owns(float x, float y) {
+            var gap = cap.gap();
+            boolean restBody = Math.abs(x - this.x) <= gap * .78f && Math.abs(y - this.y) <= height * .55f;
+            boolean closingStroke = x >= cap.edge() - gap * .95f && x <= cap.edge() + gap * .15f
+                    && y >= cap.bottom() - gap * 4.3f && y <= cap.bottom() + gap * .35f;
+            return restBody || closingStroke;
+        }
+    }
+
+    static int closedRailCap(byte[] source, byte[] prepared, int width, int height,
+            int right, float bottom, float gap) {
+        var cap = closingCap(source, prepared, width, height, right, bottom, gap);
+        return cap == null ? -1 : cap.edge();
+    }
+
+    static ClosingRest closingRest(byte[] source, byte[] prepared, int width, int height,
+            int right, float bottom, float gap) {
+        var cap = closingCap(source, prepared, width, height, right, bottom, gap);
+        if (cap == null) return null;
+        ClosingRest supported = null;
+        int matches = 0, radius = Math.max(2, Math.round(gap * .28f));
+        for (int delta = -radius; delta <= radius; delta++) {
+            var local = new ClosingCap(cap.edge(), cap.bottom() + delta, gap);
+            var tight = readClosingRest(source, width, height, local, 4.65f, 1.6f);
+            var wide = readClosingRest(source, width, height, local, 5.2f, 1.25f);
+            if (tight == null || wide == null || Math.abs(tight.x() - wide.x()) > gap * .16f
+                    || Math.abs(tight.y() - wide.y()) > gap * .16f) continue;
+            if (supported != null && (Math.abs(supported.x() - tight.x()) > gap * .16f
+                    || Math.abs(supported.y() - tight.y()) > gap * .16f)) return null;
+            supported = tight;
+            matches++;
+        }
+        return matches >= 2 ? supported : null;
+    }
+
+    private static ClosingRest readClosingRest(byte[] source, int width, int height,
+            ClosingCap cap, float leftReach, float rightReach) {
+        float gap = cap.gap(), floor = cap.bottom();
+        int left = Math.round(cap.edge() - leftReach * gap);
+        int right = Math.round(cap.edge() - rightReach * gap);
+        int top = Math.round(floor - 6 * gap), bottom = Math.round(floor + 2.6f * gap);
+        if (left < 0 || top < 0 || bottom >= height || right >= width) return null;
+        int columns = right - left, rows = bottom - top;
+        byte[] crop = new byte[columns * rows];
+        for (int y = 0; y < rows; y++)
+            System.arraycopy(source, (top + y) * width + left, crop, y * columns, columns);
+        var staff = new SixteenthRestDetector.Staff(floor - top - 4 * gap, floor - top, gap, 0, 1);
+        var rests = SixteenthRestDetector.detect(crop, columns, rows,
+                java.util.List.of(new MeasureRegion(0, 1, 0, 1)), java.util.List.of(staff), java.util.List.of());
+        ClosingRest found = null;
+        for (var rest : rests) {
+            float x = left + rest.positionInMeasure() * columns;
+            if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .5
+                    || x < cap.edge() - 3.8f * gap || x > cap.edge() - 2.2f * gap) continue;
+            if (found != null) return null;
+            found = new ClosingRest(cap, x, top + rest.pageY() * rows, rest.pageHeight() * rows);
+        }
+        return found;
+    }
+
+    private static ClosingCap closingCap(byte[] source, byte[] prepared, int width, int height,
+            int right, float bottom, float gap) {
+        if (source == null || prepared == null || source == prepared
+                || source.length != (long) width * height || prepared.length != source.length
+                || !Float.isFinite(bottom) || !Float.isFinite(gap) || gap < 8 || gap > 26 || right < gap * 6 || right + gap * 3 >= width
+                || bottom - gap * 5.7f < 0 || bottom + gap * 1.5f >= height) return null;
+        int reach = Math.round(gap * 4), span = Math.round(gap * 4);
+        int from = Math.round(right + gap * .8f), to = Math.min(width - Math.round(gap * 2) - 1, right + reach);
+        int margin = Math.max(3, Math.round(gap * .45f));
+        int inner = Math.max(2, Math.round(gap * .28f));
+        for (int x = from; x <= to; x++) {
+            int probe = Math.round(bottom - gap * 2.1f);
+            if (!capInk(source, width, x, probe, margin, inner)
+                    || !capInk(prepared, width, x, probe, margin, inner)) continue;
+            for (int shift = -Math.round(gap * .75f); shift <= Math.round(gap * .25f); shift++) {
+                int capBottom = Math.round(bottom) + shift, top = capBottom - span;
+                if (!capStroke(source, width, x, top, capBottom, margin, inner)
+                        || !capStroke(prepared, width, x, top, capBottom, margin, inner)) continue;
+                if (shoulderRails(source, width, x, capBottom, gap, -1) != 5
+                        || shoulderRails(prepared, width, x, capBottom, gap, -1) != 5
+                        || shoulderRails(source, width, x, capBottom, gap, 1) >= 2
+                        || shoulderRails(prepared, width, x, capBottom, gap, 1) >= 2) continue;
+                int bridge = x - Math.round(gap * .8f);
+                if (shoulderRails(source, width, bridge, capBottom, gap, -1) < 4
+                        || shoulderRails(prepared, width, bridge, capBottom, gap, -1) < 4) continue;
+                int first = right - Math.round(gap * .2f), last = x - Math.round(gap * 1.15f);
+                for (int col = first; col <= last; col++) {
+                    int slack = Math.max(2, Math.round(gap * .18f));
+                    int low = Math.min(capBottom, Math.round(bottom)) - slack;
+                    int high = Math.max(capBottom, Math.round(bottom)) + slack;
+                    for (int phase = low; phase <= high; phase++) {
+                        if (ClosedStaffBarPhase.provesClosingRule(source, width, height, col, phase, gap)
+                                && ClosedStaffBarPhase.provesClosingRule(prepared, width, height, col, phase, gap))
+                            return null;
+                    }
+                }
+                return new ClosingCap(rightInkEdge(source, prepared, width, x, top, capBottom, margin, inner), capBottom, gap);
+            }
+        }
+        return null;
+    }
+
+    private static boolean capInk(byte[] raster, int width, int x, int y, int margin, int inner) {
+        int at = y * width + x;
+        int ink = raster[at] & 255;
+        return ink < 155 && (raster[at - inner] & 255) < 166
+                && (raster[at + margin] & 255) >= ink + 30
+                && (raster[at + 2 * margin] & 255) >= ink + 30;
+    }
+
+    private static boolean capStroke(byte[] raster, int width, int x, int top, int bottom,
+            int margin, int inner) {
+        int supported = 0;
+        for (int y = top; y <= bottom; y++) if (capInk(raster, width, x, y, margin, inner)) supported++;
+        if (supported < (bottom - top + 1) * .90f) return false;
+        int outside = 0;
+        for (int y : new int[] {top - margin, bottom + margin}) {
+            for (int d = -inner; d < margin; d++)
+                if (capInk(raster, width, x + d, y, margin, inner)) outside++;
+        }
+        return outside <= 1;
+    }
+
+    private static int shoulderRails(byte[] raster, int width, int x, int bottom, float gap, int direction) {
+        int outer = Math.round(gap * (direction < 0 ? 2.25f : 1.8f)), inner = Math.round(gap * .85f);
+        int flank = Math.max(2, Math.round(gap * .36f)), radius = Math.max(2, Math.round(gap * .22f));
+        int rules = 0;
+        for (int line = 0; line < 5; line++) {
+            int support = 0;
+            for (int distance = inner; distance <= outer; distance++) {
+                int at = Math.round(bottom - line * gap) * width + x + direction * distance;
+                for (int dy = -radius; dy <= radius; dy++) {
+                    int p = at + dy * width, ink = raster[p] & 255;
+                    if (ink < 170 && (raster[p - flank * width] & 255) >= ink + 18
+                            && (raster[p + flank * width] & 255) >= ink + 18) {
+                        support++;
+                        break;
+                    }
+                }
+            }
+            if (support >= (outer - inner + 1) * .66f) rules++;
+        }
+        return rules;
+    }
+
+    private static int rightInkEdge(byte[] source, byte[] prepared, int width, int x,
+            int top, int bottom, int margin, int inner) {
+        int last = x;
+        for (int edge = x + 1; edge < x + margin; edge++) {
+            if (!capStroke(source, width, edge, top, bottom, margin, inner)
+                    || !capStroke(prepared, width, edge, top, bottom, margin, inner)) break;
+            last = edge;
+        }
+        return last;
+    }
+
     /** Follow at least four printed rules, bridging short ink interruptions. */
     static int continuousPrintedRight(int[] columns, int right, float gap) {
         int last = right, missing = 0;

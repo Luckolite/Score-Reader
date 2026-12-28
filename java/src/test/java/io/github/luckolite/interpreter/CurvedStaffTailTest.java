@@ -41,6 +41,72 @@ public class CurvedStaffTailTest {
     }
 
     @Test
+    public void broadCapRestoresAClippedEndingOnlyWithBothRasters() {
+        var raw = straightCappedStaff(5, false, false);
+        var prepared = raw.clone();
+        assertEquals(603, StaffEndpointInk.closedRailCap(raw, prepared, W, H, 570, 195, 12), 2);
+        for (int y = 142; y <= 190; y++) Arrays.fill(raw, y * W + 598, y * W + 605, (byte) 235);
+        assertEquals(-1, StaffEndpointInk.closedRailCap(raw, prepared, W, H, 570, 195, 12));
+    }
+
+    @Test
+    public void broadCapDoesNotCrossAnotherBarOrSwallowContinuingStaffRules() {
+        for (var raw : new byte[][] {straightCappedStaff(5, true, false),
+                straightCappedStaff(5, false, true), straightCappedStaff(4, false, false)}) {
+            assertEquals(-1, StaffEndpointInk.closedRailCap(raw, raw.clone(), W, H, 570, 195, 12));
+        }
+    }
+
+    @Test
+    public void broadCapRequiresStaffInkAcrossTheClippedSpan() {
+        var raw = straightCappedStaff(5, false, false);
+        for (int y = 140; y <= 192; y++) Arrays.fill(raw, y * W + 572, y * W + 588, (byte) 235);
+        assertEquals(-1, StaffEndpointInk.closedRailCap(raw, raw.clone(), W, H, 570, 195, 12));
+    }
+
+    private static byte[] straightCappedStaff(int rails, boolean earlierRule, boolean continues) {
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 235);
+        for (int line = 0; line < rails; line++) {
+            int y = 190 - 12 * line;
+            Arrays.fill(gray, y * W + 40, y * W + (continues ? 640 : 605), (byte) 45);
+        }
+        for (int y = 142; y <= 190; y++) {
+            Arrays.fill(gray, y * W + 598, y * W + 605, (byte) 30);
+            if (earlierRule) gray[y * W + 572] = 30;
+        }
+        return gray;
+    }
+
+    @Test
+    public void theOriginalRestOwnsTheTailEvenWhenCorrectionErasesItsContour() {
+        byte[] original = new byte[W * H];
+        Arrays.fill(original, (byte) 235);
+        for (int line = 0; line < 5; line++) {
+            int y = Math.round(190 - line * 14.25f);
+            Arrays.fill(original, y * W + 40, y * W + 644, (byte) 30);
+        }
+        for (int y = 133; y <= 190; y++)
+            Arrays.fill(original, y * W + 636, y * W + 644, (byte) 30);
+        byte[] corrected = original.clone();
+        for (int y = 150; y <= 156; y++)
+            for (int x = 596; x <= 604; x++)
+                if ((x - 600) * (x - 600) / 16.0 + (y - 153) * (y - 153) / 9.0 <= 1)
+                    original[y * W + x] = 30;
+        for (int y = 150; y <= 176; y++) {
+            int x = 608 - (y - 150) * 10 / 26;
+            original[y * W + x] = 30;
+            original[y * W + x + 1] = 30;
+        }
+        var proof = StaffEndpointInk.closingRest(original, corrected, W, H, 600, 195, 14.25f);
+        assertNotNull(proof);
+        assertTrue(proof.owns(602, 153));
+        assertTrue(proof.owns(640, 167));
+        assertFalse(proof.owns(580, 153));
+        assertNull(StaffEndpointInk.closingRest(corrected.clone(), corrected, W, H, 600, 195, 14.25f));
+    }
+
+    @Test
     public void followsCurledFiveRulesToClosingBar() {
         assertEquals(END, end(page(5, true, false, false)), 2);
     }
