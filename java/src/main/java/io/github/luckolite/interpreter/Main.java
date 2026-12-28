@@ -64,7 +64,7 @@ public final class Main {
     static void decode(String[] args, ReviewSession session) throws Exception {
         var previous = session == null ? null : session.preview;
         if (session != null) session.preview = null;
-        if (args.length < 5 || args.length > 19 || args.length % 2 != 1)
+        if (args.length < 5 || args.length > 21 || args.length % 2 != 1)
             throw new IllegalArgumentException(
                     "Expected page, output, meter, key and optional page-index, decoder-gray and"
                         + " instrument and crop transport pairs");
@@ -181,7 +181,10 @@ public final class Main {
         if (meterProof != null && (bridge || review != null))
             throw new IOException("Verified meter requires an isolated decode request");
         if (meterProof != null && !meterProof.document().equals(expectedDocumentSha)) meterProof = null;
-        if (review != null && bridge) throw new IOException("Conflicting retry requests");
+        // A structural reread compares against the already supplied camera crop.
+        // It cannot create a new crop request or share the staff-roster retry.
+        if (review != null && (cropRequest != null || rosterPacket != null))
+            throw new IOException("Conflicting retry requests");
         var probe = new DistantSheet.Probe();
         var regions = bridge && annotations.tabWords().isEmpty()
                 ? ScoreLayoutMapping.regions(layoutMode == null ? "auto" : layoutMode, gray, width, height)

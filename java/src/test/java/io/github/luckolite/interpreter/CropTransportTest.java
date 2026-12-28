@@ -23,12 +23,17 @@ public final class CropTransportTest {
         var event = new java.util.LinkedHashMap<String, Object>(java.util.Map.of("x", 256, "y", 700));
         var result = new java.util.LinkedHashMap<String, Object>();
         result.put("events", java.util.List.of(event));
+        result.put("measureGridCandidate", new MeasureGridReview.Evidence(2, 0, 0,
+                java.util.List.of(new MeasureGridReview.Head(.25, .5))));
         CameraSourceProjection.restore(result, new ScorePageInterpretation(java.util.List.of(), java.util.List.of()),
                 camera, 2048, 1600, 1024, 1400);
         assertEquals(2048, result.get("width"));
         assertEquals(1024, ((java.util.Map<?, ?>) result.get("cameraPerspective")).get("analysisWidth"));
         assertEquals(.35 * 2048, (double) event.get("x"), .001);
         assertEquals(800, (double) event.get("y"), .001);
+        var omitted = ((MeasureGridReview.Evidence) result.get("measureGridCandidate")).omittedRules().get(0);
+        assertEquals(.35, omitted.x(), .001);
+        assertEquals(.5, omitted.y(), .001);
     }
 
     @Test public void validatesBothRastersAndRetainsOriginalWhenEnlargementIsEmpty() throws Exception {
@@ -76,6 +81,13 @@ public final class CropTransportTest {
         String result = Files.readString(score);
         assertTrue(result.contains("\"events\""));
         assertFalse(result.contains("\"cropAccepted\""));
+        String[] cameraReview = Arrays.copyOf(args, args.length + 2);
+        cameraReview[args.length] = "--review-raster";
+        cameraReview[args.length + 1] = root.resolve("unused-review.bin").toString();
+        Main.main(cameraReview);
+        assertTrue(Files.readString(score).contains("\"events\""));
+        cameraReview[9] = "--request-crop";
+        assertThrows(IOException.class, () -> Main.main(cameraReview));
         assertFalse(result.contains("\"cropRequest\""));
     }
 }
