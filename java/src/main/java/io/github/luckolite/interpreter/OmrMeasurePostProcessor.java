@@ -3131,6 +3131,9 @@ final class OmrMeasurePostProcessor {
                                 Math.round(rows[0] + shift),
                                 Math.round(rows[4] + shift),
                                 gap);
+            if (semanticBar && attachedHead && rawSpansStaff
+                    && FiniteBarlineEvidence.provesBoldFiniteRule(gray, width, height, rawColumn, rows, gap, shift))
+                attachedHead = false;
             if (gray != null && semanticCandidate && (attachedHead || !semanticBar)
                     && FiniteBarlineEvidence.detachedRule(labels, gray, width, height, x, rows, gap, shift)) {
                 columns.set(x - left - 1);
@@ -3924,6 +3927,7 @@ final class OmrMeasurePostProcessor {
                 if (upperRows == null || lowerRows == null) continue;
                 if (projected) {
                     if (!finiteProjectedGrandBar(gray, width, height, x, gap, upperRows, lowerRows)
+                            && !FiniteBarlineEvidence.provesBoldSharedRule(gray, width, height, x, gap, upperRows, lowerRows)
                             && !(finiteProjectedDoubleBar(gray, width, height, x, gap, upper.slope,
                                             upperRows, lowerRows, work)
                                     && GrandStaffBarlineInk.grandOffAxisHeads(labels, gray, width, height, x,

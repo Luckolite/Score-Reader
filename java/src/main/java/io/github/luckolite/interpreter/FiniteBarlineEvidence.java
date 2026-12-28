@@ -249,6 +249,93 @@ final class FiniteBarlineEvidence {
         return hit >= (bottom - top + 1) * .95f && outside <= samples * .15f;
     }
 
+    /** An ink blot on a heavy divider may attract a head label. Prove the full
+     * shaft in the staff spaces and both finite ends before dropping that veto. */
+    static boolean provesBoldFiniteRule(
+            byte[] gray, int width, int height, int x, int[] rows, float gap, float shift) {
+        if (gray == null || gap < 9 || gap > 28) return false;
+        var rules = connectionStaffRows(gray, width, height, x, rows, gap, shift);
+        if (rules == null) return false;
+        int first = Math.round(rules[0]), last = Math.round(rules[4]);
+        int reach = Math.round(gap), near = Math.max(1, Math.round(gap * .14f));
+        if (x - reach < 0 || x + reach >= width || first < reach || last + reach >= height) return false;
+        for (int d = (int) Math.ceil(gap * .73f); d <= reach; d++) {
+            if (inkNearAxis(gray, width, x, first - d, near) || inkNearAxis(gray, width, x, last + d, near))
+                return false;
+        }
+        int[] fittedRows = new int[rules.length];
+        for (int i = 0; i < rules.length; i++) fittedRows[i] = Math.round(rules[i]);
+        boolean finite = isolatedFullHeightRule(gray, width, height, x, fittedRows, gap, 0);
+        return boldStaffSpaces(gray, width, x, rules, gap, near, reach, finite)
+                && !ClosedHeadBarlineGuard.attached(gray, width, height, x, first, last, gap);
+    }
+
+    private static boolean boldStaffSpaces(
+            byte[] gray, int width, int x, float[] rules, float gap, int near, int reach, boolean allowOneBranch) {
+        int minimum = (int) Math.ceil(gap * .30f), maximum = Math.round(gap * .82f);
+        int crossedSpaces = 0;
+        for (int line = 0; line < 4; line++) {
+            int from = Math.round(rules[line] + gap * .23f), to = Math.round(rules[line + 1] - gap * .23f);
+            int supported = 0;
+            for (int y = from; y <= to; y++) {
+                int center = x, row = y * width;
+                for (int i = x - near; i <= x + near; i++)
+                    if ((gray[row + i] & 255) < (gray[row + center] & 255)) center = i;
+                if ((gray[row + center] & 255) > 165) continue;
+                int left = center, right = center;
+                while (left > x - reach && (gray[row + left - 1] & 255) <= 165) left--;
+                while (right < x + reach && (gray[row + right + 1] & 255) <= 165) right++;
+                int thickness = right - left + 1;
+                if (thickness >= minimum && thickness <= maximum) supported++;
+            }
+            int samples = to - from + 1;
+            if (supported < samples * .60f
+                    && (!allowOneBranch || supported < samples * .40f || ++crossedSpaces > 1)) return false;
+        }
+        return true;
+    }
+
+    /** A finite common shaft through two proved staves is independent of an
+     * ambiguous head touching the shaft between the rail sets. */
+    static boolean provesBoldSharedRule(
+            byte[] gray, int width, int height, int x, float gap, float[] upper, float[] lower) {
+        int top = Math.round(upper[0]), bottom = Math.round(lower[4]);
+        int reach = Math.round(gap), near = Math.max(1, Math.round(gap * .14f));
+        if (gap < 9 || gap > 28 || x - reach < 0 || x + reach >= width
+                || top < reach || bottom + reach >= height || lower[0] - upper[4] < gap * 2) return false;
+        for (int d = (int) Math.ceil(gap * .73f); d <= reach; d++) {
+            if (inkNearAxis(gray, width, x, top - d, near) || inkNearAxis(gray, width, x, bottom + d, near))
+                return false;
+        }
+        int from = Math.round(upper[4] + gap * .25f), to = Math.round(lower[0] - gap * .25f);
+        int minThickness = (int) Math.ceil(gap * .23f), maxThickness = Math.round(gap * .85f);
+        int narrow = 0, branchRun = 0;
+        for (int y = top; y <= bottom; y++) {
+            int row = y * width;
+            if ((gray[row + x] & 255) > 165) return false;
+            if (y < from || y > to) continue;
+            int left = x, right = x;
+            while (left > x - reach && (gray[row + left - 1] & 255) <= 165) left--;
+            while (right < x + reach && (gray[row + right + 1] & 255) <= 165) right++;
+            int thickness = right - left + 1;
+            if (thickness >= minThickness && thickness <= maxThickness) {
+                narrow++;
+                branchRun = 0;
+            } else if (++branchRun > gap * 1.7f) return false;
+        }
+        return narrow >= (to - from + 1) * .75f
+                && boldStaffSpaces(gray, width, x, upper, gap, near, reach, false)
+                && boldStaffSpaces(gray, width, x, lower, gap, near, reach, false)
+                && !ClosedHeadBarlineGuard.attached(gray, width, height, x, top, Math.round(upper[4]), gap)
+                && !ClosedHeadBarlineGuard.attached(gray, width, height, x, Math.round(lower[0]), bottom, gap);
+    }
+
+    private static boolean inkNearAxis(byte[] gray, int width, int x, int y, int radius) {
+        for (int dx = -radius; dx <= radius; dx++)
+            if ((gray[y * width + x + dx] & 255) < 150) return true;
+        return false;
+    }
+
     /** Use thin bilateral raw rules when semantic centers drift into the spaces.
      * Require all five lines; short ledger rules and nearby beams cannot relocate a staff. */
     static float[] connectionStaffRows(
