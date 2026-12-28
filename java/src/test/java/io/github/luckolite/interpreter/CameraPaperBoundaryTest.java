@@ -15,6 +15,40 @@ public class CameraPaperBoundaryTest {
     private static final int HEIGHT = 800;
 
     @Test
+    public void repeatedGeometryCrossingsCanRetryWithoutExteriorNotes() {
+        byte[] gray = new byte[WIDTH * HEIGHT];
+        Arrays.fill(gray, (byte) 95);
+        drawPaper(gray, y -> 60, y -> 580);
+        var boundary = CameraPaperBoundary.detect(gray, WIDTH, HEIGHT);
+        assertNotNull(boundary);
+
+        var real = List.of(new MeasureRegion(.19f, .87f, .3f, .4f),
+                new MeasureRegion(.19f, .87f, .6f, .7f));
+        var inside = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 36; i++) {
+            int row = i / 18;
+            inside.add(new ScoreNoteEvent(row, .12f + (i % 18) * .04f,
+                    1, 0, 1, .35f + row * .3f, false, 0));
+        }
+        var clean = new ScorePageInterpretation(real, inside);
+        var regions = new ArrayList<>(real);
+        regions.add(new MeasureRegion(.01f, .98f, .43f, .47f));
+        assertNull(boundary.recoveryBoundary(new ScorePageInterpretation(regions, inside)));
+        regions.add(new MeasureRegion(.01f, .15f, .60f, .65f));
+        var noisy = new ScorePageInterpretation(regions, inside);
+        var retry = boundary.recoveryBoundary(noisy);
+        assertNotNull(retry);
+        assertTrue(retry.preservesInterior(noisy, clean));
+        assertFalse(retry.preservesInterior(noisy, noisy));
+        assertFalse(retry.preservesInterior(noisy,
+                new ScorePageInterpretation(real, inside.subList(0, inside.size() - 1))));
+
+        var body = new ArrayList<>(inside);
+        body.add(new ScoreNoteEvent(2, .5f, 1, 0, 1, .45f, false, 0));
+        assertNull(boundary.recoveryBoundary(new ScorePageInterpretation(regions, body)));
+    }
+
+    @Test
     public void masksOnlyExteriorOfVisiblePaperWithoutChangingSourceCoordinates() {
         byte[] labels = new byte[WIDTH * HEIGHT];
         byte[] gray = new byte[labels.length];

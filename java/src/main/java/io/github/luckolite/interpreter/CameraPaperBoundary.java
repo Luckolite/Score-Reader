@@ -36,14 +36,20 @@ final class CameraPaperBoundary {
 
     private final Edge[] edges;
     private final int tightSide;
+    private final boolean geometryRetry;
 
     private CameraPaperBoundary(Edge[] edges) {
         this(edges, -1);
     }
 
     private CameraPaperBoundary(Edge[] edges, int tightSide) {
+        this(edges, tightSide, false);
+    }
+
+    private CameraPaperBoundary(Edge[] edges, int tightSide, boolean geometryRetry) {
         this.edges = edges;
         this.tightSide = tightSide;
+        this.geometryRetry = geometryRetry;
     }
 
     static CameraPaperBoundary detect(byte[] gray, int width, int height) {
@@ -1417,7 +1423,44 @@ final class CameraPaperBoundary {
         for (int side = 0; side < edges.length; side++)
             if (hasWholeExteriorMeasure(page, side))
                 return hasRepeatedMarginRegions(page, side) ? this : new CameraPaperBoundary(edges, side);
-        return null;
+        return marginGeometry(page).repeated() ? new CameraPaperBoundary(edges, -1, true) : null;
+    }
+
+    private record MarginGeometry(java.util.BitSet regions, boolean repeated) {}
+
+    /** A frame-spanning impostor and a separate margin strip can distort grouping even
+     * when segmentation contributes almost no exterior note centers. */
+    private MarginGeometry marginGeometry(ScorePageInterpretation page) {
+        var measures = page.measures();
+        boolean[] hasPaperHeads = new boolean[measures.size()];
+        for (var note : page.notes()) {
+            var head = center(page, note);
+            double x = head.x() * GRID - .5, y = head.y() * GRID - .5;
+            if (!outsideSide(2, x, y, -MARGIN) && !outsideSide(3, x, y, -MARGIN))
+                hasPaperHeads[head.measure()] = true;
+        }
+        var regions = new java.util.BitSet();
+        float first = Float.POSITIVE_INFINITY, last = Float.NEGATIVE_INFINITY;
+        boolean spansFrame = false;
+        for (int i = 0; i < measures.size(); i++) {
+            if (hasPaperHeads[i]) continue;
+            var region = measures.get(i);
+            float middle = (region.top() + region.bottom()) * .5f;
+            double y = middle * GRID - .5;
+            if (!sampledSide(2, 0, y)) continue;
+            double left = region.left() * GRID - .5, right = region.right() * GRID - .5;
+            boolean crossesLeft = outsideSide(2, left, y, MARGIN)
+                    && !outsideSide(2, right, y, -WHOLE_MEASURE_MARGIN);
+            boolean crossesRight = outsideSide(3, right, y, MARGIN)
+                    && !outsideSide(3, left, y, -WHOLE_MEASURE_MARGIN);
+            if (!crossesLeft && !crossesRight) continue;
+            if (left > GRID * .04 && right < LAST - GRID * .04) continue;
+            regions.set(i);
+            spansFrame |= crossesLeft && crossesRight;
+            first = Math.min(first, middle);
+            last = Math.max(last, middle);
+        }
+        return new MarginGeometry(regions, spansFrame && last - first >= STAFF_BAND_HEIGHT * 2);
     }
 
     private boolean hasRepeatedMarginRegions(ScorePageInterpretation page, int side) {
@@ -1538,6 +1581,15 @@ final class CameraPaperBoundary {
                 used[closest] = true;
                 retained++;
             } else if (discovered != null) discovered.add(next);
+        }
+        if (geometryRetry) {
+            if (exteriorAfter != 0 || retained != after.size() || retained * 5 < before.size() * 4
+                    || before.isEmpty() || candidate.measures().size() >= baseline.measures().size()
+                    || marginGeometry(candidate).repeated()) return false;
+            var marginRegions = marginGeometry(baseline).regions();
+            for (int i = 0; i < before.size(); i++)
+                if (!used[i] && !marginRegions.get(before.get(i).measure())) return false;
+            return true;
         }
         if (before.isEmpty() || retained * 10 < before.size() * 7) return false;
         if (!retainsPopulatedBands(before, used)
