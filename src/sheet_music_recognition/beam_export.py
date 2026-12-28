@@ -279,14 +279,20 @@ def finish_crossed_beams(root, marked, divisions):
             measure[:] = [n for i, original in enumerate(nodes) for n in replacements.get(i, (original,))]
 
 
-def finish_owned_crossings(root, groups, rendered_columns, divisions, printed_rests=()):
+def finish_owned_crossings(root, groups, rendered_columns, divisions, printed_rests=(), *, part=None):
     """Join a literal adjacent eighth-note beam across a proven two-staff part.
 
     A moved head keeps its physical staff and original written onset. Its former
     lane receives invisible padding and the other lane must supply an exact,
     ordinary rest at that onset. No pitched attack or duration is synthesized.
     """
-    if len(root.findall('part')) != 1:
+    parts = root.findall('part')
+    braced_part = part is not None
+    if part is None:
+        if len(parts) != 1:
+            return
+        part = parts[0]
+    elif part not in parts:
         return
     step = divisions // 2
     for owners, bridges, hooks in groups:
@@ -307,9 +313,9 @@ def finish_owned_crossings(root, groups, rendered_columns, divisions, printed_re
         moving = left if lower is a else right
         if any(start < moving.end and end > moving.start for start, end in printed_rests):
             continue
-        if lower.find('chord') is not None:
+        if lower.find('chord') is not None or braced_part and lower.find('tie') is not None:
             continue
-        measure = next((m for m in root.iter('measure') if lower in m and upper in m), None)
+        measure = next((m for m in part.findall('measure') if lower in m and upper in m), None)
         if measure is None:
             continue
         nodes = list(measure)

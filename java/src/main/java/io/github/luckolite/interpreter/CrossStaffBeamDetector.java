@@ -1447,8 +1447,39 @@ final class CrossStaffBeamDetector {
     /** Additive opposed-pair proof requires the original heads' printed stem metadata. */
     static java.util.List<ScoreNoteEvent> markOpposed(java.util.List<ScoreNoteEvent> notes,
             java.util.List<Head> heads, byte[] gray, int width, int height) {
-        if (notes.size() != heads.size()) throw new IllegalArgumentException("Head/event mismatch");
         var result = new java.util.ArrayList<>(notes);
+        for (var pair : opposedPairs(notes, heads, gray, width, height, null)) {
+            result.set(pair.first(), result.get(pair.first()).withCrossStaffBeam());
+            result.set(pair.second(), result.get(pair.second()).withCrossStaffBeam());
+        }
+        return result;
+    }
+
+    record OpposedPair(int first, int second) {}
+
+    /** Source-owned crossings on the lower pair of an expanded system. */
+    static java.util.List<OpposedPair> bracedOpposedPairs(java.util.List<ScoreNoteEvent> notes,
+            java.util.List<Head> heads, byte[] source, byte[] prepared, int width, int height,
+            java.util.List<MeasureRegion> measures, java.util.List<MixedStaffBrace.SystemPair> braces) {
+        if (source == null || prepared == null || source.length != (long) width * height
+                || prepared.length != source.length) return java.util.List.of();
+        var retained = MixedStaffBrace.retain(braces, measures);
+        if (retained.isEmpty()) return java.util.List.of();
+        var expanded = new java.util.BitSet(measures.size());
+        for (var system : retained) {
+            if (system.staffCount() == 3)
+                expanded.set(system.firstMeasureIndex(), system.firstMeasureIndex() + system.measureCount());
+        }
+        if (expanded.isEmpty()) return java.util.List.of();
+        var original = opposedPairs(notes, heads, source, width, height, expanded);
+        if (original.isEmpty() || source == prepared) return original;
+        var sameOwners = new java.util.HashSet<>(opposedPairs(notes, heads, prepared, width, height, expanded));
+        return original.stream().filter(sameOwners::contains).toList();
+    }
+
+    private static java.util.List<OpposedPair> opposedPairs(java.util.List<ScoreNoteEvent> notes,
+            java.util.List<Head> heads, byte[] gray, int width, int height, java.util.BitSet expanded) {
+        if (notes.size() != heads.size()) throw new IllegalArgumentException("Head/event mismatch");
         // Other voices may interleave between the two literal owners of one beam.
         // Require unique opposed-stem partners rather than treating list adjacency as a voice.
         int[] partner = new int[notes.size()];
@@ -1456,7 +1487,7 @@ final class CrossStaffBeamDetector {
         boolean[] ambiguous = new boolean[notes.size()];
         var byMeasure = new java.util.LinkedHashMap<Integer, java.util.List<Integer>>();
         for (int i = 0; i < notes.size(); i++)
-            if (opposedSingleBeamValue(notes.get(i)))
+            if (pairCandidate(notes.get(i), expanded))
                 byMeasure
                         .computeIfAbsent(
                                 notes.get(i).measureIndex(), ignored -> new java.util.ArrayList<>())
@@ -1469,9 +1500,10 @@ final class CrossStaffBeamDetector {
                     int j = owners.get(right);
                     var a = notes.get(i);
                     var b = notes.get(j);
-                    if (!opposedSingleBeamPair(a, b)) continue;
+                    if (!matchingOpposedValues(a, b)) continue;
                     var first = heads.get(i);
                     var second = heads.get(j);
+                    if (expanded != null && (first == null || second == null)) continue;
                     float gap = (first.gap + second.gap) / 2;
                     if (!Float.isFinite(gap + first.x + first.y + second.x + second.y)
                             || gap < 2
@@ -1481,7 +1513,7 @@ final class CrossStaffBeamDetector {
                             || Math.abs(second.y - first.y) < gap * 4) continue;
                     int direction = first.y > second.y ? 1 : -1;
                     if (a.stemDirection() != direction || b.stemDirection() != -direction) continue;
-                    if (--remainingCalls < 0) return result;
+                    if (--remainingCalls < 0) return java.util.List.of();
                     if (!connected(gray, width, height, first.x, first.y, second.x, second.y, gap))
                         continue;
                     if (partner[i] >= 0) ambiguous[i] = true;
@@ -1490,21 +1522,30 @@ final class CrossStaffBeamDetector {
                     partner[j] = i;
                 }
             }
+        var result = new java.util.ArrayList<OpposedPair>();
         for (int i = 0; i < notes.size(); i++) {
             int j = partner[i];
-            if (j >= 0 && !ambiguous[i] && !ambiguous[j] && partner[j] == i)
-                result.set(i, result.get(i).withCrossStaffBeam());
+            if (j > i && !ambiguous[i] && !ambiguous[j] && partner[j] == i)
+                result.add(new OpposedPair(i, j));
         }
         return result;
+    }
+
+    private static boolean pairCandidate(ScoreNoteEvent note, java.util.BitSet expanded) {
+        if (expanded == null) return opposedSingleBeamValue(note);
+        return eligibleOpposedNote(note) && note.staffCount() == 3
+                && (note.staffIndex() == 1 || note.staffIndex() == 2) && expanded.get(note.measureIndex());
     }
 
     /** Supported literal opposed-stem values; this does not infer a connection. */
     static boolean opposedSingleBeamPair(ScoreNoteEvent a, ScoreNoteEvent b) {
         return opposedSingleBeamValue(a)
                 && opposedSingleBeamValue(b)
-                && a.measureIndex() == b.measureIndex()
-                && a.staffCount() == 2
-                && b.staffCount() == 2
+                && matchingOpposedValues(a, b);
+    }
+
+    private static boolean matchingOpposedValues(ScoreNoteEvent a, ScoreNoteEvent b) {
+        return a.measureIndex() == b.measureIndex()
                 && a.staffIndex() != b.staffIndex()
                 && a.kind() == ScoreNoteEvent.Kind.PITCHED
                 && b.kind() == ScoreNoteEvent.Kind.PITCHED
@@ -1524,9 +1565,12 @@ final class CrossStaffBeamDetector {
     }
 
     static boolean opposedSingleBeamValue(ScoreNoteEvent note) {
+        return eligibleOpposedNote(note) && note.staffCount() == 2;
+    }
+
+    static boolean eligibleOpposedNote(ScoreNoteEvent note) {
         return note != null
                 && note.measureIndex() >= 0
-                && note.staffCount() == 2
                 && (note.articulations() & NoteOrnament.GRACE) == 0
                 && note.kind() == ScoreNoteEvent.Kind.PITCHED
                 && note.visualSize() == ScoreNoteEvent.VisualSize.FULL

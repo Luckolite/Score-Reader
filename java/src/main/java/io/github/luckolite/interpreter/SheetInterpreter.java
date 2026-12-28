@@ -1662,6 +1662,10 @@ public final class SheetInterpreter {
         complete = DottedCompoundEntrances.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         complete = CompoundClosingVoices.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         complete = EnsembleRestColumns.retainRaisedEighth(complete, staffs, height);
+        var printedBraces = MixedStaffBrace.exportProof(tieBraces, geometry.sourceTracks(),
+                pageAnalysis.physicalStaffs(), complete.measures(), annotationGray, gray, width, height);
+        complete = BracedCrossStaffBeamSource.recover(
+                complete, printedBraces, pageAnalysis.physicalStaffs(), annotationGray, gray, width, height);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),
@@ -1674,7 +1678,6 @@ public final class SheetInterpreter {
                 List.copyOf(printedOctaveSpans), List.copyOf(beamedTouches),
                 mixedBeamTransition.printedFingeringThreeOwners(), staffs,
                 PrintedTempoReview.inspect(tempoWords, gray, width, height, complete.measures(), complete.tempoChanges()),
-                MixedStaffBrace.exportProof(tieBraces, geometry.sourceTracks(), pageAnalysis.physicalStaffs(),
-                        complete.measures(), annotationGray, gray, width, height));
+                printedBraces);
     }
 }

@@ -1710,6 +1710,13 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         upper_rests = [(r['start'], r['end']) for r in (*literal_rests, *full_rests)
                        if r.get('staffIndex') == 0 and r.get('staffCount') == 2]
         beam_export.finish_owned_crossings(root, printed_beams, rendered_beam_columns, DIVISIONS, upper_rests)
+    elif joined and braced_accompaniment:
+        upper_rests = [(r['start'], r['end']) for r in (*literal_rests, *full_rests)
+                       if r.get('staffCount') in (2, 3) and r.get('staffIndex') == r['staffCount'] - 2]
+        piano = root.find("part[@id='P2']")
+        if piano is not None:
+            beam_export.finish_owned_crossings(root, printed_beams, rendered_beam_columns, DIVISIONS,
+                                                upper_rests, part=piano)
     first_score = document['pages'][0].get('score', {})
     known_meter = 'initialMeter' in document or any(
         c.get('measureIndex') == 0 for c in first_score.get('meterChanges', []))

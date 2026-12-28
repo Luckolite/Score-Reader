@@ -1814,6 +1814,50 @@
     }
   },
   "files": {
+    "BracedCrossStaffBeamSource.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/BracedCrossStaffBeamSource.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BracedCrossStaffBeamSource.java",
+      "license": "Apache-2.0",
+      "source_sha256": "18121b8214167a301caecc91c3363a3a9c82ea679dae20f7230ed7b5e5ce4e9d",
+      "source_normalized_sha256": "18121b8214167a301caecc91c3363a3a9c82ea679dae20f7230ed7b5e5ce4e9d",
+      "standalone_sha256": "ddec311a2136117713d8133c4c0d99b38cce2129f1551f81d747b99ed9b5993c",
+      "standalone_normalized_sha256": "ddec311a2136117713d8133c4c0d99b38cce2129f1551f81d747b99ed9b5993c",
+      "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
+      "braced_crossing_review": "Both guides attach the proved crossing to its original note anchors without inventing a new note or changing the note clock. The app restores the printed brace sidecar after copying the guide; Reader carries its braces in the decoded page response."
+    },
+    "MusicXmlBeams.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/MusicXmlBeams.java",
+      "standalone_path": "src/sheet_music_recognition/beam_export.py",
+      "license": "Apache-2.0",
+      "source_sha256": "43058278fcdc9a4abaf42cc408bbc88bb68640cbbbafb0c9b48094abe476630e",
+      "source_normalized_sha256": "43058278fcdc9a4abaf42cc408bbc88bb68640cbbbafb0c9b48094abe476630e",
+      "standalone_sha256": "2a91eaaea48041dfd2d6b5e055d715b4f40a8569d4e9b74be4dc671989145fe3",
+      "standalone_normalized_sha256": "2a91eaaea48041dfd2d6b5e055d715b4f40a8569d4e9b74be4dc671989145fe3",
+      "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
+      "braced_crossing_review": "Both writers use final written eighth-note clocks, a uniquely available upper voice gap and the joined piano part. They preserve print-owned rests, use invisible padding in the former lane and keep the two physical staff tags."
+    },
+    "BracedCrossStaffBeamSourceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BracedCrossStaffBeamSourceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BracedCrossStaffBeamSourceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e95a17af82a429f44c2af98a8f6183fc069d3cdfd7938297338487ccae69666d",
+      "source_normalized_sha256": "e95a17af82a429f44c2af98a8f6183fc069d3cdfd7938297338487ccae69666d",
+      "standalone_sha256": "fe90e3c09507f746b6a6115509454e4641f532a77b20670486b252bc8d606c52",
+      "standalone_normalized_sha256": "fe90e3c09507f746b6a6115509454e4641f532a77b20670486b252bc8d606c52",
+      "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
+      "braced_crossing_review": "Paired original fixture covers missing or stale braces, wrong staff, competing stems, loss of source ownership and preserved legacy recognition."
+    },
+    "MusicXmlBracedCrossStaffTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MusicXmlBracedCrossStaffTest.java",
+      "standalone_path": "tests/test_musicxml_crossed_beam.py",
+      "license": "Apache-2.0",
+      "source_sha256": "bbb7948246e8acd926f9e3a0e7e643eba46d8dba3123845ee92260d6419bc8ce",
+      "source_normalized_sha256": "bbb7948246e8acd926f9e3a0e7e643eba46d8dba3123845ee92260d6419bc8ce",
+      "standalone_sha256": "b5272403c42b27fb3d1f549efa116d3a4e108cc7660dd3dc113b80bf8068c1aa",
+      "standalone_normalized_sha256": "b5272403c42b27fb3d1f549efa116d3a4e108cc7660dd3dc113b80bf8068c1aa",
+      "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
+      "braced_crossing_review": "Paired original writer fixture verifies a joined piano and separate singer with an explicit two-staff beam, without changing the source pitch count."
+    },
     "MeasureGridReview.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
@@ -5014,20 +5058,22 @@
     },
     "CrossStaffBeamDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CrossStaffBeamDetector.java",
-      "source_sha256": "1135845b8c3c4a954b418e3a0ebeecc9945ee1e752397b14211c853ee3ad8fa3",
-      "source_normalized_sha256": "1135845b8c3c4a954b418e3a0ebeecc9945ee1e752397b14211c853ee3ad8fa3",
+      "source_sha256": "b2cdd6fa8eb71e4d00364788a575c62257f63498214aeebb2c38549733f10ff1",
+      "source_normalized_sha256": "b2cdd6fa8eb71e4d00364788a575c62257f63498214aeebb2c38549733f10ff1",
       "reviewed_app_commit": "bd2b25cb52a040f4354f7bf7c5675cf9155182b9",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CrossStaffBeamDetector.java",
       "license": "Apache-2.0",
-      "standalone_sha256": "53ed0fc43ff7523028b994c947ca193e470a9e47a846e99054aca2ac103e6fa1",
+      "standalone_sha256": "636c5a822b6626a0476d0339f6cd5f1e1c0be40255b133036038d737dce61453",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
       "opposed_pair_ingress_review": "Early legacy cross-staff ownership stays before tie/rest handling. The identical additive opposed-pair proof runs once after original printed stem directions, before extra voices. Full-caller originals reproduce the omitted late ownership; no ink or value thresholds change.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "standalone_normalized_sha256": "53ed0fc43ff7523028b994c947ca193e470a9e47a846e99054aca2ac103e6fa1",
+      "standalone_normalized_sha256": "636c5a822b6626a0476d0339f6cd5f1e1c0be40255b133036038d737dce61453",
       "historical_piano_review": "Matched the exact sources after newline and Java namespace normalization, with original synthetic controls and retained private evidence.",
-      "historical_piano_triplet_and_ledger_review": "Exact namespace-normalized source. Paired generated controls cover the rest-led rhythm and preservation of existing beam ownership."
+      "historical_piano_triplet_and_ledger_review": "Exact namespace-normalized source. Paired generated controls cover the rest-led rhythm and preservation of existing beam ownership.",
+      "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
+      "braced_crossing_review": "Both detectors reuse the original opposed shafts and connecting ink on a source-proved pair. The printed brace limits the new path to the piano and the original two-staff predicates remain in place."
     },
     "CueCaptionOwnershipOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CueCaptionOwnershipOriginalTest.java",
@@ -32918,16 +32964,18 @@
       "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "source_sha256": "1c0f57c9ebf3934d708a5ee8280ec526ca8e845c44e64de73234a671fee46e74",
-      "source_normalized_sha256": "d76b56b03833044fcb654f493ea0a5d1db3bde86928cdd37977d255871105c61",
-      "standalone_sha256": "c832a6f7637ee7407ea80e9ee88f0b509156a392f947d63d68955bea695fae5f",
-      "standalone_normalized_sha256": "feef2d692aad86154c2d941b6bcfb6281a4be84f7077b62506df571757064c45",
+      "source_sha256": "c5ce3775a37ec0282a16eb134c496d232b1c2ad007b09c6e757b013256c003b3",
+      "source_normalized_sha256": "c5ce3775a37ec0282a16eb134c496d232b1c2ad007b09c6e757b013256c003b3",
+      "standalone_sha256": "ae95ea2dddb4578bdc90d3cd40a947f6ac61dee2709bef345385a2f8ba5832a5",
+      "standalone_normalized_sha256": "ae95ea2dddb4578bdc90d3cd40a947f6ac61dee2709bef345385a2f8ba5832a5",
       "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
-      "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker."
+      "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
+      "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
+      "braced_crossing_review": "The generated app and Reader call the same source-anchored beam collector after validating the final printed braces and before returning the completed guide."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
@@ -33288,8 +33336,8 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "4d432cc36913e89a99a21daf04e9889d7f9979277066a8961dec4504bc15dcf0",
-      "source_normalized_sha256": "4d432cc36913e89a99a21daf04e9889d7f9979277066a8961dec4504bc15dcf0",
+      "source_sha256": "50eccaa05fe4fa0e9c9709bd27308b529e01ee021ab9b999762b049e15889516",
+      "source_normalized_sha256": "50eccaa05fe4fa0e9c9709bd27308b529e01ee021ab9b999762b049e15889516",
       "standalone_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
       "standalone_normalized_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
       "reviewed_app_commit": "923146e5296dc8277ac1a0dbb5f0a59ca1810798",
@@ -33298,8 +33346,9 @@
       "accuracy_review": "Collapsed treble export uses the playback register for unresolved pitched heads without asserting a source clef. Standalone already uses the retained typed event pitch. The paired XML writers reject disputed effective key or meter ownership for physical fragments of a joined bar, regardless of input order. Identical restatements and later independent owners stay valid. The voice-evidence module is unchanged.",
       "accuracy_reviewed_app_base": "923146e5296dc8277ac1a0dbb5f0a59ca1810798",
       "accuracy_reviewed_reader_base": "e8c34615f86d9f362a09559170122eef51c5fd1b",
-      "scoped_reviewed_app_commit": "a7053499092708c6622cd5dcba7d19d2a0f5de96",
-      "uniform_brace_roster_review": "The app exporter and standalone musicxml.py retain authenticated lower-brace grouping independently of compact-bar remapping."
+      "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
+      "uniform_brace_roster_review": "The app exporter and standalone musicxml.py retain authenticated lower-brace grouping independently of compact-bar remapping.",
+      "braced_crossing_review": "The verified crossing is rendered only after the braced lower pair is joined. Reader uses the equivalent musicxml.py and beam_export.py paths. The existing standalone voice evidence remains independently mapped."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
@@ -35898,11 +35947,13 @@
       "license": "Apache-2.0",
       "review_note": "App DOM and standalone XML writers preserve separate written staff clocks within an optically proved piano part.",
       "standalone_path": "src/sheet_music_recognition/grand_staff_export.py",
-      "source_sha256": "018b745feb6e86a95ff03aa487cdfd92c2d9611f8ea2db42b6ac8f1e23bc4662",
-      "source_normalized_sha256": "8b73e61ab66bddf5dc273b77b7b0672969a155d265b3fd27ea26f0dbf7b5ce4b",
-      "standalone_sha256": "10115cd63cffdff871155ebf190f2321d304fe92571c5ff11b0a7defecb26768",
+      "source_sha256": "77f2d38952da5cde00ce675ea8dde72402a1bf884568c5cb6e6b784fc90a8cb0",
+      "source_normalized_sha256": "77f2d38952da5cde00ce675ea8dde72402a1bf884568c5cb6e6b784fc90a8cb0",
+      "standalone_sha256": "05c14f671153decf1a6775c1b4208b15739056d794bf8bbba9933459bad76614",
       "standalone_normalized_sha256": "05c14f671153decf1a6775c1b4208b15739056d794bf8bbba9933459bad76614",
-      "reviewed_source_state": "isolated-curled-roster-integration"
+      "reviewed_source_state": "isolated-curled-roster-integration",
+      "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
+      "braced_crossing_review": "The app joiner exposes only the successfully joined pair to the cross-staff beam writer. Reader joins via grand_staff_export.py and selects the equivalent successful braced part in musicxml.py."
     },
     "PrintedSystemBraceGuide.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSystemBraceGuide.java",

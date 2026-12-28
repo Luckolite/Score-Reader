@@ -122,3 +122,42 @@ class OwnedCrossedEighthTest(unittest.TestCase):
         before = ET.tostring(self.root)
         finish_owned_crossings(self.root, self.groups, self.columns, 4, [(0, 2)])
         self.assertEqual(before, ET.tostring(self.root))
+
+def _braced_ensemble_document(proof):
+    edges = dict(left=.1, right=.9, top=.12, bottom=.75)
+    values=((0,0,1,72,.2,30,0),(.11,1,.5,64,.56,30,-1),
+            (.30,2,.5,48,.72,18,1),(.4,1,.5,65,.56,30,-1))
+    notes,events=[],[]
+    for index,((x,staff,duration,pitch,y,clef,stem),start) in enumerate(zip(values,(0,0,.5,1))):
+        fields=dict(staffIndex=staff,staffCount=3,measureIndex=0)
+        notes.append(dict(fields,pageY=y,positionInMeasure=x,clefBottomDiatonic=clef,staffStep=0,
+                          stemDirection=stem,beamCount=int(duration==.5)))
+        events.append(dict(fields,startBeat=start,durationBeats=duration,midi=pitch,sourceNoteIndex=index))
+    score=dict(measures=[edges],notes=notes)
+    anchors=[dict(pageIndex=0,noteIndex=i) for i in range(4)]
+    if proof:
+        score['beamSource']=dict(groups=[dict(id='piano-edge',columns=[dict(members=[anchors[i]]) for i in (2,3)],
+                                    bridges=[1],hooks=[])],detachedColumns=[],noteOrigins=anchors)
+    brace=dict(firstMeasureIndex=0,measureCount=1,staffCount=3,
+               openingBounds=list(edges.values()),closingBounds=list(edges.values()))
+    page=dict(score=score,events=events,measureBeats=[4],printedSystemBraces=[brace])
+    return dict(pages=[page])
+
+class BracedEnsembleCrossingTests(unittest.TestCase):
+    def test_only_piano_contains_the_owned_crossing(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from sheet_music_recognition.musicxml import write_musicxml
+
+        for proof in (True, False):
+            with self.subTest(proof=proof), TemporaryDirectory() as directory:
+                path = Path(directory) / 'crossing.musicxml'
+                write_musicxml(_braced_ensemble_document(proof), path)
+                voice, piano = ET.parse(path).findall('part')
+                self.assertEqual(1, len(voice.findall('measure/note/pitch')))
+                self.assertEqual(3, len(piano.findall('measure/note/pitch')))
+                beamed = piano.findall('measure/note[beam]')
+                self.assertEqual(['begin', 'end'] if proof else [], [n.findtext('beam') for n in beamed])
+                if proof:
+                    self.assertEqual(['2', '1'], [n.findtext('staff') for n in beamed])
+                    self.assertEqual(1, len({n.findtext('voice') for n in beamed}))
