@@ -134,6 +134,7 @@ final class OmrMeasurePostProcessor {
             cuts.set(cuts.size() - 1, closing);
             system.boundaries = List.copyOf(cuts);
         }
+        trimDetachedEnsembleStarts(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -188,6 +189,71 @@ final class OmrMeasurePostProcessor {
             }
         }
         return trimmedRight;
+    }
+
+
+    /** A late staff start may be the opening when earlier cuts lie across detached photo texture. */
+    static void trimDetachedEnsembleStarts(List<SystemRun> systems, byte[] labels,
+            byte[] prepared, byte[] original, int width, int height) {
+        if (prepared == null || original == null || prepared.length != original.length) return;
+        for (var system : systems) {
+            if (system.members.size() < 2 || system.boundaries.size() < 4) continue;
+            int start = system.boundaries.get(0), end = system.boundaries.get(system.boundaries.size() - 1);
+            float gap = system.gap;
+            if (gap < 6 || gap > 32 || end - start < 20 * gap) continue;
+            for (int i = 1; i + 2 < system.boundaries.size(); i++) {
+                int opening = system.boundaries.get(i);
+                if (opening - start < gap * 11 || opening - start > (end - start) * .36f) continue;
+                if (!detachedEnsembleOpening(system, labels, prepared, original, width, height, opening, start))
+                    continue;
+                system.boundaries = List.copyOf(system.boundaries.subList(i, system.boundaries.size()));
+                break;
+            }
+        }
+    }
+
+    private static boolean detachedEnsembleOpening(SystemRun system, byte[] labels,
+            byte[] prepared, byte[] original, int width, int height, int opening, int first) {
+        int anchors = 0, witnessedGlyphs = 0;
+        for (var staff : system.members) {
+            float gap = staff.gap;
+            float[] phase = staff.track == null ? null : staff.track.at(opening);
+            float floor = phase == null ? staff.bottom + staff.slope * (opening - width * .5f) : phase[0];
+            float spacing = phase == null ? gap : phase[1];
+            int top = Math.max(0, Math.round(floor - 5 * spacing));
+            int bottom = Math.min(height - 1, Math.round(floor + spacing));
+            if (Math.abs(staff.left - opening) <= gap * 1.5f) anchors++;
+            if (staff.boundaries.stream().noneMatch(x -> Math.abs(x - opening) <= gap * 1.65f)) return false;
+            int glyphs = countLabel(labels, width, height, CLEF_OR_KEY, opening,
+                    Math.min(width - 1, opening + Math.round(spacing * 5)),top,bottom);
+            if (glyphs >= spacing * spacing * .22f) witnessedGlyphs++;
+            int contrast = 0, tested = 0;
+            int stride = Math.max(2, Math.round(gap * .18f));
+            for (int x = Math.round(opening + gap); x <= opening + gap * 6; x += stride) {
+                if (x >= width) return false;
+                if (railCountAt(original,width,height,staff,x) >= 4
+                        && railCountAt(prepared,width,height,staff,x) >= 4) contrast++;
+                tested++;
+            }
+            if (contrast < tested * .58f) return false;
+            int clear = 0;
+            tested = 0;
+            for (int x = Math.round(opening - 8 * gap); x <= opening - gap * 1.75f; x += stride) {
+                if (railCountAt(original,width,height,staff,x) < 3
+                        && railCountAt(prepared,width,height,staff,x) < 3) clear++;
+                tested++;
+            }
+            if (clear < tested * .94f) return false;
+            int run = 0, longest = 0;
+            for (int x = first; x < opening - gap * 1.75f; x += stride) {
+                boolean supported = railCountAt(original,width,height,staff,x) >= 4
+                        && railCountAt(prepared,width,height,staff,x) >= 4;
+                run = supported ? run + stride : 0;
+                longest = Math.max(longest,run);
+            }
+            if (longest > gap * 4) return false;
+        }
+        return anchors >= 1 && witnessedGlyphs >= 1;
     }
 
 
@@ -953,9 +1019,11 @@ final class OmrMeasurePostProcessor {
         int minimumOriginalSystems = 3;
         var normalized = detectSystems(labels, prepared, width, height, null).systems;
         if (normalized.size() == 2) return corroboratedStrip(labels, original, prepared, width, height, normalized);
-        if (normalized.size() <= minimumOriginalSystems) return false;
+        if (normalized.size() < minimumOriginalSystems) return false;
         var source = detectSystems(labels, original, width, height, null).systems;
-        if (source.size() < minimumOriginalSystems || normalized.size() <= source.size()) return false;
+        if (sourceRepairsSplitSystem(source, normalized, labels, original, prepared, width, height)) return true;
+        if (normalized.size() <= minimumOriginalSystems || source.size() < minimumOriginalSystems
+                || normalized.size() <= source.size()) return false;
         int falseDividers = 0, matchedSystems = 0;
         for (var washed : normalized) {
             var matching = source.stream().filter(candidate ->
@@ -994,6 +1062,123 @@ final class OmrMeasurePostProcessor {
     }
 
     /** Whitening can turn a textured inter-staff space into a second miniature staff. */
+    /** Compare the physical rows independently of the candidate system partition. */
+    static boolean sourceRepairsSplitSystem(List<SystemRun> source, List<SystemRun> prepared,
+            byte[] labels, byte[] original, byte[] corrected, int width, int height) {
+        if (source.size() < 2 || source.size() >= prepared.size()) return false;
+        var groups = new java.util.IdentityHashMap<StaffRun,SystemRun>();
+        var rows = new ArrayList<StaffRun>();
+        for (var system : prepared) {
+            for (var staff : system.members) {
+                rows.add(staff);
+                groups.put(staff, system);
+            }
+        }
+        var used = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<StaffRun,Boolean>());
+        var matchedSystems = new java.util.IdentityHashMap<SystemRun,SystemRun>();
+        boolean joined = false;
+        for (var system : source) {
+            SystemRun previous = null;
+            StaffRun upper = null;
+            for (var staff : system.members) {
+                var matches = rows.stream().filter(row -> correspondingPhysicalRow(staff, row)).toList();
+                if (matches.size() != 1 || !used.add(matches.get(0))
+                        || !hasPrintedStaff(original,width,height,staff)) return false;
+                var counterpart = matches.get(0);
+                var group = groups.get(counterpart);
+                var prior = matchedSystems.putIfAbsent(group, system);
+                if (prior != null && prior != system) return false;
+                int first = system.boundaries.get(0);
+                int last = system.boundaries.get(system.boundaries.size() - 1);
+                float tolerance = staff.gap * 1.75f;
+                if (counterpart.left < first - tolerance * 3
+                        && !detachedEnsembleOpening(system,labels,corrected,original,width,height,first,counterpart.left))
+                    return false;
+                for (int index = 1; index + 1 < counterpart.boundaries.size(); index++) {
+                    int x = counterpart.boundaries.get(index);
+                    if (x <= first + tolerance || x >= last - tolerance) continue;
+                    if (staff.boundaries.stream().noneMatch(y -> Math.abs(x-y) <= tolerance)
+                            || system.boundaries.stream().noneMatch(y -> Math.abs(x-y) <= tolerance))
+                        return false;
+                }
+                if (previous != null && previous != group) {
+                    if (!registeredOpeningBridge(upper,staff,original,corrected,width,height,first)) return false;
+                    joined = true;
+                }
+                previous = group;
+                upper = staff;
+            }
+        }
+        if (!joined) return false;
+        for (var row : rows) {
+            if (used.contains(row)) continue;
+            if (hasPrintedStaff(original,width,height,row) || hasPrintedStaff(corrected,width,height,row))
+                return false;
+            boolean interiorAlias = false;
+            for (var group : source) {
+                for (int index = 1; index < group.members.size(); index++) {
+                    var above = group.members.get(index-1);
+                    var below = group.members.get(index);
+                    if (row.top >= above.bottom && row.bottom <= below.top) {
+                        int left = Math.max(row.left, group.boundaries.get(0)) + Math.round(row.gap * 4);
+                        int right = Math.min(row.right, group.boundaries.get(group.boundaries.size() - 1))
+                                - Math.round(row.gap * 2);
+                        if (left >= right || independentInteriorRail(original, width, height, row, left, right)
+                                || independentInteriorRail(corrected, width, height, row, left, right)) return false;
+                        interiorAlias = true;
+                        break;
+                    }
+                }
+                if (interiorAlias) break;
+            }
+            if (!interiorAlias) return false;
+        }
+        return true;
+    }
+
+    private static boolean independentInteriorRail(byte[] raster, int width, int height,
+            StaffRun row, int left, int right) {
+        int stride = Math.max(1, Math.round(row.gap * .2f));
+        int run = 0;
+        for (int x = left; x <= right; x += stride) {
+            int y = Math.round(row.top + 2 * row.gap + row.slope * (x - width * .5f));
+            boolean rail = thinHorizontalInk(raster,width,height,x,y,Math.round(row.gap * .16f),row.gap);
+            run = rail ? run + stride : 0;
+            if (run >= row.gap * 6) return true;
+        }
+        return false;
+    }
+
+    private static boolean correspondingPhysicalRow(StaffRun a, StaffRun b) {
+        float gap = Math.min(a.gap,b.gap);
+        return Math.abs(a.top-b.top) <= gap * .65f && Math.abs(a.bottom-b.bottom) <= gap * .65f
+                && Math.abs(a.gap-b.gap) <= gap * .2f && Math.abs(a.right-b.right) <= gap * 5;
+    }
+
+    private static boolean registeredOpeningBridge(StaffRun above, StaffRun below,
+            byte[] original, byte[] corrected, int width, int height, int x) {
+        float gap = Math.min(above.gap,below.gap);
+        float offset = width * .5f;
+        var a = above.track == null ? null : above.track.at(x);
+        var b = below.track == null ? null : below.track.at(x);
+        int start = Math.round(a == null ? above.bottom + above.slope * (x-offset) : a[0]);
+        int end = Math.round(b == null ? below.top + below.slope * (x-offset) : b[0]-4*b[1]);
+        int margin = Math.max(2, Math.round(gap * .25f));
+        if (start < margin || end >= height-margin || end-start < gap || end-start > gap*17)
+            return false;
+        int reach = Math.round(gap * 1.65f);
+        for (int from=x-reach; from<=x+reach; from++) {
+            for (int to=x-reach; to<=x+reach; to++) {
+                if (Math.abs(to-from) > gap * 1.8f) continue;
+                if (joinedStroke(corrected,original,width,from,to,start+margin,end-margin,gap,.79f))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+
+
     private static boolean corroboratedStrip(byte[] labels, byte[] source, byte[] prepared,
             int width, int height, List<SystemRun> normalized) {
         if (width < 6L * height || normalized.size() != 2
