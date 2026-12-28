@@ -7681,22 +7681,23 @@
     },
     "NativeDecoderStages.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NativeDecoderStages.java",
-      "source_sha256": "b679f0f76f5f920c8774b8f2dcd1798ac0297b10141a0edda44f4dbd643a867d",
+      "source_sha256": "200941b3b71db6beac7fb35cd0a37832a17caa526d1a1d37527898a414fc2f17",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
-      "source_normalized_sha256": "57f47891ca6f26c2f1250b952efd68e2badc26458d253b2bac037922ad5fef70",
-      "standalone_sha256": "a23544af5f1c257e9910c50136ad61435414c906fe2fed6c321859dfc0782b48",
+      "source_normalized_sha256": "a574a7ff2c970cb0668bc900bf2d72737fe3abf30402380e3047a7bb0e81adab",
+      "standalone_sha256": "81b247f95ea690166d31a75523b50151d0dbd3a2c670e22a8a5b37d1cb1092a5",
       "license": "Apache-2.0",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "review_note": "For an isolated narrow pair, both pass the final source-verified geometry to the existing pitch memo only when the emitted cuts agree. Existing compact and raster selection behavior is preserved.",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NativeDecoderStages.java",
-      "standalone_normalized_sha256": "d6a81252385aadb7002108dd7430c3477fdf8e6a6b6ad1726655a71d542f67e8",
+      "standalone_normalized_sha256": "5d9080b78777af4ecbda2eb7cd675aa8c4eaa70a5942653b58b89fda44cc0485",
       "app_optimization_port_review": "Reuses early stage inputs in the existing desktop decoder entry point.",
       "parallel_interpreter_review": "Namespace-identical geometry stage; paired camera recovery resides in a dedicated adapter.",
       "layout_sync_review": "Standalone selects the geometry raster inside the common stage for both prefetched and direct decoding. Android and Windows apply the identical whitening check in NativeCameraGeometry before the retry.",
       "sequence89_review": "Reviewed corresponding optical and timing changes in both implementations of NativeDecoderStages.",
-      "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations."
+      "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations.",
+      "printed_chord_grid_review": "Shared label ownership uses bounded, source-proved printed chord grids outside selected staff rules. The app and standalone keep their existing raster selection. Original generated controls; no private score inputs."
     },
     "NativeDecoderWire.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NativeDecoderWire.java",
@@ -35947,6 +35948,26 @@
       "standalone_sha256": "da4b9f86563c78e792c2cd5c0b9e8619cad03d564cf0efeb1a01cb562bedaa9c",
       "standalone_normalized_sha256": "da4b9f86563c78e792c2cd5c0b9e8619cad03d564cf0efeb1a01cb562bedaa9c",
       "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves."
+    },
+    "PrintedChordGrids.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedChordGrids.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedChordGrids.java",
+      "license": "Apache-2.0",
+      "source_sha256": "45d1b3aefa5a727d7ee54c5934ebafc226ae404fbf2f88dd9d5f71c0939899fb",
+      "source_normalized_sha256": "1e845d0384c4bc8fcae513f13444a142789ae4015d541bf13fc5fa0bdeeea810",
+      "standalone_sha256": "eed5978558129cd086be3a257a645d4b3df9eaa3ddcff3919e155e0075dc6beb",
+      "standalone_normalized_sha256": "2af174481928e0fda713ed834030a835748c20fc190686fce948834da24ae942",
+      "printed_chord_grid_review": "Shared label ownership uses bounded, source-proved printed chord grids outside selected staff rules. The app and standalone keep their existing raster selection. Original generated controls; no private score inputs."
+    },
+    "PrintedChordGridsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedChordGridsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedChordGridsTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "1b1b81ded41cacaff46754e2943ac09be2f56aea64194e387ada4d239a19ee33",
+      "source_normalized_sha256": "cdb5f508f62c39f94aecff21cfa5cbf0080d61dc2c3f29379dab1a179f91c2be",
+      "standalone_sha256": "0efbd8b863ff22ccbc67fcddddd4b6b5baadde7dcf4b2023ea1d20de049541a6",
+      "standalone_normalized_sha256": "44f190d50d7f5c041314a869521b6e36ef450c62888329ce143525e131efb919",
+      "printed_chord_grid_review": "Shared label ownership uses bounded, source-proved printed chord grids outside selected staff rules. The app and standalone keep their existing raster selection. Original generated controls; no private score inputs."
     }
   },
   "finite_curved_approach_review": {
