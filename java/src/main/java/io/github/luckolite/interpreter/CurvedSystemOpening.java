@@ -162,7 +162,7 @@ final class CurvedSystemOpening {
     }
 
     /** Refit the rules around a joined shaft between two already aligned paired cuts. */
-    static void recoverLocalPairDividers(List<SystemRun> systems, byte[] prepared, byte[] source,
+    static void recoverLocalPairDividers(List<SystemRun> systems, byte[] labels, byte[] prepared, byte[] source,
             int width, int height) {
         if (prepared == null || source == null || prepared == source || prepared.length != source.length) return;
         for (var system : systems) {
@@ -178,10 +178,43 @@ final class CurvedSystemOpening {
                 if (right - left < 32 * gap || right - left > 65 * gap
                         || !sharesCut(upper, lower, left, gap) || !sharesCut(upper, lower, right, gap)) continue;
                 int cut = localPairDivider(upper, lower, prepared, source, width, height, left, right, gap);
-                if (cut >= 0) revised.add(cut);
+                if (cut < 0) continue;
+                if (i == 1 && cut - left <= gap * 15
+                        && headerOnlyBeforeDivider(upper, labels, source, width, height, left, cut)
+                        && headerOnlyBeforeDivider(lower, labels, source, width, height, left, cut)) continue;
+                revised.add(cut);
             }
             if (revised.size() > cuts.size()) system.boundaries = List.copyOf(revised);
         }
+    }
+
+    /** A joined rule after two printed headers may terminate the header without closing a bar. */
+    private static boolean headerOnlyBeforeDivider(StaffRun staff, byte[] labels, byte[] source,
+            int width, int height, int left, int cut) {
+        float gap = staff.gap();
+        // Omit the opening connector and the shoulder of the candidate joined stroke.
+        int first = left + Math.round(gap * 1.7f), last = cut - Math.round(gap * .85f);
+        if (first < 0 || last >= width || last - first < gap * 5) return false;
+        int headerColumns = 0, firstHeader = -1, lastHeader = -1, rhythmicInk = 0;
+        for (int x = first; x <= last; x++) {
+            var frame = staff.track().at(x);
+            int top = Math.max(0, Math.round(frame[0] - 6 * frame[1]));
+            int bottom = Math.min(height - 1, Math.round(frame[0] + 2 * frame[1]));
+            int headerInk = 0;
+            for (int y = top; y <= bottom; y++) {
+                int pixel = y * width + x;
+                if ((source[pixel] & 255) >= 200) continue;
+                byte label = labels[pixel];
+                if (label == OmrMeasurePostProcessor.CLEF_OR_KEY) headerInk++;
+                if ((label == OmrMeasurePostProcessor.NOTEHEAD || label == OmrMeasurePostProcessor.STEM_OR_REST)
+                        && ++rhythmicInk > gap * .5f) return false;
+            }
+            if (headerInk < gap * .25f) continue;
+            headerColumns++;
+            if (firstHeader < 0) firstHeader = x;
+            lastHeader = x;
+        }
+        return headerColumns >= gap * 3 && lastHeader - firstHeader >= gap * 5;
     }
 
     /** Drops a single-staff exterior cut when both original rails share a later opening. */

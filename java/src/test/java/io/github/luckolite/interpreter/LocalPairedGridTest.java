@@ -60,6 +60,51 @@ public final class LocalPairedGridTest {
         assertEquals(cuts, opening(rawWithoutConnector, source, new byte[labels.length], cuts));
     }
 
+
+    @Test public void pairedOpeningHeadersDoNotConsumeAnEmptyMeasure() {
+        int divider = 285, end = 620;
+        byte[] source = printedPair(end, 100, divider, end);
+        byte[] labels = new byte[source.length];
+
+        paintHeader(source, labels, UPPER);
+        assertEquals(List.of(100, divider, end), firstSpan(source, labels, end));
+
+        paintHeader(source, labels, LOWER);
+        assertEquals(List.of(100, end), firstSpan(source, labels, end));
+
+        for (int x = 237; x < 245; x++) {
+            int pixel = (floor(LOWER, x) - 2 * GAP) * WIDTH + x;
+            source[pixel] = 30;
+            labels[pixel] = OmrMeasurePostProcessor.STEM_OR_REST;
+        }
+        assertEquals(List.of(100, divider, end), firstSpan(source, labels, end));
+    }
+
+    private static void paintHeader(byte[] source, byte[] labels, int floor) {
+        for (int x = 132; x < 214; x++) {
+            for (int dy = 6; dy < 12; dy++) {
+                int pixel = (floor(floor, x) - dy) * WIDTH + x;
+                source[pixel] = 30;
+                labels[pixel] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+            }
+        }
+    }
+
+    private static List<Integer> firstSpan(byte[] source, byte[] labels, int end) {
+        var cuts = List.of(100, end);
+        var upper = new OmrMeasurePostProcessor.StaffRun(UPPER - 4 * GAP, UPPER, GAP, 100, end,
+                cuts, 0, StaffPitchTrack.linear(WIDTH, UPPER, GAP, -.034f));
+        var lower = new OmrMeasurePostProcessor.StaffRun(LOWER - 4 * GAP, LOWER, GAP, 100, end,
+                cuts, 0, StaffPitchTrack.linear(WIDTH, LOWER, GAP, -.034f));
+        var system = new OmrMeasurePostProcessor.SystemRun(upper);
+        system.members.add(lower);
+        system.lastStaff = lower;
+        system.bottom = lower.bottom();
+        system.boundaries = cuts;
+        CurvedSystemOpening.recoverLocalPairDividers(List.of(system), labels, source.clone(), source, WIDTH, HEIGHT);
+        return system.boundaries;
+    }
+
     private static List<Integer> opening(byte[] source, byte[] prepared, byte[] labels, List<Integer> cuts) {
         int exterior = cuts.get(0), near = cuts.get(1);
         var first = new OmrMeasurePostProcessor.StaffRun(UPPER - 4 * GAP, UPPER, GAP, near, CLOSING,
@@ -86,11 +131,15 @@ public final class LocalPairedGridTest {
         system.bottom = lower.bottom();
         system.boundaries = CUTS;
         CurvedSystemOpening.trimOrphanPairedClosings(List.of(system), labels, prepared, source, WIDTH, HEIGHT);
-        CurvedSystemOpening.recoverLocalPairDividers(List.of(system), prepared, source, WIDTH, HEIGHT);
+        CurvedSystemOpening.recoverLocalPairDividers(List.of(system), labels, prepared, source, WIDTH, HEIGHT);
         return system.boundaries;
     }
 
     private static byte[] printedPair(int edge) {
+        return printedPair(edge, 100, START, DIVIDER, CLOSING, FAR);
+    }
+
+    private static byte[] printedPair(int edge, int... connectors) {
         byte[] raster = new byte[WIDTH * HEIGHT];
         Arrays.fill(raster, (byte) 255);
         for (int x = 100; x <= edge; x++)
@@ -98,7 +147,7 @@ public final class LocalPairedGridTest {
                 raster[(floor(UPPER, x) - line * GAP) * WIDTH + x] = 30;
                 raster[(floor(LOWER, x) - line * GAP) * WIDTH + x] = 30;
             }
-        for (int x : new int[] {100, START, DIVIDER, CLOSING, FAR})
+        for (int x : connectors)
             for (int y = floor(UPPER, x) - 4 * GAP; y <= floor(LOWER, x); y++)
                 raster[y * WIDTH + x] = 25;
         return raster;

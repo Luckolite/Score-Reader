@@ -120,7 +120,7 @@ final class OmrMeasurePostProcessor {
         CurvedSystemOpening.trimOrphanPairedOpenings(systems, labels, gray, source, width, height);
         CurvedSystemOpening.trimOrphanPairedClosings(systems, labels, gray, source, width, height);
         CurvedSystemOpening.replaceClippedPairBoundary(systems, gray, source, width, height);
-        CurvedSystemOpening.recoverLocalPairDividers(systems, gray, source, width, height);
+        CurvedSystemOpening.recoverLocalPairDividers(systems, labels, gray, source, width, height);
         for (var system : systems) {
             if (system.members.size() != 1) continue;
             var row = system.firstStaff;
