@@ -66,6 +66,24 @@ public final class MeasureGridReviewTest {
         assertFalse(disconnected.needsDetail());
     }
 
+    @Test public void fullHeightStemIsNotAMissingBarlineWhenItsHeadJoinsTheShaft() {
+        var original = ink();
+        for (int y = 50; y <= 90; y++) original[y * WIDTH + 200] = 0;
+        var merged = score(.36f, .1f, .375f, .625f, .9f);
+        var notes = new ArrayList<>(merged.notes());
+        notes.add(new ScoreNoteEvent(1, .57f, 7, 0, 1, .36f, false, 0)
+                .withStemDirection(-1));
+        var owned = new ScorePageInterpretation(merged.measures(), notes);
+        var touching = original.clone();
+        for (int y = 53; y <= 57; y++) {
+            Arrays.fill(original, y * WIDTH + 204, y * WIDTH + 211, (byte) 0);
+            Arrays.fill(touching, y * WIDTH + 200, y * WIDTH + 211, (byte) 0);
+        }
+        assertEquals(1, MeasureGridReview.inspect(owned, STAFFS, original, WIDTH, HEIGHT).omitted());
+        assertEquals(1, MeasureGridReview.inspect(merged, STAFFS, touching, WIDTH, HEIGHT).omitted());
+        assertFalse(MeasureGridReview.inspect(owned, STAFFS, touching, WIDTH, HEIGHT).needsDetail());
+    }
+
     private static byte[] ink() {
         byte[] raster = new byte[WIDTH * HEIGHT];
         Arrays.fill(raster, (byte) 255);

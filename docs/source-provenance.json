@@ -1818,19 +1818,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "16ce509613f88552827ab8bc4884dc89c691d9e1f0ef746596fe45a2618f768c",
-      "standalone_sha256": "75ff977b84dfbe2c0fc2b71ecd8936ed7ea6381ae209a4e72cad4a150bade244",
-      "reviewed_app_commit": "f48a77f6eb6bd57378a8499e37ac7fd1ff5e6c4f",
-      "review_note": "Paired source-raster coverage and source-position match for omitted printed rules, kept distinct from unsupported emitted boundaries and empty regions."
+      "source_sha256": "0eea74da3dbc0e0969afcdbcffa872b75df60643067ad765750f164d40a6df62",
+      "standalone_sha256": "e13387227fbe86eb6c7648c01f2bd3b6582354bbdbdfed66828b55c79cb7f4f9",
+      "reviewed_app_commit": "26002acbacf0bee0cfb6a013ed7eb9c7755e0053",
+      "review_note": "Paired source-raster proof for omitted rules. A full-height shaft attached in the original raster to its decoded notehead cannot trigger structural rereading."
     },
     "MeasureGridReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasureGridReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasureGridReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "072f7637227f76811261a2ca15498c9e7c43e0ffee9e4e146acf95c6d0f06231",
-      "standalone_sha256": "af6e1b3330bbd8449cd68f006a39a5690238547adc3971bb1531800b0f1f353f",
-      "reviewed_app_commit": "f48a77f6eb6bd57378a8499e37ac7fd1ff5e6c4f",
-      "review_note": "The original synthetic scan tests an omitted divider, a wrong alternate cut, and a vertical rule fabricated by corrected-only ink."
+      "source_sha256": "6f85d1aed4e13ef71f58ea1f12a28db0de35ffcad2132292dba301d0582d54f0",
+      "standalone_sha256": "786ef1cbbb98c03328c7181f61c038d24fba453cd03014d81c16b6b715e95c14",
+      "reviewed_app_commit": "26002acbacf0bee0cfb6a013ed7eb9c7755e0053",
+      "review_note": "Paired synthetic controls for a genuine omitted divider, false corrected-only ink, a misplaced alternate cut, and an apparently complete shaft with physically joined or disconnected notehead ink."
     },
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",

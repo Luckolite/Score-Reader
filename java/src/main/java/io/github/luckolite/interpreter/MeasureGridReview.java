@@ -79,15 +79,18 @@ final class MeasureGridReview {
             if (proved * 3 >= eligible * 2) supported++;
             else unsupported++;
         }
-        return new Evidence(supported, unsupported, empty, omittedRules(bars, staffs, source, width, height));
+        return new Evidence(supported, unsupported, empty, omittedRules(score, staffs, source, width, height));
     }
 
     /** Search only inside written measure regions and use the original raster. */
-    private static List<Head> omittedRules(List<MeasureRegion> bars, List<PlayingTechniqueDetector.Staff> staffs,
+    private static List<Head> omittedRules(ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] source, int width, int height) {
         if (source == null || source.length != (long) width * height) return List.of();
         var omitted = new java.util.ArrayList<Head>();
-        for (var bar : bars) {
+        var bars = score.measures();
+        java.util.Map<Integer, List<ScoreNoteEvent>> stems = null;
+        for (int index = 0; index < bars.size(); index++) {
+            var bar = bars.get(index);
             var rows = staffs.stream().filter(staff -> {
                 float center = (staff.top() + staff.bottom()) * .5f;
                 return center >= bar.top() * height && center <= bar.bottom() * height;
@@ -114,11 +117,46 @@ final class MeasureGridReview {
                 float[] b = upper == lower ? a
                         : FiniteBarlineEvidence.connectionStaffRows(source, width, height, x, last, lower.gap(), 0);
                 if (b == null || !provedAxis(source, width, height, x, a, b, gap)) continue;
+                if (upper == lower) {
+                    if (stems == null) stems = score.notes().stream()
+                            .filter(note -> note.kind() == ScoreNoteEvent.Kind.PITCHED && note.stemDirection() != 0)
+                            .collect(java.util.stream.Collectors.groupingBy(ScoreNoteEvent::measureIndex));
+                    if (ownsShaft(stems.getOrDefault(index, List.of()), bar, source, width, height, x, a, gap))
+                        continue;
+                }
                 omitted.add(new Head(x / (double) width, (top + bottom) / (2.0 * height)));
                 x += minimum;
             }
         }
         return List.copyOf(omitted);
+    }
+
+    private static boolean ownsShaft(List<ScoreNoteEvent> notes, MeasureRegion bar, byte[] source,
+            int width, int height, int shaft, float[] rails, float gap) {
+        for (var note : notes) {
+            int direction = note.stemDirection();
+            float x = (bar.left() + (bar.right() - bar.left()) * note.positionInMeasure()) * width;
+            float y = note.pageY() * height;
+            float distance = (shaft - x) * direction;
+            float end = direction < 0 ? rails[0] : rails[4];
+            if (!(distance >= gap * .25f && distance <= gap * 1.15f
+                    && Math.abs(y - end) <= gap * .8f)) continue;
+            int center = Math.round(x);
+            int row = Math.round(y);
+            int tolerance = Math.max(1, Math.round(gap * .18f));
+            // An adjacent head in a dense measure cannot veto a real rule. Require
+            // a dark connection at the stem's notehead end in the original raster.
+            for (int dy = -tolerance; dy <= tolerance; dy++) {
+                int at = row + dy;
+                if (at < 0 || at >= height || center < 0 || center >= width
+                        || Math.abs(at - end) < gap * .18f) continue;
+                int dark = 0;
+                for (int column = Math.min(center, shaft); column <= Math.max(center, shaft); column++)
+                    if ((source[at * width + column] & 255) < 150) dark++;
+                if (dark == Math.abs(center - shaft) + 1) return true;
+            }
+        }
+        return false;
     }
 
     private static int[] nominalRows(PlayingTechniqueDetector.Staff staff) {
