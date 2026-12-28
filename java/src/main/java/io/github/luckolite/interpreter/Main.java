@@ -1546,6 +1546,8 @@ public final class Main {
                 pair = PrintedGrandStaff.ensemblePair(decoded.physicalStaffs(), score, gray,
                         decoderGray, width, height);
             if (pair != null) result.put("printedGrandStaff", pair);
+            if (!decoded.systemBraces().isEmpty() && decoded.score().measures().equals(score.measures()))
+                result.put("printedSystemBraces", decoded.systemBraces());
         }
         result.put("events", events);
         result.put("tablatureWarnings", tabWarnings);

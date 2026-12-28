@@ -237,6 +237,10 @@ public final class NativeDecoderWire {
         return v;
     }
 
+    // Staff tracks belong to an invocation. Send a bounded request for local geometry
+    // rather than accepting detached source authority with the remote rectangles.
+    private static final int LOCAL_STAFF_RESOLUTION = 0x43555256;
+
     static void writeGeometry(DataOutputStream out, NativeDecoderStages.Geometry geometry)
             throws IOException {
         if (geometry.labels().length > MAX_PIXELS || geometry.measures().size() > MAX_MEASURES)
@@ -250,6 +254,7 @@ public final class NativeDecoderWire {
             out.writeFloat(m.top());
             out.writeFloat(m.bottom());
         }
+        if (geometry.localStaffResolution()) out.writeInt(LOCAL_STAFF_RESOLUTION);
     }
 
     static NativeDecoderStages.Geometry readGeometry(DataInputStream in, int width, int height)
@@ -265,8 +270,13 @@ public final class NativeDecoderWire {
         var measures = new ArrayList<MeasureRegion>(count);
         for (int i = 0; i < count; i++)
             measures.add(new MeasureRegion(finite(in), finite(in), finite(in), finite(in)));
-        if (in.read() != -1) throw new IOException("Trailing geometry output");
-        return new NativeDecoderStages.Geometry(labels, List.copyOf(measures));
+        int first = in.read();
+        if (first == -1) return new NativeDecoderStages.Geometry(labels, List.copyOf(measures));
+        int marker = first << 24 | in.readUnsignedByte() << 16
+                | in.readUnsignedByte() << 8 | in.readUnsignedByte();
+        if (marker != LOCAL_STAFF_RESOLUTION || in.read() != -1)
+            throw new IOException("Trailing geometry output");
+        return new NativeDecoderStages.Geometry(labels, List.copyOf(measures), null, List.of(), true);
     }
 
     static void writeAnalysis(DataOutputStream out, OmrScoreInterpreter.Analysis score)

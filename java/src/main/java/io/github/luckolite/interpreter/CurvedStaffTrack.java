@@ -1,0 +1,84 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/** Continues an observed five-rule frame through a bowed or flattened staff tail. */
+final class CurvedStaffTrack {
+    private CurvedStaffTrack() {}
+
+    static List<float[]> extend(byte[] source, int width, int height, int right,
+            float[] seed) {
+        float gap = seed[2];
+        int from = Math.round(seed[0]), stride = Math.max(5, Math.round(gap * .57f));
+        int steps = (right - from - 3) / stride;
+        if (steps < 5 || steps > 200 || gap < 6 || gap > 24) return List.of();
+        int pad = Math.round(gap * 2), spacingSteps = 21, gapCenter = spacingSteps / 2;
+        int firstY = Math.max(0, Math.round(seed[1]) - pad);
+        int lastY = Math.min(height - 1, Math.round(seed[1]) + pad + steps * stride / 5);
+        int states = (lastY - firstY + 1) * spacingSteps;
+        if ((long) steps * states > 600_000 || states <= spacingSteps) return List.of();
+        float spacingStep = gap / 56;
+        float[] prev = new float[states], next = new float[states];
+        Arrays.fill(prev, Float.NEGATIVE_INFINITY);
+        prev[(Math.round(seed[1]) - firstY) * spacingSteps + gapCenter] = 0;
+        byte[][] predecessors = new byte[steps][states];
+        int[] support = new int[height];
+        int flank = Math.max(2, Math.round(gap * .29f));
+        for (int i = 0; i < steps; i++) {
+            int x = from + (i+1) * stride;
+            for (int y = Math.max(flank + 1, firstY - pad * 3); y <= Math.min(height-flank-2, lastY+1); y++) {
+                int max = 0;
+                for (int offset = -1; offset <= 1; offset++) {
+                    int count = 0;
+                    for (int col = x - 2; col <= x + 2; col++) {
+                        int k = (y + offset) * width + col, ink = source[k] & 255;
+                        if (ink < 238 && (source[k-flank*width] & 255) >= ink+12
+                                && (source[k+flank*width] & 255) >= ink+12) count++;
+                    }
+                    max = Math.max(max, count);
+                }
+                support[y] = max;
+            }
+            for (int y = firstY; y <= lastY; y++) for (int g = 0; g < spacingSteps; g++) {
+                int state = (y-firstY) * spacingSteps + g;
+                float best = Float.NEGATIVE_INFINITY;
+                int move = 0;
+                for (int dy = -2; dy <= 3; dy++) for (int dg = -1; dg <= 1; dg++) {
+                    if (y-dy < firstY || y-dy > lastY || g-dg < 0 || g-dg >= spacingSteps) continue;
+                    float value = prev[state-dy*spacingSteps-dg] - .17f*Math.abs(dy-1) - .65f*Math.abs(dg);
+                    if (value > best) {
+                        best = value;
+                        move = (dy+2)*3+dg+1;
+                    }
+                }
+                float localGap = gap + (g-gapCenter) * spacingStep;
+                int min = 5, sum = 0;
+                for (int k = 0; k < 5; k++) {
+                    int rail = y-Math.round(k*localGap);
+                    int proof = rail < 0 ? 0 : support[rail];
+                    sum += proof;
+                    min = Math.min(min, proof);
+                }
+                next[state] = best + min * 1.1f + sum * .35f;
+                predecessors[i][state] = (byte)move;
+            }
+            var swap = prev; prev = next; next = swap;
+        }
+        int state = 0;
+        for (int i = 1; i < states; i++) if (prev[i] > prev[state]) state = i;
+        var tail = new ArrayList<float[]>();
+        for (int i = steps - 1; i >= 0; i--) {
+            int move = predecessors[i][state];
+            tail.add(new float[] {from+(i+1)*stride, firstY+state/spacingSteps,
+                    gap + (state%spacingSteps-gapCenter)*spacingStep});
+            state -= (move/3-2)*spacingSteps+move%3-1;
+        }
+        Collections.reverse(tail);
+        return tail;
+    }
+}

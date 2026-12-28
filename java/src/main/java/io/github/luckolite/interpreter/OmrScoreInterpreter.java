@@ -192,7 +192,15 @@ final class OmrScoreInterpreter {
     static PageAnalysis analyzePage(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures,
             byte[] annotationGray, List<MeasureRegion> rejectedLedgerRows, DecodePreview preview) {
+        return analyzePage(labels, gray, width, height, measures, annotationGray, rejectedLedgerRows, preview, List.of());
+    }
+
+    static PageAnalysis analyzePage(
+            byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures,
+            byte[] annotationGray, List<MeasureRegion> rejectedLedgerRows, DecodePreview preview,
+            List<SelectedMeasureOrigins.PhysicalMember> tracks) {
         var staffs = findStaffs(labels, gray, width, height, measures);
+        staffs = reconcilePhysicalTracks(staffs, tracks, measures, annotationGray, width, height);
         var physicalStaffs = techniqueGeometry(staffs);
         if (preview != null) preview.staffs(List.copyOf(physicalStaffs));
         var score = measures.isEmpty() ? new Analysis(List.of(), List.of())
@@ -28345,6 +28353,71 @@ final class OmrScoreInterpreter {
      * system membership. This permits a page to switch between solo rows and connected duet rows
      * without a global spacing guess joining the wrong pair or serializing the duet.
      */
+    // Only opt into the shared track frame when every pitch candidate can be explained.
+    private static List<Staff> reconcilePhysicalTracks(List<Staff> candidates,
+            List<SelectedMeasureOrigins.PhysicalMember> tracks, List<MeasureRegion> measures,
+            byte[] original, int width, int height) {
+        if (tracks.isEmpty() || original == null || original.length != (long) width * height
+                || candidates.size() <= tracks.size() || candidates.size() > tracks.size() * 2) return candidates;
+        var owners = new java.util.IdentityHashMap<SelectedMeasureOrigins.PhysicalMember, Staff>();
+        var unmatched = new ArrayList<Staff>();
+        for (var candidate : candidates) {
+            SelectedMeasureOrigins.PhysicalMember matched = null;
+            for (var track : tracks) {
+                if (Math.abs(candidate.pitchGap - track.gap) > track.gap * .22f) continue;
+                int votes = 0;
+                for (int i = 1; i < 8; i++) {
+                    int x = track.left + (track.right - track.left) * i / 8;
+                    var local = track.track.at(x);
+                    float candidateBottom = staffRuleAt(candidate, 4, x, width);
+                    float candidateTop = staffRuleAt(candidate, 0, x, width);
+                    float seedBottom = track.rows[4] + track.slope * (x - width * .5f);
+                    float seedTop = track.rows[0] + track.slope * (x - width * .5f);
+                    if (Math.abs(candidateBottom - local[0]) <= track.gap * .4f
+                            && Math.abs(candidateTop - local[0] + 4 * local[1]) <= track.gap * .5f
+                            || Math.abs(candidateBottom - seedBottom) <= track.gap * .4f
+                            && Math.abs(candidateTop - seedTop) <= track.gap * .5f) votes++;
+                }
+                if (votes < 4) continue;
+                if (matched != null || owners.containsKey(track)) return candidates;
+                matched = track;
+            }
+            if (matched == null) unmatched.add(candidate);
+            else owners.put(matched, candidate);
+        }
+        if (owners.size() != tracks.size()) return candidates;
+        var ownedRails = new java.util.BitSet(original.length);
+        for (var track : tracks) for (int x = track.left; x <= track.right; x++) {
+            var local = track.track.at(x);
+            int radius = Math.max(1, Math.round(local[1] * .32f));
+            for (int line = 0; line < 5; line++) {
+                int center = Math.round(local[0] - line * local[1]);
+                if (center < radius + 2 || center + radius + 2 >= height) continue;
+                for (int y = center-radius; y <= center+radius; y++)
+                    ownedRails.set(y*width+x);
+            }
+        }
+        for (var candidate : unmatched) {
+            var independentRules = (PrintedStaffAdmission.Rules) (line, x) ->
+                    staffRuleAt(candidate, line, x, width);
+            var evidence = PrintedStaffAdmission.railEvidence(original, width, height, 0, width - 1,
+                    candidate.pitchGap, independentRules, ownedRails);
+            boolean fragments = InteriorStaffScaleEvidence.printedFragments(original, width, height,
+                    0, width - 1, candidate.pitchGap, independentRules,
+                    Math.max(12, Math.round(candidate.pitchGap * 3)), ownedRails);
+            if (evidence.alignedColumns() >= Math.max(12, width * .018f) || fragments) return candidates;
+        }
+        var resolved = new ArrayList<Staff>();
+        for (var track : tracks) {
+            var staff = owners.get(track);
+            staff.pitchTrack = track.track;
+            resolved.add(staff);
+        }
+        resolved.sort(Comparator.comparingDouble(staff -> staff.top));
+        assignSystemPositions(resolved, measures, height);
+        return resolved;
+    }
+
     private static void assignSystemPositions(
             List<Staff> staffs, List<MeasureRegion> measures, int pageHeight) {
         int start = 0;

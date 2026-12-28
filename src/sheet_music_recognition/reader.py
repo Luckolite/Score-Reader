@@ -1178,7 +1178,10 @@ class Interpreter:
                 from .inherited_meter import retain_rhythm_only
                 if cropped or inferred_meter is not None or result.get("recognitionReview"):
                     evidence = {}
-                proof = meter_context.take_proof(page_index, evidence, meter, folder, result["score"])
+                source_score = result["score"]
+                if "printedSystemBraces" in result:
+                    source_score = dict(source_score, printedSystemBraces=result["printedSystemBraces"])
+                proof = meter_context.take_proof(page_index, evidence, meter, folder, source_score)
                 if proof:
                     try:
                         candidate = decode(arguments + list(proof), isolated=True)

@@ -41,17 +41,22 @@ final class PrintedStaffAdmission {
 
     static Evidence evidence(
             byte[] gray, int width, int height, int left, int right, float gap, Rules rules) {
-        return evidence(gray, width, height, left, right, gap, rules, true);
+        return evidence(gray, width, height, left, right, gap, rules, true, null);
     }
 
     static Evidence railEvidence(
             byte[] gray, int width, int height, int left, int right, float gap, Rules rules) {
-        return evidence(gray, width, height, left, right, gap, rules, false);
+        return evidence(gray, width, height, left, right, gap, rules, false, null);
+    }
+
+    static Evidence railEvidence(byte[] gray, int width, int height, int left, int right,
+            float gap, Rules rules, java.util.BitSet owned) {
+        return evidence(gray, width, height, left, right, gap, rules, false, owned);
     }
 
     private static Evidence evidence(
             byte[] gray, int width, int height, int left, int right, float gap, Rules rules,
-            boolean sampleBackground) {
+            boolean sampleBackground, java.util.BitSet owned) {
         if (gray == null
                 || width < 1
                 || height < 1
@@ -75,6 +80,7 @@ final class PrintedStaffAdmission {
                     int first = Math.max(probe, center - radius);
                     int last = Math.min(height - 1 - probe, center + radius);
                     for (int y = first, pixel = first * width + x; y <= last; y++, pixel += width) {
+                        if (owned != null && owned.get(pixel)) continue;
                         int ink = gray[pixel] & 255;
                         if (ink <= 238
                                 && (gray[pixel - probeOffset] & 255) >= ink + 12

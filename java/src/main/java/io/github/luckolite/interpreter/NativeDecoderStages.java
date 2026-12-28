@@ -9,7 +9,15 @@ import java.util.function.Consumer;
 /** The same pure geometry stage runs locally or on the matching desktop build. */
 public final class NativeDecoderStages {
     public record Geometry(
-            byte[] labels, List<MeasureRegion> measures, CompactStaffRailRecovery.Pair compactPair) {
+            byte[] labels, List<MeasureRegion> measures, CompactStaffRailRecovery.Pair compactPair,
+            List<SelectedMeasureOrigins.PhysicalMember> sourceTracks, boolean localStaffResolution) {
+        public Geometry(byte[] labels, List<MeasureRegion> measures, CompactStaffRailRecovery.Pair pair,
+                List<SelectedMeasureOrigins.PhysicalMember> sourceTracks) {
+            this(labels, measures, pair, sourceTracks, !sourceTracks.isEmpty());
+        }
+        public Geometry(byte[] labels, List<MeasureRegion> measures, CompactStaffRailRecovery.Pair pair) {
+            this(labels, measures, pair, List.of());
+        }
         public Geometry(byte[] labels, List<MeasureRegion> measures) {
             this(labels, measures, null);
         }
@@ -97,9 +105,14 @@ public final class NativeDecoderStages {
                 raw = systems.measures(prepared, origins);
             }
         }
+        var sourceTracks = systems.sourceTracks(prepared, source);
+        if (systems.pruneClosingAliases(sourceTracks, layoutGray, source)) {
+            if (origins != null) origins.reframeMeasures(incompleteStaffs);
+            raw = systems.measures(prepared, origins);
+        }
         if (origins != null) origins.prepared(prepared);
         if (compactPair != null && !systems.ownsCompactPair(compactPair)) compactPair = null;
         if (compactPair == null) compactPair = systems.isolatedPair(labels, source, raw);
-        return new Geometry(prepared, raw, compactPair);
+        return new Geometry(prepared, raw, compactPair, sourceTracks);
     }
 }

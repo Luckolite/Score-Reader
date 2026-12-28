@@ -9,7 +9,36 @@ from ._written_bars import written_successor
 from .navigation import _bound_source_adjacent
 
 
-def accompaniment(pages, system_breaks):
+_BRACES = 'printedSystemBraces'
+_EDGES = ('left', 'right', 'top', 'bottom')
+
+
+def _braces(page, regions, stops):
+    """Match source witnesses to the exact printed systems they describe."""
+    rows = page.get(_BRACES)
+    if not isinstance(rows, list) or len(rows) != len(stops) - 1:
+        return {}
+    counts = {}
+    for row, left, right in zip(rows, stops, stops[1:]):
+        if not isinstance(row, dict):
+            return {}
+        first = row.get('firstMeasureIndex')
+        length = row.get('measureCount')
+        count = row.get('staffCount')
+        opening = [regions[left].get(k) for k in _EDGES]
+        closing = [regions[right-1].get(k) for k in _EDGES]
+        if (type(first) is not int or type(length) is not int or type(count) is not int
+                or (first, length) != (left, right-left) or count not in (2, 3)
+                or not all(type(v) in (int, float) and 0 <= v <= 1 for v in opening + closing)
+                or not (opening[0] < opening[1] and opening[2] < opening[3]
+                        and closing[0] < closing[1] and closing[2] < closing[3])
+                or row.get('openingBounds') != opening or row.get('closingBounds') != closing):
+            return {}
+        counts[left] = count
+    return counts
+
+
+def accompaniment(pages, system_breaks, *, require_braces=False):
     """Accept a continuing lower pair before and after the upper part appears."""
     if not pages:
         return False
@@ -17,18 +46,24 @@ def accompaniment(pages, system_breaks):
         if not _bound_source_adjacent(previous, following) or not written_successor(previous, following):
             return False
     compact_gaps, expanded_gaps = [], []
+    all_proved = True
     for page in pages:
         systems = _systems(page, system_breaks)
         if not systems:
             return False
-        for count, gap in systems:
+        for count, gap, proved in systems:
+            all_proved &= proved
             if count == 2:
                 compact_gaps.append(gap)
             else:
                 if not compact_gaps:
                     return False
                 expanded_gaps.append(gap)
-    if not compact_gaps or len(expanded_gaps) < 2:
+    if not compact_gaps or not expanded_gaps:
+        return False
+    if all_proved or require_braces:
+        return all_proved
+    if len(expanded_gaps) < 2:
         return False
     typical = median(compact_gaps)
     return all(.6 * typical <= gap <= 1.65 * typical
@@ -49,6 +84,7 @@ def _systems(page, system_breaks):
             return []
         by_measure[measure].append(note)
     stops = [0, *sorted(system_breaks(score, len(regions))), len(regions)]
+    braces = _braces(page, regions, stops)
     systems = []
     counts_by_measure = []
     for left, right in zip(stops, stops[1:]):
@@ -81,9 +117,11 @@ def _systems(page, system_breaks):
                 return []
         centers = [median(note['pageY'] for note in lanes[i]) for i in range(count)]
         gap = centers[-1] - centers[-2]
-        if gap <= 0 or (count == 3 and centers[1] - centers[0] < 1.2 * gap):
+        proved = braces.get(left) == count
+        if gap <= 0 or (count == 3 and (centers[1] <= centers[0]
+                                        or not proved and centers[1] - centers[0] < 1.2 * gap)):
             return []
-        systems.append((count, gap))
+        systems.append((count, gap, proved))
         counts_by_measure.extend([count] * (right - left))
     for row in (*page.get('events', ()), *score.get('rests', ())):
         measure = row.get('measureIndex')

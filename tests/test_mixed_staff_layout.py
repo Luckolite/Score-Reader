@@ -66,6 +66,55 @@ class MixedStaffLayoutTests(unittest.TestCase):
         self.assertEqual([3,3,3],[len(part.findall('measure[1]/note[pitch]'))
                                  for part in root.findall('part')])
 
+
+    @staticmethod
+    def optically_braced_document():
+        source = document(spaced=False)
+        page = source['pages'][0]
+        page['printedSystemBraces'] = []
+        for index, region in enumerate(page['score']['measures']):
+            bounds = [region[key] for key in ('left', 'right', 'top', 'bottom')]
+            page['printedSystemBraces'].append(dict(firstMeasureIndex=index, measureCount=1,
+                staffCount=2 if index == 0 else 3, openingBounds=bounds, closingBounds=list(bounds)))
+        return source
+
+    def test_proven_braces_export_one_piano_through_the_voice_entrance(self):
+        root = self.render(self.optically_braced_document())
+        voice, piano = root.findall('part')
+        self.assertEqual(['P1', 'P2'], [voice.get('id'), piano.get('id')])
+        self.assertEqual('2', piano.findtext('measure[1]/attributes/staves'))
+        self.assertEqual('brace', piano.findtext('measure[1]/attributes/part-symbol'))
+        self.assertEqual([0, 3, 3], [len(m.findall('note[pitch]')) for m in voice.findall('measure')])
+        for measure in piano.findall('measure'):
+            self.assertEqual(['1'] * 3 + ['2'] * 3, [n.findtext('staff') for n in measure.findall('note[pitch]')])
+            self.assertEqual([str(DIVISIONS * 4)], [n.text for n in measure.findall('backup/duration')])
+
+    def test_missing_and_stale_braces_cannot_join_parts(self):
+        from sheet_music_recognition.staff_layout import has_accompaniment, retain
+        for mutation in ('missing', 'changed-measure', 'incorrect-count'):
+            with self.subTest(mutation=mutation):
+                source = retain(self.optically_braced_document())
+                page = source['pages'][0]
+                if mutation == 'missing':
+                    page['printedSystemBraces'].pop()
+                elif mutation == 'changed-measure':
+                    page['score']['measures'][1]['left'] += .01
+                else:
+                    page['printedSystemBraces'][1]['staffCount'] = 2
+                self.assertFalse(has_accompaniment(source))
+                self.assertEqual(3, len(self.render(source).findall('part')))
+
+    def test_printed_braces_bind_the_same_playback_lane(self):
+        from sheet_music_recognition.staff_layout import playback, retain
+        source = retain(self.optically_braced_document())
+        played, mixed = playback(source)
+        self.assertTrue(mixed)
+        events = played['pages'][0]['events']
+        self.assertEqual([(3, 1), (3, 2), (3, 0), (3, 1)],
+                         [events[i]['_logicalStaff'] for i in (0, 3, 6, 9)])
+        self.assertEqual([2, 2, 3, 3], [events[i]['staffCount'] for i in (0, 3, 6, 9)])
+
+
 def multipage(boundary=False, gapped=False):
     template=document()['pages'][0]
     rows=((0,), (1, 2), (0, 1), (2,))

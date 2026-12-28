@@ -88,6 +88,7 @@ final class OmrMeasurePostProcessor {
                         && blankStaffFragment(raster, source, width, height, s.left, s.right, s.top, s.bottom));
         }
         if (gray != null && staffs.size() > 1) restoreSlopingOpening(staffs, labels, gray, width, height, origins);
+        removeCompressedInteriorFragments(staffs, gray, source, width, height);
         addClippedStaff(staffs, labels, gray, width, height);
         List<SystemRun> systems = mergeAlignedStaffs(staffs, labels, gray, source, width, height);
         if (gray != null) recoverLeadingInsetStack(systems, gray, width, height);
@@ -111,7 +112,59 @@ final class OmrMeasurePostProcessor {
         connectedPairDividers(systems, labels, gray, source, width, height);
         recoverCorroboratedSingleStaffDividers(systems, labels, gray, source, width, height);
         restoreClosedRailCaps(systems, source, gray, width, height);
+        recoverSlantedOpeningDivider(systems, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
+    }
+
+    private static void removeCompressedInteriorFragments(List<StaffRun> rows, byte[] prepared,
+            byte[] source, int width, int height) {
+        if (prepared == null || rows.size() < 5) return;
+        if (source == null) source = prepared;
+        var tracks = rows.stream().filter(row -> row.track != null).toList();
+        if (tracks.size() < 4) return;
+        var aliases = new ArrayList<StaffRun>();
+        for (var row : rows) {
+            if (row.track != null || row.boundaries.size() != 2 || row.right - row.left > width * .64f)
+                continue;
+            float center = (row.top + row.bottom) * .5f;
+            StaffRun above = null, below = null;
+            for (var track : tracks) {
+                float other = (track.top + track.bottom) * .5f;
+                if (other < center && (above == null || track.top > above.top)) above = track;
+                if (other > center && (below == null || track.top < below.top)) below = track;
+            }
+            if (above == null || below == null || row.gap >= Math.min(above.gap, below.gap) * .85f
+                    || Math.max(above.gap, below.gap) > Math.min(above.gap, below.gap) * 1.2f
+                    || above.right - above.left < width * .55f || below.right - below.left < width * .55f) continue;
+            int left = Math.max(row.left, Math.max(above.left, below.left));
+            int right = Math.min(row.right, Math.min(above.right, below.right));
+            if (right - left < (row.right - row.left) * .8f) continue;
+            int bracketed = 0, enclosed = 0;
+            for (int i = 1; i <= 9; i++) {
+                int x = left + (right - left) * i / 10;
+                var upper = above.track.at(x);
+                var lower = below.track.at(x);
+                float middle = center + row.slope * (x - width / 2f);
+                if (middle > upper[0] - 4 * upper[1] && middle < lower[0]) enclosed++;
+                if (middle > upper[0] + row.gap * .4f
+                        && middle < lower[0] - 4 * lower[1] - row.gap * .4f) bracketed++;
+            }
+            if (bracketed < 3 || enclosed < 7 || !hasPrintedStaff(source, width, height, above)
+                    || !hasPrintedStaff(source, width, height, below)) continue;
+            PrintedStaffAdmission.Rules rules =
+                    (line, x) -> row.top + line * row.gap + row.slope * (x - width / 2f);
+            if (boundedPrintedFragment(source, width, height, row, rules)
+                    || source != prepared && boundedPrintedFragment(prepared, width, height, row, rules)) continue;
+            aliases.add(row);
+        }
+        rows.removeAll(aliases);
+    }
+
+    private static boolean boundedPrintedFragment(byte[] gray, int width, int height, StaffRun row,
+            PrintedStaffAdmission.Rules rules) {
+        var ink = PrintedStaffAdmission.railEvidence(gray, width, height, row.left, row.right, row.gap, rules);
+        return ink.alignedColumns() >= Math.max(12, ink.columns() * .03f)
+                || InteriorStaffScaleEvidence.printedFragments(gray, width, height, row.left, row.right, row.gap, rules);
     }
 
     /** Recover a divider whose label is incomplete in the final physical staff frame. */
@@ -1480,6 +1533,247 @@ final class OmrMeasurePostProcessor {
             return Math.abs(staff.top - frame.top()) <= frame.gap() * .4f
                     && Math.abs(staff.bottom - frame.bottom()) <= frame.gap() * .4f;
         }
+        List<SelectedMeasureOrigins.PhysicalMember> sourceTracks(byte[] labels, byte[] source) {
+            if (source == null || source.length != (long) width * height || systems.size() < 2) return List.of();
+            // The ordinary flat-page path does not refit or rescan staff ink.
+            int trackCount = 0, tilted = 0;
+            for (var system : systems) for (var row : system.members) {
+                if (row.track == null || row.right - row.left < width * .55f) continue;
+                trackCount++;
+                int margin = (row.right - row.left) / 8;
+                float start = row.track.at(row.left + margin)[0];
+                float end = row.track.at(row.right - margin)[0];
+                if (Math.abs(end - start) > row.gap * 2) tilted++;
+            }
+            if (trackCount < 4 || trackCount > 24 || tilted < 3) return List.of();
+            var result = new ArrayList<SelectedMeasureOrigins.PhysicalMember>();
+            int shifted = 0;
+            for (var system : systems) for (var row : system.members) {
+                if (row.track == null || row.right - row.left < .55f * width) continue;
+                var remeasured = RegionalStaffSeeds.track(labels, source, width, height,
+                        new RegionalStaffSeeds.Seed(row.top, row.bottom, row.gap, row.slope));
+                int continuedRight = Math.max(row.right, Math.min(system.boundaries.get(system.boundaries.size() - 1),
+                        Math.min(width - 3, row.right + Math.round(row.gap * 9))));
+                var localRefit = remeasured == null ? refitSourceTrack(row, labels, source, width, height, continuedRight) : null;
+                var selected = remeasured != null ? remeasured : localRefit != null ? localRefit : row.track;
+                var rules = (PrintedStaffAdmission.Rules) (line, x) -> {
+                    var local = selected.at(x);
+                    return local[0] - (4 - line) * local[1];
+                };
+                var evidence = PrintedStaffAdmission.railEvidence(source, width, height,
+                        row.left, row.right, row.gap, rules);
+                if (evidence.alignedColumns() < evidence.columns() * .24f
+                        || evidence.longestRun() < row.gap * 3) continue;
+                int[] rails = new int[5];
+                for (int line = 0; line < rails.length; line++) rails[line] = Math.round(row.top + line * row.gap);
+                result.add(new SelectedMeasureOrigins.PhysicalMember(row, rails, row.gap,
+                        row.left, localRefit == null ? row.right : continuedRight, row.slope, selected));
+                int margin = (row.right - row.left) / 8;
+                if (Math.abs(rules.y(4, row.right - margin) - rules.y(4, row.left + margin)) > row.gap * 2)
+                    shifted++;
+            }
+            return shifted >= 3 && result.size() >= 4 ? List.copyOf(result) : List.of();
+        }
+
+        private static StaffPitchTrack refitSourceTrack(StaffRun row, byte[] labels, byte[] source,
+                int width, int height, int continuedRight) {
+            var points = new ArrayList<float[]>();
+            int step = Math.max(32, Math.round(row.gap * 5));
+            for (int x = row.left + step / 2; x < row.right; x += step) {
+                var estimate = row.track.at(x);
+                float[] found = null;
+                float smallest = Float.POSITIVE_INFINITY;
+                for (float factor : new float[] {1, 1.12f, .9f}) {
+                    float gap = estimate[1] * factor;
+                    for (float slope : new float[] {row.slope, row.slope - .045f, row.slope + .045f}) {
+                        var fit = StaffPitchTrack.localRulesWithSlope(labels, source, width, height, x,
+                                -200, -199, estimate[0], gap, slope, false, true, 230);
+                        if (fit == null) continue;
+                        float distance = Math.abs(fit[0] - estimate[0]);
+                        if (distance > estimate[1] * 1.3f || distance >= smallest) continue;
+                        smallest = distance;
+                        found = fit;
+                    }
+                }
+                if (found != null) points.add(new float[] {x, found[0], found[1]});
+            }
+            if (points.size() < 4) return null;
+            var contiguous = new ArrayList<float[]>();
+            for (var point : points) {
+                if (!contiguous.isEmpty() && point[0] - contiguous.get(contiguous.size() - 1)[0] > step * 4) {
+                    if (contiguous.size() >= 4) break;
+                    contiguous.clear();
+                }
+                contiguous.add(point);
+            }
+            if (contiguous.size() < 4) return null;
+            points = contiguous;
+            var first = points.get(0);
+            var last = points.get(points.size() - 1);
+            int misses = 0;
+            for (int x = Math.round(last[0]) + step; x < row.right; x += step) {
+                var previous = points.get(points.size() - 2);
+                last = points.get(points.size() - 1);
+                float priorSlope = (last[1] - previous[1]) / (last[0] - previous[0]);
+                float center = last[1] + priorSlope * (x - last[0]);
+                float[] best = null;
+                float closest = Float.POSITIVE_INFINITY;
+                for (float slope : new float[] {priorSlope, priorSlope - .055f, priorSlope + .055f, priorSlope - .095f, 0f})
+                    for (float factor : new float[] {1, 1.1f, .9f}) {
+                        float gap = last[2] * factor;
+                        var fit = StaffPitchTrack.localRulesWithSlope(labels, source, width, height, x,
+                                -200, -199, center, gap, slope, false, true, 238);
+                        if (fit == null || Math.abs(fit[0] - center) > last[2] * .88f) continue;
+                        float distance = Math.abs(fit[0] - center) + Math.abs(fit[1] - last[2]) * 2;
+                        if (distance >= closest) continue;
+                        closest = distance;
+                        best = fit;
+                    }
+                if (best != null) {
+                    points.add(new float[] {x, best[0], best[1]});
+                    misses = 0;
+                } else if (++misses >= 7) break;
+            }
+            if (points.get(points.size() - 1)[0] < row.right - step / 2) {
+                var extension = CurvedStaffTrack.extend(source, width, height, continuedRight, points.get(points.size() - 1));
+                points.addAll(extension);
+            }
+            if (points.size() < 6 || points.get(points.size() - 1)[0] - first[0] < width * .50f)
+                return null;
+            var selected = new ArrayList<float[]>();
+            int count = Math.min(13, points.size());
+            for (int i = 0; i < count; i++) selected.add(points.get(i * (points.size() - 1) / (count - 1)));
+            return StaffPitchTrack.fromVerifiedSamples(selected);
+        }
+
+        boolean pruneClosingAliases(List<SelectedMeasureOrigins.PhysicalMember> tracks,
+                byte[] prepared, byte[] source) {
+            if (tracks.isEmpty() || prepared == null || source == null) return false;
+            boolean changed = false;
+            for (var system : systems) {
+                int last = system.boundaries.size() - 1;
+                if (system.members.size() < 2 || last < 3) continue;
+                float gap = system.gap;
+                int near = system.boundaries.get(last-1), far = system.boundaries.get(last);
+                if (far-near<gap*2.4f || far-near>gap*9 || near-system.boundaries.get(last-2)<gap*13) continue;
+                var upper = memberTrack(tracks, system.members.get(system.members.size()-2));
+                var lower = memberTrack(tracks, system.lastStaff);
+                if (upper == null || lower == null || Math.max(upper.right, lower.right) < near + gap * 2) continue;
+                int beyond = near + Math.round(gap*.7f), end = far - Math.round(gap*.7f);
+                var upperTail = closingRails(upper, prepared, source, near, beyond, end, gap);
+                var lowerTail = closingRails(lower, prepared, source, near, beyond, end, gap);
+                if (upperTail == null || lowerTail == null) continue;
+                boolean realInternal = false;
+                int margin = Math.round(gap*.72f);
+                for (var row:system.members) {
+                    var member = memberTrack(tracks, row);
+                    if (member == null) {realInternal = true; break; }
+                    for (int x = near-margin; x <= near+margin && !realInternal; x++) {
+                        var rail = member == upper ? upperTail : member == lower ? lowerTail : trackRules(member);
+                        int top = Math.round(rail.y(0, x)), bottom = Math.round(rail.y(4, x));
+                        if (top<0 || bottom >= height) {realInternal = true; break; }
+                        for (int dx = -margin/2; dx <= margin/2; dx++)
+                            if (joinedStroke(prepared, source, width, x, x + dx, top, bottom, gap, .79f)) {
+                                realInternal = true;
+                                break;
+                            }
+                    }
+                }
+                if (realInternal) continue;
+                int left = Math.max(near+Math.round(gap*1.7f), far-Math.round(gap*4.5f));
+                int right = Math.min(width-1, far+Math.round(gap*2));
+                boolean closure = false;
+                for (int x = left; x <= right && !closure; x++) for (int z = left; z <= right; z++) {
+                    int top = Math.round(upperTail.y(0, x)), bottom = Math.round(lowerTail.y(4, z));
+                    if (top<0 || bottom >= height || bottom-top<gap*6 || Math.abs(z-x)>(bottom-top)*.22f) continue;
+                    if (joinedStroke(prepared, source, width, x, z, top, bottom, gap, .86f)) {
+                        closure = true;
+                        break;
+                    }
+                }
+                if (!closure) continue;
+                var cuts = new ArrayList<>(system.boundaries);
+                cuts.remove(last-1);
+                system.boundaries = List.copyOf(cuts);
+                changed = true;
+            }
+            return changed;
+        }
+
+        private PrintedStaffAdmission.Rules closingRails(SelectedMeasureOrigins.PhysicalMember member,
+                byte[] prepared, byte[] source, int near, int from, int to, float gap) {
+            if (member.right > near + gap * 2) to = Math.min(to, member.right);
+            var current = trackRules(member);
+            if (railContinuation(source, prepared, from, to, gap, current)) return current;
+            int x = (from + to) / 2;
+            float hint = current.y(4, x);
+            float localGap = (hint-current.y(0, x))*.25f;
+            float[] refitted = endpointFiveRules(source, near - Math.round(gap*.4f),
+                    x + Math.round(gap*.26f), hint, localGap);
+            if (refitted == null) {
+                return null;
+            }
+            var fit = refitted;
+            PrintedStaffAdmission.Rules rules = (line, col) -> fit[0] - (4-line)*fit[1];
+            if (!railContinuation(source, prepared, from, to, gap, rules)
+                    || !railContinuation(source, prepared, near - (to - from), near, gap, rules)) return null;
+            return rules;
+        }
+
+        private float[] endpointFiveRules(byte[] original, int left, int right, float hint, float gap) {
+            int flank = Math.max(2, Math.round(gap * .29f));
+            int y0 = Math.max(flank, Math.round(hint - gap * 5.8f));
+            int y1 = Math.min(height - flank - 1, Math.round(hint + gap * 1.1f));
+            int minimum = Math.round((right-left+1)*.58f);
+            if (right-left < 12 || left < 0 || right >= width || y1 <= y0) return null;
+            int[] strength = new int[y1-y0+1];
+            for (int y = y0; y <= y1; y++) for (int x = left; x <= right; x++) {
+                int at = y*width+x;
+                int pixel = original[at]&255;
+                if (pixel <= 233 && (original[at-flank*width]&255) >= pixel+9
+                        && (original[at+flank*width]&255) >= pixel+9) strength[y-y0]++;
+            }
+            float[] best = null;
+            float bestScore = 0;
+            int start = Math.max(y0 + 1, Math.round(hint-gap));
+            int stop = Math.min(y1 - 1, Math.round(hint+gap));
+            for (int bottom = start; bottom <= stop; bottom++) for (int q = -8; q <= 8; q++) {
+                float g = gap+q*.25f, score = 0;
+                for (int line = 0; line<5; line++) {
+                    int i = Math.round(bottom-line*g)-y0;
+                    if (i<1 || i >= strength.length-1) {score = 0; break; }
+                    int center = strength[i], peak = Math.max(center, Math.max(strength[i-1], strength[i+1]));
+                    if (peak<minimum) {score = 0; break; }
+                    score += center + 2*peak;
+                }
+                if (score <= 0) continue;
+                score -= .45f*Math.abs(bottom-hint)+Math.abs(q)*.28f;
+                if (score>bestScore) {bestScore = score; best = new float[]{bottom, g}; }
+            }
+            return best;
+        }
+
+        private boolean railContinuation(byte[] source, byte[] prepared, int from, int to, float gap,
+                PrintedStaffAdmission.Rules rules) {
+            var raw = PrintedStaffAdmission.railEvidence(source, width, height, from, to, gap, rules);
+            var adjusted = PrintedStaffAdmission.railEvidence(prepared, width, height, from, to, gap, rules);
+            return raw.alignedColumns() >= raw.columns() * .56f
+                    && adjusted.alignedColumns() >= adjusted.columns()*.56f;
+        }
+
+        private static PrintedStaffAdmission.Rules trackRules(SelectedMeasureOrigins.PhysicalMember member) {
+            return (line, x) -> {
+                var phase = member.track.at(x);
+                return phase[0] - (4-line)*phase[1];
+            };
+        }
+
+        private static SelectedMeasureOrigins.PhysicalMember memberTrack(
+                List<SelectedMeasureOrigins.PhysicalMember> tracks, StaffRun row) {
+            for (var track:tracks) if (track.owner == row) return track;
+            return null;
+        }
+
         float typicalGap() {
             if (systems.isEmpty()) return 0;
             float[] gaps = new float[systems.size()];
@@ -5232,7 +5526,15 @@ final class OmrMeasurePostProcessor {
                 boolean opening = !requireMultipleInteriorRules && alignedBars
                         && Math.abs(x - upper.lastStaff.left) <= gap * 1.65f
                         && Math.abs(x - lower.left) <= gap * 1.65f;
-                if (verticalRuleAt(gray, width, x, top, bottom, gap)
+                int localTop = top, localBottom = bottom;
+                if (upper.lastStaff.track != null && lower.track != null) {
+                    var high = upper.lastStaff.track.at(x);
+                    var low = lower.track.at(x);
+                    localTop = Math.max(0, Math.round(high[0] + gap * .12f));
+                    localBottom = Math.min(height - 1, Math.round(low[0] - 4 * low[1] - gap * .12f));
+                }
+                if (localBottom - localTop < Math.max(3, Math.round(gap * .45f))) continue;
+                if (verticalRuleAt(gray, width, x, localTop, localBottom, gap)
                         && (horizontalStaffBeside(
                                         gray,
                                         width,
@@ -5257,13 +5559,13 @@ final class OmrMeasurePostProcessor {
                     // two rows disagree on their bar grid, the raw margin must also contain ink.
                     boolean frameMargin = Math.min(x, width - 1 - x) <= 3.25f * gap;
                     if (frameMargin && !alignedBars && source != null && source.length == gray.length
-                            && !verticalRuleAt(source, width, x, top, bottom, gap)) continue;
+                            && !verticalRuleAt(source, width, x, localTop, localBottom, gap)) continue;
                     if (cameraEdgeWithoutStaff(labels, source, width, height, x, upper.lastStaff, lower, gap))
                         continue;
                     if (upper.members.size() > 1 && !requireMultipleInteriorRules
                             && !nearStaffCut(upper.lastStaff.boundaries, x, gap)
                             && !nearStaffCut(lower.boundaries, x, gap)
-                            && detachedChord(labels, gray, source, width, x, top, bottom, gap))
+                            && detachedChord(labels, gray, source, width, x, localTop, localBottom, gap))
                         continue;
                     if (!requireMultipleInteriorRules
                             || (firstRule >= 0 && x - firstRule > gap * 4)) return true;
@@ -5272,7 +5574,97 @@ final class OmrMeasurePostProcessor {
                 }
             }
         }
+        if (!requireMultipleInteriorRules && source != null && source.length == gray.length
+                && slantedOpeningConnector(gray, source, width, height, upper.lastStaff, lower, gap)) return true;
         return paleSharedInteriorRules(gray, width, height, upper.lastStaff, lower, gap, top, bottom);
+    }
+
+    private static void recoverSlantedOpeningDivider(List<SystemRun> systems, byte[] prepared,
+            byte[] source, int width, int height) {
+        if (prepared == null || source == null || source.length != prepared.length || systems.size() < 3) return;
+        var first = systems.get(0);
+        if (first.members.size() != 2 || first.boundaries.size() < 3) return;
+        var upper = first.firstStaff;
+        var lower = first.lastStaff;
+        if (upper.track == null || lower.track == null) return;
+        float gap = first.gap;
+        int left = first.boundaries.get(0), right = first.boundaries.get(1);
+        if (gap < 6 || gap > 30 || right-left < 21*gap) return;
+        int min = Math.max(5, Math.round(gap*7)), limit = Math.round(gap*1.35f);
+        int lo = -1, hi = -1;
+        for (int ax = left+min; ax < right-min; ax++) {
+            var high = upper.track.at(ax);
+            int top = Math.round(high[0]-4*high[1]);
+            if (top < 1 || top >= height-gap) continue;
+            if (!joinedStroke(prepared, source, width, ax, ax, top, top+Math.round(gap*.85f), gap, .72f)) continue;
+            for (int dx = -limit; dx <= limit; dx++) {
+                if (Math.abs(dx) < gap*.33f) continue;
+                int bx = ax+dx;
+                var low = lower.track.at(bx);
+                int bottom = Math.round(low[0]);
+                if (bottom >= height || bottom-top < gap*8 || bottom-top>gap*28) continue;
+                if (!joinedStroke(prepared, source, width, ax, bx, top, bottom, gap, .9f)) continue;
+                int x = (ax+bx)/2;
+                if (lo == -1) lo = x;
+                else if (Math.abs(x-lo)>gap*.55f) return;
+                hi = Math.max(hi, x);
+            }
+        }
+        if (hi<lo+1) return;
+        var cuts = new ArrayList<Integer>(first.boundaries);
+        cuts.add(1, (lo+hi)/2);
+        first.boundaries = List.copyOf(cuts);
+    }
+
+    private static boolean joinedStroke(byte[] gray, byte[] source, int width, int a, int b,
+            int firstRow, int lastRow, float gap, float fraction) {
+        int radius = Math.max(1, Math.round(gap * .11f));
+        int flank = radius * 3;
+        if (Math.min(a, b) < flank || Math.max(a, b) + flank >= width || lastRow <= firstRow) return false;
+        int proved = 0, misses = 0;
+        for (int y = firstRow; y <= lastRow; y++) {
+            int x = a + Math.round((b - a) * (y - firstRow) / (float) (lastRow - firstRow));
+            int at = y * width + x;
+            int rawEdge = Math.min(source[at - flank] & 255, source[at + flank] & 255);
+            int preparedEdge = Math.min(gray[at - flank] & 255, gray[at + flank] & 255);
+            boolean ink = false;
+            for (int dx = -radius; dx <= radius; dx++) {
+                if ((source[at + dx] & 255) + 12 <= rawEdge && (gray[at + dx] & 255) + 12 <= preparedEdge) {
+                    ink = true;
+                    break;
+                }
+            }
+            if (ink) {
+                proved++;
+                misses = 0;
+            } else if (++misses > gap * .8f) return false;
+        }
+        return proved >= (lastRow - firstRow + 1) * fraction;
+    }
+
+    private static boolean slantedOpeningConnector(byte[] gray, byte[] source, int width, int height,
+            StaffRun upper, StaffRun lower, float gap) {
+        if (upper.track == null || lower.track == null || gap < 6 || gap > 32
+                || Math.abs(upper.left - lower.left) > gap * 2.5f
+                || Math.min(upper.right-upper.left, lower.right-lower.left) < width * .60f
+                || Math.abs(upper.gap-lower.gap) > gap * .18f) return false;
+        boolean sharedInterior = false;
+        for (int i = 1; i + 1 < upper.boundaries.size(); i++)
+            for (int j = 1; j + 1 < lower.boundaries.size(); j++)
+                if (Math.abs(upper.boundaries.get(i)-lower.boundaries.get(j)) <= gap * .8f) sharedInterior = true;
+        if (!sharedInterior) return false;
+        int inset = Math.round(gap * .85f), radius = Math.max(1, Math.round(gap * .11f));
+        int flank = radius*3;
+        for (int a = upper.left-inset; a <= upper.left+inset; a++) for (int b = lower.left-inset; b <= lower.left+inset; b++) {
+            if (Math.min(a, b) < flank || Math.max(a, b)+flank >= width || Math.abs(b-a) < gap * .5f) continue;
+            var high = upper.track.at(a);
+            var low = lower.track.at(b);
+            int y1 = Math.round(high[0]), y2 = Math.round(low[0]-4*low[1]);
+            if (y1 < 0 || y2 >= height || y2-y1<gap*3 || y2-y1>gap*17
+                    || Math.abs(b-a)>(y2-y1)*.22f) continue;
+            if (joinedStroke(gray, source, width, a, b, y1, y2, gap, .87f)) return true;
+        }
+        return false;
     }
 
     /** A ledger chord can satisfy the long-run test without reaching the other system. */

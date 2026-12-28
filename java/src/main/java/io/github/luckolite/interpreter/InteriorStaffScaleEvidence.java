@@ -54,6 +54,11 @@ final class InteriorStaffScaleEvidence {
     static boolean printedFragments(
             byte[] gray, int width, int height, int left, int right, float gap,
             PrintedStaffAdmission.Rules rules, int minimumRun) {
+        return printedFragments(gray, width, height, left, right, gap, rules, minimumRun, null);
+    }
+
+    static boolean printedFragments(byte[] gray, int width, int height, int left, int right, float gap,
+            PrintedStaffAdmission.Rules rules, int minimumRun, java.util.BitSet owned) {
         if (gray == null
                 || width < 1
                 || height < 1
@@ -77,7 +82,9 @@ final class InteriorStaffScaleEvidence {
                     for (int y = Math.max(flank, center - radius);
                             y <= Math.min(height - flank - 1, center + radius);
                             y++) {
-                        int ink = gray[y * width + x] & 255;
+                        int at = y * width + x;
+                        if (owned != null && owned.get(at)) continue;
+                        int ink = gray[at] & 255;
                         if ((gray[(y - flank) * width + x] & 255) >= ink + 4
                                 && (gray[(y + flank) * width + x] & 255) >= ink + 4) {
                             hit = true;

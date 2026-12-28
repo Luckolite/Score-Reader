@@ -139,9 +139,12 @@ def _fit_wedges(upper_bars, lower_bars):
     return True
 
 
-def join(root, pages, bars, divisions, labels, *, independent_pulses=()):
+def join(root, pages, bars, divisions, labels, *, independent_pulses=(), braced_accompaniment=False):
     """Join complete proven pairs while retaining each lane's independently rendered clock."""
-    _, pair = pairing_context(pages)
+    if braced_accompaniment:
+        pair = (1, 2, 3)  # The continuing accompaniment has already been projected to these lanes.
+    else:
+        _, pair = pairing_context(pages)
     if pair is None:
         return
     upper_index, lower_index, count = pair

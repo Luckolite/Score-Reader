@@ -45,6 +45,8 @@ def _source_digest(pages):
                         page.get('tablatureWarnings'), score.get('firstMeasureNumber'), score.get('openingPickup'),
                         score.get('measures'), notes, [occupancy(event) for event in page.get('events', ())],
                         [occupancy(rest) for rest in score.get('rests', ())]))
+        if _mixed_staff_layout._BRACES in page:
+            witness[-1] += (page[_mixed_staff_layout._BRACES],)
     return hashlib.sha256(json.dumps(witness, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
@@ -55,6 +57,11 @@ def has_accompaniment(document):
         if proof.get('ownershipSha256') == _source_digest(pages):
             return True
     return _mixed_staff_layout.accompaniment(pages, system_breaks)
+
+
+def has_braced_accompaniment(document):
+    pages = grand_staff_export.roster_pages(document['pages'])
+    return _mixed_staff_layout.accompaniment(pages, system_breaks, require_braces=True)
 
 
 def retain(document):

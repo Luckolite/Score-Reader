@@ -189,7 +189,8 @@ public final class SheetInterpreter {
             List<ArtificialHarmonics.BeamedTouch> beamedTouches,
             List<ScoreNoteEvent> printedFingeringThreeOwners,
             List<PlayingTechniqueDetector.Staff> physicalStaffs,
-            List<PrintedTempoReview.Mark> tempoReview) {}
+            List<PrintedTempoReview.Mark> tempoReview,
+            List<MixedStaffBrace.SystemPair> systemBraces) {}
 
     static AnalyzedPage analyzeWithPrintedSources(
             byte[] labels, byte[] gray, int width, int height, Annotations annotations,
@@ -442,7 +443,7 @@ public final class SheetInterpreter {
                         sourceAnnotations, tabSourceGray, width, height, measures);
         var staffMeasures = List.copyOf(measures);
         var pageAnalysis = OmrScoreInterpreter.analyzePage(
-                labels, gray, width, height, measures, annotationGray, rejectedLedgerRows);
+                labels, gray, width, height, measures, annotationGray, rejectedLedgerRows, null, geometry.sourceTracks());
         var score = pageAnalysis.score();
         var clockAnalysis = score;
         score =
@@ -1668,6 +1669,8 @@ public final class SheetInterpreter {
                 harmonicTail.tails(),
                 List.copyOf(printedOctaveSpans), List.copyOf(beamedTouches),
                 mixedBeamTransition.printedFingeringThreeOwners(), staffs,
-                PrintedTempoReview.inspect(tempoWords, gray, width, height, complete.measures(), complete.tempoChanges()));
+                PrintedTempoReview.inspect(tempoWords, gray, width, height, complete.measures(), complete.tempoChanges()),
+                MixedStaffBrace.prove(geometry.sourceTracks(), pageAnalysis.physicalStaffs(),
+                        complete.measures(), annotationGray, gray, width, height));
     }
 }

@@ -387,8 +387,9 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     first decoded page. Without this context the defaults are 4/4 and zero fifths.
     """
     from .boundary_ties import resolve_boundary_ties
-    from .staff_layout import has_accompaniment
+    from .staff_layout import has_accompaniment, has_braced_accompaniment
     mixed_opening = has_accompaniment(document)
+    braced_accompaniment = mixed_opening and has_braced_accompaniment(document)
     for page in document['pages']:
         for event in page['events']:
             validate_export_event(event, require_staff=False)
@@ -1701,7 +1702,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     octave_shift_export.apply(root, octave_owned, octave_measure_pages, octave_staff_spans,
                               system_starts=octave_system_starts)
     joined = grand_staff_export.join(root, document['pages'], bars, DIVISIONS, labels,
-                                     independent_pulses={part for _, part in exact_pulses})
+                                     independent_pulses={part for _, part in exact_pulses},
+                                     braced_accompaniment=braced_accompaniment)
     joined_pair = joined and single_shared_direction
     beam_export.finish_crossed_beams(root, crossed_heads, DIVISIONS)
     if joined_pair:
