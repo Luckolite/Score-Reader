@@ -1,0 +1,297 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+
+import io.github.luckolite.interpreter.OmrMeasurePostProcessor.StaffRun;
+import io.github.luckolite.interpreter.OmrMeasurePostProcessor.SystemRun;
+
+import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.joinedStroke;
+
+/** Recovers a curved system opening when its independent rows have been detected with inset ends. */
+final class CurvedSystemOpening {
+    private CurvedSystemOpening() {}
+
+    static void recover(List<SystemRun> systems, List<StaffRun> staffs, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height, SelectedMeasureOrigins origins) {
+        if (prepared == null || source == null || source == prepared || source.length != prepared.length)
+            return;
+        for (int n = 0; n + 1 < systems.size(); n++) {
+            var leadingSystem = systems.get(n);
+            var followingSystem = systems.get(n + 1);
+            if (leadingSystem.members.size() != 1
+                    || followingSystem.members.size() < 2 || followingSystem.members.size() > 3) continue;
+            var lead = leadingSystem.firstStaff;
+            var high = followingSystem.members.get(0);
+            var low = followingSystem.members.get(1);
+            float gap = Math.max(lead.gap(), Math.max(high.gap(), low.gap()));
+            if (lead.track() == null || high.track() == null || low.track() == null
+                    || gap < 7 || gap > 26 || Math.abs(high.left() - lead.left()) > gap * 4
+                    || low.left() - high.left() < gap * 5 || low.left() - high.left() > gap * 27
+                    || high.top() - lead.bottom() < gap * 5 || high.top() - lead.bottom() > gap * 17
+                    || low.top() - high.bottom() < gap * 5 || low.top() - high.bottom() > gap * 17) continue;
+            int x = findOpening(lead, high, prepared, source, width, height, gap);
+            if (x < 0) continue;
+            var continued = new ArrayList<StaffPitchTrack>();
+            for (StaffRun row : List.of(lead, high, low)) {
+                var track = verifiedLeftContinuation(row, labels, prepared, source, width, height, x);
+                continued.add(track);
+            }
+            if (continued.contains(null)) continue;
+            var upperFrame = continued.get(0).at(x);
+            var lowerFrame = continued.get(2).at(x);
+            int top = Math.round(upperFrame[0] - 4 * upperFrame[1]);
+            int bottom = Math.round(lowerFrame[0]);
+            int endpoint = -1;
+            for (int offset = -1; offset <= 1; offset++) {
+                for (int shift = -Math.round(gap * .9f); shift <= Math.round(gap * .9f); shift++) {
+                    if (joinedStroke(prepared, source, width, x + offset, x + shift, top, bottom, gap, .92f))
+                        endpoint = x + shift;
+                }
+            }
+            if (endpoint == -1) continue;
+            var bounds = new TreeSet<Integer>();
+            bounds.addAll(high.boundaries());
+            bounds.addAll(low.boundaries());
+            int closing = bounds.last();
+            int seedAt = Math.min(high.right(), low.right()) - Math.round(gap * 2);
+            if (closing - seedAt < gap * 7 || closing - seedAt > gap * 36) continue;
+            var highTail = recoverRightContinuation(high, labels, prepared, source, width, height, seedAt, closing);
+            var lowTail = recoverRightContinuation(low, labels, prepared, source, width, height, seedAt, closing);
+            if (highTail == null || lowTail == null) continue;
+            var cuts = connectedCuts(bounds, highTail, lowTail, continued.get(1), continued.get(2),
+                    prepared, source, width, height, seedAt, Math.max(lead.left(), low.left()), gap);
+            if (cuts.size() < 2 || Math.abs(cuts.get(cuts.size() - 1) - closing) > gap) continue;
+            if (cuts.subList(0, cuts.size() - 1).stream().noneMatch(cut ->
+                    high.boundaries().stream().anyMatch(k -> Math.abs(k - cut) < gap)
+                            && low.boundaries().stream().anyMatch(k -> Math.abs(k - cut) < gap)
+                            && lead.boundaries().stream().anyMatch(k -> Math.abs(k - cut) < gap))) continue;
+            StaffRun alias = followingSystem.members.size() == 3 ? followingSystem.members.get(2) : null;
+            boolean separateAlias = false;
+            if (alias == null && n + 2 < systems.size() && systems.get(n + 2).members.size() == 1) {
+                var next = systems.get(n + 2).firstStaff;
+                if (next.track() == null && next.top() - low.bottom() >= 0 && next.top() - low.bottom() < gap * 3) {
+                    alias = next;
+                    separateAlias = true;
+                }
+            }
+            if (alias != null && !reusedLeftInk(alias, continued.get(2), source, prepared, width, height, x, gap))
+                continue;
+            // Install one physical grid only after the opening, closing, and a common divider agree.
+            var verifiedBounds = new ArrayList<Integer>();
+            verifiedBounds.add((x + endpoint) / 2);
+            verifiedBounds.addAll(cuts);
+            var rows = new ArrayList<StaffRun>();
+            for (int i = 0; i < 3; i++) {
+                var old = List.of(lead, high, low).get(i);
+                StaffPitchTrack track = continued.get(i);
+                if (i > 0) track = mergeOpeningAndClosing(track, i == 1 ? highTail : lowTail, x, seedAt, closing);
+                var row = new StaffRun(old.top(), old.bottom(), old.gap(), verifiedBounds.get(0),
+                        verifiedBounds.get(verifiedBounds.size() - 1), verifiedBounds, old.slope(), track);
+                rows.add(row);
+                staffs.set(staffs.indexOf(old), row);
+                if (origins != null)
+                    origins.born(row, nominalRails(row), row.gap(), row.left(), row.right(), row.slope(), track);
+            }
+            if (alias != null) staffs.remove(alias);
+            var rebuilt = new SystemRun(rows.get(0));
+            rebuilt.members.addAll(rows.subList(1, 3));
+            rebuilt.lastStaff = rows.get(2);
+            rebuilt.bottom = rebuilt.lastStaff.bottom();
+            rebuilt.gap = (lead.gap() + high.gap() + low.gap()) / 3;
+            rebuilt.boundaries = List.copyOf(verifiedBounds);
+            if (separateAlias) systems.remove(n + 2);
+            systems.remove(n + 1);
+            systems.set(n, rebuilt);
+        }
+    }
+
+    private static int findOpening(StaffRun lead, StaffRun high, byte[] prepared,
+            byte[] source, int width, int height, float gap) {
+        // The semantic starts may lie inside a bracketed system after a severe warp.
+        int rawLeft = Math.min(lead.left(), high.left());
+        int outer = Math.max(5, rawLeft - Math.round(gap * 10));
+        int inner = rawLeft - Math.round(gap * 2);
+        var openings = new ArrayList<Integer>();
+        for (int x = outer; x <= inner; x++) {
+            var yLead = lead.track().at(x);
+            var yHigh = high.track().at(x);
+            int start = Math.round(yLead[0]);
+            int stop = Math.round(yHigh[0] - 4 * yHigh[1]);
+            if (start < 2 || stop >= height - 2 || stop - start < gap * 5
+                    || stop - start > gap * 17) continue;
+            for (int shift = -Math.round(gap * .35f); shift <= Math.round(gap * .35f); shift++) {
+                if (joinedStroke(prepared, source, width, x, x + shift, start, stop, gap, .88f)) {
+                    openings.add(x);
+                    break;
+                }
+            }
+        }
+        if (openings.isEmpty() || openings.get(openings.size() - 1) - openings.get(0) > gap * .65f)
+            return -1;
+        return openings.get(openings.size() / 2);
+    }
+
+    private static List<Integer> connectedCuts(TreeSet<Integer> bounds,
+            StaffPitchTrack highTail, StaffPitchTrack lowTail, StaffPitchTrack high, StaffPitchTrack low,
+            byte[] prepared, byte[] source, int width, int height, int seedAt, int left, float gap) {
+        var cuts = new ArrayList<Integer>();
+        for (int cut : bounds) {
+            if (cut < left + gap * 3) continue;
+            int reach = Math.round(gap * .8f);
+            var upper = cut >= seedAt ? highTail : high;
+            var lower = cut >= seedAt ? lowTail : low;
+            int best = -1;
+            for (int shift = 0; shift <= reach * 2 && best < 0; shift++) {
+                int axis = cut + (shift % 2 == 0 ? shift / 2 : -(shift + 1) / 2);
+                var f = upper.at(axis);
+                int first = Math.round(f[0]);
+                for (int dx = -reach; dx <= reach; dx++) {
+                    var t = lower.at(axis + dx);
+                    int last = Math.round(t[0] - 4 * t[1]);
+                    if (first < 0 || last >= height || last - first < gap * 3 || last - first > gap * 18)
+                        continue;
+                    if (joinedStroke(prepared, source, width, axis, axis + dx, first, last, gap, .90f)) {
+                        best = (axis + axis + dx) / 2;
+                        break;
+                    }
+                }
+            }
+            if (best >= 0 && (cuts.isEmpty() || best - cuts.get(cuts.size() - 1) > gap * 2))
+                cuts.add(best);
+        }
+        return cuts;
+    }
+
+    private static StaffPitchTrack verifiedLeftContinuation(StaffRun row, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, int opening) {
+        int x = row.left() + Math.round(row.gap() * 5);
+        if (row.right() - x < 5 || x - opening < row.gap() * 4) return null;
+        var seed = nearestSourceSample(row, labels, source, width, height, x);
+        if (seed == null) return null;
+        var backward = CurvedStaffTrack.extendLeft(source, width, height, Math.max(4, opening - 12),
+                new float[]{x, seed[0], seed[1]});
+        if (backward.size() < 5) return null;
+        java.util.Collections.reverse(backward);
+        var points = new ArrayList<float[]>();
+        for (int i = 0; i < 7; i++)
+            points.add(backward.get(i * (backward.size() - 1) / 6));
+        points.add(new float[]{x, seed[0], seed[1]});
+        for (int i = 1; i <= 5; i++) {
+            int col = x + i * (row.right() - x) / 5;
+            var f = row.track().at(col);
+            points.add(new float[]{col,f[0],f[1]});
+        }
+        var track = StaffPitchTrack.fromVerifiedSamples(points);
+        PrintedStaffAdmission.Rules rails = (line, col) -> {
+            var f = track.at(col);
+            return f[0] - (4-line) * f[1];
+        };
+        int start = opening + Math.round(row.gap() * 2);
+        int finish = x - Math.round(row.gap());
+        var original = PrintedStaffAdmission.railEvidence(source, width, height, start, finish, row.gap(), rails);
+        var corrected = PrintedStaffAdmission.railEvidence(prepared, width, height, start, finish, row.gap(), rails);
+        return original.alignedColumns() >= .6f * original.columns()
+                && corrected.alignedColumns() >= .6f * corrected.columns()
+                // A clef may interrupt the opening rails, so require coverage and a continuous segment.
+                && original.longestRun() >= 2 * row.gap()
+                && corrected.longestRun() >= 2 * row.gap() ? track : null;
+    }
+
+    private static float[] nearestSourceSample(StaffRun row, byte[] labels, byte[] source,
+            int width, int height, int x) {
+        var estimated = row.track().at(x);
+        float[] seed = null;
+        float distance = Float.POSITIVE_INFINITY;
+        for (int step = -4; step <= 4; step++) {
+            for (float slope : new float[]{row.slope(), 0, -.08f, -.12f, -.16f, .08f, .12f}) {
+                for (float scale : new float[]{1, 1.1f, .9f}) {
+                    var sample = StaffPitchTrack.localRulesWithSlope(labels, source, width, height, x,
+                            -200, -199, estimated[0] + step * row.gap() * .45f, estimated[1] * scale,
+                            slope, false, true, 238);
+                    if (sample == null) continue;
+                    float delta = Math.abs(sample[0] - estimated[0]) + 2 * Math.abs(sample[1] - estimated[1]);
+                    if (delta >= distance) continue;
+                    seed = sample;
+                    distance = delta;
+                }
+            }
+        }
+        return seed;
+    }
+
+    private static StaffPitchTrack recoverRightContinuation(StaffRun row, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, int anchor, int closing) {
+        var seed = nearestSourceSample(row, labels, source, width, height, anchor);
+        if (seed == null) return null;
+        var tail = CurvedStaffTrack.extend(source, width, height, Math.min(width - 4, closing + 12),
+                new float[]{anchor, seed[0], seed[1]});
+        if (tail.size() < 10) return null;
+        var points = new ArrayList<float[]>();
+        points.add(new float[]{anchor, seed[0], seed[1]});
+        for (int i = 1; i <= 8; i++) points.add(tail.get(i * tail.size() / 9));
+        points.add(tail.get(tail.size() - 1));
+        var track = StaffPitchTrack.fromVerifiedSamples(points);
+        PrintedStaffAdmission.Rules rules = (line, col) -> {
+            var f = track.at(col);
+            return f[0] - (4-line) * f[1];
+        };
+        int start = anchor + Math.round(row.gap());
+        int stop = closing - Math.round(row.gap());
+        var raw = PrintedStaffAdmission.railEvidence(source,width, height, start, stop, row.gap(), rules);
+        var fixed = PrintedStaffAdmission.railEvidence(prepared,width, height, start, stop, row.gap(), rules);
+        return raw.printed() && fixed.printed() && raw.alignedColumns() >= .45f * raw.columns()
+                && fixed.alignedColumns() >= .45f * fixed.columns() ? track : null;
+    }
+
+    private static StaffPitchTrack mergeOpeningAndClosing(StaffPitchTrack opening, StaffPitchTrack closing,
+            int first, int pivot, int last) {
+        var samples = new ArrayList<float[]>();
+        for (int i = 0; i < 9; i++) {
+            int column = first + i * (pivot - first) / 9;
+            var frame = opening.at(column);
+            samples.add(new float[]{column, frame[0], frame[1]});
+        }
+        for (int i = 0; i < 4; i++) {
+            int column = pivot + i * (last - pivot) / 3;
+            var frame = closing.at(column);
+            samples.add(new float[]{column, frame[0], frame[1]});
+        }
+        return StaffPitchTrack.fromVerifiedSamples(samples);
+    }
+
+    private static int[] nominalRails(StaffRun staff) {
+        int[] rows = new int[5];
+        for (int i = 0; i < rows.length; i++) rows[i] = Math.round(staff.top() + i * staff.gap());
+        return rows;
+    }
+
+    private static boolean reusedLeftInk(StaffRun alias, StaffPitchTrack track, byte[] raw, byte[] prepared,
+            int width, int height, int opening, float gap) {
+        if (alias.track() != null || alias.boundaries().size() != 2 || alias.left() < opening - gap
+                || alias.right() - alias.left() > width * .35f) return false;
+        var owned = new java.util.BitSet(raw.length);
+        for (int x = alias.left(); x <= alias.right(); x++) {
+            var frame = track.at(x);
+            int radius = Math.round(frame[1] * .32f);
+            for (int line = 0; line < 5; line++) {
+                int y = Math.round(frame[0] - line * frame[1]);
+                for (int dy = -radius; dy <= radius; dy++)
+                    if (y + dy >= 0 && y + dy < height) owned.set((y + dy) * width + x);
+            }
+        }
+        PrintedStaffAdmission.Rules rules = (line, col) ->
+                alias.top() + line * alias.gap() + alias.slope() * (col - width / 2f);
+        for (byte[] plane : new byte[][]{raw,prepared}) {
+            var remainder = PrintedStaffAdmission.railEvidence(plane, width, height, alias.left(), alias.right(),
+                    alias.gap(), rules, owned);
+            boolean fragments = InteriorStaffScaleEvidence.printedFragments(plane, width, height,
+                    alias.left(), alias.right(), alias.gap(), rules, Math.round(alias.gap() * 3),owned);
+            if (remainder.alignedColumns() >= 12 || fragments) return false;
+        }
+        return true;
+    }
+}

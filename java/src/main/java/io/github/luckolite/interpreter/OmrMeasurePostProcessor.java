@@ -91,6 +91,7 @@ final class OmrMeasurePostProcessor {
         removeCompressedInteriorFragments(staffs, gray, source, width, height);
         addClippedStaff(staffs, labels, gray, width, height);
         List<SystemRun> systems = mergeAlignedStaffs(staffs, labels, gray, source, width, height);
+        CurvedSystemOpening.recover(systems, staffs, labels, gray, source, width, height, origins);
         if (gray != null) recoverLeadingInsetStack(systems, gray, width, height);
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
         recoverFaintConnectedBars(systems, labels, gray, width, height);
@@ -5616,7 +5617,7 @@ final class OmrMeasurePostProcessor {
         first.boundaries = List.copyOf(cuts);
     }
 
-    private static boolean joinedStroke(byte[] gray, byte[] source, int width, int a, int b,
+    static boolean joinedStroke(byte[] gray, byte[] source, int width, int a, int b,
             int firstRow, int lastRow, float gap, float fraction) {
         int radius = Math.max(1, Math.round(gap * .11f));
         int flank = radius * 3;
@@ -7190,7 +7191,7 @@ final class OmrMeasurePostProcessor {
         return false;
     }
 
-    private record StaffRun(
+    record StaffRun(
             int top,
             int bottom,
             float gap,
@@ -7211,7 +7212,7 @@ final class OmrMeasurePostProcessor {
         }
     }
 
-    private static final class SystemRun {
+    static final class SystemRun {
         final int top;
         int bottom;
         float gap;

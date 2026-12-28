@@ -13,6 +13,16 @@ final class CurvedStaffTrack {
 
     static List<float[]> extend(byte[] source, int width, int height, int right,
             float[] seed) {
+        return extend(source, width, height, right, seed, false);
+    }
+
+    static List<float[]> extendLeft(byte[] source, int width, int height, int left, float[] seed) {
+        return extend(source, width, height, width - 1 - left,
+                new float[]{width - 1 - seed[0], seed[1], seed[2]}, true);
+    }
+
+    private static List<float[]> extend(byte[] source, int width, int height, int right,
+            float[] seed, boolean reversed) {
         float gap = seed[2];
         int from = Math.round(seed[0]), stride = Math.max(5, Math.round(gap * .57f));
         int steps = (right - from - 3) / stride;
@@ -30,7 +40,8 @@ final class CurvedStaffTrack {
         int[] support = new int[height];
         int flank = Math.max(2, Math.round(gap * .29f));
         for (int i = 0; i < steps; i++) {
-            int x = from + (i+1) * stride;
+            int column = from + (i + 1) * stride;
+            int x = reversed ? width - 1 - column : column;
             for (int y = Math.max(flank + 1, firstY - pad * 3); y <= Math.min(height-flank-2, lastY+1); y++) {
                 int max = 0;
                 for (int offset = -1; offset <= 1; offset++) {
@@ -74,7 +85,8 @@ final class CurvedStaffTrack {
         var tail = new ArrayList<float[]>();
         for (int i = steps - 1; i >= 0; i--) {
             int move = predecessors[i][state];
-            tail.add(new float[] {from+(i+1)*stride, firstY+state/spacingSteps,
+            int column = from + (i + 1) * stride;
+            tail.add(new float[] {reversed ? width - 1 - column : column, firstY+state/spacingSteps,
                     gap + (state%spacingSteps-gapCenter)*spacingStep});
             state -= (move/3-2)*spacingSteps+move%3-1;
         }

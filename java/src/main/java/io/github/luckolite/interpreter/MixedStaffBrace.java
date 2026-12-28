@@ -37,7 +37,7 @@ final class MixedStaffBrace {
                 var staff = staffs.get(first + lane);
                 var track = tracks.get(first + lane);
                 if (staff.index() != lane || staff.count() != count || track.rows == null
-                        || Math.abs(track.rows[0] - staff.top()) > track.gap * .55f) return List.of();
+                        || !sameStaffFrame(track, staff)) return List.of();
             }
             var upper = tracks.get(first + count - 2);
             var lower = tracks.get(first + count - 1);
@@ -55,6 +55,21 @@ final class MixedStaffBrace {
             start = end;
         }
         return first == staffs.size() ? List.copyOf(systems) : List.of();
+    }
+
+    private static boolean sameStaffFrame(SelectedMeasureOrigins.PhysicalMember track,
+            PlayingTechniqueDetector.Staff staff) {
+        if (Math.abs(track.rows[0] - staff.top()) <= track.gap * .55f) return true;
+        if (track.track == null) return false;
+        // On a warped page the two passes can anchor the same staff at different columns.
+        for (int i = 3; i <= 7; i++) {
+            int x = track.left + (track.right - track.left) * i / 10;
+            var rails = track.track.at(x);
+            if (Math.abs(rails[0] - 4 * rails[1] - staff.top()) <= track.gap * .55f
+                    && Math.abs(rails[0] - staff.bottom()) <= track.gap * .55f
+                    && Math.abs(rails[1] - staff.gap()) <= track.gap * .2f) return true;
+        }
+        return false;
     }
 
     private static List<Float> bounds(MeasureRegion measure) {
