@@ -8291,12 +8291,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "fbc683f903129b26ac298f2fc8ce09b77ae0799a8a460cef058de024d679c30b",
+      "source_sha256": "9e07e4664130390014f59bdd1e6a4dd7491bcb0fba60b57c7355a849b9d82d90",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "f6d29b1a2376332eba6dc2d63d1f12a716ec9226e3d26d508ae8fde4ffd0e9e0",
+      "source_normalized_sha256": "2dafce7eeca0b293036a9776770c13e14c93fe0a7f929b50c99977d1707f4aec",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "fafac64dea2a6966c6d15457d89bbde49bb187c5fa142e0008f386f01cf61d53",
+      "standalone_sha256": "ad6ebb642349894a044007230089d813e623a35f81b70b3d395d6b85de312f4e",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8315,8 +8315,8 @@
         "new_production_dependencies": 0,
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
-      "reviewed_source_state": "isolated-curved-opening-integration",
-      "standalone_normalized_sha256": "437a853e743c24dcbe423dd46503bb1cfaddde757c33565554c4c9018c4060fa",
+      "reviewed_source_state": "isolated-courtesy-closing-integration",
+      "standalone_normalized_sha256": "b15e08eb10197cbcd220ee367c711264b5431bdcce32f2d39a57b26027d6a18b",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8362,7 +8362,8 @@
       "speed_review": "Skip the source raster geometry check when too few prepared systems would make source selection impossible.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
-      "curved_opening_review": "Both geometry passes apply the same source-backed opening recovery before subsequent barline repair."
+      "curved_opening_review": "Both geometry passes apply the same source-backed opening recovery before subsequent barline repair.",
+      "courtesy_closing_review": "Both geometry passes apply the same source-owned courtesy cancellation boundary before serializing measures."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -35829,6 +35830,17 @@
       "standalone_normalized_sha256": "f1f45113643bb90097f9210ef00fae6ca1d3d02d5fe7affc3c89006f0b4c8274",
       "reviewed_source_state": "isolated-curved-opening-integration",
       "curved_opening_review": "Both decoders require a two-plane system shaft, recovered staff rails, and corroborated piano dividers before rejoining split curved systems."
+    },
+    "CourtesyCancellationClosing.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/CourtesyCancellationClosing.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CourtesyCancellationClosing.java",
+      "license": "Apache-2.0",
+      "source_sha256": "ab058186b817f570dbbc53f570c401a6a23c2ce7e6c9b177c6cdd629ff1a6d31",
+      "source_normalized_sha256": "88f166a4676733a906514109f9f97db699d7d6393acb588ebe1abe06c9e255f1",
+      "standalone_sha256": "e64219fb393bbfd6bcfd535094ad11e501443f6c3cd2683260968faadc7ad9b6",
+      "standalone_normalized_sha256": "9a117dbabee2b477479adfad0efef9f5e0d9724fa2692235ffbe3b9e20cbe0a3",
+      "reviewed_source_state": "isolated-courtesy-closing-integration",
+      "courtesy_closing_review": "Both decoders end a single-staff playable range at a double rule only when both raster planes prove a cancellation preview and the tail has no independent note or rest."
     }
   },
   "finite_curved_approach_review": {
