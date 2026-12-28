@@ -18372,7 +18372,7 @@ final class OmrScoreInterpreter {
                                     flatSearchRight,
                                     staff,
                                     doubleBar && clef == null,
-                                    signatureHeader);
+                                    signatureHeader, repeatedSharpSource);
                     // countFlatSpines verifies the alternating fourth/fifth heights;
                     // parallel spines of one sharp cannot establish that ordered run.
                     if (signatureHeader && spines > flats) {
@@ -18383,7 +18383,7 @@ final class OmrScoreInterpreter {
                                     run.get(run.size() - 1).x, boundary, staff, staffs);
                         if (Float.isFinite(stop))
                             spines = countHeaderFlatSpines(
-                                    labels, gray, width, height, left, stop, staff, false, true);
+                                    labels, gray, width, height, left, stop, staff, false, true, repeatedSharpSource);
                     }
                     if (!firstInRow && clef == null && run.size() == 1
                             && RepeatBarlineNoteAliases.ownsSignatureStem(gray, annotationRaw,
@@ -22592,13 +22592,20 @@ final class OmrScoreInterpreter {
             Staff staff,
             boolean doubleBar,
             boolean endpoints) {
+        return countHeaderFlatSpines(labels, gray, width, height, boundary, right, staff,
+                doubleBar, endpoints, null);
+    }
+
+    private static int countHeaderFlatSpines(
+            byte[] labels, byte[] gray, int width, int height, float boundary, float right,
+            Staff staff, boolean doubleBar, boolean endpoints, byte[] source) {
         return Math.max(
                 countFlatSpines(
                         labels, gray, width, height, boundary, right, staff, doubleBar, false,
-                        endpoints),
+                        endpoints, source),
                 countFlatSpines(
                         labels, gray, width, height, boundary, right, staff, doubleBar, true,
-                        endpoints));
+                        endpoints, source));
     }
 
     private static int countFlatSpines(
@@ -22611,7 +22618,7 @@ final class OmrScoreInterpreter {
             Staff staff,
             boolean doubleBar,
             boolean recover,
-            boolean endpoints) {
+            boolean endpoints, byte[] source) {
         int leftX = Math.max(0, Math.round(boundary + (doubleBar ? staff.gap * .42f : 0f)));
         int rightX = Math.min(width - 1, Math.round(right));
         int top = Math.max(0, Math.round(staff.top - staff.gap * 2.25f));
@@ -22723,6 +22730,15 @@ final class OmrScoreInterpreter {
                             Math.round(edge[3]),
                             staff.gap)) spines.remove(0);
         }
+        // A note's natural can follow a flat with exactly the expected spacing
+        // for the next flat. Its two linked, offset stems end the header run.
+        for (int i = 0; i + 1 < spines.size(); i++) {
+            if (headerNaturalOwnsSpines(labels, gray, source, width, spines.get(i), spines.get(i + 1),
+                    staff.gap)) {
+                spines.subList(i, spines.size()).clear();
+                break;
+            }
+        }
         if (spines.isEmpty()) return 0;
         // Full flat shafts may pick up an extra rule at their upper end. Their lower
         // endpoints retain the signature pattern; shorter clef/meter strokes do not.
@@ -22733,6 +22749,35 @@ final class OmrScoreInterpreter {
         return Math.max(
                 orderedFlatSpines(spines, staff.gap, 1),
                 endpoints && full.size() >= 3 ? orderedFlatSpines(full, staff.gap, 3) : 0);
+    }
+
+    private static boolean headerNaturalOwnsSpines(byte[] labels, byte[] gray, byte[] source, int width,
+            float[] left, float[] right, float gap) {
+        float span = right[0] - left[0];
+        if (!sameRaster(gray, source) || span < gap * .30f || span > gap * .70f
+                || right[5] - left[5] < gap * .45f || right[5] - left[5] > gap * 1.25f
+                || right[3] - left[3] < gap * .45f || right[3] - left[3] > gap * 1.05f) return false;
+        int lx = Math.round(left[0]), rx = Math.round(right[0]);
+        int from = Math.round(right[5]), to = Math.round(left[3]);
+        int inside = (lx + rx + 1) / 2;
+        // Only connectors owned by accidental labels participate. Staff-rule
+        // pixels can lengthen a shaft but cannot close the natural's counter.
+        int upper = 0, opening = 0, lower = 0;
+        for (int y = from; y <= to; y++) {
+            int at = y * width + inside;
+            boolean bridge = labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY
+                    && (gray[at] & 255) < 155 && (source[at] & 255) < 155;
+            if (bridge) {
+                if (opening >= Math.max(2, Math.round(gap * .11f))) lower++;
+                else {
+                    upper++;
+                    opening = 0;
+                }
+            } else if (upper >= gap * .22f && lower == 0) {
+                opening++;
+            }
+        }
+        return upper >= gap * .22f && lower >= gap * .22f;
     }
 
     private static int orderedFlatSpines(List<float[]> spines, float gap, int ordinate) {
