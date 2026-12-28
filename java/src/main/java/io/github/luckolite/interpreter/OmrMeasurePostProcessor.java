@@ -686,6 +686,124 @@ final class OmrMeasurePostProcessor {
         return false;
     }
 
+    /** A page-wide preparation can mistake disconnected edge strokes for the end of several systems.
+     * Re-read the source only when both rasters support the earlier closing rules and the alleged
+     * extensions have neither playable heads nor connected staff rules.
+     */
+    static StaffSystems sourceForDetachedTails(StaffSystems preferred, byte[] labels, byte[] source,
+            SelectedMeasureOrigins origins) {
+        var prepared = preferred.gray();
+        if (source == null || prepared == null || source == prepared || source.length != prepared.length
+                || preferred.systems().size() < 3) return null;
+        int width = preferred.width(), height = preferred.height();
+        var suspect = new BitSet();
+        for (int i = 0; i < preferred.systems().size(); i++) {
+            var row = preferred.systems().get(i);
+            if (detachedTail(row, labels, prepared, source, width, height)) suspect.set(i);
+        }
+        if (suspect.cardinality() < 2) return null;
+        var alternateOrigins = origins == null ? null : new SelectedMeasureOrigins();
+        var alternate = detectSystems(labels, source, width, height, alternateOrigins);
+        if (preferred.systems().size() != alternate.systems().size()) return null;
+        int removed = 0;
+        for (int i = 0; i < preferred.systems().size(); i++) {
+            var oldRow = preferred.systems().get(i);
+            var newRow = alternate.systems().get(i);
+            float gap = oldRow.gap;
+            if (oldRow.members.size() != newRow.members.size()
+                    || Math.abs(oldRow.top - newRow.top) > gap * .5f
+                    || Math.abs(oldRow.bottom - newRow.bottom) > gap * .5f
+                    || Math.abs(oldRow.boundaries.get(0) - newRow.boundaries.get(0)) > gap * .5f)
+                return null;
+            for (int staff = 0; staff < oldRow.members.size(); staff++) {
+                var before = oldRow.members.get(staff);
+                var after = newRow.members.get(staff);
+                if (Math.abs(before.top - after.top) > gap * .5f
+                        || Math.abs(before.bottom - after.bottom) > gap * .5f
+                        || Math.abs(before.gap - after.gap) > gap * .15f) return null;
+            }
+            var before = oldRow.boundaries;
+            var after = newRow.boundaries;
+            int oldEnd = before.get(before.size() - 1), newEnd = after.get(after.size() - 1);
+            float tolerance = gap * .75f;
+            boolean trimmed = Math.abs(oldEnd - newEnd) > tolerance;
+            if (trimmed) {
+                if (!suspect.get(i) || Math.abs(newEnd - before.get(before.size() - 2)) > tolerance) return null;
+                removed++;
+            }
+            for (int column : before.subList(1, before.size() - 1))
+                if (after.stream().noneMatch(x -> Math.abs(x - column) <= tolerance)) return null;
+            for (int column : after.subList(1, after.size() - 1)) {
+                if (before.stream().anyMatch(x -> Math.abs(x - column) <= tolerance)) continue;
+                if (!corroboratedSourceJoin(newRow, prepared, source, width, height, column)) return null;
+            }
+        }
+        if (removed < 2) return null;
+        if (origins != null) origins.adoptDetection(alternateOrigins);
+        return alternate;
+    }
+
+    private static boolean corroboratedSourceJoin(SystemRun row, byte[] prepared, byte[] source,
+            int width, int height, int x) {
+        if (row.members.size() != 2) return false;
+        var upper = row.firstStaff;
+        var lower = row.lastStaff;
+        float gap = row.gap;
+        int upperOffset = Math.round(upper.slope * (x - width * .5f));
+        int lowerOffset = Math.round(lower.slope * (x - width * .5f));
+        int top = upper.top + upperOffset, bottom = lower.bottom + lowerOffset;
+        int reach = Math.max(3, Math.round(gap * .32f));
+        if (top <= gap || bottom + gap >= height || x < reach * 2 || x + reach * 2 >= width)
+            return false;
+        return faintConnectedAxis(source, width, height, x, top, upper.bottom + upperOffset,
+                lower.top + lowerOffset, bottom, reach, gap)
+                && verticalRuleAt(prepared, width, x, top, bottom, gap)
+                && horizontalStaffBeside(prepared, width, height, x, upper.top, upper.gap, upper.slope, upper.track)
+                && horizontalStaffBeside(prepared, width, height, x, lower.top, lower.gap, lower.slope, lower.track);
+    }
+
+    private static boolean detachedTail(SystemRun row, byte[] labels, byte[] gray, byte[] source,
+            int width, int height) {
+        var cuts = row.boundaries;
+        int count = cuts.size();
+        if (row.members.size() != 2 || count < 4 || row.gap < 8 || row.gap > 28) return false;
+        int cut = cuts.get(count - 2), end = cuts.get(count - 1), prior = cuts.get(count - 3);
+        float gap = row.gap;
+        if (cut < gap * 3 || end >= width || end - cut < gap * 4.5f || end - cut > gap * 10
+                || cut - prior < 2 * (end - cut)) return false;
+        int tailStart = cut + Math.round(1.1f * gap), tailEnd = end - Math.round(.7f * gap);
+        for (var staff : row.members) {
+            int from = Math.max(0, staff.top - Math.round(staff.gap));
+            int to = Math.min(height - 1, staff.bottom + Math.round(staff.gap));
+            if (countLabel(labels, width, height, NOTEHEAD, tailStart, end, from, to) > 0
+                    || countLabel(labels, width, height, CLEF_OR_KEY, tailStart, end, from, to) > 0) return false;
+            int step = Math.max(2, Math.round(staff.gap * .4f));
+            for (int x = tailStart; x <= tailEnd; x += step) {
+                if (railCountAt(source, width, height, staff, x) >= 3
+                        || railCountAt(gray, width, height, staff, x) >= 3) return false;
+            }
+        }
+        int search = Math.round(.65f * gap);
+        for (int x = cut - search; x <= cut + search; x++) {
+            int top = Math.round(row.firstStaff.top + row.firstStaff.slope * (x - width * .5f));
+            int bottom = Math.round(row.lastStaff.bottom + row.lastStaff.slope * (x - width * .5f));
+            if (top < 0 || bottom >= height || top >= bottom
+                    || !verticalRuleAt(source, width, x, top, bottom, gap)
+                    || !verticalRuleAt(gray, width, x, top, bottom, gap)) continue;
+            int before = x - Math.round(gap);
+            boolean connected = true;
+            for (var staff : row.members) {
+                if (railCountAt(source, width, height, staff, before) < 4
+                        || railCountAt(gray, width, height, staff, before) < 4) {
+                    connected = false;
+                    break;
+                }
+            }
+            if (connected) return true;
+        }
+        return false;
+    }
+
     /** The source must independently preserve every printed system and backed divider. */
     static boolean sourceGeometryBetter(
             byte[] labels, byte[] original, byte[] prepared, int width, int height) {

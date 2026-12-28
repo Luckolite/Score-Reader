@@ -71,6 +71,11 @@ public final class NativeDecoderStages {
         gray = geometryRaster(labels, gray, source, width, height);
         var systems = OmrMeasurePostProcessor.detectSystems(labels, gray, source, width, height, origins);
         byte[] layoutGray = gray;
+        var sourceSystems = OmrMeasurePostProcessor.sourceForDetachedTails(systems, labels, source, origins);
+        if (sourceSystems != null) {
+            layoutGray = source;
+            systems = sourceSystems;
+        }
         CompactStaffRailRecovery.Pair compactPair = null;
         if (gray != null && systems.canRecoverCompactPair()) {
             var evidence = CompactStaffRailRecovery.prove(labels, source, width, height);

@@ -112,6 +112,21 @@ public final class SelectedMeasureOrigins {
                         || gray.length != labels.length;
     }
 
+    /** Keep the owner identities captured during an accepted alternate staff detection. */
+    void adoptDetection(SelectedMeasureOrigins alternate) {
+        origins.clear();
+        origins.putAll(alternate.origins);
+        births.clear();
+        births.putAll(alternate.births);
+        invocation = alternate.invocation;
+        sourceLabels = alternate.sourceLabels;
+        sourceGray = alternate.sourceGray;
+        finalLabels = alternate.finalLabels;
+        width = alternate.width;
+        height = alternate.height;
+        incomplete = alternate.incomplete;
+    }
+
     /** A new header pass emits fresh regions from the same physical staff detections. */
     void reframeMeasures(boolean incompleteStaffs) {
         origins.clear();

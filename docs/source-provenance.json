@@ -7681,21 +7681,22 @@
     },
     "NativeDecoderStages.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NativeDecoderStages.java",
-      "source_sha256": "596dc6e1a8316ddbf3fbd247dee359dee910056c6166a889fe01561b423b58d5",
+      "source_sha256": "b679f0f76f5f920c8774b8f2dcd1798ac0297b10141a0edda44f4dbd643a867d",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
-      "source_normalized_sha256": "691fb50407a6e43aa4d447ef92c23604dea12a31ee27acefdaf394acb009f0da",
-      "standalone_sha256": "cbdf6c5d243ff107617b83d7fa2adc53924f07ace92dcb53c3cb6e08eae66bc4",
+      "source_normalized_sha256": "57f47891ca6f26c2f1250b952efd68e2badc26458d253b2bac037922ad5fef70",
+      "standalone_sha256": "a23544af5f1c257e9910c50136ad61435414c906fe2fed6c321859dfc0782b48",
       "license": "Apache-2.0",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "review_note": "For an isolated narrow pair, both pass the final source-verified geometry to the existing pitch memo only when the emitted cuts agree. Existing compact and raster selection behavior is preserved.",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NativeDecoderStages.java",
-      "standalone_normalized_sha256": "d9af1d2a9c234965a65bf313fb835c82d6a96742c8fa84623e87800706a924a7",
+      "standalone_normalized_sha256": "d6a81252385aadb7002108dd7430c3477fdf8e6a6b6ad1726655a71d542f67e8",
       "app_optimization_port_review": "Reuses early stage inputs in the existing desktop decoder entry point.",
       "parallel_interpreter_review": "Namespace-identical geometry stage; paired camera recovery resides in a dedicated adapter.",
       "layout_sync_review": "Standalone selects the geometry raster inside the common stage for both prefetched and direct decoding. Android and Windows apply the identical whitening check in NativeCameraGeometry before the retry.",
-      "sequence89_review": "Reviewed corresponding optical and timing changes in both implementations of NativeDecoderStages."
+      "sequence89_review": "Reviewed corresponding optical and timing changes in both implementations of NativeDecoderStages.",
+      "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations."
     },
     "NativeDecoderWire.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NativeDecoderWire.java",
@@ -8298,12 +8299,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "fbe342678b6b217b63a496aea5c07810be383f2fae60efad9a35aa501481d1ba",
+      "source_sha256": "689e6d9ba4edba320fdb261f0031a543657864c6ade98fed057ca2152690f7ff",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "fbe342678b6b217b63a496aea5c07810be383f2fae60efad9a35aa501481d1ba",
+      "source_normalized_sha256": "689e6d9ba4edba320fdb261f0031a543657864c6ade98fed057ca2152690f7ff",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "6ffab04df0d9d3b509bad9fd07b0d2f9b45899b8b830052a49bb72c284ffcb47",
+      "standalone_sha256": "08b71118b657b541b384ee65c56ad06d5e9109a5baec362594320977a6dc1925",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8323,7 +8324,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "6ffab04df0d9d3b509bad9fd07b0d2f9b45899b8b830052a49bb72c284ffcb47",
+      "standalone_normalized_sha256": "08b71118b657b541b384ee65c56ad06d5e9109a5baec362594320977a6dc1925",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8370,7 +8371,8 @@
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
       "curved_opening_review": "Both geometry passes apply the same source-backed opening recovery before subsequent barline repair.",
-      "courtesy_closing_review": "Both geometry passes apply the same source-owned courtesy cancellation boundary before serializing measures."
+      "courtesy_closing_review": "Both geometry passes apply the same source-owned courtesy cancellation boundary before serializing measures.",
+      "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -13010,9 +13012,9 @@
     },
     "SelectedMeasureOrigins.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SelectedMeasureOrigins.java",
-      "source_sha256": "1db4639de149c84e142a2676015558190812712258168e825e9ef31cff8089e4",
-      "source_normalized_sha256": "1db4639de149c84e142a2676015558190812712258168e825e9ef31cff8089e4",
-      "standalone_sha256": "8e44ab4db3e77eae907626f4e22cd78bda5e16299ad7d60a7fd4fafef97cf201",
+      "source_sha256": "72ff5034e07e2adea80d0790cb9ed177653a8437ba9ffedb090735e81ddcf463",
+      "source_normalized_sha256": "7f4f726e87ea2cb9ed583f84225d56dbc4d3923f4bc3833228cff5f0930ede2e",
+      "standalone_sha256": "8203e4521595ff411942f77144ce17f74171e7956f8e9212841f3325eb9c2e6e",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed paired source; runtime qualification pending",
       "review_note": "Invocation-local physical region birth and actual accepted multi-rest identity project logical full rests only for exact source and sealed aliases; no origin is reconstructed from equal values. Interior written heads survive rest-fragment cleanup when an eligible own shaft exists, selected before cap-length competition. Native and standalone consumers use equivalent ordered lifecycle; original procedural regressions contain no private score pixels. Recognition82, Guide290/audio96 unchanged layouts. A two-copy opening meter stays with its exact first playable region and only fills an absent opening reading.",
@@ -13020,8 +13022,9 @@
       "scoped_reviewed_app_commit": "f465a8eb56739556be2437d49ad5503a76b4485b",
       "reviewed_app_base_commit": "0d34aeb62ad5b9dcac6f27854f646ed44bdb7f1c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SelectedMeasureOrigins.java",
-      "standalone_normalized_sha256": "8e44ab4db3e77eae907626f4e22cd78bda5e16299ad7d60a7fd4fafef97cf201",
-      "app_optimization_port_review": "Filters selected origins before running existing membership checks."
+      "standalone_normalized_sha256": "2283d2a681688ae61b808bdbfe5e6d3c98e904c5b8e222a342e6b999c34b228a",
+      "app_optimization_port_review": "Filters selected origins before running existing membership checks.",
+      "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations."
     },
     "SeparateBeamGroups.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SeparateBeamGroups.java",
@@ -35921,6 +35924,16 @@
       "source_normalized_sha256": "dd25489e6dabb0c03bbf39479c72871295e4baf4472f95f881fad56f796ca274",
       "standalone_sha256": "14eb15bd3e44d7062ba5526d2ed8269fbe7f896cc5f5a32166ee2d49b50bddfc",
       "standalone_normalized_sha256": "14eb15bd3e44d7062ba5526d2ed8269fbe7f896cc5f5a32166ee2d49b50bddfc"
+    },
+    "DetachedTerminalGeometryTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedTerminalGeometryTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DetachedTerminalGeometryTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e0a27fc1fd134b510269298f65c8ce41cd2760fa4c56a2872f2bc8d928d94728",
+      "source_normalized_sha256": "e0a27fc1fd134b510269298f65c8ce41cd2760fa4c56a2872f2bc8d928d94728",
+      "standalone_sha256": "296461f682998b35417d37b6a19a0ad7ce01ea13faedb34b23f5388513332df7",
+      "standalone_normalized_sha256": "296461f682998b35417d37b6a19a0ad7ce01ea13faedb34b23f5388513332df7",
+      "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations."
     }
   },
   "finite_curved_approach_review": {
