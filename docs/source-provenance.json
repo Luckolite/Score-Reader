@@ -8298,12 +8298,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "460b143214cc9c4961cb2ef314c4ef0a8c6851df159bf1648266d82a8a467c83",
+      "source_sha256": "fbe342678b6b217b63a496aea5c07810be383f2fae60efad9a35aa501481d1ba",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "460b143214cc9c4961cb2ef314c4ef0a8c6851df159bf1648266d82a8a467c83",
+      "source_normalized_sha256": "fbe342678b6b217b63a496aea5c07810be383f2fae60efad9a35aa501481d1ba",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "580c20a09fc1ff2a1d6a934b3b79bdb2029659e9fb90169f8a27a9f8e811b8f5",
+      "standalone_sha256": "6ffab04df0d9d3b509bad9fd07b0d2f9b45899b8b830052a49bb72c284ffcb47",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "61029a658ee219db344b767df304c5f9555791dc",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8323,7 +8323,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "580c20a09fc1ff2a1d6a934b3b79bdb2029659e9fb90169f8a27a9f8e811b8f5",
+      "standalone_normalized_sha256": "6ffab04df0d9d3b509bad9fd07b0d2f9b45899b8b830052a49bb72c284ffcb47",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -18345,11 +18345,12 @@
       "reviewed_app_commit": "676b79bb44c8520370ae8f55b9d9ceee0d3ecaf8",
       "reviewed_source_state": "Updated paired rhythm sources match after Java namespace and line-ending normalization.",
       "parallel_interpreter_review": "Finite printed-barline bounds, line crossing, and skewed stem evidence shared across source layouts.",
-      "source_sha256": "ed2323ed0077a775201f1f24ec4a327e22f454c30523f3448e7782dd98e40139",
-      "source_normalized_sha256": "12f2289f6aa283cc0394d35787e703bc5a4e78558a3b084c44e1485479a4c1dc",
-      "standalone_sha256": "313d169e292b9fe96150c2e24769555999a14f568fa0b86c451e4540f3c8480d",
-      "standalone_normalized_sha256": "f925ea0e4eb3ae03fd65e65e08090fd94a6defdede550a1305c4ee8776b34553",
-      "rhythm_figure_review": "Checks printed stems and beam continuity at candidate boundaries."
+      "source_sha256": "6829d0cc05b3c46cbcb0e39d9941877eac7d6d7b66266b8f448f41ae4a02191f",
+      "source_normalized_sha256": "6829d0cc05b3c46cbcb0e39d9941877eac7d6d7b66266b8f448f41ae4a02191f",
+      "standalone_sha256": "846fe8304a2f07198c5ad30ab2344ffeefcb5ed4c2f5dbdb509d82290474aca5",
+      "standalone_normalized_sha256": "846fe8304a2f07198c5ad30ab2344ffeefcb5ed4c2f5dbdb509d82290474aca5",
+      "rhythm_figure_review": "Checks printed stems and beam continuity at candidate boundaries.",
+      "finite_divider_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace."
     },
     "StaffLabelProjectionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffLabelProjectionTest.java",
@@ -35883,6 +35884,15 @@
       "source_normalized_sha256": "60d00a17ff7658b431cbd83c6c2adf109a324182ddb9b17592de7ab356e6bba5",
       "standalone_sha256": "900abdf445b46e23675e503400a467d4d4b9755eba9c19ab044687c3967cc14c",
       "standalone_normalized_sha256": "900abdf445b46e23675e503400a467d4d4b9755eba9c19ab044687c3967cc14c"
+    },
+    "BoldBarlineOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BoldBarlineOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BoldBarlineOwnershipTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "725c02ef4cea12234e76f2a2e23c8212d94767fc6c34e91a44eefdfcf7b4d995",
+      "source_normalized_sha256": "725c02ef4cea12234e76f2a2e23c8212d94767fc6c34e91a44eefdfcf7b4d995",
+      "standalone_sha256": "3fda3121b53f77917e98a2aab0410df7e663450cc92964bbc01113d20bc87be7",
+      "standalone_normalized_sha256": "3fda3121b53f77917e98a2aab0410df7e663450cc92964bbc01113d20bc87be7"
     }
   },
   "finite_curved_approach_review": {

@@ -58,6 +58,39 @@ public final class BoldBarlineOwnershipTest {
         assertFalse(provesPartial(labels, prepared, source));
     }
 
+    @Test
+    public void signatureLabelCanBelongToAFiniteBarline() {
+        byte[] source = paper(UPPER);
+        byte[] prepared = source.clone();
+        byte[] labels = new byte[W * H];
+        line(source, X - 1, X, UPPER[0], UPPER[4]);
+        line(prepared, X, X + 1, UPPER[0], UPPER[4]);
+        for (int y = UPPER[0]; y <= UPPER[4]; y++)
+            labels[y * W + X] = y < UPPER[1]
+                    ? OmrMeasurePostProcessor.STEM_OR_REST : OmrMeasurePostProcessor.CLEF_OR_KEY;
+        assertTrue(provesPartial(labels, prepared, source));
+        assertFalse(provesPartial(labels, prepared, paper(UPPER)));
+        assertFalse(provesPartial(labels, paper(UPPER), source));
+    }
+
+    @Test
+    public void attachedHeadMustHaveSourceOrSemanticSupport() {
+        byte[] source = paper(UPPER);
+        line(source, X - 2, X + 2, UPPER[0], UPPER[4]);
+        byte[] prepared = source.clone();
+        byte[] labels = new byte[W * H];
+        for (int y = UPPER[0]; y <= UPPER[4]; y++) labels[y * W + X] = OmrMeasurePostProcessor.STEM_OR_REST;
+        for (int y = 56; y <= 68; y++) {
+            int reach = (int) Math.round(10 * Math.sqrt(1 - Math.pow((y - 62) / 6.0, 2)));
+            line(prepared, X - 8 - reach, X - 8 + reach, y, y);
+        }
+        assertTrue(ClosedHeadBarlineGuard.attached(prepared, W, H, X, UPPER[0], UPPER[4], GAP));
+        assertTrue(provesPartial(labels, prepared, source));
+        assertFalse(provesPartial(labels, prepared, prepared.clone()));
+        labels[62 * W + X - 4] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertFalse(provesPartial(labels, prepared, source));
+    }
+
     private static boolean provesPartial(byte[] labels, byte[] prepared, byte[] source) {
         return OmrMeasurePostProcessor.corroboratedPartialDivider(
                 labels, prepared, source, W, H, X, UPPER, GAP);

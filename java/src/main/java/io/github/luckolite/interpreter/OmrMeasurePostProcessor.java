@@ -227,18 +227,38 @@ final class OmrMeasurePostProcessor {
     static boolean corroboratedPartialDivider(byte[] labels, byte[] prepared, byte[] source,
             int width, int height, int x, int[] rows, float gap) {
         if (x < 1 || x >= width - 1 || rows[0] < 0 || rows[4] >= height) return false;
-        int covered = 0;
+        int covered = 0, keyOnly = 0;
         for (int y = rows[0]; y <= rows[4]; y++) {
             int at = y * width + x;
             if (isVerticalInk(labels[at - 1]) || isVerticalInk(labels[at]) || isVerticalInk(labels[at + 1]))
                 covered++;
+            else if (labels[at - 1] == CLEF_OR_KEY || labels[at] == CLEF_OR_KEY || labels[at + 1] == CLEF_OR_KEY)
+                keyOnly++;
         }
         // The two registered planes must back the same finite rule. Normalization
         // alone can generate an isolated-looking stroke from a crease or a blot.
-        return covered >= gap * 2.4f
+        if (covered >= gap * 2.4f
                 && FiniteBarlineEvidence.isolatedFullHeightRule(source, width, height, x, rows, gap, 0)
                 && FiniteBarlineEvidence.provesFiniteBarline(labels, prepared, width, height, x, rows, gap, 0)
-                && !ClosedHeadBarlineGuard.attached(source, width, height, x, rows[0], rows[4], gap);
+                && !ClosedHeadBarlineGuard.attached(source, width, height, x, rows[0], rows[4], gap)) return true;
+        // A detector can put the same isolated shaft in the signature mask.
+        // Keep the prepared-plane head veto and corroborate a nearby source core.
+        if (covered < gap * 2.4f && keyOnly >= gap * 1.7f && covered + keyOnly >= gap * 3.2f) {
+            for (int axis = Math.max(1, x - 1); axis <= Math.min(width - 2, x + 1); axis++) {
+                if (FiniteBarlineEvidence.isolatedFullHeightRule(source, width, height, axis, rows, gap, 0)
+                        && !ClosedHeadBarlineGuard.attached(source, width, height, axis, rows[0], rows[4], gap)
+                        && FiniteBarlineEvidence.provesFiniteBarline(labels, prepared, width, height, x, rows, gap, 0))
+                    return true;
+            }
+            return false;
+        }
+        // A thin branch can look like a filled head once the page is normalized.
+        // Require an uninterrupted prepared shaft, an independent source rule,
+        // and no local head in the image or the semantic mask.
+        return covered >= gap * 3.4f
+                && FiniteBarlineEvidence.isolatedFullHeightRule(source, width, height, x, rows, gap, 0)
+                && !ClosedHeadBarlineGuard.attached(source, width, height, x, rows[0], rows[4], gap)
+                && FiniteBarlineEvidence.detachedPreparedAxis(labels, prepared, width, height, x, rows, gap);
     }
 
     /** Finish a cropped last measure at its printed cap even when its tail contains only a rest. */

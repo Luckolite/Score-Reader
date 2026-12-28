@@ -170,6 +170,18 @@ final class FiniteBarlineEvidence {
         return false;
     }
 
+    static boolean detachedPreparedAxis(byte[] labels, byte[] gray, int width, int height,
+            int x, int[] rows, float gap) {
+        var fitted = connectionStaffRows(gray, width, height, x, rows, gap, 0);
+        if (fitted == null) return false;
+        int top = Math.round(fitted[0]), bottom = Math.round(fitted[4]);
+        if (!finiteRuleAxis(gray, width, height, x, top, bottom, fitted, gap)) return false;
+        int reach = Math.round(gap * .85f), padding = Math.round(gap * 1.5f);
+        return countLabel(labels, width, height, NOTEHEAD, x - reach, x + reach, top - padding, bottom + padding) == 0
+                && !headTouchesColumn(labels, gray, width, height, x, top - padding, bottom + padding, rows, gap, 0)
+                && !beamedLedgerStem(gray, width, height, x, rows, gap, 0);
+    }
+
     private static boolean finiteRuleAxis(byte[] gray, int width, int height, int x,
             int top, int bottom, float[] rows, float gap) {
         int reach = Math.round(gap * .38f);
