@@ -23,6 +23,48 @@ def document():
 
 
 class BoundaryTieTests(unittest.TestCase):
+    def test_independent_page_shoulders_follow_the_braced_piano_hand(self):
+        doc = document()
+        for i, page in enumerate(doc['pages']):
+            region = dict(left=.1, right=.95, top=.1, bottom=.35)
+            count, hand = 2 + i, i
+            event = page['events'][0]
+            event.update(staffCount=count, staffIndex=hand, measureIndex=0,
+                         startBeat=3 if i == 0 else 0, durationBeats=1)
+            note = dict(staffCount=count, staffIndex=hand, measureIndex=0, pageY=.21,
+                        writtenAccidental=2, clefBottomDiatonic=30, staffStep=-2,
+                        tiedFromPrevious=False, boundaryTies=event['boundaryTies'])
+            origin = dict(documentSha256='a' * 64, physicalPageIndex=i, physicalPageCount=2,
+                          width=601, height=893, rasterSha256=str(i + 1) * 64)
+            page['score'].update(measures=[region], notes=[note], firstMeasureNumber=i + 1,
+                                 clockContextSource=dict(origin=origin))
+            bounds = list(region.values())
+            page['printedSystemBraces'] = [dict(firstMeasureIndex=0, measureCount=1,
+                staffCount=count, openingBounds=bounds, closingBounds=list(bounds))]
+        resolved = resolve_boundary_ties(doc)
+        self.assertTrue(resolved['pages'][1]['events'][0]['tiedFromPrevious'])
+        self.assertEqual(resolved, resolve_boundary_ties(resolved))
+        with tempfile.TemporaryDirectory() as folder:
+            midi = Path(folder) / 'seam.mid'
+            xml = Path(folder) / 'seam.musicxml'
+            write_midi(doc, midi)
+            write_musicxml(doc, xml)
+            self.assertEqual([(60, 1440, 2400)], note_intervals(midi.read_bytes()))
+            self.assertEqual(['start', 'stop'], [mark.get('type') for mark in ET.parse(xml).findall('.//tie')])
+        for variation in ('missing-brace', 'singer', 'foreign-page', 'missing-shoulder'):
+            rival = copy.deepcopy(doc)
+            page = rival['pages'][1]
+            if variation == 'missing-brace':
+                del page['printedSystemBraces']
+            elif variation == 'singer':
+                page['events'][0]['staffIndex'] = page['score']['notes'][0]['staffIndex'] = 0
+            elif variation == 'foreign-page':
+                page['score']['clockContextSource']['origin']['documentSha256'] = 'b' * 64
+            else:
+                page['events'][0]['boundaryTies'] = page['score']['notes'][0]['boundaryTies'] = 0
+            with self.subTest(variation=variation):
+                self.assertFalse(resolve_boundary_ties(rival)['pages'][1]['events'][0]['tiedFromPrevious'])
+
     def test_regrouped_page_uses_explicit_source_permutation_in_both_exports(self):
         import xml.etree.ElementTree as ET
         from sheet_music_recognition.musicxml import write_musicxml

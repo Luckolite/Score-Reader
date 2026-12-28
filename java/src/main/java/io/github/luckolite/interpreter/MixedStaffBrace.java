@@ -19,6 +19,16 @@ final class MixedStaffBrace {
 
     private MixedStaffBrace() {}
 
+    static boolean continuesAcrossPage(List<SystemPair> braces, ScoreNoteEvent earlier, ScoreNoteEvent later) {
+        if (!continues(braces, earlier, later) || ((earlier.boundaryTies() | later.boundaryTies()) & 16) != 0)
+            return false;
+        int clef = earlier.staffIndex() == earlier.staffCount() - 1
+                ? ScoreNoteEvent.CLEF_BASS : ScoreNoteEvent.CLEF_TREBLE;
+        return earlier.clefBottomDiatonic() == clef
+                && earlier.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && later.visualSize() == ScoreNoteEvent.VisualSize.FULL;
+    }
+
     /** Only a change at the seam of two proved systems can keep a piano hand. */
     static boolean continues(List<SystemPair> braces, ScoreNoteEvent earlier, ScoreNoteEvent later) {
         return later.staffIndex() - later.staffCount() == earlier.staffIndex() - earlier.staffCount()

@@ -90,7 +90,7 @@ final class ClosingAttack {
             var chord = before.stream().filter(n -> last - n.positionInMeasure() <= .018f).toList();
             int matches = 0;
             for (var earlier : chord)
-                if (ownership.test(earlier, next) && sameWrittenPitch(earlier, next)) matches++;
+                if (ownership.test(earlier, next) && matchingSeam(earlier, next)) matches++;
             if (matches != 1) continue;
 
             var first = chord.get(0);
@@ -141,9 +141,20 @@ final class ClosingAttack {
     private static boolean seamNote(ScoreNoteEvent note) {
         return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && note.clefBottomDiatonic() != ScoreNoteEvent.CLEF_UNKNOWN
-                && note.boundaryTies() == 0 && !note.crossStaffBeam() && note.tupletDivisor() == 1
+                && (note.boundaryTies() & ~15) == 0 && !note.crossStaffBeam() && note.tupletDivisor() == 1
                 && !ScoreNoteTiming.grace(note) && NoteOrnament.tremoloBeams(note.articulations()) == 0
                 && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0;
+    }
+
+    private static boolean matchingSeam(ScoreNoteEvent earlier, ScoreNoteEvent later) {
+        int outgoing = earlier.boundaryTies(), incoming = later.boundaryTies();
+        if ((outgoing | incoming) == 0) return sameWrittenPitch(earlier, later);
+        if ((outgoing & 3) != 0 || (incoming & 12) != 0 || ((outgoing >> 2) & incoming) == 0)
+            return false;
+        // The page join already checked the sounding pitch and carried the inferred accidental.
+        return sameWrittenPitch(earlier, later)
+                || earlier.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && sameWrittenPitch(earlier.withWrittenAccidental(later.writtenAccidental()), later);
     }
 
     private static boolean sameWrittenPitch(ScoreNoteEvent earlier, ScoreNoteEvent later) {

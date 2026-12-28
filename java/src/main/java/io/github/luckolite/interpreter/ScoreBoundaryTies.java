@@ -37,6 +37,13 @@ final class ScoreBoundaryTies {
             List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys, List<Integer> boundaries,
             Map<Integer, Integer> sounding,
             java.util.Set<Integer> detached) {
+        return resolve(notes, keys, boundaries, sounding, detached, Map.of());
+    }
+
+    static List<ScoreNoteEvent> resolve(
+            List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys, List<Integer> boundaries,
+            Map<Integer, Integer> sounding,
+            java.util.Set<Integer> detached, Map<Integer, List<MixedStaffBrace.SystemPair>> bracedSeams) {
         var result = new ArrayList<>(notes);
         var byMeasure = new HashMap<Integer, List<Integer>>();
         for (int index = 0; index < notes.size(); index++) {
@@ -54,6 +61,7 @@ final class ScoreBoundaryTies {
         // Resolve in score order so a note can carry an accidental through several page breaks.
         int firstBar = 0;
         for (int boundary : new TreeSet<>(boundaries)) {
+            var braces = bracedSeams.getOrDefault(boundary, List.of());
             var outgoing = byMeasure.getOrDefault(boundary - 1, List.of());
             var incoming = byMeasure.getOrDefault(boundary, List.of());
             var claims = new HashMap<Integer, Integer>();
@@ -70,7 +78,7 @@ final class ScoreBoundaryTies {
                 int candidateCount = 0;
                 for (int earlierIndex : outgoing) {
                     var earlier = result.get(earlierIndex);
-                    if (!compatible(earlier, current)
+                    if (!compatible(earlier, current, braces)
                             || hasLaterNote(notes, outgoing, earlier))
                         continue;
                     int accidental;
@@ -125,9 +133,10 @@ final class ScoreBoundaryTies {
         return a.staffIndex() == b.staffIndex() && a.staffCount() == b.staffCount();
     }
 
-    private static boolean compatible(ScoreNoteEvent earlier, ScoreNoteEvent current) {
+    private static boolean compatible(ScoreNoteEvent earlier, ScoreNoteEvent current,
+            List<MixedStaffBrace.SystemPair> braces) {
         return earlier.kind() == ScoreNoteEvent.Kind.PITCHED
-                && sameStaff(earlier, current)
+                && (sameStaff(earlier, current) || MixedStaffBrace.continuesAcrossPage(braces, earlier, current))
                 && ((earlier.boundaryTies() >> 2) & current.boundaryTies() & 3) != 0
                 && TabTieIdentity.compatible(earlier.boundaryTies(), current.boundaryTies())
                 && earlier.followingRestBeats() <= 0

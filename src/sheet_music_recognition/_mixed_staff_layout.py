@@ -47,6 +47,7 @@ def accompaniment(pages, system_breaks, *, require_braces=False):
             return False
     compact_gaps, expanded_gaps = [], []
     all_proved = True
+    expanded_first = False
     for page in pages:
         systems = _systems(page, system_breaks)
         if not systems:
@@ -56,20 +57,44 @@ def accompaniment(pages, system_breaks, *, require_braces=False):
             if count == 2:
                 compact_gaps.append(gap)
             else:
-                if not compact_gaps:
-                    return False
+                expanded_first |= not compact_gaps
                 expanded_gaps.append(gap)
     if not compact_gaps or not expanded_gaps:
         return False
     if all_proved or require_braces:
         return all_proved
-    if len(expanded_gaps) < 2:
+    if expanded_first or len(expanded_gaps) < 2:
         return False
     if any(gap is None for gap in compact_gaps):
         return False
     typical = median(compact_gaps)
     return all(gap is not None and .6 * typical <= gap <= 1.65 * typical
                for gap in (*compact_gaps, *expanded_gaps))
+
+
+def braced_page_seam(before, after):
+    """Return the two edge rosters only when their original source pages agree."""
+    from .staff_layout import system_breaks
+    if not _bound_source_adjacent(before, after) or not written_successor(before, after):
+        return None
+    edges = []
+    for page, index in ((before, -1), (after, 0)):
+        score = page.get('score', {})
+        regions = score.get('measures', ())
+        if (not regions or len(regions) != len(page.get('measureBeats', ()))
+                or page.get('tablatureWarnings') or page.get('printedMeasureContinuations')):
+            return None
+        stops = [0, *sorted(system_breaks(score, len(regions))), len(regions)]
+        counts = _braces(page, regions, stops)
+        if not counts:
+            return None
+        count = counts[stops[:-1][index]]
+        pair = page.get('printedGrandStaff')
+        if pair is not None and pair != dict(upperStaffIndex=count - 2,
+                                            lowerStaffIndex=count - 1, staffCount=count):
+            return None
+        edges.append(count)
+    return tuple(edges) if set(edges) == {2, 3} else None
 
 
 def _systems(page, system_breaks):

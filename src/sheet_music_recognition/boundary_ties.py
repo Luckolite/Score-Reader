@@ -11,6 +11,7 @@ from .tie_owners import releasing_links, sound_lanes, tie_pitch
 from .navigation import _page_origin, arrangement_ranges, source_pages_adjacent
 from .typed_events import event_kind, unique_event_indexes, validate_unpitched
 from .semantic_wire import valid_boundary_ties as _valid_boundary_ties
+from ._mixed_staff_layout import accompaniment_lane, braced_page_seam, physical_lane
 
 
 def _compatible_boundary_ties(before, after):
@@ -18,6 +19,25 @@ def _compatible_boundary_ties(before, after):
         return False
     return ((before & ~15) == (after & ~15) if before & 16 and after & 16
             else not (before | after) & 16)
+
+
+def _same_braced_hand(seam, previous, current, before, after):
+    if seam != (previous['staffCount'], current['staffCount']):
+        return False
+    staff, count = physical_lane(previous)
+    if (staff < count - 2 or current['staffIndex'] < current['staffCount'] - 2
+            or accompaniment_lane(previous) != accompaniment_lane(current)):
+        return False
+    clef = 18 if staff == count - 1 else 30
+    for event, page, edge in ((previous, before, -1), (current, after, 0)):
+        measure = len(page['measureBeats']) - 1 if edge == -1 else 0
+        owner = event.get('sourceNoteIndex')
+        notes = page.get('score', {}).get('notes', ())
+        if (event.get('measureIndex') != measure or type(owner) is not int or not 0 <= owner < len(notes)
+                or notes[owner].get('clefBottomDiatonic') != clef
+                or notes[owner].get('crossStaffBeam') or notes[owner].get('visualSize', 'FULL') != 'FULL'):
+            return False
+    return True
 
 
 def _proved_harmonic(index, event, notes, pitch):
@@ -245,6 +265,7 @@ def resolve_boundary_ties(document):
         candidates = {}
         claims = Counter()
         outgoing = None
+        braced_seam = None
         extended_owners = None
         for number, current in enumerate(events):
             if event_kind(current) == 'UNPITCHED':
@@ -273,6 +294,7 @@ def resolve_boundary_ties(document):
                     total = adjusted['totalBeats']
                     extended_owners = unique_event_indexes(before['events'])
                 before_parts, after_parts = intervals(before), intervals(after)
+                braced_seam = braced_page_seam(before, after)
                 outgoing = [(i, event) for i, event in enumerate(before["events"])
                             if event.get("boundaryTies", 0) & 12 and _usable_endpoint(event)]
             current_ties = current["boundaryTies"]
@@ -285,8 +307,8 @@ def resolve_boundary_ties(document):
                     continue
                 if (not tab_typed and (previous.get("boundaryPitch") is None
                         or previous["boundaryPitch"] != current.get("boundaryPitch"))
-                        or previous["staffIndex"] != current["staffIndex"]
-                        or previous["staffCount"] != current["staffCount"]
+                        or physical_lane(previous) != physical_lane(current)
+                        and (tab_typed or not _same_braced_hand(braced_seam, previous, current, before, after))
                         or before_parts.get((previous.get('measureIndex'), previous['staffIndex']))
                         != after_parts.get((current.get('measureIndex'), current['staffIndex']))
                         or abs(previous["startBeat"] + previous["durationBeats"] - total) > .04):
