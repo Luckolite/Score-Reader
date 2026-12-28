@@ -51,12 +51,12 @@ def _edge_clefs(score, bar):
     return lanes
 
 
-def omitted_page_context(previous, following, key, meter, allow_key, allow_meter):
-    """Use a physically adjacent PDF page's printed evidence when the seam agrees."""
+def omitted_page_evidence(previous, following):
+    """Return printed context, or None when the physically adjacent seam is unproved."""
     left, right = previous['score'], following['score']
     count = len(left['measures'])
     if not count or not right['measures'] or not written_successor(previous, following):
-        return key, meter
+        return None
     later = right.get('firstMeasureNumber', 0)
     numbered = written_successor(previous, following, require_numbers=True)
     if not numbered:
@@ -73,16 +73,16 @@ def omitted_page_context(previous, following, key, meter, allow_key, allow_meter
                        for mark in previous.get('printedBarlineStyles', ()))
                 or len(counts) != 1 or len(incoming.keys() & outgoing_clefs.keys()) < 2
                 or any(incoming[lane] != outgoing_clefs[lane] for lane in incoming.keys() & outgoing_clefs.keys())):
-            return key, meter
+            return None
     prior_key, prior_meter = outgoing(left, count, True, None, None)
     opening_key = next((row['fifths'] for row in right.get('keyChanges', ()) if row['measureIndex'] == 0), None)
     opening_meter = next(((row['numerator'], row['denominator']) for row in right.get('meterChanges', ())
                           if row['measureIndex'] == 0), None)
     if not numbered and (opening_key is not None and prior_key is not None and opening_key != prior_key
                          or opening_meter is not None and prior_meter is not None and opening_meter != prior_meter):
-        return key, meter
-    return (prior_key if allow_key and opening_key is None and prior_key is not None else key,
-            prior_meter if allow_meter and opening_meter is None and prior_meter is not None else meter)
+        return None
+    return (prior_key if opening_key is None else None,
+            prior_meter if opening_meter is None else None)
 
 
 def _empty(page):
@@ -104,11 +104,17 @@ def _bound_opening_context(page):
             or page.get('sourcePage') != physical + 1 or witness.get('predecessor') != physical):
         return {}
     result = {}
+    def earlier_source(field):
+        page_number = witness.get(field, physical)
+        return type(page_number) is int and 1 <= page_number <= physical
+
     key = witness.get('keyFifths')
-    if type(key) is int and -7 <= key <= 7 and key == page.get('initialKeyFifths'):
+    if (earlier_source('keySourcePage') and type(key) is int and -7 <= key <= 7
+            and key == page.get('initialKeyFifths')):
         result['keyFifths'] = key
     meter = witness.get('meter')
-    if (isinstance(meter, list) and len(meter) == 2 and all(type(n) is int and 1 <= n <= 32 for n in meter)
+    if (earlier_source('meterSourcePage') and isinstance(meter, list) and len(meter) == 2
+            and all(type(n) is int and 1 <= n <= 32 for n in meter)
             and not meter[1] & (meter[1] - 1) and meter == page.get('initialMeter')):
         result['meter'] = tuple(meter)
     return result

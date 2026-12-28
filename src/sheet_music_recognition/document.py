@@ -22,7 +22,7 @@ from .clock_context import bind_document
 from .page_processing_budget import decoder_timeout_seconds
 from .reader import _DEFAULT_METER
 from .staff_layout import retain as retain_staff_layout
-from .signature_context import omitted_page_context, outgoing, printed_restart
+from .signature_context import omitted_page_evidence, outgoing, printed_restart
 
 
 class _DecoderPipeError(RuntimeError):
@@ -479,16 +479,32 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                     if (not score['measures'] or score.get('firstMeasureNumber') == 1
                             or not (wants_key or wants_meter)):
                         return page
+                    inherited_key, inherited_meter = key, meter
+                    key_source = meter_source = None
+                    following = page
+                    for earlier_number in range(number - 1, 0, -1):
+                        try:
+                            prior = render(earlier_number, index, lambda image, supplied, **extra:
+                                           engine._prepare_page(image, width, supplied, **extra))
+                            previous = engine._decode_page(prior, _DEFAULT_METER, 0, earlier_number - 1,
+                                                           instrument, run_decoder=isolated_retry)
+                            del prior
+                        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+                            break
+                        evidence = omitted_page_evidence(previous, following)
+                        if evidence is None:
+                            break
+                        source_key, source_meter = evidence
+                        if wants_key and source_key is not None:
+                            inherited_key, key_source, wants_key = source_key, earlier_number, False
+                        if wants_meter and source_meter is not None:
+                            inherited_meter, meter_source, wants_meter = source_meter, earlier_number, False
+                        if not (wants_key or wants_meter):
+                            break
+                        following = previous
+                    if (inherited_key, inherited_meter) == (key, meter):
+                        return page
                     try:
-                        prior = render(number - 1, index, lambda image, supplied, **extra: engine._prepare_page(
-                            image, width, supplied, **extra))
-                        previous = engine._decode_page(prior, _DEFAULT_METER, 0, number - 2, instrument,
-                                                       run_decoder=isolated_retry)
-                        del prior
-                        inherited_key, inherited_meter = omitted_page_context(
-                            previous, page, key, meter, wants_key, wants_meter)
-                        if (inherited_key, inherited_meter) == (key, meter):
-                            return page
                         candidate = engine._decode_page(prepared, inherited_meter, inherited_key,
                                                         number - 1, instrument, run_decoder=isolated_retry)
                     except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
@@ -498,8 +514,12 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                     context_source = dict(documentSha256=source_sha, predecessor=number - 1)
                     if inherited_key != key:
                         context_source['keyFifths'] = inherited_key
+                        if key_source != number - 1:
+                            context_source['keySourcePage'] = key_source
                     if inherited_meter != meter:
                         context_source['meter'] = list(inherited_meter)
+                        if meter_source != number - 1:
+                            context_source['meterSourcePage'] = meter_source
                     candidate['openingSignatureContext'] = context_source
                     key, meter = inherited_key, inherited_meter
                     if index == 0:

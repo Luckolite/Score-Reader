@@ -409,6 +409,68 @@ class BoundarySignatureContextTest(unittest.TestCase):
                 else:
                     self.assertNotIn('openingSignatureContext', selected)
 
+    def test_interior_selection_carries_each_signature_across_verified_seams(self):
+        from sheet_music_recognition.reader import Interpreter
+        from sheet_music_recognition.signature_context import openings
+
+        for restart in (False, True):
+            with self.subTest(restart=restart), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / 'omitted-score-pages.pdf'
+                path.write_bytes(b'original test input')
+                pdf = MagicMock()
+                pdf.__len__.return_value = 4
+                source = pdf.__getitem__.return_value
+                source.get_size.return_value = (100, 100)
+                source.get_textpage.return_value.get_text_range.return_value = ""
+                source.get_textpage.return_value.count_chars.return_value = 0
+                source.render.return_value.to_pil.side_effect = lambda: Image.new('L', (64, 64))
+
+                pages = [copy.deepcopy(example()['pages'][1]) for _ in range(4)]
+                for page in pages:
+                    score = page['score']
+                    score.update(firstMeasureNumber=0, measures=[dict(top=.10)], meterChanges=[], keyChanges=[])
+                    score['notes'] = [
+                        dict(measureIndex=0, staffCount=2, staffIndex=0, clefBottomDiatonic=30),
+                        dict(measureIndex=0, staffCount=2, staffIndex=1, clefBottomDiatonic=18),
+                    ]
+                pages[0]['score']['meterChanges'] = [dict(measureIndex=0, numerator=2, denominator=2)]
+                pages[2]['score']['keyChanges'] = [dict(measureIndex=0, fifths=-2)]
+                if restart:
+                    pages[2]['score']['firstMeasureNumber'] = 1
+
+                engine = Interpreter.__new__(Interpreter)
+                engine._decoder_scope = True
+                engine._validate_decode_context = Mock()
+                requests = []
+
+                def prepare(instance, image, width, supplied, **extra):
+                    return object()
+
+                def decode(instance, prepared, meter, key, index, instrument, *, run_decoder=None):
+                    requests.append(index)
+                    page = copy.deepcopy(pages[index])
+                    page.update(initialKeyFifths=key, initialMeter=list(meter))
+                    return page
+
+                with (patch.dict(sys.modules, {'pypdfium2': Mock(PdfDocument=Mock(return_value=pdf), raw=Mock())}),
+                      patch.object(Interpreter, '_prepare_page', prepare),
+                      patch.object(Interpreter, '_decode_page', decode)):
+                    doc = interpret_document(engine, path, pages=[4], width=64)
+                self.assertEqual([3, 2, 1, 3] if restart else [3, 2, 1, 0, 3], requests)
+                page, = doc['pages']
+                self.assertEqual(4, page['sourcePage'])
+                self.assertEqual(-2, page['initialKeyFifths'])
+                self.assertEqual([4, 4] if restart else [2, 2], page['initialMeter'])
+                context = page['openingSignatureContext']
+                self.assertEqual(3, context['predecessor'])
+                if restart:
+                    self.assertNotIn('meter', context)
+                else:
+                    self.assertEqual(1, context['meterSourcePage'])
+                    self.assertEqual((-2, (2, 2)), next(openings([page], 0, (4, 4)))[1:])
+                    context['meterSourcePage'] = 5
+                    self.assertEqual((-2, (4, 4)), next(openings([page], 0, (4, 4)))[1:])
+
     def test_decoder_receives_context_only_for_the_intended_page(self):
         pdf = MagicMock()
         pdf.__len__.return_value = 3
