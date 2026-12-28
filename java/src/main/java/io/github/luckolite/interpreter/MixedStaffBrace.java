@@ -200,16 +200,21 @@ final class MixedStaffBrace {
             float top = upperRails[0] - 4 * upperRails[1], bottom = lowerRails[0];
             if (bottom - top < gap * 8 || bottom - top > gap * 27) continue;
             for (float shear : OPENING_SHEARS) {
-                if (projectedBrace(source, width, height, x, top, bottom, gap, shear)
-                        && (source == prepared || projectedBrace(prepared, width, height, x, top, bottom, gap, shear)))
+                if (registeredBraceAt(source, prepared, width, height, x, top, bottom, gap, shear))
                     return true;
             }
         }
         return false;
     }
 
+    static boolean registeredBraceAt(byte[] source, byte[] prepared, int width, int height,
+            int x, float top, float bottom, float gap, float shear) {
+        return (source == prepared || projectedBrace(prepared, width, height, x, top, bottom, gap, shear, false))
+                && projectedBrace(source, width, height, x, top, bottom, gap, shear, source != prepared);
+    }
+
     private static boolean projectedBrace(byte[] ink, int width, int height, int x,
-            float top, float bottom, float gap, float shear) {
+            float top, float bottom, float gap, float shear, boolean allowDarkPaper) {
         int left = Math.max(0, x - Math.round(gap * 8)), right = Math.min(width, x + Math.round(gap * 4));
         int y0 = Math.max(0, Math.round(top - gap * 2)), y1 = Math.min(height, Math.round(bottom + gap * 2) + 1);
         if (right <= left || y1 <= y0) return false;
@@ -224,7 +229,34 @@ final class MixedStaffBrace {
                         ? ink[y*width+sourceX] : (byte) 255;
             }
         }
+        if (GrandStaffDynamics.braceBesideOpeningRule(projected, stride, rows,
+                x-left, top-y0, bottom-y0, gap, true)) return true;
+        if (!allowDarkPaper || !normalizeDarkBracePaper(projected, stride, x-left, top-y0, bottom-y0))
+            return false;
         return GrandStaffDynamics.braceBesideOpeningRule(projected, stride, rows,
                 x-left, top-y0, bottom-y0, gap, true);
+    }
+
+    /** Use one monotone intensity scale. The original must still prove the entire contour. */
+    private static boolean normalizeDarkBracePaper(byte[] projected, int width, int before, float top, float bottom) {
+        int from = Math.max(0, (int) Math.ceil(top)), to = Math.min(projected.length / width - 1, (int) bottom);
+        int pixels = before * (to - from + 1);
+        if (pixels <= 0) return false;
+        int[] histogram = new int[256];
+        for (int y = from; y <= to; y++)
+            for (int x = 0; x < before; x++)
+                histogram[projected[y * width + x] & 255]++;
+        int paper = braceTone(histogram, (pixels * 3 + 3) / 4);
+        int stroke = braceTone(histogram, (pixels + 9) / 10);
+        if (paper < 55 || paper >= 158 || paper - stroke < 28 || stroke >= .72f * paper) return false;
+        for (int i = 0; i < projected.length; i++)
+            projected[i] = (byte) Math.min(255, (projected[i] & 255) * 245 / paper);
+        return true;
+    }
+
+    private static int braceTone(int[] histogram, int rank) {
+        for (int tone = 0; tone < histogram.length; tone++)
+            if ((rank -= histogram[tone]) <= 0) return tone;
+        return 255;
     }
 }

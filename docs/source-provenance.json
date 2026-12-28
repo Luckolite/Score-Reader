@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "DarkPaperBraceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DarkPaperBraceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DarkPaperBraceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "c430874022c906df2fc4cd83e629cf58e30824d2e9f584226a60c77b0e490313",
+      "source_normalized_sha256": "c430874022c906df2fc4cd83e629cf58e30824d2e9f584226a60c77b0e490313",
+      "standalone_sha256": "0c995486fb1549519d862f53566adc6d7a5faf8753d56e983da7f27fb4b4c36d",
+      "standalone_normalized_sha256": "0c995486fb1549519d862f53566adc6d7a5faf8753d56e983da7f27fb4b4c36d",
+      "scoped_reviewed_app_commit": "f3b9240bf9059a4149d549da262bf541043cb5cf",
+      "shadowed_brace_review": "Paired original fixtures test dark paper with real brace ink, missing raw ink, low contrast and missing proof in preparation."
+    },
     "RegisteredEnsembleRouteTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredEnsembleRouteTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredEnsembleRouteTest.java",
@@ -35976,18 +35987,19 @@
       "license": "Apache-2.0",
       "review_note": "Both decoders attach the same source-registered brace witnesses to system bounds.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MixedStaffBrace.java",
-      "source_sha256": "20b0c057cd26c887b302f246ff8f1791da6eafbd3aabff6f8132138761e2f3be",
-      "source_normalized_sha256": "20b0c057cd26c887b302f246ff8f1791da6eafbd3aabff6f8132138761e2f3be",
-      "standalone_sha256": "d901a3c048317811823b8d7874a8eaf93293a937abd5207e16dca4ead12652ec",
-      "standalone_normalized_sha256": "d901a3c048317811823b8d7874a8eaf93293a937abd5207e16dca4ead12652ec",
+      "source_sha256": "64d49912205b0cd924664b6af92e3c8ded4ead24f29545515f95356efc74685f",
+      "source_normalized_sha256": "64d49912205b0cd924664b6af92e3c8ded4ead24f29545515f95356efc74685f",
+      "standalone_sha256": "069fc536d39a2ffe3eb2d6c68319ee3e5d8ee6c6ba843feb2b4c2432f5bb6c9e",
+      "standalone_normalized_sha256": "069fc536d39a2ffe3eb2d6c68319ee3e5d8ee6c6ba843feb2b4c2432f5bb6c9e",
       "reviewed_source_state": "isolated-curved-opening-integration",
       "curved_opening_review": "Both decoders associate a physical role witness with measured rails when the nominal staff frames disagree on curved pages.",
       "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
       "reviewed_app_commit": "c9285bb409f0eb56964f0caa49f931b48f0e8f84",
       "braced_page_boundary_review": "Both Java matchers use the same lower-pair staff and clef identity. The app builds edge witnesses from bound typed pages, and the standalone document uses the equivalent JSON witnesses.",
       "uniform_braced_edge_review": "Both decoders add the original bound uniform-page edge witness without changing the existing same-page and cross-page brace tests.",
-      "scoped_reviewed_app_commit": "a7053499092708c6622cd5dcba7d19d2a0f5de96",
-      "uniform_brace_roster_review": "Both recognizers request exact source brace proof on uniformly expanded three-staff pages, independently of the printed edge shoulder."
+      "scoped_reviewed_app_commit": "f3b9240bf9059a4149d549da262bf541043cb5cf",
+      "uniform_brace_roster_review": "Both recognizers request exact source brace proof on uniformly expanded three-staff pages, independently of the printed edge shoulder.",
+      "shadowed_brace_review": "Both optical producers accept a shadowed original only when local tonal scaling reveals the full brace beside the opening rule and the same contour is corroborated in preparation."
     },
     "IndependentStaffInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IndependentStaffInkTest.java",
