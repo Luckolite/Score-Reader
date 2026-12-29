@@ -614,10 +614,12 @@ public final class SheetInterpreter {
                 inferredHeaders.changes(), headers.headers(), detectedMeters.provenance());
         var meters = new java.util.ArrayList<>(
                 tripleAlias.supplement(wholeMeterAlias.supplement(headers.changes())));
+        var printedMeterCrops = new java.util.LinkedHashMap<ScoreMeterChange, MeterChangeDetector.Crop>();
         var inferredMeters = ocr != null
                 ? meterEvidence.changes()
                 : OpeningQuarterEvidence.filter(
-                        MeterFontMatcher.standaloneReadings(labels, gray, width, height, measures, notes), notes);
+                        MeterFontMatcher.standaloneReadings(labels, gray, width, height, measures, notes,
+                                printedMeterCrops::putIfAbsent), notes);
         if (ocr == null && !meterEvidence.changes().isEmpty()) {
             var combined = new java.util.ArrayList<>(inferredMeters);
             combined.addAll(meterEvidence.changes());
@@ -718,6 +720,20 @@ public final class SheetInterpreter {
                 }
                 meters.add(reviewed);
             }
+        }
+        if (!printedMeterCrops.isEmpty()) {
+            var source = AcceptedMeterHeaderBounds.source(labels, gray, width, height, measures);
+            var observations = new java.util.ArrayList<ScoreMeterProducerSource.Observation>();
+            for (var meter : meters) {
+                var crop = printedMeterCrops.get(meter);
+                if (crop != null && inferredMeters.contains(meter) && observations.size() < 128)
+                    observations.add(new ScoreMeterProducerSource.Observation(source, observations.size(),
+                            meter.measureIndex(), crop, meter.numerator() + "/" + meter.denominator(), 1,
+                            "BOUNDED_MUSIC_FONT_MATCH"));
+            }
+            var proved = ScoreMeterProducerSource.capture(source, observations, meters);
+            meterEvidence = new MeterEvidence(meterEvidence.changes(), meterEvidence.headers(),
+                    proved.withAnnotationPlane(meterEvidence.provenance()));
         }
         meters.sort(java.util.Comparator.comparingInt(ScoreMeterChange::measureIndex));
         notes =

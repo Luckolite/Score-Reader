@@ -215,6 +215,32 @@ def _split_signature_rows(rows, continuations, fields):
     return changes
 
 
+def _printed_meter_bars(score, meters, count):
+    from .clock_context import checked
+    source = score.get('clockContextSource')
+    if not meters or not isinstance(source, dict) or not source.get('meters'):
+        return set()
+    try:
+        source = checked(source, len(score.get('notes', ())), count, len(score.get('rests', ())))
+    except (KeyError, TypeError, ValueError):
+        return set()
+    origin = source['origin']
+    if not origin['labelsSha256'] or not origin['rasterSha256']:
+        return set()
+    choices = defaultdict(set)
+    for row in source['meters']:
+        bounds = row['bounds']
+        num, den = row['numerator'], row['denominator']
+        if (row['originalProducerAccepted'] and 0 <= row['measure'] < count
+                and row['route'] == 'READER_BOUNDED' and row['status'] in ('OBSERVATION', 'SOURCE_PREMISE')
+                and row['sampledMembers'] and row['sampledSha256'] and num > 0 and den > 0
+                and 0 <= bounds['left'] < bounds['right'] and 0 <= bounds['top'] < bounds['bottom']
+                and row['text'] == f'{num}/{den}'):
+            choices[row['measure']].add((num, den))
+    return {bar for bar, meter in meters.items()
+            if choices.get(bar) == {(meter['numerator'], meter['denominator'])}}
+
+
 def _join_printed_measures(bars, continuations, full_rests, rest_groups):
     """Project verified system fragments after resolving their physical source anchors."""
     full = {rest['barIndex'] for rest in full_rests}
@@ -506,6 +532,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             score.get('keyChanges', []), continuation_rows, ('fifths',))
         meters = _split_signature_rows(
             score.get('meterChanges', []), continuation_rows, ('numerator', 'denominator'))
+        printed_meters = _printed_meter_bars(score, meters, len(page['measureBeats']))
         tempos_by_measure = defaultdict(list)
         for change, onset in source_tempo_clock.timed_changes(page):
             tempos_by_measure[change['measureIndex']].append(dict(change, _sourceTempoOnset=onset))
@@ -551,6 +578,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                 current_meter = (change['numerator'], change['denominator'])
             bar = dict(start=offset+local_start, length=length, meter=current_meter, key=current_key,
                        sourcePageIndex=page_index, sourceBar=index, systemBreak=index in systems,
+                       printedMeter=index in printed_meters,
                        octaveReturn=index in octave_returns,
                        endingStart=ending_starts.get(index), endingStop=ending_stops.get(index+1),
                        leftRepeat=index in forward_repeats, rightRepeat=backward_repeats.get(index + 1),
@@ -1756,7 +1784,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                 attributes = measure.find('attributes')
                 if active_key == previous_key:
                     attributes.remove(attributes.find('key'))
-                if tuple(bar['meter']) == tuple(bars[i-1]['meter']):
+                if not bar['printedMeter'] and tuple(bar['meter']) == tuple(bars[i-1]['meter']):
                     attributes.remove(attributes.find('time'))
             previous_key = active_key
             left = measure.find("barline[@location='left']")
