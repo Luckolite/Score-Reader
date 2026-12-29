@@ -24,6 +24,12 @@ class WrittenDurationPartsTests(unittest.TestCase):
         self.assertEqual(before,document)
         return root
 
+    def test_unwritable_head_does_not_hide_later_invalid_tuplet(self):
+        heads = [{'tupletActualNotes': 5, 'tupletNormalNotes': 4},
+                 {'tupletActualNotes': True, 'tupletNormalNotes': 1}]
+        with self.assertRaisesRegex(ValueError, 'Unsupported explicit tuplet ratio'):
+            duration_parts(DIVISIONS, heads)
+
     def test_unknown_two_and_half_beat_gap_has_exact_written_values(self):
         root = self.export([event(0,1.5)])
         rests = [n for n in root.findall('.//note') if n.find('rest') is not None]

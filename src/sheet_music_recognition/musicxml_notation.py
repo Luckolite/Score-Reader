@@ -34,6 +34,20 @@ def ticks(value):
 
 
 def note_type(node, duration, event=None):
+    glyph = _written_type(duration, event)
+    if glyph is None:
+        return
+    name, dots, actual, normal = glyph
+    element(node, 'type', name)
+    for _ in range(dots):
+        element(node, 'dot')
+    if actual is not None:
+        modification = element(node, 'time-modification')
+        element(modification, 'actual-notes', actual)
+        element(modification, 'normal-notes', normal)
+
+
+def _written_type(duration, event):
     pulse = event.get('boundedBeamPulse') if event else None
     if pulse:
         count, actual, normal = (pulse[k] for k in ('beamCount', 'actual', 'normal'))
@@ -45,53 +59,40 @@ def note_type(node, duration, event=None):
             at = placement['onsetBeats']
             if duration != round(at * DIVISIONS + value * normal / actual) - round(at * DIVISIONS):
                 return
-        element(node, 'type', '64th' if count == 4 else '16th')
-        modification = element(node, 'time-modification')
-        element(modification, 'actual-notes', actual)
-        element(modification, 'normal-notes', normal)
-        return
+        return ('64th' if count == 4 else '16th'), 0, actual, normal
     actual = event.get('tupletActualNotes', 1) if event else 1
     normal = event.get('tupletNormalNotes', 1) if event else 1
     if (type(actual) is not int or type(normal) is not int or actual not in (1,2,3,4,5,6,7,9)
             or not 1 <= normal <= 16 or actual == 1 and normal != 1
             or actual == 9 and normal not in (4, 8)):
         raise ValueError('Unsupported explicit tuplet ratio')
+    return _duration_type(duration, actual, normal)
+
+
+@lru_cache(maxsize=256, typed=True)
+def _duration_type(duration, actual, normal):
+    """Share immutable glyph decisions between duration splitting and emission."""
     if actual == 1 and duration >= 8 * DIVISIONS:
         for beats, name in ((8, 'breve'), (16, 'long'), (32, 'maxima')):
             for dots, scale in enumerate((1, 1.5, 1.75)):
                 if duration == beats * DIVISIONS * scale:
-                    element(node, 'type', name)
-                    for _ in range(dots):
-                        element(node, 'dot')
-                    return
+                    return name, dots, None, None
     if actual != 1:
         for denominator, name in _BINARY_TYPES.items():
             base = DIVISIONS * 4 // denominator
             for dots, scale in ((0,1), (1,1.5), (2,1.75)):
                 if abs(duration - base*scale*normal/actual) <= 1:
-                    element(node, 'type', name)
-                    for _ in range(dots):
-                        element(node, 'dot')
-                    modification = element(node, 'time-modification')
-                    element(modification, 'actual-notes', actual)
-                    element(modification, 'normal-notes', normal)
-                    return
-        return  # An explicit ratio must not silently become ordinary or a different tuplet.
+                    return name, dots, actual, normal
+        return None  # Keep explicit ratios, including when no exact glyph is available.
     for denominator, name in _BINARY_TYPES.items():
         base = DIVISIONS * 4 // denominator
         for dots, scale in ((0, 1), (1, 1.5), (2, 1.75)):
             if abs(duration - base * scale) <= 1:
-                element(node, 'type', name)
-                for _ in range(dots):
-                    element(node, 'dot')
-                return
+                return name, dots, None, None
         for actual, normal in ((3, 2), (5, 4), (7, 4)):
             if abs(duration - base * normal / actual) <= 1:
-                element(node, 'type', name)
-                modification = element(node, 'time-modification')
-                element(modification, 'actual-notes', actual)
-                element(modification, 'normal-notes', normal)
-                return
+                return name, 0, actual, normal
+    return None
 
 
 @lru_cache(maxsize=256)
@@ -125,12 +126,12 @@ def exact_written_parts(duration, values):
 def duration_parts(duration, events=()):
     """Split exact composite spans while retaining each head's explicit ratio."""
     heads = tuple(events) or (None,)
-    probes = []
+    # Validate every head even if an earlier one needs a split.
+    single = True
     for event in heads:
-        probe = ET.Element('note')
-        note_type(probe, duration, event)
-        probes.append(probe)
-    if all(probe.find('type') is not None for probe in probes):
+        if _written_type(duration, event) is None:
+            single = False
+    if single:
         return (duration,)
     if any(event and event.get('tupletActualNotes', 1) != 1 for event in heads):
         common = None
