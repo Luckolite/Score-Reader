@@ -15463,7 +15463,7 @@
       "reviewed_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "2470f946de0f38c3791187a61b2b76c3ac41b0ab66c3a5b2a8ba8d85a55a20a6",
+      "standalone_sha256": "6a373a9d6fc6a8d1a80b1a6e4a62f8797b2bd2168bb208c6c0c7f66db9ee1574",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
@@ -15478,7 +15478,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "2470f946de0f38c3791187a61b2b76c3ac41b0ab66c3a5b2a8ba8d85a55a20a6",
+      "standalone_normalized_sha256": "6a373a9d6fc6a8d1a80b1a6e4a62f8797b2bd2168bb208c6c0c7f66db9ee1574",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -15491,7 +15491,8 @@
       "auto_contrast_roster_review": "Report when an interior source-backed system could not be reconciled after both initial crops.",
       "projected_brace_review": "For a projected interior staff gap, recheck the paired header geometry and still require both independent rereads to confirm the written part.",
       "source_sha256": null,
-      "source_normalized_sha256": null
+      "source_normalized_sha256": null,
+      "resident_source_meter_review": "Source-meter responses bypass the standalone resident preview cache and the pipe admits the same optional argument pairs as the page entry point."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -23089,8 +23090,8 @@
       "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
       "source_sha256": "26c68dc8e75fc6aeb695fd31860a4e1efa5c5dacd9babcc491c1fd5998348501",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "2470f946de0f38c3791187a61b2b76c3ac41b0ab66c3a5b2a8ba8d85a55a20a6",
-      "standalone_normalized_sha256": "2470f946de0f38c3791187a61b2b76c3ac41b0ab66c3a5b2a8ba8d85a55a20a6",
+      "standalone_sha256": "6a373a9d6fc6a8d1a80b1a6e4a62f8797b2bd2168bb208c6c0c7f66db9ee1574",
+      "standalone_normalized_sha256": "6a373a9d6fc6a8d1a80b1a6e4a62f8797b2bd2168bb208c6c0c7f66db9ee1574",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
@@ -34466,10 +34467,11 @@
     "java/src/main/java/io/github/luckolite/interpreter/DocumentPageDecoder.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DocumentPageDecoder.java",
       "origin": "Original standalone file adapter. Apache-2.0.",
-      "standalone_sha256": "c5dfbac152ac0f37b0504405d6c9f134e8a7bf103629da66277d249b4b2a161e",
-      "standalone_normalized_sha256": "c5dfbac152ac0f37b0504405d6c9f134e8a7bf103629da66277d249b4b2a161e",
+      "standalone_sha256": "57b3d2b597baa1eaeacd168b8c912501f3a1af8d84c38d9dbd72a1a63f79586a",
+      "standalone_normalized_sha256": "57b3d2b597baa1eaeacd168b8c912501f3a1af8d84c38d9dbd72a1a63f79586a",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
-      "review_note": "Standalone's reusable pipe accepts the new internal observation argument pair without sharing state across isolated verified reads."
+      "review_note": "Standalone's reusable pipe accepts the new internal observation argument pair without sharing state across isolated verified reads.",
+      "resident_source_meter_review": "Source-meter responses bypass the standalone resident preview cache and the pipe admits the same optional argument pairs as the page entry point."
     },
     "src/sheet_music_recognition/printed_tempo_spans.py": {
       "standalone_path": "src/sheet_music_recognition/printed_tempo_spans.py",

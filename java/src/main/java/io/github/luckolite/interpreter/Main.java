@@ -11,6 +11,9 @@ import java.util.zip.GZIPInputStream;
 
 /** File bridge used by the Python image/PDF frontend. No Android classes or external JARs. */
 public final class Main {
+    private static final int MAX_DECODE_ARGUMENTS = 21;
+    static final int MAX_BRIDGE_ARGUMENTS = MAX_DECODE_ARGUMENTS + 2;
+
     private Main() {}
 
     private record CameraRecovery(
@@ -75,7 +78,7 @@ public final class Main {
     private static void decodePage(String[] args, ReviewSession session) throws Exception {
         var previous = session == null ? null : session.preview;
         if (session != null) session.preview = null;
-        if (args.length < 5 || args.length > 21 || args.length % 2 != 1)
+        if (args.length < 5 || args.length > MAX_DECODE_ARGUMENTS || args.length % 2 != 1)
             throw new IllegalArgumentException(
                     "Expected page, output, meter, key and optional page-index, decoder-gray and"
                         + " instrument and crop transport pairs");
@@ -268,7 +271,7 @@ public final class Main {
             // The pipe sees both the preview and the response. Verify raster
             // content and the complete decoder context before reusing the preview.
             ReviewInput reviewInput = null;
-            if (session != null && width >= 1024 && standardRoute
+            if (session != null && width >= 1024 && standardRoute && !SourceMeterCropExchange.hasResponses()
                     && (cropRequest != null || (review != null && previous != null))) {
                 var digest = java.security.MessageDigest.getInstance("SHA-256");
                 digest.update(labels);

@@ -43,6 +43,11 @@ final class SourceMeterCropExchange implements AutoCloseable {
         return CURRENT.get() != null;
     }
 
+    static boolean hasResponses() {
+        var exchange = CURRENT.get();
+        return exchange != null && exchange.responses != null;
+    }
+
     static MeterEvidence observe(SelectedMeasureOrigins origins, byte[] labels, byte[] raw, byte[] prepared,
             int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
             List<ScoreRestEvent> rests, Set<Integer> occupied) {
