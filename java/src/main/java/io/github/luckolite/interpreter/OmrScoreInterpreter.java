@@ -3158,6 +3158,9 @@ final class OmrScoreInterpreter {
                                 measure,
                                 beamCount,
                                 rawCourtesy);
+            if (!unpitched && beamCount == 1 && staff.count == 1
+                    && doubleBeamOverPrintedRules(gray, annotationGray, width, height, head,
+                            localPitch[0], localGap, heads, measure)) beamCount = 2;
             int afterTransportedBeam = beamCount;
             if (!unpitched && beamCount == 1 && !recoveredSingleBeamHeads.contains(head)
                     && (bareRuleTerminatedStem(gray, width, height, head, rhythmStaff, heads)
@@ -75999,6 +76002,11 @@ final class OmrScoreInterpreter {
 
     private static List<BeamInkBand> thickPairedRailBands(byte[] gray, byte[] raw, int width, int height,
             int[] left, int[] right, float slope, float gap) {
+        return thickPairedRailBands(gray, raw, width, height, left, right, slope, gap, false);
+    }
+
+    private static List<BeamInkBand> thickPairedRailBands(byte[] gray, byte[] raw, int width, int height,
+            int[] left, int[] right, float slope, float gap, boolean localSeamContrast) {
         int inset = Math.round(gap * .24f);
         int from = left[0] + inset, to = right[0] - inset;
         int limit = Math.round(gap * 2.45f), start = -3;
@@ -76021,11 +76029,96 @@ final class OmrScoreInterpreter {
         if (bands.size() != 2 || bands.get(0).top > gap * .42f) return List.of();
         int seam = (bands.get(0).bottom + bands.get(1).top) / 2;
         int paper = 0;
+        int firstCore = (bands.get(0).top + bands.get(0).bottom) / 2;
+        int lastCore = (bands.get(1).top + bands.get(1).bottom) / 2;
         for (int x = from; x <= to; x++) {
-            int pixel = (railAxis(left, slope, x) + seam) * width + x;
-            if ((gray[pixel] & 255) >= 190 && (raw[pixel] & 255) >= 190) paper++;
+            int axis = railAxis(left, slope, x) * width + x;
+            int pixel = axis + seam * width;
+            if ((gray[pixel] & 255) >= 190 && (raw[pixel] & 255) >= 190
+                    || localSeamContrast && brighterInterrailPaper(gray, pixel,
+                            axis + firstCore * width, axis + lastCore * width)
+                        && brighterInterrailPaper(raw, pixel,
+                            axis + firstCore * width, axis + lastCore * width)) paper++;
         }
         return paper >= (to - from + 1) * .55f ? bands : List.of();
+    }
+
+
+    /** Two complete, locally thick rails may coincide with two thinner printed staff rules. */
+    private static boolean doubleBeamOverPrintedRules(byte[] gray, byte[] original,
+            int width, int height, Component head, float staffFloor, float gap, List<Component> heads, MeasureRegion bar) {
+
+        if (!Float.isFinite(staffFloor) || !Float.isFinite(gap) || original == null || gap < 9 || gap > 29
+                || !filledBeamEndpointCore(gray, width, height, head, gap)) return false;
+        int[] own = attachedRawStem(original, width, height, head, gap);
+        if (own == null || own[2] != 1 || own[1] < staffFloor - gap * .45f
+                || own[1] > staffFloor + gap * .70f) return false;
+        float left = bar.left() * width, right = bar.right() * width;
+        for (Component peer : heads) {
+            float dx = Math.abs(peer.centerX - head.centerX);
+            if (dx < gap * 1.3f || dx > gap * 3.2f || Math.abs(peer.centerY-head.centerY) > gap * 1.4f
+                    || peer.centerX <= left || peer.centerX >= right
+                    || peer.area < gap * gap * .35f) continue;
+            int[] other = attachedRawStem(original, width, height, peer, gap);
+            int[] preparedPeer = attachedRawStem(gray, width, height, peer, gap);
+            if (other == null || preparedPeer == null || Math.abs(other[0] - preparedPeer[0]) > gap * .18f
+                    || other[2] != preparedPeer[2] || Math.abs(other[1] - preparedPeer[1]) > gap) continue;
+            if (other == null || other[2] != own[2]) continue;
+            int[] a = own[0] < other[0] ? own : other;
+            int[] b = a == own ? other : own;
+            int span = b[0] - a[0];
+            if (span < gap * 1.2f || span > gap * 3.4f
+                    || Math.abs(a[1] - b[1]) > gap * .63f) continue;
+            int inside = Math.round(gap * .22f), outside = Math.round(gap * .95f);
+            if (a[0] - outside < 0 || b[0] + outside >= width) continue;
+            float rise = (b[1] - a[1]) / (float) span;
+            for (float shift : new float[] {0, -.10f, .10f, -.18f, .18f}) {
+                float slope = rise + shift;
+                for (float inset : new float[] {1.55f, 1.35f, 1.15f}) {
+                    int[] ray = {a[0], a[1] - Math.round(gap * inset), a[2]};
+                    var rails = thickPairedRailBands(gray, original, width, height, ray, b, slope, gap, true);
+                    if (rails.size() != 2) continue;
+                    int terminal = rails.get(1).bottom;
+                    if (Math.abs(railAxis(ray,slope,a[0]) + terminal - a[1]) > gap * .40f
+                            || Math.abs(railAxis(ray,slope,b[0]) + terminal - b[1]) > gap * .40f) continue;
+                    boolean proved = true;
+                    for (BeamInkBand band : rails) {
+                        if (band.bottom - band.top + 1 < gap * .36f
+                                || !thinContinuedRule(gray, original, width, height, ray, slope,
+                                        a[0] - outside, a[0] - inside, band)
+                                || !thinContinuedRule(gray, original, width, height, ray, slope,
+                                        b[0] + inside, b[0] + outside, band)) {
+                            proved = false;
+                            break;
+                        }
+                    }
+                    if (proved) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean thinContinuedRule(byte[] gray, byte[] original, int width, int height,
+            int[] ray, float slope, int from, int to, BeamInkBand band) {
+        int thin = 0;
+        int thick = band.bottom - band.top + 1;
+        for (int x = from; x <= to; x++) {
+            int y0 = railAxis(ray, slope, x) + band.top - 2;
+            int y1 = y0 + thick + 3;
+            if (y0 < 0 || y1 >= height) return false;
+            int count = 0;
+            for (int y = y0; y <= y1; y++) {
+                int pixel = y * width + x;
+                if ((gray[pixel] & 255) < 165 && (original[pixel] & 255) < 165) count++;
+            }
+            if (count >= 2 && count <= thick * .53f) thin++;
+        }
+        return thin >= (to - from + 1) * .68f;
+    }
+
+    private static boolean brighterInterrailPaper(byte[] gray, int seam, int first, int last) {
+        return (gray[seam] & 255) >= Math.max(gray[first] & 255, gray[last] & 255) + 55;
     }
 
     private static boolean railBandsOwnHead(byte[] labels, byte[] gray, byte[] raw, int width,
