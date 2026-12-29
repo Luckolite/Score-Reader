@@ -35513,10 +35513,10 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AndroidPrintedPage.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "67ef3684f3ed54c3d140027cee159531740b977e8b4b43e54cfa8ff6d53cf5b0",
-      "source_normalized_sha256": "67ef3684f3ed54c3d140027cee159531740b977e8b4b43e54cfa8ff6d53cf5b0",
-      "review_note": "Android binds the immutable PDF source to an ephemeral side of the V4 bridge and exposes advisory note review alongside its selected guide.",
-      "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9"
+      "source_sha256": "3bbbf64c8c1a4d0f6541d2873ec82b40bcc8dc5408d9e460c153a6981734c3aa",
+      "source_normalized_sha256": "9c147aca6ad13d5b7d7ce8ca220e47ab42b4ee3bf0eee804d20baf05ed506071",
+      "review_note": "Android exposes selected V4 note, rhythm and tempo advisory bars through Chaquopy, preserving the previous optional note-only metadata route and leaving guide bytes unchanged.",
+      "reviewed_app_commit": "14f941d932b88cdfe9cc6bd8ea872104ec170449"
     },
     "ContextualPrintedConversion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContextualPrintedConversion.java",
@@ -35560,11 +35560,11 @@
     "printed_page.py": {
       "source_path": "tools/native-worker/printed_page.py",
       "license": "Apache-2.0",
-      "reviewed_source_state": "isolated-curled-roster-integration",
-      "source_sha256": "fca00f86e32f58b0bb7d3d7ef32485a3d592f0cdab5a4518b80e42479aa4a253",
-      "source_normalized_sha256": "38de8ec8b15961afc5f568eecc15b964b8434d3f88c97196480d8f86ecce08f5",
-      "review_note": "The paired V4 bridge keeps advisories outside the guide bytes. Android receives its existing optional note review payload and Windows adds rhythm and tempo diagnostics.",
-      "reviewed_app_commit": "10d7f75f55b8b569fc08ec0076212c9b1a6db8d7",
+      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "3d19ef2adf6cf8cdad949cadbe3de35407153fc99ca3d5fa0de0e994743836f5",
+      "source_normalized_sha256": "e9be66d20efbefe3ea867e94612d06b4e32abf2ba0caf560886ff0e433743e1d",
+      "review_note": "Both app hosts share the V4 advisory note, rhythm and tempo extraction outside guide bytes. The standalone publishes the original diagnostic bars in its JSON page.",
+      "reviewed_app_commit": "14f941d932b88cdfe9cc6bd8ea872104ec170449",
       "curled_roster_transport_review": "Android and desktop guide ingress retain the page-level source brace witness. Standalone retains the same witness in its JSON page.",
       "runtime_validation_review": "Reviewed app V4 tile and paper-field transport checks. Paper output is validated by the same standalone helper on both app hosts."
     },
@@ -35583,10 +35583,10 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PageRecognitionProgress.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "ef2cccca7a3898829ca04be2b70637e5e20ce7d5bccf432ff5a952918cf7be8a",
-      "source_normalized_sha256": "ef2cccca7a3898829ca04be2b70637e5e20ce7d5bccf432ff5a952918cf7be8a",
-      "review_note": "Android sends advisory head warnings to its transient page progress.",
-      "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9"
+      "source_sha256": "0c17017b0369282ada930ea3364f5e36bb435517929108e3de1cee7f0ee62646",
+      "source_normalized_sha256": "02b9f8f2fd50694136a637825251f904d5ca38f752cb1d788f87700fe2e5c5f6",
+      "review_note": "Android presents matching V4 advisory bars as transient grouped overlay markers. Local timing or notation checks still supply missing evidence, and precise local tempo marks remain in their original positions.",
+      "reviewed_app_commit": "14f941d932b88cdfe9cc6bd8ea872104ec170449"
     },
     "HollowPairReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HollowPairReviewTest.java",
