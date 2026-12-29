@@ -96,6 +96,22 @@ Processing runs locally. Run `score-reader --help` for all options.
 
 ## Benchmarks
 
+### Score Reader at `68415f20`
+
+24 original rendered scores with one clean and one degraded view per work. The panel includes melody, chords, and polyphony in two engraving fonts. The views are paired within each work. This synthetic set differs from the scanned-piano benchmark below.
+
+| Views | MusicXML exports | Exact matches | Exact-note F1 | Pitch F1 | Rhythm F1 | Median through export |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All 48 views | 48/48 | 2,178/2,264 | 95.97% | 96.63% | 96.72% | 12.0s |
+| 24 clean | 24/24 | 1,090/1,132 | 96.12% | 97.00% | 96.56% | 12.1s |
+| 24 degraded | 24/24 | 1,088/1,132 | 95.82% | 96.26% | 96.87% | 11.8s |
+
+On these same 48 views, the published v0.2.5 Windows wheel scored 94.50% exact-note F1. Source 68415f20 scored 95.97%, a change of +1.47 percentage points. This paired comparison uses the same files and scoring rules.
+
+[Full results, selection, and build receipt](benchmarks/corpus/fresh-git-20261229/README.md)
+
+### Score Reader v0.2.5 scanned piano
+
 [Score Reader v0.2.5](https://github.com/Luckolite/Score-Reader/releases/tag/v0.2.5), measured December 20, 2026, using the published native Windows wheel at source `2322994c`.
 
 | Fresh scanned piano systems | MusicXML exports | Exact-note F1 | Pitch F1 | Rhythm F1 | Mean OMR-NED | Median read |

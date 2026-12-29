@@ -1,0 +1,269 @@
+{
+  "seed": "9b02dc69fcc29d618c4b186105dafc0a3df1e15ff100a10b5c24d7882e360de8",
+  "rows": [
+    {
+      "work": "original-1ef5408cacdc5ef7411e6346d6603b3760264c498c1094b02cdef747fd49472b",
+      "id": "study-1ef5408cacdc5ef7",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow"
+    },
+    {
+      "work": "original-e7cfdbcab52f104e9ac5d6532593a5142c4ae8908dc66642b41e3fa4c6721c32",
+      "id": "study-e7cfdbcab52f104e",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew"
+    },
+    {
+      "work": "original-3919c3b8cf8d3ee0ba50907a918b3dc343866a47596bd5da6042f993c82ca6ea",
+      "id": "study-3919c3b8cf8d3ee0",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow"
+    },
+    {
+      "work": "original-83940a547a3843df976e831a9e1b40223668a258339776960153787f9684fa43",
+      "id": "study-83940a547a3843df",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded"
+    },
+    {
+      "work": "original-2c803803090d44de25196b84e7dfcdc22e0c920d7bf5fb1176aa9475231a4c23",
+      "id": "study-2c803803090d44de",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow"
+    },
+    {
+      "work": "original-4d8c378b6a4eea9959b868648e76a89f2022b19cd5400336486c3a0141c4b0cf",
+      "id": "study-4d8c378b6a4eea99",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow"
+    },
+    {
+      "work": "original-4147cf0aae98f626b3588da8d117f31b1e79d75d86def6812ae9fd926ceaee4b",
+      "id": "study-4147cf0aae98f626",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow"
+    },
+    {
+      "work": "original-fca71cf298b3b4e7f9e5b00dd9b267f580911c89cac60296667be916b45738ff",
+      "id": "study-fca71cf298b3b4e7",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew"
+    },
+    {
+      "work": "original-ee09038df3862489f7656c32b99ec96d06c982923bd5197688c4bc8dfea82645",
+      "id": "study-ee09038df3862489",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew"
+    },
+    {
+      "work": "original-f65a0323431d0fe92b838356f15e1acd67b39741b8e09767e85b42e074e7069b",
+      "id": "study-f65a0323431d0fe9",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded"
+    },
+    {
+      "work": "original-2bf8f31025ec7552a8f7c3d0a4c67fbe6d1850104d422c0786e2bd0f57367bd3",
+      "id": "study-2bf8f31025ec7552",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew"
+    },
+    {
+      "work": "original-f68f0c9790ada8945d24e1892064d2fdd14c6761098fbd4b3eb60a9ece99a781",
+      "id": "study-f68f0c9790ada894",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew"
+    },
+    {
+      "work": "original-e452a82ddd8022b4cc286e67cd23cbbce2cd5f5b91b08da57d88bdfdf076fa4c",
+      "id": "study-e452a82ddd8022b4",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew"
+    },
+    {
+      "work": "original-47d91726793c2b229e310f54a1de2c0efdd51add2850f400ff675bb6bc5916db",
+      "id": "study-47d91726793c2b22",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded"
+    },
+    {
+      "work": "original-6cc57a04d0041fbc565d7d368c6ac2add3e4b6f9c7a2f7b3e9d82d1208cc2497",
+      "id": "study-6cc57a04d0041fbc",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded"
+    },
+    {
+      "work": "original-22ae6706f6e020d0f72de9d7b6427be99438b43eeb2b5d8209bc4a43351b1c0b",
+      "id": "study-22ae6706f6e020d0",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow"
+    },
+    {
+      "work": "original-c806a6a4425e482055b580fd5ae9218d1874133c022997af039d39482898675d",
+      "id": "study-c806a6a4425e4820",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew"
+    },
+    {
+      "work": "original-d223192809e994cd2c968ab4b5eac76f41c9515883d215bf7260fb6b392c67f7",
+      "id": "study-d223192809e994cd",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow"
+    },
+    {
+      "work": "original-150bdc2ad37922e4589f41734be02c745f71668eb49fb10fdcc2cb40889ca5ca",
+      "id": "study-150bdc2ad37922e4",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded"
+    },
+    {
+      "work": "original-7bbc59557bcedddfdfc56611cc6a516a4bb4fe87f7b4ab673591f1b57c0b6a19",
+      "id": "study-7bbc59557bcedddf",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded"
+    },
+    {
+      "work": "original-2cdd77b4f4b3d3b1eeebf3bc5930c634aec754fc966257330722f360dfff8ac0",
+      "id": "study-2cdd77b4f4b3d3b1",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew"
+    },
+    {
+      "work": "original-cb5cef003a9ad86283c0e3ec07dfa06247548f2aaf06c3f10d56fac8b0be7cca",
+      "id": "study-cb5cef003a9ad862",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded"
+    },
+    {
+      "work": "original-59ddf0045b9b9130d9219138fbc07b8e7d7e4704324158ec1b61aac2a446db96",
+      "id": "study-59ddf0045b9b9130",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow"
+    },
+    {
+      "work": "original-98540a32d52df1e973d2adbd98cb4638ea4233d69f0835a78827720d69528e56",
+      "id": "study-98540a32d52df1e9",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded"
+    }
+  ]
+}

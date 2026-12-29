@@ -1,0 +1,1908 @@
+{
+  "overall": {
+    "referenceNotes": 2264,
+    "predictedNotes": 2275,
+    "pitch": {
+      "matched": 2193,
+      "precision": 0.963956043956044,
+      "recall": 0.9686395759717314,
+      "f1": 0.9662921348314607
+    },
+    "rhythm": {
+      "matched": 2195,
+      "precision": 0.9648351648351648,
+      "recall": 0.9695229681978799,
+      "f1": 0.967173386208416
+    },
+    "staffIndependent": {
+      "matched": 2178,
+      "precision": 0.9573626373626374,
+      "recall": 0.9620141342756183,
+      "f1": 0.9596827495042961,
+      "staffOnly": 0
+    },
+    "exact": {
+      "matched": 2178,
+      "precision": 0.9573626373626374,
+      "recall": 0.9620141342756183,
+      "f1": 0.9596827495042961,
+      "missed": 86,
+      "extra": 97
+    },
+    "views": 48,
+    "exports": 48,
+    "medianSeconds": 11.990418499975931
+  },
+  "clean": {
+    "referenceNotes": 1132,
+    "predictedNotes": 1136,
+    "pitch": {
+      "matched": 1100,
+      "precision": 0.9683098591549296,
+      "recall": 0.9717314487632509,
+      "f1": 0.9700176366843033
+    },
+    "rhythm": {
+      "matched": 1095,
+      "precision": 0.9639084507042254,
+      "recall": 0.9673144876325088,
+      "f1": 0.9656084656084656
+    },
+    "staffIndependent": {
+      "matched": 1090,
+      "precision": 0.9595070422535211,
+      "recall": 0.9628975265017667,
+      "f1": 0.9611992945326279,
+      "staffOnly": 0
+    },
+    "exact": {
+      "matched": 1090,
+      "precision": 0.9595070422535211,
+      "recall": 0.9628975265017667,
+      "f1": 0.9611992945326279,
+      "missed": 42,
+      "extra": 46
+    },
+    "views": 24,
+    "exports": 24,
+    "medianSeconds": 12.117340600001626
+  },
+  "degraded": {
+    "referenceNotes": 1132,
+    "predictedNotes": 1139,
+    "pitch": {
+      "matched": 1093,
+      "precision": 0.9596136962247586,
+      "recall": 0.965547703180212,
+      "f1": 0.9625715543813298
+    },
+    "rhythm": {
+      "matched": 1100,
+      "precision": 0.9657594381035997,
+      "recall": 0.9717314487632509,
+      "f1": 0.968736239542052
+    },
+    "staffIndependent": {
+      "matched": 1088,
+      "precision": 0.9552238805970149,
+      "recall": 0.9611307420494699,
+      "f1": 0.9581682078379569,
+      "staffOnly": 0
+    },
+    "exact": {
+      "matched": 1088,
+      "precision": 0.9552238805970149,
+      "recall": 0.9611307420494699,
+      "f1": 0.9581682078379569,
+      "missed": 44,
+      "extra": 51
+    },
+    "views": 24,
+    "exports": 24,
+    "medianSeconds": 11.816754999978002
+  },
+  "groups": {
+    "condition": {
+      "clean": {
+        "referenceNotes": 1132,
+        "predictedNotes": 1136,
+        "pitch": {
+          "matched": 1100,
+          "precision": 0.9683098591549296,
+          "recall": 0.9717314487632509,
+          "f1": 0.9700176366843033
+        },
+        "rhythm": {
+          "matched": 1095,
+          "precision": 0.9639084507042254,
+          "recall": 0.9673144876325088,
+          "f1": 0.9656084656084656
+        },
+        "staffIndependent": {
+          "matched": 1090,
+          "precision": 0.9595070422535211,
+          "recall": 0.9628975265017667,
+          "f1": 0.9611992945326279,
+          "staffOnly": 0
+        },
+        "exact": {
+          "matched": 1090,
+          "precision": 0.9595070422535211,
+          "recall": 0.9628975265017667,
+          "f1": 0.9611992945326279,
+          "missed": 42,
+          "extra": 46
+        },
+        "views": 24,
+        "exports": 24,
+        "medianSeconds": 12.117340600001626
+      },
+      "faded": {
+        "referenceNotes": 449,
+        "predictedNotes": 449,
+        "pitch": {
+          "matched": 448,
+          "precision": 0.9977728285077951,
+          "recall": 0.9977728285077951,
+          "f1": 0.9977728285077951
+        },
+        "rhythm": {
+          "matched": 446,
+          "precision": 0.9933184855233853,
+          "recall": 0.9933184855233853,
+          "f1": 0.9933184855233853
+        },
+        "staffIndependent": {
+          "matched": 446,
+          "precision": 0.9933184855233853,
+          "recall": 0.9933184855233853,
+          "f1": 0.9933184855233853,
+          "staffOnly": 0
+        },
+        "exact": {
+          "matched": 446,
+          "precision": 0.9933184855233853,
+          "recall": 0.9933184855233853,
+          "f1": 0.9933184855233853,
+          "missed": 3,
+          "extra": 3
+        },
+        "views": 8,
+        "exports": 8,
+        "medianSeconds": 10.66684320004424
+      },
+      "shadow": {
+        "referenceNotes": 291,
+        "predictedNotes": 296,
+        "pitch": {
+          "matched": 282,
+          "precision": 0.9527027027027027,
+          "recall": 0.9690721649484536,
+          "f1": 0.9608177172061328
+        },
+        "rhythm": {
+          "matched": 286,
+          "precision": 0.9662162162162162,
+          "recall": 0.9828178694158075,
+          "f1": 0.9744463373083475
+        },
+        "staffIndependent": {
+          "matched": 281,
+          "precision": 0.9493243243243243,
+          "recall": 0.9656357388316151,
+          "f1": 0.9574105621805792,
+          "staffOnly": 0
+        },
+        "exact": {
+          "matched": 281,
+          "precision": 0.9493243243243243,
+          "recall": 0.9656357388316151,
+          "f1": 0.9574105621805792,
+          "missed": 10,
+          "extra": 15
+        },
+        "views": 8,
+        "exports": 8,
+        "medianSeconds": 19.01207160000922
+      },
+      "skew": {
+        "referenceNotes": 392,
+        "predictedNotes": 394,
+        "pitch": {
+          "matched": 363,
+          "precision": 0.9213197969543148,
+          "recall": 0.9260204081632653,
+          "f1": 0.9236641221374046
+        },
+        "rhythm": {
+          "matched": 368,
+          "precision": 0.934010152284264,
+          "recall": 0.9387755102040817,
+          "f1": 0.9363867684478372
+        },
+        "staffIndependent": {
+          "matched": 361,
+          "precision": 0.916243654822335,
+          "recall": 0.9209183673469388,
+          "f1": 0.9185750636132316,
+          "staffOnly": 0
+        },
+        "exact": {
+          "matched": 361,
+          "precision": 0.916243654822335,
+          "recall": 0.9209183673469388,
+          "f1": 0.9185750636132316,
+          "missed": 31,
+          "extra": 33
+        },
+        "views": 8,
+        "exports": 8,
+        "medianSeconds": 12.991354249999858
+      }
+    },
+    "texture": {
+      "chords": {
+        "referenceNotes": 958,
+        "predictedNotes": 958,
+        "pitch": {
+          "matched": 957,
+          "precision": 0.9989561586638831,
+          "recall": 0.9989561586638831,
+          "f1": 0.9989561586638831
+        },
+        "rhythm": {
+          "matched": 955,
+          "precision": 0.9968684759916493,
+          "recall": 0.9968684759916493,
+          "f1": 0.9968684759916493
+        },
+        "staffIndependent": {
+          "matched": 955,
+          "precision": 0.9968684759916493,
+          "recall": 0.9968684759916493,
+          "f1": 0.9968684759916493,
+          "staffOnly": 0
+        },
+        "exact": {
+          "matched": 955,
+          "precision": 0.9968684759916493,
+          "recall": 0.9968684759916493,
+          "f1": 0.9968684759916493,
+          "missed": 3,
+          "extra": 3
+        },
+        "views": 16,
+        "exports": 16,
+        "medianSeconds": 12.845596250030212
+      },
+      "melody": {
+        "referenceNotes": 474,
+        "predictedNotes": 479,
+        "pitch": {
+          "matched": 465,
+          "precision": 0.9707724425887265,
+          "recall": 0.9810126582278481,
+          "f1": 0.9758656873032528
+        },
+        "rhythm": {
+          "matched": 470,
+          "precision": 0.9812108559498957,
+          "recall": 0.9915611814345991,
+          "f1": 0.9863588667366212
+        },
+        "staffIndependent": {
+          "matched": 465,
+          "precision": 0.9707724425887265,
+          "recall": 0.9810126582278481,
+          "f1": 0.9758656873032528,
+          "staffOnly": 0
+        },
+        "exact": {
+          "matched": 465,
+          "precision": 0.9707724425887265,
+          "recall": 0.9810126582278481,
+          "f1": 0.9758656873032528,
+          "missed": 9,
+          "extra": 14
+        },
+        "views": 16,
+        "exports": 16,
+        "medianSeconds": 11.108386749983765
+      },
+      "polyphony": {
+        "referenceNotes": 832,
+        "predictedNotes": 838,
+        "pitch": {
+          "matched": 771,
+          "precision": 0.9200477326968973,
+          "recall": 0.9266826923076923,
+          "f1": 0.9233532934131736
+        },
+        "rhythm": {
+          "matched": 770,
+          "precision": 0.918854415274463,
+          "recall": 0.9254807692307693,
+          "f1": 0.9221556886227545
+        },
+        "staffIndependent": {
+          "matched": 758,
+          "precision": 0.9045346062052506,
+          "recall": 0.9110576923076923,
+          "f1": 0.9077844311377246,
+          "staffOnly": 0
+        },
+        "exact": {
+          "matched": 758,
+          "precision": 0.9045346062052506,
+          "recall": 0.9110576923076923,
+          "f1": 0.9077844311377246,
+          "missed": 74,
+          "extra": 80
+        },
+        "views": 16,
+        "exports": 16,
+        "medianSeconds": 11.249573250010144
+      }
+    },
+    "font": {
+      "Bravura": {
+        "referenceNotes": 1112,
+        "predictedNotes": 1112,
+        "pitch": {
+          "matched": 1109,
+          "precision": 0.9973021582733813,
+          "recall": 0.9973021582733813,
+          "f1": 0.9973021582733813
+        },
+        "rhythm": {
+          "matched": 1105,
+          "precision": 0.9937050359712231,
+          "recall": 0.9937050359712231,
+          "f1": 0.9937050359712231
+        },
+        "staffIndependent": {
+          "matched": 1105,
+          "precision": 0.9937050359712231,
+          "recall": 0.9937050359712231,
+          "f1": 0.9937050359712231,
+          "staffOnly": 0
+        },
+        "exact": {
+          "matched": 1105,
+          "precision": 0.9937050359712231,
+          "recall": 0.9937050359712231,
+          "f1": 0.9937050359712231,
+          "missed": 7,
+          "extra": 7
+        },
+        "views": 24,
+        "exports": 24,
+        "medianSeconds": 12.180671399983112
+      },
+      "Leland": {
+        "referenceNotes": 1152,
+        "predictedNotes": 1163,
+        "pitch": {
+          "matched": 1084,
+          "precision": 0.9320722269991402,
+          "recall": 0.9409722222222222,
+          "f1": 0.9365010799136069
+        },
+        "rhythm": {
+          "matched": 1090,
+          "precision": 0.937231298366294,
+          "recall": 0.9461805555555556,
+          "f1": 0.9416846652267818
+        },
+        "staffIndependent": {
+          "matched": 1073,
+          "precision": 0.9226139294926913,
+          "recall": 0.9314236111111112,
+          "f1": 0.9269978401727862,
+          "staffOnly": 0
+        },
+        "exact": {
+          "matched": 1073,
+          "precision": 0.9226139294926913,
+          "recall": 0.9314236111111112,
+          "f1": 0.9269978401727862,
+          "missed": 79,
+          "extra": 90
+        },
+        "views": 24,
+        "exports": 24,
+        "medianSeconds": 11.576933350006584
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "study-1ef5408cacdc5ef7-clean",
+      "work": "original-1ef5408cacdc5ef7411e6346d6603b3760264c498c1094b02cdef747fd49472b",
+      "condition": "clean",
+      "texture": "chords",
+      "font": "Bravura",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow",
+      "referenceNotes": 47,
+      "predictedNotes": 47,
+      "pitch": {
+        "matched": 47
+      },
+      "rhythm": {
+        "matched": 47
+      },
+      "staffIndependent": {
+        "matched": 47,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 47,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 18.93586789991241,
+      "exportSha256": "52dc282ebdb25c1ae6596313544da5629b2a739311f48e0ffdb8c108968b7966"
+    },
+    {
+      "id": "study-1ef5408cacdc5ef7-shadow",
+      "work": "original-1ef5408cacdc5ef7411e6346d6603b3760264c498c1094b02cdef747fd49472b",
+      "condition": "shadow",
+      "texture": "chords",
+      "font": "Bravura",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow",
+      "referenceNotes": 47,
+      "predictedNotes": 47,
+      "pitch": {
+        "matched": 47
+      },
+      "rhythm": {
+        "matched": 47
+      },
+      "staffIndependent": {
+        "matched": 47,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 47,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 16.337992299930193,
+      "exportSha256": "3762cdbe690a630c6450ec43a10a4b9f4ad42cad5a8b1031d059c994e01be002"
+    },
+    {
+      "id": "study-e7cfdbcab52f104e-clean",
+      "work": "original-e7cfdbcab52f104e9ac5d6532593a5142c4ae8908dc66642b41e3fa4c6721c32",
+      "condition": "clean",
+      "texture": "melody",
+      "font": "Bravura",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 36,
+      "predictedNotes": 36,
+      "pitch": {
+        "matched": 36
+      },
+      "rhythm": {
+        "matched": 36
+      },
+      "staffIndependent": {
+        "matched": 36,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 36,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 9.982928300043568,
+      "exportSha256": "c07e129f0311f6674742a1c18c24d177900e18c3d784eec7d3af46a49beca018"
+    },
+    {
+      "id": "study-e7cfdbcab52f104e-skew",
+      "work": "original-e7cfdbcab52f104e9ac5d6532593a5142c4ae8908dc66642b41e3fa4c6721c32",
+      "condition": "skew",
+      "texture": "melody",
+      "font": "Bravura",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 36,
+      "predictedNotes": 36,
+      "pitch": {
+        "matched": 36
+      },
+      "rhythm": {
+        "matched": 36
+      },
+      "staffIndependent": {
+        "matched": 36,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 36,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 11.925734799937345,
+      "exportSha256": "af46120f485d3ad81f7ace5663691893e2e0e14ffc690d2d96c63ae77943d5b8"
+    },
+    {
+      "id": "study-3919c3b8cf8d3ee0-clean",
+      "work": "original-3919c3b8cf8d3ee0ba50907a918b3dc343866a47596bd5da6042f993c82ca6ea",
+      "condition": "clean",
+      "texture": "polyphony",
+      "font": "Leland",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow",
+      "referenceNotes": 50,
+      "predictedNotes": 50,
+      "pitch": {
+        "matched": 50
+      },
+      "rhythm": {
+        "matched": 50
+      },
+      "staffIndependent": {
+        "matched": 50,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 50,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 12.179578999988735,
+      "exportSha256": "566ea693f4eedfd1ea122b124891f9648c238b5554ab695f937fd0277fc77c85"
+    },
+    {
+      "id": "study-3919c3b8cf8d3ee0-shadow",
+      "work": "original-3919c3b8cf8d3ee0ba50907a918b3dc343866a47596bd5da6042f993c82ca6ea",
+      "condition": "shadow",
+      "texture": "polyphony",
+      "font": "Leland",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow",
+      "referenceNotes": 50,
+      "predictedNotes": 50,
+      "pitch": {
+        "matched": 50
+      },
+      "rhythm": {
+        "matched": 50
+      },
+      "staffIndependent": {
+        "matched": 50,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 50,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 26.80215809994843,
+      "exportSha256": "08783503be87ac62acdf5d07931c0d00660f7a8588d2ed1e13e6d62e8b9b14bc"
+    },
+    {
+      "id": "study-83940a547a3843df-clean",
+      "work": "original-83940a547a3843df976e831a9e1b40223668a258339776960153787f9684fa43",
+      "condition": "clean",
+      "texture": "chords",
+      "font": "Bravura",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 76,
+      "predictedNotes": 76,
+      "pitch": {
+        "matched": 76
+      },
+      "rhythm": {
+        "matched": 76
+      },
+      "staffIndependent": {
+        "matched": 76,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 76,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 12.055102200014517,
+      "exportSha256": "79660f0a2f830d7c8f9a2908d12c25dbfb06f589f4f829304c9d8c6330b3442d"
+    },
+    {
+      "id": "study-83940a547a3843df-faded",
+      "work": "original-83940a547a3843df976e831a9e1b40223668a258339776960153787f9684fa43",
+      "condition": "faded",
+      "texture": "chords",
+      "font": "Bravura",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 76,
+      "predictedNotes": 76,
+      "pitch": {
+        "matched": 76
+      },
+      "rhythm": {
+        "matched": 76
+      },
+      "staffIndependent": {
+        "matched": 76,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 76,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 11.137682999949902,
+      "exportSha256": "3bb101dcc1b11b5a21c8344e46ed9970eb72e3e8465c4f9d0d23e1f5f90ef970"
+    },
+    {
+      "id": "study-2c803803090d44de-clean",
+      "work": "original-2c803803090d44de25196b84e7dfcdc22e0c920d7bf5fb1176aa9475231a4c23",
+      "condition": "clean",
+      "texture": "polyphony",
+      "font": "Leland",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow",
+      "referenceNotes": 56,
+      "predictedNotes": 56,
+      "pitch": {
+        "matched": 56
+      },
+      "rhythm": {
+        "matched": 55
+      },
+      "staffIndependent": {
+        "matched": 55,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 55,
+        "missed": 1,
+        "extra": 1
+      },
+      "seconds": 10.406049499986693,
+      "exportSha256": "72ec685e9e0fddb35af11c5d65dd11801689b1b75986c07201ca27044db7c4ee"
+    },
+    {
+      "id": "study-2c803803090d44de-shadow",
+      "work": "original-2c803803090d44de25196b84e7dfcdc22e0c920d7bf5fb1176aa9475231a4c23",
+      "condition": "shadow",
+      "texture": "polyphony",
+      "font": "Leland",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow",
+      "referenceNotes": 56,
+      "predictedNotes": 56,
+      "pitch": {
+        "matched": 56
+      },
+      "rhythm": {
+        "matched": 55
+      },
+      "staffIndependent": {
+        "matched": 55,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 55,
+        "missed": 1,
+        "extra": 1
+      },
+      "seconds": 11.70777520001866,
+      "exportSha256": "9558efc1393c50fce26a90e63f012fbcd1707c9837592a89823a54ddb3ea8ebd"
+    },
+    {
+      "id": "study-4d8c378b6a4eea99-clean",
+      "work": "original-4d8c378b6a4eea9959b868648e76a89f2022b19cd5400336486c3a0141c4b0cf",
+      "condition": "clean",
+      "texture": "chords",
+      "font": "Bravura",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow",
+      "referenceNotes": 45,
+      "predictedNotes": 45,
+      "pitch": {
+        "matched": 45
+      },
+      "rhythm": {
+        "matched": 45
+      },
+      "staffIndependent": {
+        "matched": 45,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 45,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 17.287670199992135,
+      "exportSha256": "5fedb3b5676e0e2870cff45e22a20459cf2041fc8a66720ab9b0657218b149e2"
+    },
+    {
+      "id": "study-4d8c378b6a4eea99-shadow",
+      "work": "original-4d8c378b6a4eea9959b868648e76a89f2022b19cd5400336486c3a0141c4b0cf",
+      "condition": "shadow",
+      "texture": "chords",
+      "font": "Bravura",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow",
+      "referenceNotes": 45,
+      "predictedNotes": 45,
+      "pitch": {
+        "matched": 45
+      },
+      "rhythm": {
+        "matched": 45
+      },
+      "staffIndependent": {
+        "matched": 45,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 45,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 20.897387700038962,
+      "exportSha256": "8476e5e324eab9224e84f714f6a2f5cd597563cd266489436698c4ecf4086065"
+    },
+    {
+      "id": "study-4147cf0aae98f626-clean",
+      "work": "original-4147cf0aae98f626b3588da8d117f31b1e79d75d86def6812ae9fd926ceaee4b",
+      "condition": "clean",
+      "texture": "melody",
+      "font": "Leland",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow",
+      "referenceNotes": 17,
+      "predictedNotes": 17,
+      "pitch": {
+        "matched": 17
+      },
+      "rhythm": {
+        "matched": 17
+      },
+      "staffIndependent": {
+        "matched": 17,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 17,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 16.689391300082207,
+      "exportSha256": "20adac075201d693951e857f822ab6c7568af9682fd20ce3bc6c0f548309d318"
+    },
+    {
+      "id": "study-4147cf0aae98f626-shadow",
+      "work": "original-4147cf0aae98f626b3588da8d117f31b1e79d75d86def6812ae9fd926ceaee4b",
+      "condition": "shadow",
+      "texture": "melody",
+      "font": "Leland",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow",
+      "referenceNotes": 17,
+      "predictedNotes": 17,
+      "pitch": {
+        "matched": 17
+      },
+      "rhythm": {
+        "matched": 17
+      },
+      "staffIndependent": {
+        "matched": 17,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 17,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 17.12675549997948,
+      "exportSha256": "1dac4b233c0828547126186d164ab472c691dbed7b1d45c9f4b64e1247280e8a"
+    },
+    {
+      "id": "study-fca71cf298b3b4e7-clean",
+      "work": "original-fca71cf298b3b4e7f9e5b00dd9b267f580911c89cac60296667be916b45738ff",
+      "condition": "clean",
+      "texture": "polyphony",
+      "font": "Bravura",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew",
+      "referenceNotes": 36,
+      "predictedNotes": 36,
+      "pitch": {
+        "matched": 35
+      },
+      "rhythm": {
+        "matched": 34
+      },
+      "staffIndependent": {
+        "matched": 34,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 34,
+        "missed": 2,
+        "extra": 2
+      },
+      "seconds": 14.77873279992491,
+      "exportSha256": "84307624e2c77d5e7a529db46212f7047e8cc69c9ee5607fece1e481cd28a9d3"
+    },
+    {
+      "id": "study-fca71cf298b3b4e7-skew",
+      "work": "original-fca71cf298b3b4e7f9e5b00dd9b267f580911c89cac60296667be916b45738ff",
+      "condition": "skew",
+      "texture": "polyphony",
+      "font": "Bravura",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew",
+      "referenceNotes": 36,
+      "predictedNotes": 36,
+      "pitch": {
+        "matched": 35
+      },
+      "rhythm": {
+        "matched": 34
+      },
+      "staffIndependent": {
+        "matched": 34,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 34,
+        "missed": 2,
+        "extra": 2
+      },
+      "seconds": 14.436711500049569,
+      "exportSha256": "eec7967b4d5050bcce57fc3bb8e8b589f83c08f0dd0a8d8324115fbf0447b8cd"
+    },
+    {
+      "id": "study-ee09038df3862489-clean",
+      "work": "original-ee09038df3862489f7656c32b99ec96d06c982923bd5197688c4bc8dfea82645",
+      "condition": "clean",
+      "texture": "melody",
+      "font": "Bravura",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 36,
+      "predictedNotes": 36,
+      "pitch": {
+        "matched": 36
+      },
+      "rhythm": {
+        "matched": 36
+      },
+      "staffIndependent": {
+        "matched": 36,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 36,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 10.291038700030185,
+      "exportSha256": "45415750d3d067cb62fefcbf99435ce88639a07c33f8751a9f0690f026d36018"
+    },
+    {
+      "id": "study-ee09038df3862489-skew",
+      "work": "original-ee09038df3862489f7656c32b99ec96d06c982923bd5197688c4bc8dfea82645",
+      "condition": "skew",
+      "texture": "melody",
+      "font": "Bravura",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 36,
+      "predictedNotes": 36,
+      "pitch": {
+        "matched": 36
+      },
+      "rhythm": {
+        "matched": 36
+      },
+      "staffIndependent": {
+        "matched": 36,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 36,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 10.288097399985418,
+      "exportSha256": "3e70a2f918d6c914fee0d14d525659195bfd811c869b43f8e99b7364e41e33c7"
+    },
+    {
+      "id": "study-f65a0323431d0fe9-clean",
+      "work": "original-f65a0323431d0fe92b838356f15e1acd67b39741b8e09767e85b42e074e7069b",
+      "condition": "clean",
+      "texture": "chords",
+      "font": "Bravura",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 77,
+      "predictedNotes": 77,
+      "pitch": {
+        "matched": 77
+      },
+      "rhythm": {
+        "matched": 77
+      },
+      "staffIndependent": {
+        "matched": 77,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 77,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 10.672920499928296,
+      "exportSha256": "be47eb982dada76dac606c24138f2b1ca86c2d19c4d81d3173a33739c2308189"
+    },
+    {
+      "id": "study-f65a0323431d0fe9-faded",
+      "work": "original-f65a0323431d0fe92b838356f15e1acd67b39741b8e09767e85b42e074e7069b",
+      "condition": "faded",
+      "texture": "chords",
+      "font": "Bravura",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 77,
+      "predictedNotes": 77,
+      "pitch": {
+        "matched": 76
+      },
+      "rhythm": {
+        "matched": 74
+      },
+      "staffIndependent": {
+        "matched": 74,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 74,
+        "missed": 3,
+        "extra": 3
+      },
+      "seconds": 11.458660900010727,
+      "exportSha256": "8cbc496faf84476092df12a5e835678e4574dd33cc754cf6d16a70f4de6ab104"
+    },
+    {
+      "id": "study-2bf8f31025ec7552-clean",
+      "work": "original-2bf8f31025ec7552a8f7c3d0a4c67fbe6d1850104d422c0786e2bd0f57367bd3",
+      "condition": "clean",
+      "texture": "polyphony",
+      "font": "Leland",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 71,
+      "predictedNotes": 73,
+      "pitch": {
+        "matched": 54
+      },
+      "rhythm": {
+        "matched": 49
+      },
+      "staffIndependent": {
+        "matched": 46,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 46,
+        "missed": 25,
+        "extra": 27
+      },
+      "seconds": 10.655955799971707,
+      "exportSha256": "477d93485e9ccc98000280e2ed74e37208d55168fa81387b198ce1881b328f29"
+    },
+    {
+      "id": "study-2bf8f31025ec7552-skew",
+      "work": "original-2bf8f31025ec7552a8f7c3d0a4c67fbe6d1850104d422c0786e2bd0f57367bd3",
+      "condition": "skew",
+      "texture": "polyphony",
+      "font": "Leland",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 71,
+      "predictedNotes": 71,
+      "pitch": {
+        "matched": 57
+      },
+      "rhythm": {
+        "matched": 61
+      },
+      "staffIndependent": {
+        "matched": 56,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 56,
+        "missed": 15,
+        "extra": 15
+      },
+      "seconds": 9.961356100044213,
+      "exportSha256": "4069a8a20080580481b963e8d00fccfbd562e7520b92abe546b05ddd49f7b406"
+    },
+    {
+      "id": "study-f68f0c9790ada894-clean",
+      "work": "original-f68f0c9790ada8945d24e1892064d2fdd14c6761098fbd4b3eb60a9ece99a781",
+      "condition": "clean",
+      "texture": "chords",
+      "font": "Leland",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew",
+      "referenceNotes": 57,
+      "predictedNotes": 57,
+      "pitch": {
+        "matched": 57
+      },
+      "rhythm": {
+        "matched": 57
+      },
+      "staffIndependent": {
+        "matched": 57,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 57,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 10.657710100058466,
+      "exportSha256": "3c4799fbd57c5a8344223b033b2d4392521971012fffb23792f6bb0e57d79515"
+    },
+    {
+      "id": "study-f68f0c9790ada894-skew",
+      "work": "original-f68f0c9790ada8945d24e1892064d2fdd14c6761098fbd4b3eb60a9ece99a781",
+      "condition": "skew",
+      "texture": "chords",
+      "font": "Leland",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew",
+      "referenceNotes": 57,
+      "predictedNotes": 57,
+      "pitch": {
+        "matched": 57
+      },
+      "rhythm": {
+        "matched": 57
+      },
+      "staffIndependent": {
+        "matched": 57,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 57,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 17.01234779995866,
+      "exportSha256": "30771dc93228f913cdb15a98db69f22c59656b0fadc36c1bcb8eafabeb6452bd"
+    },
+    {
+      "id": "study-e452a82ddd8022b4-clean",
+      "work": "original-e452a82ddd8022b4cc286e67cd23cbbce2cd5f5b91b08da57d88bdfdf076fa4c",
+      "condition": "clean",
+      "texture": "polyphony",
+      "font": "Bravura",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 44,
+      "predictedNotes": 44,
+      "pitch": {
+        "matched": 44
+      },
+      "rhythm": {
+        "matched": 44
+      },
+      "staffIndependent": {
+        "matched": 44,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 44,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 14.17787340003997,
+      "exportSha256": "961736c2541485e0f57e0a57f457ef66cac2c1d97b4500017c499d14713be91e"
+    },
+    {
+      "id": "study-e452a82ddd8022b4-skew",
+      "work": "original-e452a82ddd8022b4cc286e67cd23cbbce2cd5f5b91b08da57d88bdfdf076fa4c",
+      "condition": "skew",
+      "texture": "polyphony",
+      "font": "Bravura",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 44,
+      "predictedNotes": 44,
+      "pitch": {
+        "matched": 44
+      },
+      "rhythm": {
+        "matched": 44
+      },
+      "staffIndependent": {
+        "matched": 44,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 44,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 14.056973700062372,
+      "exportSha256": "7496d23d8d3575285defe5c6fe7b954e0c2ca88afd7330e4aec4c9784a14c828"
+    },
+    {
+      "id": "study-47d91726793c2b22-clean",
+      "work": "original-47d91726793c2b229e310f54a1de2c0efdd51add2850f400ff675bb6bc5916db",
+      "condition": "clean",
+      "texture": "chords",
+      "font": "Leland",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded",
+      "referenceNotes": 52,
+      "predictedNotes": 52,
+      "pitch": {
+        "matched": 52
+      },
+      "rhythm": {
+        "matched": 52
+      },
+      "staffIndependent": {
+        "matched": 52,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 52,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 12.55546930001583,
+      "exportSha256": "e371baa61c22d3464638c1f9b8fdecb656d8c0a2033150e3e292dab3e99b072c"
+    },
+    {
+      "id": "study-47d91726793c2b22-faded",
+      "work": "original-47d91726793c2b229e310f54a1de2c0efdd51add2850f400ff675bb6bc5916db",
+      "condition": "faded",
+      "texture": "chords",
+      "font": "Leland",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded",
+      "referenceNotes": 52,
+      "predictedNotes": 52,
+      "pitch": {
+        "matched": 52
+      },
+      "rhythm": {
+        "matched": 52
+      },
+      "staffIndependent": {
+        "matched": 52,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 52,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 10.542315100086853,
+      "exportSha256": "742baf03f75985935fd7d7da16a4b2a7d757b27cfd20ee5f86c17ae6b06af3d8"
+    },
+    {
+      "id": "study-6cc57a04d0041fbc-clean",
+      "work": "original-6cc57a04d0041fbc565d7d368c6ac2add3e4b6f9c7a2f7b3e9d82d1208cc2497",
+      "condition": "clean",
+      "texture": "melody",
+      "font": "Leland",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 32,
+      "predictedNotes": 32,
+      "pitch": {
+        "matched": 32
+      },
+      "rhythm": {
+        "matched": 32
+      },
+      "staffIndependent": {
+        "matched": 32,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 32,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 9.475954900030047,
+      "exportSha256": "42e6bfa6ba91700a2f4d0f22e0cbc28d7ae7a94587d470297a3c8b6ae7eb4308"
+    },
+    {
+      "id": "study-6cc57a04d0041fbc-faded",
+      "work": "original-6cc57a04d0041fbc565d7d368c6ac2add3e4b6f9c7a2f7b3e9d82d1208cc2497",
+      "condition": "faded",
+      "texture": "melody",
+      "font": "Leland",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 32,
+      "predictedNotes": 32,
+      "pitch": {
+        "matched": 32
+      },
+      "rhythm": {
+        "matched": 32
+      },
+      "staffIndependent": {
+        "matched": 32,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 32,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 9.641491599963047,
+      "exportSha256": "2b2377384168be4e97a82f26b1607cf36c583b98b7e2ca447528d677b46c6155"
+    },
+    {
+      "id": "study-22ae6706f6e020d0-clean",
+      "work": "original-22ae6706f6e020d0f72de9d7b6427be99438b43eeb2b5d8209bc4a43351b1c0b",
+      "condition": "clean",
+      "texture": "melody",
+      "font": "Bravura",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow",
+      "referenceNotes": 25,
+      "predictedNotes": 25,
+      "pitch": {
+        "matched": 25
+      },
+      "rhythm": {
+        "matched": 25
+      },
+      "staffIndependent": {
+        "matched": 25,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 25,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 12.440979399951175,
+      "exportSha256": "0605365279900948136724d5afa812bd62f2b1e6a669c871d241ffdd6ca02cb6"
+    },
+    {
+      "id": "study-22ae6706f6e020d0-shadow",
+      "work": "original-22ae6706f6e020d0f72de9d7b6427be99438b43eeb2b5d8209bc4a43351b1c0b",
+      "condition": "shadow",
+      "texture": "melody",
+      "font": "Bravura",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow",
+      "referenceNotes": 25,
+      "predictedNotes": 25,
+      "pitch": {
+        "matched": 25
+      },
+      "rhythm": {
+        "matched": 25
+      },
+      "staffIndependent": {
+        "matched": 25,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 25,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 21.149477700004354,
+      "exportSha256": "1302846c1af4c8a7e438fba0541bb8a812429a5dc6bc723015eead23d1090705"
+    },
+    {
+      "id": "study-c806a6a4425e4820-clean",
+      "work": "original-c806a6a4425e482055b580fd5ae9218d1874133c022997af039d39482898675d",
+      "condition": "clean",
+      "texture": "polyphony",
+      "font": "Leland",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 55,
+      "predictedNotes": 57,
+      "pitch": {
+        "matched": 41
+      },
+      "rhythm": {
+        "matched": 43
+      },
+      "staffIndependent": {
+        "matched": 41,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 41,
+        "missed": 14,
+        "extra": 16
+      },
+      "seconds": 8.75448200001847,
+      "exportSha256": "baf334af83b8e96e473358dc8a94dd7e7742604c1689f6a533261ca44270c579"
+    },
+    {
+      "id": "study-c806a6a4425e4820-skew",
+      "work": "original-c806a6a4425e482055b580fd5ae9218d1874133c022997af039d39482898675d",
+      "condition": "skew",
+      "texture": "polyphony",
+      "font": "Leland",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 55,
+      "predictedNotes": 57,
+      "pitch": {
+        "matched": 41
+      },
+      "rhythm": {
+        "matched": 43
+      },
+      "staffIndependent": {
+        "matched": 41,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 41,
+        "missed": 14,
+        "extra": 16
+      },
+      "seconds": 9.93869330000598,
+      "exportSha256": "b19cb9063ddd3c1e1a5a40ef64896b925061cb3b68a72e3b80631a1f1923ee51"
+    },
+    {
+      "id": "study-d223192809e994cd-clean",
+      "work": "original-d223192809e994cd2c968ab4b5eac76f41c9515883d215bf7260fb6b392c67f7",
+      "condition": "clean",
+      "texture": "melody",
+      "font": "Leland",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow",
+      "referenceNotes": 21,
+      "predictedNotes": 21,
+      "pitch": {
+        "matched": 21
+      },
+      "rhythm": {
+        "matched": 21
+      },
+      "staffIndependent": {
+        "matched": 21,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 21,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 14.21562300005462,
+      "exportSha256": "c367d9968872fbebffe77bddaf7c56dcdd736d4587751b962cf88e24a198d684"
+    },
+    {
+      "id": "study-d223192809e994cd-shadow",
+      "work": "original-d223192809e994cd2c968ab4b5eac76f41c9515883d215bf7260fb6b392c67f7",
+      "condition": "shadow",
+      "texture": "melody",
+      "font": "Leland",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow",
+      "referenceNotes": 21,
+      "predictedNotes": 26,
+      "pitch": {
+        "matched": 12
+      },
+      "rhythm": {
+        "matched": 17
+      },
+      "staffIndependent": {
+        "matched": 12,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 12,
+        "missed": 9,
+        "extra": 14
+      },
+      "seconds": 25.888180100009777,
+      "exportSha256": "124f59dec8a32e0fe0ea80a143b941f16290057c1d526b6b106f71888d453de9"
+    },
+    {
+      "id": "study-150bdc2ad37922e4-clean",
+      "work": "original-150bdc2ad37922e4589f41734be02c745f71668eb49fb10fdcc2cb40889ca5ca",
+      "condition": "clean",
+      "texture": "melody",
+      "font": "Leland",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 40,
+      "predictedNotes": 40,
+      "pitch": {
+        "matched": 40
+      },
+      "rhythm": {
+        "matched": 40
+      },
+      "staffIndependent": {
+        "matched": 40,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 40,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 9.229800899978727,
+      "exportSha256": "8c8e1353a06ee6fc7fc15a5c96c6149db103a5e43628cf6571729be84dd1ae79"
+    },
+    {
+      "id": "study-150bdc2ad37922e4-faded",
+      "work": "original-150bdc2ad37922e4589f41734be02c745f71668eb49fb10fdcc2cb40889ca5ca",
+      "condition": "faded",
+      "texture": "melody",
+      "font": "Leland",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 40,
+      "predictedNotes": 40,
+      "pitch": {
+        "matched": 40
+      },
+      "rhythm": {
+        "matched": 40
+      },
+      "staffIndependent": {
+        "matched": 40,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 40,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 9.261071699904278,
+      "exportSha256": "8ef140622f74a2d874b37939db232a551e6f8d4426ec601a0dc6b87257408ae6"
+    },
+    {
+      "id": "study-7bbc59557bcedddf-clean",
+      "work": "original-7bbc59557bcedddfdfc56611cc6a516a4bb4fe87f7b4ab673591f1b57c0b6a19",
+      "condition": "clean",
+      "texture": "chords",
+      "font": "Leland",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 68,
+      "predictedNotes": 68,
+      "pitch": {
+        "matched": 68
+      },
+      "rhythm": {
+        "matched": 68
+      },
+      "staffIndependent": {
+        "matched": 68,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 68,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 13.135723200044595,
+      "exportSha256": "d2ae157318d0728dad652214a0d1e861d0798cf3a80eb66d8041743fdb928da9"
+    },
+    {
+      "id": "study-7bbc59557bcedddf-faded",
+      "work": "original-7bbc59557bcedddfdfc56611cc6a516a4bb4fe87f7b4ab673591f1b57c0b6a19",
+      "condition": "faded",
+      "texture": "chords",
+      "font": "Leland",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 68,
+      "predictedNotes": 68,
+      "pitch": {
+        "matched": 68
+      },
+      "rhythm": {
+        "matched": 68
+      },
+      "staffIndependent": {
+        "matched": 68,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 68,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 11.446091499994509,
+      "exportSha256": "f777fa57b4371fab169a4925dec5fdac3d8d4b795449f62ae9fe4e8fbd3e0153"
+    },
+    {
+      "id": "study-2cdd77b4f4b3d3b1-clean",
+      "work": "original-2cdd77b4f4b3d3b1eeebf3bc5930c634aec754fc966257330722f360dfff8ac0",
+      "condition": "clean",
+      "texture": "chords",
+      "font": "Leland",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 57,
+      "predictedNotes": 57,
+      "pitch": {
+        "matched": 57
+      },
+      "rhythm": {
+        "matched": 57
+      },
+      "staffIndependent": {
+        "matched": 57,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 57,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 14.413988400017843,
+      "exportSha256": "27799a11cb6d83f87618e33c038f778828c305939b47916160b5cd695dc49203"
+    },
+    {
+      "id": "study-2cdd77b4f4b3d3b1-skew",
+      "work": "original-2cdd77b4f4b3d3b1eeebf3bc5930c634aec754fc966257330722f360dfff8ac0",
+      "condition": "skew",
+      "texture": "chords",
+      "font": "Leland",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew",
+      "referenceNotes": 57,
+      "predictedNotes": 57,
+      "pitch": {
+        "matched": 57
+      },
+      "rhythm": {
+        "matched": 57
+      },
+      "staffIndependent": {
+        "matched": 57,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 57,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 14.991408000001684,
+      "exportSha256": "2fc4f3553ee9b732128503527aa4228e0d79032c237f40383fb86c501e7f792d"
+    },
+    {
+      "id": "study-cb5cef003a9ad862-clean",
+      "work": "original-cb5cef003a9ad86283c0e3ec07dfa06247548f2aaf06c3f10d56fac8b0be7cca",
+      "condition": "clean",
+      "texture": "polyphony",
+      "font": "Bravura",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded",
+      "referenceNotes": 47,
+      "predictedNotes": 47,
+      "pitch": {
+        "matched": 47
+      },
+      "rhythm": {
+        "matched": 47
+      },
+      "staffIndependent": {
+        "matched": 47,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 47,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 12.306240599951707,
+      "exportSha256": "1a76da3b0d1ac52ed1156faac692a59696172e60401e3fbbab4e062301c6613d"
+    },
+    {
+      "id": "study-cb5cef003a9ad862-faded",
+      "work": "original-cb5cef003a9ad86283c0e3ec07dfa06247548f2aaf06c3f10d56fac8b0be7cca",
+      "condition": "faded",
+      "texture": "polyphony",
+      "font": "Bravura",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded",
+      "referenceNotes": 47,
+      "predictedNotes": 47,
+      "pitch": {
+        "matched": 47
+      },
+      "rhythm": {
+        "matched": 47
+      },
+      "staffIndependent": {
+        "matched": 47,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 47,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 10.392406299943104,
+      "exportSha256": "eb8d6c0fcdac94b715875be754151937d7e554e7e843cf156f56927bffa3df8f"
+    },
+    {
+      "id": "study-59ddf0045b9b9130-clean",
+      "work": "original-59ddf0045b9b9130d9219138fbc07b8e7d7e4704324158ec1b61aac2a446db96",
+      "condition": "clean",
+      "texture": "melody",
+      "font": "Bravura",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow",
+      "referenceNotes": 30,
+      "predictedNotes": 30,
+      "pitch": {
+        "matched": 30
+      },
+      "rhythm": {
+        "matched": 30
+      },
+      "staffIndependent": {
+        "matched": 30,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 30,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 9.888726700097322,
+      "exportSha256": "bb62b6214849d70c381d7b88f9c57caa8d25ee507a3a2a29dc5fe37a18d26935"
+    },
+    {
+      "id": "study-59ddf0045b9b9130-shadow",
+      "work": "original-59ddf0045b9b9130d9219138fbc07b8e7d7e4704324158ec1b61aac2a446db96",
+      "condition": "shadow",
+      "texture": "melody",
+      "font": "Bravura",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow",
+      "referenceNotes": 30,
+      "predictedNotes": 30,
+      "pitch": {
+        "matched": 30
+      },
+      "rhythm": {
+        "matched": 30
+      },
+      "staffIndependent": {
+        "matched": 30,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 30,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 12.426972200046293,
+      "exportSha256": "9c1cbd88bd35c760fa2025cdaecd0bc1faa15651d5fe5e9c06c5b899995dec1d"
+    },
+    {
+      "id": "study-98540a32d52df1e9-clean",
+      "work": "original-98540a32d52df1e973d2adbd98cb4638ea4233d69f0835a78827720d69528e56",
+      "condition": "clean",
+      "texture": "polyphony",
+      "font": "Bravura",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 57,
+      "predictedNotes": 57,
+      "pitch": {
+        "matched": 57
+      },
+      "rhythm": {
+        "matched": 57
+      },
+      "staffIndependent": {
+        "matched": 57,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 57,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 10.333566599991173,
+      "exportSha256": "fba3a8fd4ada5bba7b7b2790661292013493f7c209e2a855e618eca455badca3"
+    },
+    {
+      "id": "study-98540a32d52df1e9-faded",
+      "work": "original-98540a32d52df1e973d2adbd98cb4638ea4233d69f0835a78827720d69528e56",
+      "condition": "faded",
+      "texture": "polyphony",
+      "font": "Bravura",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded",
+      "referenceNotes": 57,
+      "predictedNotes": 57,
+      "pitch": {
+        "matched": 57
+      },
+      "rhythm": {
+        "matched": 57
+      },
+      "staffIndependent": {
+        "matched": 57,
+        "staffOnly": 0
+      },
+      "exact": {
+        "matched": 57,
+        "missed": 0,
+        "extra": 0
+      },
+      "seconds": 10.791371300001629,
+      "exportSha256": "6d30f34f8099464c9f568f5d289f91ee7a7acbdd9bb4686d438949206b3dba83"
+    }
+  ]
+}

@@ -1,0 +1,1397 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "work": "original-1ef5408cacdc5ef7411e6346d6603b3760264c498c1094b02cdef747fd49472b",
+      "id": "study-1ef5408cacdc5ef7-clean",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-1ef5408cacdc5ef7-clean.png",
+        "sha256": "ed61974b210beccf9a838f174d78b809212f9141ea36a2249d474b205ee6fb30"
+      },
+      "reference": {
+        "file": "study-1ef5408cacdc5ef7.musicxml",
+        "sha256": "19471e1a70095ebace45128df96d094d5f66808a6cd677141fca6f238ac56ebe"
+      },
+      "referenceNoteCount": 47,
+      "events": "e26a2af229871efdd40d49a471667ce2c9026960d9dafe0dfd4da4743631d932",
+      "key": -2,
+      "bars": 4,
+      "width": 1998,
+      "height": 470
+    },
+    {
+      "work": "original-1ef5408cacdc5ef7411e6346d6603b3760264c498c1094b02cdef747fd49472b",
+      "id": "study-1ef5408cacdc5ef7-shadow",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow",
+      "condition": "shadow",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-1ef5408cacdc5ef7-shadow.png",
+        "sha256": "f0f058d06a1ae077321f21b748c459f17c3dbbf5ff4351e0f30320006e18c8b4"
+      },
+      "reference": {
+        "file": "study-1ef5408cacdc5ef7.musicxml",
+        "sha256": "19471e1a70095ebace45128df96d094d5f66808a6cd677141fca6f238ac56ebe"
+      },
+      "referenceNoteCount": 47,
+      "events": "e26a2af229871efdd40d49a471667ce2c9026960d9dafe0dfd4da4743631d932",
+      "key": -2,
+      "bars": 4,
+      "width": 1998,
+      "height": 470
+    },
+    {
+      "work": "original-e7cfdbcab52f104e9ac5d6532593a5142c4ae8908dc66642b41e3fa4c6721c32",
+      "id": "study-e7cfdbcab52f104e-clean",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-e7cfdbcab52f104e-clean.png",
+        "sha256": "48575ca13ceb04098c1d2d1ae0784e00efc9e33becf27b1c028d65ab9644cfa6"
+      },
+      "reference": {
+        "file": "study-e7cfdbcab52f104e.musicxml",
+        "sha256": "d5ea3e3e1f608bd9c0e55a64118033b93ae1b339612d8fb7458f93e6c9b1a342"
+      },
+      "referenceNoteCount": 36,
+      "events": "87e4e3a6c8d67ebcd34606ad46a2046de9b11cfbd28325718e14895ff3886d89",
+      "key": -1,
+      "bars": 3,
+      "width": 2012,
+      "height": 421
+    },
+    {
+      "work": "original-e7cfdbcab52f104e9ac5d6532593a5142c4ae8908dc66642b41e3fa4c6721c32",
+      "id": "study-e7cfdbcab52f104e-skew",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew",
+      "condition": "skew",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-e7cfdbcab52f104e-skew.png",
+        "sha256": "389e49cf123f2daff8ce642953e2253148f8a852717ad941ead4a9ba15b13171"
+      },
+      "reference": {
+        "file": "study-e7cfdbcab52f104e.musicxml",
+        "sha256": "d5ea3e3e1f608bd9c0e55a64118033b93ae1b339612d8fb7458f93e6c9b1a342"
+      },
+      "referenceNoteCount": 36,
+      "events": "87e4e3a6c8d67ebcd34606ad46a2046de9b11cfbd28325718e14895ff3886d89",
+      "key": -1,
+      "bars": 3,
+      "width": 2096,
+      "height": 505
+    },
+    {
+      "work": "original-3919c3b8cf8d3ee0ba50907a918b3dc343866a47596bd5da6042f993c82ca6ea",
+      "id": "study-3919c3b8cf8d3ee0-clean",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-3919c3b8cf8d3ee0-clean.png",
+        "sha256": "f132ab93c199140dcae9efe1710484cd1324b2f50ccb03674f5fd89482d3ac3d"
+      },
+      "reference": {
+        "file": "study-3919c3b8cf8d3ee0.musicxml",
+        "sha256": "6841e5bb1f347e80348e5abf93ea93c6947eeb31481f5f7e5532e3cd16b52d8d"
+      },
+      "referenceNoteCount": 50,
+      "events": "e0054aa7a7c33cb062715998fd5b202af7b95ac1df319bd001f4afe864e75dc5",
+      "key": -3,
+      "bars": 3,
+      "width": 2015,
+      "height": 444
+    },
+    {
+      "work": "original-3919c3b8cf8d3ee0ba50907a918b3dc343866a47596bd5da6042f993c82ca6ea",
+      "id": "study-3919c3b8cf8d3ee0-shadow",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow",
+      "condition": "shadow",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-3919c3b8cf8d3ee0-shadow.png",
+        "sha256": "f3f1561ce629090867314a27a38ad8bcb0772a3ee265ebee1f74f7e613af7806"
+      },
+      "reference": {
+        "file": "study-3919c3b8cf8d3ee0.musicxml",
+        "sha256": "6841e5bb1f347e80348e5abf93ea93c6947eeb31481f5f7e5532e3cd16b52d8d"
+      },
+      "referenceNoteCount": 50,
+      "events": "e0054aa7a7c33cb062715998fd5b202af7b95ac1df319bd001f4afe864e75dc5",
+      "key": -3,
+      "bars": 3,
+      "width": 2015,
+      "height": 444
+    },
+    {
+      "work": "original-83940a547a3843df976e831a9e1b40223668a258339776960153787f9684fa43",
+      "id": "study-83940a547a3843df-clean",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-83940a547a3843df-clean.png",
+        "sha256": "17d443f8e7171c8ca1bdc580022dbfda738838ba0eb98effdccc605fb1a9d4cd"
+      },
+      "reference": {
+        "file": "study-83940a547a3843df.musicxml",
+        "sha256": "b9939c196116517cf3939f45dad445228321594c776ec6fcf184ae264ccdeb1c"
+      },
+      "referenceNoteCount": 76,
+      "events": "8ec357e046513ad9132d1b45959dc5f16afd837e7a1ae8b070067f3f6b774923",
+      "key": -2,
+      "bars": 3,
+      "width": 2013,
+      "height": 420
+    },
+    {
+      "work": "original-83940a547a3843df976e831a9e1b40223668a258339776960153787f9684fa43",
+      "id": "study-83940a547a3843df-faded",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded",
+      "condition": "faded",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-83940a547a3843df-faded.png",
+        "sha256": "0f9ed8148cceecffa026c7aa52b2cdda845458f811171a063734c391d384e6e5"
+      },
+      "reference": {
+        "file": "study-83940a547a3843df.musicxml",
+        "sha256": "b9939c196116517cf3939f45dad445228321594c776ec6fcf184ae264ccdeb1c"
+      },
+      "referenceNoteCount": 76,
+      "events": "8ec357e046513ad9132d1b45959dc5f16afd837e7a1ae8b070067f3f6b774923",
+      "key": -2,
+      "bars": 3,
+      "width": 2013,
+      "height": 420
+    },
+    {
+      "work": "original-2c803803090d44de25196b84e7dfcdc22e0c920d7bf5fb1176aa9475231a4c23",
+      "id": "study-2c803803090d44de-clean",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-2c803803090d44de-clean.png",
+        "sha256": "ba287fb6b399765a60f4c4dd4e6f41be924d565beeca3c231ffdc799d1ae1476"
+      },
+      "reference": {
+        "file": "study-2c803803090d44de.musicxml",
+        "sha256": "1d81b36045eb78278523eb8e151f3f11a1c8fd95b93ed0e849e76e260a0daeaf"
+      },
+      "referenceNoteCount": 56,
+      "events": "87960aae4381e8ece338b8fffb97350610461bb22ae18a9c3930dd3d93471c90",
+      "key": -2,
+      "bars": 4,
+      "width": 2025,
+      "height": 407
+    },
+    {
+      "work": "original-2c803803090d44de25196b84e7dfcdc22e0c920d7bf5fb1176aa9475231a4c23",
+      "id": "study-2c803803090d44de-shadow",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow",
+      "condition": "shadow",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-2c803803090d44de-shadow.png",
+        "sha256": "ddd7445faf4a0ed3268994dc127ec5e61f4274e6232f5e665bd373b37678dfee"
+      },
+      "reference": {
+        "file": "study-2c803803090d44de.musicxml",
+        "sha256": "1d81b36045eb78278523eb8e151f3f11a1c8fd95b93ed0e849e76e260a0daeaf"
+      },
+      "referenceNoteCount": 56,
+      "events": "87960aae4381e8ece338b8fffb97350610461bb22ae18a9c3930dd3d93471c90",
+      "key": -2,
+      "bars": 4,
+      "width": 2025,
+      "height": 407
+    },
+    {
+      "work": "original-4d8c378b6a4eea9959b868648e76a89f2022b19cd5400336486c3a0141c4b0cf",
+      "id": "study-4d8c378b6a4eea99-clean",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-4d8c378b6a4eea99-clean.png",
+        "sha256": "e0922bde5ce1c69aae95babf606c1d267e044572c014df01a78e06c1c330621e"
+      },
+      "reference": {
+        "file": "study-4d8c378b6a4eea99.musicxml",
+        "sha256": "e5507767101810620ba1c731e100c02fb10cd8fc3f6c47c4f95b9994fdc64b7b"
+      },
+      "referenceNoteCount": 45,
+      "events": "90a97d36bb7bae8e4ba83a9dc6c19673ee7c53664af654f60b6dfc77c85e95a2",
+      "key": -2,
+      "bars": 4,
+      "width": 1977,
+      "height": 542
+    },
+    {
+      "work": "original-4d8c378b6a4eea9959b868648e76a89f2022b19cd5400336486c3a0141c4b0cf",
+      "id": "study-4d8c378b6a4eea99-shadow",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow",
+      "condition": "shadow",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-4d8c378b6a4eea99-shadow.png",
+        "sha256": "c9fcd87bb2039d8fa9a23f5ca310c361c930b505e9fff66286dafeee23947cfb"
+      },
+      "reference": {
+        "file": "study-4d8c378b6a4eea99.musicxml",
+        "sha256": "e5507767101810620ba1c731e100c02fb10cd8fc3f6c47c4f95b9994fdc64b7b"
+      },
+      "referenceNoteCount": 45,
+      "events": "90a97d36bb7bae8e4ba83a9dc6c19673ee7c53664af654f60b6dfc77c85e95a2",
+      "key": -2,
+      "bars": 4,
+      "width": 1977,
+      "height": 542
+    },
+    {
+      "work": "original-4147cf0aae98f626b3588da8d117f31b1e79d75d86def6812ae9fd926ceaee4b",
+      "id": "study-4147cf0aae98f626-clean",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-4147cf0aae98f626-clean.png",
+        "sha256": "07a01d54088b8ad4a2b0b23ca30b6001bce756527bdeba61f98af05e8b47da2e"
+      },
+      "reference": {
+        "file": "study-4147cf0aae98f626.musicxml",
+        "sha256": "fc425e1ade4bb4b9a41cd7bb2e7ba5c7bfd39395d3c7ac1e2e50c6ec6b4ff801"
+      },
+      "referenceNoteCount": 17,
+      "events": "1da2d95453afd214bfce59a7d3f25d0fcae8969d87d4283d3a41e73fb24e0cdf",
+      "key": 2,
+      "bars": 4,
+      "width": 1975,
+      "height": 535
+    },
+    {
+      "work": "original-4147cf0aae98f626b3588da8d117f31b1e79d75d86def6812ae9fd926ceaee4b",
+      "id": "study-4147cf0aae98f626-shadow",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "shadow",
+      "condition": "shadow",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-4147cf0aae98f626-shadow.png",
+        "sha256": "9d58b3bc775ee6e8da002fd2f0b8f3254af04d15d52d47b4e817a881b00f63e6"
+      },
+      "reference": {
+        "file": "study-4147cf0aae98f626.musicxml",
+        "sha256": "fc425e1ade4bb4b9a41cd7bb2e7ba5c7bfd39395d3c7ac1e2e50c6ec6b4ff801"
+      },
+      "referenceNoteCount": 17,
+      "events": "1da2d95453afd214bfce59a7d3f25d0fcae8969d87d4283d3a41e73fb24e0cdf",
+      "key": 2,
+      "bars": 4,
+      "width": 1975,
+      "height": 535
+    },
+    {
+      "work": "original-fca71cf298b3b4e7f9e5b00dd9b267f580911c89cac60296667be916b45738ff",
+      "id": "study-fca71cf298b3b4e7-clean",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-fca71cf298b3b4e7-clean.png",
+        "sha256": "bc606b82e5ec676228d5717b284e81d6a39dad3fb9b9741521d5df192dc11a74"
+      },
+      "reference": {
+        "file": "study-fca71cf298b3b4e7.musicxml",
+        "sha256": "a3c171553f084db03ade22565053dd07f4e4b3698473987ab16f038add1a8e4c"
+      },
+      "referenceNoteCount": 36,
+      "events": "8452644a8cac7af4a54e3db1b1a81b581f72aed6eca52a1aa446f6bff8958f44",
+      "key": -3,
+      "bars": 4,
+      "width": 1994,
+      "height": 511
+    },
+    {
+      "work": "original-fca71cf298b3b4e7f9e5b00dd9b267f580911c89cac60296667be916b45738ff",
+      "id": "study-fca71cf298b3b4e7-skew",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew",
+      "condition": "skew",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-fca71cf298b3b4e7-skew.png",
+        "sha256": "fbe2ce1dba44da83043673d28aaf24e75591c2e051631e628674f3c432443476"
+      },
+      "reference": {
+        "file": "study-fca71cf298b3b4e7.musicxml",
+        "sha256": "a3c171553f084db03ade22565053dd07f4e4b3698473987ab16f038add1a8e4c"
+      },
+      "referenceNoteCount": 36,
+      "events": "8452644a8cac7af4a54e3db1b1a81b581f72aed6eca52a1aa446f6bff8958f44",
+      "key": -3,
+      "bars": 4,
+      "width": 2078,
+      "height": 595
+    },
+    {
+      "work": "original-ee09038df3862489f7656c32b99ec96d06c982923bd5197688c4bc8dfea82645",
+      "id": "study-ee09038df3862489-clean",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-ee09038df3862489-clean.png",
+        "sha256": "b85c771f47f7b225748425147d4ba2625206fb568420002eb3aea8a7f097e1ff"
+      },
+      "reference": {
+        "file": "study-ee09038df3862489.musicxml",
+        "sha256": "093243ae2039a970685dd0d06518e64b3aa356f81ec7174706185383c6f8a001"
+      },
+      "referenceNoteCount": 36,
+      "events": "46944a8b39ae0b121d2de4d0d4b4f365a8c45b53554c537d04021caf74f916bb",
+      "key": 2,
+      "bars": 3,
+      "width": 2001,
+      "height": 459
+    },
+    {
+      "work": "original-ee09038df3862489f7656c32b99ec96d06c982923bd5197688c4bc8dfea82645",
+      "id": "study-ee09038df3862489-skew",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew",
+      "condition": "skew",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-ee09038df3862489-skew.png",
+        "sha256": "760c37cdbeac4482dd2d323919fe70425062411f349c2b6610c63906fdb84b3c"
+      },
+      "reference": {
+        "file": "study-ee09038df3862489.musicxml",
+        "sha256": "093243ae2039a970685dd0d06518e64b3aa356f81ec7174706185383c6f8a001"
+      },
+      "referenceNoteCount": 36,
+      "events": "46944a8b39ae0b121d2de4d0d4b4f365a8c45b53554c537d04021caf74f916bb",
+      "key": 2,
+      "bars": 3,
+      "width": 2085,
+      "height": 543
+    },
+    {
+      "work": "original-f65a0323431d0fe92b838356f15e1acd67b39741b8e09767e85b42e074e7069b",
+      "id": "study-f65a0323431d0fe9-clean",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-f65a0323431d0fe9-clean.png",
+        "sha256": "f0c2458a998abdd35c9ce5f38885539b1e8ca5301c689ec455a9883923015889"
+      },
+      "reference": {
+        "file": "study-f65a0323431d0fe9.musicxml",
+        "sha256": "892c4cc8a94d2eb59bc659dbfe871278ea34f88ba3fc4f52aedbe6f884e24ed2"
+      },
+      "referenceNoteCount": 77,
+      "events": "0dbb3628386b9f44db1ad9f2c4e79383b970895b4ec9d4d873db74534a77cf20",
+      "key": 3,
+      "bars": 3,
+      "width": 2027,
+      "height": 411
+    },
+    {
+      "work": "original-f65a0323431d0fe92b838356f15e1acd67b39741b8e09767e85b42e074e7069b",
+      "id": "study-f65a0323431d0fe9-faded",
+      "font": "Bravura",
+      "texture": "chords",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded",
+      "condition": "faded",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-f65a0323431d0fe9-faded.png",
+        "sha256": "74f0e951696d0b81b2a45089508cf7f013dd69155a3ef4b93184b69499428ffa"
+      },
+      "reference": {
+        "file": "study-f65a0323431d0fe9.musicxml",
+        "sha256": "892c4cc8a94d2eb59bc659dbfe871278ea34f88ba3fc4f52aedbe6f884e24ed2"
+      },
+      "referenceNoteCount": 77,
+      "events": "0dbb3628386b9f44db1ad9f2c4e79383b970895b4ec9d4d873db74534a77cf20",
+      "key": 3,
+      "bars": 3,
+      "width": 2027,
+      "height": 411
+    },
+    {
+      "work": "original-2bf8f31025ec7552a8f7c3d0a4c67fbe6d1850104d422c0786e2bd0f57367bd3",
+      "id": "study-2bf8f31025ec7552-clean",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-2bf8f31025ec7552-clean.png",
+        "sha256": "7d06734a1db2f8f91f6784300dfb6a0d84f559d8303665dde4ea86cf00b203e1"
+      },
+      "reference": {
+        "file": "study-2bf8f31025ec7552.musicxml",
+        "sha256": "38867c664918ff7273e2e7a710ec05f52286f676cc72e8d46ceb6ae6e8b2bcb3"
+      },
+      "referenceNoteCount": 71,
+      "events": "c09fca96feb179da36619836bfa871ee7239b9025f9b8f003b9543187c907eff",
+      "key": 2,
+      "bars": 3,
+      "width": 2050,
+      "height": 356
+    },
+    {
+      "work": "original-2bf8f31025ec7552a8f7c3d0a4c67fbe6d1850104d422c0786e2bd0f57367bd3",
+      "id": "study-2bf8f31025ec7552-skew",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "skew",
+      "condition": "skew",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-2bf8f31025ec7552-skew.png",
+        "sha256": "15579104a502205eeef1955688cb8f75f87ea3cd17d712416f87fb1f5e6b91eb"
+      },
+      "reference": {
+        "file": "study-2bf8f31025ec7552.musicxml",
+        "sha256": "38867c664918ff7273e2e7a710ec05f52286f676cc72e8d46ceb6ae6e8b2bcb3"
+      },
+      "referenceNoteCount": 71,
+      "events": "c09fca96feb179da36619836bfa871ee7239b9025f9b8f003b9543187c907eff",
+      "key": 2,
+      "bars": 3,
+      "width": 2134,
+      "height": 440
+    },
+    {
+      "work": "original-f68f0c9790ada8945d24e1892064d2fdd14c6761098fbd4b3eb60a9ece99a781",
+      "id": "study-f68f0c9790ada894-clean",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-f68f0c9790ada894-clean.png",
+        "sha256": "86f0f4e48f39bc6e97877b95f0704db35a0c54594ad08f3591ca101805e92ac8"
+      },
+      "reference": {
+        "file": "study-f68f0c9790ada894.musicxml",
+        "sha256": "ed77037fbd3f51085259ba4836aa2097374418131f17eba41678424df71edfd1"
+      },
+      "referenceNoteCount": 57,
+      "events": "4d619792a5b0a8c25eb1e7855e066066e2c8f486b17301b3cb37d7d248466bfd",
+      "key": -2,
+      "bars": 4,
+      "width": 1992,
+      "height": 485
+    },
+    {
+      "work": "original-f68f0c9790ada8945d24e1892064d2fdd14c6761098fbd4b3eb60a9ece99a781",
+      "id": "study-f68f0c9790ada894-skew",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        6,
+        8
+      ],
+      "stress": "skew",
+      "condition": "skew",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-f68f0c9790ada894-skew.png",
+        "sha256": "a19b70a6518e0dd0bd31b20cb7693ecd330ff841b666efd258502dca4e3faa9b"
+      },
+      "reference": {
+        "file": "study-f68f0c9790ada894.musicxml",
+        "sha256": "ed77037fbd3f51085259ba4836aa2097374418131f17eba41678424df71edfd1"
+      },
+      "referenceNoteCount": 57,
+      "events": "4d619792a5b0a8c25eb1e7855e066066e2c8f486b17301b3cb37d7d248466bfd",
+      "key": -2,
+      "bars": 4,
+      "width": 2076,
+      "height": 569
+    },
+    {
+      "work": "original-e452a82ddd8022b4cc286e67cd23cbbce2cd5f5b91b08da57d88bdfdf076fa4c",
+      "id": "study-e452a82ddd8022b4-clean",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-e452a82ddd8022b4-clean.png",
+        "sha256": "028346f619dc82ecc4bdd08321851ab0d3d785a359014b6e6309e4ad3eda2486"
+      },
+      "reference": {
+        "file": "study-e452a82ddd8022b4.musicxml",
+        "sha256": "ef78ca49f3f1d2d7a45b48963f27d0ab0e94cb10296da09f9c3cb32de347fe2a"
+      },
+      "referenceNoteCount": 44,
+      "events": "2ed5cbb5189e9206d5959064197c767e8cfd4683a3a27546aa01456a3619936e",
+      "key": 3,
+      "bars": 4,
+      "width": 2000,
+      "height": 518
+    },
+    {
+      "work": "original-e452a82ddd8022b4cc286e67cd23cbbce2cd5f5b91b08da57d88bdfdf076fa4c",
+      "id": "study-e452a82ddd8022b4-skew",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew",
+      "condition": "skew",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-e452a82ddd8022b4-skew.png",
+        "sha256": "f59d382cba1f769c721b40b75235a07f68c193a3e482a3c26102b911df3ce1bd"
+      },
+      "reference": {
+        "file": "study-e452a82ddd8022b4.musicxml",
+        "sha256": "ef78ca49f3f1d2d7a45b48963f27d0ab0e94cb10296da09f9c3cb32de347fe2a"
+      },
+      "referenceNoteCount": 44,
+      "events": "2ed5cbb5189e9206d5959064197c767e8cfd4683a3a27546aa01456a3619936e",
+      "key": 3,
+      "bars": 4,
+      "width": 2084,
+      "height": 602
+    },
+    {
+      "work": "original-47d91726793c2b229e310f54a1de2c0efdd51add2850f400ff675bb6bc5916db",
+      "id": "study-47d91726793c2b22-clean",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-47d91726793c2b22-clean.png",
+        "sha256": "9a8f546f3702b4ba48a42bbe65896720991ec16a9ea47a432f3bf740980dffdf"
+      },
+      "reference": {
+        "file": "study-47d91726793c2b22.musicxml",
+        "sha256": "5ec611bd1a820b314c008549e2735849dd7c50d0a2a79a00a5e11c8e2c7d8f52"
+      },
+      "referenceNoteCount": 52,
+      "events": "8e20febb700016b4686b2c8c4d5594107c2fc1af96684658a5426b8a20554937",
+      "key": 2,
+      "bars": 3,
+      "width": 2003,
+      "height": 448
+    },
+    {
+      "work": "original-47d91726793c2b229e310f54a1de2c0efdd51add2850f400ff675bb6bc5916db",
+      "id": "study-47d91726793c2b22-faded",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded",
+      "condition": "faded",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-47d91726793c2b22-faded.png",
+        "sha256": "9f7599395f57483a1d50ab35f2c7925ead580b6135112d2dbfafa666578fdad6"
+      },
+      "reference": {
+        "file": "study-47d91726793c2b22.musicxml",
+        "sha256": "5ec611bd1a820b314c008549e2735849dd7c50d0a2a79a00a5e11c8e2c7d8f52"
+      },
+      "referenceNoteCount": 52,
+      "events": "8e20febb700016b4686b2c8c4d5594107c2fc1af96684658a5426b8a20554937",
+      "key": 2,
+      "bars": 3,
+      "width": 2003,
+      "height": 448
+    },
+    {
+      "work": "original-6cc57a04d0041fbc565d7d368c6ac2add3e4b6f9c7a2f7b3e9d82d1208cc2497",
+      "id": "study-6cc57a04d0041fbc-clean",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-6cc57a04d0041fbc-clean.png",
+        "sha256": "47c927e48a6745819daaa6ab72e8a0dd8bb8b01d5c4e99adf3dca6dadbb71d71"
+      },
+      "reference": {
+        "file": "study-6cc57a04d0041fbc.musicxml",
+        "sha256": "e6792a8a5d2cbd5f8b3d52791bbc4bab80305ac16a20cde79fb9e7432078d27b"
+      },
+      "referenceNoteCount": 32,
+      "events": "49752bc4f83e77177c5913edcfa59564ea7299cce74338600ef92e62ce43e967",
+      "key": 2,
+      "bars": 3,
+      "width": 1999,
+      "height": 462
+    },
+    {
+      "work": "original-6cc57a04d0041fbc565d7d368c6ac2add3e4b6f9c7a2f7b3e9d82d1208cc2497",
+      "id": "study-6cc57a04d0041fbc-faded",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "faded",
+      "condition": "faded",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-6cc57a04d0041fbc-faded.png",
+        "sha256": "2f8e7df213803c021dd41d080a900a696496808d4f01f7e729f694436b967832"
+      },
+      "reference": {
+        "file": "study-6cc57a04d0041fbc.musicxml",
+        "sha256": "e6792a8a5d2cbd5f8b3d52791bbc4bab80305ac16a20cde79fb9e7432078d27b"
+      },
+      "referenceNoteCount": 32,
+      "events": "49752bc4f83e77177c5913edcfa59564ea7299cce74338600ef92e62ce43e967",
+      "key": 2,
+      "bars": 3,
+      "width": 1999,
+      "height": 462
+    },
+    {
+      "work": "original-22ae6706f6e020d0f72de9d7b6427be99438b43eeb2b5d8209bc4a43351b1c0b",
+      "id": "study-22ae6706f6e020d0-clean",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-22ae6706f6e020d0-clean.png",
+        "sha256": "186f39fb3fc6bb52733881aaf8629848b7eebfff9b356eee0b95c00f56c82bdc"
+      },
+      "reference": {
+        "file": "study-22ae6706f6e020d0.musicxml",
+        "sha256": "085ae4c0ca0898a8d8fd987332c8972ee0774a8fc9daef5ac205164e4935032f"
+      },
+      "referenceNoteCount": 25,
+      "events": "ba91a4838003e13ee639340ef2de4483a3765cbb46245f8ba01ae0fd092320fa",
+      "key": 3,
+      "bars": 3,
+      "width": 1990,
+      "height": 502
+    },
+    {
+      "work": "original-22ae6706f6e020d0f72de9d7b6427be99438b43eeb2b5d8209bc4a43351b1c0b",
+      "id": "study-22ae6706f6e020d0-shadow",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "shadow",
+      "condition": "shadow",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-22ae6706f6e020d0-shadow.png",
+        "sha256": "ebb6c4b2cfdfe7e633c2e76f9914eb3458b22de0263181210506b34572b93cea"
+      },
+      "reference": {
+        "file": "study-22ae6706f6e020d0.musicxml",
+        "sha256": "085ae4c0ca0898a8d8fd987332c8972ee0774a8fc9daef5ac205164e4935032f"
+      },
+      "referenceNoteCount": 25,
+      "events": "ba91a4838003e13ee639340ef2de4483a3765cbb46245f8ba01ae0fd092320fa",
+      "key": 3,
+      "bars": 3,
+      "width": 1990,
+      "height": 502
+    },
+    {
+      "work": "original-c806a6a4425e482055b580fd5ae9218d1874133c022997af039d39482898675d",
+      "id": "study-c806a6a4425e4820-clean",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-c806a6a4425e4820-clean.png",
+        "sha256": "929eacab2e5c3bd4af15d73b3a49aa13dcf63ff7932524daf80cf32fa6c07e8c"
+      },
+      "reference": {
+        "file": "study-c806a6a4425e4820.musicxml",
+        "sha256": "eb6f6d474fc6191dd87d976f3ffd636c1e543d62db79492d50b9ea97c5125b4a"
+      },
+      "referenceNoteCount": 55,
+      "events": "db3532c80dda100448a1824470b3494506f7df785cce2b018c98aec65ac9b621",
+      "key": 3,
+      "bars": 3,
+      "width": 2022,
+      "height": 418
+    },
+    {
+      "work": "original-c806a6a4425e482055b580fd5ae9218d1874133c022997af039d39482898675d",
+      "id": "study-c806a6a4425e4820-skew",
+      "font": "Leland",
+      "texture": "polyphony",
+      "meter": [
+        4,
+        4
+      ],
+      "stress": "skew",
+      "condition": "skew",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-c806a6a4425e4820-skew.png",
+        "sha256": "55476270c6a2261e77e97fb4f6c179c84defcb913d56d741a1db888c0499c1f9"
+      },
+      "reference": {
+        "file": "study-c806a6a4425e4820.musicxml",
+        "sha256": "eb6f6d474fc6191dd87d976f3ffd636c1e543d62db79492d50b9ea97c5125b4a"
+      },
+      "referenceNoteCount": 55,
+      "events": "db3532c80dda100448a1824470b3494506f7df785cce2b018c98aec65ac9b621",
+      "key": 3,
+      "bars": 3,
+      "width": 2106,
+      "height": 502
+    },
+    {
+      "work": "original-d223192809e994cd2c968ab4b5eac76f41c9515883d215bf7260fb6b392c67f7",
+      "id": "study-d223192809e994cd-clean",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-d223192809e994cd-clean.png",
+        "sha256": "d2037af12e18cb63d504d230a5d27a29e2c2f8020302698d710b24f9ec79fb6b"
+      },
+      "reference": {
+        "file": "study-d223192809e994cd.musicxml",
+        "sha256": "003889cb42e78d2ffbe3f5edd239431f62d2d597f663ad8a36658eb67b20125b"
+      },
+      "referenceNoteCount": 21,
+      "events": "66dcff68ca016099ac17375bd11f8e17ebf63276612ae94a51b8790993e067b6",
+      "key": 2,
+      "bars": 4,
+      "width": 1960,
+      "height": 565
+    },
+    {
+      "work": "original-d223192809e994cd2c968ab4b5eac76f41c9515883d215bf7260fb6b392c67f7",
+      "id": "study-d223192809e994cd-shadow",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "shadow",
+      "condition": "shadow",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-d223192809e994cd-shadow.png",
+        "sha256": "9a0bc80c4b7653032b811422ea007ce470a1fb565d824298d7c87d4a704a9528"
+      },
+      "reference": {
+        "file": "study-d223192809e994cd.musicxml",
+        "sha256": "003889cb42e78d2ffbe3f5edd239431f62d2d597f663ad8a36658eb67b20125b"
+      },
+      "referenceNoteCount": 21,
+      "events": "66dcff68ca016099ac17375bd11f8e17ebf63276612ae94a51b8790993e067b6",
+      "key": 2,
+      "bars": 4,
+      "width": 1960,
+      "height": 565
+    },
+    {
+      "work": "original-150bdc2ad37922e4589f41734be02c745f71668eb49fb10fdcc2cb40889ca5ca",
+      "id": "study-150bdc2ad37922e4-clean",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-150bdc2ad37922e4-clean.png",
+        "sha256": "ab41efbd5da1ee00c208740e284ba9d31f77584a8616b95c3d799f40057dff30"
+      },
+      "reference": {
+        "file": "study-150bdc2ad37922e4.musicxml",
+        "sha256": "f0042ef2bc4590805719f8ab143db4b75366a98b6f023d8a2c6953b210b55339"
+      },
+      "referenceNoteCount": 40,
+      "events": "d55cfe206cc116961b9974dee2e1f169491aae3a896d22ce884bb44306d39d76",
+      "key": -1,
+      "bars": 3,
+      "width": 2017,
+      "height": 409
+    },
+    {
+      "work": "original-150bdc2ad37922e4589f41734be02c745f71668eb49fb10fdcc2cb40889ca5ca",
+      "id": "study-150bdc2ad37922e4-faded",
+      "font": "Leland",
+      "texture": "melody",
+      "meter": [
+        5,
+        4
+      ],
+      "stress": "faded",
+      "condition": "faded",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-150bdc2ad37922e4-faded.png",
+        "sha256": "9391e5d31ec9878182f3ef8fb9667d816c5aab0c4372f1c7a58b6df5453b2e48"
+      },
+      "reference": {
+        "file": "study-150bdc2ad37922e4.musicxml",
+        "sha256": "f0042ef2bc4590805719f8ab143db4b75366a98b6f023d8a2c6953b210b55339"
+      },
+      "referenceNoteCount": 40,
+      "events": "d55cfe206cc116961b9974dee2e1f169491aae3a896d22ce884bb44306d39d76",
+      "key": -1,
+      "bars": 3,
+      "width": 2017,
+      "height": 409
+    },
+    {
+      "work": "original-7bbc59557bcedddfdfc56611cc6a516a4bb4fe87f7b4ab673591f1b57c0b6a19",
+      "id": "study-7bbc59557bcedddf-clean",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-7bbc59557bcedddf-clean.png",
+        "sha256": "615cdc427ef40f03b0d4ecf66fc63336c8b6f518d263768182e0131894ef3026"
+      },
+      "reference": {
+        "file": "study-7bbc59557bcedddf.musicxml",
+        "sha256": "3d37b60cd8ac40f730ae47ee134ec60d3a7d4aa863933dd30e45937346fdd25f"
+      },
+      "referenceNoteCount": 68,
+      "events": "d15c914d93ae81b438eedaa78007b9d6f7a4c2d3ce69a0dfa30885f7311bb73d",
+      "key": -2,
+      "bars": 4,
+      "width": 2023,
+      "height": 427
+    },
+    {
+      "work": "original-7bbc59557bcedddfdfc56611cc6a516a4bb4fe87f7b4ab673591f1b57c0b6a19",
+      "id": "study-7bbc59557bcedddf-faded",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded",
+      "condition": "faded",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-7bbc59557bcedddf-faded.png",
+        "sha256": "5cdec25b5f8ebe4a1fa52adf44147b0bd287a95d3bfebe9aae8f1245d4d19885"
+      },
+      "reference": {
+        "file": "study-7bbc59557bcedddf.musicxml",
+        "sha256": "3d37b60cd8ac40f730ae47ee134ec60d3a7d4aa863933dd30e45937346fdd25f"
+      },
+      "referenceNoteCount": 68,
+      "events": "d15c914d93ae81b438eedaa78007b9d6f7a4c2d3ce69a0dfa30885f7311bb73d",
+      "key": -2,
+      "bars": 4,
+      "width": 2023,
+      "height": 427
+    },
+    {
+      "work": "original-2cdd77b4f4b3d3b1eeebf3bc5930c634aec754fc966257330722f360dfff8ac0",
+      "id": "study-2cdd77b4f4b3d3b1-clean",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-2cdd77b4f4b3d3b1-clean.png",
+        "sha256": "133888f6a65f6b94b94aa8ee712b05cf8ade8fa2a0cea1495a2d8a21cf7b7efb"
+      },
+      "reference": {
+        "file": "study-2cdd77b4f4b3d3b1.musicxml",
+        "sha256": "9378f038fb01b234e7693480884eae9c13c639e025286ef87cb47856110f6d84"
+      },
+      "referenceNoteCount": 57,
+      "events": "71b8ac3503c5b0a81dd31481dca4c593a8f889e2391f7e3fa6cf98a211d87024",
+      "key": -2,
+      "bars": 4,
+      "width": 1994,
+      "height": 529
+    },
+    {
+      "work": "original-2cdd77b4f4b3d3b1eeebf3bc5930c634aec754fc966257330722f360dfff8ac0",
+      "id": "study-2cdd77b4f4b3d3b1-skew",
+      "font": "Leland",
+      "texture": "chords",
+      "meter": [
+        2,
+        4
+      ],
+      "stress": "skew",
+      "condition": "skew",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-2cdd77b4f4b3d3b1-skew.png",
+        "sha256": "dcea2547b8dd756914fde4fa50120e49fa5b7834068b3c1d5f367d28ca11f08a"
+      },
+      "reference": {
+        "file": "study-2cdd77b4f4b3d3b1.musicxml",
+        "sha256": "9378f038fb01b234e7693480884eae9c13c639e025286ef87cb47856110f6d84"
+      },
+      "referenceNoteCount": 57,
+      "events": "71b8ac3503c5b0a81dd31481dca4c593a8f889e2391f7e3fa6cf98a211d87024",
+      "key": -2,
+      "bars": 4,
+      "width": 2078,
+      "height": 613
+    },
+    {
+      "work": "original-cb5cef003a9ad86283c0e3ec07dfa06247548f2aaf06c3f10d56fac8b0be7cca",
+      "id": "study-cb5cef003a9ad862-clean",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-cb5cef003a9ad862-clean.png",
+        "sha256": "3c91781324c487fb2f8044017fadaa8307a7504736e0ffc5646bc63f9a6b446f"
+      },
+      "reference": {
+        "file": "study-cb5cef003a9ad862.musicxml",
+        "sha256": "72b7374ff4c26550a1882fbbba47b392f82f17046e1ce6ff53683679a48cd8f8"
+      },
+      "referenceNoteCount": 47,
+      "events": "c7ee057668f251f0ece2017810dd7b4329ca674ff972d064444e6b52fef3c8d1",
+      "key": -2,
+      "bars": 3,
+      "width": 2006,
+      "height": 459
+    },
+    {
+      "work": "original-cb5cef003a9ad86283c0e3ec07dfa06247548f2aaf06c3f10d56fac8b0be7cca",
+      "id": "study-cb5cef003a9ad862-faded",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        9,
+        8
+      ],
+      "stress": "faded",
+      "condition": "faded",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-cb5cef003a9ad862-faded.png",
+        "sha256": "edb07c60c424135bf37fc5f1cfa3e28ba0f519403cbc7b704e8404599a83d074"
+      },
+      "reference": {
+        "file": "study-cb5cef003a9ad862.musicxml",
+        "sha256": "72b7374ff4c26550a1882fbbba47b392f82f17046e1ce6ff53683679a48cd8f8"
+      },
+      "referenceNoteCount": 47,
+      "events": "c7ee057668f251f0ece2017810dd7b4329ca674ff972d064444e6b52fef3c8d1",
+      "key": -2,
+      "bars": 3,
+      "width": 2006,
+      "height": 459
+    },
+    {
+      "work": "original-59ddf0045b9b9130d9219138fbc07b8e7d7e4704324158ec1b61aac2a446db96",
+      "id": "study-59ddf0045b9b9130-clean",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-59ddf0045b9b9130-clean.png",
+        "sha256": "4ba8b97d1160574d7f5bf3f200b289a8a51fd9ef6c318e9d31d1154a966b4181"
+      },
+      "reference": {
+        "file": "study-59ddf0045b9b9130.musicxml",
+        "sha256": "66b41e75f4b1bf3a94f616e696f0375cac3b9c4e8fb025d41cdfa11dbfaf3720"
+      },
+      "referenceNoteCount": 30,
+      "events": "31e3d5dabedf9ba0ecd171b777b88a174186900b132bfbf71d0604de14c2e395",
+      "key": -3,
+      "bars": 4,
+      "width": 2000,
+      "height": 452
+    },
+    {
+      "work": "original-59ddf0045b9b9130d9219138fbc07b8e7d7e4704324158ec1b61aac2a446db96",
+      "id": "study-59ddf0045b9b9130-shadow",
+      "font": "Bravura",
+      "texture": "melody",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "shadow",
+      "condition": "shadow",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-59ddf0045b9b9130-shadow.png",
+        "sha256": "4f2b9f841504bfbf53a5a489e794fc9907aab937be43e144ad86d73361d57eac"
+      },
+      "reference": {
+        "file": "study-59ddf0045b9b9130.musicxml",
+        "sha256": "66b41e75f4b1bf3a94f616e696f0375cac3b9c4e8fb025d41cdfa11dbfaf3720"
+      },
+      "referenceNoteCount": 30,
+      "events": "31e3d5dabedf9ba0ecd171b777b88a174186900b132bfbf71d0604de14c2e395",
+      "key": -3,
+      "bars": 4,
+      "width": 2000,
+      "height": 452
+    },
+    {
+      "work": "original-98540a32d52df1e973d2adbd98cb4638ea4233d69f0835a78827720d69528e56",
+      "id": "study-98540a32d52df1e9-clean",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded",
+      "condition": "clean",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-98540a32d52df1e9-clean.png",
+        "sha256": "9c6505baeca399dd36868a03d6143a37dbff23fa62f8b308a2925a124059d556"
+      },
+      "reference": {
+        "file": "study-98540a32d52df1e9.musicxml",
+        "sha256": "28f843754d5147be48ebf7306dac8bd0218ddf87a7fe44dbae100c5559c3b408"
+      },
+      "referenceNoteCount": 57,
+      "events": "d08e3229a624c46d7c9e2e3edf95f96d90d0eeaa368197ffc2dac3a0efffd689",
+      "key": -1,
+      "bars": 4,
+      "width": 2023,
+      "height": 447
+    },
+    {
+      "work": "original-98540a32d52df1e973d2adbd98cb4638ea4233d69f0835a78827720d69528e56",
+      "id": "study-98540a32d52df1e9-faded",
+      "font": "Bravura",
+      "texture": "polyphony",
+      "meter": [
+        3,
+        4
+      ],
+      "stress": "faded",
+      "condition": "faded",
+      "cohort": "synthetic",
+      "source": "generated-piano",
+      "split": "synthetic",
+      "image": {
+        "file": "study-98540a32d52df1e9-faded.png",
+        "sha256": "928f7523e7d58c7e0861db6196bf1a074f4748926f1ee506170557e9aa1a1c5f"
+      },
+      "reference": {
+        "file": "study-98540a32d52df1e9.musicxml",
+        "sha256": "28f843754d5147be48ebf7306dac8bd0218ddf87a7fe44dbae100c5559c3b408"
+      },
+      "referenceNoteCount": 57,
+      "events": "d08e3229a624c46d7c9e2e3edf95f96d90d0eeaa368197ffc2dac3a0efffd689",
+      "key": -1,
+      "bars": 4,
+      "width": 2023,
+      "height": 447
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "source": "2322994c395cdb2b04a3d33bf9329831a92320cf",
+  "modelSha256": "92ab7c34c27cb704d95f0cde247b3611d1563fdf1c114b9f9817abb18a7b6a93",
+  "paperSha256": "dc27aec9f1d29cc423510277992523991fbbb568770a3acf73875107476ab460",
+  "jarSha256": "8891e537fdc76df047d1ee6d9f22b0288ee5a844204be835ed27682e3e5226c1",
+  "decoderSourceSha256": "82128315b02ed4412623ec87e9c4cd459c04b59bdbeca64c2fe2fdf853fa86e0",
+  "manifestSha256": "0344630cb39e14eb6d11bb67a0fb54b2e3f6715c69806b532ad6371d4852227b",
+  "generatorSha256": "ea4aa1dfd3750f98db1f420a2da0c0044bbcada435f17145f64e6352e624f5c0",
+  "scoringSha256": "cbde5dd68ff95125daf6070feaede71578efbcadb70f65ceed35e046f6e8a6fe",
+  "python": "3.10.5",
+  "packages": {
+    "score-reader": "0.2.5",
+    "ai-edge-litert": "2.3.0",
+    "tensorflow": "2.15.1",
+    "opencv-python": "4.10.0.84",
+    "numpy": "1.26.4",
+    "Pillow": "12.2.0",
+    "onnxruntime": "1.23.2",
+    "rapidocr": "3.9.2",
+    "pypdfium2": "4.30.0"
+  },
+  "java": [
+    "openjdk version \"21.0.10\" 2026-01-20",
+    "OpenJDK Runtime Environment (build 21.0.10+-14961533-b1163.108)",
+    "OpenJDK 64-Bit Server VM (build 21.0.10+-14961533-b1163.108, mixed mode)"
+  ],
+  "workers": 1,
+  "threads": 2,
+  "works": 24,
+  "views": 48,
+  "repeats": 1,
+  "platform": "Windows-10-10.0.26300-SP0",
+  "javaOptions": "-XX:ActiveProcessorCount=2",
+  "runnerSha256": "1b2e9de7aefb744164e21c6063e7c5ee1b9c02e086ca90cd4fa8f191779358d7",
+  "planSha256": "62672330fe2b87a019cc42206e1bf49a8ed56addcf61c83ab3280c377b18721d",
+  "selectionFreezeSha256": "a1575aa2a1a6152a26fbbb37055cae2827893431feef4f93d9f64d24b95f5a14",
+  "rendering": {
+    "verovio": "6.3.0[undefined]",
+    "opencv": "4.11.0",
+    "pillow": "12.3.0",
+    "numpy": "1.26.4"
+  },
+  "priorManifestsChecked": 69,
+  "priorWorkFingerprints": 54,
+  "wheelSha256": "2040ff8be920894e2790100740deb3dcc561303abcfe1701e5a3fb1b1576a24f"
+}
