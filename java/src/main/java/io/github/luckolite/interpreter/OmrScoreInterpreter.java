@@ -514,7 +514,8 @@ final class OmrScoreInterpreter {
 
     private static boolean locallyOwnsHead(Staff staff, Component head, int width, int height) {
         var frame = staff.locallyResolvedFrame;
-        if (frame == null || frame.courtesyCancellation != null) return false;
+        if (frame == null || frame.courtesyCancellation != null
+                || frame.continuationSuffixOnly && head.centerX < frame.continuationStart) return false;
         float x = head.centerX / width, y = head.centerY / height;
         for (var bar : frame.resolvedRegions.keySet()) {
             if (x < bar.left() || x > bar.right() || y < bar.top() || y > bar.bottom()) continue;
@@ -846,6 +847,7 @@ final class OmrScoreInterpreter {
         var openingBassFlagHeads = new IdentityHashMap<Component, OpeningBassFlagHead>();
         var recoveredThirdPartners = new IdentityHashMap<Component, Component>();
         var compactChords = new IdentityHashMap<Component, CompactSecondTriad>();
+        var sharedTailBeams = new IdentityHashMap<Component, TailChordAttack>();
         var compactMiddleBows = new IdentityHashMap<Component, List<Component>>();
         for (Component original : rawHeadComponents) {
             List<Component> exactSplit = packedSteps ? splitSteppedAttacks(labels, gray, width, height, original,
@@ -875,9 +877,9 @@ final class OmrScoreInterpreter {
                 if (bridged.isEmpty()) bridged = splitLedgerBridgedBeamedThird(
                         labels, gray, annotationGray, width, height, original, staffs,
                         rawHeadComponents, memberCollector);
-                if (bridged.isEmpty()) bridged = splitTerminalUpThird(
+                if (bridged.isEmpty()) bridged = splitTerminalHeadGroup(
                         labels, gray, annotationGray, width, height, original, staffs,
-                        rawHeadComponents, memberCollector);
+                        rawHeadComponents, memberCollector, sharedTailBeams);
                 if (bridged.isEmpty()) bridged = splitOpeningDownThird(
                         labels, gray, annotationGray, width, height, original, staffs,
                         rawHeadComponents, measures, memberCollector);
@@ -4021,7 +4023,8 @@ final class OmrScoreInterpreter {
 
             if (!unpitched && beamCount == 0 && unbeamedDuration == ScoreNoteEvent.DURATION_QUARTER
                     && printedValue.reachedOpaqueDefaultQuarter()
-                    && waveRibbonHead(labels, gray, width, height, head, staff, localGap)) continue;
+                    && unsupportedDefaultQuarter(labels, gray, annotationGray, width, height,
+                            head, staff, localGap)) continue;
 
             float accidentalGap =
                     accidentalGraces.contains(head) ? localPitch[1] * .65f : localPitch[1];
@@ -5049,6 +5052,7 @@ final class OmrScoreInterpreter {
                                     : denseUpperLedgerStep != 0 ? -1
                                     : fadedLedgerBeam || bassLedgerThird || beamedBassLedgerThird || beamedBassLedgerFifth || bareLowerChordSpaceStep != 0 ? -1
                                     : harmonicShaft != 0 ? harmonicShaft : provedHalfShaft);
+            event = withSharedTailAttack(event, sharedTailBeams.get(head), measure, width);
             if (event.staffStep() >= 13 && (event.staffStep() & 1) != 0
                     && event.kind() == ScoreNoteEvent.Kind.PITCHED && event.stemDirection() == 0
                     && event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
@@ -5679,24 +5683,7 @@ final class OmrScoreInterpreter {
                             staff.count,
                             restTrack));
         }
-        List<ScoreRestEvent> rests =
-                SixteenthRestDetector.detect(
-                        gray,
-                        width,
-                        height,
-                        measures,
-                        restStaffs,
-                        restOriginNotes(result, joined, restHeadOrigins),
-                        rawWholeRestDirections(
-                                result,
-                                joined,
-                                staffs,
-                                restStaffs,
-                                measures,
-                                labels,
-                                gray,
-                                width,
-                                height));
+        List<ScoreRestEvent> rests = detectOwnedRests(labels, gray, annotationGray, width, height, measures, staffs, restStaffs, result, joined, restHeadOrigins);
         // Small stemless model heads can be augmentation dots of an independently
         // recognized rest. Re-read those dots without letting the mistaken head
         // claim ownership, but require the same rest to have survived the first pass.
@@ -5921,24 +5908,7 @@ final class OmrScoreInterpreter {
                     result.remove(note.event);
                     heads.remove(note.head);
                 }
-                rests =
-                        SixteenthRestDetector.detect(
-                                gray,
-                                width,
-                                height,
-                                measures,
-                                restStaffs,
-                                restOriginNotes(result, joined, restHeadOrigins),
-                                rawWholeRestDirections(
-                                        result,
-                                        joined,
-                                        staffs,
-                                        restStaffs,
-                                        measures,
-                                        labels,
-                                        gray,
-                                        width,
-                                        height));
+                rests = detectOwnedRests(labels, gray, annotationGray, width, height, measures, staffs, restStaffs, result, joined, restHeadOrigins);
             }
         }
         if (!closingRests.isEmpty()) {
@@ -6598,16 +6568,7 @@ final class OmrScoreInterpreter {
                 voicedNotes.add(event.withPositionInMeasure(x).withStemDirection(-1));
                 continue;
             }
-            voicedNotes.add(
-                    tiedNotes
-                            .get(i)
-                            .withStemDirection(
-                                    tiedNotes.get(i).kind() == ScoreNoteEvent.Kind.UNPITCHED
-                                            ? tiedNotes.get(i).stemDirection()
-                                            : tiedNotes.get(i).unbeamedDurationBeats()
-                                                            == ScoreNoteEvent.DURATION_WHOLE
-                                                    ? 0
-                                                    : printedDirection));
+            voicedNotes.add(resolveWrittenStem(tiedNotes.get(i), printedDirection, sharedTailBeams.get(printed.head)));
         }
         NoteArticulationDetector.recoverShaftMarks(voicedNotes, anchors, gray, annotationGray, width, height);
         for (var repaired : restoreOpposedHollowValues(joined, voicedNotes, gray, annotationGray, width, height)) {
@@ -7235,8 +7196,106 @@ final class OmrScoreInterpreter {
             heads.remove(candidate.head);
             return true;
         });
+        ownVerifiedContinuationQuarterRests(joined, heads, staffs, measures,
+                source, prepared, width, height, repairs);
         return repairs;
     }
+
+    /** Resolve a split-ink note/rest conflict with the entire printed contour. */
+    private static void ownVerifiedContinuationQuarterRests(List<DetectedNote> joined,
+            List<Component> heads, List<Staff> staffs, List<MeasureRegion> measures,
+            byte[] source, byte[] prepared, int width, int height, List<ScoreRestEvent> repairs) {
+        if (staffs.stream().noneMatch(staff -> staff.verifiedSuffix != null)) return;
+        for (var it = joined.iterator(); it.hasNext();) {
+            var note = it.next();
+            var event = note.event;
+            var head = note.head;
+            if (event.staffCount() != 1 || event.beamCount() < 2
+                    || event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || event.tiedFromPrevious() || event.boundaryTies() != 0) continue;
+            var bar = measures.get(event.measureIndex());
+            var staff = nearestHeadStaff(staffs, head.centerY);
+            var frame = staff == null ? null : staff.provedContinuation;
+            if (frame == null || frame.verifiedSuffix == null || !frame.resolvedRegions.containsKey(bar))
+                continue;
+            var local = frame.verifiedSuffix.at(head.centerX);
+            if (local == null) continue;
+            float gap = local[1], y = (local[0] - head.centerY) / gap;
+            if (gap < 9 || gap > 25 || y < .8f || y > 1.55f || head.area > gap * gap * .70f
+                    || head.maxX - head.minX + 1 > gap * 1.35f
+                    || head.centerX - bar.left() * width < gap * 1.25f
+                    || bar.right() * width - head.centerX < gap * 1.25f) continue;
+            if (printedFilledOval(source, width, head, gap) && printedFilledOval(prepared, width, head, gap))
+                continue;
+            if (joined.stream().anyMatch(other -> other != note
+                    && other.event.measureIndex() == event.measureIndex()
+                    && Math.abs(other.head.centerX - head.centerX) <= gap * 1.2f)) continue;
+            int[] rawStem = attachedRawStem(source, width, height, head, gap);
+            int[] preparedStem = attachedRawStem(prepared, width, height, head, gap);
+            if (rawStem != null && preparedStem != null && rawStem[2] == preparedStem[2]
+                    && Math.abs(rawStem[0] - preparedStem[0]) <= gap * .26f) continue;
+            if (!continuationQuarterContour(source, width, height, frame, head.centerX, gap)
+                    || !continuationQuarterContour(prepared, width, height, frame, head.centerX, gap)) continue;
+            float middle = local[0] - gap * 2.05f;
+            repairs.add(new ScoreRestEvent(event.measureIndex(), event.positionInMeasure(), middle / height,
+                    gap * 2.95f / height, staff.index, staff.count, 1));
+            it.remove();
+            heads.remove(head);
+        }
+    }
+
+    /** The complete quarter rest has an upper tip, two broad turns and a narrower hooked foot. */
+    private static boolean continuationQuarterContour(byte[] plane, int width, int height,
+            SelectedMeasureOrigins.PhysicalMember frame, float center, float gap) {
+        int[][] bands = {{4, 9}, {15, 22}, {26, 31}, {32, 34}, {39, 44}};
+        int[] rows = new int[5], widest = new int[5];
+        float[] centers = new float[5];
+        for (int b = 0; b < bands.length; b++) {
+            for (int p = bands[b][0]; p <= bands[b][1]; p++) {
+                int tones = 0;
+                for (int dx = 17; dx <= 23; dx++) {
+                    int left = continuationRestTone(plane, width, height, frame, center, gap, -dx, p);
+                    int right = continuationRestTone(plane, width, height, frame, center, gap, dx, p);
+                    if (left < 0 || right < 0) return false;
+                    tones += left + right;
+                }
+                int cutoff = Math.min(156, tones / 14 - 31);
+                int ink = 0, sum = 0;
+                for (int dx = -12; dx <= 12; dx++) {
+                    int tone = continuationRestTone(plane, width, height, frame, center, gap, dx, p);
+                    if (tone < 0) return false;
+                    if (tone < cutoff) {
+                        ink++;
+                        sum += dx;
+                    }
+                }
+                if (ink < 2) continue;
+                widest[b] = Math.max(widest[b], ink);
+                centers[b] += (float) sum / ink;
+                rows[b]++;
+            }
+            if (rows[b] < 2) return false;
+            centers[b] /= rows[b];
+        }
+        return widest[0] <= 7 && widest[1] >= Math.max(7, widest[0] + 2)
+                && widest[3] >= 9 && widest[4] <= Math.min(7, widest[3] - 3)
+                && centers[1] - centers[4] >= 3 && centers[1] - centers[3] >= 1.4f;
+    }
+
+    private static int continuationRestTone(byte[] plane, int width, int height,
+            SelectedMeasureOrigins.PhysicalMember frame, float center, float gap, int dx, int phase) {
+        float x = center + dx * gap / 12;
+        var part = frame.track.at(x);
+        float y = part[0] + (phase / 12f - 4) * part[1];
+        int column = (int) x, row = (int) y;
+        if (column < 0 || row < 0 || column + 1 >= width || row + 1 >= height) return -1;
+        float a = x - column, b = y - row;
+        int i = row * width + column;
+        return Math.round((1 - b) * ((1 - a) * (plane[i] & 255) + a * (plane[i + 1] & 255))
+                + b * ((1 - a) * (plane[i + width] & 255) + a * (plane[i + width + 1] & 255)));
+    }
+
+
 
     static ExactComponentMembers.Collector tremoloMemberCollector(
             byte[] gray, byte[] labels, int width, int height) {
@@ -8584,6 +8643,97 @@ final class OmrScoreInterpreter {
      * Pixel-derived temporary ownership notes; leaves original events and legacy inference
      * unchanged.
      */
+    private static List<ScoreRestEvent> detectOwnedRests(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, List<MeasureRegion> measures, List<Staff> staffs,
+            List<SixteenthRestDetector.Staff> restStaffs, List<ScoreNoteEvent> notes,
+            List<DetectedNote> joined, IdentityHashMap<Component, RestFigureOrigins.HeadOrigin> origins) {
+        var detected = SixteenthRestDetector.detect(prepared, width, height, measures, restStaffs,
+                restOriginNotes(notes, joined, origins),
+                rawWholeRestDirections(notes, joined, staffs, restStaffs, measures, labels, prepared, width, height));
+        if (!sameRaster(source, prepared) || source == prepared) return detected;
+        List<ScoreRestEvent> recovered = new ArrayList<>(detected);
+        for (var staff : staffs) {
+            var frame = staff.provedContinuation;
+            if (staff.count != 1 || frame == null || !frame.continuationSuffixOnly || frame.verifiedSuffix == null)
+                continue;
+            for (int index = 0; index < measures.size(); index++) {
+                var bar = measures.get(index);
+                if (!frame.resolvedRegions.containsKey(bar) || bar.left() * width < frame.continuationStart
+                        || bar.left() * width > frame.continuationEnd) continue;
+                addPrintedTailRests(recovered, prepared, source, width, height, staff, frame, bar, index, notes);
+            }
+        }
+        if (recovered.size() == detected.size()) return detected;
+        recovered.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return recovered;
+    }
+
+    private static void addPrintedTailRests(List<ScoreRestEvent> rests, byte[] prepared, byte[] source,
+            int width, int height, Staff staff, SelectedMeasureOrigins.PhysicalMember frame,
+            MeasureRegion bar, int index, List<ScoreNoteEvent> notes) {
+        float left = bar.left() * width, right = bar.right() * width;
+        var middle = frame.verifiedSuffix.at((left + right) * .5f);
+        if (middle == null) return;
+        int gap = Math.round(middle[1]), localFloor = Math.round(5.8f * gap);
+        if (gap < 8 || gap > 27 || right - left > 30 * gap) return;
+        int x0 = Math.max(0, Math.round(left - gap * 3)), x1 = Math.min(width, Math.round(right + gap * 3));
+        int w = x1 - x0, h = gap * 8;
+        if (w <= gap * 7 || w * h > 100000) return;
+        byte[] rawCrop = new byte[w * h], preparedCrop = new byte[w * h];
+        for (int x = 0; x < w; x++) {
+            float[] phase = frame.track.at(x + x0);
+            if (phase[0] - localFloor * phase[1] / gap < 0
+                    || phase[0] + (h - localFloor) * phase[1] / gap >= height - 1) return;
+            for (int y = 0; y < h; y++) {
+                int sy = Math.round(phase[0] + (y - localFloor) * phase[1] / gap);
+                rawCrop[y * w + x] = source[sy * width + x + x0];
+                preparedCrop[y * w + x] = prepared[sy * width + x + x0];
+            }
+        }
+        var local = new MeasureRegion((left - x0) / w, (right - x0) / w, 0, 1);
+        var localStaff = new SixteenthRestDetector.Staff(localFloor - 4 * gap, localFloor, gap, 0, 1);
+        for (var rest : SixteenthRestDetector.detect(rawCrop, w, h, List.of(local), List.of(localStaff), List.of())) {
+            if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .5f) continue;
+            float x = left + rest.positionInMeasure() * (right - left);
+            float[] phase = frame.verifiedSuffix.at(x);
+            if (phase == null || x - left < gap * .75f || right - x < gap * .75f) continue;
+            float localY = rest.pageY() * h;
+            float y = phase[0] + (localY - localFloor) * phase[1] / gap;
+            int cx = Math.round(x - x0), cy = Math.round(localY);
+            if (!sharedRectifiedRestInk(rawCrop, preparedCrop, w, h, cx, cy, localFloor, gap)) continue;
+            if (notes.stream().anyMatch(n -> n.measureIndex() == index && n.staffIndex() == staff.index
+                    && Math.abs(n.positionInMeasure() - rest.positionInMeasure()) * (right - left) <= gap
+                    && Math.abs(n.pageY() * height - y) <= gap * 1.75f)
+                    || rests.stream().anyMatch(n -> n.measureIndex() == index && n.staffIndex() == staff.index
+                    && Math.abs(n.positionInMeasure() - rest.positionInMeasure()) * (right - left) <= gap))
+                continue;
+            rests.add(new ScoreRestEvent(index, rest.positionInMeasure(), y / height,
+                    rest.pageHeight() * h * phase[1] / (height * gap), staff.index, staff.count,
+                    rest.durationBeats(), rest.kind()));
+        }
+    }
+
+    private static boolean sharedRectifiedRestInk(byte[] source, byte[] prepared, int width, int height,
+            int x, int y, int floor, int gap) {
+        int halfWidth = Math.round(gap * .67f), halfHeight = gap;
+        if (x - halfWidth < 0 || x + halfWidth >= width || y - halfHeight - 4 < 0
+                || y + halfHeight + 4 >= height) return false;
+        int rawMarks = 0, matchingMarks = 0;
+        for (int line = y - halfHeight; line <= y + halfHeight; line++) {
+            int railPhase = Math.floorMod(line - floor, gap);
+            if (Math.min(railPhase, gap - railPhase) <= 1) continue;
+            for (int column = x - halfWidth; column <= x + halfWidth; column++) {
+                int at = line * width + column, tone = source[at] & 255;
+                int flank = Math.max(source[at - 4 * width] & 255, source[at + 4 * width] & 255);
+                if (tone >= 160 || flank - tone < 20) continue;
+                rawMarks++;
+                if ((prepared[at] & 255) < 175) matchingMarks++;
+            }
+        }
+        return rawMarks >= gap * gap * .35f && matchingMarks >= rawMarks * .72f;
+    }
+
     private static List<ScoreNoteEvent> rawWholeRestDirections(
             List<ScoreNoteEvent> owners,
             List<DetectedNote> joined,
@@ -10498,6 +10648,18 @@ final class OmrScoreInterpreter {
             owner = main;
         }
         return owner != null;
+    }
+
+    private static boolean unsupportedDefaultQuarter(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, Component head, Staff staff, float gap) {
+        if (waveRibbonHead(labels, prepared, width, height, head, staff, gap)) return true;
+        var frame = staff.provedContinuation;
+        return frame != null && frame.continuationSuffixOnly && head.centerX >= frame.continuationStart
+                && head.centerX <= frame.continuationEnd && sameRaster(source, prepared) && source != prepared
+                && attachedRawStem(source, width, height, head, gap) == null
+                && attachedRawStem(prepared, width, height, head, gap) == null
+                && !printedFilledOval(source, width, head, gap)
+                && !printedFilledOval(prepared, width, head, gap);
     }
 
     private static boolean waveRibbonHead(
@@ -20290,7 +20452,8 @@ final class OmrScoreInterpreter {
     private static Staff courtesyLocalStaff(Staff staff, Staff nominal, byte[] prepared, byte[] source,
             int width, int height, float x) {
         var continuation=staff.provedContinuation;
-        if(continuation==null || continuation.track==null || x<continuation.left || x>continuation.right) return nominal;
+        if (continuation == null || continuation.track == null || x < continuation.left || x > continuation.right
+                || continuation.continuationSuffixOnly && x < continuation.continuationStart) return nominal;
         float[] expected=continuation.track.at(x);
         if(expected==null || Math.abs(expected[0]-nominal.bottom)<nominal.gap*.5f) return nominal;
         var a=PrintedDirectionStaff.printedRules(source,width,height,x,expected[0],expected[1]);
@@ -26280,6 +26443,202 @@ final class OmrScoreInterpreter {
         var shaft = downShaft(plane, width, height, upper, gap, budget);
         return shaft != null && Math.abs(axis[0] - shaft.left()) <= 2
                 && Math.abs(axis[1] - shaft.endY()) <= 2 ? shaft : null;
+    }
+
+    private static ScoreNoteEvent resolveWrittenStem(ScoreNoteEvent event, int printed, TailChordAttack sharedBeams) {
+        if (sharedBeams != null) return event.withBeamAndStem(sharedBeams.beams(), -1, 0);
+        return event.withStemDirection(event.kind() == ScoreNoteEvent.Kind.UNPITCHED
+                ? event.stemDirection()
+                : event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE ? 0 : printed);
+    }
+    private record TailChordAttack(int beams, float x) {}
+
+    private static ScoreNoteEvent withSharedTailAttack(
+            ScoreNoteEvent event, TailChordAttack chord, MeasureRegion measure, int width) {
+        if (chord == null) return event;
+        float position = (chord.x() / width - measure.left()) / (measure.right() - measure.left());
+        return event.withPositionInMeasure(clamp(position)).withBeamAndStem(chord.beams(), -1, 0);
+    }
+    private static List<Component> splitTerminalHeadGroup(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, Component parent, List<Staff> staffs, List<Component> heads,
+            ExactComponentMembers.Collector collector, IdentityHashMap<Component, TailChordAttack> sharedBeams) {
+        var existing = splitTerminalUpThird(labels, prepared, source, width, height,
+                parent, staffs, heads, collector);
+        if (!existing.isEmpty() || !sameRaster(source, prepared) || source == prepared) return existing;
+
+        var owner = nearestHeadStaff(staffs, parent.centerY);
+        var frame = owner == null ? null : owner.provedContinuation;
+        if (frame == null || !frame.continuationSuffixOnly || frame.verifiedSuffix == null
+                || parent.centerX < frame.continuationStart
+                || parent.centerX >= frame.continuationEnd) return List.of();
+        float[] local = frame.verifiedSuffix.at(parent.centerX);
+        if (local == null) return List.of();
+        float gap = local[1];
+        int bodyHeight = parent.maxY - parent.minY + 1;
+        if (bodyHeight < gap * 1.65f || bodyHeight > gap * 2.3f
+                || parent.maxX - parent.minX + 1 > gap * 1.85f) return List.of();
+        int[] originalStem = attachedRawStem(source, width, height, parent, gap);
+        int[] preparedStem = attachedRawStem(prepared, width, height, parent, gap);
+        if (!matchedTailDownstem(originalStem, preparedStem, gap)) return List.of();
+
+        int stemX = Math.round((originalStem[0] + preparedStem[0]) * .5f);
+        int stemEnd = Math.min(originalStem[1], preparedStem[1]);
+        int verifiedBeams = 0;
+        Component lower = null;
+        for (int step = (int) Math.ceil(2 * (local[0] - parent.maxY - gap * 1.6f) / gap);
+                step <= (int) Math.floor(2 * (local[0] - parent.maxY - gap * .65f) / gap); step++) {
+            int y = Math.round(local[0] - step * gap / 2);
+            if (step < 0 || step > 8 || stemEnd - y < gap * .8f
+                    || !tailHeadNeck(source, prepared, width, parent.maxY, y, stemX, gap)) continue;
+            for (int sideways : new int[]{0, -1, 1, -2, 2}) {
+                int x = Math.round(parent.centerX - gap * .22f) + sideways;
+                if (heads.stream().anyMatch(other -> other != parent && plausibleHead(other, gap)
+                        && Math.abs(other.centerX - x) < gap * .9f && Math.abs(other.centerY - y) < gap * .6f))
+                    continue;
+                int side = Math.round(gap * .58f), rise = Math.round(gap * .46f);
+                var body = new Component(Math.round(gap * gap * .96f), x - side, x + side, y - rise, y + rise, x, y);
+                if (!filledBeamEndpointCore(source, width, height, body, gap)
+                        || !filledBeamEndpointCore(prepared, width, height, body, gap)
+                        || !printedFilledOval(source, width, body, gap)
+                        || !printedFilledOval(prepared, width, body, gap)) continue;
+                int[] raw = attachedRawStem(source, width, height, body, gap);
+                int[] corrected = attachedRawStem(prepared, width, height, body, gap);
+                if (!matchedTailDownstem(raw, corrected, gap)
+                        || Math.abs(stemX - raw[0]) > gap * .43f
+                        || Math.abs(stemX - corrected[0]) > gap * .43f) continue;
+                if (lower != null) return List.of();
+                if (Math.abs(raw[0] - corrected[0]) <= gap * .16f
+                        && Math.abs(raw[1] - corrected[1]) <= gap * .26f) {
+                    var rhythmStaff = new Staff(local[0] - 4 * gap, local[0], gap);
+                    int a = detectBeamCount(labels, source, width, height, body, rhythmStaff, false, false, raw);
+                    int b = detectBeamCount(labels, prepared, width, height, body, rhythmStaff, false, false, corrected);
+                    if (a > 0 && a == b) verifiedBeams = a;
+                }
+                lower = body;
+                break;
+            }
+        }
+        if (lower == null) return List.of();
+        var lobes = refitMergedTailPair(labels, prepared, source, width, height, parent, frame, local, collector);
+        var chord = lobes.isEmpty() ? List.of(parent, lower) : List.of(lobes.get(0), lobes.get(1), lower);
+        if (verifiedBeams > 0) {
+            var attack = new TailChordAttack(verifiedBeams, parent.centerX);
+            for (var head : chord) sharedBeams.put(head, attack);
+        }
+        return chord;
+    }
+
+    private record ChordInkSample(float x, float y, float step, boolean sourceInk, boolean preparedInk) {}
+
+    private record TailPair(int upper, int lower, float x, float slope, float source, float prepared) {
+        float score() { return (source + prepared) * .5f; }
+    }
+
+    /** Fit filled head outlines in source staff coordinates without using the merged head's step. */
+    private static List<Component> refitMergedTailPair(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, Component parent, SelectedMeasureOrigins.PhysicalMember frame,
+            float[] phase, ExactComponentMembers.Collector collector) {
+        float gap = phase[1], middle = 2 * (phase[0] - parent.centerY) / gap;
+        int left = Math.max(0, Math.round(parent.centerX - gap * .55f));
+        int right = Math.min(width - 1, Math.round(parent.centerX + gap * 1.43f));
+        int top = Math.max(0, parent.minY - Math.round(gap * .35f));
+        int bottom = Math.min(height - 1, parent.maxY + Math.round(gap * .26f));
+        var samples = new ArrayList<ChordInkSample>();
+        int rawCount = 0, preparedCount = 0;
+        for (int x = left; x <= right; x++) {
+            var local = frame.track.at(x);
+            for (int y = top; y <= bottom; y++) {
+                float step = 2 * (local[0] - y) / local[1];
+                if (Math.abs(step - middle) > 2.4f || Math.abs(step / 2 - Math.round(step / 2)) <= .13f)
+                    continue;
+                boolean a = (source[y * width + x] & 255) < 153;
+                boolean b = (prepared[y * width + x] & 255) < 145;
+                if (a) rawCount++;
+                if (b) preparedCount++;
+                samples.add(new ChordInkSample(x, y, step, a, b));
+            }
+        }
+        if (rawCount < gap * gap * .55f || preparedCount < gap * gap * .55f) return List.of();
+        TailPair best = null;
+        float rivalRaw = 0, rivalPrepared = 0;
+        var fits = new ArrayList<TailPair>();
+        int low = (int) Math.ceil(middle - 2), high = (int) Math.floor(middle + 2.25f);
+        for (int a = low; a <= high; a++)
+            for (int b = a; b <= Math.min(high, a + 3); b++) {
+                if (a < 0 || b > 8) continue;
+                var fit = bestTailPair(samples, rawCount, preparedCount, parent, gap, middle, b, a);
+                if (fit == null) continue;
+                fits.add(fit);
+                if (a != b && (best == null || fit.score() > best.score())) best = fit;
+            }
+        if (best == null || best.source < .83f || best.prepared < .83f) return List.of();
+        for (var fit : fits) {
+            if (fit.upper == best.upper && fit.lower == best.lower) continue;
+            rivalRaw = Math.max(rivalRaw, fit.source);
+            rivalPrepared = Math.max(rivalPrepared, fit.prepared);
+        }
+        if (best.source - rivalRaw < .035f || best.prepared - rivalPrepared < .035f) return List.of();
+        var lineage = collector == null ? null : collector.beginSplit(parent, labels, width);
+        float hiY = phase[0] - best.upper * gap / 2, loY = phase[0] - best.lower * gap / 2;
+        int cut = Math.round((hiY + loY) * .5f);
+        var hi = componentSlice(labels, width, parent, parent.minY, cut, lineage);
+        var lo = componentSlice(labels, width, parent, cut + 1, parent.maxY, lineage);
+        if (hi == null || lo == null || !plausibleHead(hi, gap) || !plausibleHead(lo, gap)) return List.of();
+        var split = List.of(hi, lo);
+        return lineage == null || lineage.commit(split) ? split : List.of();
+    }
+
+    private static TailPair bestTailPair(List<ChordInkSample> samples, int rawCount, int preparedCount,
+            Component parent, float gap, float middle, int upper, int lower) {
+        TailPair best = null;
+        for (float width : new float[]{.58f, .67f, .76f})
+            for (float height : new float[]{.75f, .90f, 1.05f, 1.18f})
+                for (float slope : new float[]{-.25f, -.12f, 0, .12f})
+                    for (int shift = -1; shift <= 2; shift++) {
+                        float origin = parent.centerX + shift;
+                        int pixels = 0, raw = 0, prepared = 0;
+                        for (var pixel : samples) {
+                            float dx = pixel.x - origin - slope * (pixel.y - parent.centerY);
+                            if (!tailOval(dx, pixel.step, upper, middle, width * gap, height)
+                                    && !tailOval(dx, pixel.step, lower, middle, width * gap, height)) continue;
+                            pixels++;
+                            if (pixel.sourceInk) raw++;
+                            if (pixel.preparedInk) prepared++;
+                        }
+                        var fit = new TailPair(upper, lower, origin, slope,
+                                2f * raw / (pixels + rawCount), 2f * prepared / (pixels + preparedCount));
+                        if (best == null || fit.score() > best.score()) best = fit;
+                    }
+        return best;
+    }
+
+    private static boolean tailOval(float dx, float step, int center, float middle, float width, float height) {
+        float x = dx - .65f * (center - middle);
+        float y = step - center - .12f * x;
+        return x * x / (width * width) + y * y / (height * height) <= 1f;
+    }
+
+    private static boolean matchedTailDownstem(int[] raw, int[] prepared, float gap) {
+        return raw != null && prepared != null && raw[2] == 1 && prepared[2] == 1
+                && Math.abs(raw[0] - prepared[0]) <= gap * .28f;
+    }
+
+    private static boolean tailHeadNeck(byte[] source, byte[] prepared, int width,
+            int upperBottom, int y, int stemX, float gap) {
+        int left = stemX + Math.round(gap * .40f);
+        int right = left + Math.round(gap * .64f);
+        int consecutive = 0;
+        for (int row = upperBottom + 1; row <= y - gap * .48f; row++) {
+            int raw = 0, normalized = 0;
+            for (int x = left; x <= right; x++) {
+                if ((source[row * width + x] & 255) < 153) raw++;
+                if ((prepared[row * width + x] & 255) < 153) normalized++;
+            }
+            if (raw <= (right - left + 1) * .5f && normalized <= (right - left + 1) * .5f) {
+                if (++consecutive >= 2) return true;
+            } else consecutive = 0;
+        }
+        return false;
     }
 
     /** Two neighboring thirds and a closed pair of beam rails establish the final upstem third. */

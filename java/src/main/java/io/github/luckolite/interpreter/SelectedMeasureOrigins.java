@@ -26,6 +26,7 @@ public final class SelectedMeasureOrigins {
         final StaffPitchTrack track;
         int continuationStart=-1, continuationEnd=-1;
         boolean continuationOwnsStaff;
+        boolean continuationSuffixOnly;
         RegisteredPitch sourceClosingPitch;
         RegisteredPitch registeredPitch;
         // Retain the actual measured track when later geometry is reframed.
@@ -62,7 +63,7 @@ public final class SelectedMeasureOrigins {
                     || x < left
                     || x > right) return null;
             float[] out = new float[5];
-            if (track != null) {
+            if (track != null && (!continuationSuffixOnly || x >= continuationStart)) {
                 float[] at = track.at(x);
                 if (at == null || at.length != 2 || !Float.isFinite(at[0] + at[1]) || at[1] < 3)
                     return null;
@@ -192,6 +193,7 @@ public final class SelectedMeasureOrigins {
             replaced.continuationStart=original.continuationStart;
             replaced.continuationEnd=original.continuationEnd;
             replaced.continuationOwnsStaff=original.continuationOwnsStaff;
+            replaced.continuationSuffixOnly=original.continuationSuffixOnly;
             replaced.sourceClosingPitch=original.sourceClosingPitch;
             replaced.registeredPitch=original.registeredPitch;
             replaced.verifiedSuffix=original.verifiedSuffix;
@@ -236,6 +238,12 @@ public final class SelectedMeasureOrigins {
         member.continuationEnd=end;
     }
 
+
+    void markBoundedContinuation(Object owner, int start, int end) {
+        markCurvedOwnership(owner, start, end);
+        var member = births.get(owner);
+        if (member != null && member.continuationStart >= 0) member.continuationSuffixOnly = true;
+    }
 
     void markCourtesyCancellation(Object owner, CourtesyCancellationClosing.Witness witness) {
         var member = births.get(owner);

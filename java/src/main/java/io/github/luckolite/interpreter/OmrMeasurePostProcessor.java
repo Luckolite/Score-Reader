@@ -156,6 +156,7 @@ final class OmrMeasurePostProcessor {
         recoverSourcePrefixes(systems, labels, gray, source, width, height, origins);
         recoverBoundedSourceOpenings(systems, labels, gray, source, width, height, origins);
         recoverLocalPrintedClosings(systems, labels, gray, source, width, height, origins);
+        recoverSparseFinalStaffTail(systems, labels, gray, source, width, height, origins);
         recoverLocalCourtesyClosings(systems, labels, gray, source, width, height, origins);
         recoverSourceBoundedOverlongEndings(systems, labels, gray, source, width, height, origins);
         recoverUntrackedOpeningDividers(systems, labels, gray, source, width, height);
@@ -1396,6 +1397,145 @@ final class OmrMeasurePostProcessor {
         return head ? new CourtesyTail(rails,axes.get(0).x(),glyph) : null;
     }
 
+    /** A clipped final singleton can leave several complete measures beyond the selected edge. */
+    private static void recoverSparseFinalStaffTail(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, SelectedMeasureOrigins origins) {
+        if (systems.size() < 6 || source == null || source == prepared || prepared == null
+                || source.length != prepared.length) return;
+        int rowIndex = systems.size() - 1;
+        var row = systems.get(rowIndex);
+        if (row.members.size() != 1 || row.boundaries.size() < 3 || row.boundaries.size() > 5) return;
+        var staff = row.firstStaff;
+        float gap = staff.gap;
+        if (gap < 9 || gap > 24 || staff.track != null) return;
+        int last = row.boundaries.size() - 1;
+        int edge = row.boundaries.get(last), retained = row.boundaries.get(last - 1);
+        if (edge < width * .57f || edge > width - gap * 20 || edge - retained < gap * 14
+                || nearFiniteStaffClosing(staff, source, prepared, width, height, edge)) return;
+
+        SparseTail first = null;
+        boolean agrees = false;
+        for (float seed : new float[]{3.5f, 4.75f, 2.25f, 6f, 2.9f, 4.1f}) {
+            var attempt = tracedSparseTail(staff, labels, prepared, source, width, height, edge, seed);
+            if (attempt == null) continue;
+            if (first == null) {
+                first = attempt;
+                continue;
+            }
+            if (Math.abs(first.rails.get(0).x - attempt.rails.get(0).x) < gap * .5f) continue;
+            if (first.cuts.size() != attempt.cuts.size()
+                    || Math.abs(first.end.floor - attempt.end.floor) > gap * .38f) return;
+            for (int i = 0; i < first.cuts.size(); i++)
+                if (Math.abs(first.cuts.get(i) - attempt.cuts.get(i)) > gap * .45f) return;
+            agrees = true;
+            break;
+        }
+        if (!agrees) return;
+        int start = first.rails.get(0).x;
+        var points = new ArrayList<float[]>();
+        for (int x = staff.left; x < start; x += Math.round(gap))
+            points.add(new float[]{x, sourcePrefixFloor(staff, x, width), gap});
+        int proved = start;
+        for (var rail : first.rails) {
+            if (rail.x >= first.end.x) break;
+            points.add(new float[]{rail.x, rail.floor, rail.gap});
+            proved = rail.x;
+        }
+        points.add(new float[]{first.end.x, first.end.floor, first.end.gap});
+        var cuts = new ArrayList<>(row.boundaries.subList(0, last));
+        cuts.addAll(first.cuts);
+        var next = continuedSingleStaff(staff, first.end.x, proved, List.copyOf(cuts), new StaffPitchTrack(points));
+        if (origins != null) {
+            var member = next.firstStaff;
+            origins.reframedTrack(staff, member, member.gap, member.left, member.right, member.slope, member.track);
+            origins.markBoundedContinuation(member, start, proved);
+            origins.markVerifiedSuffix(member, start, proved);
+        }
+        systems.set(rowIndex, next);
+    }
+
+    private record SparseTail(List<Rail> rails, List<Integer> cuts, Rail end) {}
+
+    private static SparseTail tracedSparseTail(StaffRun staff, byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int edge, float seedGaps) {
+        for (float phase : new float[]{0, 1, -1, 2, -2}) {
+            var tail = tracedSparseTail(staff, labels, prepared, source, width, height, edge, seedGaps, phase);
+            if (tail != null) return tail;
+        }
+        return null;
+    }
+
+    private static SparseTail tracedSparseTail(StaffRun staff, byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int edge, float seedGaps, float seedPhase) {
+        float gap = staff.gap;
+        int start = edge - Math.round(gap * seedGaps);
+        int stop = Math.min(width - Math.round(gap * 6), edge + Math.round(gap * 32));
+        var rails = traceLocalClosingRails(staff, prepared, source, width, height, start, stop, true, true, seedPhase);
+        if (rails.size() < 15) return null;
+        var last = rails.get(rails.size() - 1);
+        if (last.x - edge < gap * 12) return null;
+        var axes = new ArrayList<CurveCut>();
+        var phases = new ArrayList<Rail>();
+        for (int i = 1; i < rails.size(); i++) {
+            var a = rails.get(i - 1);
+            var z = rails.get(i);
+            if (z.x - a.x > gap * 2.4f || z.x < edge - gap * 4) continue;
+            float slope = (z.floor - a.floor) / (z.x - a.x);
+            for (int x = Math.max(a.x, edge - Math.round(gap * 4)); x < z.x; x++)
+                inspectSourceClosingAxis(axes, phases, labels, prepared, source, width, height,
+                        x, a.floor + (x - a.x) * slope, a.gap, slope, false);
+        }
+        var earlier = rails.get(rails.size() - 5);
+        float slope = (last.floor - earlier.floor) / (last.x - earlier.x);
+        Rail end = doubleTerminalNearLastRails(labels, prepared, source, width, height, last, slope, stop);
+        if (end == null) return null;
+        var cuts = new ArrayList<Integer>();
+        for (var cut : axes) {
+            if (Math.abs(cut.x() - end.x) <= end.gap * 1.15f) continue;
+            if (cut.cap() || !cuts.isEmpty() && cut.x() - cuts.get(cuts.size() - 1) < gap * 6) return null;
+            cuts.add(cut.x());
+        }
+        if (cuts.size() < 2 || cuts.size() > 3 || Math.abs(cuts.get(0) - edge) > gap * 4
+                || end.x - cuts.get(cuts.size() - 1) < gap * 6) return null;
+        for (int i = 1; i <= cuts.size(); i++) {
+            int left = cuts.get(i - 1), right = i == cuts.size() ? end.x : cuts.get(i);
+            if (rails.stream().noneMatch(rail -> rail.x >= left + gap && rail.x <= right - gap
+                    && printedPrefixHead(rail, labels, prepared, source, width, height))) return null;
+        }
+        cuts.add(end.x);
+        return new SparseTail(List.copyOf(rails), List.copyOf(cuts), end);
+    }
+
+    private static Rail doubleTerminalNearLastRails(byte[] labels, byte[] prepared, byte[] source, int width,
+            int height, Rail last, float slope, int stop) {
+        float gap = last.gap;
+        for (int x = last.x - Math.round(gap * .9f); x <= Math.min(stop, last.x + Math.round(gap * 3.1f)); x++) {
+            float hint = last.floor + (x - last.x) * slope;
+            for (int offset : new int[]{0, -1, 1, -2, 2, -3, 3, -4, 4}) {
+                int floor = Math.round(hint + offset);
+                int top = Math.round(floor - 4 * gap);
+                if (orientedDividerAt(labels, prepared, source, width, height, x, top, floor, gap) == 0
+                        || !closedCurvedTail(labels, prepared, source, width, height, x, floor, gap, slope)) continue;
+                for (int xx = x + Math.round(gap * .55f); xx <= x + Math.round(gap * .98f); xx++) {
+                    int bottom = Math.round(floor + (xx - x) * slope);
+                    int upper = Math.round(bottom - 4 * gap);
+                    if (!closedCurvedTail(labels, prepared, source, width, height, xx, bottom, gap, slope))
+                        continue;
+                    int flank = Math.round(gap * .43f);
+                    for (int delta = -Math.round(gap * .8f); delta <= Math.round(gap * .8f); delta++) {
+                        int from = xx - delta / 2, to = from + delta;
+                        if (!joinedStroke(prepared, source, width, from, to, upper, bottom, gap, .85f, flank)
+                                || !FiniteBarlineEvidence.axisEndsAt(source, width, height, from, upper, -1, gap)
+                                || !FiniteBarlineEvidence.axisEndsAt(source, width, height, to, bottom, 1, gap))
+                            continue;
+                        return new Rail(xx, bottom, gap);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     private record LocalClosing(List<Rail> rails, CurveCut divider, CurveCut end, Rail phase) {}
 
     /** Recover the last full measure only when separate source traces find the same divider and end. */
@@ -1499,6 +1639,11 @@ final class OmrMeasurePostProcessor {
 
     private static List<Rail> traceLocalClosingRails(StaffRun staff, byte[] prepared, byte[] source,
             int width, int height, int seed, int stop, boolean wide, boolean extendedSeed) {
+        return traceLocalClosingRails(staff, prepared, source, width, height, seed, stop, wide, extendedSeed, 0);
+    }
+
+    private static List<Rail> traceLocalClosingRails(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int seed, int stop, boolean wide, boolean extendedSeed, float seedPhase) {
         float gap = staff.gap;
         int step = Math.max(7, Math.round(gap * .78f));
         float pace = staff.slope;
@@ -1506,7 +1651,7 @@ final class OmrMeasurePostProcessor {
         Rail last = null;
         for (int x = seed; x <= stop; x += step) {
             if (last == null ? x - seed > 4 * step : x - last.x > 4 * step) break;
-            float hint = last == null ? sourcePrefixFloor(staff, x, width)
+            float hint = last == null ? sourcePrefixFloor(staff, x, width) + seedPhase * gap
                     : last.floor + (x - last.x) * pace;
             float[] fit = sourceClosingFit(source, prepared, width, height, x, hint,
                     last == null ? gap : last.gap, pace, last == null, wide, extendedSeed);
