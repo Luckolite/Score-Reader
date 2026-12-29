@@ -273,11 +273,32 @@ class SmallPageJvmTest(unittest.TestCase):
                     decode(("page", "output"), 18_000_000)
         deadline.assert_called_once_with(18_000_000, 1)
 
-    def test_standalone_decoder_uses_raster_dependent_deadline(self):
+    def test_page_deadline_covers_document_pipe_and_ordinary_launch(self):
+        child = Mock()
+        child.stdout.read.return_value = b"\x01"
+        with (patch.object(document.subprocess, "Popen", return_value=nullcontext(child)),
+              patch.object(document, "Timer") as timer):
+            with document._decoder_pipe(["java"], Path("decoder.jar")) as (_, decode):
+                decode(("page", "output"), 2048 * 2898)
+            self.assertEqual(600, timer.call_args.args[0])
+            timer.return_value.cancel.assert_called_once()
         with (patch.object(runtime, "small_page_jvm_args", return_value=()),
               patch.object(runtime.subprocess, "run") as launch):
-            runtime.run_page_decoder("java", "decoder.jar", 20_000_000, ["page", "output"])
-        self.assertEqual(600, launch.call_args.kwargs["timeout"])
+            for pixels in (2048 * 2898, 20_000_000):
+                runtime.run_page_decoder("java", "decoder.jar", pixels, ["page", "output"])
+                self.assertEqual(600, launch.call_args.kwargs["timeout"])
+
+    def test_archive_launch_uses_the_same_deadline_and_validates_size_first(self):
+        with (tempfile.TemporaryDirectory() as profile,
+              patch.dict(runtime.os.environ, {"LOCALAPPDATA": profile}),
+              patch.object(runtime, "small_page_jvm_args", return_value=("-Xshare:on",)),
+              patch.object(runtime, "_class_archive_slot", return_value=nullcontext(None)),
+              patch.object(runtime.subprocess, "run") as launch):
+            runtime.run_page_decoder("java", "decoder.jar", 300_000, ["page", "output"])
+            self.assertEqual(600, launch.call_args.kwargs["timeout"])
+            with self.assertRaises(ValueError):
+                runtime.run_page_decoder("java", "decoder.jar", 0, ["page", "output"])
+            launch.assert_called_once()
 
     def test_archive_trains_after_first_read_and_a_bad_archive_retries_once(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -334,7 +355,7 @@ class SmallPageJvmTest(unittest.TestCase):
             runtime.run_page_decoder("java", "decoder.jar", 1_179_648, ["page", "score", "4", "4", "0"])
         run.assert_called_once_with(
             ["java", "-Xmx1g", "-XX:TieredStopAtLevel=1", "-jar", "decoder.jar", "page", "score", "4", "4", "0"],
-            timeout=360)
+            timeout=600)
         archive.assert_not_called()
 
     def test_medium_page_reuses_only_a_matching_ready_archive_and_retries_failure(self):

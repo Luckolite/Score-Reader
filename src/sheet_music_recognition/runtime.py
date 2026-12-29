@@ -10,7 +10,7 @@ import stat
 import subprocess
 import sys
 from pathlib import Path
-from .page_processing_budget import decoder_timeout_seconds
+from .page_processing_budget import DECODER_TIMEOUT_SECONDS, decoder_timeout_seconds
 
 
 _SHORT_DECODER_MAX_PIXELS = 1_200_000
@@ -63,6 +63,7 @@ def small_page_jvm_args(java, pixels):
 
 def run_page_decoder(java, jar, pixels, arguments):
     """Run a single page, reusing local JVM class data on qualified short reads."""
+    timeout = decoder_timeout_seconds(pixels, 1)
     short = small_page_jvm_args(java, pixels)
     command = [java, "-Xmx1g", *short, "-jar", str(jar), *arguments]
     appdata = Path(os.environ.get("LOCALAPPDATA", ""))
@@ -76,10 +77,10 @@ def run_page_decoder(java, jar, pixels, arguments):
                     result = _run_java(command, options)
                     if result.returncode == 0:
                         return result
-    return _run_java(command, timeout=decoder_timeout_seconds(pixels, 1))
+    return _run_java(command, timeout=timeout)
 
 
-def _run_java(command, options=(), *, timeout=360):
+def _run_java(command, options=(), *, timeout=DECODER_TIMEOUT_SECONDS):
     return subprocess.run([command[0], *options, *command[1:]], capture_output=True, text=True,
                           timeout=timeout)
 
@@ -230,7 +231,7 @@ def _use_or_train_archive(command, java, cache, state):
         _clear_archive(platform_archive)
         platform_options = (f"-XX:SharedArchiveFile={platform_archive}",)
         setup = _run_java(
-            [java], ("-Xshare:dump", *platform_options, f"-XX:SharedClassListFile={classes}")
+            [java], ("-Xshare:dump", *platform_options, f"-XX:SharedClassListFile={classes}"), timeout=360
         )
         if setup.returncode:
             _set_archive_state(cache, state + ":disabled")
