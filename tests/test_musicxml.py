@@ -1,8 +1,10 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
+import errno
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from sheet_music_recognition.musicxml import write_musicxml, DIVISIONS
 
@@ -20,6 +22,26 @@ class MusicXmlTests(unittest.TestCase):
             path = Path(folder)/'score.musicxml'
             write_musicxml(doc, path)
             return ET.parse(path).getroot()
+
+    def test_failed_export_preserves_previous_file_and_can_be_retried(self):
+        document = dict(pages=[dict(events=[], measureBeats=[4], score={})])
+
+        def interrupted(tree, path, **kwargs):
+            Path(path).write_bytes(b'<score-partwise>')
+            raise OSError(errno.ENOSPC, 'full disk')
+
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'score.musicxml'
+            output.write_bytes(b'previous export')
+            for failure in (patch.object(ET.ElementTree, 'write', interrupted),
+                            patch.object(Path, 'replace', side_effect=PermissionError('in use'))):
+                with failure, self.assertRaises(OSError):
+                    write_musicxml(document, output)
+                self.assertEqual(b'previous export', output.read_bytes())
+                self.assertEqual([output], list(Path(folder).iterdir()))
+            write_musicxml(document, output)
+            self.assertEqual('score-partwise', ET.parse(output).getroot().tag)
+            self.assertEqual([output], list(Path(folder).iterdir()))
 
     def test_chords_overlap_and_silence_preserve_the_clock(self):
         root = self.export([note(60,0,2), note(64,0,2), note(67,1,1)])

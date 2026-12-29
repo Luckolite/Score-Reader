@@ -7,7 +7,9 @@ from decimal import Decimal
 from fractions import Fraction
 from itertools import accumulate
 import math
+import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
 from .staff_layout import system_breaks as _system_breaks
@@ -1829,4 +1831,13 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     if any(not 0 <= int(node.text) <= 9 for node in root.iter('octave')):
         raise ValueError('Pitch octave is outside MusicXML 0..9')
     ET.indent(root)
-    ET.ElementTree(root).write(Path(path), encoding='utf-8', xml_declaration=True)
+    # Finish serialization and close the file before replacing a previous export.
+    target = Path(path).resolve()
+    if target.exists() and (not target.is_file() or not os.access(target, os.W_OK)):
+        raise PermissionError(f'Not a writable MusicXML file: {target}')
+    with TemporaryDirectory(prefix='.score-reader-xml-', dir=target.parent) as folder:
+        pending = Path(folder) / 'score.musicxml'
+        ET.ElementTree(root).write(pending, encoding='utf-8', xml_declaration=True)
+        if target.exists():
+            pending.chmod(target.stat().st_mode & 0o777)
+        pending.replace(target)
