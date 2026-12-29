@@ -27,6 +27,8 @@ public final class SelectedMeasureOrigins {
         int continuationStart=-1, continuationEnd=-1;
         boolean continuationOwnsStaff;
         RegisteredPitch registeredPitch;
+        // Retain the actual measured track when later geometry is reframed.
+        RegisteredPitch verifiedSuffix;
         IdentityHashMap<MeasureRegion,Boolean> resolvedRegions=new IdentityHashMap<>();
 
         PhysicalMember(
@@ -185,6 +187,7 @@ public final class SelectedMeasureOrigins {
             replaced.continuationEnd=original.continuationEnd;
             replaced.continuationOwnsStaff=original.continuationOwnsStaff;
             replaced.registeredPitch=original.registeredPitch;
+            replaced.verifiedSuffix=original.verifiedSuffix;
         }
 
     }
@@ -197,11 +200,20 @@ public final class SelectedMeasureOrigins {
         if (member != null && member.rows != null) {
             born(replacement, member.rows, gap, left, right, slope, track);
             var updated=births.get(replacement);
-            if(updated!=null)updated.registeredPitch=member.registeredPitch;
+            if(updated!=null) {
+                updated.registeredPitch=member.registeredPitch;
+                updated.verifiedSuffix=member.verifiedSuffix;
+            }
         }
     }
 
 
+
+    void markVerifiedSuffix(Object owner,int start,int end) {
+        var member=births.get(owner);
+        if(member==null || member.track==null || start<member.left || end>member.right || end<=start)return;
+        member.verifiedSuffix=new RegisteredPitch(member.track,List.of(new StaffSpan(start,end)));
+    }
 
     void markRegisteredPitch(Object owner,RegisteredPitch proof) {
         var member=births.get(owner);

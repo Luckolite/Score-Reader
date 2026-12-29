@@ -8468,12 +8468,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "7461af176406bd4733aa48420098d8c99ab09f451dca25bc604894a26120e8a6",
+      "source_sha256": "98766b46afa4e86ea862b486534e0df277a9068d688b6acaf6da67f5b13aeda9",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "9435c5b898a7be021c78eb38786f1f5781442844f581d3ed08ac92698f84d96d",
+      "source_normalized_sha256": "8cf16500a79c22933f39b6d3c761a3400da3849730fc263c2304cdd3a44b26bf",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "f60b8a1b8176084a6a156e10ee68b30c13f802200c0d6910115d0bd6bdb00fee",
+      "standalone_sha256": "d7538792ba3dee7d06cdd870bc7ccb90d3746353647069d53321446e6e7eeb93",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "7ed12e3cf94c86be980f1eb0d62541f91021f7f0",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8493,7 +8493,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "0b1bb780aa5985912c074c307e80f86cbccc0686f0bc6c9a0cf820b5e78c45e3",
+      "standalone_normalized_sha256": "bc03b6371c1a35b7162e27aff3ab141893eca58e4bcc7864b1c57b28f5304a8c",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8567,7 +8567,8 @@
         "scope": "Both routes certify a complete untimed header before a registered two-staff divider and suppress only its provisional measure."
       },
       "inset_staff_opening_review": "Both decoders keep an inset staff opening out of the system interior grid unless a member independently observes a compatible divider. The inset-opening decision now requires ordered interior and closing columns to agree before discarding a member extent, preserving contradictory geometry for structural adjudication.",
-      "repeated_three_staff_review": "Both runtimes can reattach an isolated lead staff only when its local interior bars agree with the connected accompaniment and its spacing matches two preceding three-staff systems."
+      "repeated_three_staff_review": "Both runtimes can reattach an isolated lead staff only when its local interior bars agree with the connected accompaniment and its spacing matches two preceding three-staff systems.",
+      "rectified_staff_frame_review": "Registers a disputed staff tail across both raster planes and proves the terminal and interior dividers before changing the accepted grid."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -8655,13 +8656,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "eb81e9b9bbc67b8b2c99f002412d77771e6f3f686e2db58c8aaeece2e67a015a",
+      "source_sha256": "92d0ba9a8cd3e6bb066a994741434113c619de7b0e592f536fc879e41b8740a5",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "eb81e9b9bbc67b8b2c99f002412d77771e6f3f686e2db58c8aaeece2e67a015a",
+      "source_normalized_sha256": "92d0ba9a8cd3e6bb066a994741434113c619de7b0e592f536fc879e41b8740a5",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "d43345e07afda760cc1fd712de60e988627f612c0c8745562131cf4377d4269c",
+      "standalone_sha256": "5973636724f379efe3b0cc4130d0ea324a207245f0d08f8397b741d37ec6ea32",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
       "reviewed_app_commit": "63c380ed40edff737368f2982dd9602d97776f73",
       "scoped_reviewed_app_commit": "c8269590baa218427722b3d7db477837898056c8",
@@ -8674,7 +8675,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "d43345e07afda760cc1fd712de60e988627f612c0c8745562131cf4377d4269c",
+      "standalone_normalized_sha256": "5973636724f379efe3b0cc4130d0ea324a207245f0d08f8397b741d37ec6ea32",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8912,7 +8913,8 @@
       "staff_header_ownership_review": "Both decoders locate the first measure on the selected physical staff, retain a complete local tonal marking before courtesy resolution, and corroborate a new lone treble flat against the staff pitch and both source rasters. Existing platform entry points and downstream articulation or audio handling remain separate.",
       "choral_clef_review": "Both recognizers require the matching choir-clef context and corroborate the two dots on original and prepared rasters. Both replace the generic octave offset with a typed octave-down clef on pitched notes.",
       "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef.",
-      "paired_head_rail_review": "Both runtimes refit a lower-staff note only when the raw and prepared rasters agree on five independently supported rails on both sides of the head; the fallback is limited to an unverified curved frame."
+      "paired_head_rail_review": "Both runtimes refit a lower-staff note only when the raw and prepared rasters agree on five independently supported rails on both sides of the head; the fallback is limited to an unverified curved frame.",
+      "rectified_staff_frame_review": "Uses the produced measure owner for courtesy onset and confirms the outgoing clef, measured cancellation, and local note phase from the retained staff frame."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13235,9 +13237,9 @@
     },
     "SelectedMeasureOrigins.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SelectedMeasureOrigins.java",
-      "source_sha256": "2efab1478c92d2d673e992ef05c5b9cd1c01c50fd88d50bf2ef23dd4b83353c9",
-      "source_normalized_sha256": "5b2d30024090410e9766dee3349ec1ffe558b9189fc0c8503310c63cfcf40ab9",
-      "standalone_sha256": "6e922fbe0a936acc2082b257f07821990ff56c22ddc60323089129346df4b623",
+      "source_sha256": "af7a0800d1aed90a8ec04c5d6e14bfd5daf4db147f692576aa95de7a5d3d2bad",
+      "source_normalized_sha256": "8ec2d5a454d07799a78363cae5719127086bd04a3fb5cbd1529331d58123e2e2",
+      "standalone_sha256": "db9f48b7255014ac6ad0454e5c8948228dbec5883f4360189f0325177692d5e9",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed paired source; runtime qualification pending",
       "review_note": "Invocation-local physical region birth and actual accepted multi-rest identity project logical full rests only for exact source and sealed aliases; no origin is reconstructed from equal values. Interior written heads survive rest-fragment cleanup when an eligible own shaft exists, selected before cap-length competition. Native and standalone consumers use equivalent ordered lifecycle; original procedural regressions contain no private score pixels. Recognition82, Guide290/audio96 unchanged layouts. A two-copy opening meter stays with its exact first playable region and only fills an absent opening reading.",
@@ -13245,14 +13247,15 @@
       "scoped_reviewed_app_commit": "f465a8eb56739556be2437d49ad5503a76b4485b",
       "reviewed_app_base_commit": "0d34aeb62ad5b9dcac6f27854f646ed44bdb7f1c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SelectedMeasureOrigins.java",
-      "standalone_normalized_sha256": "e17f0b9381eab01f9e8d6548c9e3c3c4aa9f2f24f8071febcd96525d3b8468a3",
+      "standalone_normalized_sha256": "f0cffe3dba5fe66c69ca47a9d0930b4e7471d4f189982ae1c371f8fa1209dc82",
       "app_optimization_port_review": "Filters selected origins before running existing membership checks.",
       "detached_terminal_geometry_review": "Paired raster selection retains the printed staff roster, corroborated cuts, and accepted detection origins. Original generated controls preserve heads and supported staff continuations.",
       "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
       "uniform_braced_edge_review": "The same exact producer registration can expose uniform two- or three-staff frames only for page-edge proof. The prior mixed-only calls preserve their routing behavior.",
       "registered_geometry_review": {
         "reason": "Identical physical member, measure-region and verified staff-span evidence after namespace normalization."
-      }
+      },
+      "rectified_staff_frame_review": "Retains the measured staff suffix when subsequent geometry passes reframe the staff."
     },
     "SeparateBeamGroups.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SeparateBeamGroups.java",
@@ -36195,13 +36198,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CourtesyCancellationClosing.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CourtesyCancellationClosing.java",
       "license": "Apache-2.0",
-      "source_sha256": "3ce06bdac514ab16eaf12ae1c9b48858a367d5218419f4d11cb0659f49e177af",
-      "source_normalized_sha256": "3ce06bdac514ab16eaf12ae1c9b48858a367d5218419f4d11cb0659f49e177af",
-      "standalone_sha256": "f794d39c35fc853d7e4aef2772821814a4f369f0a1e67c8559b09de3829dc4a0",
-      "standalone_normalized_sha256": "45212745491d6c8f9beb1f89625d617a89eaaa718dfd6b32738994729b25079e",
+      "source_sha256": "c94be93c2e26ba9197eeaaf7d1b9059c3d7b85b4ea3894cb3f4900bf3416fa30",
+      "source_normalized_sha256": "c94be93c2e26ba9197eeaaf7d1b9059c3d7b85b4ea3894cb3f4900bf3416fa30",
+      "standalone_sha256": "43466a9048d788b2e43509aa3c543a643d7e26d76748a431b24216e7b6ce03d1",
+      "standalone_normalized_sha256": "43466a9048d788b2e43509aa3c543a643d7e26d76748a431b24216e7b6ce03d1",
       "reviewed_source_state": "isolated-courtesy-closing-integration",
       "courtesy_closing_review": "Both decoders end a single-staff playable range at a double rule only when both raster planes prove a cancellation preview and the tail has no independent note or rest.",
-      "staff_header_ownership_review": "Both decoders refit a short local staff tail in both source planes, locate the finite double closing rule, and prove the cautionary natural at its physical pitch without extending the playable grid."
+      "staff_header_ownership_review": "Both decoders refit a short local staff tail in both source planes, locate the finite double closing rule, and prove the cautionary natural at its physical pitch without extending the playable grid.",
+      "rectified_staff_frame_review": "Reads the closing pair and adjacent natural in a bounded frame dewarped along the accepted staff and rejects optically supported competing ink."
     },
     "CodaInstructionSymbolTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CodaInstructionSymbolTest.java",

@@ -316,6 +316,7 @@ final class OmrScoreInterpreter {
                 if(frame.continuationStart>=0) staff.provedContinuation=frame;
                 staff.producedRegions=frame.resolvedRegions;
                 staff.registeredPitch=frame.registeredPitch;
+                staff.verifiedSuffix=frame.verifiedSuffix;
             }
         }
         return true;
@@ -2558,7 +2559,7 @@ final class OmrScoreInterpreter {
                 openingLedgerStep = clippedOpeningSecondLedgerStep(labels, gray, annotationGray,
                         width, height, head, staff, heads, measures);
             Staff physicalStaff = lowerCrossedDyad != null || followingSoloStep != 0 || highBass != null || stoppedLedger || bassSpaceHead || openingLedgerStep != 0 || sharedUpperLedger != null
-                    ? staff : labeledLedgerOwner(labels, gray, width, height, staffs, head);
+                    ? staff : physicalStaffForHead(labels, gray, width, height, staffs, head, staff);
             if (physicalStaff == null && gray != null && head.centerY < staff.top - staff.gap * 4.5f) {
                 Staff preceding = null;
                 for (Staff candidate : staffs) {
@@ -5147,6 +5148,7 @@ final class OmrScoreInterpreter {
                         clefKeyMembers,
                         headerAccidentals,
                         paleBassOwners);
+
         recoverScriptNaturals(detected, gray, annotationGray, width, height);
         int historicFifths = reviewSingleStaffOpening(detected, staffs, measures, labels, gray,
                 annotationGray, width, height);
@@ -5191,6 +5193,7 @@ final class OmrScoreInterpreter {
         sharpFragments.forEach((head, glyph) -> writtenAccidentalChoices.put(head,
                 new WrittenAccidentalChoice(ScoreNoteEvent.ACCIDENTAL_SHARP, glyph, head, 1, 1, false,
                         cancelledSharps.containsKey(head))));
+
         var flatBowls = flatBowlsUnderBeamedSixths(
                 detected, clefOrKeyComponents, clefKeyMembers, gray, annotationGray, width, height,
                 beamedThirdNaturals);
@@ -19660,7 +19663,11 @@ final class OmrScoreInterpreter {
             int last = -1;
             for (int i = 0; i < measures.size(); i++) {
                 var m = measures.get(i);
-                if (center < m.top() - gap / height || center > m.bottom() + gap / height) continue;
+                if (staff.producedRegions != null && !staff.producedRegions.isEmpty()) {
+                    if (!staff.producedRegions.containsKey(m)) continue;
+                } else if (center < m.top() - gap / height || center > m.bottom() + gap / height) {
+                    continue;
+                }
                 if (last < 0 || m.right() >= measures.get(last).right()) last = i;
             }
             if (last < 0 || last + 1 >= measures.size()) continue;
@@ -19864,6 +19871,19 @@ final class OmrScoreInterpreter {
                 Staff staff = ending.staff;
                 var optical = CourtesyCancellationClosing.atPaddedEnding(labels, gray, source,
                         width, height, ending.boundary * width, staff.bottom, staff.gap);
+                if (optical == null && staff.provedContinuation != null
+                        && staff.provedContinuation.continuationOwnsStaff) {
+                    var continuation=staff.provedContinuation;
+                    float edge=ending.boundary*width;
+                    if(Math.abs(edge-continuation.continuationEnd)<staff.gap*2) {
+                        int fringe=Math.round(edge+2*staff.gap);
+                        var traced=CourtesyCancellationClosing.atTracedEnding(labels,gray,source,width,height,
+                                fringe,continuation.gap,continuation.track);
+                        if(traced!=null && Math.abs(traced.boundary()-edge)<staff.gap*.85f) optical=traced;
+                    }
+                }
+
+
                 if (optical == null) continue;
                 var glyph = new SignatureGlyph(optical.x(), ScoreNoteEvent.ACCIDENTAL_NATURAL,
                         optical.pitchY());
@@ -19874,6 +19894,7 @@ final class OmrScoreInterpreter {
                     proof = cancellationEvidence(labels, gray, width, height,
                             List.of(glyph), staff, candidates, optical, ScoreNoteEvent.CLEF_TREBLE);
                 }
+
                 if (proof.cancels(prior)) result.add(KeyVote.cancellation(proof));
             }
         }
@@ -19899,9 +19920,12 @@ final class OmrScoreInterpreter {
                     || glyph.maxX >= ending || glyph.maxY - glyph.minY < staff.gap * 3.4f
                     || glyph.maxX - glyph.minX < staff.gap) continue;
             var frame = headerPrintedFrame(staff, glyph.centerX);
+            if (glyph.centerY >= frame.top - frame.gap*2 && glyph.centerY <= frame.bottom + frame.gap*2)
+                frame = courtesyLocalStaff(staff, frame, gray, source, width, height, glyph.centerX);
             if (glyph.centerY >= frame.top - frame.gap && glyph.centerY <= frame.bottom + frame.gap
-                    && !courtesyTimedOwner(labels, gray, source, width, height, glyph, heads, frame))
+                    && !courtesyTimedOwner(labels, gray, source, width, height, glyph, heads, frame)) {
                 return false;
+            }
         }
 
         var seed = headerPrintedFrame(staff, opening);
@@ -19915,7 +19939,9 @@ final class OmrScoreInterpreter {
                 if (raw == null || prepared == null || Math.abs(raw[0] - prepared[0]) > seed.gap * .2f
                         || Math.abs(raw[1] - prepared[1]) > seed.gap * .08f) continue;
                 if (registered == null) registered = raw;
-                else if (Math.abs(raw[0] - registered[0]) > seed.gap * .6f) return false;
+                else if (Math.abs(raw[0] - registered[0]) > seed.gap * .6f) {
+                    return false;
+                }
             }
         }
         if (registered == null) return false;
@@ -19933,10 +19959,35 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    private static Staff courtesyLocalStaff(Staff staff, Staff nominal, byte[] prepared, byte[] source,
+            int width, int height, float x) {
+        var continuation=staff.provedContinuation;
+        if(continuation==null || continuation.track==null || x<continuation.left || x>continuation.right) return nominal;
+        float[] expected=continuation.track.at(x);
+        if(expected==null || Math.abs(expected[0]-nominal.bottom)<nominal.gap*.5f) return nominal;
+        var a=PrintedDirectionStaff.printedRules(source,width,height,x,expected[0],expected[1]);
+        var b=PrintedDirectionStaff.printedRules(prepared,width,height,x,expected[0],expected[1]);
+        if(a==null || b==null || Math.abs(a[0]-b[0])>nominal.gap*.2f || Math.abs(a[1]-b[1])>nominal.gap*.08f
+                || Math.abs(a[0]-expected[0])>nominal.gap*.3f) {
+            float reach=2*expected[1];
+            var left=continuation.track.at(x-reach);
+            var right=continuation.track.at(x+reach);
+            float slope=(right[0]-left[0])/(2*reach);
+            a=OmrMeasurePostProcessor.localContrastFit(source,prepared,width,height,Math.round(x),
+                    expected[0],expected[1],slope);
+            if(a==null || Math.abs(a[0]-expected[0])>nominal.gap*.3f)return nominal;
+            b=a;
+        }
+        float bottom=(a[0]+b[0])*.5f,gap=(a[1]+b[1])*.5f;
+        return new Staff(bottom-4*gap,bottom,gap);
+    }
+
     /** Report local musical ownership of a suspiciously tall clef-class component. */
     private static boolean courtesyTimedOwner(byte[] labels, byte[] prepared, byte[] source, int width,
             int height, Component glyph, List<Component> heads, Staff frame) {
         float gap = frame.gap;
+        if (courtesyHasPrintedDownbeam(labels,prepared,source,width,height,glyph,heads,frame)) return true;
+
         for (Component head : heads) {
             if (head.centerX <= glyph.minX || head.centerX > glyph.maxX + .8f * gap
                     || head.minX - glyph.minX < gap * .65f || head.minX - glyph.minX > gap * 3
@@ -19968,6 +20019,47 @@ final class OmrScoreInterpreter {
             }
             int rows = last - first + 1;
             if (rows >= gap * 1.2f && owned >= rows * .65f) return true;
+        }
+        return false;
+    }
+
+    /** A bounded clef-class blob cannot claim two independently stemmed heads and their beam. */
+    private static boolean courtesyHasPrintedDownbeam(byte[] labels, byte[] prepared, byte[] source,
+            int width,int height,Component glyph,List<Component> heads,Staff frame) {
+        float gap=frame.gap;
+        if (glyph.minY < frame.top + gap*.2f || glyph.maxY < frame.bottom + gap*.4f
+                || glyph.maxX-glyph.minX > gap*4.5f
+                || rawBassClef(glyph,labels,source,width,height,frame)
+                || rawBassClef(glyph,labels,prepared,width,height,frame)) return false;
+        int[] first=null, last=null;
+        for(var head:heads) {
+            if(head.centerX<glyph.minX || head.centerX>glyph.maxX || head.centerY<glyph.minY
+                    || head.centerY>glyph.maxY || head.centerY<frame.top || head.centerY>frame.bottom
+                    || head.maxX-head.minX+1<gap*.65f || head.maxY-head.minY+1>gap*1.25f) continue;
+            var a=attachedRawStem(source,width,height,head,gap);
+            var b=attachedRawStem(prepared,width,height,head,gap);
+            if(a==null || b==null || a[2]!=1 || b[2]!=1 || Math.abs(a[0]-b[0])>gap*.2f
+                    || Math.abs(a[1]-b[1])>gap*.25f) continue;
+            int x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
+            if(x<glyph.minX-2 || x>glyph.maxX+2 || y<frame.bottom+gap*.65f
+                    || y<glyph.maxY-gap*.35f || y>glyph.maxY+gap*.65f) continue;
+            if(first==null || x<first[0])first=new int[]{x,y};
+            if(last==null || x>last[0])last=new int[]{x,y};
+        }
+        if(first==null || last[0]-first[0]<gap*1.4f || last[0]-first[0]>gap*4
+                || Math.abs(last[1]-first[1])>gap*.65f) return false;
+        int span=last[0]-first[0]+1;
+        for(int offset=-Math.round(gap*.65f);offset<=0;offset++) {
+            int hits=0;
+            for(int x=first[0]; x<=last[0];x++) {
+                int y=first[1]+offset+Math.round((last[1]-first[1])*(x-first[0])/(float)(span-1));
+                if(y<frame.bottom+gap*.45f || y>=height)break;
+                int at=y*width+x;
+                if((source[at]&255)<155 && (prepared[at]&255)<155)hits++;
+            }
+            if(hits>=span*.9f) {
+                return true;
+            }
         }
         return false;
     }
@@ -29241,6 +29333,21 @@ final class OmrScoreInterpreter {
         return nearestStaff(staffs, y, 5f);
     }
 
+
+    private static Staff physicalStaffForHead(byte[] labels, byte[] gray, int width, int height,
+            List<Staff> staffs, Component head, Staff owner) {
+
+        float[] suffix=sourceSuffixForHead(owner,head,width,height);
+        if (suffix!=null) return new Staff(suffix[0]-4*suffix[1],suffix[0],suffix[1]);
+        float[] phase = verifiedContinuationPhase(owner, head.centerX, width);
+        if (phase != null && head.centerY >= phase[0] - 4 * phase[1] && head.centerY <= phase[0])
+            return owner;
+        return labeledLedgerOwner(labels, gray, width, height, staffs, head);
+    }
+
+
+
+
     private static Staff nearestHeadStaff(List<Staff> staffs, float y) {
         Staff staff = nearestStaff(staffs, y, MAX_HEAD_LEDGER_GAPS);
         // The extended range covers high piano tones, not footer/text islands below a staff.
@@ -29338,7 +29445,30 @@ final class OmrScoreInterpreter {
         return local;
     }
 
+    private static Staff coveredContinuationStaff(List<Staff> staffs, int width,int height,Component head) {
+        Staff owner=null;
+        float x=head.centerX/width,y=head.centerY/height;
+        for(var staff:staffs) {
+            if(staff.producedRegions==null || staff.producedRegions.isEmpty())continue;
+            var phase=verifiedContinuationPhase(staff,head.centerX,width);
+            if(phase==null || head.centerY < phase[0]-4*phase[1] || head.centerY > phase[0])continue;
+            boolean physicalBar=false;
+            for(var bar:staff.producedRegions.keySet()) {
+                if(x>=bar.left()&&x<=bar.right()&&y>=bar.top()&&y<=bar.bottom()) {
+                    physicalBar=true;
+                    break;
+                }
+            }
+            if(!physicalBar)continue;
+            if(owner!=null)return null;
+            owner=staff;
+        }
+        return owner;
+    }
+
     private static Staff nearestHeadStaff(List<Staff> staffs, byte[] gray, int width, int height, Component head) {
+        Staff provedOwner = coveredContinuationStaff(staffs, width, height, head);
+        if (provedOwner != null) return provedOwner;
         Staff best = null, frame = null;
         float distance = Float.MAX_VALUE;
         for (Staff staff : staffs) {
@@ -59955,8 +60085,27 @@ final class OmrScoreInterpreter {
     }
 
 
+    /** A retained staff tail can rule out a distant nominal ledger assignment. */
+    private static float[] sourceSuffixForHead(Staff staff,Component head,int width,int height) {
+        if(staff.verifiedSuffix==null || staff.producedRegions==null || staff.count!=1
+                || head.centerY>=staff.top-staff.gap*2.5f && head.centerY<=staff.bottom+staff.gap*2.5f) return null;
+        var local=staff.verifiedSuffix.at(head.centerX);
+        if(local==null)return null;
+        float step=2*(local[0]-head.centerY)/local[1];
+        if(step<0 || step>8 || Math.abs(step-Math.round(step))>.4f)return null;
+        float x=head.centerX/width,y=head.centerY/height;
+        for(var bar:staff.producedRegions.keySet())
+            if(x>=bar.left()&&x<=bar.right()&&y>=bar.top()&&y<=bar.bottom())return local;
+        return null;
+    }
+
     private static float[] refitUnverifiedHeadPitch(byte[] labels, byte[] gray, byte[] source,
             int width, int height, Staff staff, Component head, boolean unpitched) {
+
+        if (!unpitched) {
+            float[] suffix=sourceSuffixForHead(staff,head,width,height);
+            if (suffix!=null) return suffix;
+        }
         var ordinary = ownedHeadPitch(labels, gray, width, height, staff, head);
         if (unpitched || staff.count != 2 || staff.index != 1 || staff.clipped != null || staff.printedPhase
                 || staff.ledgerStepOffset != 0 || staff.pitchTrack == null
@@ -81739,6 +81888,7 @@ final class OmrScoreInterpreter {
         SelectedMeasureOrigins.PhysicalMember provedContinuation;
         IdentityHashMap<MeasureRegion,Boolean> producedRegions;
         SelectedMeasureOrigins.RegisteredPitch registeredPitch;
+        SelectedMeasureOrigins.RegisteredPitch verifiedSuffix;
         ClippedStaffFrame.Frame clipped;
         StaffPitchTrack sharedRuleTrack;
         boolean sharedRuleTrackChecked;

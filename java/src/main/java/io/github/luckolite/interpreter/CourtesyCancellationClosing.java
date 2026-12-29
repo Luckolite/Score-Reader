@@ -181,6 +181,51 @@ final class CourtesyCancellationClosing {
                 top + accepted.staffBottom() / scale + shift, accepted.gap() / scale);
     }
 
+    static Witness atTracedEnding(byte[] labels, byte[] prepared, byte[] source, int width, int height,
+            int fringe, float gap, StaffPitchTrack track) {
+        if (gap < 10 || gap > 24 || fringe < gap * 10 || fringe + gap * 4 >= width) return null;
+        final float scale=1.5f;
+        int left=Math.round(fringe-10*gap), right=Math.round(fringe+4*gap);
+        int w=Math.round((right-left)*scale), h=Math.round(11*gap*scale);
+        float bottom=8*gap*scale, localGap=gap*scale;
+        byte[] localLabels=new byte[w*h], localPrepared=new byte[w*h], localSource=new byte[w*h];
+        for(int x=0;x<w;x++) {
+            float column=left+x/scale;
+            float[] rail=track.at(column);
+            if(rail==null||rail[1]<gap*.8f||rail[1]>gap*1.2f) return null;
+            for(int y=0;y<h;y++) {
+                float row=rail[0]+(y-bottom)*rail[1]/localGap;
+                if(row<0 || row+1>=height)return null;
+                int at=y*w+x;
+                localLabels[at]=labels[Math.round(row)*width+Math.round(column)];
+                localPrepared[at]=interpolate(prepared,width,column,row);
+                localSource[at]=interpolate(source,width,column,row);
+            }
+        }
+        int from=Math.round((fringe-left)*scale-4.2f*localGap);
+        int to=Math.round((fringe-left)*scale+.2f*localGap);
+        int step=Math.max(2,Math.round(localGap*.35f));
+        Witness accepted=null;
+        for(int dy=-2;dy<=2;dy++) {
+            int top=Math.round(bottom-4*localGap)+dy;
+            float[] rails={bottom+dy,localGap};
+            for(int x=from;x<to;x+=step) {
+                var closing=closedDoubleRule(localPrepared,localSource,w,x,x+step,top,localGap);
+                if(closing==null)continue;
+                int end=closing.center()+Math.round(3*localGap);
+                var proof=prove(localLabels,localPrepared,localSource,w,end,top,rails,closing,true);
+                if(proof==null)continue;
+                if(accepted!=null && Math.abs(proof.boundary()-accepted.boundary())>localGap*.28f)return null;
+                accepted=proof;
+            }
+        }
+        if(accepted==null)return null;
+        float x=left+accepted.x()/scale;
+        float[] phase=track.at(x);
+        float pitchY=phase[0]+(accepted.pitchY()-bottom)*phase[1]/localGap;
+        return new Witness(Math.round(left+accepted.boundary()/scale),x,pitchY,phase[0],phase[1]);
+    }
+
     private static byte interpolate(byte[] ink, int width, float x, float y) {
         int left = (int) x, top = (int) y, at = top * width + left;
         float dx = x - left, dy = y - top;
@@ -230,6 +275,8 @@ final class CourtesyCancellationClosing {
                 if (glyphOwned || ruleOwned) continue;
                 if (label == NOTEHEAD) return null;
                 if (label == STEM_OR_REST) {
+                    if (refinedPitch && unsupportedVerticalLabel(normalized, source, width, x, y, gap)) continue;
+
                     int fringe = Math.max(1, Math.round(gap * .25f));
                     if (x <= sign.right() || x > sign.right() + fringe
                             || Math.abs(y - sign.pitchY()) > gap * .35f
@@ -240,6 +287,22 @@ final class CourtesyCancellationClosing {
             }
         }
         return key >= gap * .55f ? new Witness(closing.center(), (sign.left() + sign.right()) * .5f, sign.pitchY(), frame[0], gap) : null;
+    }
+
+    private static boolean unsupportedVerticalLabel(byte[] normalized, byte[] source, int width,
+            int x,int y,float gap) {
+        int at=y*width+x;
+        int across=Math.max(2,Math.round(gap*.3f));
+        int along=Math.max(2,Math.round(gap*.3f));
+        if ((normalized[at]&255)<160 || x<across || x+across>=width) return false;
+        int contrast=0;
+        for (int dy=-along;dy<=along;dy++) {
+            int pixel=at+dy*width;
+            int a=Math.min(source[pixel-across]&255,source[pixel+across]&255)-(source[pixel]&255);
+            int b=Math.min(normalized[pixel-across]&255,normalized[pixel+across]&255)-(normalized[pixel]&255);
+            if(a>=14 || b>=22) contrast++;
+        }
+        return contrast<=2;
     }
 
     private static boolean hasNaturalEdge(byte[] ink, int width, int x, int y,

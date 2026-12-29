@@ -144,6 +144,8 @@ final class OmrMeasurePostProcessor {
         repairRegisteredSoloDividers(systems, labels, gray, source, width, height, origins);
         reconnectFadedStaffTails(systems, labels, gray, source, width, height, origins);
         completeRegisteredCurvedClosures(systems, labels, gray, source, width, height, origins);
+
+        recoverDisputedStaffTails(systems, labels, gray, source, width, height, origins);
         retireFalseMarginSystems(systems,labels,gray,source,width,height,origins);
         markUntimedJoinedHeaders(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
@@ -527,6 +529,9 @@ final class OmrMeasurePostProcessor {
                 if (origins != null) {
                     var r=updated.firstStaff;
                     origins.reframedTrack(old.firstStaff,r,r.gap,r.left,r.right,r.slope,r.track);
+                    if (updated.continuationLastRail > old.boundaries.get(old.boundaries.size()-1))
+                        origins.markVerifiedSuffix(r,old.boundaries.get(old.boundaries.size()-1),updated.continuationLastRail);
+
                 }
                 systems.set(index,updated);
             }
@@ -535,19 +540,25 @@ final class OmrMeasurePostProcessor {
 
     private static SystemRun extendedLocalSingleStaffTail(SystemRun system, byte[] labels,
             byte[] prepared, byte[] source, int width, int height) {
+
+        return extendedLocalSingleStaffTail(system, labels, prepared, source, width, height, false);
+    }
+
+    private static SystemRun extendedLocalSingleStaffTail(SystemRun system, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height, boolean dense) {
         var staff=system.firstStaff;
         var cuts=system.boundaries;
         int right=cuts.get(cuts.size()-1);
         float gap=staff.gap;
         if (staff.track==null || gap<10 || gap>28 || right>=width-gap*6) return system;
-        int stride=Math.round(gap*2.5f);
+        int stride=Math.round(gap*(dense ? 1.25f : 2.5f));
         List<Rail> points = new ArrayList<>();
-        for (int x = Math.max(staff.left()+stride,right-stride*7); x < width-stride*2; x+=stride) {
+        for (int x = Math.max(staff.left()+stride,right-stride*(dense ? 14 : 7)); x < width-stride*2; x+=stride) {
             var original = staff.track() == null ? new float[]{staff.bottom(),gap} : staff.track().at(x);
             Rail previous = points.isEmpty() ? null : points.get(points.size()-1);
             Rail earlier = points.size()<2 ? null : points.get(points.size()-2);
             float pace = earlier == null ? 0 : (previous.floor()-earlier.floor())/(previous.x()-earlier.x());
-            if (previous != null && x-previous.x()>stride*3) break;
+            if (previous != null && x-previous.x()>stride*(dense ? 5 : 3)) break;
             float forecast = previous == null ? original[0] : previous.floor()+pace*(x-previous.x());
             float spacing = previous == null ? original[1] : previous.gap();
             var a = PrintedDirectionStaff.nearbyPrintedRules(source,width,height,x,forecast,spacing);
@@ -611,7 +622,23 @@ final class OmrMeasurePostProcessor {
             if (x-corrected.get(corrected.size()-1)>=gap*2.8f) corrected.add(x);
         }
         int end=corrected.get(corrected.size()-1);
+
         if (end<=right || corrected.size()>cuts.size()+4) return system;
+        if (dense) {
+            boolean witnessed = false;
+            for (int i = 1; i < points.size(); i++) {
+                var a = points.get(i - 1);
+                var b = points.get(i);
+                if (a.x() > end || b.x() < end || b.x() - a.x() > 2 * stride) continue;
+                float t = (end - a.x()) / (float)(b.x() - a.x());
+                float floor = a.floor() + (b.floor() - a.floor()) * t;
+                float spacing = a.gap() + (b.gap() - a.gap()) * t;
+                float slope = (b.floor() - a.floor()) / (b.x() - a.x());
+                witnessed = closedCurvedTail(labels, prepared, source, width, height, end, floor, spacing, slope);
+                break;
+            }
+            if (!witnessed) return system;
+        }
         // Keep the established part of the track. Only the locally registered part is replaced.
         var pitch = new ArrayList<float[]>();
         int anchor=points.get(0).x();
@@ -620,12 +647,224 @@ final class OmrMeasurePostProcessor {
             pitch.add(new float[]{x,phase[0],phase[1]});
         }
         for (var rail:points) pitch.add(new float[]{rail.x(),rail.floor(),rail.gap()});
-        return new SystemRun(new StaffRun(staff.top,staff.bottom,staff.gap,staff.left,end,
-                List.copyOf(corrected),staff.slope,new StaffPitchTrack(pitch)));
+
+        if (dense) return continuedSingleStaff(staff, end, Math.min(lastMeasured, end),
+                List.copyOf(corrected), new StaffPitchTrack(pitch));
+        int firstProved = lastMeasured;
+        int previous = lastMeasured;
+        for (int i = points.size() - 1; i >= 0; i--) {
+            int x = points.get(i).x();
+            if (x > lastMeasured) continue;
+            if (previous - x > stride * 2) break;
+            firstProved = x;
+            previous = x;
+        }
+        int lastProved = firstProved <= right ? Math.min(lastMeasured,end) : -1;
+        return continuedSingleStaff(staff,end,lastProved,List.copyOf(corrected),new StaffPitchTrack(pitch));
     }
 
 
 
+
+    /** Use an independently located terminal after the established geometry repairs have run. */
+    private static void recoverDisputedStaffTails(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, SelectedMeasureOrigins origins) {
+        if (source != null && source != prepared && source.length == prepared.length) {
+            for (int i = 0; i < systems.size(); i++) {
+                var prior = systems.get(i);
+                if (prior.members.size() != 1 || prior.boundaries.size() < 4) continue;
+                var updated = traceDisputedTail(prior, labels, prepared, source, width, height);
+                if (prior == updated && !nearFiniteStaffClosing(prior.firstStaff, source, prepared, width, height,
+                        prior.boundaries.get(prior.boundaries.size() - 1))) {
+                    updated = extendedLocalSingleStaffTail(prior, labels, prepared, source, width, height, true);
+                }
+                if (prior == updated) continue;
+                var staff = updated.firstStaff;
+                if (origins != null) {
+                    origins.reframedTrack(prior.firstStaff, staff, staff.gap, staff.left, staff.right, staff.slope, staff.track);
+                    origins.markCurvedOwnership(staff, prior.boundaries.get(prior.boundaries.size()-1),
+                            updated.continuationLastRail);
+                }
+                systems.set(i, updated);
+            }
+        }
+    }
+
+    private static SystemRun traceDisputedTail(SystemRun system, byte[] labels, byte[] prepared, byte[] source,
+            int width,int height) {
+        var staff = system.firstStaff;
+        var cuts = system.boundaries;
+        float gap = staff.gap;
+        int terminal = cuts.get(cuts.size()-1), prefix = cuts.get(cuts.size()-2);
+        if (staff.track == null || gap < 10 || gap > 25 || terminal < width*.53f || terminal > width-gap*5
+                || prefix < width*.42f) return system;
+
+        var seeds = registeredOwnerSamples(staff,prepared,source,width,height,.12f,prefix);
+        Rail seed = seeds.isEmpty() ? null : seeds.get(seeds.size()-1);
+        if (seed == null || prefix-seed.x()>12*gap || seeds.size()<4) {
+            var local = localVerifiedTailSeed(staff, prepared, source, width, height, prefix);
+            if (local != null) seed = local;
+        }
+        if (seed == null || prefix - seed.x() > 24*gap) return system;
+        int stop = Math.min(width-Math.round(gap*3),terminal+Math.round(gap*22));
+        var trace = traceCurvedClosing(source,prepared,width,height,seed,stop);
+        if (trace.size()<10) return system;
+
+        var axes = new ArrayList<CurveCut>();
+        int spacing = Math.round(gap*3);
+        for (int i=2;i<trace.size()-1;i++) {
+            var a=trace.get(i-1); var b=trace.get(i);
+            var first=a.rail(); var last=b.rail();
+            if (last.x()<prefix+spacing || Math.min(a.rails(),b.rails())<3
+                    || Math.max(a.rails(),b.rails())<4 || trace.get(i-2).rails()<3) continue;
+            float slope=(last.floor()-first.floor())/(last.x()-first.x());
+            for(int x=Math.max(first.x(),prefix+spacing);x<last.x();x++) {
+                float t=(x-first.x())/(float)(last.x()-first.x());
+                float floor=first.floor()+(last.floor()-first.floor())*t;
+                float g=first.gap()+(last.gap()-first.gap())*t;
+                int strength=0; boolean cap=false;
+                for(int dy=-2;dy<=2;dy++) for(float scale : new float[]{.97f,1f,1.03f}) {
+                    float phase=floor+dy, scaleGap=g*scale;
+                    if(!ClosedStaffBarPhase.provesClosingRule(source,width,height,x,phase,scaleGap)
+                            || !ClosedStaffBarPhase.provesClosingRule(prepared,width,height,x,phase,scaleGap)) continue;
+                    int score=orientedDividerAt(labels,prepared,source,width,height,x,
+                            Math.round(phase-4*scaleGap),Math.round(phase),scaleGap);
+                    if(score==0) continue;
+                    boolean closes=closedCurvedTail(labels,prepared,source,width,height,x,phase,scaleGap,slope);
+                    if((closes && !cap) || closes==cap && score>strength) {
+                        cap=closes;strength=score;
+                    }
+                }
+                if (strength==0) continue;
+                var cut=new CurveCut(x,strength,cap);
+                if (axes.isEmpty() || axes.get(axes.size()-1).x() + gap*.84f < x) axes.add(cut);
+                else {
+                    var prior=axes.get(axes.size()-1);
+                    if(cap && !prior.cap() || cap==prior.cap() && strength>prior.score())
+                        axes.set(axes.size()-1,cut);
+                }
+            }
+        }
+        // At a real end the first sample outside the staff necessarily has no rails.
+        for(int i=3;i<trace.size()-2;i++) {
+            var a=trace.get(i-1); var b=trace.get(i);
+            if(a.rails()<3 || b.rails()>2 || trace.get(i+1).rails()>2 || trace.get(i+2).rails()>2
+                    || trace.get(i-2).rails()<4 || trace.get(i-3).rails()<3) continue;
+            var last=a.rail(); var prior=trace.get(i-2).rail();
+            if(last.x()<terminal+gap || last.x()>stop) continue;
+            float slope=(last.floor()-prior.floor())/(last.x()-prior.x());
+            CurveCut cap=null;
+            int fringedEnd=Math.min(b.rail().x()+Math.round(gap*.7f),trace.get(i+1).rail().x());
+            for(int x=last.x()-Math.round(gap*.35f);x<fringedEnd;x++) {
+                float g=last.gap();
+                float hint=last.floor()+slope*(x-last.x());
+                for(int dy=-3;dy<=3;dy++) {
+                    float phase=hint+dy;
+                    if(!ClosedStaffBarPhase.provesClosingRule(source,width,height,x,phase,g)
+                            || !ClosedStaffBarPhase.provesClosingRule(prepared,width,height,x,phase,g)
+                            || !closedCurvedTail(labels,prepared,source,width,height,x,phase,g,slope)) continue;
+                    int score=orientedDividerAt(labels,prepared,source,width,height,x,
+                            Math.round(phase-4*g),Math.round(phase),g);
+                    if(cap==null || score>cap.score()) cap=new CurveCut(x,score,true);
+                }
+            }
+            if(cap!=null && (axes.isEmpty() || axes.get(axes.size()-1).x()+gap*.84f<cap.x())) axes.add(cap);
+        }
+        if(axes.isEmpty() || !axes.get(axes.size()-1).cap()) {
+            List<float[]> observed=new ArrayList<>();
+            for(int i=0;i<trace.size();i++) {
+                var sample=trace.get(i);
+                var r=sample.rail();
+                if(sample.rails()>=4) observed.add(new float[]{r.x(),r.floor(),r.gap()});
+                if(i<4 || i+2>=trace.size() || r.x()<terminal+gap || sample.rails()>2
+                        || trace.get(i+1).rails()>2 || trace.get(i+2).rails()>2 || observed.size()<4)continue;
+                var track=new StaffPitchTrack(observed);
+                var courtesy=CourtesyCancellationClosing.atTracedEnding(labels,prepared,source,width,height,r.x(),gap,track);
+                if(courtesy!=null) {
+                    int cap=courtesy.boundary();
+                    if(cap>=terminal+2*gap && (axes.isEmpty()||cap>axes.get(axes.size()-1).x()+gap*2)) {
+                        recoverCourtesyDividers(axes,trace,labels,prepared,source,width,height,prefix,cap,gap);
+                        axes.add(new CurveCut(cap,0,true));
+                    }
+                }
+                break;
+            }
+        }
+        if (axes.size()<2 || axes.size()>4 || !axes.get(axes.size()-1).cap()) return system;
+        int end=axes.get(axes.size()-1).x();
+        if(end < terminal+2*gap) return system;
+        int previous=prefix;
+        for(int i=0;i<axes.size();i++) {
+            var axis=axes.get(i);
+            if(axis.x()-previous<spacing || i<axes.size()-1&&axis.cap()) return system;
+            previous=axis.x();
+        }
+        var replacement=new ArrayList<>(cuts.subList(0,cuts.size()-1));
+        for(var axis:axes) replacement.add(axis.x());
+        var points=new ArrayList<float[]>();
+        for(int x=staff.left;x<seed.x();x+=Math.round(gap)) {
+            var phase=staff.track.at(x);
+            points.add(new float[]{x,phase[0],phase[1]});
+        }
+        int lastRail=prefix;
+        for(var point:trace) {
+            Rail rail=point.rail();
+            points.add(new float[]{rail.x(),rail.floor(),rail.gap()});
+            if(rail.x()>=end) break;
+            if(point.rails()>=3) lastRail=rail.x();
+        }
+        if(lastRail<end-2*gap)return system;
+        return continuedSingleStaff(staff,end,lastRail,List.copyOf(replacement),new StaffPitchTrack(points));
+    }
+
+    private static Rail localVerifiedTailSeed(StaffRun staff,byte[] prepared,byte[] source,
+            int width,int height,int prefix) {
+        float nominal=staff.gap;
+        int step=Math.round(nominal*1.25f);
+        for(int x=prefix-step;x>=Math.max(staff.left+step,prefix-12*step);x-=step) {
+            var a=staff.track.at(x-step);
+            var b=staff.track.at(x+step);
+            float slope=(b[0]-a[0])/(2*step);
+            var base=staff.track.at(x);
+            for(float shift:new float[]{0,-.55f,.55f,-1.1f,1.1f}) {
+                float hint=base[0]+shift*nominal;
+                var center=localContrastFit(source,prepared,width,height,x,hint,base[1],slope);
+                if(center==null)continue;
+                var left=localContrastFit(source,prepared,width,height,x-step,center[0]-slope*step,center[1],slope);
+                var right=localContrastFit(source,prepared,width,height,x+step,center[0]+slope*step,center[1],slope);
+                if(left!=null && right!=null && Math.abs(left[0]+right[0]-2*center[0])<nominal*.25f)
+                    return new Rail(x,center[0],center[1]);
+            }
+        }
+        return null;
+    }
+
+    private static void recoverCourtesyDividers(List<CurveCut> axes,List<CurveSample> trace,
+            byte[] labels,byte[] prepared,byte[] source,int w,int h,int prefix,int cap,float gap) {
+        for(int i=2;i+1<trace.size();i++) {
+            var a=trace.get(i-1);var b=trace.get(i);
+            if(Math.min(a.rails(),b.rails())<3 || Math.max(a.rails(),b.rails())<4) continue;
+            var left=a.rail();var right=b.rail();
+            for(int x=Math.max(left.x(),prefix+Math.round(gap*3));x<Math.min(right.x(),cap-3*gap);x++) {
+                final int at=x;
+                if(axes.stream().anyMatch(axis->Math.abs(axis.x()-at)<gap*1.2f))continue;
+                float t=(x-left.x())/(float)(right.x()-left.x());
+                float bottom=left.floor()+t*(right.floor()-left.floor());
+                float spacing=left.gap()+t*(right.gap()-left.gap());
+                for(int dy=-2;dy<=2;dy++) {
+                    float floor=bottom+dy;
+                    int hi=Math.round(floor-4*spacing),lo=Math.round(floor);
+                    if(!ClosedStaffBarPhase.provesClosingRule(source,w,h,x,floor,spacing)
+                            || !ClosedStaffBarPhase.provesClosingRule(prepared,w,h,x,floor,spacing)
+                            || ClosedHeadBarlineGuard.attached(source,w,h,x,hi,lo,spacing)
+                            || ClosedHeadBarlineGuard.attached(prepared,w,h,x,hi,lo,spacing))continue;
+                    axes.add(new CurveCut(x,0,false));
+                    break;
+                }
+            }
+        }
+        axes.sort(java.util.Comparator.comparingInt(CurveCut::x));
+    }
 
     private static void retireFalseMarginSystems(List<SystemRun> systems,byte[] labels,byte[] prepared,
             byte[] source,int width,int height,SelectedMeasureOrigins origins) {
@@ -1177,7 +1416,7 @@ final class OmrMeasurePostProcessor {
         return start<0 ? -1:(start+end)/2;
     }
 
-    private static float[] localContrastFit(byte[] raw, byte[] prepared,int width,int height,
+    static float[] localContrastFit(byte[] raw, byte[] prepared,int width,int height,
             int x,float hint,float gap,float slope) {
         int reach=Math.round(gap*2.4f), flank=Math.round(gap*.31f), phase=Math.round(gap*.51f);
         if (x-reach<2 || x+reach>=width-2 || hint<7*gap || hint+4*gap>=height) return null;
