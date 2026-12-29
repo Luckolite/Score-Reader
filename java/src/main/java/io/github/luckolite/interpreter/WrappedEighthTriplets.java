@@ -1093,7 +1093,7 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
         var anchors=new ArrayList<ScoreBeamSource.Anchor>();
         for (int owner : owners) {
             var expected=new ScoreBeamSource.Anchor(page,owner);
-            if (!source.noteOrigins().get(owner).filter(expected::equals).isPresent()) return score;
+            if (!java.util.Objects.equals(expected, source.noteOrigins().get(owner).orElse(null))) return score;
             anchors.add(expected);
         }
         var owned=new java.util.HashSet<>(anchors);

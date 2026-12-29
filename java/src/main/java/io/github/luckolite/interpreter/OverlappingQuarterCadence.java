@@ -73,7 +73,7 @@ final class OverlappingQuarterCadence {
                 || (b.left() - a.right()) * width > gap
                 || (a.right() - a.left()) * width < gap * 35
                 || (b.right() - b.left()) * width < gap * 35) return false;
-        boolean nestedOriginal = raw.stream().anyMatch(shadow::equals);
+        boolean nestedOriginal = raw.contains(shadow);
         return nestedOriginal
                 && raw.stream()
                         .anyMatch(

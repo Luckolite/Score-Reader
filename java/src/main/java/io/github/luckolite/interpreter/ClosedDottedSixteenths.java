@@ -5339,12 +5339,12 @@ final class ClosedDottedSixteenths {
                             || coverage(p,f,first,last,separation,radius)<.94
                             || coverage(p,f,first,last,separation/2,1)>.93) continue;
                     if (slot%2==0 && !hook(p,f,g,radius,track)) continue;
-                        if (boundedThirdRail
-                                && continuingThirdRail(p, f, first, last, g, radius, track))
-                            continue;
-                        if (fragment != null
-                                && !beamFragment(p, fragment, f, g, track, boundedThirdRail))
-                            continue;
+                    if (boundedThirdRail
+                            && continuingThirdRail(p, f, first, last, g, radius, track))
+                        continue;
+                    if (fragment != null
+                            && !beamFragment(p, fragment, f, g, track, boundedThirdRail))
+                        continue;
                     return true;
                 }
         }

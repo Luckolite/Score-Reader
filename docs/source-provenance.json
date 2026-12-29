@@ -3575,12 +3575,12 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WrappedEighthTriplets.java",
       "source_sha256": "b004fd50ca0b28e64cb32befb653fa90a57062118b81fde6dfd3d3c1ef3dcfb8",
       "source_normalized_sha256": "b004fd50ca0b28e64cb32befb653fa90a57062118b81fde6dfd3d3c1ef3dcfb8",
-      "standalone_normalized_sha256": "046510d33327c7d3d3fb2c4d70ba4078f0415803d6c6e4e3c3c3bab370c8ae7f",
+      "standalone_normalized_sha256": "7b5435bb1edc5e6e51c3ce3b64ccbdad46c385f602280e8d91e890e0f4426b65",
       "license": "Apache-2.0",
       "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
       "reviewed_app_state": "Matching five-rule staff witness and masking only observed carrier pixels at octave-quartet boundaries.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
-      "standalone_sha256": "046510d33327c7d3d3fb2c4d70ba4078f0415803d6c6e4e3c3c3bab370c8ae7f",
+      "standalone_sha256": "7b5435bb1edc5e6e51c3ce3b64ccbdad46c385f602280e8d91e890e0f4426b65",
       "ledger_overlaid_triplets_review": {
         "app_commit": "cec0f48558d2975c84c3d9c1bb68aa020c806097",
         "app_inputs": {
@@ -15576,7 +15576,7 @@
       "reviewed_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "6a373a9d6fc6a8d1a80b1a6e4a62f8797b2bd2168bb208c6c0c7f66db9ee1574",
+      "standalone_sha256": "a549c695cfed5716cdb809f9e6addfd1e6496c7c33f6537acf56f5509d1795d9",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
@@ -15591,7 +15591,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "6a373a9d6fc6a8d1a80b1a6e4a62f8797b2bd2168bb208c6c0c7f66db9ee1574",
+      "standalone_normalized_sha256": "a549c695cfed5716cdb809f9e6addfd1e6496c7c33f6537acf56f5509d1795d9",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -15650,14 +15650,15 @@
     "multi_rest_wire.py": {
       "source_path": "tools/native-worker/multi_rest_wire.py",
       "standalone_path": "src/sheet_music_recognition/multi_rest_wire.py",
-      "source_sha256": "0975cd86d9da38c4cf3351fc7452dab2301b0040111ed3d0b64946421b632702",
-      "source_normalized_sha256": "9351b90daf70bfcdfb3c12714d0bf24962630b10651314078ee439f5de05cf94",
-      "standalone_sha256": "0975cd86d9da38c4cf3351fc7452dab2301b0040111ed3d0b64946421b632702",
+      "source_sha256": "b057ba3adaad6e6851410068c0d643a5396ecfdd0654cdc37805ef1b04bcfdec",
+      "source_normalized_sha256": "b057ba3adaad6e6851410068c0d643a5396ecfdd0654cdc37805ef1b04bcfdec",
+      "standalone_sha256": "9351b90daf70bfcdfb3c12714d0bf24962630b10651314078ee439f5de05cf94",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition95_adapter_review": "package-import-adapter",
       "reviewed_app_commit": "8dd683feff39cb12509561d137584e0f5564353e",
-      "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal."
+      "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal.",
+      "shared_wire_source_review": "Import-only worker facade for the retained Reader codec. Shared helpers, strict validation, and record framing are unchanged. Source-only wire tools load the companion Reader src without model or image runtime dependencies. Compared all supported worker layouts on original synthetic guides."
     },
     "page_processing_budget.py": {
       "source_path": "tools/native-worker/page_processing_budget.py",
@@ -15669,9 +15670,9 @@
     },
     "semantic_wire.py": {
       "source_path": "tools/native-worker/semantic_wire.py",
-      "source_sha256": "7a37ed3f50fa03004f03adef6707ebfe77b65ba1be614e4b378e440ba7ddfce9",
+      "source_sha256": "38eea56c67d6d1bfe1790b9ed55b56692ed20a2798ac1030e95d65cbf02eb836",
       "reviewed_app_commit": "f32f9e271c6f704e6065def17a44de27ed8fcf65",
-      "source_normalized_sha256": "7a37ed3f50fa03004f03adef6707ebfe77b65ba1be614e4b378e440ba7ddfce9",
+      "source_normalized_sha256": "38eea56c67d6d1bfe1790b9ed55b56692ed20a2798ac1030e95d65cbf02eb836",
       "review_note": "Expose bounded prefix decoding so the following source section has its own framing. Existing complete semantic decode remains strict. Original procedural controls only; no private scores, library records, masks, model weights or signing material are published.",
       "scoped_reviewed_app_commit": "48c63effa5905c396dde62b847e064573516f047",
       "reviewed_source_state": "Accepted source130; Guide295, recognition112, audio97",
@@ -15681,7 +15682,8 @@
       "standalone_normalized_sha256": "7a37ed3f50fa03004f03adef6707ebfe77b65ba1be614e4b378e440ba7ddfce9",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "verbal_tempo_marking_note": "Use the same Guide 312 kind code and reject it in legacy record streams.",
-      "parallel_interpreter_review": "Shared note-row field layout and boundary-tie validation, preserving each format version and write policy."
+      "parallel_interpreter_review": "Shared note-row field layout and boundary-tie validation, preserving each format version and write policy.",
+      "shared_wire_source_review": "Import-only worker facade for the retained Reader codec. Shared helpers, strict validation, and record framing are unchanged. Source-only wire tools load the companion Reader src without model or image runtime dependencies. Compared all supported worker layouts on original synthetic guides."
     },
     "slur_wire.py": {
       "source_path": "tools/native-worker/slur_wire.py",
@@ -21412,7 +21414,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTabCapo.java",
       "source_sha256": "74262256012193972c8f738002fe424934ff780aa28a09be68dd9fd678ca586e",
       "source_normalized_sha256": "74262256012193972c8f738002fe424934ff780aa28a09be68dd9fd678ca586e",
-      "standalone_sha256": "7b6aa246ee2f1e7546d9f9624c32c82e616e36559d90694cfe2c4ecde9e81906",
+      "standalone_sha256": "70d87d68e39e455e7edfe4ebce188e2fb99d2891d8e72e6ae132160087d57322",
       "license": "Apache-2.0",
       "reviewed_app_commit": "a9773ade0b3b3d8652922d1bbcfe5a42ab286583",
       "accuracy_review": "Android and Windows check local printed and physical owners and inherited capo continuity before page offsets flatten their identities. Standalone retains the page during printed_tab_capo.py projection.",
@@ -23225,8 +23227,8 @@
       "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "6a373a9d6fc6a8d1a80b1a6e4a62f8797b2bd2168bb208c6c0c7f66db9ee1574",
-      "standalone_normalized_sha256": "6a373a9d6fc6a8d1a80b1a6e4a62f8797b2bd2168bb208c6c0c7f66db9ee1574",
+      "standalone_sha256": "a549c695cfed5716cdb809f9e6addfd1e6496c7c33f6537acf56f5509d1795d9",
+      "standalone_normalized_sha256": "a549c695cfed5716cdb809f9e6addfd1e6496c7c33f6537acf56f5509d1795d9",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
@@ -34612,8 +34614,8 @@
     "java/src/main/java/io/github/luckolite/interpreter/DocumentPageDecoder.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DocumentPageDecoder.java",
       "origin": "Original standalone file adapter. Apache-2.0.",
-      "standalone_sha256": "57b3d2b597baa1eaeacd168b8c912501f3a1af8d84c38d9dbd72a1a63f79586a",
-      "standalone_normalized_sha256": "57b3d2b597baa1eaeacd168b8c912501f3a1af8d84c38d9dbd72a1a63f79586a",
+      "standalone_sha256": "4bb8dc34d368a882413979b141bdf724fe1c60ec58703c0014379f1d26449a1a",
+      "standalone_normalized_sha256": "4bb8dc34d368a882413979b141bdf724fe1c60ec58703c0014379f1d26449a1a",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
       "review_note": "Standalone's reusable pipe accepts the new internal observation argument pair without sharing state across isolated verified reads.",
       "resident_source_meter_review": "Source-meter responses bypass the standalone resident preview cache and the pipe admits the same optional argument pairs as the page entry point."
