@@ -56,6 +56,139 @@ final class CourtesyCancellationClosing {
         return atEnding(labels, normalized, source, width, height, boundary, bottom, gap, -1);
     }
 
+    /**
+     * A rectangular end can enclose the courtesy itself. Fit the local rails
+     * on the music side and look for the closing pair within that short envelope.
+     */
+    static Witness atPaddedEnding(byte[] labels, byte[] normalized, byte[] source,
+            int width, int height, float end, float bottom, float gap) {
+        if (source == null || normalized == null || source == normalized || gap < 9 || gap > 25
+                || end < gap * 9 || end + gap * 4 >= width
+                || bottom < gap * 12 || bottom + gap * 3 >= height) return null;
+        if (countLabel(labels, width, height, CLEF_OR_KEY, Math.round(end - gap * 3.5f),
+                Math.round(end + gap * 1.6f), Math.round(bottom - gap * 9), Math.round(bottom + gap))
+                < gap * .55f) return null;
+
+        int anchor = Math.round(end - gap * 5);
+        LocalFrame frame = localEndingFrame(normalized, source, width, anchor, bottom, gap);
+        if (frame == null) return null;
+
+        // Reread only this small source-owned patch. The two images retain independent ink.
+        Witness proof = endingPatch(labels, normalized, source, width, height, end, anchor, frame, 1);
+        if (proof != null) return proof;
+        return endingPatch(labels, normalized, source, width, height, end, anchor, frame, 1.5f);
+    }
+
+    private record LocalFrame(float bottom, float gap, float slope, int strength) {}
+
+    private static LocalFrame localEndingFrame(byte[] normalized, byte[] source, int width,
+            int anchor, float nominalBottom, float nominalGap) {
+        int radius = Math.round(nominalGap * 2.25f);
+        int flank = Math.max(2, Math.round(nominalGap * .28f));
+        LocalFrame best = null;
+        for (int slant = -8; slant <= 8; slant++) {
+            float slope = slant * .04f;
+            for (int spacing = -2; spacing <= 2; spacing++) {
+                float gap = nominalGap * (1 + spacing * .06f);
+                for (float bottom = nominalBottom - nominalGap * 5;
+                        bottom <= nominalBottom + nominalGap * .6f; bottom += .8f) {
+                    int strength = weakestRail(normalized, source, width, anchor,
+                            bottom, gap, slope, radius, flank);
+                    if (strength <= 0) continue;
+                    if (best == null || strength > best.strength()) {
+                        best = new LocalFrame(bottom, gap, slope, strength);
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    private static int weakestRail(byte[] normalized, byte[] source, int width, int anchor,
+            float bottom, float gap, float slope, int radius, int flank) {
+        int samples = radius + 1;
+        int weakest = Integer.MAX_VALUE;
+        for (int rule = 0; rule < 5; rule++) {
+            float rail = bottom - rule * gap;
+            int total = 0, supported = 0;
+            for (int dx = -radius; dx <= radius; dx += 2) {
+                int pixel = Math.round(rail + slope * dx) * width + anchor + dx;
+                int contrast = Math.min(railContrast(normalized, width, pixel, flank),
+                        railContrast(source, width, pixel, flank));
+                if (contrast >= 25) {
+                    total += Math.min(contrast, 110);
+                    supported++;
+                }
+            }
+            if (supported * 5 < samples * 3) return 0;
+            weakest = Math.min(weakest, total);
+        }
+        return weakest;
+    }
+
+    private static int railContrast(byte[] ink, int width, int at, int flank) {
+        int offset = flank * width;
+        return Math.max(ink[at - offset] & 255, ink[at + offset] & 255) - (ink[at] & 255);
+    }
+
+    private static Witness endingPatch(byte[] labels, byte[] normalized, byte[] source,
+            int width, int height, float end, int anchor, LocalFrame frame, float scale) {
+        float gap = frame.gap();
+        int left = Math.round(end - 8 * gap), top = Math.round(frame.bottom() - 8 * gap);
+        int w = Math.round(13 * gap * scale), h = Math.round(12 * gap * scale);
+        if (left < 0 || left + w / scale + 1 >= width || top < 0
+                || top + h / scale + gap * 3 >= height) return null;
+        byte[] localLabels = new byte[w * h], localNormalized = new byte[w * h], localSource = new byte[w * h];
+        for (int x = 0; x < w; x++) {
+            float xx = left + x / scale;
+            float shift = frame.slope() * (xx - anchor);
+            for (int y = 0; y < h; y++) {
+                float yy = top + y / scale + shift;
+                if (yy < 0 || yy + 1 >= height) return null;
+                int at = y * w + x;
+                localLabels[at] = labels[Math.round(yy) * width + Math.round(xx)];
+                localNormalized[at] = interpolate(normalized, width, xx, yy);
+                localSource[at] = interpolate(source, width, xx, yy);
+            }
+        }
+        float localBottom = (frame.bottom() - top) * scale, localGap = gap * scale;
+        int localTop = Math.round(localBottom - 4 * localGap);
+        int edge = Math.round((end - left) * scale);
+        int from = edge - Math.round(localGap * 3.5f), to = edge + Math.round(localGap * .55f);
+        Witness accepted = null;
+        // A window wider than a double rule can combine unrelated shafts.
+        int stride = Math.max(2, Math.round(localGap * .35f));
+        for (int x = from; x < to; x += stride) {
+            var closing = closedDoubleRule(localNormalized, localSource, w, x, x + stride, localTop, localGap);
+            if (closing == null) continue;
+            int tail = closing.center() + Math.round(localGap * 3);
+            var localRules = fitStaff(localNormalized, localSource, w, h,
+                    closing.center() - Math.round(localGap * 2), localBottom, localGap);
+            if (localRules == null || Math.abs(localRules[0] - localBottom) > localGap * .3f
+                    || Math.abs(localRules[1] - localGap) > localGap * .12f) continue;
+            var proof = prove(localLabels, localNormalized, localSource, w, tail,
+                    Math.round(localRules[0] - 4 * localRules[1]), localRules, closing, true);
+            if (proof == null || Math.abs(proof.x() - edge) > localGap * 2) continue;
+            if (accepted != null && (Math.abs(proof.x() - accepted.x()) > localGap * .4f
+                    || Math.abs(proof.pitchY() - accepted.pitchY()) > localGap * .3f)) return null;
+            accepted = proof;
+        }
+        if (accepted == null) return null;
+        float x = left + accepted.x() / scale;
+        float shift = frame.slope() * (x - anchor);
+        return new Witness(Math.round(left + accepted.boundary() / scale), x,
+                top + accepted.pitchY() / scale + shift,
+                top + accepted.staffBottom() / scale + shift, accepted.gap() / scale);
+    }
+
+    private static byte interpolate(byte[] ink, int width, float x, float y) {
+        int left = (int) x, top = (int) y, at = top * width + left;
+        float dx = x - left, dy = y - top;
+        float a = (ink[at] & 255) * (1 - dx) + (ink[at + 1] & 255) * dx;
+        float b = (ink[at + width] & 255) * (1 - dx) + (ink[at + width + 1] & 255) * dx;
+        return (byte) Math.round(a * (1 - dy) + b * dy);
+    }
+
     private static Witness atEnding(byte[] labels, byte[] normalized, byte[] source, int width, int height,
             float boundary, float bottom, float gap, int tailEnd) {
         if (normalized == null || source == null || normalized == source || gap < 9 || gap > 25
@@ -76,11 +209,17 @@ final class CourtesyCancellationClosing {
 
     private static Witness prove(byte[] labels, byte[] normalized, byte[] source, int width,
             int end, int top, float[] frame, ClosingRule closing) {
+        return prove(labels, normalized, source, width, end, top, frame, closing, false);
+    }
+
+    private static Witness prove(byte[] labels, byte[] normalized, byte[] source, int width,
+            int end, int top, float[] frame, ClosingRule closing, boolean refinedPitch) {
         float gap = frame[1];
-        var sign = cancellation(normalized, source, width, closing.center(), end, top, gap);
+        var sign = cancellation(normalized, source, width, closing.center(), end, top, gap, refinedPitch);
         if (sign == null) return null;
         // Ink belonging to the two ruled shafts or the literal cancellation is not timed ink.
         int key = 0;
+        int attachedEdgePixels = 0;
         for (int y = top - Math.round(gap); y <= top + Math.round(gap * 5.25f); y++) {
             for (int x = closing.center() + 2; x <= end; x++) {
                 byte label = labels[y * width + x];
@@ -88,12 +227,33 @@ final class CourtesyCancellationClosing {
                 boolean ruleOwned = x <= closing.right() + Math.round(gap * .15f)
                         && y >= top && y <= frame[0] + 1;
                 if (glyphOwned && label == CLEF_OR_KEY) key++;
-                if (!glyphOwned && !ruleOwned && (label == NOTEHEAD || label == STEM_OR_REST)) return null;
+                if (glyphOwned || ruleOwned) continue;
+                if (label == NOTEHEAD) return null;
+                if (label == STEM_OR_REST) {
+                    int fringe = Math.max(1, Math.round(gap * .25f));
+                    if (x <= sign.right() || x > sign.right() + fringe
+                            || Math.abs(y - sign.pitchY()) > gap * .35f
+                            || ++attachedEdgePixels > Math.max(1, Math.round(gap * gap * .015f))
+                            || !(hasNaturalEdge(normalized, width, x, y, fringe, sign)
+                                    && hasNaturalEdge(source, width, x, y, fringe, sign))) return null;
+                }
             }
         }
         return key >= gap * .55f ? new Witness(closing.center(), (sign.left() + sign.right()) * .5f, sign.pitchY(), frame[0], gap) : null;
     }
 
+    private static boolean hasNaturalEdge(byte[] ink, int width, int x, int y,
+            int fringe, Cancellation sign) {
+        if (x + fringe >= width) return false;
+        int row = y * width;
+        int paper = ink[row + x + fringe] & 255;
+        int outside = ink[row + x] & 255;
+        if (paper - outside < 18) return false;
+        for (int xx = sign.right() - fringe; xx < x; xx++) {
+            if ((ink[row + xx] & 255) > outside + 12) return false;
+        }
+        return true;
+    }
     private static float[] fitStaff(byte[] normalized, byte[] source,
             int width, int height, int anchor, float bottom, float gap) {
         for (float phase : new float[]{0, -.4f, .4f, -.7f, .7f}) {
@@ -136,7 +296,8 @@ final class CourtesyCancellationClosing {
     }
 
     private static Cancellation cancellation(byte[] normalized, byte[] source, int width,
-            int edge, int end, int top, float gap) {
+            int edge, int end, int top, float gap, boolean refinedPitch) {
+        double pitchSum = 0, weightSum = 0;
         int glyphLeft = Integer.MAX_VALUE, glyphRight = -1;
         int glyphTop = Integer.MAX_VALUE, glyphBottom = -1;
         for (int a = edge + Math.round(gap * .73f); a < end - Math.round(gap * 1.2f); a++) {
@@ -149,11 +310,39 @@ final class CourtesyCancellationClosing {
                     glyphRight = Math.max(glyphRight, b + 4);
                     glyphTop = Math.min(glyphTop, y - Math.round(gap * 1.55f));
                     glyphBottom = Math.max(glyphBottom, y + Math.round(gap * 1.55f));
+                    if (refinedPitch) {
+                        float[] before = crossbar(normalized, source, width, a, b, y, -1, gap);
+                        float[] after = crossbar(normalized, source, width, a, b, y, 1, gap);
+                        double weight = Math.min(before[1], after[1]);
+                        pitchSum += (before[0] + after[0]) * .5 * weight;
+                        weightSum += weight;
+                    }
                 }
             }
         }
         return glyphRight >= 0 && glyphRight - glyphLeft <= gap * 1.8f && glyphBottom - glyphTop <= gap * 3.65f
-                ? new Cancellation(glyphLeft, glyphRight, glyphTop, glyphBottom, (glyphTop + glyphBottom) * .5f) : null;
+                ? new Cancellation(glyphLeft, glyphRight, glyphTop, glyphBottom,
+                        weightSum > 0 ? (float) (pitchSum / weightSum) : (glyphTop + glyphBottom) * .5f) : null;
+    }
+
+    private static float[] crossbar(byte[] normalized, byte[] source, int width,
+            int left, int right, int center, int side, float gap) {
+        float offset = 0, weight = 0;
+        int middle = (left + right) / 2;
+        for (int i = Math.round(gap * .46f); i <= Math.round(gap * .85f); i++) {
+            int row = (center + side * i) * width;
+            int support = Math.min(bridgeContrast(normalized, row, left, middle, right),
+                    bridgeContrast(source, row, left, middle, right));
+            if (support < 25) continue;
+            weight += support;
+            offset += support * side * i;
+        }
+        return new float[] {center + (weight > 0 ? offset / weight : 0), weight};
+    }
+
+    private static int bridgeContrast(byte[] ink, int row, int left, int middle, int right) {
+        int paper = Math.min(ink[row + left - 5] & 255, ink[row + right + 5] & 255);
+        return paper - (ink[row + middle] & 255);
     }
 
     private static boolean pairedRule(byte[] ink, int width, int first, int last,

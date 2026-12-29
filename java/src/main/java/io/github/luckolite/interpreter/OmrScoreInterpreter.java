@@ -17974,6 +17974,7 @@ final class OmrScoreInterpreter {
             MeasureRegion measure = measures.get(measureIndex);
             Map<Integer, Integer> votes = new HashMap<>();
             SingleReplacement pendingReplacement = null;
+            AccidentalCandidate pendingSourceFlat = null;
             LocalFlatColumn localFlats = null, singleStaffChordFlats = null;
             LocalFlatColumn cancelledChord = null;
             float cancellationX = Float.NaN;
@@ -18000,6 +18001,7 @@ final class OmrScoreInterpreter {
                                     height,
                                     courtesyEnds,
                                     candidates,
+                                    heads,
                                     measureIndex,
                                     prior,
                                     rawCourtesy),
@@ -18008,17 +18010,24 @@ final class OmrScoreInterpreter {
             for (Staff staff : staffs) {
                 float staffCenter = (staff.top + staff.bottom) * .5f / height;
                 float tolerance = staff.gap * .75f / height;
-                if (staffCenter < measure.top() - tolerance
-                        || staffCenter > measure.bottom() + tolerance) continue;
+                var ownedRegions = staff.producedRegions;
+                boolean physicallyOwned = ownedRegions != null && ownedRegions.containsKey(measure);
+                if (!physicallyOwned && (staffCenter < measure.top() - tolerance
+                        || staffCenter > measure.bottom() + tolerance)) continue;
                 float left = measure.left() * width;
                 float boundary = left;
-                // Measure rectangles start after clefs/signatures. Include a verified system
-                // header so signatures repeated after a page/row break can restore the key.
+                // A sloping staff can leave the early measure's rectangular band while still
+                // owning that region. Only its earliest physical measure owns the row header.
                 boolean firstInRow = true;
-                for (MeasureRegion other : measures)
-                    if (other.left() < measure.left()
-                            && staffCenter >= other.top() - tolerance
-                            && staffCenter <= other.bottom() + tolerance) firstInRow = false;
+                if (physicallyOwned) {
+                    for (MeasureRegion other : ownedRegions.keySet())
+                        if (other.left() < measure.left()) firstInRow = false;
+                } else {
+                    for (MeasureRegion other : measures)
+                        if (other.left() < measure.left()
+                                && staffCenter >= other.top() - tolerance
+                                && staffCenter <= other.bottom() + tolerance) firstInRow = false;
+                }
                 if (firstInRow && staff.count == 2 && staff.index == 0 && headerAccidentals != null
                         && sameRaster(gray, annotationRaw) && gray != annotationRaw && (prior == null || prior == -2))
                     reservePairedFlatGlyphs(labels, gray, annotationRaw, width, height, measure, staffs,
@@ -18109,6 +18118,11 @@ final class OmrScoreInterpreter {
                 if (firstInRow && clef == null && altoHeaders.containsKey(staff)
                         && altoHeaders.get(staff).maxX < boundary)
                     clef = altoHeaders.get(staff);
+                if (firstInRow && staff.count == 1 && clef != null
+                        && (prior == null || prior == 0 || prior == -1)) {
+                    pendingSourceFlat = verifiedTrebleFlatPrefix(labels, gray, repeatedSharpSource,
+                            width, height, staff, measure, clef, headerCandidates, heads);
+                }
                 if (clef != null) left = clef.maxX + staff.gap * .2f;
                 float right = Math.min(measure.right() * width, left + staff.gap * 10.5f);
                 var rawHeader =
@@ -18740,6 +18754,11 @@ final class OmrScoreInterpreter {
                     if (possibleSharpAlias != null) unprovedSharpAliases.put(vote, possibleSharpAlias);
                 }
                 if (possibleSharpAlias != null) continue;
+                if (physicallyOwned && firstInRow && staff.count == 1 && clef != null
+                        && (prior == null || prior != -1) && fifths == -1 && run.size() == 1
+                        && !Float.isFinite(run.get(0).pitchY)
+                        && unprovedSoloFlat(labels, gray, repeatedSharpSource, width, height,
+                                staff, clef, run.get(0), recognized)) continue;
                 if (headerAccidentals != null && !firstInRow && clef == null && doubleBar
                         && !cancelledSignature && fifths >= 3 && fifths == run.size() && sharps == fifths
                         && run.get(0).x - boundary <= staff.gap * 1.35f
@@ -18887,6 +18906,10 @@ final class OmrScoreInterpreter {
                     if (center >= 0 && Math.abs(center-first) < .45f*line.gap) witnesses++;
                 }
                 if (witnesses >= 3 && witnesses*4 >= 3*staffs.size()) votes.put(1, witnesses);
+            }
+            if (votes.isEmpty() && courtesy == null && pendingSourceFlat != null) {
+                votes.put(-1, 1);
+                if (headerAccidentals != null) headerAccidentals.add(pendingSourceFlat.component);
             }
             int bestFifths = 0, bestVotes = 0;
             boolean tiedBest = false;
@@ -19633,6 +19656,7 @@ final class OmrScoreInterpreter {
             int height,
             List<CourtesyEnding> endings,
             List<AccidentalCandidate> candidates,
+            List<Component> heads,
             int onset,
             Integer prior,
             RawCourtesyBudget rawCourtesy) {
@@ -19809,7 +19833,118 @@ final class OmrScoreInterpreter {
                 }
             }
         }
+        if (result.isEmpty() && prior != null && Math.abs(prior) == 1) {
+            for (CourtesyEnding ending : endings) {
+                if (ending.lastMeasure + 1 != onset || ending.staff.count != 1) continue;
+                Staff staff = ending.staff;
+                var optical = CourtesyCancellationClosing.atPaddedEnding(labels, gray, source,
+                        width, height, ending.boundary * width, staff.bottom, staff.gap);
+                if (optical == null) continue;
+                var glyph = new SignatureGlyph(optical.x(), ScoreNoteEvent.ACCIDENTAL_NATURAL,
+                        optical.pitchY());
+                var proof = cancellationEvidence(labels, gray, width, height,
+                        List.of(glyph), staff, candidates, optical);
+                if (!proof.qualified() && provedCourtesyOpeningTreble(labels, gray, source,
+                        width, height, staff, candidates, heads, optical.x())) {
+                    proof = cancellationEvidence(labels, gray, width, height,
+                            List.of(glyph), staff, candidates, optical, ScoreNoteEvent.CLEF_TREBLE);
+                }
+                if (proof.cancels(prior)) result.add(KeyVote.cancellation(proof));
+            }
+        }
         return result;
+    }
+
+    /**
+     * A physically owned system can begin with a split G clef whose components
+     * never become a complete semantic clef. Require the actual opening glyph
+     * on both rasters, independently of the repaired right-edge geometry.
+     */
+    private static boolean provedCourtesyOpeningTreble(byte[] labels, byte[] gray, byte[] source,
+            int width, int height, Staff staff, List<AccidentalCandidate> candidates, List<Component> heads, float ending) {
+        if (!sameRaster(gray, source) || gray == source || staff.producedRegions == null) return false;
+        float opening = Float.POSITIVE_INFINITY;
+        for (var measure : staff.producedRegions.keySet()) opening = Math.min(opening, measure.left() * width);
+        if (!Float.isFinite(opening) || ending - opening < staff.gap * 8) return false;
+
+        // Do not infer that the opening clef continues across a possible inline glyph.
+        for (var candidate : candidates) {
+            var glyph = candidate.component;
+            if (candidate.label != OmrMeasurePostProcessor.CLEF_OR_KEY || glyph.minX < opening
+                    || glyph.maxX >= ending || glyph.maxY - glyph.minY < staff.gap * 3.4f
+                    || glyph.maxX - glyph.minX < staff.gap) continue;
+            var frame = headerPrintedFrame(staff, glyph.centerX);
+            if (glyph.centerY >= frame.top - frame.gap && glyph.centerY <= frame.bottom + frame.gap
+                    && !courtesyTimedOwner(labels, gray, source, width, height, glyph, heads, frame))
+                return false;
+        }
+
+        var seed = headerPrintedFrame(staff, opening);
+        float[] registered = null;
+        for (float offset : new float[] {.5f, 1, 1.5f, 2}) {
+            int x = Math.round(opening + offset * seed.gap);
+            for (int step : new int[] {0, -1, 1, -2, 2, -3, 3, -4, 4}) {
+                float floor = seed.bottom + seed.gap * step;
+                var raw = PrintedDirectionStaff.printedRules(source, width, height, x, floor, seed.gap);
+                var prepared = PrintedDirectionStaff.printedRules(gray, width, height, x, floor, seed.gap);
+                if (raw == null || prepared == null || Math.abs(raw[0] - prepared[0]) > seed.gap * .2f
+                        || Math.abs(raw[1] - prepared[1]) > seed.gap * .08f) continue;
+                if (registered == null) registered = raw;
+                else if (Math.abs(raw[0] - registered[0]) > seed.gap * .6f) return false;
+            }
+        }
+        if (registered == null) return false;
+        float gap = registered[1], top = registered[0] - 4 * gap;
+        int right = Math.round(opening - .25f * gap);
+        for (float distance : new float[] {4, 4.5f, 5, 5.5f, 6, 6.5f, 7}) {
+            int left = Math.round(opening - distance * gap);
+            for (float span : new float[] {3.5f, 4.1f, 4.7f}) {
+                int x1 = Math.min(right, left + Math.round(span * gap));
+                if (PairedStaffHeader.isolatedTreble(labels, gray, width, height, left, x1, top, gap)
+                        && PairedStaffHeader.isolatedTreble(labels, source, width, height, left, x1, top, gap))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /** Report local musical ownership of a suspiciously tall clef-class component. */
+    private static boolean courtesyTimedOwner(byte[] labels, byte[] prepared, byte[] source, int width,
+            int height, Component glyph, List<Component> heads, Staff frame) {
+        float gap = frame.gap;
+        for (Component head : heads) {
+            if (head.centerX <= glyph.minX || head.centerX > glyph.maxX + .8f * gap
+                    || head.minX - glyph.minX < gap * .65f || head.minX - glyph.minX > gap * 3
+                    || head.centerY < glyph.minY || head.centerY > glyph.maxY) continue;
+            int right = Math.min(glyph.maxX, head.minX - 1);
+            if (right <= glyph.minX) continue;
+            int top = Math.max(glyph.minY, Math.round(head.centerY - gap * 1.8f));
+            int bottom = Math.min(glyph.maxY, Math.round(head.centerY + gap * 1.8f));
+            if (top >= bottom) continue;
+            var seed = new Component(Math.min(glyph.area, Math.round(gap * gap)), glyph.minX, right,
+                    top, bottom, (glyph.minX + right) * .5f, head.centerY);
+            if (rawNaturalAtSeed(prepared, width, height, seed, head, gap)
+                    && rawNaturalAtSeed(source, width, height, seed, head, gap)) return true;
+            // A tall label can also be the stem of a decoded beamed attack.
+            // Require the same physical shaft and evidence it accounts for the label.
+            if (glyph.minY < frame.top + gap * .2f || head.centerX > glyph.maxX) continue;
+            var sourceStem = attachedRawStem(source, width, height, head, gap);
+            var preparedStem = attachedRawStem(prepared, width, height, head, gap);
+            if (sourceStem == null || preparedStem == null || sourceStem[2] != preparedStem[2]
+                    || Math.abs(sourceStem[0] - preparedStem[0]) > gap * .25f) continue;
+            int x = (sourceStem[0] + preparedStem[0]) / 2;
+            int first = sourceStem[2] > 0 ? head.maxY : Math.max(sourceStem[1], preparedStem[1]);
+            int last = sourceStem[2] > 0 ? Math.min(sourceStem[1], preparedStem[1]) : head.minY;
+            first = Math.max(first, glyph.minY);
+            last = Math.min(last, glyph.maxY);
+            int owned = 0;
+            for (int y = first; y <= last; y++) {
+                if (labels[y * width + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) owned++;
+            }
+            int rows = last - first + 1;
+            if (rows >= gap * 1.2f && owned >= rows * .65f) return true;
+        }
+        return false;
     }
 
     /** Deferred until the sequential accepted prior key is available. */
@@ -19883,6 +20018,14 @@ final class OmrScoreInterpreter {
             List<SignatureGlyph> naturals,
             Staff staff,
             List<AccidentalCandidate> candidates, CourtesyCancellationClosing.Witness optical) {
+        return cancellationEvidence(labels, gray, width, height, naturals, staff, candidates,
+                optical, ScoreNoteEvent.CLEF_UNKNOWN);
+    }
+
+    private static NaturalCancellation cancellationEvidence(
+            byte[] labels, byte[] gray, int width, int height, List<SignatureGlyph> naturals,
+            Staff staff, List<AccidentalCandidate> candidates, CourtesyCancellationClosing.Witness optical,
+            int fallbackClef) {
         var classes = new ArrayList<Integer>();
         if (naturals.isEmpty() || naturals.size() > 7)
             return new NaturalCancellation(classes, staff.index, staff.count, false);
@@ -19903,19 +20046,25 @@ final class OmrScoreInterpreter {
             clef = found;
             lastClef = c.maxX;
         }
+        if (clef == ScoreNoteEvent.CLEF_UNKNOWN) clef = fallbackClef;
         if (clef == ScoreNoteEvent.CLEF_UNKNOWN)
             return new NaturalCancellation(classes, staff.index, staff.count, false);
         for (SignatureGlyph glyph : naturals) {
-            Staff frame = courtesyPrintedFrame(staff, glyph.x, width);
+            float bottom;
+            float gap;
+            if (optical != null) {
+                bottom = optical.staffBottom();
+                gap = optical.gap();
+            } else {
+                Staff frame = courtesyPrintedFrame(staff, glyph.x, width);
+                if (frame == null)
+                    return new NaturalCancellation(classes, staff.index, staff.count, false);
+                bottom = frame.bottom;
+                gap = frame.gap;
+            }
             if (glyph.accidental != ScoreNoteEvent.ACCIDENTAL_NATURAL
-                    || !Float.isFinite(glyph.pitchY)
-                    || frame == null
-                    || !Float.isFinite(frame.gap)
-                    || frame.gap < 3
-                    || frame.gap > 64)
+                    || !Float.isFinite(glyph.pitchY) || !Float.isFinite(gap) || gap < 3 || gap > 64)
                 return new NaturalCancellation(classes, staff.index, staff.count, false);
-            float bottom = optical == null ? frame.bottom : optical.staffBottom();
-            float gap = optical == null ? frame.gap : optical.gap();
             float steps = (bottom - glyph.pitchY) * 2 / gap;
             int step = Math.round(steps);
             if (!Float.isFinite(steps) || Math.abs(steps - step) > .35f)
@@ -20896,6 +21045,106 @@ final class OmrScoreInterpreter {
             }
         }
         return null;
+    }
+
+    /**
+     * A symbol outside the clef/key class is weak evidence for a new, one-flat
+     * key. Require the physical B line and complete matching flat ink before
+     * elevating that symbol from local notation or page text to score state.
+     */
+    private static boolean unprovedSoloFlat(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, Staff staff, Component clef, SignatureGlyph flat,
+            Map<AccidentalCandidate, Float> recognized) {
+        if (!sameRaster(prepared, source) || prepared == source || !completeHeaderTreble(clef, staff))
+            return false;
+        AccidentalCandidate candidate = null;
+        for (var found : recognized.entrySet()) {
+            if (found.getKey().label != OmrMeasurePostProcessor.SYMBOL
+                    || Math.abs(found.getValue() - flat.x) > 1) continue;
+            candidate = found.getKey();
+            break;
+        }
+        if (candidate == null) return false;
+        var glyph = candidate.component;
+        Staff seed = headerPrintedFrame(staff, glyph.centerX);
+        for (float offset : new float[] {.6f, 1.05f, 1.5f}) {
+            int x = glyph.maxX + Math.round(seed.gap * offset);
+            for (int shift : new int[] {0, -1, 1, -2, 2, -3, 3, -4, 4}) {
+                float floor = seed.bottom + shift * seed.gap;
+                var raw = PrintedDirectionStaff.printedRules(source, width, height, x, floor, seed.gap);
+                var fixed = PrintedDirectionStaff.printedRules(prepared, width, height, x, floor, seed.gap);
+                if (raw == null || fixed == null || Math.abs(raw[0] - fixed[0]) > seed.gap * .22f
+                        || Math.abs(raw[1] - fixed[1]) > seed.gap * .09f) continue;
+                float bottom = (raw[0] + fixed[0]) * .5f;
+                float gap = (raw[1] + fixed[1]) * .5f;
+                if (Math.abs(flatPitchCenter(labels, width, candidate, gap) - (bottom - 2 * gap)) <= gap * .42f
+                        && pairedHeaderFlatShape(source, prepared, width, height, glyph, gap)) return false;
+            }
+        }
+        return true;
+    }
+
+    /** Prove a treble B-flat before a staff-owned first playable measure. */
+    private static AccidentalCandidate verifiedTrebleFlatPrefix(byte[] labels,byte[] prepared,byte[] source,
+            int width,int height,Staff staff,MeasureRegion measure,Component clef,List<AccidentalCandidate> candidates,
+            List<Component> heads) {
+        if(!sameRaster(prepared,source)||prepared==source||staff.producedRegions==null
+                || !staff.producedRegions.containsKey(measure) || !completeHeaderTreble(clef,staff))return null;
+        for(var region:staff.producedRegions.keySet())
+            if(region.left()<measure.left())return null;
+        var header=headerPrintedFrame(staff,clef.centerX);
+        float gap=header.gap,edge=measure.left()*width;
+        if(gap<9 || gap>25 || clef.maxX>=edge || edge-clef.maxX>gap*5)return null;
+        AccidentalCandidate accepted=null;
+        for(var candidate:candidates) {
+            var glyph=candidate.component;
+            if(candidate.label!=OmrMeasurePostProcessor.CLEF_OR_KEY || glyph.minX<clef.maxX
+                    || glyph.minX-clef.maxX>gap*1.4f || glyph.maxX>edge-gap*.16f
+                    || glyph.maxX-glyph.minX<gap*.42f || glyph.maxX-glyph.minX>gap*1.45f
+                    || glyph.maxY-glyph.minY<gap*1.75f || glyph.maxY-glyph.minY>gap*3.4f
+                    || Math.abs(glyph.centerY-(header.bottom-2*gap))>gap*1.35f)continue;
+            float leftPhase=Float.NaN,localGap=gap;
+            int from=glyph.maxX+Math.round(gap*.45f);
+            int end=Math.min(width-3,Math.round(Math.min(edge+gap,from+gap*2)));
+            for(int x=from;x<=end;x+=Math.max(2,Math.round(gap*.25f))) {
+                var a=PrintedDirectionStaff.printedRules(source,width,height,x,header.bottom,gap);
+                var b=PrintedDirectionStaff.printedRules(prepared,width,height,x,header.bottom,gap);
+                if(a==null||b==null||Math.abs(a[0]-b[0])>gap*.23f || Math.abs(a[1]-b[1])>gap*.09f)continue;
+                leftPhase=(a[0]+b[0])*.5f;localGap=(a[1]+b[1])*.5f;
+                break;
+            }
+
+            if(!Float.isFinite(leftPhase))continue;
+            if(Math.abs(flatPitchCenter(labels,width,candidate,localGap)-(leftPhase-2*localGap))>localGap*.36f)
+                continue;
+
+            if(!pairedHeaderFlatShape(source,prepared,width,height,glyph,localGap))continue;
+
+            var flat=glyph;
+            float spacing=localGap;
+            if(heads.stream().anyMatch(h->h.centerX>clef.maxX && h.minX<flat.maxX+spacing*.19f
+                    && h.centerY>header.top-spacing*.65f && h.centerY<header.bottom+spacing*.65f))
+                continue;
+            if(accepted!=null)return null;
+            accepted=candidate;
+        }
+        return accepted;
+    }
+
+
+    private static boolean pairedHeaderFlatShape(byte[] source,byte[] prepared,int width,int height,
+            Component glyph,float gap) {
+        int wiggle=Math.max(1,Math.round(gap*.13f));
+        int witnessed=0;
+        for(int dl=-wiggle;dl<=wiggle;dl++) for(int dr=-wiggle;dr<=wiggle;dr++)
+            for(int dt=-wiggle;dt<=wiggle;dt++) for(int db=-wiggle;db<=wiggle;db++) {
+                if(Math.abs(dl)+Math.abs(dr)+Math.abs(dt)+Math.abs(db)>wiggle*2)continue;
+                int l=glyph.minX+dl,r=glyph.maxX+dr,t=glyph.minY+dt,b=glyph.maxY+db;
+                if(PrintedFlatGlyph.matches(source,width,height,l,t,r,b,gap)
+                        && PrintedFlatGlyph.matches(prepared,width,height,l,t,r,b,gap)
+                        && ++witnessed>=2) return true;
+            }
+        return false;
     }
 
     /**
