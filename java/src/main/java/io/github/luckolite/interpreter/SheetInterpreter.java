@@ -442,10 +442,11 @@ public final class SheetInterpreter {
                 ScorePartProducerSource.capture(
                         sourceAnnotations, tabSourceGray, width, height, measures);
         var staffMeasures = List.copyOf(measures);
+        var boundSystems = selectedOrigins.resolvedSystems(geometry.measures(), geometry.labels());
         var pageAnalysis = OmrScoreInterpreter.analyzePage(
                 labels, gray, width, height, measures, annotationGray, rejectedLedgerRows, null, geometry.sourceTracks(),
                 selectedOrigins.mixedStaffFrames(geometry.measures(), geometry.labels()),
-                selectedOrigins.resolvedSystems(geometry.measures(), geometry.labels()));
+                boundSystems);
         var tieBraces = MixedStaffBrace.pageProof(pageAnalysis.tieBraces(), pageAnalysis.score().notes(),
                 selectedOrigins, geometry.measures(), geometry.labels(), pageAnalysis::physicalStaffs,
                 annotationGray, gray, width, height);
@@ -1145,7 +1146,8 @@ public final class SheetInterpreter {
                             height,
                             staffs,
                             physicalPage,
-                            phrasePending);
+                            phrasePending,
+                            boundSystems, annotationGray);
         boolean recoverDenseBeams = physicalPage >= 0 && finalInterpretation == beforeBeamCapture
                 && PrintedBeamSource.denseUnclaimedPage(finalInterpretation);
         if (physicalPage >= 0)

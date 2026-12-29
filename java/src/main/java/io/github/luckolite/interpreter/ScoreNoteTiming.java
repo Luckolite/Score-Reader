@@ -264,6 +264,7 @@ public final class ScoreNoteTiming {
         private OpeningDupleClock openingDuple;
         private java.util.Map<ScoreNoteEvent, Double> opposedThirtySecondOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> nonupletOnsets = java.util.Map.of();
+        private java.util.Map<ScoreNoteEvent, ScoreBeamSource.ResolvedColumn> printedChordColumns = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> railChordOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> repeatedTripleRailOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> opposedDottedEighthOnsets = java.util.Map.of();
@@ -306,6 +307,7 @@ public final class ScoreNoteTiming {
                 opposedThirtySecondOnsets = previous.opposedThirtySecondOnsets;
                 nonupletOnsets = previous.nonupletOnsets;
                 railChordOnsets = previous.railChordOnsets;
+                printedChordColumns = previous.printedChordColumns;
                 repeatedTripleRailOnsets = previous.repeatedTripleRailOnsets;
                 opposedDottedEighthOnsets = previous.opposedDottedEighthOnsets;
                 opposedOpeningChordOnsets = previous.opposedOpeningChordOnsets;
@@ -349,6 +351,7 @@ public final class ScoreNoteTiming {
 
         private TimingSession(ScorePageInterpretation score) {
             this(score.notes(), score.tremoloSource());
+            printedChordColumns = printedChordColumns(score);
             opposedPrintedDurations = opposedPrintedDurations(score);
             restWitnessedBeamDurations = restWitnessedBeamDurations(score);
             openingDuple = ScoreWrittenVoiceClocks.openingDupleClock(score);
@@ -462,7 +465,7 @@ public final class ScoreNoteTiming {
             List<RhythmGroup> found = rhythmGroups.get(voice);
             if (found != null) return found;
             rhythmGroupCalculations++;
-            List<RhythmGroup> result = ScoreWrittenAttackClock.buildRhythmGroups(voice);
+            List<RhythmGroup> result = ScoreWrittenAttackClock.buildRhythmGroups(voice, printedChordColumns);
             if (rhythmGroups.size() >= 8192) rhythmGroups.clear();
             rhythmGroups.put(voice, result);
             return result;
@@ -1845,6 +1848,41 @@ public final class ScoreNoteTiming {
             if (note != null
                     && note.measureIndex() == target.measureIndex()
                     && note.staffCount() == target.staffCount()) result.add(note);
+        return result;
+    }
+
+    private static java.util.Map<ScoreNoteEvent, ScoreBeamSource.ResolvedColumn> printedChordColumns(
+            ScorePageInterpretation score) {
+        if (score.beamSource().groups().isEmpty()) return java.util.Map.of();
+        var result = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreBeamSource.ResolvedColumn>();
+        var notes = score.notes();
+        for (var group : score.beamSource().resolve().groups()) {
+            for (var column : group.columns()) {
+                if (!column.usable() || column.owners().size() < 2
+                        || column.owners().size() != column.source().members().size()) continue;
+                var first = notes.get(column.owners().get(0));
+                if (first.kind() != ScoreNoteEvent.Kind.PITCHED || first.beamCount() < 1
+                        || grace(first) || first.crossStaffBeam()) continue;
+                boolean compatible = true;
+                for (int i : column.owners()) {
+                    var member = notes.get(i);
+                    if (member.measureIndex() != first.measureIndex()
+                            || member.staffIndex() != first.staffIndex()
+                            || member.staffCount() != first.staffCount()
+                            || member.kind() != first.kind()
+                            || member.stemDirection() != first.stemDirection()
+                            || member.leadingRestBeats() != first.leadingRestBeats()
+                            || member.followingRestBeats() != first.followingRestBeats()
+                            || writtenDurationBeats(member) != writtenDurationBeats(first)
+                            || grace(member) || member.crossStaffBeam()) {
+                        compatible = false;
+                        break;
+                    }
+                }
+                if (compatible)
+                    for (int i : column.owners()) result.put(notes.get(i), column);
+            }
+        }
         return result;
     }
 

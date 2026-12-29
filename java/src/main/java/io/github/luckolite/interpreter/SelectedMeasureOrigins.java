@@ -20,6 +20,8 @@ public final class SelectedMeasureOrigins {
 
     record RecoveredClosing(int formerRight, RegisteredPitch pitch) {}
 
+    record RecoveredOpening(int formerLeft, RegisteredPitch pitch) {}
+
     static final class PhysicalMember {
         final Object owner;
         final int[] rows;
@@ -31,6 +33,8 @@ public final class SelectedMeasureOrigins {
         boolean continuationSuffixOnly;
         RegisteredPitch sourceClosingPitch;
         RecoveredClosing recoveredClosing;
+        RecoveredOpening recoveredOpening;
+        RegisteredPitch measuredTail;
         RegisteredPitch registeredPitch;
         // Retain the actual measured track when later geometry is reframed.
         RegisteredPitch verifiedSuffix;
@@ -199,6 +203,8 @@ public final class SelectedMeasureOrigins {
             replaced.continuationSuffixOnly=original.continuationSuffixOnly;
             replaced.sourceClosingPitch=original.sourceClosingPitch;
             if (right == original.right) replaced.recoveredClosing = original.recoveredClosing;
+            if (left == original.left) replaced.recoveredOpening = original.recoveredOpening;
+            if (right == original.right) replaced.measuredTail = original.measuredTail;
             replaced.registeredPitch=original.registeredPitch;
             replaced.verifiedSuffix=original.verifiedSuffix;
             if (left <= original.courtesyCancellationBoundary() && right >= original.courtesyCancellationBoundary())
@@ -217,6 +223,8 @@ public final class SelectedMeasureOrigins {
             var updated=births.get(replacement);
             if(updated!=null) {
                 if (right == member.right) updated.recoveredClosing = member.recoveredClosing;
+                if (left == member.left) updated.recoveredOpening = member.recoveredOpening;
+                if (right == member.right) updated.measuredTail = member.measuredTail;
                 updated.registeredPitch=member.registeredPitch;
                 updated.verifiedSuffix=member.verifiedSuffix;
             }
@@ -273,6 +281,18 @@ public final class SelectedMeasureOrigins {
         if (member == null || start >= end || formerRight < start || formerRight >= member.right) return;
         member.recoveredClosing = new RecoveredClosing(formerRight,
                 new RegisteredPitch(track, List.of(new StaffSpan(start, end))));
+    }
+
+    void markRecoveredOpening(Object owner, StaffPitchTrack track, int start, int end, int formerLeft) {
+        var member = births.get(owner);
+        if (member == null || start >= end || start < member.left || end > formerLeft) return;
+        member.recoveredOpening = new RecoveredOpening(formerLeft,
+                new RegisteredPitch(track, List.of(new StaffSpan(start, end))));
+    }
+
+    void markMeasuredTail(Object owner, StaffPitchTrack track, List<StaffSpan> spans) {
+        var member=births.get(owner);
+        if(member!=null && !spans.isEmpty())member.measuredTail=new RegisteredPitch(track,spans);
     }
 
     List<List<PhysicalMember>> resolvedSystems(List<MeasureRegion> measures, byte[] labels) {

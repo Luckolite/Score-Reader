@@ -657,17 +657,29 @@ final class ScoreWrittenAttackClock {
     }
 
     static List<RhythmGroup> buildRhythmGroups(List<ScoreNoteEvent> voice) {
+        return buildRhythmGroups(voice, java.util.Map.of());
+    }
+
+    static List<RhythmGroup> buildRhythmGroups(List<ScoreNoteEvent> voice,
+            java.util.Map<ScoreNoteEvent, ScoreBeamSource.ResolvedColumn> printedChordColumns) {
         List<RhythmGroup> groups = new ArrayList<>();
+        ScoreNoteEvent previous = null;
         float ordinary = groupingTolerance(voice);
         for (ScoreNoteEvent note : voice) {
             RhythmGroup group = groups.isEmpty() ? null : groups.get(groups.size() - 1);
             float tolerance = ScoreWrittenClockPolicy.KEEP_ANDROID_CLOCK_REPAIRS
                     && note.isDensePrintedTuplet() ? .002f : ordinary;
-            if (group == null || note.positionInMeasure() - group.position > tolerance) {
+            // A resolved physical column joins adjacent members even when the
+            // photo has displaced one head beyond the ordinary x tolerance.
+            var column = printedChordColumns.get(note);
+            boolean samePrintedAttack = column != null && previous != null
+                    && column == printedChordColumns.get(previous);
+            if (group == null || note.positionInMeasure() - group.position > tolerance && !samePrintedAttack) {
                 group = new RhythmGroup(note.positionInMeasure());
                 groups.add(group);
             }
             group.add(note);
+            previous = note;
         }
         return groups;
     }

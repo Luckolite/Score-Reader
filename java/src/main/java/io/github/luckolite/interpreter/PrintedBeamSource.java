@@ -558,6 +558,13 @@ public final class PrintedBeamSource {
             List<PlayingTechniqueDetector.Staff> staffs,
             int physicalPage,
             PrintedPhraseEndpoints.Pending pending) {
+        return apply(score, labels, gray, width, height, staffs, physicalPage, pending, List.of(), null);
+    }
+
+    static ScorePageInterpretation apply(
+            ScorePageInterpretation score, byte[] labels, byte[] gray, int width, int height,
+            List<PlayingTechniqueDetector.Staff> staffs, int physicalPage, PrintedPhraseEndpoints.Pending pending,
+            List<List<SelectedMeasureOrigins.PhysicalMember>> physicalSystems, byte[] original) {
         return applyWithCaretLimits(
                 score,
                 labels,
@@ -572,7 +579,7 @@ public final class PrintedBeamSource {
                 Long.MAX_VALUE,
                 Long.MAX_VALUE,
                 Long.MAX_VALUE,
-                pending);
+                pending, physicalSystems, original);
     }
 
     static ScorePageInterpretation applyWithCaretLimits(
@@ -603,7 +610,7 @@ public final class PrintedBeamSource {
                 producerLimit,
                 admissionLimit,
                 storageLimit,
-                null);
+                null, List.of(), null);
     }
 
     private static ScorePageInterpretation applyWithCaretLimits(
@@ -620,7 +627,8 @@ public final class PrintedBeamSource {
             long producerLimit,
             long admissionLimit,
             long storageLimit,
-            PrintedPhraseEndpoints.Pending pending) {
+            PrintedPhraseEndpoints.Pending pending,
+            List<List<SelectedMeasureOrigins.PhysicalMember>> physicalSystems, byte[] original) {
         if (score == null || physicalPage < 0) return score;
         if (!score.beamSource().groups().isEmpty()
                 || !score.beamSource().detachedColumns().isEmpty()) return score;
@@ -650,7 +658,7 @@ public final class PrintedBeamSource {
                         8_000_000,
                         256_000_000,
                         64_000_000,
-                        evidence);
+                        evidence, physicalSystems, original);
         if (!result.statistics().refusal().isEmpty()) return score;
         var heads =
                 PrintedSlurContext.geometryHeads(score.notes(), score.measures(), width, height);
@@ -1176,7 +1184,7 @@ public final class PrintedBeamSource {
                 shaftAllowance,
                 geometryAllowance,
                 flagAllowance,
-                null);
+                null, List.of(), null);
     }
 
     private static Capture capture(
@@ -1190,7 +1198,8 @@ public final class PrintedBeamSource {
             long shaftAllowance,
             long geometryAllowance,
             long flagAllowance,
-            CaretEvidence evidence) {
+            CaretEvidence evidence,
+            List<List<SelectedMeasureOrigins.PhysicalMember>> physicalSystems, byte[] original) {
         int count = score == null ? 0 : score.notes().size(),
                 bound = 0,
                 bodies = 0,
@@ -1260,6 +1269,7 @@ public final class PrintedBeamSource {
             }
             // Cache only raw staff projections. Ownership and ambiguity stay per head.
             var rows = new PrintedBeamLocalFrame.Rows[lanes.size()];
+            var physicalLanes = new PhysicalBeamFrames(physicalSystems, original, gray, width, height);
             Binding[] bindings = new Binding[count];
             boolean[] body = new boolean[count];
             boolean[] displaced = new boolean[count];
@@ -1280,7 +1290,7 @@ public final class PrintedBeamSource {
                                 contextBudget,
                                 score,
                                 pixelFrame,
-                                page, rows);
+                                page, rows, physicalLanes);
                 bindings[owner] = binding;
                 var row = new LinkedHashMap<String, Object>();
                 row.put("owner", owner);
@@ -2309,7 +2319,8 @@ public final class PrintedBeamSource {
             FaintQuarterRestInk.Budget contextBudget,
             ScorePageInterpretation score,
             PrintedBeamShaftPixels.Frame pixelFrame,
-            int page, PrintedBeamLocalFrame.Rows[] rows) {
+            int page, PrintedBeamLocalFrame.Rows[] rows,
+            PhysicalBeamFrames physicalLanes) {
         // Covers the additive attempt result and constant wrapper work, before allocation.
         FaintQuarterRestInk.charge(contextBudget, 64, 64);
         var ambiguity = new BindingAttempt();
@@ -2363,7 +2374,116 @@ public final class PrintedBeamSource {
             found = new Binding(lane, frame.bottom(), frame.gap());
         }
 
-        return found;
+        return found != null ? found : bindVerifiedPhysicalFrame(
+                head, note, lanes, score, physicalLanes, budget);
+    }
+
+    private static Binding bindVerifiedPhysicalFrame(PrintedSlurOwners.Location head,
+            ScoreNoteEvent note, List<Lane> lanes, ScorePageInterpretation score,
+            PhysicalBeamFrames physicalLanes, Work budget) {
+        if (physicalLanes.systems.isEmpty() || note.measureIndex() < 0 || note.measureIndex() >= score.measures().size())
+            return null;
+        var system = physicalLanes.systems.get(score.measures().get(note.measureIndex()));
+        if (system == null || note.staffCount() != system.size()
+                || note.staffIndex() < 0 || note.staffIndex() >= system.size()) return null;
+        var member = system.get(note.staffIndex());
+        if (head.x() < member.left || head.x() > member.right) return null;
+        var phase = verifiedPhase(member, head.x());
+        if (phase == null) phase = physicalLanes.bracket(member, head.x());
+        if (phase == null || phase.length != 2 || Math.abs(head.y() - (phase[0] - note.staffStep() * phase[1] * .5f))
+                > phase[1] * .45f) return null;
+        Lane owner = null;
+        float center = (member.rows[0] + member.rows[4]) * .5f;
+        for (var lane : lanes) {
+            budget.take(8);
+            var staff = lane.staff();
+            if (staff.index() != note.staffIndex() || staff.count() != note.staffCount()
+                    || Math.abs((staff.top() + staff.bottom()) * .5f - center) > member.gap * 1.65f)
+                continue;
+            if (owner != null) return null;
+            owner = lane;
+        }
+        return owner == null ? null : new Binding(owner, phase[0], phase[1]);
+    }
+
+    private static final float[] CONFLICTING_PHASE = new float[0];
+
+    private static final class PhysicalBeamFrames {
+        final Map<MeasureRegion, List<SelectedMeasureOrigins.PhysicalMember>> systems = new IdentityHashMap<>();
+        final Map<SelectedMeasureOrigins.PhysicalMember, Map<Integer, Optional<float[]>>> samples = new IdentityHashMap<>();
+        final byte[] original, prepared;
+        final int width, height;
+        int remainingSamples = 512;
+
+        PhysicalBeamFrames(List<List<SelectedMeasureOrigins.PhysicalMember>> physicalSystems,
+                byte[] original, byte[] prepared, int width, int height) {
+            this.original = original;
+            this.prepared = prepared;
+            this.width = width;
+            this.height = height;
+            for (var system : physicalSystems)
+                for (var staff : system)
+                    for (var measure : staff.resolvedRegions.keySet()) systems.put(measure, system);
+        }
+
+        float[] bracket(SelectedMeasureOrigins.PhysicalMember member, float x) {
+            if (original == null || original == prepared || original.length != prepared.length
+                    || member.gap < 9 || member.gap > 22) return null;
+            int stride = Math.round(member.gap * 2.2f);
+            int left = member.left + (int) ((x - member.left) / stride) * stride;
+            int right = left + stride;
+            if (left <= member.left || right >= member.right) return null;
+            var points = samples.computeIfAbsent(member, unused -> new HashMap<>());
+            var a = sample(points, member, left);
+            var b = sample(points, member, right);
+            if (a == null && left - stride > member.left) {
+                left -= stride;
+                a = sample(points, member, left);
+            } else if (b == null && right + stride < member.right) {
+                right += stride;
+                b = sample(points, member, right);
+            }
+            if (a == null || b == null || Math.abs(a[1] - b[1]) > member.gap * .12f
+                    || Math.abs(a[0] - b[0]) > (right - left) * .25f) return null;
+            float fraction = (x - left) / (right - left);
+            return new float[]{a[0] + fraction * (b[0] - a[0]), a[1] + fraction * (b[1] - a[1])};
+        }
+
+        private float[] sample(Map<Integer, Optional<float[]>> points,
+                SelectedMeasureOrigins.PhysicalMember member, int x) {
+            var cached = points.get(x);
+            if (cached != null) return cached.orElse(null);
+            if (remainingSamples == 0) return null;
+            remainingSamples--;
+            var rails = member.physicalRows(x, width);
+            float[] phase = null;
+            if (rails != null) {
+                float gap = (rails[4] - rails[0]) * .25f;
+                float slope = member.track == null ? member.slope
+                        : (member.track.at(x + gap)[0] - member.track.at(x - gap)[0]) / (2 * gap);
+                phase = OmrMeasurePostProcessor.samplePhysicalStaff(original, prepared, width, height,
+                        x, rails[4], gap, slope);
+            }
+            points.put(x, Optional.ofNullable(phase));
+            return phase;
+        }
+    }
+
+    private static float[] verifiedPhase(SelectedMeasureOrigins.PhysicalMember member, float x) {
+        var proofs = new SelectedMeasureOrigins.RegisteredPitch[]{member.registeredPitch, member.verifiedSuffix,
+                member.measuredTail, member.recoveredOpening == null ? null : member.recoveredOpening.pitch(),
+                member.recoveredClosing == null ? null : member.recoveredClosing.pitch()};
+        float[] result = null;
+        for (var proof : proofs) {
+            var phase = proof == null ? null : proof.at(x);
+            if (phase == null) continue;
+            if (result != null && (Math.abs(result[0] - phase[0]) > result[1] * .2f
+                    || Math.abs(result[1] - phase[1]) > result[1] * .08f)) return CONFLICTING_PHASE;
+            result = phase;
+        }
+        if (result == null && member.track != null && member.track.verifiedAt(x))
+            result = member.track.at(x);
+        return result;
     }
 
     /** Bracket a head outside the verified track with two raw five-rule samples on the open side. */
@@ -2437,6 +2557,13 @@ public final class PrintedBeamSource {
                 bottom = at[0];
                 gap = at[1];
             } else {
+                // Both searched columns use the same nominal row. Their last
+                // observed bands bound the interpolated bottom before any scan.
+                float phaseLimit = Math.max(2, (int) Math.ceil(s.gap() * .4)) + 1f;
+                float pitchLimit = note.staffCount() == 1 && note.staffStep() >= 13
+                        && note.staffStep() <= 24 && note.beamCount() >= 1 ? .801f : .451f;
+                if (!PrintedBeamBindingRange.possible(head.y(), note.staffStep(), s.bottom(),
+                        s.gap(), phaseLimit, s.gap() * .12001f, pitchLimit)) continue;
                 PrintedBeamRuleWitness.Witness left = null, right = null;
                 int lx = 0, rx = 0;
                 // A long beam can cover the nearby staff rules. Only a beamed head in the

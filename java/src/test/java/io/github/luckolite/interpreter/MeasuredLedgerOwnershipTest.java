@@ -1,0 +1,85 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.Arrays;
+import org.junit.Test;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public final class MeasuredLedgerOwnershipTest {
+    private static final int W=360,H=180,X=160,FLOOR=103,GAP=12,Y=FLOOR+GAP;
+    private static final int MIN=X-8, MAX=X+8;
+
+    @Test public void aPaperShadowDoesNotEraseTheAttachedLedgerWing() throws Exception {
+        byte[] raw = paper(180);
+        for (int x = X-70; x<=X+70; x++) raw[Y*W+x] = (byte) 105;
+        byte[] corrected = paper(240);
+        for (int x=MIN; x<=MAX+5; x++) corrected[Y*W+x] = 55;
+        assertTrue(proved(raw,corrected));
+    }
+
+    @Test public void aWingMissingInEitherPlaneCannotSupportTheLedger() throws Exception {
+        byte[] onlyBody = paper(200);
+        byte[] wing = paper(240);
+        for (int x=MIN; x<=MAX; x++) onlyBody[Y*W+x] = 65;
+        for (int x=MIN; x<=MAX+5; x++) wing[Y*W+x] = 55;
+        assertFalse(proved(onlyBody,wing));
+        assertFalse(proved(wing,onlyBody));
+    }
+
+    @Test public void curvedStaffRequiresAFirstLedgerAcrossBothSidesOfTheHead() throws Exception {
+        byte[] raw = slopedLedgers(165, 65, 8);
+        byte[] corrected = slopedLedgers(245, 38, 8);
+        assertTrue(provedSlopedPair(raw, corrected));
+        assertFalse(provedSlopedPair(slopedLedgers(165, 65, 4), corrected));
+        assertFalse(provedSlopedPair(raw, slopedLedgers(245, 38, 4)));
+        assertFalse(provedSlopedPair(raw, paper(245)));
+    }
+
+    private static boolean provedSlopedPair(byte[] raw, byte[] corrected) throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = component.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
+                float.class, float.class);
+        ctor.setAccessible(true);
+        int centerY = FLOOR + Math.round(GAP * 2.5f);
+        var head = ctor.newInstance(185, MIN, MAX, centerY - 6, centerY + 6, (float) X, (float) centerY);
+        var verify = OmrScoreInterpreter.class.getDeclaredMethod("slopedLedgerPair",
+                byte[].class, byte[].class, int.class, int.class, component, float[].class, int.class,
+                StaffPitchTrack.class);
+        verify.setAccessible(true);
+        var phase = new float[]{FLOOR, GAP};
+        var track = StaffPitchTrack.linear(W, FLOOR, GAP, .14f);
+        return (Boolean) verify.invoke(null, raw, corrected, W, H, head, phase, -5, track);
+    }
+
+    private static byte[] slopedLedgers(int background, int ink, int leftFirst) {
+        byte[] raster = paper(background);
+        for (int rule = 1; rule <= 2; rule++) {
+            int left = rule == 1 ? leftFirst : 8;
+            for (int dx = -left; dx <= 9; dx++) {
+                int y = FLOOR + rule * GAP + Math.round(dx * .14f);
+                raster[y * W + X + dx] = (byte) ink;
+            }
+        }
+        return raster;
+    }
+
+    private static boolean proved(byte[] raw, byte[] corrected) throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var ctor = component.getDeclaredConstructor(int.class,int.class,int.class,int.class,int.class,
+                float.class,float.class);
+        ctor.setAccessible(true);
+        var head = ctor.newInstance(185,MIN,MAX,Y-6,Y+6,(float)X,(float)Y);
+        var verify = OmrScoreInterpreter.class.getDeclaredMethod("provedMeasuredLedgerStep",
+                byte[].class,byte[].class,int.class,int.class,component,float.class,float.class,int.class);
+        verify.setAccessible(true);
+        return (Boolean) verify.invoke(null,raw,corrected,W,H,head,(float)FLOOR,(float)GAP,-2);
+    }
+
+    private static byte[] paper(int value) {
+        var gray = new byte[W*H];
+        Arrays.fill(gray,(byte)value);
+        return gray;
+    }
+}
