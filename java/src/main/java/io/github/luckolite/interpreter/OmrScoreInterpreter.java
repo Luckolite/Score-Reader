@@ -15374,6 +15374,26 @@ final class OmrScoreInterpreter {
                 if (noteStaffs[i] != staff) continue;
                 int active = initial;
                 for (ClefGlyph clef : clefs) if (clef.x < n.head.centerX) active = clef.clef;
+                // A recovered rectangular head can cover the dots of an inline F clef.
+                // Displaced-second alignment has already snapped it onto the following chord.
+                if (active == ScoreNoteEvent.CLEF_TREBLE && !clefs.isEmpty()
+                        && n.event.staffStep() >= 5 && n.event.staffStep() <= 7
+                        && n.head.area == (n.head.maxX - n.head.minX + 1) * (n.head.maxY - n.head.minY + 1)) {
+                    for (var clef : clefs) {
+                        if (clef.clef != ScoreNoteEvent.CLEF_BASS || clef.x < n.head.centerX
+                                || clef.x - n.head.centerX > .3f * staff.gap) continue;
+                        for (int k = 0; k < result.size(); k++) {
+                            var other = result.get(k);
+                            if (noteStaffs[k] == staff && other.event.measureIndex() == n.event.measureIndex()
+                                    && other.event.positionInMeasure() == n.event.positionInMeasure()
+                                    && other.head.minX > clef.x && other.head.centerX - clef.x < 2 * staff.gap
+                                    && Math.abs(other.event.staffStep() - n.event.staffStep()) == 1) {
+                                cueFragments.add(n.head);
+                                break;
+                            }
+                        }
+                    }
+                }
                 if (active == ScoreNoteEvent.CLEF_TREBLE && n.event.stemDirection() == 0
                         && n.event.unbeamedDurationBeats() == 4 && n.event.augmentationDots() == 1
                         && n.event.staffStep() >= 5 && n.event.staffStep() <= 8

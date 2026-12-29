@@ -8882,6 +8882,49 @@ final class OmrMeasurePostProcessor {
     }
 
 
+
+    private static List<Integer> trimUnsharedCropCut(List<Integer> cuts, List<Integer> other,
+            int width, float gap) {
+        int i = cuts.size() - 2;
+        if (i < 3 || cuts.get(i + 1) < width - gap || width - cuts.get(i) > 5 * gap
+                || ownsInteriorCut(other, cuts.get(i), Math.round(gap))
+                || !ownsInteriorCut(other, cuts.get(i - 1), Math.round(gap * .3f))) return cuts;
+        var result = new ArrayList<>(cuts);
+        result.remove(i);
+        return result;
+    }
+
+    /** Dense beams can obscure the flanks of a continuous bar. Require two independent
+     * interior cuts through both complete staves on the original and prepared images. */
+    private static boolean continuousSharedBars(StaffRun upper, StaffRun lower, byte[] source,
+            byte[] gray, int width, int height, float gap) {
+        if (gray == null || source == null || upper.boundaries.size() < 4 || lower.boundaries.size() < 4
+                || Math.abs(upper.gap - lower.gap) > gap * .1f) return false;
+        int first = -1;
+        for (int i = 1; i + 1 < upper.boundaries.size(); i++) {
+            int x = upper.boundaries.get(i);
+            if (first >= 0 && x - first < gap * 5
+                    || !ownsInteriorCut(lower.boundaries, x, Math.round(gap * .3f))) continue;
+            int top = Math.round(dividerStaffFloor(upper, x, width) - 4 * dividerStaffGap(upper, x));
+            int bottom = Math.round(dividerStaffFloor(lower, x, width));
+            if (top < 0 || bottom >= height || bottom <= top) continue;
+            int radius = Math.max(1, Math.round(gap * .24f));
+            for (int col = Math.max(0, x - radius); col <= Math.min(width - 1, x + radius); col++) {
+                int hits = 0;
+                for (int y = top; y <= bottom; y++) {
+                    int p = y * width + col;
+                    if ((gray[p] & 255) < 170 && (source[p] & 255) < 170) hits++;
+                    if (y - top + 1 - hits > (bottom - top + 1) * .04f) break;
+                }
+                if (hits < (bottom - top + 1) * .96f) continue;
+                if (first >= 0) return true;
+                first = x;
+                break;
+            }
+        }
+        return false;
+    }
+
     private static List<SystemRun> mergeAlignedStaffs(
             List<StaffRun> staffs, byte[] gray, int width, int height) {
         return mergeAlignedStaffs(staffs, null, gray, width, height);
@@ -8931,6 +8974,10 @@ final class OmrMeasurePostProcessor {
                 int recoveredDivider = gray != null && previous.members.size() == 1
                         ? missedTwoBarFrameDivider(gray, width, height, previous.lastStaff, staff, gap) : -1;
                 StaffRun cue = previous.lastStaff;
+                boolean densePair = !visiblyConnected && !paleLeftConnector && !wideEngraving
+                        && previous.members.size() == 1 && verticalGap >= gap * 2
+                        && verticalGap <= gap * MAX_GRAND_STAFF_SEPARATION_GAPS
+                        && continuousSharedBars(previous.lastStaff, staff, source, gray, width, height, gap);
                 boolean insetCue =
                         labels != null
                                 && insetCueStaff(gray, width, height, cue, staff)
@@ -8946,6 +8993,7 @@ final class OmrMeasurePostProcessor {
                                         >= cue.gap * cue.gap * .4f;
                 if ((compactAligned && (gray == null || verticalGap < 0))
                         || visiblyConnected
+                        || densePair
                         || wideEngraving
                         || paleLeftConnector
                         || recoveredDivider >= 0
@@ -9029,6 +9077,10 @@ final class OmrMeasurePostProcessor {
                                         member -> ownsInteriorCut(member.boundaries, priorCuts.get(0), tolerance))) {
                             upperBoundaries = priorCuts.subList(1, priorCuts.size());
                         }
+                    }
+                    if (densePair) {
+                        upperBoundaries = trimUnsharedCropCut(upperBoundaries, staff.boundaries, width, gap);
+                        lowerBoundaries = trimUnsharedCropCut(lowerBoundaries, previous.boundaries, width, gap);
                     }
                     previous.bottom = staff.bottom;
                     previous.lastStaff = staff;
