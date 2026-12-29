@@ -866,7 +866,48 @@ final class PrintedRepeatNavigation {
         if (sourcePage != 0 || score.measures().isEmpty()) return false;
         int number = score.firstMeasureNumber();
         return number == 1 || number == 0 && words != null && ink != null && ink.length == (long) width * height
-                && PrintedNumberedRowLoops.openingHeading(score, words, ink, width, height);
+                && (PrintedNumberedRowLoops.openingHeading(score, words, ink, width, height)
+                    || titleAndCredit(score, ink, width, height));
+    }
+
+    // OCR can omit a one-word heading completely. Require a printed opening meter,
+    // an isolated large centered title and a smaller right-aligned credit below it.
+    private static boolean titleAndCredit(ScorePageInterpretation score, byte[] ink, int width, int height) {
+        if (width < 320 || score.measures().isEmpty() || score.meterChanges().isEmpty()
+                || score.meterChanges().get(0).measureIndex() != 0) return false;
+        int limit = Math.min(Math.round(score.measures().get(0).top() * height), height / 3);
+        if (limit < height * .09f || limit < width * .08f) return false;
+        int title = 0, last = -1, top = 0, left = width, right = -1;
+        int tolerance = Math.max(1, width / 900);
+        for (int y = 0; y < limit; y++) {
+            int start = width, end = -1, pixels = 0;
+            for (int x = 0; x < width; x++) {
+                if ((ink[y * width + x] & 255) >= 145) continue;
+                start = Math.min(start, x);
+                end = x;
+                pixels++;
+            }
+            if (pixels > width / 400) {
+                if (last < 0) top = y;
+                last = y;
+                left = Math.min(left, start);
+                right = Math.max(right, end);
+            } else if (last >= 0 && y - last > tolerance) {
+                int size = last - top + 1;
+                if (title == 0) {
+                    if (size >= width * .022f && size < width * .075f && top > size / 2
+                            && Math.abs(left + right - width) < width * .075f
+                            && right - left >= width * .18f && right - left < width * .8f) title = size;
+                    else if (size >= width * .009f) return false;
+                } else if (size > title * .28f && size < title * .8f && left > width * .52f
+                        && right > width * .83f && right - left > width * .13f
+                        && limit - last > size) return true;
+                last = -1;
+                left = width;
+                right = -1;
+            }
+        }
+        return false;
     }
 
     static Result assemble(

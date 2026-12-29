@@ -21,6 +21,19 @@ public final class CenteredWholeMeasureRestTest {
     private static final ScoreNoteEvent LOWER = new ScoreNoteEvent(
             0, .5f, 5, 1, 2, .64f, false, 0, 0);
 
+    @Test public void recognizesAnEdgeAliasWhenContrastCorrectionThickensTheRule() {
+        byte[] source = raster(true, true);
+        byte[] prepared = source.clone();
+        for (int y = TOP + GAP - 4; y < TOP + GAP; y++)
+            Arrays.fill(prepared, y * WIDTH + OPEN, y * WIDTH + CLOSE, (byte) 140);
+        var alias = new ScoreNoteEvent(0, .5f + 8f / (CLOSE - OPEN), 5, 0, 2,
+                (TOP + GAP + 5f) / HEIGHT, false, 0, 0);
+        var result = reconcile(List.of(alias, LOWER), prepared, source);
+        assertEquals(List.of(LOWER), result.notes());
+        assertTrue(result.rests().get(0).isFullMeasure());
+        assertEquals(List.of(alias, LOWER),
+                reconcile(List.of(alias, LOWER), prepared, raster(false, true)).notes());
+    }
     @Test public void restoresFullMeasureRestAndKeepsTheOtherStaff() {
         byte[] original = raster(true, true);
         var result = reconcile(List.of(ALIAS, LOWER), original.clone(), original);

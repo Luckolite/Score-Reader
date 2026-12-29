@@ -866,6 +866,28 @@ final class PrintedRepeatGlyphs {
         return inner;
     }
 
+    /** Exclude the actual repeat dots before assigning durations to adjacent chords.
+     * A genuine augmentation dot farther left keeps its own engraving slot. */
+    static boolean outgoingDot(byte[] ink, int w, int h, float x, float y, float gap) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 5) || gap > Math.min(w,h)/8f
+                || x < gap || x >= w - gap || y < 2 * gap || y >= h - 2 * gap) return false;
+        int cx = Math.round(x);
+        int flank = Math.round(gap * .36f);
+        for (int side : new int[] {-1, 1}) {
+            int other = Math.round(y + side * gap);
+            int at = other * w + cx;
+            if ((ink[at] & 255) >= 140 || (ink[at - flank] & 255) < 170 || (ink[at + flank] & 255) < 170)
+                continue;
+            float middle = (y + other) * .5f;
+            var inner = repeatInner(bars(ink, w, h, x, middle, gap, gap, 1), x, gap);
+            if (inner != null && inner.center() - x < gap * 1.1f
+                    && (staffRails(ink, w, h, x, middle, gap, 1)
+                        || staffRails(ink, w, h, x, middle, gap, 1,
+                                Math.round(gap * .4f), Math.round(gap * 1.25f)))) return true;
+        }
+        return false;
+    }
+
     private static boolean staffRails(
             byte[] gray, int width, int height, float cx, float cy, float gap, int barSide) {
         if (staffRails(gray, width, height, cx, cy, gap, barSide,

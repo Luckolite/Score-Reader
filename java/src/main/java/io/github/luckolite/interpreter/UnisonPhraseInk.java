@@ -409,4 +409,145 @@ final class UnisonPhraseInk {
         }
         return false;
     }
+
+    /** A downstem beside a beamed unison belongs to the sustained voice. A single
+     * continuous beam over each group proves the moving notes' own subdivision. */
+    static <T> List<ScoreNoteEvent> opposedBeamValues(List<ScoreNoteEvent> notes, List<T> owners,
+            List<ScoreRestEvent> rests,
+            List<MeasureRegion> bars, List<SixteenthRestDetector.Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (gray == null || raw == null || gray.length != (long) w * h || raw.length != gray.length
+                || owners.size() != notes.size() || notes.size() < 9) return notes;
+        var byBar = new java.util.LinkedHashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffIndex() == 1 && n.staffCount() == 2)
+                byBar.computeIfAbsent(n.measureIndex(), ignored -> new ArrayList<>()).add(i);
+        }
+        for (var r : rests) if (r.staffIndex() == 1) byBar.remove(r.measureIndex());
+        ArrayList<ScoreNoteEvent> changed = null;
+        for (var entry : byBar.entrySet()) {
+            var ids = entry.getValue();
+            if (ids.size() < 9 || ids.size() > 10) continue;
+            var bar = bars.get(entry.getKey());
+            if (bar.cadenceQuarterBeats() != 0) continue;
+            ids.sort(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var first = notes.get(ids.get(0));
+            float gap = 0;
+            for (var staff : staffs) {
+                if (staff.count() == 2 && staff.index() == 1
+                        && Math.abs(staff.bottom() - first.pageY() * h) < staff.gap() * 2.5f)
+                    gap = staff.gap();
+            }
+            if (gap < 10 || gap > 30) continue;
+            int[] moving = new int[8], held = {-1,-1};
+            float[] x = new float[8];
+            int count = 0;
+            boolean valid = true;
+            for (int i : ids) {
+                var n = notes.get(i);
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.augmentationDots() != 0
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.crossStaffBeam()
+                        || n.tupletDivisor() != 1 || n.boundaryTies() != 0 || n.tiedFromPrevious()
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) {
+                    valid = false;
+                    break;
+                }
+                float px = w * (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure());
+                if (count % 4 == 1 && n.stemDirection() <= 0 && held[count/4] == -1) {
+                    var up = notes.get(moving[count-1]);
+                    if ((n.articulations() & ~NoteOrnament.GRACE) != 0
+                            || n.clefBottomDiatonic() != up.clefBottomDiatonic()
+                            || n.staffStep() != up.staffStep() || n.writtenAccidental() != up.writtenAccidental()
+                            || Math.abs(n.pageY() - up.pageY()) * h > gap * .25f
+                            || px - x[count-1] < gap || px - x[count-1] > gap * 1.75f
+                            || !downStem(raw, w, h, px, n.pageY()*h, gap)
+                            || !downStem(gray, w, h, px, n.pageY()*h, gap)) {
+                        valid = false;
+                        break;
+                    }
+                    held[count/4] = i;
+                } else {
+                    if (count == 8 || n.stemDirection() != 1 || n.beamCount() < 1 || n.beamCount() > 2
+                            || ScoreNoteTiming.grace(n) || !shaft(raw, w, h, px, n.pageY()*h, gap, 1)
+                            || count > 0 && (px - x[count-1] < 1.9f*gap || px - x[count-1] > 4.5f*gap)) {
+                        valid = false;
+                        break;
+                    }
+                    moving[count] = i;
+                    x[count++] = px;
+                }
+            }
+            if (!valid || count != 8) continue;
+            for (int k = 0; k < 8; k += 4) {
+                float y = notes.get(moving[k]).pageY()*h;
+                // An unlabelled companion must still have a separate shaft and a smaller
+                // printed head to the right of the first moving attack.
+                if (held[k/4] < 0 && (!smallCompanion(raw, w, h, x[k], y, gap)
+                        || !smallCompanion(gray, w, h, x[k], y, gap))) valid = false;
+                if (!singleFlatBeam(raw, w, h, x[k], x[k+3], y, gap)
+                        || !singleFlatBeam(gray, w, h, x[k], x[k+3], y, gap)) valid = false;
+            }
+            if (!valid) continue;
+            if (changed == null) changed = new ArrayList<>(notes);
+            for (int i : moving) changed.set(i, notes.get(i).withBeamAndStem(1, 1, 0));
+            for (int k = 0; k < 2; k++) {
+                int i = held[k];
+                int up = moving[k*4];
+                var attack = notes.get(up);
+                if (i >= 0) {
+                    changed.set(i, notes.get(i).withBeamAndStem(0, -1, 2).withArticulations(0)
+                            .withPositionInMeasure(attack.positionInMeasure()));
+                } else {
+                    // Keep the same source owner as the shared attack, appending so
+                    // previously established clock and tremolo indices remain stable.
+                    changed.add(attack.withBeamAndStem(0, -1, 2).withArticulations(0));
+                    owners.add(owners.get(up));
+                }
+            }
+        }
+        return changed == null ? notes : changed;
+    }
+
+    private static boolean smallCompanion(byte[] ink, int w, int h, float x, float y, float gap) {
+        if (x < 0 || x + 2.5f*gap >= w || y < gap || y + 2*gap >= h) return false;
+        int radius = Math.round(.25f*gap);
+        for (int u = Math.round(x+gap); u <= x+1.65f*gap; u++) {
+            if (!downStem(ink, w, h, u, y, gap)) continue;
+            int rows = 0;
+            for (int v = Math.round(y-.57f*gap); v <= y+.32f*gap; v++) {
+                int dark = 0;
+                for (int j = u-radius; j <= u+radius; j++) if ((ink[v*w+j]&255) < 150) dark++;
+                if (dark >= 1.6f*radius) rows++;
+            }
+            if (rows > .55f*gap) return true;
+        }
+        return false;
+    }
+
+    private static boolean downStem(byte[] ink, int w, int h, float x, float y, float gap) {
+        int top = Math.round(y + gap*.24f), bottom = Math.round(y + gap*1.38f);
+        if (top < 0 || bottom >= h || x < gap || x >= w) return false;
+        for (int u = Math.round(x - gap*.7f); u <= x - gap*.17f; u++) {
+            int hits = 0;
+            for (int v = top; v <= bottom; v++) if ((ink[v*w+u]&255)<185) hits++;
+            if (hits >= (bottom-top+1)*.87f) return true;
+        }
+        return false;
+    }
+
+    private static boolean singleFlatBeam(byte[] ink, int w, int h, float a, float b, float y, float gap) {
+        int left = Math.round(a + gap*.8f), right = Math.round(b + gap*.2f);
+        int top = Math.round(y - 6*gap), bottom = Math.round(y - 2.7f*gap);
+        if (top < 0 || bottom >= h || left < 0 || right >= w) return false;
+        int runs = 0, thickness = 0;
+        for (int v = top; v <= bottom; v++) {
+            int hits = 0;
+            for (int u = left; u <= right; u++) if ((ink[v*w+u]&255)<140) hits++;
+            if (hits >= (right-left+1)*.9f) {
+                if (++thickness == Math.round(gap*.5f)) runs++;
+            } else thickness = 0;
+        }
+        return runs == 1;
+    }
 }

@@ -352,7 +352,8 @@ final class ClippedStaffFrame {
                 break;
             }
         }
-        if (count < 7 || positions[count - 1] - positions[0] < .5f * w) return null;
+        if (count < 7 || positions[count - 1] - positions[0] < .5f * w)
+            return projectedEdge(labels, gray, w, h, gap, upper);
         double sx = 0, sy = 0, sxx = 0, sxy = 0, sum = 0;
         for (int i = 0; i < count; i++) {
             float x = positions[i], y = bottoms[i];
@@ -367,6 +368,42 @@ final class ClippedStaffFrame {
                     || Math.abs(pitches[i] - step) > .10f * step) return null;
         Frame frame = upper ? new Frame(h - 1 - base, h - 1 - top, step, -slope)
                 : new Frame(top, base, step, slope);
+        return visibleThreeRuleHead(labels, gray, w, h, frame, upper) ? frame : null;
+    }
+
+    // Dense chords can interrupt a different line in each local window. Require four
+    // separated full-page peaks with matching staff labels, plus the caller's edge bars.
+    private static Frame projectedEdge(byte[] labels, byte[] gray, int w, int h, float gap, boolean upper) {
+        if (gap < 8 || gap > 36 || h < 10 * gap) return null;
+        float[] lines = new float[4];
+        int n = 0, start = -1;
+        for (int y = h - Math.round(5.4f * gap); y <= h; y++) {
+            int dark = 0, staff = 0;
+            if (y < h) {
+                int row = (upper ? h - 1 - y : y) * w;
+                for (int x = 0; x < w; x++) {
+                    if ((gray[row + x] & 255) >= 165) continue;
+                    dark++;
+                    if (labels[row + x] == OmrMeasurePostProcessor.STAFF) staff++;
+                }
+            }
+            if (dark >= w * .48f && staff >= w * .12f) {
+                if (start < 0) start = y;
+            } else if (start >= 0) {
+                if (n == lines.length || y - start > gap * .5f) return null;
+                lines[n++] = (start + y - 1) * .5f;
+                start = -1;
+            }
+        }
+        if (n != 4) return null;
+        float step = (lines[3] - lines[0]) / 3;
+        if (Math.abs(step - gap) > .12f * gap || h - lines[3] < step * .2f
+                || h - lines[3] > step * .95f
+                || Math.abs(lines[1] - lines[0] - step) > .13f * step
+                || Math.abs(lines[2] - lines[0] - 2 * step) > .13f * step) return null;
+        float top = lines[0], bottom = top + 4 * step;
+        var frame = upper ? new Frame(h - 1 - bottom, h - 1 - top, step, 0)
+                : new Frame(top, bottom, step, 0);
         return visibleThreeRuleHead(labels, gray, w, h, frame, upper) ? frame : null;
     }
 

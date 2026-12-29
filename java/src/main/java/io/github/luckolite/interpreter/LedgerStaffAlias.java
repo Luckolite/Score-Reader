@@ -56,7 +56,18 @@ final class LedgerStaffAlias {
         }
         int stride = Math.max(1, width / 768);
         int candidateColumns = completeColumns(gray, width, height, stride, aliasGap, alias);
-        if ((long) candidateColumns * stride >= width * .27f) return false;
+        if ((long) candidateColumns * stride >= width * .27f) {
+            // A run of high chords can supply two more lines above a printed staff.
+            // Only compare overlapping phases, and preserve a continuous short staff.
+            if (offset != -2 || aliasLeft >= 0) return false;
+            int bodyColumns = completeColumns(gray, width, height, stride, printedGap, printed);
+            if ((long) bodyColumns * stride < width * .65f || bodyColumns < 2 * candidateColumns)
+                return false;
+            var extra = PrintedStaffAdmission.railEvidence(gray, width, height, 0, width - 1, aliasGap, alias);
+            var body = PrintedStaffAdmission.railEvidence(gray, width, height, 0, width - 1, printedGap, printed);
+            return extra.longestRun() < aliasGap * 10 && body.longestRun() >= width * .40f
+                    && body.longestRun() >= 4 * extra.longestRun();
+        }
         if (aliasLeft >= 0 && aliasRight > aliasLeft) {
             int localColumns = completeColumns(gray, width, height, stride, aliasGap, alias,
                     aliasLeft, aliasRight);

@@ -1,0 +1,62 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Arrays;
+import org.junit.Test;
+
+public class SlopingBeamPairTest {
+    private static final int W = 440;
+    private final byte[] source = new byte[W * W], labels = new byte[W * W];
+
+    private void ink(int x, int top, int bottom, byte label) {
+        for (int y = top; y <= bottom; y++) {
+            source[y * W + x] = 30;
+            labels[y * W + x] = label;
+        }
+    }
+
+    private void pair(boolean upper, boolean lower) {
+        Arrays.fill(source, (byte) 245);
+        Arrays.fill(labels, (byte) 0);
+        for (int x = 200; x <= 290; x++) {
+            int y = 190 - Math.round((x - 200) * .4f);
+            if (upper) ink(x, y - 6, y + 6, OmrMeasurePostProcessor.SYMBOL);
+            if (lower) ink(x, y + 12, y + 24, OmrMeasurePostProcessor.SYMBOL);
+        }
+    }
+
+    private boolean matches(byte[] gray, boolean stem) throws ReflectiveOperationException {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("slopingBeamPair",
+                byte[].class, byte[].class, byte[].class, int.class, int.class,
+                float.class, float.class, float.class, boolean.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, labels, gray, source, W, W,
+                stem ? 189f : 205f, stem ? 290f : 206f, 20f, stem);
+    }
+
+    @Test
+    public void aSingleBeamDoesNotSupplyOrConfirmThePair() throws ReflectiveOperationException {
+        pair(true, true);
+        assertTrue(matches(source.clone(), false));
+        byte[] two = source.clone();
+        pair(false, true);
+        assertFalse(matches(two, false));
+        byte[] one = source.clone();
+        pair(true, true);
+        assertFalse(matches(one, false));
+    }
+
+    @Test
+    public void anUnattachedHeadDoesNotBorrowTheBeams() throws ReflectiveOperationException {
+        pair(true, true);
+        assertFalse(matches(source.clone(), true));
+        ink(200, 213, 286, OmrMeasurePostProcessor.STEM_OR_REST);
+        assertTrue(matches(source.clone(), true));
+        Arrays.fill(labels, (byte) 0);
+        assertFalse(matches(source.clone(), true));
+    }
+}

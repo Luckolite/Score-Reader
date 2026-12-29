@@ -1310,6 +1310,33 @@ public final class MeterChangeDetector {
                 }
                 pairedCompounds.forEach(readings::putIfAbsent);
             }
+            // Both staves must show the same numerals in the same column. Do not send
+            // the same heavy strokes to the font matcher as an independent 1/4 vote.
+            record Four(Crop crop, int measure, int denominator) {}
+            var fours = new ArrayList<Four>();
+            for (var crop : crops) {
+                int denominator = fourMeterDenominator(crop, gray, width, height);
+                if (denominator == 0) continue;
+                int m = followingMeasure(crop, width, height, measures);
+                if (m <= 0 || readings.containsKey(m)
+                        || !precedesNotes(crop, labels, gray, width, height, m, measures, notes)) continue;
+                for (var candidate : fours) {
+                    if (candidate.measure() != m || candidate.denominator() != denominator) continue;
+                    var other = candidate.crop();
+                    float gap = crop.gap();
+                    int distance = Math.abs(crop.firstLine() - other.firstLine());
+                    if (Math.abs(other.gap()-gap) > .08f*gap || distance < 6*gap || distance > 18*gap
+                            || Math.abs(crop.left()+crop.right()-other.left()-other.right()) > gap) continue;
+                    readings.put(m, Set.of(new ScoreMeterChange(m, 4, denominator)));
+                    if (retained != null) retained.removeIf(c ->
+                            Math.abs(c.left()+c.right()-crop.left()-crop.right()) < gap
+                                    && (Math.abs(c.firstLine()-crop.firstLine()) < gap
+                                        || Math.abs(c.firstLine()-other.firstLine()) < gap));
+                    break;
+                }
+                fours.add(new Four(crop, m, denominator));
+            }
+
         }
         if (MeterCandidateSourcePolicy.OPENING_CUT_RAIL_PHASE
                 && !measures.isEmpty() && !readings.containsKey(0)
@@ -1663,6 +1690,54 @@ public final class MeterChangeDetector {
                     crop.firstLine())) return true;
         }
         return false;
+    }
+
+    /** A heavy engraved four can fill to a one. Inspect the dark center of each stroke:
+     * the triangular opening moves left, then closes on a narrow right-hand foot. */
+    static int fourMeterDenominator(Crop crop, byte[] gray, int width, int height) {
+        float gap = crop.gap();
+        int top = crop.firstLine(), center = (crop.left() + crop.right()) / 2;
+        if (gray == null || gray.length != (long) width * height || !(gap >= 10 && gap <= 32) || crop.right() - crop.left() < 1.3f * gap
+                || crop.right() - crop.left() > 2.25f * gap || center < gap || center + gap >= width
+                || top < 0 || top + 4 * gap >= height) return 0;
+        int upper = 0, lower = 0, foot = 0;
+        int bowl = 0, loop = 0, counter = 0, bar = 0;
+        int radius = Math.round(.75f * gap);
+        for (int offset = 0; offset < 4 * gap; offset++) {
+            float y = offset / gap;
+            if (y < .43f || y > .8f && y < 1.1f || y > 1.32f && y < 1.48f
+                    || y > 1.78f && y < 2.19f || y > 2.56f && y < 3.1f || y > 3.77f) continue;
+            int row = (top + offset) * width + center;
+            int first = radius + 1, last = -radius - 1, run = 0, hole = 0, end = 0;
+            for (int x = -radius; x <= radius; x++) {
+                if ((gray[row+x] & 255) < 90) {
+                    if (run > hole) { hole = run; end = x; }
+                    first = Math.min(first, x);
+                    last = x;
+                    run = 0;
+                } else if (last >= first) run++;
+            }
+            float span = (last - first + 1) / gap;
+            float axis = (end - .5f * hole) / gap;
+            if (y < .81f) {
+                if (span >= .68f && hole >= .12f * gap && Math.abs(axis) <= .25f) upper++;
+            } else if (y < 1.33f) {
+                if (span >= .92f && hole >= .10f * gap && axis < -.06f && axis > -.45f) lower++;
+            } else if (y < 1.8f) {
+                if (first >= -.12f * gap && last > .26f * gap && span <= .8f) foot++;
+            } else if (y < 2.6f) {
+                if (span >= .84f && hole >= .36f * gap) bowl++;
+            } else if (y < 3.4f) {
+                if (span >= .85f && hole >= .16f * gap && hole < .56f * gap) counter++;
+            } else {
+                if (span >= .9f && hole >= .44f * gap) loop++;
+                if (span >= .9f && hole < .1f * gap) bar++;
+            }
+        }
+        if (upper < .15f * gap || lower < .08f * gap || foot < .15f * gap) return 0;
+        if (bowl >= .16f * gap && loop >= .16f * gap && bar == 0) return 8;
+        if (bowl == 0 && loop <= 1 && counter >= 1 && bar >= 1) return 4;
+        return 0;
     }
 
 }

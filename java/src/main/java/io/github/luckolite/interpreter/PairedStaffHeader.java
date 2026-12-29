@@ -470,6 +470,7 @@ final class PairedStaffHeader {
         ScoreNoteEvent first = null;
         for (var n : notes) {
             if (n.measureIndex() != 0) continue;
+            if (n.staffCount() == 2) return pairedCut(prior, staffs, measures.get(0), labels, gray, source, w, h);
             if (n.staffCount() != 1) return prior;
             if (first == null || n.positionInMeasure() < first.positionInMeasure()) first = n;
         }
@@ -2424,4 +2425,142 @@ final class PairedStaffHeader {
         return keys == 3 && offset == 2 && digit && attack;
     }
 
+
+    private static MeterChangeDetector.OpeningMeterOwnership pairedCut(
+            MeterChangeDetector.OpeningMeterOwnership prior, List<PlayingTechniqueDetector.Staff> staffs,
+            MeasureRegion bar, byte[] labels, byte[] gray, byte[] source, int w, int h) {
+        int edge = Math.round(bar.left() * w);
+        int[] cuts = {-1, -1};
+        float[] centers = new float[2];
+        float gap = 0;
+        for (var staff : staffs) {
+            float center = (staff.top() + staff.bottom()) * .5f;
+            if (center < bar.top() * h || center > bar.bottom() * h) continue;
+            int lane = staff.index();
+            if (staff.count() != 2 || lane < 0 || lane > 1 || cuts[lane] >= 0
+                    || !(staff.gap() >= 8 && staff.gap() <= 36)) return prior;
+            float localGap = staff.gap();
+            var frame = PrintedDirectionStaff.printedRules(gray,w,h,edge,staff.bottom(),localGap);
+            if (frame != null) {
+                localGap = frame[1];
+                center = frame[0] - 2 * localGap;
+            }
+            if (gap != 0 && Math.abs(gap-localGap) > .14f*gap) return prior;
+            gap = Math.max(gap, localGap);
+            centers[lane] = center;
+            for (int dy = -2; dy <= 2; dy++) {
+                int top = Math.round(center - 2*localGap) + dy;
+                float spacing = Math.round(localGap * 2) / 2f;
+                int x = CommonTimeMeter.printedCut(gray,w,h,edge,top,spacing);
+                if (x < 0 || Math.abs(x-CommonTimeMeter.printedCut(source,w,h,edge,top,spacing)) > .24f*localGap) continue;
+                int marks = 0;
+                for (int row = Math.max(0,top); row < Math.min(h,top+4*localGap); row++)
+                    for (int col = Math.max(0,x-Math.round(9*localGap)); col < x-1.3f*localGap; col++)
+                        if (labels[row*w+col] == OmrMeasurePostProcessor.CLEF_OR_KEY) marks++;
+                if (marks < .9f*localGap*localGap) continue;
+                cuts[lane] = x;
+                break;
+            }
+            if (cuts[lane] < 0) return prior;
+        }
+        if (cuts[0] < 0 || cuts[1] < 0 || Math.abs(cuts[0]-cuts[1]) > .46f*gap) return prior;
+        var aliases = new ArrayList<ScoreNoteEvent>();
+        boolean attack = false;
+        for (var n : prior.notes()) {
+            if (n.measureIndex() != 0) continue;
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return prior;
+            float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
+            float dx = x - cuts[n.staffIndex()];
+            if (dx > 1.25f * gap) { attack = true; continue; }
+            if (Math.abs(dx) > 1.05f * gap || Math.abs(n.pageY() * h - centers[n.staffIndex()]) > 1.05f * gap
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tiedFromPrevious()
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || aliases.size() == 4) return prior;
+            aliases.add(n);
+        }
+        if (!attack) return prior;
+        var kept = aliases.isEmpty() ? prior.notes() : prior.notes().stream().filter(n -> !aliases.contains(n)).toList();
+        return new MeterChangeDetector.OpeningMeterOwnership(kept, new ScoreMeterChange(0,2,2));
+    }
+
+
+    // One complete printed run can preserve an existing key, never establish a new one.
+    // This also covers a cropped final system in which only the top staff survives.
+    static boolean confirmsFifths(byte[] labels, byte[] gray, int w, int h, int edge,
+            float top, float gap, int clef, int fifths) {
+        int n = Math.abs(fifths);
+        if (n < 3 || n > 7 || gray == null || labels == null || gray.length != (long) w*h
+                || labels.length != gray.length || !(gap >= 9 && gap <= 36) || edge < 4*gap || edge >= w)
+            return false;
+        var rules = PrintedDirectionStaff.printedRules(gray, w, h, edge, top + 4*gap, gap);
+        if (rules == null) return false;
+        gap = rules[1];
+        top = rules[0] - 4*gap;
+        int left = soloStart(gray, w, h, top, gap, edge);
+        if (left < 0) return false;
+        for (var staff : rawKeyStaffs(labels, gray, w, h, left, top, gap, clef)) {
+            if (staff.clefScore < .45f) continue;
+            int end = staff.end(), previous = -1;
+            float quality = 0;
+            for (int i = 0; i < n; i++) {
+                var mark = keyGlyph(staff, fifths < 0, i, end);
+                if (mark.score < .41f || i > 0 && (mark.left - previous < 6 || mark.left - previous > 14))
+                    return false;
+                previous = mark.left;
+                end = mark.right;
+                quality += mark.score;
+            }
+            float tail = edge - (left + previous * gap / 10);
+            if (tail >= -.25f*gap && tail <= 2.5f*gap && quality >= .56f*n) return true;
+        }
+        return false;
+    }
+
+    // Compare the printed order of accidentals in the two clefs. The two
+    // header origins may differ on a sloping scan, so compare physical x.
+    static int pairedFifths(byte[] labels, byte[] gray, int w, int h, int edge,
+            float upperTop, float upperGap, float lowerTop, float lowerGap, boolean flat) {
+        if (labels == null || gray == null || gray.length != (long) w*h || labels.length != gray.length
+                || !(upperGap >= 9 && upperGap <= 36 && lowerGap >= 9 && lowerGap <= 36)
+                || Math.abs(upperGap-lowerGap) > upperGap * .17f || lowerTop-upperTop < upperGap * 5
+                || edge < 4 * upperGap || edge >= w) return 0;
+        var a = PrintedDirectionStaff.printedRules(gray,w,h,edge,upperTop+4*upperGap,upperGap);
+        var b = PrintedDirectionStaff.printedRules(gray,w,h,edge,lowerTop+4*lowerGap,lowerGap);
+        if (a == null && b != null)
+            a = PrintedDirectionStaff.printedRules(gray,w,h,edge,upperTop+2*upperGap+2*b[1],b[1]);
+        if (a == null && b != null) a = new float[] {upperTop+4*upperGap,upperGap};
+        if (b == null && a != null) b = new float[] {lowerTop+4*lowerGap,lowerGap};
+        if (a == null || b == null || Math.abs(a[1]-b[1]) > .11f*a[1]) return 0;
+        float gap = (a[1]+b[1])*.5f;
+        float u = a[0]-4*a[1], v = b[0]-4*b[1];
+        int left = soloStart(gray,w,h,u,a[1],edge), right = soloStart(gray,w,h,v,b[1],edge);
+        if (left < 0 && right < 0) return 0;
+        if (left < 0) left = right;
+        if (right < 0) right = left;
+        if (Math.abs(left-right) > 1.25f*gap) return 0;
+        var high = rawKeyStaffs(labels,gray,w,h,left,u,a[1],ScoreNoteEvent.CLEF_TREBLE);
+        var low = rawKeyStaffs(labels,gray,w,h,right,v,b[1],ScoreNoteEvent.CLEF_BASS);
+        if (high.isEmpty() || low.isEmpty()) return 0;
+        var treble = high.get(0);
+        var bass = low.get(0);
+        if (treble.clefScore < .4f || bass.clefScore < .32f) return 0;
+        int up = treble.end(), down = bass.end(), count = 0;
+        float quality = 0, previous = -1;
+        for (; count < 7; count++) {
+            var x = keyGlyph(treble,flat,count,up);
+            var y = keyGlyph(bass,flat,count,down);
+            float p = left + x.left * a[1] / 10, q = right + y.left * b[1] / 10;
+            float center = (p + q) / 2;
+            if (x.score < .45f || y.score < .45f || x.score+y.score < 1.0f
+                    || Math.abs(p-q) > .55f*gap || center > edge + .55f*gap
+                    || count > 0 && (center-previous < .6f*gap || center-previous > 1.36f*gap))
+                break;
+            up = x.right;
+            down = y.right;
+            quality += x.score+y.score;
+            previous = center;
+        }
+        if (count < 2 || quality < 1.2f * count || edge-previous > 5*gap) return 0;
+        return flat ? -count : count;
+    }
 }

@@ -847,4 +847,55 @@ final class CommonTimeMeter {
         }
         return false;
     }
+
+    // A small cut C can break into a notehead and flags when the dark upper
+    // terminal touches the middle rule. Register the shaft first, then check
+    // the arc, cavity and terminals without using their segmentation class.
+    static int printedCut(byte[] gray, int width, int height, int edge, int top, float gap) {
+        if (gray == null || gray.length != (long) width * height || !(gap >= 8 && gap <= 36)
+                || top < 0 || top + 4.5f * gap >= height) return -1;
+        int from = Math.max(Math.round(1.5f * gap), edge - Math.round(4 * gap));
+        int to = Math.min(width - 1 - Math.round(1.5f * gap), edge + Math.round(2.6f * gap));
+        int first = -1;
+        for (int x = from; x <= to; x++) {
+            int mid = Math.round(top + 2 * gap);
+            if ((gray[mid * width + x] & 255) > 165) continue;
+            int hits = 0;
+            for (int k = -11; k <= 11; k++)
+                if ((gray[Math.round(mid+k*.1f*gap)*width + x]&255)<165) hits++;
+            if (hits < 19) continue;
+            boolean good = false;
+            for (int phase = -2; phase <= 2 && !good; phase++) {
+                float y = mid + phase * .10f * gap;
+                if (!inkBand(gray,width,x,y,gap,0,0,-1.35f,-1.17f,.3f)
+                        || !inkBand(gray,width,x,y,gap,0,0,1.17f,1.35f,.3f)) continue;
+                // A separate left shoulder and a heavier upper terminal.
+                good = inkBand(gray,width,x,y,gap,-.82f,-.40f,-.68f,-.24f,.60f)
+                        && inkBand(gray,width,x,y,gap,-.82f,-.40f,.24f,.68f,.60f)
+                        && inkBand(gray,width,x,y,gap,.28f,.79f,-.72f,-.30f,.63f)
+                        && inkBand(gray,width,x,y,gap,.34f,.91f,.48f,.88f,.05f)
+                        && !inkBand(gray,width,x,y,gap,.25f,.57f,.23f,.58f,.53f)
+                        && !inkBand(gray,width,x,y,gap,0,0,-1.80f,-1.63f,.95f)
+                        && !inkBand(gray,width,x,y,gap,0,0,1.63f,1.80f,.95f)
+                        && !inkBand(gray,width,x,y,gap,-1.16f,-.97f,-.72f,.72f,.7f)
+                        && !inkBand(gray,width,x,y,gap,.97f,1.16f,-.72f,.72f,.7f);
+            }
+            if (!good) continue;
+            if (first >= 0 && x - first > .38f*gap) return -1;
+            if (first < 0) first = x;
+        }
+        return first;
+    }
+
+    private static boolean inkBand(byte[] gray, int width, int x, float y, float gap,
+            float a, float b, float c, float d, float threshold) {
+        int left = x + Math.round(a * gap), right = x + Math.round(b * gap);
+        int top = Math.round(y + c * gap), bottom = Math.round(y + d * gap);
+        int n = 0;
+        for (int row = top; row <= bottom; row++)
+            for (int col = left; col <= right; col++)
+                if ((gray[row*width + col] & 255) < 165) n++;
+        return n >= threshold * (bottom - top + 1) * (right - left + 1);
+    }
+
 }

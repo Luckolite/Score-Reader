@@ -238,9 +238,16 @@ final class CenteredWholeMeasureRest {
                     || gap < 8 || gap > 28 || right - left < 7 * gap
                     || Math.abs(y - (staff.bottom() - 2.7f * gap)) > .7f * gap) continue;
             var mark = staffPlate(source, width, height, left, right, staff.bottom(), gap);
-            if (mark == null || Math.abs(mark.x() - x) > .45f * gap || Math.abs(mark.y() - y) > .35f * gap
+            // A tiny semantic island can sit on either edge of a centered plate.
+            if (mark == null || Math.abs(mark.x() - x) > .6f * gap || Math.abs(mark.y() - y) > .35f * gap
                     || !hasClosingRule(source, width, height, right, mark)) continue;
             var decoded = gray == source ? mark : staffPlate(gray, width, height, left, right, staff.bottom(), gap);
+            // Contrast correction can thicken the hanging rule into the plate. Require
+            // the original shape and a matching dark core on the independently fitted staff.
+            if (decoded == null) {
+                var rails = printedRules(gray, width, height, (left + right) * .5f, staff.bottom(), gap);
+                decoded = plate(gray, width, height, left, right, staff.bottom(), gap, rails, 125);
+            }
             if (decoded == null || Math.abs(mark.x() - decoded.x()) > .26f * gap
                     || Math.abs(mark.y() - decoded.y()) > .25f * gap || owner != null) return null;
             owner = mark;

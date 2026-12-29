@@ -359,7 +359,8 @@ final class MeterSignatureGeometry {
         for (var note : notes) {
             if (note.measureIndex() != measure) continue;
             float y = note.pageY() * height;
-            if (y < crop.top() - crop.gap() * .2f || y > crop.bottom() + crop.gap() * .2f) continue;
+            // A stem can start at the edge of the crop with the head center just outside.
+            if (y < crop.top() - crop.gap() * .4f || y > crop.bottom() + crop.gap() * .4f) continue;
             float x =
                     (region.left() + note.positionInMeasure() * (region.right() - region.left()))
                             * width;

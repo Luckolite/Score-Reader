@@ -218,4 +218,69 @@ final class PairedSharpHeader {
         }
         return null;
     }
+    /** Faded stems can leave only the crossbars of a sharp and its cancellation.
+     * Require their full order in both clefs at both positions. */
+    static Run cancelledOpening(byte[] labels, byte[] gray, int w, int h, int edge, int change,
+            float upper, float highGap, float lower, float lowGap) {
+        if (gray == null || gray.length != (long) w*h || labels == null || labels.length != gray.length
+                || !(highGap >= 11 && highGap <= 32 && lowGap >= 11 && lowGap <= 32)
+                || Math.abs(highGap - lowGap) > .12f*highGap || !(lower > upper + highGap*5)
+                || edge < 5*highGap || change < edge + 6*highGap || change + 10*highGap >= w)
+            return null;
+        Run opening = pairedOrder(labels, gray, w, h, edge, upper, highGap, lower, lowGap, false);
+        if (opening == null) return null;
+        Run cancellation = pairedOrder(labels, gray, w, h, change, upper, highGap, lower, lowGap, true);
+        return cancellation != null && cancellation.fifths == opening.fifths ? opening : null;
+    }
+
+    private static Run pairedOrder(byte[] labels, byte[] gray, int w, int h, int edge,
+            float upper, float highGap, float lower, float lowGap, boolean inline) {
+        float[] a = PrintedDirectionStaff.printedRules(gray, w, h, edge, upper + 4*highGap, highGap);
+        float[] b = PrintedDirectionStaff.printedRules(gray, w, h, edge, lower + 4*lowGap, lowGap);
+        if (a == null || b == null || a[0] < 6*a[1] || b[0] + 2*b[1] >= h
+                || Math.abs(a[1]-b[1]) > .1f*a[1]) return null;
+        float gap = (a[1]+b[1])*.5f;
+        int start = Math.max(Math.round(2*gap), Math.round(edge + (inline ? .25f : -6)*gap));
+        int stop = Math.min(Math.round(w - 10*gap), Math.round(edge + (inline ? 1.6f : .4f)*gap));
+        Run best = null;
+        int quality = 0;
+        for (int x=start; x<=stop; x++) {
+            if (crossbars(labels, gray, w, x, a[0]-4*a[1], a[1]) == 0
+                    && crossbars(labels, gray, w, x, b[0]-3*b[1], b[1]) == 0) continue;
+            // Cancellation naturals are narrower than the original sharps.
+            for (int scale=14; scale<=(inline ? 19 : 22); scale++) {
+                float stride = scale * gap / 20;
+                int n = 0, sum = 0;
+                for (; n<STEPS.length; n++) {
+                    int axis = Math.round(x + n*stride);
+                    int u = fragmentedBars(gray, w, axis, a[0]+(STEPS[n]-4)*a[1], a[1]);
+                    int v = fragmentedBars(gray, w, axis, b[0]+(STEPS[n]-3)*b[1], b[1]);
+                    if (Math.min(u, v) < (inline ? .2f : .32f)*gap || u+v < (inline ? .53f : .82f)*gap) break;
+                    sum += u+v;
+                }
+                if (n < 3 || sum <= quality) continue;
+                int end = Math.round(x+(n-1)*stride+.5f*gap);
+                if (!inline && (end < edge-3*gap || end > edge+3*gap)) continue;
+                best = new Run(Math.round(x-.5f*gap), end, n);
+                quality = sum;
+            }
+        }
+        return best;
+    }
+
+    private static int fragmentedBars(byte[] gray, int width, int x, float y, float gap) {
+        int half = Math.round(.36f*gap), outside = Math.round(.68f*gap);
+        int upper = 0, lower = 0;
+        for (int j = Math.round(y-.62f*gap); j <= y+.62f*gap; j++) {
+            if (Math.abs(j-y) < gap*.16f) continue;
+            int row = j*width+x;
+            if ((gray[row-outside]&255) < 155 && (gray[row+outside]&255) < 155) continue;
+            int count = 0;
+            for (int k=-half; k<=half; k++) if ((gray[row+k]&255) < 145) count++;
+            if (j < y) upper = Math.max(upper, count);
+            else lower = Math.max(lower, count);
+        }
+        return Math.min(upper, lower);
+    }
+
 }

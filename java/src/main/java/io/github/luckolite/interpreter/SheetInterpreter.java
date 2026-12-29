@@ -1572,7 +1572,7 @@ public final class SheetInterpreter {
         complete = WholeStackGaps.apply(complete, annotationGray, width, height, staffs);
         complete = OpenChordHeads.apply(complete, gray, annotationGray, width, height, staffs);
         complete = DottedOpenChordInk.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
-        complete = PairedPrintedTriplets.apply(complete, inheritedMeter, gray, annotationGray, width, height, staffs);
+        complete = PairedPrintedTriplets.apply(complete, inheritedMeter, labels, gray, annotationGray, width, height, staffs);
         complete = PairedWrittenTriplets.apply(complete, inheritedMeter);
         complete = OppositeStemSlur.apply(complete, annotationGray, width, height);
         complete = ParallelClosingInk.apply(complete, labels, gray, annotationGray, width, height, staffs);

@@ -89,6 +89,8 @@ final class OmrMeasurePostProcessor {
                         && blankStaffFragment(raster, source, width, height, s.left, s.right, s.top, s.bottom));
         }
         if (gray != null && staffs.size() > 1) restoreSlopingOpening(staffs, labels, gray, width, height, origins);
+        if (staffs.size() >= 3 && unsupportedHeaderFragment(staffs.get(0), staffs.get(1),
+                gray, source, width, height)) staffs.remove(0);
         removeCompressedInteriorFragments(staffs, gray, source, width, height);
         removeBroadInteriorAliases(staffs, gray, source, width, height);
         addClippedStaff(staffs, labels, gray, width, height);
@@ -164,6 +166,7 @@ final class OmrMeasurePostProcessor {
         recoverWideInteriorDividers(systems, labels, gray, source, width, height);
         recoverCurvedOpeningSpans(systems, labels, gray, source, width, height, origins);
         proveDisplacedStaffTails(systems, gray, source, width, height, origins);
+        reviewPairedBars(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -273,6 +276,206 @@ final class OmrMeasurePostProcessor {
             retained.remove(Integer.valueOf(x));
         }
         return retained.size() == cuts.size() ? cuts : List.copyOf(retained);
+    }
+
+    /** A local vote can be a stem or an accidental. Compare one narrow axis through
+     * both staves and the gutter on the original and paper-corrected scans. */
+    static void reviewPairedBars(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int w, int h) {
+        if (prepared == null || source == null || source.length != prepared.length) return;
+        var work = new GrandBarWork(6_000_000, 0);
+        for (var row : systems) {
+            if (row.members.size() != 2 || row.boundaries.size() < 2 || row.boundaries.size() > 32) continue;
+            var upper = row.firstStaff;
+            var lower = row.lastStaff;
+            float gap = row.gap;
+            int gutter = lower.top - upper.bottom;
+            if (gap < 7 || gap > 32 || upper.top < gap || lower.bottom + gap >= h
+                    || gutter < 3 * gap || gutter > 12 * gap
+                    || Math.abs(upper.gap - lower.gap) > .18f * gap
+                    || Math.max(Math.abs(upper.slope), Math.abs(lower.slope)) > .01f) continue;
+            int flank = Math.round(.4f * gap), radius = Math.round(.12f * gap);
+            recoverPairedAxes(row, labels, source, prepared, w, h, radius, flank, work);
+            removePairedGlyphCuts(row, labels, source, prepared, w, h, radius, flank);
+            if (pairedKeyPreview(row, labels, source, prepared, w, h))
+                row.boundaries = List.copyOf(row.boundaries.subList(0, row.boundaries.size() - 1));
+        }
+    }
+
+    // The mask can miss one or both ends of a real bar. Keep a semantic seed
+    // in the gutter and require a finite stroke with contrast in all three zones.
+    private static void recoverPairedAxes(SystemRun row, byte[] labels, byte[] raw, byte[] prepared,
+            int w, int h, int radius, int flank, GrandBarWork work) {
+        var u = row.firstStaff;
+        var l = row.lastStaff;
+        float gap = row.gap;
+        int min = Math.round(7 * gap), depth = l.bottom - u.top, middle = (u.bottom + l.top) / 2;
+        var cuts = row.boundaries;
+        for (int i = 1; i < cuts.size() && cuts.size() < 32; i++) {
+            int left = cuts.get(i - 1), right = cuts.get(i);
+            if (right - left < 20 * gap || left < 0 || right >= w) continue;
+            if (!work.pay(right - left, 0)) return;
+            for (int x = left + min; x <= right - min; x++) {
+                int at = middle * w + x;
+                if ((raw[at] & 255) >= 215 || (prepared[at] & 255) >= 215) continue;
+                if (!work.pay(depth * (2 * radius + 1), 0)) return;
+                int top = Math.round(u.top + u.slope * (x - w * .5f));
+                int bottom = Math.round(l.bottom + l.slope * (x - w * .5f));
+                int from = top + (u.bottom - u.top), to = bottom - (l.bottom - l.top);
+                if (top <= gap || bottom + gap >= h || to - from < 2 * gap
+                        || !clearBeyondFaintBar(raw, w, x, middle, 0, top, gap, -1)
+                        || !clearBeyondFaintBar(raw, w, x, middle, 0, bottom, gap, 1)
+                        || !strongAxis(raw, prepared, w, x, from, to, radius, flank, .91f)
+                        || !strongAxis(raw, prepared, w, x, top, from, radius, flank, .87f)
+                        || !strongAxis(raw, prepared, w, x, to, bottom, radius, flank, .87f)) continue;
+                // Do not overrule independent head and shaft ownership. A tiny
+                // partial head label can be interpolation at a rail crossing.
+                int contact = Math.round(.65f * gap);
+                if (countLabel(labels, w, h, STEM_OR_REST, x - radius, x + radius, from, to) < .3f * (to - from)
+                        || countLabel(labels, w, h, NOTEHEAD, x - contact, x + contact,
+                                top - contact, bottom + contact) > .45f * gap * gap)
+                    continue;
+                if (cuts == row.boundaries) cuts = new ArrayList<>(cuts);
+                cuts.add(i, x);
+                break;
+            }
+        }
+        row.boundaries = cuts;
+    }
+
+    private static boolean strongAxis(byte[] source, byte[] prepared, int width, int x,
+            int top, int bottom, int radius, int flank, float coverage) {
+        int missing = 0, allowed = (int) ((bottom - top) * (1 - coverage));
+        for (int y = top; y < bottom; y++) {
+            int at = y * width + x;
+            boolean matched = false;
+            for (int p = at - radius; p <= at + radius; p++) {
+                if (axisInk(source, p, flank) && axisInk(prepared, p, flank)) {
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched && ++missing > allowed) return false;
+        }
+        return true;
+    }
+
+    private static boolean axisInk(byte[] image, int at, int flank) {
+        int value = image[at] & 255;
+        return value < 215 && (image[at - flank] & 255) >= value + 18 && (image[at + flank] & 255) >= value + 18;
+    }
+
+    // Require confirmed rules on both sides of a disputed cut. Never infer a
+    // missing connector from disagreement between two independent parts.
+    private static void removePairedGlyphCuts(SystemRun row, byte[] labels, byte[] raw,
+            byte[] prepared, int w, int h, int radius, int flank) {
+        var cuts = row.boundaries;
+        var u = row.firstStaff;
+        var l = row.lastStaff;
+        if (cuts.size() < 4 || u.boundaries.equals(l.boundaries)) return;
+        float gap = row.gap;
+        int tolerance = Math.round(.7f * gap);
+        int top = u.top, from = u.bottom, to = l.top, bottom = l.bottom;
+        int disputed = 0;
+        for (int i = 1; i + 1 < cuts.size(); i++) {
+            int x = cuts.get(i);
+            if (x < 2 * gap || x + 2 * gap >= w) continue;
+            if (ownsInteriorCut(u.boundaries, x, tolerance) != ownsInteriorCut(l.boundaries, x, tolerance)
+                    || atMemberEdge(u, x, tolerance) != atMemberEdge(l, x, tolerance)) disputed |= 1 << i;
+        }
+        if (disputed == 0) return;
+        int first = -1, last = -1;
+        for (int i = 0; i < cuts.size(); i++) {
+            int x = cuts.get(i);
+            for (int k = Math.max(x - tolerance, flank + radius);
+                    k <= Math.min(x + tolerance, w - flank - radius - 1); k++) {
+                if (strongAxis(raw, prepared, w, k, from, to, radius, flank, .74f)
+                        && strongAxis(raw, prepared, w, k, top, from, radius, flank, .74f)
+                        && strongAxis(raw, prepared, w, k, to, bottom, radius, flank, .74f)) {
+                    if (first < 0) first = i;
+                    last = i;
+                    disputed &= ~(1 << i);
+                    break;
+                }
+            }
+        }
+        if (disputed == 0 || first < 0 || last - first < 2) return;
+        var keep = new ArrayList<>(cuts);
+        for (int i = last - 1; i > first; i--) {
+            if ((disputed & (1 << i)) == 0) continue;
+            int x = cuts.get(i);
+            boolean through = false;
+            for (int k = x - flank; k <= x + flank; k++) {
+                if (strongAxis(raw, prepared, w, k, from, to, radius, flank, .68f)) {
+                    through = true;
+                    break;
+                }
+            }
+            if (through) {
+                // A stem from an upper note descends beyond the lower staff
+                // into a beam. The upper staff has no corresponding bar.
+                if (!ownsInteriorCut(l.boundaries, x, tolerance) || !beamAcrossCut(raw, w, h, x, bottom, gap)
+                        || countLabel(labels, w, h, NOTEHEAD, x - tolerance, x + tolerance,
+                                top, from + tolerance) < .08f * gap * gap) continue;
+            } else {
+                if (i == 1 && x - cuts.get(0) < 12 * gap) continue;
+                int glyph = countLabel(labels, w, h, CLEF_OR_KEY, x - tolerance, x + tolerance, top, bottom);
+                int symbol = countLabel(labels, w, h, SYMBOL, x - tolerance, x + tolerance, top, bottom);
+                boolean edge = atMemberEdge(u, x, tolerance) != atMemberEdge(l, x, tolerance);
+                boolean croppedHead = edge && countLabel(labels, w, h, NOTEHEAD, x - tolerance,
+                        x + tolerance, top, bottom) >= .2f * gap * gap;
+                if (!croppedHead && (glyph + symbol < gap * gap || glyph < .12f * gap * gap)) continue;
+                if (countLabel(labels, w, h, STEM_OR_REST, x - radius, x + radius, from, to)
+                        >= (to - from) * .46f) continue;
+            }
+            keep.remove(i);
+        }
+        if (keep.size() != cuts.size()) row.boundaries = List.copyOf(keep);
+    }
+
+    private static boolean beamAcrossCut(byte[] raw, int w, int h, int x, int bottom, float gap) {
+        int radius = Math.round(1.5f * gap), runs = 0;
+        for (int y = bottom + Math.round(.3f * gap); y < Math.min(h, bottom + gap); y++) {
+            int hits = 0;
+            for (int dx = -radius; dx <= radius; dx++) if ((raw[y * w + x + dx] & 255) < 150) hits++;
+            if (hits >= .85f * (2 * radius + 1) && ++runs >= .18f * gap) return true;
+        }
+        return false;
+    }
+
+    /** A courtesy key after a paired double rule occupies the end of the rails,
+     * but contributes no playable time. Require the signature on both staves. */
+    private static boolean pairedKeyPreview(SystemRun row, byte[] labels, byte[] raw, byte[] prepared, int w, int h) {
+        var cuts = row.boundaries;
+        if (cuts.size() < 4) return false;
+        int end = cuts.get(cuts.size() - 1), x = cuts.get(cuts.size() - 2);
+        float gap = row.gap;
+        if (end - x < 3 * gap || end - x > 8 * gap || x < gap || end >= w
+                || !ownsInteriorCut(row.firstStaff.boundaries, x, Math.round(gap))
+                || !ownsInteriorCut(row.lastStaff.boundaries, x, Math.round(gap))) return false;
+        int from = row.firstStaff.bottom + Math.round(gap), to = row.lastStaff.top - Math.round(gap);
+        int runs = 0, last = -1;
+        for (int col = x - Math.round(gap); col < x + gap; col++) {
+            int count = 0;
+            for (int y = from; y < to; y++)
+                if ((raw[y * w + col] & 255) < 180 && (prepared[y * w + col] & 255) < 180) count++;
+            if (count < .8f * (to - from)) continue;
+            if (last == -1 || col - last > gap * .2f) runs++;
+            last = col;
+        }
+        if (runs != 2) return false;
+        int start = last + Math.round(gap * .3f);
+        for (int y = from; y < to; y++)
+            for (int col = start; col < end; col++)
+                if ((raw[y * w + col] & 255) < 170 || (prepared[y * w + col] & 255) < 170) return false;
+        for (var staff : row.members) {
+            int top = staff.top - Math.round(gap), bottom = staff.bottom + Math.round(gap);
+            int key = countLabel(labels, w, h, CLEF_OR_KEY, start, end, top, bottom);
+            int heads = countLabel(labels, w, h, NOTEHEAD, start, end, top, bottom);
+            int stems = countLabel(labels, w, h, STEM_OR_REST, start, end, top, bottom);
+            if (key < gap * gap || key < 3 * heads || stems > .5f * gap * gap) return false;
+        }
+        return true;
     }
 
     private static boolean atMemberEdge(StaffRun staff, int x, int tolerance) {
@@ -3120,6 +3323,20 @@ final class OmrMeasurePostProcessor {
         return anchors >= 1 && witnessedGlyphs >= 1;
     }
 
+
+    /** Short slurs and wedges above the first system can acquire a five-line semantic fit. */
+    static boolean unsupportedHeaderFragment(StaffRun row, StaffRun below, byte[] prepared,
+            byte[] source, int width, int height) {
+        if (row.track != null || row.boundaries.size() != 2 || row.right - row.left >= width / 5
+                || row.left < below.left || row.right > below.right || below.right - below.left < width / 2
+                || row.bottom >= below.top || below.top - row.bottom > 3 * below.gap
+                || prepared == null || source == null || !hasPrintedStaff(source, width, height, below))
+            return false;
+        PrintedStaffAdmission.Rules rules =
+                (line, x) -> row.top + line * row.gap + row.slope * (x - width * .5f);
+        return !boundedPrintedFragment(source, width, height, row, rules)
+                && !boundedPrintedFragment(prepared, width, height, row, rules);
+    }
 
     private static void removeCompressedInteriorFragments(List<StaffRun> rows, byte[] prepared,
             byte[] source, int width, int height) {

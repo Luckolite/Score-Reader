@@ -1664,6 +1664,47 @@ final class GrandStaffPulseClock {
         result.putAll(plan);
     }
 
+    // Use the written tuplet ratio when both staves independently close the same
+    // pulse grid. Sustained notes in a separate voice do not divide this grid.
+    private static boolean parallelTuplets(List<ScoreNoteEvent> row, ScoreMeterChange meter,
+            Map<ScoreNoteEvent, Placement> result) {
+        float span = meter == null ? 4 : meter.quarterBeats();
+        if (span < 2 || span > 6 || span != (int) span || row.size() < 6 * span
+                || meter != null && meter.denominator() != 2 && meter.denominator() != 4) return false;
+        int count = (int) span * 3;
+        var pulses = new ArrayList<ScoreNoteEvent>();
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.crossStaffBeam()) return false;
+            if (n.tupletDivisor() == 1) continue;
+            if (ScoreNoteTiming.grace(n) || n.tupletDivisor() != 3 || n.tupletNormalNotes() != 2 || n.beamCount() != 1
+                    || n.augmentationDots() != 0 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || result.containsKey(n)) return false;
+            pulses.add(n);
+        }
+        if (pulses.size() < count * 2) return false;
+        pulses.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        boolean paired = pulses.size() == count * 2 && pulses.size() == row.size();
+        int column = 0, mask = 0, size = 0;
+        float first = -1;
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        for (var n : pulses) {
+            if (n.positionInMeasure() - first > .08f / span) {
+                if (column != 0 && (paired ? size != 2 : mask != 3)) return false;
+                if (++column > count) return false;
+                first = n.positionInMeasure();
+                size = 0;
+                mask = 0;
+            }
+            size++;
+            mask |= 1 << n.staffIndex();
+            plan.put(n, new Placement((column - 1) / 3.0, 1.0 / 3, span));
+        }
+        if (column != count || (paired ? size != 2 : mask != 3)) return false;
+        result.putAll(plan);
+        return true;
+    }
+
+
     static Map<ScoreNoteEvent, Placement> resolve(ScorePageInterpretation score) {
         if (score.notes().size() < 5) return Map.of();
         var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
@@ -1690,6 +1731,8 @@ final class GrandStaffPulseClock {
             for (var change : score.meterChanges())
                 if (change.measureIndex() <= bar && (meter == null || change.measureIndex() > meter.measureIndex()))
                     meter = change;
+            if (bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0
+                    && parallelTuplets(entry.getValue(), meter, result)) continue;
             if (meter != null) {
                 if (meter.numerator() == 3 && meter.denominator() == 4 && !rests.containsKey(bar)
                         && score.measures().get(bar).cadenceQuarterBeats() == 0

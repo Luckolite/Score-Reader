@@ -17,8 +17,18 @@ final class PairedPrintedTriplets {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited,
             byte[] prepared, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        return apply(score, inherited, null, prepared, source, width, height, staffs);
+    }
+
+    static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited,
+            byte[] labels, byte[] prepared, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         if (prepared == null || source == null || prepared.length != (long) width * height
                 || source.length != prepared.length || score.measures().isEmpty()) return score;
+        var parallel = ParallelOctavePulses.resolve(score.notes(), score.measures(), score.meterChanges(),
+                inherited, labels, source, width, height, staffs);
+        if (parallel != score.notes())
+            score = score.withNotes(parallel, IntStream.range(0, parallel.size()).boxed().toList())
+                    .withClockContextSource(score.clockContextSource());
         score = restLed(score, inherited, source, width, height, staffs);
         var old = score.notes();
         List<ScoreNoteEvent> changed = null;
@@ -499,5 +509,346 @@ final class PairedPrintedTriplets {
                     && l - middle >= gap * .08f && r - middle >= gap * .08f) return true;
         }
         return false;
+    }
+
+    /** Confirm parallel octave triplets without absorbing a sustained voice in the same bar. */
+    static final class ParallelOctavePulses {
+        private ParallelOctavePulses() {}
+
+        private record Pair(int high, int low) {}
+        private record Column(Pair upper, Pair lower) {
+            Pair staff(int index) { return index == 0 ? upper : lower; }
+        }
+
+        static List<ScoreNoteEvent> resolve(List<ScoreNoteEvent> notes, List<MeasureRegion> measures,
+                List<ScoreMeterChange> meters, ScoreMeterChange inherited, byte[] labels, byte[] raw,
+                int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+            if (raw == null || raw.length != (long) w * h || notes.size() < 12) return notes;
+            int next = 0, end = 0;
+            ScoreMeterChange meter = inherited;
+            List<ScoreNoteEvent> edited = null;
+            for (int bar = 0; bar < measures.size(); bar++) {
+                while (next < meters.size() && meters.get(next).measureIndex() <= bar) meter = meters.get(next++);
+                int begin = end;
+                while (end < notes.size() && notes.get(end).measureIndex() == bar) end++;
+                if (meter == null || meter.denominator() != 2 && meter.denominator() != 4) continue;
+                int beats = (int) meter.quarterBeats();
+                var region = measures.get(bar);
+                if (beats < 2 || beats > 6 || region.cadenceQuarterBeats() != 0) continue;
+                if (end - begin == beats * 6) {
+                    var dyads = opposingOctaves(notes, begin, end, beats, region, raw, w, h, staffs);
+                    if (dyads.isEmpty()) continue;
+                    if (edited == null) edited = new ArrayList<>(notes);
+                    writeOctaves(notes, edited, dyads, region, labels, raw, w, h, staffs);
+                    continue;
+                }
+                if (end - begin < beats * 11 || end - begin > beats * 15) continue;
+                var columns = columns(notes, begin, end, beats);
+                if (columns.size() != 3 * beats) continue;
+                float gap = octaveSpacing(columns, notes, h);
+                if (!(gap >= 4 && gap <= 56) || !completeBeams(columns, notes, region, raw, w, h, gap)) continue;
+                if (edited == null) edited = new ArrayList<>(notes);
+                for (var col : columns) {
+                    int base = notes.get(col.upper.high).staffStep();
+                    boolean matched = col.upper.low >= 0 && col.lower.low >= 0
+                            && base == notes.get(col.lower.high).staffStep() + 2
+                            && (notes.get(col.upper.low).staffStep() == base - 7
+                                || notes.get(col.lower.low).staffStep() == base - 9);
+                    for (int staff = 0; staff < 2; staff++) {
+                        var pair = col.staff(staff);
+                        var high = notes.get(pair.high);
+                        edited.set(pair.high, eighth(high, 1));
+                        if (pair.low < 0) continue;
+                        var low = notes.get(pair.low);
+                        // Three agreeing heads plus the printed octave span disambiguate
+                        // rounding at the far end of a ledger stack.
+                        if (matched && Math.abs((low.pageY() - high.pageY()) * h / gap - 3.5f) < .32f)
+                            low = low.withStaffStep(high.staffStep() - 7);
+                        edited.set(pair.low, eighth(low, 1));
+                    }
+                }
+            }
+            return edited == null ? notes : List.copyOf(edited);
+        }
+
+        private static ScoreNoteEvent eighth(ScoreNoteEvent note, int stem) {
+            if (ScoreNoteTiming.grace(note)) note = note.withArticulations(note.articulations() & ~NoteOrnament.GRACE);
+            return note.withBeamDotsAndStem(1, 0, stem, 0).withTupletRatio(3, 2)
+                    .withLeadingRest(0).withFollowingRest(0);
+        }
+
+        private static final int KEY = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+        private record Mark(int area, int width, int top, int bottom, boolean natural, boolean bands) {}
+
+        private static void writeOctaves(List<ScoreNoteEvent> notes, List<ScoreNoteEvent> edited, List<Pair> dyads,
+                MeasureRegion region, byte[] labels, byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+            float gap = 0;
+            for (var staff : staffs) {
+                float center = (staff.top() + staff.bottom()) / (2 * h);
+                if (staff.count() == 2 && center > region.top() && center < region.bottom()) {
+                    gap = staff.gap();
+                    break;
+                }
+            }
+            var carried = new java.util.HashMap<Integer, Integer>();
+            for (var pair : dyads) {
+                var high = eighth(notes.get(pair.high), 1);
+                var low = eighth(notes.get(pair.low), -1);
+                int step = high.staffStep() + 12 * (low.staffIndex() - high.staffIndex()) - 7;
+                if (step != low.staffStep() && step > 8 && step % 2 == 0 && ledger(low, region, raw, w, h, gap))
+                    low = low.withStaffStep(step);
+                if (labels != null && labels.length == raw.length && step == low.staffStep()) {
+                    int pitch = high.staffStep() - 12 * high.staffIndex();
+                    var a = mark(high, region, labels, raw, w, h, gap);
+                    var b = mark(low, region, labels, raw, w, h, gap);
+                    int first = high.writtenAccidental(), second = low.writtenAccidental();
+                    int sign = KEY;
+                    // Require two independently located signs. A faded natural can lose
+                    // most of its mask while retaining both dark crossbars on paper.
+                    if (a.area >= .04f * gap * gap && b.area >= .04f * gap * gap
+                            || a.bands && b.bands && (a.area + b.area) >= .06f * gap * gap) {
+                        if (first == KEY && second == KEY && a.width > 1.3f * gap && b.width > 1.3f * gap && a.bottom < gap && b.bottom < gap
+                                && a.top > 1.25f * gap && b.top > 1.25f * gap)
+                            sign = ScoreNoteEvent.ACCIDENTAL_DOUBLE_FLAT;
+                        else if ((first == ScoreNoteEvent.ACCIDENTAL_FLAT || second == ScoreNoteEvent.ACCIDENTAL_FLAT) && a.bottom < gap && b.bottom < gap
+                                && a.top >= gap && b.top >= gap)
+                            sign = ScoreNoteEvent.ACCIDENTAL_FLAT;
+                        else if ((first == ScoreNoteEvent.ACCIDENTAL_NATURAL || second == ScoreNoteEvent.ACCIDENTAL_NATURAL) && (first == KEY || second == KEY
+                                || (a.natural || b.natural) && a.bands && b.bands))
+                            sign = ScoreNoteEvent.ACCIDENTAL_NATURAL;
+                    } else if (first != second && (first == KEY || second == KEY)
+                            && a.area < .04f * gap * gap && b.area < .04f * gap * gap)
+                        sign = carried.getOrDefault(pitch, KEY);
+                    if (sign != KEY) {
+                        high = high.withWrittenAccidental(sign);
+                        low = low.withWrittenAccidental(sign);
+                        carried.put(pitch, sign);
+                    } else if (first == second && first != KEY) carried.put(pitch, first);
+                    else if (a.area >= .04f * gap * gap || b.area >= .04f * gap * gap) carried.remove(pitch);
+                }
+                edited.set(pair.high, high);
+                edited.set(pair.low, low);
+            }
+        }
+
+        private static boolean ledger(ScoreNoteEvent n, MeasureRegion m, byte[] raw, int w, int h, float g) {
+            int x = Math.round(w * (m.left() + n.positionInMeasure() * (m.right() - m.left())));
+            int y = Math.round(n.pageY() * h);
+            if (x < g || x + g >= w || y < g || y + g >= h) return false;
+            for (int j = y - Math.round(g * .15f); j <= y + g * .15f; j++) {
+                int dark = 0;
+                for (int i = x - Math.round(g * .85f); i <= x + g * .85f; i++)
+                    if ((raw[j*w+i] & 255) < 145) dark++;
+                if (dark > 1.52f * g) return true;
+            }
+            return false;
+        }
+
+        private static Mark mark(ScoreNoteEvent n, MeasureRegion m, byte[] labels, byte[] raw, int w, int h, float g) {
+            int x = Math.round(w * (m.left() + n.positionInMeasure() * (m.right() - m.left())));
+            int y = Math.round(n.pageY() * h);
+            int area = 0, left = x, right = 0, top = y, bottom = y;
+            for (int j = Math.max(0, y - Math.round(g * 1.5f)); j <= y + 1.4f*g && j < h; j++)
+                for (int i = Math.max(0, x - Math.round(g * 2.5f)); i < x - .6f*g && i < w; i++) {
+                    if (labels[j*w+i] != OmrMeasurePostProcessor.CLEF_OR_KEY) continue;
+                    area++;
+                    left = Math.min(left, i);
+                    right = Math.max(right, i);
+                    top = Math.min(top, j);
+                    bottom = Math.max(bottom, j);
+                }
+            boolean natural = false;
+            if (area > 0) for (int i = x - Math.round(g * 1.75f); i < x - .95f*g && !natural; i++)
+                for (int j = y - 3; j <= y + 3 && !natural; j++)
+                    natural = SoftPrintedGlyph.natural(raw, w, h, i, j, g);
+            return new Mark(area, Math.max(0, right-left+1), y-top, bottom-y, natural, crossbars(raw, w, h, x, y, g));
+        }
+
+        private static boolean crossbars(byte[] raw, int w, int h, int x, int y, float g) {
+            if (x < 2.5f * g || x >= w || y < 2*g || y + 2*g >= h) return false;
+            for (int cx = x - Math.round(1.85f * g); cx < x - g; cx++) {
+                for (int cy = y - Math.round(.33f * g); cy <= y + .33f * g; cy++) {
+                    if ((raw[cy*w+cx] & 255) < 100) continue;
+                    int count = 0;
+                    for (int i = -2; i <= 2; i++) {
+                        int col = Math.round(cx + i * .1f * g);
+                        int row = Math.round(cy - i * .04f * g);
+                        int r = Math.round(.44f * g);
+                        if ((raw[(row-r)*w+col] & 255) < 145 && (raw[(row+r)*w+col] & 255) < 145) count++;
+                    }
+                    if (count >= 4) return true;
+                }
+            }
+            return false;
+        }
+
+        // Each hand can cross the division between staves. Follow the two
+        // sounding lines, requiring separate opposing groups of three in ink.
+        private static List<Pair> opposingOctaves(List<ScoreNoteEvent> notes, int begin, int end, int beats,
+                MeasureRegion region, byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+            var order = new ArrayList<Integer>();
+            for (int i = begin; i < end; i++) {
+                var n = notes.get(i);
+                if (n.staffCount() != 2 || n.crossStaffBeam() || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1 && n.tupletDivisor() != 3
+                        || n.clefBottomDiatonic() != -1 && n.clefBottomDiatonic() != (n.staffIndex() == 0 ? 30 : 18))
+                    return List.of();
+                order.add(i);
+            }
+            order.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var pairs = new ArrayList<Pair>();
+            int near = 0;
+            float previous = -1;
+            for (int i = 0; i < order.size(); i += 2) {
+                int a = order.get(i), b = order.get(i + 1);
+                var first = notes.get(a);
+                var second = notes.get(b);
+                if (first.positionInMeasure() - previous <= .08f / beats
+                        || second.positionInMeasure() - first.positionInMeasure() > .08f / beats) return List.of();
+                previous = first.positionInMeasure();
+                int delta = first.staffStep() - second.staffStep() + 12 * (second.staffIndex() - first.staffIndex());
+                int error = Math.abs(Math.abs(delta) - 7);
+                if (error > 1 || error == 1 && ++near > 1) return List.of();
+                pairs.add(delta > 0 ? new Pair(a, b) : new Pair(b, a));
+            }
+            float gap = 0;
+            for (var staff : staffs) {
+                float center = (staff.top() + staff.bottom()) / (2 * h);
+                if (staff.count() == 2 && center > region.top() && center < region.bottom()) {
+                    gap = staff.gap();
+                    break;
+                }
+            }
+            if (gap < 4 || gap > 56) return List.of();
+            float span = w * (region.right() - region.left());
+            int confirmed = 0;
+            for (int i = 0; i < pairs.size(); i += 3) {
+                int beams = 0;
+                for (int stem = -1; stem <= 1; stem += 2) {
+                    var a = notes.get(stem > 0 ? pairs.get(i).high : pairs.get(i).low);
+                    var b = notes.get(stem > 0 ? pairs.get(i + 2).high : pairs.get(i + 2).low);
+                    int left = Math.round(region.left() * w + span * a.positionInMeasure() + gap * (.5f * stem + .15f));
+                    int right = Math.round(region.left() * w + span * b.positionInMeasure() + gap * (.5f * stem - .15f));
+                    int edge = Math.round((stem > 0 ? Math.min(a.pageY(), b.pageY()) : Math.max(a.pageY(), b.pageY())) * h);
+                    if (beam(raw, w, h, gap, left, right, edge, stem)) beams++;
+                }
+                if (beams == 0) return List.of();
+                confirmed += beams;
+            }
+            return confirmed >= beats * 1.5f ? pairs : List.of();
+        }
+
+        private static float octaveSpacing(List<Column> columns, List<ScoreNoteEvent> notes, int h) {
+            int octave = 0, parallel = 0;
+            var sizes = new ArrayList<Float>();
+            for (var col : columns) {
+                // Two diatonic steps on treble and bass staves represent two sounding octaves.
+                if (notes.get(col.upper.high).staffStep() - notes.get(col.lower.high).staffStep() == 2) parallel++;
+                for (int staff = 0; staff < 2; staff++) {
+                    var pair = col.staff(staff);
+                    if (pair.low < 0) continue;
+                    var a = notes.get(pair.high);
+                    var b = notes.get(pair.low);
+                    if (a.staffStep() - b.staffStep() == 7) octave++;
+                    sizes.add((b.pageY() - a.pageY()) * h / 3.5f);
+                }
+            }
+            if (sizes.size() < columns.size() * 1.8f || octave < sizes.size() * .75f
+                    || parallel < columns.size() * .8f) return Float.NaN;
+            sizes.sort(null);
+            return sizes.get(sizes.size() / 2);
+        }
+
+        private static List<Column> columns(List<ScoreNoteEvent> notes, int begin, int end, int beats) {
+            var order = new ArrayList<Integer>();
+            for (int i = begin; i < end; i++) {
+                var n = notes.get(i);
+                if (n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.staffCount() != 2
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                        || n.tupletDivisor() != 1 && n.tupletDivisor() != 3) return List.of();
+                order.add(i);
+            }
+            order.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var columns = new ArrayList<Column>();
+            for (int i = 0; i < order.size();) {
+                int after = i + 1;
+                float x = notes.get(order.get(i)).positionInMeasure();
+                while (after < order.size() && notes.get(order.get(after)).positionInMeasure() - x < .08f / beats)
+                    after++;
+                if (after - i >= 3) {
+                    var slots = order.subList(i, after);
+                    Pair a = pair(notes, slots, 0);
+                    Pair b = pair(notes, slots, 1);
+                    if (a != null && b != null && (a.low >= 0 || b.low >= 0)) columns.add(new Column(a, b));
+                }
+                i = after;
+            }
+            return columns;
+        }
+
+        private static Pair pair(List<ScoreNoteEvent> notes, List<Integer> slots, int staff) {
+            int only = -1, count = 0;
+            Pair best = null;
+            for (int a : slots) {
+                var n = notes.get(a);
+                if (n.staffIndex() != staff) continue;
+                count++;
+                only = a;
+                for (int b : slots) {
+                    var other = notes.get(b);
+                    if (other.staffIndex() != staff || Math.abs(n.staffStep() - other.staffStep() - 7) > 1) continue;
+                    if (best != null) return null;
+                    best = new Pair(a, b);
+                }
+            }
+            return count == 1 ? new Pair(only, -1) : best;
+        }
+
+        private static boolean completeBeams(List<Column> columns, List<ScoreNoteEvent> notes, MeasureRegion region,
+                byte[] raw, int w, int h, float gap) {
+            float span = w * (region.right() - region.left());
+            for (int i = 0; i < columns.size(); i += 3) {
+                for (int staff = 0; staff < 2; staff++) {
+                    var a = notes.get(columns.get(i).staff(staff).high);
+                    var b = notes.get(columns.get(i + 2).staff(staff).high);
+                    int x0 = Math.round(region.left() * w + span * a.positionInMeasure() + gap * .65f);
+                    int x1 = Math.round(region.left() * w + span * b.positionInMeasure() + gap * .35f);
+                    int top = Math.round(Math.min(a.pageY(), b.pageY()) * h);
+                    if (!beam(raw, w, h, gap, x0, x1, top, 1)) return false;
+                }
+            }
+            return true;
+        }
+
+        private static boolean beam(byte[] raw, int w, int h, float gap, int x0, int x1, int top, int stem) {
+            if (x0 < 0 || x1 >= w || x1 - x0 < gap * 2 || x1 - x0 > gap * 11) return false;
+            int r = Math.max(1, Math.round(gap * .13f));
+            int margin = Math.round(gap * .85f);
+            for (int d = -6; d <= 6; d++) {
+                float slope = d * .06f;
+                for (int y0 = Math.round(top - gap * (stem > 0 ? 5 : -1.25f)); y0 <= top + gap * (stem > 0 ? -1.25f : 5); y0 += Math.max(1, r / 2)) {
+                    int good = 0;
+                    for (int x = x0; x <= x1; x++) {
+                        int y = y0 + Math.round((x - x0) * slope);
+                        if (y < r || y + r >= h) continue;
+                        int p = y * w + x;
+                        if ((raw[p] & 255) < 160 && (raw[p - r * w] & 255) < 185
+                                && (raw[p + r * w] & 255) < 185) good++;
+                    }
+                    if (good < .88f * (x1 - x0 + 1)) continue;
+                    // A continuous dark band is not a group of three.
+                    if (ink(raw, w, h, x0 - margin, y0 - Math.round(margin * slope), r)
+                            && ink(raw, w, h, x1 + margin, y0 + Math.round((x1 + margin - x0) * slope), r))
+                        continue;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static boolean ink(byte[] raw, int w, int h, int x, int y, int r) {
+            return x >= 0 && x < w && y >= r && y + r < h && (raw[(y-r)*w+x] & 255) < 185
+                    && (raw[(y+r)*w+x] & 255) < 185;
+        }
     }
 }

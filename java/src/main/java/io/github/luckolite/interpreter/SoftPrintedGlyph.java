@@ -32,6 +32,94 @@ final class SoftPrintedGlyph {
         return true;
     }
 
+    /** A missing spine can leave just one crossbar labelled as a head. Look for
+     * a narrow pair of ink bands with an open counter and offset end strokes. */
+    static boolean brokenNatural(byte[] gray, byte[] raw, int w, int h, float x, float y, float gap) {
+        if (raw == null || gray == null || raw == gray || raw.length != gray.length
+                || raw.length != (long) w * h || !(gap >= 10 && gap <= 36)
+                || !(x > gap && x + gap < w && y > 2 * gap && y + 2 * gap < h)) return false;
+        for (int ix = -1; ix <= 1; ix++) {
+            float column = x + ix * .08f * gap;
+            for (int step = -3; step <= 3; step++) {
+                float center = y + gap * step * .09f;
+                if (opposedTips(raw, w, column, center, gap)
+                        && opposedTips(gray, w, column, center, gap)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean opposedTips(byte[] image, int w, float x, float y, float gap) {
+        int total = 0;
+        if (sample(image, w, x, y) < 125) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            float d = side * gap;
+            int band = 0, thick = 0;
+            for (int j = -2; j <= 2; j++) {
+                float col = x + j * .1f * gap;
+                float row = y + .46f * d - j * .04f * gap;
+                if (sample(image, w, col, row) < 125) band++;
+                if (sample(image, w, col, row - gap * .10f) < 140
+                        && sample(image, w, col, row + gap * .10f) < 140) thick++;
+            }
+            if (band < 3 || thick < 2) return false;
+            int stroke = 0, reverse = 0;
+            for (int j = 8; j <= 15; j++) {
+                float row = y + d * j * .1f;
+                int tip = 255, blank = 255;
+                for (int i = 2; i <= 4; i++) {
+                    tip = Math.min(tip, sample(image, w, x + d * i * .1f, row));
+                    blank = Math.min(blank, sample(image, w, x - d * i * .1f, row));
+                }
+                if (tip + 18 <= blank && blank >= 165) stroke++;
+                if (blank + 36 <= tip && tip >= 165) reverse++;
+            }
+            if (reverse > 2) return false;
+            total += stroke - reverse;
+        }
+        return total >= 2;
+    }
+
+    /** A single steep beam can have a head-shaped semantic mask at its end.
+     * Require a continuous dark core with exposed paper along both edges. */
+    static boolean diagonalBeam(byte[] gray, byte[] raw, byte[] labels, int w, int h,
+            float x, float y, float gap) {
+        if (raw == null || gray == null || raw == gray || labels == null
+                || raw.length != gray.length || raw.length != labels.length
+                || raw.length != (long) w * h || !(gap >= 10 && gap <= 36)
+                || !(x > 4 * gap && x + 4 * gap < w && y > 4 * gap && y + 4 * gap < h)
+                || sample(raw, w, x, y) > 120) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int slope = -7; slope <= 7; slope++) {
+                if (Math.abs(slope) < 3) continue;
+                float dx = side * 2.25f * gap;
+                float rowAtTip = y + slope * dx * .1f;
+                if (sample(labels, w, x + dx, rowAtTip) != OmrMeasurePostProcessor.SYMBOL
+                        && sample(labels, w, x + dx, rowAtTip + gap * .35f) != OmrMeasurePostProcessor.SYMBOL
+                        && sample(labels, w, x + dx, rowAtTip - gap * .35f) != OmrMeasurePostProcessor.SYMBOL) continue;
+                for (int offset = -4; offset <= 4; offset++) {
+                    float base = y + offset * gap * .1f;
+                    int clear = 0, beam = 0;
+                    for (int i = -1; i <= 10; i++) {
+                        float col = x + side * i * .25f * gap;
+                        float row = base + slope * .025f * side * i * gap;
+                        if (!beamCore(raw, w, col, row, gap) || !beamCore(gray, w, col, row, gap)) break;
+                        if (sample(labels, w, col, row) == OmrMeasurePostProcessor.SYMBOL) beam++;
+                        if (sample(raw, w, col, row - gap * .70f) > 150
+                                && sample(raw, w, col, row + gap * .70f) > 150) clear++;
+                        if (i == 10 && clear >= 5 && beam >= 4) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean beamCore(byte[] image, int w, float x, float y, float gap) {
+        return sample(image, w, x, y) < 95 && sample(image, w, x, y - gap * .10f) < 130
+                && sample(image, w, x, y + gap * .10f) < 130;
+    }
+
     private static int sample(byte[] ink, int width, float x, float y) {
         return ink[Math.round(y) * width + Math.round(x)] & 255;
     }
