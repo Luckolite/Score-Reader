@@ -32,10 +32,16 @@ def _run(command, cwd, timeout=180):
     return result.stdout.strip()
 
 
+def _valid_tag(tag):
+    return (isinstance(tag, str) and '..' not in tag
+            and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._+-]{0,99}', tag) is not None)
+
+
 def _latest():
     with urlopen(_RELEASE, timeout=8) as response:
-        tag = json.load(response)['tag_name']
-    if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._+-]{0,99}', tag) or '..' in tag:
+        release = json.load(response)
+    tag = release.get('tag_name') if isinstance(release, dict) else None
+    if not _valid_tag(tag):
         raise RuntimeError('Invalid Score-Engraver release tag')
     return tag
 
@@ -70,10 +76,13 @@ def _ready(folder):
 def _resolve(cache, bundled=None):
     marker = cache / 'current'
     previous = None
-    if marker.is_file():
-        cached = marker.read_text(encoding='utf-8').strip()
-        if Path(cached).name == cached and cached not in ('', '.', '..') and _ready(cache / cached):
-            previous = cache / cached
+    try:
+        if marker.is_file():
+            cached = marker.read_text(encoding='utf-8').strip()
+            if _valid_tag(cached) and _ready(cache / cached):
+                previous = cache / cached
+    except (OSError, UnicodeError) as error:
+        warnings.warn(f'Ignoring unreadable Score-Engraver cache marker: {error}', stacklevel=2)
     if os.environ.get('SCORE_READER_OFFLINE') == '1':
         if previous is None and bundled is None:
             raise RuntimeError('No cached Score-Engraver release. Run one sheet export online first.')

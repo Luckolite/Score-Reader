@@ -1,5 +1,6 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
+import io
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -50,6 +51,31 @@ class SheetPdfTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'No cached'):
             _engraver._resolve(self.root / 'empty')
         self.assertEqual(2, latest.call_count)
+
+    def test_corrupt_cache_marker_preserves_bundled_and_online_paths(self):
+        marker = self.root / 'current'
+        marker.write_bytes(b'\xff')
+        bundle = self.root / 'score-engraver.jar'
+        bundle.touch()
+        with patch.object(_engraver, '_latest', return_value='v2') as latest:
+            with patch.dict(os.environ, SCORE_READER_OFFLINE='1'), self.assertWarnsRegex(
+                    UserWarning, 'unreadable Score-Engraver cache marker'):
+                self.assertEqual(bundle, _engraver._resolve(self.root, bundle))
+            latest.assert_not_called()
+            self.assertEqual(b'\xff', marker.read_bytes())
+            with patch.object(_engraver, '_compile', side_effect=build), self.assertWarnsRegex(
+                    UserWarning, 'unreadable Score-Engraver cache marker'):
+                self.assertEqual(self.root / 'v2', _engraver._resolve(self.root, bundle))
+            self.assertEqual('v2', marker.read_text(encoding='utf-8'))
+
+    def test_invalid_release_metadata_falls_back_to_bundle(self):
+        bundle = self.root / 'score-engraver.jar'
+        bundle.touch()
+        for response in (b'[]', b'{"tag_name":null}', b'{"tag_name":"../outside"}'):
+            with self.subTest(response=response), patch.object(
+                    _engraver, 'urlopen', return_value=io.BytesIO(response)), self.assertWarnsRegex(
+                    UserWarning, 'bundled Score-Engraver'):
+                self.assertEqual(bundle, _engraver._resolve(self.root, bundle))
 
     def test_fresh_install_uses_bundle_offline_and_updates_online(self):
         bundle = self.root / 'score-engraver.jar'

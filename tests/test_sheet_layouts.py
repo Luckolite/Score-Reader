@@ -104,6 +104,32 @@ class SheetLayoutTests(unittest.TestCase):
                             layouts.prepare(source, out, layout)
                         self.assertFalse(out.exists())
 
+    def test_single_staff_rejects_nonpositive_divisions_before_engraving(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from unittest.mock import patch
+        from sheet_music_recognition import cli, sheet_pdf
+
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / 'input.musicxml'
+            output = Path(folder) / 'existing.pdf'
+            output.write_bytes(b'original')
+            args = ['score-reader', str(source), '--sheet-pdf', str(output), '--layout', 'single-staff']
+            for divisions in (0, -2):
+                data = ('<score-partwise><part id="P1"><measure number="1"><attributes>'
+                        f'<divisions>{divisions}</divisions></attributes>'
+                        '<note><rest/><duration>1</duration></note></measure></part></score-partwise>')
+                source.write_text(data, encoding='utf-8')
+                with (self.subTest(divisions=divisions), patch('sys.argv', args),
+                      patch.object(sheet_pdf, 'require_runtime') as runtime,
+                      redirect_stderr(StringIO()) as errors):
+                    with self.assertRaises(SystemExit) as failure:
+                        cli.main()
+                    self.assertEqual(1, failure.exception.code)
+                    self.assertIn('positive divisions', errors.getvalue())
+                    runtime.assert_not_called()
+                    self.assertEqual(b'original', output.read_bytes())
+
     def test_single_staff_checks_positions_of_shared_changes(self):
         note = '<note><rest/><duration>2</duration></note>'
         attrs = '<attributes><key><fifths>1</fifths></key></attributes>'

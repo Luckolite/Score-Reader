@@ -195,6 +195,8 @@ def _tied_voices(measures):
         for node in measure:
             if node.tag == 'attributes':
                 divisions = int(node.findtext('divisions', str(divisions)))
+                if divisions <= 0:
+                    raise ValueError('Single-staff layout requires positive divisions')
             duration = Fraction(int(node.findtext('duration', '0')), divisions)
             if node.tag in ('backup', 'forward'):
                 cursor += -duration if node.tag == 'backup' else duration
