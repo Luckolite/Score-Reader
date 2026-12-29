@@ -265,6 +265,31 @@ public class CameraPaperBoundaryTest {
     }
 
     @Test
+    public void oppositeEmptyFragmentsCanSplitAPopulatedSystemBand() {
+        byte[] gray = new byte[WIDTH * HEIGHT];
+        Arrays.fill(gray, (byte) 95);
+        drawPaper(gray, y -> 60, y -> 580);
+        var paper = CameraPaperBoundary.detect(gray, WIDTH, HEIGHT);
+        assertNotNull(paper);
+
+        var body = new MeasureRegion(.19f, .79f, .33f, .448f);
+        var left = new MeasureRegion(.005f, .14f, .43f, .46f);
+        var right = new MeasureRegion(.75f, .957f, .431f, .461f);
+        var distant = new MeasureRegion(.75f, .957f, .56f, .59f);
+        var heads = List.of(new ScoreNoteEvent(0, .4f, 1, 0, 1, .4f, false, 0),
+                new ScoreNoteEvent(0, .6f, 1, 0, 1, .42f, false, 0));
+        var baseline = new ScorePageInterpretation(List.of(body, left, right), heads);
+        assertFalse(paper.hasExteriorNotes(baseline));
+        var retry = paper.recoveryBoundary(baseline);
+        assertNotNull(retry);
+        assertTrue(retry.preservesInterior(baseline, new ScorePageInterpretation(List.of(body), heads)));
+        assertFalse(retry.preservesInterior(baseline,
+                new ScorePageInterpretation(List.of(body), heads.subList(0, 1))));
+        assertNull(paper.recoveryBoundary(new ScorePageInterpretation(List.of(body, left), heads)));
+        assertNull(paper.recoveryBoundary(new ScorePageInterpretation(List.of(body, left, distant), heads)));
+    }
+
+    @Test
     public void severeExteriorCanHideTwoOriginalPrintedRows() {
         byte[] gray = new byte[WIDTH * HEIGHT];
         byte[] labels = new byte[gray.length];
