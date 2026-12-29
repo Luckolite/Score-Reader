@@ -100,6 +100,102 @@ final class OpeningTrebleInk {
         return new Box(left + box.left, top + box.top, left + box.right, top + box.bottom);
     }
 
+    /** A physical staff immediately to the right can anchor a G-clef crop on a curved page. */
+    static boolean refittedOpening(byte[] gray, byte[] source, int w, int h, Box glyph,
+            float bottom, float scale, float firstNote) {
+        if (gray == null || source == null || gray.length != (long) w * h || source.length != gray.length
+                || !(scale >= 9 && scale <= 32) || glyph.right >= firstNote
+                || glyph.left >= w * .27f || glyph.right - glyph.left < scale * 2
+                || glyph.right - glyph.left > scale * 4.4f || glyph.bottom - glyph.top < scale * 5.2f
+                || glyph.bottom - glyph.top > scale * 8.6f || firstNote - glyph.right > scale * 12
+                || Math.abs((glyph.top + glyph.bottom) * .5f - (bottom - 2 * scale)) > scale * 3.7f)
+            return false;
+        var raw = site(source, w, h, glyph, scale);
+        if (raw == null || Math.abs(raw.first() + 4 * raw.gap() - bottom) > scale * 2.5f) return false;
+        var prepared = gray == source ? raw : site(gray, w, h, glyph, scale);
+        if (prepared == null || Math.abs(raw.first() - prepared.first()) > scale * .22f
+                || Math.abs(raw.gap() - prepared.gap()) > scale * .08f
+                || Math.abs(raw.slope() - prepared.slope()) > .06f) return false;
+        return readsUndottedTreble(source, w, h, glyph, raw)
+                && (gray == source || readsUndottedTreble(gray, w, h, glyph, raw));
+    }
+
+    private record ClefSite(float first, float gap, float slope, float strength) {}
+
+    private static ClefSite site(byte[] gray, int w, int h, Box glyph, float gap) {
+        float centerX = (glyph.left + glyph.right) * .5f;
+        int left = glyph.right + Math.round(.4f * gap), right = glyph.right + Math.round(4.9f * gap);
+        int top = Math.round(glyph.top + gap * .56f), end = Math.round(glyph.top + gap * 7.05f);
+        if (left < 0 || right >= w || top < gap * 4 || end + gap * 4 >= h) return null;
+        int flank = Math.max(3, Math.round(gap * .25f)), samples = right - left + 1;
+        float maxGap = gap * 1.18f;
+        var projection = new int[end - top + 1];
+        var fits = new java.util.ArrayList<ClefSite>();
+        for (int tilt = -12; tilt <= 12; tilt++) {
+            float slope = tilt * .025f;
+            Arrays.fill(projection, 0);
+            for (int x = left; x <= right; x++) {
+                int shift = Math.round((x - centerX) * slope);
+                for (int y = top, at = (top + shift) * w + x; y <= end; y++, at += w) {
+                    int dark = Math.min(gray[at] & 255, Math.min(gray[at - w] & 255, gray[at + w] & 255));
+                    if ((gray[at - flank * w] & 255) >= dark + 14
+                            && (gray[at + flank * w] & 255) >= dark + 14) projection[y - top]++;
+                }
+            }
+            ClefSite best = null;
+            for (float localGap = gap * .82f; localGap <= maxGap; localGap += .35f) {
+                for (int y = top; y <= glyph.top + gap * 2.1f; y++) {
+                    int minimum = samples, sum = 0;
+                    for (int rail = 0; rail < 5; rail++) {
+                        int hits = projection[y - top + Math.round(rail * localGap)];
+                        minimum = Math.min(minimum, hits);
+                        sum += hits;
+                    }
+                    if (minimum < samples * .33f) continue;
+                    float value = (.55f * minimum + .09f * sum) / samples;
+                    if (best == null || value > best.strength()) best = new ClefSite(y, localGap, slope, value);
+                }
+            }
+            if (best != null) fits.add(best);
+        }
+        ClefSite best = null;
+        for (var fit : fits) if (best == null || fit.strength() > best.strength()) best = fit;
+        if (best == null) return null;
+        for (var fit : fits)
+            if (fit.strength() >= best.strength() * .93f
+                    && Math.abs(fit.first() - best.first()) > gap * .62f) return null;
+        return best;
+    }
+
+    private static boolean readsUndottedTreble(byte[] gray, int w, int h, Box glyph, ClefSite phase) {
+        float gap = phase.gap(), centerX = (glyph.left + glyph.right) * .5f;
+        int left = glyph.left - Math.round(gap * 1.2f), top = Math.round(phase.first() - gap * 3.2f);
+        int width = Math.round(gap * 12), height = Math.round(gap * 11);
+        if (left < 0 || left + width > w || top < gap * 4 || top + height + gap * 4 >= h) return false;
+        byte[] local = new byte[width * height];
+        for (int x = 0; x < width; x++) {
+            float shift = (left + x - centerX) * phase.slope();
+            int row = (int) Math.floor(shift);
+            float fraction = shift - row;
+            for (int y = 0, at = (top + row) * w + left + x; y < height; y++, at += w)
+                local[y * width + x] = (byte) Math.round((gray[at] & 255) * (1 - fraction)
+                        + (gray[at + w] & 255) * fraction);
+        }
+        if (OctaveClefDigit.aboveAtRoundedBoundary(local, width, height, glyph.left - left,
+                glyph.top - top, glyph.right - left, phase.first() - top, gap)) return false;
+        int hits = 0;
+        for (float fraction : new float[]{.24f, .34f, .44f}) {
+            int trim = Math.round(fraction * gap);
+            var mark = ChoralTreble.read(local, width, height, glyph.left - left + trim,
+                    glyph.top - top, glyph.right - left - trim, glyph.bottom - top, phase.first() - top, gap);
+            if (mark != null) {
+                if (mark.dots()) return false;
+                hits++;
+            }
+        }
+        return hits >= 2;
+    }
+
     static boolean[] clefInk(byte[] gray, int width, int left, int top, int w, int h,
             float first, float gap, int grayLimit) {
         boolean[] ink = new boolean[w * h];

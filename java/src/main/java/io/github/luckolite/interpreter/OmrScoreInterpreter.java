@@ -14857,6 +14857,24 @@ final class OmrScoreInterpreter {
                     }
                 }
             }
+            if (staff.count == 2 && staff.index == 1 && firstNoteX < width
+                    && initial == ScoreNoteEvent.CLEF_UNKNOWN && clefs.isEmpty()) {
+                Component confirmed = null;
+                for (var glyph : glyphs) {
+                    if (glyph.area < gap * gap * 2) continue;
+                    var box = new OpeningTrebleInk.Box(glyph.minX, glyph.minY, glyph.maxX, glyph.maxY);
+                    if (!OpeningTrebleInk.refittedOpening(gray, source, width, height, box,
+                            staff.bottom, gap, firstNoteX)) continue;
+                    if (confirmed != null) {
+                        confirmed = null;
+                        break;
+                    }
+                    confirmed = glyph;
+                }
+                if (confirmed != null) {
+                    initial = ScoreNoteEvent.CLEF_TREBLE;
+                }
+            }
             for (int i = 0; i < result.size(); i++) {
                 DetectedNote n = result.get(i);
                 if (noteStaffs[i] != staff) continue;
