@@ -322,7 +322,8 @@ final class OmrScoreInterpreter {
         return votes >= 4;
     }
 
-    private static Staff localRegionStaff(List<Staff> resolved, Component head, Staff ordinary, int width, int height) {
+    private static Staff localRegionStaff(List<Staff> resolved, Component head, Staff ordinary,
+            byte[] labels, byte[] raw, byte[] prepared, int width, int height) {
         if (ordinary != null && locallyOwnsHead(ordinary, head, width, height)) return ordinary;
         Staff owner = null;
         for (Staff staff : resolved) {
@@ -330,7 +331,34 @@ final class OmrScoreInterpreter {
             if (owner != null) return ordinary;
             owner = staff;
         }
-        return owner != null ? owner : ordinary;
+        return owner == null || unsupportedLocalLedgerTransfer(ordinary, owner, head, labels, raw, prepared, width, height)
+                ? ordinary : owner;
+    }
+
+
+    /** A measure's ledger padding cannot prove a transfer across an independently spaced staff. */
+    private static boolean unsupportedLocalLedgerTransfer(Staff ordinary, Staff incoming, Component head,
+            byte[] labels, byte[] raw, byte[] prepared, int width, int height) {
+        if (ordinary == null || ordinary.count != 1 || incoming.count != 1
+                || raw == null || prepared == null || raw == prepared) return false;
+        int x = Math.round(head.centerX);
+        var target = incoming.locallyResolvedFrame.physicalRows(x, width);
+        if (target == null) return false;
+        float y = head.centerY, targetGap = (target[4] - target[0]) * .25f;
+        if (y >= target[0] && y <= target[4]) return false;
+        var previous = ownedHeadPitch(labels, prepared, width, height, ordinary, head);
+        float bottom = previous[0], top = bottom - 4 * previous[1];
+        int direction = y < target[0] && y > bottom ? -1 : y > target[4] && y < top ? 1 : 0;
+        if (direction == 0) return false;
+        float priorEdge = direction < 0 ? bottom : top;
+        float targetEdge = direction < 0 ? target[0] : target[4];
+        float spacing = Math.min(previous[1], targetGap);
+        float priorDistance = Math.abs(y - priorEdge), candidateDistance = Math.abs(y - targetEdge);
+        if (Math.abs(priorEdge - targetEdge) < spacing * 3 || priorDistance > previous[1] * 2.85f
+                || candidateDistance < targetGap * 1.4f
+                || priorDistance > candidateDistance * 1.22f) return false;
+        return !completeContrastInterstaffLedgerSeries(labels,raw,width,height,head,targetEdge,targetGap,direction)
+                || !completeContrastInterstaffLedgerSeries(labels,prepared,width,height,head,targetEdge,targetGap,direction);
     }
 
     private static boolean locallyOwnsHead(Staff staff, Component head, int width, int height) {
@@ -2592,7 +2620,7 @@ final class OmrScoreInterpreter {
             Staff chordOwner=retainContinuationChordOwner(labels,gray,annotationGray,width,height,head,staff,staffs,heads);
             boolean supportedContinuationChord=chordOwner!=staff;
             staff = locallyResolved.isEmpty() ? chordOwner
-                    : localRegionStaff(locallyResolved, head, chordOwner, width, height);
+                    : localRegionStaff(locallyResolved, head, chordOwner, labels, annotationGray, gray, width, height);
 
             if (staff == null) continue;
             int paleBassFlagStep = paleOpeningBassFlagStep(labels, gray, annotationGray,
