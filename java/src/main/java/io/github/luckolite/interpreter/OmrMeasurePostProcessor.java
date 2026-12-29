@@ -156,6 +156,7 @@ final class OmrMeasurePostProcessor {
         recoverLocalPrintedClosings(systems, labels, gray, source, width, height, origins);
         recoverLocalCourtesyClosings(systems, labels, gray, source, width, height, origins);
         recoverSourceBoundedOverlongEndings(systems, labels, gray, source, width, height, origins);
+        recoverUntrackedOpeningDividers(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -1159,6 +1160,53 @@ final class OmrMeasurePostProcessor {
                 break;
             }
         }
+    }
+
+    /** A wide first bar can conceal a divider when the nominal rails miss the printed staff. */
+    private static void recoverUntrackedOpeningDividers(List<SystemRun> systems, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height) {
+        if (source == null || prepared == null || source == prepared || source.length != prepared.length) return;
+        for (var system : systems) {
+            if (system.members.size() != 1 || system.boundaries.size() < 5) continue;
+            var staff = system.firstStaff;
+            float gap = staff.gap;
+            int left = system.boundaries.get(0);
+            int right = system.boundaries.get(1);
+            if (gap < 9 || gap > 24 || right - left < Math.max(gap * 29, medianRegisteredBarWidth(system.boundaries) * 2.3f))
+                continue;
+            var first = findWideOpeningAxis(staff, labels, prepared, source, width, height, left, right, 4);
+            if (first == null) continue;
+            var second = findWideOpeningAxis(staff, labels, prepared, source, width, height, left, right, 6);
+            if (second == null || Math.abs(first.x - second.x) > gap * .3f
+                    || Math.abs(first.floor - second.floor) > gap * .25f) continue;
+            var cuts = new ArrayList<>(system.boundaries);
+            cuts.add(1, first.x);
+            system.boundaries = List.copyOf(cuts);
+        }
+    }
+
+    private static Rail findWideOpeningAxis(StaffRun staff, byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int left, int right, int seedGaps) {
+        float gap = staff.gap;
+        int seed = left + Math.round(gap * seedGaps);
+        int stop = right - Math.round(gap * 3);
+        var rails = traceLocalClosingRails(staff, prepared, source, width, height, seed, stop, true, true);
+        var axes = new ArrayList<CurveCut>();
+        var positions = new ArrayList<Rail>();
+        for (int i = 2; i + 2 < rails.size(); i++) {
+            var a = rails.get(i);
+            var z = rails.get(i + 1);
+            if (a.x < left + gap * 7 || z.x > right - gap * 7 || z.x - a.x > gap * 1.2f) continue;
+            float slope = (z.floor - a.floor) / (z.x - a.x);
+            for (int x = a.x; x < z.x; x++) {
+                float phase = a.floor + (x - a.x) * slope;
+                if (Math.abs(phase - sourcePrefixFloor(staff, x, width)) < gap * .65f
+                        || !dividerSeedBetweenRails(labels, width, height, x, phase, a.gap)) continue;
+                inspectSourceClosingAxis(axes, positions, labels, prepared, source, width, height,
+                        x, phase, a.gap, slope, false);
+            }
+        }
+        return axes.size() == 1 ? positions.get(0) : null;
     }
 
     private record OverlongEnding(List<Rail> rails, Rail edge) {}
