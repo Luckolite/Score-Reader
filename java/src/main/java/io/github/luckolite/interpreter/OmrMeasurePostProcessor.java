@@ -6985,6 +6985,24 @@ final class OmrMeasurePostProcessor {
                             lowerBoundaries = lowerBoundaries.subList(0, last);
                         }
                     }
+                    if (gray != null && upperBoundaries.size() >= 2 && lowerBoundaries.size() >= 2) {
+                        var priorCuts = upperBoundaries;
+                        var lower = lowerBoundaries;
+                        int tolerance = Math.max(Math.round(gap * 2.2f), width / 38);
+                        float edgeTolerance = gap * .45f;
+                        if (lower.get(0) - priorCuts.get(0) > tolerance
+                                && Math.abs(lower.get(0) - staff.left) <= edgeTolerance
+                                && !ownsInteriorCut(priorCuts, lower.get(0), tolerance)) {
+                            lowerBoundaries = lower.subList(1, lower.size());
+                        } else if (priorCuts.get(0) - lower.get(0) > tolerance
+                                && previous.members.stream().anyMatch(
+                                        member -> Math.abs(member.left - priorCuts.get(0)) <= edgeTolerance)
+                                && !ownsInteriorCut(lower, priorCuts.get(0), tolerance)
+                                && previous.members.stream().noneMatch(
+                                        member -> ownsInteriorCut(member.boundaries, priorCuts.get(0), tolerance))) {
+                            upperBoundaries = priorCuts.subList(1, priorCuts.size());
+                        }
+                    }
                     previous.bottom = staff.bottom;
                     previous.lastStaff = staff;
                     previous.members.add(staff);
@@ -7003,6 +7021,13 @@ final class OmrMeasurePostProcessor {
             systems.add(new SystemRun(staff));
         }
         return systems;
+    }
+
+    /** Independent interior columns can confirm a divider even where another staff begins. */
+    private static boolean ownsInteriorCut(List<Integer> cuts, int x, int tolerance) {
+        for (int i = 1; i + 1 < cuts.size(); i++)
+            if (Math.abs(cuts.get(i) - x) <= tolerance) return true;
+        return false;
     }
 
     /** A shorter detected staff edge cannot subdivide rails that reach a proved shared closing bar. */

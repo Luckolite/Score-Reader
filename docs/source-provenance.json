@@ -8466,12 +8466,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "602910ddad06d5ff19d2340d22c51bf408b0740f06f5cc9e809e3f3c5e452acf",
+      "source_sha256": "61be44f660a0bcd8fb32c9957368e759dbab11892d697808fe8edd0bed1c369d",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "57ed321e206716f79063b433581d323787fda69c99fac3828059569df0d26203",
+      "source_normalized_sha256": "cee0259ff2e6a4c5c97f21fcbe34d3f3c3abb8cd8c20b0dbeaa3e9bd27b76d03",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "9a8b716ce517773ca989e22249e9938dc0a1f59900e33343bc856e7961ee0346",
+      "standalone_sha256": "874ad0aa2d547465e97571bd28b8008c7506279ccbe54e8e9f0a900dfa364bea",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "7ed12e3cf94c86be980f1eb0d62541f91021f7f0",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8491,7 +8491,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "9a8b716ce517773ca989e22249e9938dc0a1f59900e33343bc856e7961ee0346",
+      "standalone_normalized_sha256": "2f52228a717a3fa86384b1713ebcc418fcaa23d880a828bd89c5c4d2a718be2b",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8563,7 +8563,8 @@
       },
       "registered_opening_proof_review": {
         "scope": "Both routes certify a complete untimed header before a registered two-staff divider and suppress only its provisional measure."
-      }
+      },
+      "inset_staff_opening_review": "Both decoders keep an inset staff opening out of the system interior grid unless a member independently observes a compatible divider."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
