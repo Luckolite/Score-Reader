@@ -653,6 +653,7 @@ final class OmrScoreInterpreter {
             if (!useResolvedSystems(staffs, resolvedSystems, annotationGray, gray, width, height))
                 recoverLocalSingletonOwnership(staffs, resolvedSystems, annotationGray, gray, width, height);
         }
+        bindRegionalPitchFrames(staffs, resolvedSystems, width, annotationGray, gray);
         var physicalStaffs = techniqueGeometry(staffs);
         if (preview != null) preview.staffs(List.copyOf(physicalStaffs));
         var tieBraces = selectedFrames.isEmpty() ? List.<MixedStaffBrace.SystemPair>of()
@@ -3264,13 +3265,9 @@ final class OmrScoreInterpreter {
                         width, height, head.centerX, nominalPitch[0], nominalPitch[1])))
                     nominalPitch = new float[]{nominalPitch[0] + shift * nominalPitch[1], nominalPitch[1]};
             }
-            float[] displacedPhase = recoveredHead != null ? recoveredHead.phase
-                    : !unpitched && staff.count == 1 ? selectedPhysicalPitch(staff, head, gray,
-                            annotationGray, width, height, measure, nominalPitch) : null;
-            float[] innerPhase = !unpitched && staff.count == 1 && displacedPhase == null
-                    ? displacedClosingInnerPhase(gray, annotationGray, width, height, head,
-                            measure.right() * width, nominalPitch) : null;
-            if (innerPhase != null) displacedPhase = innerPhase;
+            var headFrames = resolvedHeadFrames(staff, head, gray, annotationGray, width, height,
+                    measure, nominalPitch, recoveredHead, unpitched);
+            float[] displacedPhase = headFrames.displacedPitch();
             float[] localPitch = displacedPhase == null ? nominalPitch : displacedPhase;
             float localGap = localPitch[1];
             if (staff.count == 1 && measureIndex + 1 == measures.size()
@@ -3423,7 +3420,7 @@ final class OmrScoreInterpreter {
             if (!unpitched && step == -2 && staff.count == 2 && staff.index == 1
                     && ruledHalfChordColumns.containsKey(head)
                     && hollowBelowBassRule(gray, annotationGray, width, height, head, localPitch)) step = -1;
-            Staff rhythmStaff = beamStaffFrame(staff, localPitch, width);
+            Staff rhythmStaff = beamStaffFrame(staff, headFrames.rhythm(), width);
             int beamCount =
                     unpitched
                             ? detectBeamCount(
@@ -3689,7 +3686,7 @@ final class OmrScoreInterpreter {
                 harmonicShaft = openDiamondPairShaft(
                         labels, gray, width, height, head, symbolComponents, localGap);
             }
-            if (innerPhase != null && beamCount == 0 && unbeamedDuration < ScoreNoteEvent.DURATION_HALF
+            if (headFrames.innerClosing() && beamCount == 0 && unbeamedDuration < ScoreNoteEvent.DURATION_HALF
                     && (step & 1) == 0
                     && displacedRuledHalf(labels, gray, annotationGray, width, height, head,
                             localBottom - step * localGap * .5f, localGap, measure.right() * width)) {
@@ -60986,6 +60983,165 @@ final class OmrScoreInterpreter {
                 ? measured[1] : staff.gap;
     }
 
+    private record RegionalRail(float x, float floor, float gap, float nominal) {}
+
+    private static final class RegionalPitchBudget {
+        int samples = 1800;
+    }
+
+    private static final class RegionalPitchFrame {
+        final SelectedMeasureOrigins.PhysicalMember physical;
+        final RegionalPitchBudget budget;
+        final java.util.Map<Integer, List<RegionalRail>> samples = new java.util.HashMap<>();
+
+        RegionalPitchFrame(SelectedMeasureOrigins.PhysicalMember physical, RegionalPitchBudget budget) {
+            this.physical = physical;
+            this.budget = budget;
+        }
+    }
+
+    private static void bindRegionalPitchFrames(List<Staff> staffs,
+            List<List<SelectedMeasureOrigins.PhysicalMember>> systems, int width, byte[] raw, byte[] prepared) {
+        if (!sameRaster(raw, prepared) || raw == prepared) return;
+        var assigned = new IdentityHashMap<Staff, SelectedMeasureOrigins.PhysicalMember>();
+        var ambiguous = java.util.Collections.newSetFromMap(new IdentityHashMap<Staff, Boolean>());
+        for (var system : systems) {
+            if (system.size() != 1) continue;
+            var frame = system.get(0);
+            if (frame.gap < 9 || frame.gap > 26 || frame.rows == null || frame.rows.length != 5
+                    || frame.resolvedRegions.isEmpty()) continue;
+            int x = (frame.left + frame.right) / 2;
+            var rows = frame.physicalRows(x, width);
+            if (rows == null) continue;
+            float center = (rows[0] + rows[4]) / 2;
+            var choices = staffs.stream().filter(staff -> staff.count == 1 && staff.clipped == null
+                    && Math.abs(staff.pitchGap - frame.gap) <= frame.gap * .20f
+                    && Math.abs(center - (staffRuleAt(staff, 0, x, width) + staffRuleAt(staff, 4, x, width)) / 2)
+                            <= frame.gap * 1.85f).toList();
+            if (choices.size() != 1) continue;
+            if (assigned.putIfAbsent(choices.get(0), frame) != null) ambiguous.add(choices.get(0));
+        }
+        var budget = new RegionalPitchBudget();
+        assigned.forEach((staff, frame) -> {
+            if (!ambiguous.contains(staff)) staff.regionalPitchFrame = new RegionalPitchFrame(frame, budget);
+        });
+    }
+
+    private static float[] regionalPhysicalPitch(Staff staff, Component head, byte[] prepared, byte[] raw,
+            int width, int height, MeasureRegion measure, float[] nominal) {
+        var region = staff.regionalPitchFrame;
+        if (region == null || !region.physical.resolvedRegions.containsKey(measure)
+                || staff.pitchTrack != null && staff.pitchTrack.verifiedAt(head.centerX)) return null;
+        var frame = region.physical;
+        var seed = frame.physicalRows(Math.round(head.centerX), width);
+        if (seed == null || Math.abs(seed[4] - nominal[0]) < frame.gap * .68f) return null;
+        int stride = Math.round(frame.gap * 1.50f);
+        int base = frame.left + Math.floorDiv(Math.round(head.centerX) - frame.left, stride) * stride;
+        var samples = new ArrayList<RegionalRail>();
+        for (int x = base - 4 * stride; x <= base + 4 * stride; x += stride) {
+            var found = region.samples.get(x);
+            if (found == null) {
+                if (region.budget.samples < 7) continue;
+                region.budget.samples -= 7;
+                found = regionalRails(frame, raw, prepared, width, height, x);
+                region.samples.put(x, found);
+            }
+            samples.addAll(found);
+        }
+        float[] selected = null;
+        float shortest = Float.POSITIVE_INFINITY;
+        for (var a : samples) for (var b : samples) {
+            float span = b.x() - a.x();
+            if (a.x() > head.centerX || b.x() < head.centerX || !compatibleRegionalRails(a, b)) continue;
+            boolean supportedByNeighbors = false;
+            for (var before : samples) {
+                if (!compatibleRegionalRails(before, a)) continue;
+                if (samples.stream().anyMatch(after -> compatibleRegionalRails(b, after))) {
+                    supportedByNeighbors = true;
+                    break;
+                }
+            }
+            if (!supportedByNeighbors) continue;
+            float delta = (head.centerX - a.x()) / span;
+            float floor = a.floor() + delta * (b.floor() - a.floor());
+            float gap = a.gap() + delta * (b.gap() - a.gap());
+            float fractional = (floor - head.centerY) * 2 / gap;
+            if (selected != null && Math.abs(fractional - selected[2]) > .40f) return null;
+            if (span < shortest) {
+                selected = new float[]{floor, gap, fractional};
+                shortest = span;
+            }
+        }
+        if (selected == null)
+            selected = supportedRegionalAnchor(samples, head.centerX, head.centerY);
+        if (selected == null) return null;
+        int step = Math.round(selected[2]);
+        int before = Math.round((nominal[0] - head.centerY) * 2 / nominal[1]);
+        if (step < -2 || step > 8 || Math.abs(step - selected[2]) > .30f || Math.abs(step - before) < 2
+                || !provedMeasuredLedgerStep(raw, prepared, width, height, head, selected[0], selected[1], step))
+            return null;
+        frame.rememberNotePhase(head.centerX, head.centerY, selected[0], selected[1]);
+        return new float[]{selected[0], selected[1]};
+    }
+
+    private static float[] supportedRegionalAnchor(List<RegionalRail> samples, float x, float y) {
+        float[] selected = null;
+        for (var center : samples) {
+            if (Math.abs(center.x() - x) > center.gap() * .22f) continue;
+            for (var before : samples) for (var after : samples) {
+                if (!compatibleRegionalRails(before, center) || !compatibleRegionalRails(center, after)) continue;
+                boolean fourth = samples.stream().anyMatch(q ->
+                        compatibleRegionalRails(q, before) || compatibleRegionalRails(after, q));
+                if (!fourth) continue;
+                float slope = (after.floor() - before.floor()) / (after.x() - before.x());
+                float floor = center.floor() + (x - center.x()) * slope;
+                float phase = (floor - y) * 2 / center.gap();
+                if (selected != null && Math.abs(phase - selected[2]) > .40f) return null;
+                selected = new float[]{floor, center.gap(), phase};
+            }
+        }
+        return selected;
+    }
+
+    private static boolean compatibleRegionalRails(RegionalRail a, RegionalRail b) {
+        float dx = b.x() - a.x();
+        return dx >= .68f * a.gap() && dx <= 3.35f * a.gap()
+                && Math.abs(a.gap() - b.gap()) <= .10f * a.gap()
+                && Math.abs((a.floor() - a.nominal()) - (b.floor() - b.nominal())) <= .17f * dx + .15f * a.gap();
+    }
+
+    private static List<RegionalRail> regionalRails(SelectedMeasureOrigins.PhysicalMember frame,
+            byte[] raw, byte[] prepared, int width, int height, int x) {
+        var rows = frame.physicalRows(x, width);
+        if (rows == null) return List.of();
+        float gap = (rows[4] - rows[0]) / 4;
+        var rails = new ArrayList<RegionalRail>();
+        for (int offset = -3; offset <= 3; offset++) {
+            var fit = OmrMeasurePostProcessor.samplePhysicalStaff(raw, prepared, width, height,
+                    x, rows[4] + offset * gap * .65f, gap, frame.slope);
+            if (fit != null && rails.stream().noneMatch(rail -> Math.abs(fit[0] - rail.floor()) <= gap * .22f
+                    && Math.abs(fit[1] - rail.gap()) <= gap * .07f))
+                rails.add(new RegionalRail(x, fit[0], fit[1], rows[4]));
+        }
+        return List.copyOf(rails);
+    }
+
+    private record HeadFrames(float[] displacedPitch, float[] rhythm, boolean innerClosing) {}
+
+    private static HeadFrames resolvedHeadFrames(Staff staff, Component head, byte[] prepared, byte[] raw,
+            int width, int height, MeasureRegion measure, float[] nominal, RecoveredStaffHead recovered,
+            boolean unpitched) {
+        if (recovered != null) return new HeadFrames(recovered.phase, recovered.phase, false);
+        if (unpitched || staff.count != 1) return new HeadFrames(null, nominal, false);
+        var selected = selectedPhysicalPitch(staff, head, prepared, raw, width, height, measure, nominal);
+        if (selected != null) return new HeadFrames(selected, selected, false);
+        var regional = regionalPhysicalPitch(staff, head, prepared, raw, width, height, measure, nominal);
+        if (regional != null) return new HeadFrames(regional, nominal, false);
+        var closing = displacedClosingInnerPhase(prepared, raw, width, height, head,
+                measure.right() * width, nominal);
+        return new HeadFrames(closing, closing == null ? nominal : closing, closing != null);
+    }
+
     private static float[] selectedPhysicalPitch(Staff staff, Component head,
             byte[] prepared, byte[] raw, int width, int height, MeasureRegion measure, float[] nominalPitch) {
         var frame = staff.measuredTailFrame;
@@ -83056,6 +83212,7 @@ final class OmrScoreInterpreter {
         IdentityHashMap<MeasureRegion,Boolean> producedRegions;
         SelectedMeasureOrigins.RegisteredPitch registeredPitch;
         SelectedMeasureOrigins.RegisteredPitch verifiedSuffix;
+        RegionalPitchFrame regionalPitchFrame;
         ClippedStaffFrame.Frame clipped;
         StaffPitchTrack sharedRuleTrack;
         boolean sharedRuleTrackChecked;

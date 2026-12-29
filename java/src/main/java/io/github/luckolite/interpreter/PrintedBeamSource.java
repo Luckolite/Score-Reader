@@ -2567,6 +2567,7 @@ public final class PrintedBeamSource {
         var member = system.get(note.staffIndex());
         if (head.x() < member.left || head.x() > member.right) return null;
         var phase = verifiedPhase(member, head.x());
+        if (phase == null) phase = member.notePhase(head.x(), head.y());
         if (phase == null) phase = physicalLanes.bracket(member, head.x());
         if (phase == null || phase.length != 2 || Math.abs(head.y() - (phase[0] - note.staffStep() * phase[1] * .5f))
                 > phase[1] * .45f) return null;

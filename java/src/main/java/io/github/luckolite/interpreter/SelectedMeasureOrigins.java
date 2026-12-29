@@ -22,6 +22,8 @@ public final class SelectedMeasureOrigins {
 
     record RecoveredOpening(int formerLeft, RegisteredPitch pitch) {}
 
+    private record NotePhase(float x, float y, float floor, float gap) {}
+
     static final class PhysicalMember {
         final Object owner;
         final int[] rows;
@@ -56,6 +58,25 @@ public final class SelectedMeasureOrigins {
             this.right = right;
             this.slope = slope;
             this.track = track;
+        }
+
+        private List<NotePhase> notePhases;
+
+        void rememberNotePhase(float x, float y, float floor, float gap) {
+            if (notePhases == null) notePhases = new ArrayList<>();
+            notePhases.add(new NotePhase(x, y, floor, gap));
+        }
+
+        float[] notePhase(float x, float y) {
+            if (notePhases == null) return null;
+            NotePhase result = null;
+            for (var phase : notePhases) {
+                if (Math.abs(phase.x() - x) > .8f || Math.abs(phase.y() - y) > .8f) continue;
+                if (result != null && (Math.abs(result.floor() - phase.floor()) > phase.gap() * .20f
+                        || Math.abs(result.gap() - phase.gap()) > phase.gap() * .08f)) return null;
+                result = phase;
+            }
+            return result == null ? null : new float[]{result.floor(), result.gap()};
         }
 
         int courtesyCancellationBoundary() {

@@ -37,6 +37,20 @@ public final class MeasuredLedgerOwnershipTest {
         assertFalse(provedSlopedPair(raw, paper(245)));
     }
 
+    @Test public void fittedPhaseRemainsBoundToOnePhysicalNotehead() {
+        var row = new SelectedMeasureOrigins.PhysicalMember(new Object(),
+                new int[]{54, 66, 78, 90, 102}, 12, 20, 300, 0, null);
+        org.junit.Assert.assertNull(row.notePhase(160, 92));
+        row.rememberNotePhase(160, 92, 104, 12);
+        row.rememberNotePhase(161, 114, 105, 12);
+        org.junit.Assert.assertArrayEquals(new float[]{104, 12}, row.notePhase(160.5f, 92.4f), .001f);
+        org.junit.Assert.assertNull(row.notePhase(161, 92));
+        org.junit.Assert.assertArrayEquals(new float[]{105, 12}, row.notePhase(161, 114), .001f);
+
+        row.rememberNotePhase(160, 92, 116, 12);
+        org.junit.Assert.assertNull(row.notePhase(160, 92));
+    }
+
     private static boolean provedSlopedPair(byte[] raw, byte[] corrected) throws Exception {
         var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var ctor = component.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
