@@ -1243,10 +1243,14 @@ final class OmrMeasurePostProcessor {
             if (gap < 9 || gap > 24 || right - left < Math.max(gap * 29, medianRegisteredBarWidth(system.boundaries) * 2.3f))
                 continue;
             var first = findWideOpeningAxis(staff, labels, prepared, source, width, height, left, right, 4);
-            if (first == null) continue;
-            var second = findWideOpeningAxis(staff, labels, prepared, source, width, height, left, right, 6);
-            if (second == null || Math.abs(first.x - second.x) > gap * .3f
-                    || Math.abs(first.floor - second.floor) > gap * .25f) continue;
+            if (first == null) {
+                first = findDisplacedOpeningAxis(staff, prepared, source, width, height, left, right);
+                if (first == null) continue;
+            } else {
+                var second = findWideOpeningAxis(staff, labels, prepared, source, width, height, left, right, 6);
+                if (second == null || Math.abs(first.x - second.x) > gap * .3f
+                        || Math.abs(first.floor - second.floor) > gap * .25f) continue;
+            }
             var cuts = new ArrayList<>(system.boundaries);
             cuts.add(1, first.x);
             system.boundaries = List.copyOf(cuts);
@@ -1275,6 +1279,123 @@ final class OmrMeasurePostProcessor {
             }
         }
         return axes.size() == 1 ? positions.get(0) : null;
+    }
+
+
+    /** A full source axis can anchor a local rail fit when the opening trace has no usable seed. */
+    private static Rail findDisplacedOpeningAxis(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int left, int right) {
+        float gap = staff.gap;
+        int inset = Math.round(gap * 7);
+        Rail selected = null;
+        int selectedSupport = 0, firstX = -1;
+        for (int x = left + inset; x <= right - inset; x++) {
+            float hint = sourcePrefixFloor(staff, x, width);
+            var span = observedInteriorShaft(source, prepared, width, height, x, hint, gap);
+            if (span == null) continue;
+            var frame = refitShaftRails(source, prepared, width, height, x, span, staff.slope, gap);
+            if (frame == null || Math.abs(frame.floor - hint) < gap * .65f) continue;
+            int top = Math.round(frame.floor - 4 * frame.gap);
+            int floor = Math.round(frame.floor);
+            boolean finite = false;
+            for (int extension = -Math.round(gap * .16f); extension <= Math.round(gap * .38f); extension++) {
+                if (finitePrefixRule(prepared, source, width, height, x, top, floor + extension, frame.gap)) {
+                    finite = true;
+                    break;
+                }
+            }
+            if (!finite) continue;
+            if (firstX < 0) firstX = x;
+            else if (x - firstX > gap * .58f) return null;
+            if (span.support > selectedSupport) {
+                selected = frame;
+                selectedSupport = span.support;
+            }
+        }
+        return selected;
+    }
+
+    private record ObservedOpeningShaft(int top, int bottom, int support) {}
+
+    private static ObservedOpeningShaft observedInteriorShaft(byte[] source, byte[] prepared,
+            int width, int height, int x, float hint, float gap) {
+        int top = Math.round(hint - gap * 5.8f), bottom = Math.round(hint + gap * 2.3f);
+        int flank = Math.round(gap * .42f);
+        if (top < 1 || bottom >= height - 1 || x < gap * 4 || x + gap * 4 >= width) return null;
+        int allowedBlank = Math.round(gap * .44f);
+        ObservedOpeningShaft best = null;
+        for (float lean : new float[]{0, -.06f, .06f, -.12f, .12f}) {
+            int first = -1, last = -1, marks = 0;
+            for (int y = top; y <= bottom + 1; y++) {
+                int xx = x + Math.round((y - hint + gap * 2) * lean);
+                boolean ink = y <= bottom
+                        && pairedInteriorAxisInk(source, prepared, y * width + xx, flank);
+                if (ink) {
+                    if (first < 0) first = y;
+                    last = y;
+                    marks++;
+                }
+                if (first < 0 || y <= bottom && y - last <= allowedBlank) continue;
+                int span = last - first + 1;
+                if (span >= gap * 3.4f && span <= gap * 4.85f && marks >= span * .68f
+                        && (best == null || marks > best.support))
+                    best = new ObservedOpeningShaft(first, last, marks);
+                first = -1;
+                marks = 0;
+            }
+        }
+        return best;
+    }
+
+    private static boolean pairedInteriorAxisInk(byte[] source, byte[] prepared, int at, int flank) {
+        int a = source[at] & 255, b = prepared[at] & 255;
+        return a < 159 && b < 159
+                && Math.min(source[at - flank] & 255, source[at + flank] & 255) - a >= 17
+                && Math.min(prepared[at - flank] & 255, prepared[at + flank] & 255) - b >= 24;
+    }
+
+    private static Rail refitShaftRails(byte[] source, byte[] prepared, int width, int height,
+            int x, ObservedOpeningShaft span, float priorSlope, float gap) {
+        int flank = Math.round(gap * .40f), max = Math.round(gap * 4);
+        int first = Math.max(1, Math.round(gap * 1.3f)), inset = Math.round(gap * .72f);
+        if (x - max < 0 || x + max >= width || span.top < gap * 3 || span.bottom + gap * 2 >= height)
+            return null;
+        int best = 0;
+        Rail fit = null;
+        for (int floor = span.bottom - inset; floor <= span.bottom + Math.round(gap * .20f); floor++) {
+            for (float spacing : new float[]{gap * .94f, gap * .97f, gap, gap * 1.03f, gap * 1.06f}) {
+                if (Math.abs(floor - 4 * spacing - span.top) > gap * .62f) continue;
+                for (float slope = priorSlope - .12f; slope <= priorSlope + .121f; slope += .03f) {
+                    int left = fittedRailFlank(source, prepared, width, height, x, floor, spacing, slope, -1, first, max, flank);
+                    if (left == 0) continue;
+                    int right = fittedRailFlank(source, prepared, width, height, x, floor, spacing, slope, 1, first, max, flank);
+                    int shared = Math.min(left, right);
+                    if (shared <= best) continue;
+                    best = shared;
+                    fit = new Rail(x, floor, spacing);
+                }
+            }
+        }
+        return fit;
+    }
+
+    private static int fittedRailFlank(byte[] source, byte[] prepared, int width, int height, int x,
+            int floor, float spacing, float slope, int side, int first, int last, int flank) {
+        int total = 0, columns = (last - first) / 2 + 1;
+        for (int line = 0; line < 5; line++) {
+            int hits = 0;
+            for (int step = first; step <= last; step += 2) {
+                int dx = step * side;
+                int row = Math.round(floor - line * spacing + dx * slope);
+                if (row <= flank || row + flank >= height) return 0;
+                int at = row * width + x + dx;
+                if (localContrast(source, width, at, flank) >= 12
+                        && localContrast(prepared, width, at, flank) >= 20) hits++;
+            }
+            if (hits < Math.max(2, Math.round(columns * .19f))) return 0;
+            total += hits;
+        }
+        return total >= columns * 2.35f ? total : 0;
     }
 
     private record OverlongEnding(List<Rail> rails, Rail edge) {}
