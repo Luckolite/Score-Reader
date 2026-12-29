@@ -4092,15 +4092,15 @@
         "scope": "Unbeamed artificial-harmonic repair. Production diffs match. Existing desktop adapter calls the shared recognizer."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArtificialHarmonics.java",
-      "source_sha256": "148e8ebc24c780a09c2765549ebdf5a61965184830263d17f286057d41f521c1",
+      "source_sha256": "8ced6abb2a1d6f05e4115f0675d66d64fb3b5a27e64cb72f8122230d55f1b859",
       "reviewed_app_commit": "b8419124818cde78265659ef6720e4bee6d5f45b",
-      "source_normalized_sha256": "148e8ebc24c780a09c2765549ebdf5a61965184830263d17f286057d41f521c1",
+      "source_normalized_sha256": "8ced6abb2a1d6f05e4115f0675d66d64fb3b5a27e64cb72f8122230d55f1b859",
       "reviewed_app_state": "Reviewed uncommitted app902 source on released app901; origin app commit retained.",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Keep paired hollow half notes when their registered contours agree on each available raster despite a weak rule-crossed diamond match.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ArtificialHarmonics.java",
-      "standalone_sha256": "0677b6831c71ee5a6204fc2445aa82821c3ed424c2a02cd514cc278ede1e7c83",
-      "standalone_normalized_sha256": "0677b6831c71ee5a6204fc2445aa82821c3ed424c2a02cd514cc278ede1e7c83",
+      "standalone_sha256": "b7ad414d1731f327faf22578ba74ce2c78fe70d7468b76a218313d99675edbca",
+      "standalone_normalized_sha256": "b7ad414d1731f327faf22578ba74ce2c78fe70d7468b76a218313d99675edbca",
       "current_source_review": "Conservative third-touch recognition and retained harmonic pitch offsets match. Standalone also retains its existing key-aware audio event projection. The combined audit sources match after normalizing line endings and the Java namespace.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -4115,7 +4115,11 @@
       "license": "Apache-2.0",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of ArtificialHarmonics.",
       "sequence69_review": "Reviewed corresponding optical and timing changes in both implementations of ArtificialHarmonics.",
-      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks."
+      "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks.",
+      "unpaired_beamed_touch_review": {
+        "app_commit": "971957fa570b3f61573c018a51a7f3c947569324",
+        "scope": "In both recognizers, a symbol-only touch above an unpaired double-beamed note needs support in the original raster when available. Paired original synthetic tests retain a corroborated touch."
+      }
     },
     "AttachedApproachBranches.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AttachedApproachBranches.java",

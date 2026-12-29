@@ -399,4 +399,38 @@ public class ArtificialHarmonicsTest {
         apply(List.of(note(0, Y)));
         assertArrayEquals(original, gray);
     }
+
+    @Test
+    public void unpairedBeamedTouchNeedsOriginalRasterEvidence() {
+        int width = 160, height = 180, x = 72, stoppedY = 125, gap = 20;
+        int touchY = stoppedY - 30;
+        byte[] original = new byte[width * height];
+        Arrays.fill(original, (byte) 255);
+        for (int row = stoppedY - 25; row <= stoppedY; row++)
+            original[row * width + x + 9] = 0;
+
+        byte[] prepared = original.clone();
+        byte[] symbols = new byte[prepared.length];
+        for (int dx = -10; dx <= 10; dx++) {
+            for (int dy = -10; dy <= 10; dy++) {
+                int distance = Math.abs(dx) + Math.abs(dy);
+                if (distance < 6 || distance > 10 || (dx >= 0 && dy == 2)) continue;
+                int index = (touchY + dy) * width + x + dx;
+                prepared[index] = 0;
+                symbols[index] = OmrMeasurePostProcessor.SYMBOL;
+            }
+        }
+
+        var stopped = new ScoreNoteEvent(0, x / (float) width, 0, 0, 1, stoppedY / (float) height,
+                false, 0, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 0, 0, 0, ScoreNoteEvent.CLEF_TREBLE)
+                .withStemDirection(1);
+        var notes = List.of(stopped);
+        var measures = List.of(new MeasureRegion(0, 1, 0, 1));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(stoppedY - 4 * gap, stoppedY, gap, 0, 1));
+        assertTrue(ArtificialHarmonics.symbolDiamond(symbols, prepared, width, height, x, touchY, gap));
+        assertFalse(ArtificialHarmonics.diamond(prepared, width, height, x, touchY, gap));
+        assertEquals(notes, ArtificialHarmonics.apply(symbols, prepared, original, width, height, measures, notes, staffs));
+        assertEquals(2, ArtificialHarmonics.apply(symbols, prepared, prepared.clone(), width, height,
+                measures, notes, staffs).get(0).octaveShift());
+    }
 }

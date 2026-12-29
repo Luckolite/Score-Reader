@@ -422,6 +422,8 @@ final class ArtificialHarmonics {
                             && n.beamCount() >= 2
                             && n.unbeamedDurationBeats() < ScoreNoteEvent.DURATION_HALF
                             && symbolDiamond(labels, gray, w, h, x, y - 1.5f * gap, gap)
+                            && (original == null || original.length != gray.length || original == gray
+                                    || symbolDiamond(labels, original, w, h, x, y - 1.5f * gap, gap))
                             && !(original != null && original.length == gray.length
                                 && pairedRailOwnsFalseTouch(gray, original, w, h, x, y - 1.5f * gap, gap));
             boolean joinedQuarterTouch =
