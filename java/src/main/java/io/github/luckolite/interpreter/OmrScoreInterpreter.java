@@ -241,7 +241,9 @@ final class OmrScoreInterpreter {
             int left = width, right = -1;
             boolean proved = true;
             for (var frame : owners.values()) {
-                if (!printedPhysicalFrame(frame, raw, prepared, width, height)) {
+                if (!printedPhysicalFrame(frame, raw, prepared, width, height)
+                        && (!unmatched.isEmpty() || owners.size() < 2
+                            || !printedSingletonWindows(frame, owners.values(), raw, prepared, width, height))) {
                     proved = false;
                     break;
                 }
@@ -275,6 +277,56 @@ final class OmrScoreInterpreter {
                     && printedPhysicalFrame(frame, raw, prepared, width, height))
                 matches.get(0).locallyResolvedFrame = frame;
         }
+    }
+
+    /**
+     * Corroborate an already registered singleton in separate windows when a
+     * curved staff leaves a fixed whole-row phase between the windows.
+     */
+    private static boolean printedSingletonWindows(SelectedMeasureOrigins.PhysicalMember frame,
+            java.util.Collection<SelectedMeasureOrigins.PhysicalMember> siblings,
+            byte[] raw, byte[] prepared, int width, int height) {
+        float gap = frame.gap;
+        if (gap < 8 || gap > 26) return false;
+        int radius = Math.round(gap * 3), stride = Math.round(gap * 5.5f);
+        int previous = -1, earlierWindow = -1;
+        float previousFloor = Float.NaN;
+        for (int x = frame.left + radius; x <= frame.right - radius; x += stride) {
+            float[] rows = frame.physicalRows(x, width);
+            if (rows == null) continue;
+            float[] fit = localSingletonWindowFit(raw, prepared, width, height, x, rows[4], gap, frame.slope);
+            if (fit == null) continue;
+            boolean overlaps = false;
+            float top = fit[0] - 4 * fit[1];
+            for (var sibling : siblings) {
+                if (sibling == frame) continue;
+                float[] other = sibling.physicalRows(x, width);
+                if (other != null && top - gap < other[4] && fit[0] + gap > other[0]) {
+                    overlaps = true;
+                    break;
+                }
+            }
+            if (overlaps) continue;
+            if (previous == x - stride && Math.abs(fit[0] - previousFloor) <= stride * .42f) {
+                if (earlierWindow >= 0 && previous - earlierWindow >= gap * 12) return true;
+                if (earlierWindow < 0) earlierWindow = x;
+            }
+            previous = x;
+            previousFloor = fit[0];
+        }
+        return false;
+    }
+
+    private static float[] localSingletonWindowFit(byte[] raw, byte[] prepared, int width, int height,
+            int x, float floor, float gap, float slope) {
+        for (float phase : new float[]{0, -.8f, .8f, -1.6f, 1.6f}) {
+            for (float bend : new float[]{0, -.20f, .20f}) {
+                var fit = OmrMeasurePostProcessor.localContrastFit(raw, prepared, width, height,
+                        x, floor + gap * phase, gap, slope + bend);
+                if (fit != null) return fit;
+            }
+        }
+        return null;
     }
 
     private static boolean borrowsPrintedRules(byte[] raster, int width, int height, int left, int right,

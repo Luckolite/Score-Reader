@@ -44,6 +44,42 @@ public final class LocalStaffOwnershipTest {
         assertEquals(1, second.index);
     }
 
+    @Test public void splitsSeparateSystemsWhenTheCurvedStaffHasTwoPrintedWindows() {
+        var raw = separateSystems();
+        assertSingletonPair(raw, raw.clone(), true);
+    }
+
+    @Test public void keepsTheGroupIfTheSecondWindowIsMissingOnEitherPlane() {
+        var raw = separateSystems();
+        var prepared = raw.clone();
+        for (int y = 220; y <= 260; y += 10)
+            Arrays.fill(prepared, y * WIDTH + 400, y * WIDTH + 512, (byte) 240);
+        assertSingletonPair(raw, prepared, false);
+    }
+
+    private static void assertSingletonPair(byte[] raw, byte[] prepared, boolean split) {
+        var upper = new OmrScoreInterpreter.Staff(100, 140, 10);
+        var lower = new OmrScoreInterpreter.Staff(205, 245, 10);
+        upper.count = lower.count = 2;
+        lower.index = 1;
+        var decoded = new ArrayList<>(List.of(upper, lower));
+        var systems = List.of(List.of(frame(100)), List.of(frame(205)));
+        OmrScoreInterpreter.recoverLocalSingletonOwnership(decoded, systems, raw, prepared, WIDTH, HEIGHT);
+        assertEquals(List.of(upper, lower), decoded);
+        assertEquals(split ? 1 : 2, upper.count);
+        assertEquals(split ? 1 : 2, lower.count);
+        assertEquals(split ? 0 : 1, lower.index);
+    }
+
+    private static byte[] separateSystems() {
+        var raw = page(100);
+        for (int y = 220; y <= 260; y += 10) {
+            Arrays.fill(raw, y * WIDTH + 180, y * WIDTH + 292, (byte) 45);
+            Arrays.fill(raw, y * WIDTH + 400, y * WIDTH + 512, (byte) 45);
+        }
+        return raw;
+    }
+
     private static List<List<SelectedMeasureOrigins.PhysicalMember>> systems() {
         return List.of(List.of(frame(100)), List.of(frame(300)));
     }
@@ -72,8 +108,8 @@ public final class LocalStaffOwnershipTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(80, x - 5, x + 5, y - 4, y + 4, (float) x, (float) y);
         var method = OmrScoreInterpreter.class.getDeclaredMethod("localRegionStaff", List.class, component,
-                OmrScoreInterpreter.Staff.class, int.class, int.class);
+                OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
-        return (OmrScoreInterpreter.Staff)method.invoke(null, staffs, head, fallback, WIDTH, HEIGHT);
+        return (OmrScoreInterpreter.Staff)method.invoke(null, staffs, head, fallback, null, null, null, WIDTH, HEIGHT);
     }
 }
