@@ -236,12 +236,13 @@ final class ScoreClockContextCapture {
                                 Status.UNREAD));
             }
         }
-        if (meter != null
-                && (meter.rawSha().equals(raw) || !annotationRaw.isEmpty() && meter.rawSha().equals(annotationRaw))
-                && meter.labelSha().equals(semantic)) {
+        for (var plane : meter == null ? List.<ScoreMeterProducerSource>of() : meter.planes()) {
+            if (!plane.matchesPlane(raw, semantic, width, height)
+                    && !plane.matchesPlane(annotationRaw, semantic, width, height)) continue;
+            int ordinalOffset = meters.stream().mapToInt(MeterRead::ordinal).max().orElse(-1) + 1;
             if (analysis != null)
-                meter =
-                        meter.withLocalAccidentalExclusions(
+                plane =
+                        plane.withLocalAccidentalExclusions(
                                 labels,
                                 gray,
                                 width,
@@ -249,7 +250,7 @@ final class ScoreClockContextCapture {
                                 finalScore.measures(),
                                 analysis.clockProducerSource().localAccidentals(),
                                 finalScore.notes());
-            for (var read : meter.readings()) {
+            for (var read : plane.readings()) {
                 var crop = read.crop();
                 int numerator = 0, denominator = 0;
                 if (read.text().matches("[0-9]{1,3}/[0-9]{1,3}")) {
@@ -265,7 +266,7 @@ final class ScoreClockContextCapture {
                         read.status().equals("BOUND_READER_SAMPLE_NOT_COMPONENT_OWNERSHIP");
                 meters.add(
                         new MeterRead(
-                                read.ordinal(),
+                                ordinalOffset + read.ordinal(),
                                 read.measure(),
                                 read.text(),
                                 numerator,

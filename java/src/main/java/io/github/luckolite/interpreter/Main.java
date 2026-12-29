@@ -62,6 +62,17 @@ public final class Main {
     }
 
     static void decode(String[] args, ReviewSession session) throws Exception {
+        int length = args.length;
+        if (length >= 7 && args[length-2].equals("--source-meter-crops")) {
+            try (var scope = SourceMeterCropExchange.open(args[length-1])) {
+                decodePage(java.util.Arrays.copyOf(args, length-2), session);
+            }
+        } else {
+            decodePage(args, session);
+        }
+    }
+
+    private static void decodePage(String[] args, ReviewSession session) throws Exception {
         var previous = session == null ? null : session.preview;
         if (session != null) session.preview = null;
         if (args.length < 5 || args.length > 21 || args.length % 2 != 1)
@@ -1635,6 +1646,7 @@ public final class Main {
         score = PrintedSegueDirection.retain(ledgerExpressions.score(), opticalWords, gray, rhythmRaster,
                 width, height, physicalPage, initialMeter.quarterBeats());
         result.put("score", score);
+        SourceMeterCropExchange.expose(result, score.meterChanges());
         if (tabs.isEmpty()) {
             var pair = PrintedGrandStaff.find(decoded.physicalStaffs(), score, gray, width, height, decoderGray);
             if (pair == null)

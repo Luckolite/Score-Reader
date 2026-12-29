@@ -983,7 +983,9 @@ class Interpreter:
             option = "--request-detail" if original is not None else "--request-crop"
             evidence_request = (["--report-meter-evidence", "1"]
                                 if meter_context is not None and meter_context.observe_page(page_index) else [])
-            result = decode(arguments + [option, str(request)] + evidence_request)
+            meter_reader = getattr(getattr(self, "ocr", None), "engine", None)
+            meter_options = ["--source-meter-crops", "request"] if meter_reader is not None else []
+            result = decode(arguments + [option, str(request)] + evidence_request + meter_options)
             if result.get("sourceRequest"):
                 # Use the original for accepted layouts and distant paper candidates.
                 if callable(original):
@@ -997,7 +999,7 @@ class Interpreter:
                         stream.write(memoryview(original))
                     arguments.extend(["--crop-source", str(source)])
                     request = Path(folder) / "original-crop.gray"
-                result = decode(arguments + ["--request-crop", str(request)])
+                result = decode(arguments + ["--request-crop", str(request)] + meter_options)
             cropped = "cropRequest" in result
             crop_options = []
             crop_pixels = 0
@@ -1149,6 +1151,21 @@ class Interpreter:
                         event["y"] *= gray.shape[0] / review.shape[0]
                     result["height"], result["width"] = gray.shape
                     result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0])
+            meter_request = result.pop("sourceMeterCrops", None)
+            if meter_request and meter_reader is not None and not cropped and not result.get("recognitionReview"):
+                from ._source_meter_crop import responses_on_original
+                try:
+                    readings = responses_on_original(meter_request, gray, meter_reader)
+                    if readings:
+                        observed = Path(folder) / "source-meter-observations.txt"
+                        observed.write_text("\n".join(readings) + "\n", encoding="ascii")
+                        candidate = decode(arguments + evidence_request + ["--source-meter-crops", str(observed)])
+                        if (candidate["score"]["measures"] == result["score"]["measures"]
+                                and candidate["score"]["meterChanges"] != result["score"]["meterChanges"]):
+                            result = candidate
+                except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+                    pass
+
             suggestion = result.pop("suggestedOpeningMeter", None)
             written_clock_proved = result.pop("suggestedOpeningMeterWrittenClock", False) is True
             if (suggestion is not None and meter is _DEFAULT_METER and page_index in (None, 0)

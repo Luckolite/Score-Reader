@@ -17,14 +17,22 @@ final class MeterCandidateSearch {
             byte[] labels, byte[] gray, int width, int height,
             Predicate<Crop> eligible, List<SignatureStaff> staffs,
             List<MeasureRegion> measures, Set<Crop> boundarySeeds) {
+        return candidates(labels, gray, width, height, eligible, staffs, measures, boundarySeeds, null);
+    }
+
+    static List<Crop> candidates(
+            byte[] labels, byte[] gray, int width, int height,
+            Predicate<Crop> eligible, List<SignatureStaff> staffs,
+            List<MeasureRegion> measures, Set<Crop> boundarySeeds,
+            List<MeterSignatureGeometry.MeterWindow> selectedWindows) {
         List<Crop> result = new ArrayList<>();
         if (labels == null
                 || gray == null
                 || labels.length != width * height
                 || gray.length != width * height) return result;
-        if (staffs == null)
+        if (selectedWindows == null && staffs == null)
             staffs = MeterSignatureGeometry.signatureStaffs(labels, gray, width, height, RawStaffLineDetector.detect(gray, width, height));
-        var windows = MeterSignatureGeometry.localWindows(gray, width, height, staffs);
+        var windows = selectedWindows == null ? MeterSignatureGeometry.localWindows(gray, width, height, staffs) : selectedWindows;
         for (var window : windows) {
             var geometry = window.geometry();
             var staff = geometry.lines();
@@ -37,7 +45,8 @@ final class MeterCandidateSearch {
                     headBottom = Math.min(height - 1, bottom + gapPixels);
             int minimumHeads = Math.max(7, Math.round(gap * .48f));
             int firstHead = width, firstSemanticHead = width;
-            for (int xx = 0; xx < width; xx++) {
+            for (int xx = selectedWindows == null ? 0 : window.left();
+                    xx < (selectedWindows == null ? width : window.right()); xx++) {
                 int heads = 0;
                 for (int yy = headTop; yy <= headBottom; yy++) {
                     if (labels[yy * width + xx] == OmrMeasurePostProcessor.NOTEHEAD
@@ -259,6 +268,7 @@ final class MeterCandidateSearch {
                 if (result.size() >= 48) return List.copyOf(result);
             }
         }
+        if (selectedWindows != null) return List.copyOf(result);
         // Component seeds do not inherit the global raw-projection grouping. The existing
         // owner predicate still runs BEFORE the unchanged bounded OCR crop budget.
         var hints = new ArrayList<MeterComponentSeeds.Hint>();

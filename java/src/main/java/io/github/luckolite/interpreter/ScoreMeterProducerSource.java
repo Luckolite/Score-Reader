@@ -70,13 +70,20 @@ final class ScoreMeterProducerSource {
     private final String rawSha, labelSha;
     private final int width, height;
     private final List<Reading> readings;
+    private final ScoreMeterProducerSource additionalPlane;
 
     private ScoreMeterProducerSource(String raw, String labels, int w, int h, List<Reading> rows) {
+        this(raw, labels, w, h, rows, null);
+    }
+
+    private ScoreMeterProducerSource(String raw, String labels, int w, int h, List<Reading> rows,
+            ScoreMeterProducerSource additionalPlane) {
         rawSha = raw;
         labelSha = labels;
         width = w;
         height = h;
         readings = List.copyOf(rows);
+        this.additionalPlane = additionalPlane;
     }
 
     @Override
@@ -86,12 +93,13 @@ final class ScoreMeterProducerSource {
                 && height == x.height
                 && rawSha.equals(x.rawSha)
                 && labelSha.equals(x.labelSha)
-                && readings.equals(x.readings);
+                && readings.equals(x.readings)
+                && Objects.equals(additionalPlane, x.additionalPlane);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(rawSha, labelSha, width, height, readings);
+        return Objects.hash(rawSha, labelSha, width, height, readings, additionalPlane);
     }
 
     String rawSha() {
@@ -100,6 +108,28 @@ final class ScoreMeterProducerSource {
 
     String labelSha() {
         return labelSha;
+    }
+
+    ScoreMeterProducerSource withAnnotationPlane(ScoreMeterProducerSource source) {
+        if (source.readings.isEmpty()) return this;
+        if (readings.isEmpty()) return source;
+        if (!labelSha.equals(source.labelSha) || width != source.width || height != source.height) return this;
+        if (!rawSha.equals(source.rawSha))
+            return new ScoreMeterProducerSource(rawSha, labelSha, width, height, readings, source);
+        var merged = new ArrayList<>(readings);
+        int ordinal = readings.stream().mapToInt(Reading::ordinal).max().orElse(-1) + 1;
+        for (var row : source.readings) merged.add(new Reading(ordinal++, row.measure(), row.crop(),
+                row.text(), row.votes(), row.route(), row.sampledSupport(), row.acceptedByOriginalProducer(),
+                row.status(), row.exclusionModel()));
+        return new ScoreMeterProducerSource(rawSha, labelSha, width, height, merged, additionalPlane);
+    }
+
+    List<ScoreMeterProducerSource> planes() {
+        return additionalPlane == null ? List.of(this) : List.of(this, additionalPlane);
+    }
+
+    boolean matchesPlane(String raster, String labels, int w, int h) {
+        return width == w && height == h && rawSha.equals(raster) && labelSha.equals(labels);
     }
 
     List<Reading> readings() {
@@ -153,7 +183,7 @@ final class ScoreMeterProducerSource {
                                 extra.status(),
                                 extra.exclusionModel()));
         }
-        return new ScoreMeterProducerSource(rawSha, labelSha, width, height, rows);
+        return new ScoreMeterProducerSource(rawSha, labelSha, width, height, rows, additionalPlane);
     }
 
     /** Preserve a real but contradicted unbounded header interpretation for later review. */
@@ -168,7 +198,7 @@ final class ScoreMeterProducerSource {
         String prior = rejected.numerator() + "/" + rejected.denominator();
         rows.add(new Reading(ordinal, 0, null, prior, 1, "PAIRED_HEADER", List.of(),
                 true, "CONTRARY_PAIRED_DURATION", ""));
-        return new ScoreMeterProducerSource(raw, semantic, width, height, rows);
+        return new ScoreMeterProducerSource(raw, semantic, width, height, rows, additionalPlane);
     }
 
     static ScoreMeterProducerSource unavailable() {

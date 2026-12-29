@@ -6,6 +6,42 @@ import java.util.*;
 
 /** Source-raster qualification of a complete short opening beam and silent companion staves. */
 final class OpeningBeamPickup {
+    static ScorePageInterpretation withOwnedSourceMeter(ScorePageInterpretation score,
+            byte[] labels, byte[] prepared, byte[] original, int width, int height,
+            SelectedMeasureOrigins origins, MeterEvidence evidence, OmrScoreInterpreter.Analysis analysis) {
+        if (origins == null || score.measures().isEmpty()
+                || score.notes().stream().anyMatch(note -> note.measureIndex() == 0 && note.compactOpening()))
+            return score;
+        if (evidence.provenance().planes().stream().flatMap(plane -> plane.readings().stream())
+                .noneMatch(read -> read.route().equals("ORIGINAL_STAFF_CELL_OCR"))) return score;
+        String sourceSha = ScoreClockContextCapture.digest(original);
+        String labelSha = ScoreClockContextCapture.digest(labels);
+        var accepted = evidence.provenance().planes().stream()
+                .filter(plane -> plane.matchesPlane(sourceSha, labelSha, width, height))
+                .flatMap(plane -> plane.readings().stream())
+                .filter(read -> read.measure() == 0 && read.acceptedByOriginalProducer()
+                        && read.route().equals("ORIGINAL_STAFF_CELL_OCR")
+                        && read.status().equals("BOUND_READER_SAMPLE_NOT_COMPONENT_OWNERSHIP")
+                        && !read.sampledSupport().isEmpty() && read.crop() != null)
+                .map(ScoreMeterProducerSource.Reading::crop)
+                .distinct().toList();
+        if (accepted.size() != 1) return score;
+        var first = score.measures().get(0);
+        var owner = origins.origin(first, labels, original, width, height);
+        if (owner == null) owner = origins.origin(first, labels, prepared, width, height);
+        if (owner == null) return score;
+        var crop = accepted.get(0);
+        int center = (crop.left() + crop.right()) / 2;
+        var frames = new ArrayList<PlayingTechniqueDetector.Staff>();
+        for (int index = 0; index < owner.members.size(); index++) {
+            float[] rails = owner.members.get(index).physicalRows(center, width);
+            if (rails == null) return score;
+            frames.add(new PlayingTechniqueDetector.Staff(
+                    rails[0], rails[4], (rails[4] - rails[0]) / 4, index, owner.members.size()));
+        }
+        return apply(score, labels, prepared, width, height, frames, evidence.changes(), accepted, analysis, original);
+    }
+
     static ScorePageInterpretation apply(
             ScorePageInterpretation s,
             byte[] labels,
@@ -28,6 +64,19 @@ final class OpeningBeamPickup {
             List<ScoreMeterChange> headerMeters,
             List<MeterChangeDetector.Crop> headers,
             OmrScoreInterpreter.Analysis analysis) {
+        return apply(s, labels, gray, w, h, staffs, headerMeters, headers, analysis, gray);
+    }
+
+    static ScorePageInterpretation apply(
+            ScorePageInterpretation s,
+            byte[] labels,
+            byte[] gray,
+            int w,
+            int h,
+            List<PlayingTechniqueDetector.Staff> staffs,
+            List<ScoreMeterChange> headerMeters,
+            List<MeterChangeDetector.Crop> headers,
+            OmrScoreInterpreter.Analysis analysis, byte[] original) {
         if (s == null
                 || s.firstMeasureNumber() > 1
                 || s.measures().size() < 3
@@ -134,7 +183,14 @@ final class OpeningBeamPickup {
                         || terminal < 0
                         || region.right() * w - layout.maxX[terminal] > gap * 3) return s;
             }
-            if (!CompleteBeamGroupInk.proves(gray, w, h, xs, ys, gap, direction)) return s;
+            PickupPairedGroupProof.Proof paired = null;
+            if (!CompleteBeamGroupInk.proves(gray, w, h, xs, ys, gap, direction)) {
+                if (!notes.stream().allMatch(n -> n.beamCount()==2)) return s;
+                paired = PickupPairedGroupProof.find(gray, original, w, h, xs, ys,
+                        frame.bottom(), gap, direction);
+                if (paired == null) return s;
+            }
+            var ownedBeamMembers = paired == null ? null : new HashSet<Integer>();
             // Every segmented head in the usable opening lane must have a decoded owner.
             int top = Math.max(0, Math.round(frame.top() - gap * 3)),
                     bottom = Math.min(h - 1, Math.round(frame.bottom() + gap * 3));
@@ -155,7 +211,9 @@ final class OpeningBeamPickup {
                                 owned = true;
                                 break;
                             }
-                        if (!owned) return s;
+                        if (!owned && (paired == null
+                                || !paired.ownsComponent(labels, gray, original, w, h, x, y,
+                                        ownedBeamMembers))) return s;
                     }
                 }
         }

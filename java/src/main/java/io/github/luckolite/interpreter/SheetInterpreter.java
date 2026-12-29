@@ -600,6 +600,12 @@ public final class SheetInterpreter {
                 ocr == null
                         ? new MeterEvidence(List.of(), List.of())
                         : ocr.meterEvidence(labels, annotationGray, width, height, measures, notes, rhythm.rests());
+        if (ocr == null && SourceMeterCropExchange.active()) {
+            var established = new java.util.HashSet<Integer>();
+            annotations.meters.forEach(meter -> established.add(meter.measureIndex()));
+            detectedMeters = SourceMeterCropExchange.observe(selectedOrigins, labels, annotationGray, gray,
+                    width, height, measures, notes, rhythm.rests(), established);
+        }
         var headers = interruptedHeader.supplement(
                 measures, openingMeter.supplement(annotations.meters), detectedMeters.headers());
         var inferredHeaders = interruptedHeader.supplement(
@@ -612,6 +618,11 @@ public final class SheetInterpreter {
                 ? meterEvidence.changes()
                 : OpeningQuarterEvidence.filter(
                         MeterFontMatcher.standaloneReadings(labels, gray, width, height, measures, notes), notes);
+        if (ocr == null && !meterEvidence.changes().isEmpty()) {
+            var combined = new java.util.ArrayList<>(inferredMeters);
+            combined.addAll(meterEvidence.changes());
+            inferredMeters = combined;
+        }
         if (tripleRuns.first() >= 0
                 && meters.stream().noneMatch(m -> m.measureIndex() == tripleRuns.first()))
             meters.add(new ScoreMeterChange(tripleRuns.first(), 3, 4));
@@ -923,6 +934,8 @@ public final class SheetInterpreter {
                         meterEvidence.changes(),
                         meterEvidence.headers(),
                         clockAnalysis);
+        finalScore = OpeningBeamPickup.withOwnedSourceMeter(finalScore, labels, gray, annotationGray,
+                width, height, selectedOrigins, meterEvidence, clockAnalysis);
         var expressionWords =
                 ocr == null
                         ? articulationWords

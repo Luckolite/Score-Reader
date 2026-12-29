@@ -1814,6 +1814,46 @@
     }
   },
   "files": {
+    "finish-meter-evidence.java.inc": {
+        "source_path": "tools/guide-sources/fragments/finish-meter-evidence.java.inc",
+        "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
+        "license": "Apache-2.0",
+        "source_sha256": "c36e45a22cad45f34f11163a6b92819daefe7a9d6d223cb2b953208343551d07",
+        "source_normalized_sha256": "c36e45a22cad45f34f11163a6b92819daefe7a9d6d223cb2b953208343551d07",
+        "standalone_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
+        "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
+        "review_note": "The platform guide performs its original-plane supplemental meter read after normal header binding. Standalone obtains the same bounded reading through its page-owned OCR exchange before clock inference."
+    },
+    "SelectedMeterWindows.java": {
+        "source_path": "app/src/main/java/com/musicsheets/app/pdf/SelectedMeterWindows.java",
+        "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SelectedMeterWindows.java",
+        "license": "Apache-2.0",
+        "review_note": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence.",
+        "source_sha256": "b8b5fc7e4f5d93a8f8ec21c3228c9ee34c15e7f8549a921b5392532d80338d38",
+        "source_normalized_sha256": "b8b5fc7e4f5d93a8f8ec21c3228c9ee34c15e7f8549a921b5392532d80338d38",
+        "standalone_sha256": "e985d09709b0fa5c3d5aa1d7f89b9025f4593b4b221dd4cca51514c447f63573",
+        "standalone_normalized_sha256": "e985d09709b0fa5c3d5aa1d7f89b9025f4593b4b221dd4cca51514c447f63573"
+    },
+    "PickupPairedGroupProof.java": {
+        "source_path": "app/src/main/java/com/musicsheets/app/pdf/PickupPairedGroupProof.java",
+        "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PickupPairedGroupProof.java",
+        "license": "Apache-2.0",
+        "review_note": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence.",
+        "source_sha256": "ff5cacb4797d830f99c42a183f53ed2b9728738d9e64b82e0ad73a757ff7d214",
+        "source_normalized_sha256": "ff5cacb4797d830f99c42a183f53ed2b9728738d9e64b82e0ad73a757ff7d214",
+        "standalone_sha256": "0a9756fe92bdf4a91e075a1f7d565d1cb2705ed885d9d8dcf1df4aedc0b488ff",
+        "standalone_normalized_sha256": "0a9756fe92bdf4a91e075a1f7d565d1cb2705ed885d9d8dcf1df4aedc0b488ff"
+    },
+    "OriginalMeterCells.java": {
+        "source_path": "app/src/main/java/com/musicsheets/app/pdf/OriginalMeterCells.java",
+        "standalone_path": "src/sheet_music_recognition/_source_meter_crop.py",
+        "license": "Apache-2.0",
+        "review_note": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence.",
+        "source_sha256": "d20575bededa9ef7c3134a8b2829425d3cd7f091df97791f3f9b2bd120b40f77",
+        "source_normalized_sha256": "d20575bededa9ef7c3134a8b2829425d3cd7f091df97791f3f9b2bd120b40f77",
+        "standalone_sha256": "17ce1f4473bb4a810a9f0e149ab605e923102f1f1fc2ffadd571f444b1386f1e",
+        "standalone_normalized_sha256": "17ce1f4473bb4a810a9f0e149ab605e923102f1f1fc2ffadd571f444b1386f1e"
+    },
     "DetachedSystemTailTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedSystemTailTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DetachedSystemTailTest.java",
@@ -2850,8 +2890,8 @@
       "source_sha256": "0a6547f2a73bf2845ee0374076de510bf26acd81f957fc3bba789da21b155905",
       "source_normalized_sha256": "2288c5921ca64a52b6611c9a947ba8f0f945bcde2d7ff0118a5670a1754f7616",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
-      "standalone_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
-      "standalone_normalized_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
+      "standalone_sha256": "02075b0d7e89d56b548e97a0ca17aa1d236c0d8658e64ffe1c0b1a59816d4c9b",
+      "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "license": "Apache-2.0",
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "reviewed_source_state": "committed-app-source",
@@ -7763,9 +7803,9 @@
     },
     "MusicalOcr.java": {
       "source_path": "tools/guide-sources/templates/NativeMusicalOcr.java.in",
-      "source_sha256": "9f25da09f6ff436b30976df88685450aac74be8a776c98f0c006568a1fa95753",
-      "source_normalized_sha256": "9f25da09f6ff436b30976df88685450aac74be8a776c98f0c006568a1fa95753",
-      "standalone_sha256": "ad0220317475ea70166c5d3f5c6c6d2da8aa5b21526136430f6b195ddeea1f87",
+      "source_sha256": "ebf178164495c02b23a357eed8cb242772651fd3ae9a1ca3a7fe27ab2b97a908",
+      "source_normalized_sha256": "ebf178164495c02b23a357eed8cb242772651fd3ae9a1ca3a7fe27ab2b97a908",
+      "standalone_sha256": "88402f0bfd952ed6772c12dcf0290ce439b4f325e0d674cddebb3e19aaa8b461",
       "license": "Apache-2.0",
       "review_note": "Accepted same-value, same-owner meter readings normalize horizontal padding only when their nonempty sampled global SYMBOL pixel sets match exactly and the union adds none. Rival readings remain visible; no outside-component ink ownership, new OCR votes, models or private fixtures.",
       "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
@@ -7816,7 +7856,8 @@
           "tools/guide-sources/fragments/paper-dynamic-words.java.inc"
         ]
       },
-      "integrated_source_review": "The worker template expands shared meter observation, filtering, finalization and paper dynamic word fragments. Its repeatable CPU OCR reader and the standalone provider capability guard the bounded exact-raster cache."
+      "integrated_source_review": "The worker template expands shared meter observation, filtering, finalization and paper dynamic word fragments. Its repeatable CPU OCR reader and the standalone provider capability guard the bounded exact-raster cache.",
+      "source_owned_meter_review": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence."
     },
     "MusicalOcrEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MusicalOcrEvidence.java",
@@ -8962,15 +9003,17 @@
     },
     "OpeningBeamPickup.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningBeamPickup.java",
-      "source_sha256": "f2193bcf6816dac1fc1b8d741ceb343b61e1474bc4e2ce8cc62dba67a1ec0955",
-      "source_normalized_sha256": "831cb858171bcb7876a2d5d3ee9d8415d5ae1b516ce71e7d88ef5fc8dbfc2872",
-      "standalone_sha256": "7936c3ee61d9aa93759dbd35a8b24ef088dd2fc493489fef7a40a26a5887919b",
+      "source_sha256": "b3a26867a6d4ed82af6a9735bd08a0fd637b7e678c0044880c3cd5baa27cbd8a",
+      "source_normalized_sha256": "b3a26867a6d4ed82af6a9735bd08a0fd637b7e678c0044880c3cd5baa27cbd8a",
+      "standalone_sha256": "642e6d87f7e2d33d33591f375e03d10371de130e062b46e0284894309adb2ae8",
       "reviewed_source_state": "Committed combined source snapshot; paired package deployment and whole-library accuracy acceptance pending.",
       "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
       "reviewed_app_commit": "c0374eebf5c075b83813a66051faa22bcb431360",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpeningBeamPickup.java",
       "license": "Apache-2.0",
-      "recognition134_review": "Complete uniquely bound original head members may prove the existing opening margin. Every accepted owned meter header constrains the first head. Original procedural examples only; legacy fallback, source invalidation and strict recapture preserved."
+      "recognition134_review": "Complete uniquely bound original head members may prove the existing opening margin. Every accepted owned meter header constrains the first head. Original procedural examples only; legacy fallback, source invalidation and strict recapture preserved.",
+      "standalone_normalized_sha256": "642e6d87f7e2d33d33591f375e03d10371de130e062b46e0284894309adb2ae8",
+      "source_owned_meter_review": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence."
     },
     "OpeningMeasureLayout.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningMeasureLayout.java",
@@ -11946,15 +11989,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreClockContextCapture.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreClockContextCapture.java",
       "license": "Apache-2.0",
-      "source_sha256": "61148de885234794b550f0274a2129bca3646c906950710c0af3ba5865c865c4",
-      "source_normalized_sha256": "66c853b11c4803deabc210d22b37ece2a12d9a357ec0ebe21137a1230d09e142",
-      "standalone_sha256": "9e99c57ba8eb06121b6e07c1bc87ab11734b3dbafc3144193fa418a19accc664",
+      "source_sha256": "adc36ae42ef2e9f85c408d3f56f2808a9605e48fcf9997944c1f2880249020e5",
+      "source_normalized_sha256": "adc36ae42ef2e9f85c408d3f56f2808a9605e48fcf9997944c1f2880249020e5",
+      "standalone_sha256": "1baca97b25799e9ac7f9376e70bf4b8db3e4311dc83a82a9c59f4606b4775153",
       "review_note": "Reviewed source-bound observation/endpoint provenance and typed context transport. Partial, missing and contrary requirements remain explicit; observations or geometric models do not select clock policy. Original procedural regressions only; no private score fixtures or model change.",
-      "standalone_normalized_sha256": "74f63258a3d914b476f9b363485daecd7d09416dc3f2dcc394fe149cb896ede0",
+      "standalone_normalized_sha256": "1baca97b25799e9ac7f9376e70bf4b8db3e4311dc83a82a9c59f4606b4775153",
       "current_source_review": "Same capture rules and record data. Standalone retains bounded chunks for the identical ordered four-byte big-endian pixel hash stream.",
       "reviewed_app_commit": "b43fa3d33c551b78ece6c36649f77229f0f52047",
       "optimization_port_review": "Reuses the digest when two clock inputs reference the identical read-only raster.",
-      "original_meter_annotation_plane_review": "Retains sampled meter observations when their source matches the bound annotation raster and the exact selected semantic labels."
+      "original_meter_annotation_plane_review": "Retains sampled meter observations when their source matches the bound annotation raster and the exact selected semantic labels.",
+      "source_owned_meter_review": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence."
     },
     "ScoreClockContextSource.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreClockContextSource.java",
@@ -12443,11 +12487,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreMeterProducerSource.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreMeterProducerSource.java",
       "license": "Apache-2.0",
-      "source_sha256": "d85c5ff38c6568e1dcaf3f021d9cade693cd5ddb3d7b86af3a55866a636ded81",
-      "source_normalized_sha256": "d85c5ff38c6568e1dcaf3f021d9cade693cd5ddb3d7b86af3a55866a636ded81",
-      "standalone_sha256": "26bf5f89df7dd585907d24ac57b32a3a8fb0eda86d4ebdce8f189a306f5fe920",
+      "source_sha256": "a00cb7fb47c31a15d664aa074c4ad45707b9cf13e2fea531867c3933618ed06d",
+      "source_normalized_sha256": "a00cb7fb47c31a15d664aa074c4ad45707b9cf13e2fea531867c3933618ed06d",
+      "standalone_sha256": "65168887d828ddea1e282a5e30a5ad3a20608c05e77e7273a9431a7c5d500ea6",
       "review_note": "Reviewed source-bound observation/endpoint provenance and typed context transport. Partial, missing and contrary requirements remain explicit; observations or geometric models do not select clock policy. Original procedural regressions only; no private score fixtures or model change.",
-      "standalone_normalized_sha256": "26bf5f89df7dd585907d24ac57b32a3a8fb0eda86d4ebdce8f189a306f5fe920",
+      "standalone_normalized_sha256": "65168887d828ddea1e282a5e30a5ad3a20608c05e77e7273a9431a7c5d500ea6",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "reviewed_app_commit": "ac1c6ca8372fc4303bf4fa4a8d44d03d741ded1f",
       "shared_meter_observation_review": {
@@ -12458,7 +12502,8 @@
         },
         "scope": "Android, the desktop worker, and standalone share the exact raster-meter and ineligible-header observation methods. Existing acquisition, OCR, and meter acceptance paths retain their platform behavior. The NativeMusicalOcr.java mapping retains its earlier pin pending review of unrelated changes."
       },
-      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace."
+      "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
+      "source_owned_meter_review": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence."
     },
     "ScoreMultiRestGroup.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreMultiRestGroup.java",
@@ -13747,9 +13792,9 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "91dd06777df2263e71f738f91b56e89f62b81274a909f34f616038715ffb0db1",
-      "source_normalized_sha256": "e358145b616d88f2d002186b11aeabf7cc2d970d78854ec270ca36e657457668",
-      "standalone_sha256": "f51e3ea946904e9f0badb8eaee2671469a511d2e924e7c7f0e653155522d9de2",
+      "source_sha256": "b6fe70d4fd9668fe420b81c820f0ea07df700430b7c6928c1e8cd43f3bb5a1bb",
+      "source_normalized_sha256": "b6fe70d4fd9668fe420b81c820f0ea07df700430b7c6928c1e8cd43f3bb5a1bb",
+      "standalone_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "license": "Apache-2.0",
       "review_note": "Both no-OCR callers use the shared opening quarter evidence after their existing optical routes. Earlier geometry and caller-owned signatures keep precedence.",
       "reviewed_app_commit": "c9285bb409f0eb56964f0caa49f931b48f0e8f84",
@@ -13764,7 +13809,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "5647e2cb33f8755a5389a054b5d63b633e391d2d8522fce587c8c12f57e7ac52",
+      "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -14006,7 +14051,8 @@
       "registered_geometry_review": {
         "reason": "The generated Windows guide passes resolved physical systems from its selected raster into the existing note decoder. Standalone performs the same handoff in SheetInterpreter."
       },
-      "tab_camera_authority_review": "The camera, layout and review entry points preserve raster authority for genuine tablature. General OCR text and an unconfirmed six-rule proposal do not disable the notation camera routes."
+      "tab_camera_authority_review": "The camera, layout and review entry points preserve raster authority for genuine tablature. General OCR text and an unconfirmed six-rule proposal do not disable the notation camera routes.",
+      "source_owned_meter_review": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -15417,7 +15463,7 @@
       "reviewed_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
+      "standalone_sha256": "2470f946de0f38c3791187a61b2b76c3ac41b0ab66c3a5b2a8ba8d85a55a20a6",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
@@ -15432,7 +15478,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
+      "standalone_normalized_sha256": "2470f946de0f38c3791187a61b2b76c3ac41b0ab66c3a5b2a8ba8d85a55a20a6",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -15443,7 +15489,9 @@
       "system_insertion_owner_review": "Validate inserted staff systems against remapped written grace-note owners and equivalent implicit metrical timing.",
       "tilted_system_review": "Recognize candidate grand-staff owners around a physical row missed by interpretation without publishing the pair before both independent crops agree.",
       "auto_contrast_roster_review": "Report when an interior source-backed system could not be reconciled after both initial crops.",
-      "projected_brace_review": "For a projected interior staff gap, recheck the paired header geometry and still require both independent rereads to confirm the written part."
+      "projected_brace_review": "For a projected interior staff gap, recheck the paired header geometry and still require both independent rereads to confirm the written part.",
+      "source_sha256": null,
+      "source_normalized_sha256": null
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -18288,10 +18336,11 @@
       "reviewed_app_commit": "d114c0b4fb2e6a011b7da6fb5116d4e1ccfe1cfc",
       "reviewed_source_state": "committed-app-source",
       "shared_crop_and_rest_review": "Shared numeric meter crop scanning, existing eligibility predicate and scan budget.",
-      "source_sha256": "a406a4aeb503c1c1ef5b5bd219a6610ee2ffc018901d6804f580dbd3781d3e59",
-      "source_normalized_sha256": "a406a4aeb503c1c1ef5b5bd219a6610ee2ffc018901d6804f580dbd3781d3e59",
-      "standalone_sha256": "9b93953e887379c2f887a335ed25c4ef7537975e66382066909ef6e80566a992",
-      "standalone_normalized_sha256": "9b93953e887379c2f887a335ed25c4ef7537975e66382066909ef6e80566a992"
+      "source_sha256": "64fdfda7b26dcdcbdd4561fd74733f555ab955acf52abc24bfdb090a30b0442c",
+      "source_normalized_sha256": "64fdfda7b26dcdcbdd4561fd74733f555ab955acf52abc24bfdb090a30b0442c",
+      "standalone_sha256": "f239d473bf8d11b565de3ae8f8f027923876f78d823e97ebda218a22a2951723",
+      "standalone_normalized_sha256": "f239d473bf8d11b565de3ae8f8f027923876f78d823e97ebda218a22a2951723",
+      "source_owned_meter_review": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence."
     },
     "MeterCandidateSourcePolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterCandidateSourcePolicy.java",
@@ -20883,10 +20932,10 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
-      "source_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
+      "source_sha256": "4b588647b5bbdc8c37a18339d9f583bd4582310486bddaa60604d3f7438914ee",
       "source_normalized_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
-      "standalone_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
-      "standalone_normalized_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
+      "standalone_sha256": "02075b0d7e89d56b548e97a0ca17aa1d236c0d8658e64ffe1c0b1a59816d4c9b",
+      "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "historical_piano_voice_review": "The generated Android and Windows guide callers and standalone use the same low ledger half-rest call after pedal-alias removal and before triplet handling.",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "The same header reader and meter ownership run between multi-rest projection and whole-meter handling in the two templates and inline standalone.",
@@ -22753,8 +22802,8 @@
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "source_sha256": "d959f3f78fcd9c46b11aaa448fb68e3f86341d469c9b21ddab08a6f11563459a",
       "source_normalized_sha256": "325ab53b867c59fc9e584d57241d5415602d1f60b3b9588c9d4942d003a16bb8",
-      "standalone_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
-      "standalone_normalized_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
+      "standalone_sha256": "02075b0d7e89d56b548e97a0ca17aa1d236c0d8658e64ffe1c0b1a59816d4c9b",
+      "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "layout_sync_review": "The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "integrated_source_review": "Android and Windows generate the alias filters from this fragment. SheetInterpreter invokes the whole and paired filters and delegates harmonic and staff cleanup to FingeringAnnotationFilter. The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -22950,8 +22999,8 @@
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "source_sha256": "099933708232fe7ec73734f7394043ef50da6344bc9201a96fa27525a88a1812",
       "source_normalized_sha256": "43dff697fcd129b3e0be423957a9bbf4b9fd142c70c529973b39e9dd2e2dfe90",
-      "standalone_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
-      "standalone_normalized_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
+      "standalone_sha256": "02075b0d7e89d56b548e97a0ca17aa1d236c0d8658e64ffe1c0b1a59816d4c9b",
+      "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "layout_sync_review": "Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "integrated_source_review": "Both run the shared printed beam recovery with raw and prepared images. The app uses a generated phase and standalone calls the decoder directly. Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -22964,16 +23013,17 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "isolated-paired-navigation",
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
-      "source_sha256": "6ad1d48dc31b334316518c80c45031f2a5ce3b1286e7328d115ae2744df8d143",
-      "source_normalized_sha256": "c69e44251412b90ac65639e9fe38ab290e53d1ed50ee5b27221cdcd207096221",
-      "standalone_sha256": "c832a6f7637ee7407ea80e9ee88f0b509156a392f947d63d68955bea695fae5f",
-      "standalone_normalized_sha256": "feef2d692aad86154c2d941b6bcfb6281a4be84f7077b62506df571757064c45",
+      "source_sha256": "6050971bd95ee15541baada6d61508b36a35d2156030dd9d43fe06d95842c2ec",
+      "source_normalized_sha256": "64fb989e17e38066ded3a8c379b74d85aa6a2d62a21870c083af4c82c1a7b24b",
+      "standalone_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
+      "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "layout_sync_review": "The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "integrated_source_review": "The generated guide prepares expression inputs for the app page model. The standalone page pipeline builds the corresponding observations inline and exports them through Main. The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
-      "navigation_optical_review": "The generated app and desktop expression phase and standalone SheetInterpreter pass the same original and decoder rasters."
+      "navigation_optical_review": "The generated app and desktop expression phase and standalone SheetInterpreter pass the same original and decoder rasters.",
+      "source_owned_meter_review": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence."
     },
     "measure-boundaries.java.inc": {
       "source_path": "tools/guide-sources/fragments/measure-boundaries.java.inc",
@@ -22983,8 +23033,8 @@
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "source_sha256": "d2d0c73898343ef203351b12c966431cf78c99ef652943ec41e5e66d995701ff",
       "source_normalized_sha256": "1d73e8ed33cbfc7fc9be56c26e5f7943032fac99a12b75af79a14ad9e2282cb1",
-      "standalone_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
-      "standalone_normalized_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
+      "standalone_sha256": "02075b0d7e89d56b548e97a0ca17aa1d236c0d8658e64ffe1c0b1a59816d4c9b",
+      "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "layout_sync_review": "Both restore clipped openings and closings and recover interrupted header meters. Standalone performs its ledger and overlapping-row checks before evaluating interrupted openings. The guides provide a boundary reader.",
       "integrated_source_review": "Both call PairedBeamDivider and ContinuousBeamDivider before assigning the remaining boundaries. The generated fragment serves Android and the Windows worker. Standalone inlines these calls in SheetInterpreter.",
       "sequence48_review": "HeaderMeterBoundary runs after FingeringGuideBarlines in both the shared fragment and standalone recognition path.",
@@ -23037,10 +23087,10 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
-      "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
+      "source_sha256": "26c68dc8e75fc6aeb695fd31860a4e1efa5c5dacd9babcc491c1fd5998348501",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
-      "standalone_normalized_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
+      "standalone_sha256": "2470f946de0f38c3791187a61b2b76c3ac41b0ab66c3a5b2a8ba8d85a55a20a6",
+      "standalone_normalized_sha256": "2470f946de0f38c3791187a61b2b76c3ac41b0ab66c3a5b2a8ba8d85a55a20a6",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
@@ -26335,8 +26385,8 @@
       "source_sha256": "024d20415ab4d78418b10cc3980723dbdcdab5e66cdca855a0d3fc705456832c",
       "source_normalized_sha256": "1102ee8089652c8e9cab024bfa95493f5fff22c591f8ade51e6a4bd1935d32d3",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "11d9a137b1ae82062981f5f4773de52cbe71fa02dd7da6c0837d5d5c35dc4d45",
-      "standalone_normalized_sha256": "a3e5e8d83a009a8d937f979d9028372b35a5930e7060cc4306b238915dae5a94",
+      "standalone_sha256": "16db44ce532accfda4fc2c08a4fd7bad9b9a91cb5a15a73f71913025805ac658",
+      "standalone_normalized_sha256": "86be6c8ff10a1c142f249f3a6467a389ed2f2de1222e5f481070697ec2c17c48",
       "reviewed_app_commit": "096a99d22ad7aa9811ff1c306d71e6eaa55275f6",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
@@ -31878,8 +31928,8 @@
       "license": "Apache-2.0",
       "source_sha256": "a1385026c8759b1770c48d818ada80a9475cdc3da62027677fae8070f6d39f58",
       "source_normalized_sha256": "7db504f10921da91c05e74037bb6c5d74fd6a42e66a78214de75a2068cae4166",
-      "standalone_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
-      "standalone_normalized_sha256": "f729f172e8737922d3995f5cfed91e5273a718de2c1b60044b538c917cad52fe",
+      "standalone_sha256": "02075b0d7e89d56b548e97a0ca17aa1d236c0d8658e64ffe1c0b1a59816d4c9b",
+      "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -33124,8 +33174,8 @@
       "license": "Apache-2.0",
       "source_sha256": "50cad69f6b70402cea4e157f1a3551c5b4078e072b97d16214ae9058e9c10603",
       "source_normalized_sha256": "50cad69f6b70402cea4e157f1a3551c5b4078e072b97d16214ae9058e9c10603",
-      "standalone_sha256": "ae95ea2dddb4578bdc90d3cd40a947f6ac61dee2709bef345385a2f8ba5832a5",
-      "standalone_normalized_sha256": "ae95ea2dddb4578bdc90d3cd40a947f6ac61dee2709bef345385a2f8ba5832a5",
+      "standalone_sha256": "02075b0d7e89d56b548e97a0ca17aa1d236c0d8658e64ffe1c0b1a59816d4c9b",
+      "standalone_normalized_sha256": "777207f3504faf5365d0111124d7ca3ada5726b51c9c0919be9cc1b2c2ddab50",
       "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -34865,14 +34915,16 @@
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "bde8044e7722cc63350479360065c31cca26706ee26d30929ebeb98b909479f8",
-      "standalone_normalized_sha256": "bde8044e7722cc63350479360065c31cca26706ee26d30929ebeb98b909479f8",
+      "standalone_sha256": "16db44ce532accfda4fc2c08a4fd7bad9b9a91cb5a15a73f71913025805ac658",
+      "standalone_normalized_sha256": "86be6c8ff10a1c142f249f3a6467a389ed2f2de1222e5f481070697ec2c17c48",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
       "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
       "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
       "reviewed_app_commit": "096a99d22ad7aa9811ff1c306d71e6eaa55275f6",
-      "auto_contrast_roster_review": "On both V4 host routes, a failed pair of light-ink system crops can request one bounded contrast recheck. Both attempts retain original crop pixels and use the same merge proof."
+      "auto_contrast_roster_review": "On both V4 host routes, a failed pair of light-ink system crops can request one bounded contrast recheck. Both attempts retain original crop pixels and use the same merge proof.",
+      "source_sha256": null,
+      "source_normalized_sha256": null
     },
     "tests/test_recognition_review.py": {
       "standalone_path": "tests/test_recognition_review.py",
@@ -35331,11 +35383,12 @@
       "source_path": "tools/guide-sources/GenerateGuideSources.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "isolated-curled-roster-integration",
-      "source_sha256": "774ac7db5d33162c4e650b09c129956b383620c757120202061ef88ed50d0f18",
-      "source_normalized_sha256": "dcc76e77f3fe5d9a206de3995a68bd566dedec2e99a506d7ae8c176c623d8325",
+      "source_sha256": "8c8cfcde59853be590d1ab7d94567e1525a5daafb02f0900d7f670270447ad65",
+      "source_normalized_sha256": "903fbccc8e0fcb8c065833ec8612bcc790eba67523746b6ab4f9cb8b69aca846",
       "review_note": "App and the generated native worker route physical head warnings to their existing output adapters. Standalone assembles its own Java sources.",
       "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
-      "wide_ensemble_brace_review": "Android enables current wide brace evidence. The Windows adapter enables it for guide 325 and later; standalone does not use this generator."
+      "wide_ensemble_brace_review": "Android enables current wide brace evidence. The Windows adapter enables it for guide 325 and later; standalone does not use this generator.",
+      "source_owned_meter_review": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence."
     },
     "PageRecognitionProgress.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PageRecognitionProgress.java",

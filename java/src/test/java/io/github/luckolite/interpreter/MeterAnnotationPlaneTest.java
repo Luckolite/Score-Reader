@@ -35,6 +35,17 @@ public class MeterAnnotationPlaneTest {
         var other=annotated.clone();
         other[10]=5;
         assertTrue(ScoreClockContextCapture.capture(labels,prepared,w,h,score,null,null,meter,other).meters().isEmpty());
+        var preparedOwner = AcceptedMeterHeaderBounds.source(labels, prepared, w, h, measures);
+        var preparedRead = new ScoreMeterProducerSource.Observation(
+                preparedOwner, 0, 0, crop, "2/4", 2, "PREPARED_METER_READER");
+        var preparedEvidence = ScoreMeterProducerSource.capture(
+                preparedOwner, List.of(preparedRead), List.of(value));
+        var merged = preparedEvidence.withAnnotationPlane(meter);
+        var dual = ScoreClockContextCapture.capture(labels, prepared, w, h, score, null, null, merged, annotated);
+        assertEquals(List.of(0, 1), dual.meters().stream().map(ScoreClockContextSource.MeterRead::ordinal).toList());
+        assertEquals(1, ScoreClockContextCapture.capture(
+                labels, prepared, w, h, score, null, null, merged, other).meters().size());
+
         byte[] alternateLabels=labels.clone();
         alternateLabels[0]=5;
         assertTrue(ScoreClockContextCapture.capture(alternateLabels,prepared,w,h,score,null,null,meter,annotated).meters().isEmpty());
