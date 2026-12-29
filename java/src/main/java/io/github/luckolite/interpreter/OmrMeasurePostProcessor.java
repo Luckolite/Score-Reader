@@ -3139,12 +3139,19 @@ final class OmrMeasurePostProcessor {
     }
 
     private static boolean sameOrderedPrintedGrid(StaffRun a, StaffRun b, float gap, int width) {
-        if (a.boundaries.size() < 5 || a.boundaries.size() != b.boundaries.size()
-                || Math.abs(a.gap - b.gap) > gap * .15f || Math.abs(a.left - b.left) > gap * 5
-                || Math.abs(a.right - b.right) > gap * 1.25f
-                || Math.min(a.right, b.right) - Math.max(a.left, b.left) < width * .60f) return false;
-        for (int j = 1; j + 1 < a.boundaries.size(); j++)
-            if (Math.abs(a.boundaries.get(j) - b.boundaries.get(j)) > gap * .9f) return false;
+        return a.boundaries.size() >= 5
+                && Math.abs(a.gap - b.gap) <= gap * .15f && Math.abs(a.left - b.left) <= gap * 5
+                && Math.min(a.right, b.right) - Math.max(a.left, b.left) >= width * .60f
+                && sameInteriorAndClosingColumns(a.boundaries, b.boundaries, gap);
+    }
+
+    // A competing grid cannot decide whether a member's start is only a rail extent.
+    private static boolean sameInteriorAndClosingColumns(List<Integer> first, List<Integer> second, float gap) {
+        int count = first.size();
+        if (count < 4 || count != second.size()
+                || Math.abs(first.get(count - 1) - second.get(count - 1)) > gap * 1.25f) return false;
+        for (int i = 1; i + 1 < count; i++)
+            if (Math.abs(first.get(i) - second.get(i)) > gap * .9f) return false;
         return true;
     }
 
@@ -7047,7 +7054,7 @@ final class OmrMeasurePostProcessor {
                             lowerBoundaries = lowerBoundaries.subList(0, last);
                         }
                     }
-                    if (gray != null && upperBoundaries.size() >= 2 && lowerBoundaries.size() >= 2) {
+                    if (gray != null && sameInteriorAndClosingColumns(upperBoundaries, lowerBoundaries, gap)) {
                         var priorCuts = upperBoundaries;
                         var lower = lowerBoundaries;
                         int tolerance = Math.max(Math.round(gap * 2.2f), width / 38);
