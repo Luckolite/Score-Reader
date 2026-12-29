@@ -84,7 +84,8 @@ public final class DiagnosticColumnBoundaryTest {
                                         "staffGap",
                                         3f,
                                         "staffBottom",
-                                        6f)));
+                                        6f)),
+                        List.of());
         assertTrue(hasPrivateState(working, Collections.newSetFromMap(new IdentityHashMap<>())));
         assertFalse(hasPrivateState(capture, Collections.newSetFromMap(new IdentityHashMap<>())));
         var exhausted = new PrintedBeamSource.Work(units - 1);
