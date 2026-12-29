@@ -153,6 +153,9 @@ final class OmrMeasurePostProcessor {
             system.boundaries = reconcileJoinedDividers(system, gray, source, width, height);
         recoverSourcePrefixes(systems, labels, gray, source, width, height, origins);
         recoverBoundedSourceOpenings(systems, labels, gray, source, width, height, origins);
+        recoverLocalPrintedClosings(systems, labels, gray, source, width, height, origins);
+        recoverLocalCourtesyClosings(systems, labels, gray, source, width, height, origins);
+        recoverSourceBoundedOverlongEndings(systems, labels, gray, source, width, height, origins);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -1101,6 +1104,347 @@ final class OmrMeasurePostProcessor {
 
     private record CurveSample(Rail rail, int rails) {}
     private record CurveCut(int x, int score, boolean cap) {}
+
+    /** An overextended singleton may contain a real closing rule near the adjacent row ends. */
+    private static void recoverSourceBoundedOverlongEndings(List<SystemRun> systems, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height, SelectedMeasureOrigins origins) {
+        if (origins == null || source == null || prepared == null || source == prepared
+                || source.length != prepared.length) return;
+        for (int i = 1; i + 1 < systems.size(); i++) {
+            var row = systems.get(i);
+            var above = systems.get(i - 1);
+            var below = systems.get(i + 1);
+            if (row.members.size() != 1 || above.members.size() != 1 || below.members.size() != 1
+                    || row.boundaries.size() < 5) continue;
+            var staff = row.firstStaff;
+            float gap = staff.gap;
+            int upper = above.boundaries.get(above.boundaries.size()-1);
+            int lower = below.boundaries.get(below.boundaries.size()-1);
+            int last = row.boundaries.size()-1;
+            int retained = row.boundaries.get(last-1);
+            int old = row.boundaries.get(last);
+            int vicinity = (upper+lower)/2;
+            if (gap < 9 || gap > 24 || Math.abs(upper-lower)>gap*6
+                    || old-Math.max(upper,lower)<gap*10
+                    || vicinity-retained<gap*7 || Math.abs(above.firstStaff.left-below.firstStaff.left)>gap*10) continue;
+            int stop = Math.min(width-Math.round(gap*6),vicinity + Math.round(gap*11));
+            OverlongEnding first = null;
+            for (int offset : new int[]{-8,-6,-4,-2}) {
+                int seed = vicinity+Math.round(offset*gap);
+                var evidence = locateOverlongClosing(staff,labels,prepared,source,width,height,seed,vicinity,stop);
+                if (evidence == null || old-evidence.edge.x<gap*8 || evidence.edge.x-retained<gap*6) continue;
+                var edge = evidence.edge;
+                if (first == null) {
+                    first = evidence;
+                    continue;
+                }
+                if (Math.abs(first.edge.x-edge.x)>gap*.45f || Math.abs(first.edge.floor-edge.floor)>gap*.27f) break;
+                float[] top = above.firstStaff.track == null ? null : above.firstStaff.track.at(first.edge.x);
+                float[] bottom = below.firstStaff.track == null ? null : below.firstStaff.track.at(first.edge.x);
+                float upperFloor = top == null ? sourcePrefixFloor(above.firstStaff,first.edge.x,width) : top[0];
+                float lowerFloor = bottom == null ? sourcePrefixFloor(below.firstStaff,first.edge.x,width) : bottom[0];
+                if (first.edge.floor-4*first.edge.gap-upperFloor<gap
+                        || lowerFloor-4*below.gap-first.edge.floor<gap) break;
+
+                int start = first.rails.get(0).x;
+                var points = new ArrayList<float[]>();
+                int proved = start;
+                for (var r : first.rails) {
+                    if (r.x>=first.edge.x) break;
+                    points.add(new float[]{r.x,r.floor,r.gap});
+                    proved=r.x;
+                }
+                points.add(new float[]{first.edge.x,first.edge.floor,first.edge.gap});
+                origins.markSourceClosingPitch(staff,new StaffPitchTrack(points),start,proved);
+                break;
+            }
+        }
+    }
+
+    private record OverlongEnding(List<Rail> rails, Rail edge) {}
+
+    private static OverlongEnding locateOverlongClosing(StaffRun staff, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, int seed, int vicinity, int stop) {
+        float gap = staff.gap;
+        var rails = traceLocalClosingRails(staff,prepared,source,width,height,seed,stop,true,true);
+        if (rails.size()<6) return null;
+        var last=rails.get(rails.size()-1);
+        if (last.x<vicinity-gap*2 || last.x>vicinity+gap*7) return null;
+        var prior=rails.get(rails.size()-5);
+        float slope=(last.floor-prior.floor)/(last.x-prior.x);
+        var axes=new ArrayList<CurveCut>();
+        var phases=new ArrayList<Rail>();
+        for (int x=last.x; x<=Math.min(stop,last.x+Math.round(gap*3.5f)); x++)
+            inspectSourceClosingAxis(axes,phases,labels,prepared,source,width,height,x,
+                    last.floor+(x-last.x)*slope,last.gap,slope,true);
+        return axes.size()==1 ? new OverlongEnding(rails,phases.get(0)) : null;
+    }
+
+    private record CourtesyTail(List<Rail> rails, int divider, CourtesyCancellationClosing.Witness witness) {}
+
+    /** Follow a clipped staff to a genuinely printed closing rule and courtesy natural. */
+    private static void recoverLocalCourtesyClosings(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, SelectedMeasureOrigins origins) {
+        if (origins == null || systems.size() < 6 || source == null || prepared == null
+                || source == prepared || source.length != prepared.length) return;
+        for (int i = 0; i + 1 < systems.size(); i++) {
+            var row = systems.get(i);
+            if (row.members.size() != 1 || row.boundaries.size() < 5) continue;
+            var staff = row.firstStaff;
+            float gap = staff.gap;
+            int last = row.boundaries.size() - 1, edge = row.boundaries.get(last);
+            if (gap < 10 || gap > 24 || edge < width*.69f || edge + gap*8 >= width) continue;
+            int left = edge + Math.round(gap*2), right = Math.min(width-1, edge + Math.round(gap*16));
+            int top = Math.round(staff.top-gap*3), bottom = Math.round(staff.bottom + gap*8);
+            if (countLabel(labels,width,height,CLEF_OR_KEY,left,right,top,bottom) < gap*.7f) continue;
+            int inner = row.boundaries.get(last - 1);
+            int stop = Math.min(width - Math.round(gap*6),edge + Math.round(gap*17));
+            CourtesyTail first = null;
+            for (int s : new int[]{-6,-5,-4,-3}) {
+                int seed = edge + Math.round(s*gap);
+                var proposal = localCourtesyTail(staff, labels, prepared, source, width, height, seed, edge, inner, stop);
+                if (proposal == null) continue;
+                if (first == null) {
+                    first = proposal;
+                    continue;
+                }
+                var w = first.witness;
+                if (Math.abs(w.boundary()-proposal.witness.boundary()) > gap*.45f
+                        || Math.abs(w.x()-proposal.witness.x()) > gap*.42f
+                        || Math.abs(w.pitchY()-proposal.witness.pitchY()) > gap*.33f
+                        || Math.abs(first.divider-proposal.divider) > gap*.45f) break;
+                var bounds = new ArrayList<>(row.boundaries.subList(0,last));
+                bounds.add(first.divider);
+                bounds.add(w.boundary());
+                var points = new ArrayList<float[]>();
+                int launch = first.rails.get(0).x;
+                for (int x = staff.left; x < launch; x += Math.round(gap)) {
+                    float[] p = staff.track == null
+                            ? new float[]{sourcePrefixFloor(staff,x,width),gap} : staff.track.at(x);
+                    points.add(new float[]{x,p[0],p[1]});
+                }
+                int proved = launch;
+                for (var rail : first.rails) {
+                    points.add(new float[]{rail.x,rail.floor,rail.gap});
+                    if (rail.x <= w.boundary()) proved = rail.x;
+                }
+                var recovered = continuedSingleStaff(staff, w.boundary(), proved, List.copyOf(bounds),
+                        new StaffPitchTrack(points));
+                var next = recovered.firstStaff;
+                origins.reframedTrack(staff,next,next.gap,next.left,next.right,next.slope,next.track);
+                origins.markCurvedOwnership(next,first.divider,proved);
+                origins.markVerifiedSuffix(next,launch,proved);
+                origins.markCourtesyCancellation(next,w);
+                systems.set(i,recovered);
+                break;
+            }
+        }
+    }
+
+    private static CourtesyTail localCourtesyTail(StaffRun staff, byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int seed, int edge, int retained, int stop) {
+        float gap = staff.gap;
+        var rails = traceLocalClosingRails(staff,prepared,source,width,height,seed,stop,true);
+        if (rails.size() < 11) return null;
+        var tail = rails.get(rails.size()-1);
+        if (tail.x - edge < gap*5) return null;
+        var prior = rails.get(rails.size()-5);
+        float slope = (tail.floor - prior.floor)/(tail.x - prior.x);
+        var points = new ArrayList<float[]>();
+        for (var rail : rails) points.add(new float[]{rail.x,rail.floor,rail.gap});
+        int fringe = tail.x + Math.round(gap*1.1f);
+        int extension = fringe + Math.round(gap*4.9f);
+        if (extension >= width) return null;
+        points.add(new float[]{extension,tail.floor+(extension-tail.x)*slope,tail.gap});
+        var trace = new StaffPitchTrack(points);
+        var glyph = CourtesyCancellationClosing.atShearedTracedEnding(
+                labels,prepared,source,width,height,fringe,tail.gap,trace);
+        if (glyph == null || glyph.boundary()-edge < gap*5 || Math.abs(glyph.boundary()-tail.x) > gap*1.8f)
+            return null;
+        var axes = new ArrayList<CurveCut>();
+        var phases = new ArrayList<Rail>();
+        for (int i = 1; i < rails.size(); i++) {
+            var a = rails.get(i-1);
+            var b = rails.get(i);
+            if (b.x-a.x > gap*2.5f) continue;
+            float tilt = (b.floor-a.floor)/(b.x-a.x);
+            for (int x = Math.max(Math.max(a.x,edge-Math.round(gap*4)),retained+Math.round(gap*4));
+                    x < Math.min(b.x,edge+Math.round(gap*3)); x++) {
+                float p = (float)(x-a.x)/(b.x-a.x);
+                inspectSourceClosingAxis(axes,phases,labels,prepared,source,width,height,x,
+                        a.floor+(b.floor-a.floor)*p,a.gap+(b.gap-a.gap)*p,tilt,false);
+            }
+        }
+        if (axes.size() != 1 || axes.get(0).cap() || glyph.boundary()-axes.get(0).x() < gap*5) return null;
+        boolean head = rails.stream().anyMatch(rail -> rail.x > edge + gap
+                && rail.x < glyph.boundary() - gap && printedPrefixHead(rail,labels,prepared,source,width,height));
+        return head ? new CourtesyTail(rails,axes.get(0).x(),glyph) : null;
+    }
+
+    private record LocalClosing(List<Rail> rails, CurveCut divider, CurveCut end, Rail phase) {}
+
+    /** Recover the last full measure only when separate source traces find the same divider and end. */
+    private static void recoverLocalPrintedClosings(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, SelectedMeasureOrigins origins) {
+        if (systems.size() < 6 || prepared == null || source == null || prepared == source
+                || prepared.length != source.length) return;
+        for (int i = 0; i < systems.size(); i++) {
+            var row = systems.get(i);
+            if (row.members.size() != 1 || row.boundaries.size() < 5) continue;
+            var staff = row.firstStaff;
+            float gap = staff.gap;
+            int last = row.boundaries.size() - 1, edge = row.boundaries.get(last);
+            if (gap < 9 || gap > 24 || edge < width * .63f || edge > width - gap * 12
+                    || nearFiniteStaffClosing(staff, source, prepared, width, height, edge)) continue;
+            int retained = row.boundaries.get(last - 1);
+            int limit = Math.min(width - Math.round(gap * 5), edge + Math.round(gap * 32));
+            int start = Math.max(retained + Math.round(gap * 4), edge - Math.round(gap * 4));
+            LocalClosing closing = null;
+            for (int seed : new int[]{retained - Math.round(gap * 3.5f), retained - Math.round(gap * 7.5f),
+                    edge - Math.round(gap * 8)}) {
+                var proposed = localPrintedClosing(staff, labels, prepared, source, width, height,
+                        seed, start, edge, limit);
+                if (proposed == null) continue;
+                if (closing == null) {
+                    closing = proposed;
+                    continue;
+                }
+                int divider = closing.divider.x(), end = closing.end.x();
+                if (Math.abs(proposed.divider.x()-divider) > gap*.45f
+                        || Math.abs(proposed.end.x()-end) > gap*.45f) break;
+                var boundaries = new ArrayList<>(row.boundaries.subList(0, last));
+                boundaries.add(divider);
+                boundaries.add(end);
+                var points = new ArrayList<float[]>();
+                for (int x = staff.left; x < retained; x += Math.round(gap)) {
+                    float[] p = staff.track == null
+                            ? new float[]{sourcePrefixFloor(staff, x, width), gap} : staff.track.at(x);
+                    points.add(new float[]{x, p[0], p[1]});
+                }
+                int proved = retained;
+                for (var rail : closing.rails) {
+                    if (rail.x < retained || rail.x >= end) continue;
+                    points.add(new float[]{rail.x, rail.floor, rail.gap});
+                    proved = rail.x;
+                }
+                points.add(new float[]{end, closing.phase.floor, closing.phase.gap});
+                var next = continuedSingleStaff(staff, end, proved, List.copyOf(boundaries),
+                        new StaffPitchTrack(points));
+                if (origins != null) {
+                    var member = next.firstStaff;
+                    origins.reframedTrack(staff, member, member.gap, member.left, member.right, member.slope, member.track);
+                    origins.markCurvedOwnership(member, divider, proved);
+                }
+                systems.set(i, next);
+                break;
+            }
+        }
+    }
+
+    private static LocalClosing localPrintedClosing(StaffRun staff, byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int seed, int firstAllowed, int edge, int stop) {
+        float gap = staff.gap;
+        if (seed <= staff.left + gap*3) return null;
+        int step = Math.max(7, Math.round(gap*.78f));
+        var rails = traceLocalClosingRails(staff,prepared,source,width,height,seed,stop,false);
+        Rail last = rails.isEmpty() ? null : rails.get(rails.size()-1);
+        if (rails.size() < 12 || last == null || last.x - edge < gap * 5) return null;
+        var axes = new ArrayList<CurveCut>();
+        var phases = new ArrayList<Rail>();
+        for (int i = 1; i < rails.size(); i++) {
+            var l = rails.get(i-1);
+            var r = rails.get(i);
+            if (r.x < firstAllowed || r.x - l.x > step * 3) continue;
+            float slope = (r.floor - l.floor) / (r.x - l.x);
+            for (int x = Math.max(firstAllowed, l.x); x < r.x; x++) {
+                float t = (x - l.x) / (float)(r.x - l.x);
+                inspectSourceClosingAxis(axes, phases, labels, prepared, source, width, height, x,
+                        l.floor + (r.floor - l.floor)*t, l.gap + (r.gap - l.gap)*t, slope, false);
+            }
+        }
+        var anchor = rails.get(rails.size() - 5);
+        float slope = (last.floor - anchor.floor) / (last.x - anchor.x);
+        for (int x = last.x; x <= Math.min(stop, last.x+Math.round(last.gap*3.5f)); x++)
+            inspectSourceClosingAxis(axes, phases, labels, prepared, source, width, height, x,
+                    last.floor + (x-last.x)*slope, last.gap, slope, true);
+        if (axes.size() != 2) return null;
+        var interior = axes.get(0);
+        var end = axes.get(1);
+        if (interior.cap() || !end.cap() || Math.abs(interior.x() - edge) > gap*5
+                || end.x() - edge < gap*8 || end.x() - interior.x() < gap*8) return null;
+        boolean head = rails.stream().anyMatch(rail -> rail.x > edge + gap*2
+                && rail.x < end.x() - gap && printedPrefixHead(rail, labels, prepared, source, width, height));
+        return head ? new LocalClosing(List.copyOf(rails), interior, end, phases.get(1)) : null;
+    }
+
+    private static List<Rail> traceLocalClosingRails(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int seed, int stop, boolean wide) {
+        return traceLocalClosingRails(staff, prepared, source, width, height, seed, stop, wide, false);
+    }
+
+    private static List<Rail> traceLocalClosingRails(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int seed, int stop, boolean wide, boolean extendedSeed) {
+        float gap = staff.gap;
+        int step = Math.max(7, Math.round(gap * .78f));
+        float pace = staff.slope;
+        var rails = new ArrayList<Rail>();
+        Rail last = null;
+        for (int x = seed; x <= stop; x += step) {
+            if (last == null ? x - seed > 4 * step : x - last.x > 4 * step) break;
+            float hint = last == null ? sourcePrefixFloor(staff, x, width)
+                    : last.floor + (x - last.x) * pace;
+            float[] fit = sourceClosingFit(source, prepared, width, height, x, hint,
+                    last == null ? gap : last.gap, pace, last == null, wide, extendedSeed);
+            if (fit == null || Math.abs(fit[1] - gap) > gap * .18f) continue;
+            if (last != null) {
+                float observed = (fit[0] - last.floor) / (x - last.x);
+                if (Math.abs(observed) > .53f) continue;
+                pace = .46f * pace + .54f * observed;
+            }
+            last = new Rail(x, fit[0], fit[1]);
+            rails.add(last);
+        }
+        return rails;
+    }
+
+    private static void inspectSourceClosingAxis(List<CurveCut> axes, List<Rail> phases,
+            byte[] labels, byte[] prepared, byte[] source, int width, int height, int x,
+            float floor, float gap, float slope, boolean terminalOnly) {
+        for (int offset : new int[]{0,-1,1,-2,2}) {
+            int y = Math.round(floor + offset);
+            int score = orientedDividerAt(labels, prepared, source, width, height, x,
+                    Math.round(floor + offset - 4*gap), y, gap);
+            if (score == 0) continue;
+            boolean cap = closedCurvedTail(labels, prepared, source, width, height, x, y, gap, slope);
+            if (terminalOnly && !cap) continue;
+            int i = axes.size()-1;
+            var cut = new CurveCut(x, score, cap);
+            var phase = new Rail(x, y, gap);
+            if (i < 0 || x - axes.get(i).x() > gap*.52f) {
+                axes.add(cut);
+                phases.add(phase);
+            } else if (cap && !axes.get(i).cap() || cap == axes.get(i).cap() && score > axes.get(i).score()) {
+                axes.set(i, cut);
+                phases.set(i, phase);
+            }
+            break;
+        }
+    }
+
+    private static float[] sourceClosingFit(byte[] raw, byte[] prepared, int w, int h, int x, float hint,
+            float gap, float slope, boolean seed, boolean wide, boolean extendedSeed) {
+        float[] offsets = !seed ? new float[]{0,-.35f,.35f}
+                : extendedSeed ? new float[]{0,-.75f,.75f,-1.5f,1.5f,-2.25f,2.25f,-3,3,-3.7f,3.7f,-4.5f,4.5f}
+                : wide ? new float[]{0,-.75f,.75f,-1.5f,1.5f,-2.25f,2.25f,-3,3,-3.7f,3.7f}
+                : new float[]{0,-.75f,.75f,-1.5f,1.5f};
+        for (float bias : offsets) {
+            for (float delta : new float[]{0,-.18f,.18f}) {
+                var fit = localContrastFit(raw, prepared, w, h, x, hint + bias*gap, gap, slope + delta);
+                if (fit != null) return fit;
+            }
+        }
+        return null;
+    }
 
     private static void completeRegisteredCurvedClosures(List<SystemRun> systems, byte[] labels,
             byte[] prepared, byte[] source,int width,int height,SelectedMeasureOrigins origins) {

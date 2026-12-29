@@ -26,9 +26,11 @@ public final class SelectedMeasureOrigins {
         final StaffPitchTrack track;
         int continuationStart=-1, continuationEnd=-1;
         boolean continuationOwnsStaff;
+        RegisteredPitch sourceClosingPitch;
         RegisteredPitch registeredPitch;
         // Retain the actual measured track when later geometry is reframed.
         RegisteredPitch verifiedSuffix;
+        CourtesyCancellationClosing.Witness courtesyCancellation;
         IdentityHashMap<MeasureRegion,Boolean> resolvedRegions=new IdentityHashMap<>();
 
         PhysicalMember(
@@ -46,6 +48,10 @@ public final class SelectedMeasureOrigins {
             this.right = right;
             this.slope = slope;
             this.track = track;
+        }
+
+        int courtesyCancellationBoundary() {
+            return courtesyCancellation == null ? -1 : courtesyCancellation.boundary();
         }
 
         float[] physicalRows(int x, int width) {
@@ -186,8 +192,11 @@ public final class SelectedMeasureOrigins {
             replaced.continuationStart=original.continuationStart;
             replaced.continuationEnd=original.continuationEnd;
             replaced.continuationOwnsStaff=original.continuationOwnsStaff;
+            replaced.sourceClosingPitch=original.sourceClosingPitch;
             replaced.registeredPitch=original.registeredPitch;
             replaced.verifiedSuffix=original.verifiedSuffix;
+            if (left <= original.courtesyCancellationBoundary() && right >= original.courtesyCancellationBoundary())
+                replaced.courtesyCancellation=original.courtesyCancellation;
         }
 
     }
@@ -228,10 +237,22 @@ public final class SelectedMeasureOrigins {
     }
 
 
+    void markCourtesyCancellation(Object owner, CourtesyCancellationClosing.Witness witness) {
+        var member = births.get(owner);
+        if (member != null && witness != null && witness.boundary() == member.right)
+            member.courtesyCancellation = witness;
+    }
+
     void markCurvedOwnership(Object owner,int start,int end) {
         markContinuation(owner,start,end);
         var frame=births.get(owner);
         if(frame!=null && frame.continuationStart>=0)frame.continuationOwnsStaff=true;
+    }
+
+    void markSourceClosingPitch(Object owner, StaffPitchTrack track, int start, int end) {
+        var member = births.get(owner);
+        if (member != null && start < end)
+            member.sourceClosingPitch = new RegisteredPitch(track, List.of(new StaffSpan(start, end)));
     }
 
     List<List<PhysicalMember>> resolvedSystems(List<MeasureRegion> measures, byte[] labels) {

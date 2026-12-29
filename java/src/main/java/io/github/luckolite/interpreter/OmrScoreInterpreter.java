@@ -229,7 +229,8 @@ final class OmrScoreInterpreter {
             boolean disputed = false;
             for (var system : systems) {
                 for (var frame : system) {
-                    var matches = group.stream().filter(staff -> matchesPhysicalFrame(staff, frame, width)).toList();
+                    var matches = group.stream().filter(staff -> matchesPhysicalFrame(staff, frame, width)
+                            || matchesCourtesySourceFrame(staff, frame)).toList();
                     if (matches.isEmpty()) continue;
                     if (system.size() != 1 || matches.size() != 1 || frame.resolvedRegions.isEmpty()
                             || owners.putIfAbsent(matches.get(0), frame) != null) disputed = true;
@@ -243,7 +244,8 @@ final class OmrScoreInterpreter {
             for (var frame : owners.values()) {
                 if (!printedPhysicalFrame(frame, raw, prepared, width, height)
                         && (!unmatched.isEmpty() || owners.size() < 2
-                            || !printedSingletonWindows(frame, owners.values(), raw, prepared, width, height))) {
+                            || frame.courtesyCancellation == null
+                            && !printedSingletonWindows(frame, owners.values(), raw, prepared, width, height))) {
                     proved = false;
                     break;
                 }
@@ -263,9 +265,15 @@ final class OmrScoreInterpreter {
                 }
             }
             if (!proved) continue;
-            for (var entry : owners.entrySet()) applyPhysicalFrame(entry.getKey(), entry.getValue(), 0, 1);
+            for (var entry : owners.entrySet()) {
+                var owner = entry.getKey();
+                var frame = entry.getValue();
+                applyPhysicalFrame(owner,frame,0,1);
+                if (frame.courtesyCancellation != null) owner.locallyResolvedFrame = frame;
+            }
             aliases.addAll(unmatched);
         }
+        recoverSourceClosingPitch(decoded, systems);
         if (aliases.isEmpty()) return;
         decoded.removeAll(aliases);
         for (var system : systems) {
@@ -359,6 +367,30 @@ final class OmrScoreInterpreter {
         staff.verifiedSuffix = frame.verifiedSuffix;
     }
 
+
+    /** Associate a separately verified closing segment with its unique nominal singleton. */
+    private static void recoverSourceClosingPitch(List<Staff> staffs,
+            List<List<SelectedMeasureOrigins.PhysicalMember>> systems) {
+        for (var system : systems) {
+            if (system.size() != 1) continue;
+            var frame = system.get(0);
+            if (frame.sourceClosingPitch == null || frame.resolvedRegions.isEmpty()) continue;
+            var matches = staffs.stream().filter(staff -> staff.count == 1
+                    && Math.abs(staff.pitchGap - frame.gap) <= frame.gap * .17f
+                    && Math.abs(staff.top - frame.rows[0]) <= frame.gap * .85f
+                    && Math.abs(staff.bottom - frame.rows[4]) <= frame.gap * .85f).toList();
+            if (matches.size() == 1) matches.get(0).sourceClosingFrame = frame;
+        }
+    }
+
+    /** A doubly traced source ending keeps its nominal pre-continuation staff identity. */
+    private static boolean matchesCourtesySourceFrame(Staff staff, SelectedMeasureOrigins.PhysicalMember frame) {
+        return frame.courtesyCancellation != null && frame.continuationOwnsStaff && frame.rows != null
+                && Math.abs(staff.pitchGap-frame.gap) <= frame.gap*.17f
+                && Math.abs(staff.top-frame.rows[0]) <= frame.gap*.66f
+                && Math.abs(staff.bottom-frame.rows[4]) <= frame.gap*.66f;
+    }
+
     private static boolean matchesPhysicalFrame(Staff staff, SelectedMeasureOrigins.PhysicalMember member, int width) {
         if (Math.abs(member.gap - staff.pitchGap) > member.gap * .20f) return false;
         int votes = 0;
@@ -374,8 +406,35 @@ final class OmrScoreInterpreter {
         return votes >= 4;
     }
 
+
+    /** A borrowed beam cannot turn a small unstemmed fragment on a recovered tail into an attack. */
+    private static boolean unsupportedContinuationBeamHead(Component head, Staff owner, float gap, int beams,
+            byte[] prepared, byte[] original, int width, int height) {
+        var continuation = owner.provedContinuation;
+        if (continuation == null || !continuation.continuationOwnsStaff
+                || head.centerX <= continuation.continuationStart || head.centerX > continuation.continuationEnd
+                || original == null || prepared == null || original == prepared || original.length != prepared.length)
+            return false;
+        if (beams == 0) {
+            if (continuation.courtesyCancellation == null) return false;
+            var phase = continuation.track.at(head.centerX);
+            if (head.centerY - phase[0] < phase[1]*1.8f) return false;
+            return attachedRawStem(original,width,height,head,phase[1]) == null
+                    && attachedRawStem(prepared,width,height,head,phase[1]) == null
+                    && !completeContrastInterstaffLedgerSeries(null,original,width,height,head,phase[0],phase[1],1)
+                    && !completeContrastInterstaffLedgerSeries(null,prepared,width,height,head,phase[0],phase[1],1);
+        }
+        if (head.area > gap * gap * .40f || head.maxY - head.minY + 1 > gap * .59f
+                || head.maxX - head.minX + 1 > gap * .94f) return false;
+        return !printedFilledOval(original,width,head,gap) && !printedFilledOval(prepared,width,head,gap)
+                && attachedRawStem(original,width,height,head,gap) == null
+                && attachedRawStem(prepared,width,height,head,gap) == null;
+    }
+
     private static Staff localRegionStaff(List<Staff> resolved, Component head, Staff ordinary,
             byte[] labels, byte[] raw, byte[] prepared, int width, int height) {
+        var sourceOwner = sourceTailOwner(resolved, ordinary, head, labels, raw, prepared, width, height);
+        if (sourceOwner != ordinary) return sourceOwner;
         if (ordinary != null && locallyOwnsHead(ordinary, head, width, height)) return ordinary;
         Staff owner = null;
         for (Staff staff : resolved) {
@@ -413,9 +472,49 @@ final class OmrScoreInterpreter {
                 || !completeContrastInterstaffLedgerSeries(labels,prepared,width,height,head,targetEdge,targetGap,direction);
     }
 
+    /** A witnessed tail must use its own registered note region and local printed staff phase. */
+    private static Staff sourceTailOwner(List<Staff> resolved, Staff ordinary, Component head,
+            byte[] labels, byte[] raw, byte[] prepared, int width, int height) {
+        if (ordinary == null || ordinary.producedRegions == null || ordinary.producedRegions.isEmpty()
+                || raw == null || prepared == null || raw == prepared) return ordinary;
+        float x = head.centerX / width, y = head.centerY / height;
+        for (var bar : ordinary.producedRegions.keySet())
+            if (x >= bar.left() && x <= bar.right()) return ordinary;
+        for (Staff supplied : resolved) {
+            var frame = supplied.locallyResolvedFrame;
+            if (supplied == ordinary || frame == null || frame.courtesyCancellation == null
+                    || frame.verifiedSuffix == null) continue;
+            float[] phase = frame.verifiedSuffix.at(head.centerX);
+            if (phase == null) continue;
+            boolean covers = false;
+            for (var bar : frame.resolvedRegions.keySet())
+                if (x >= bar.left() && x <= bar.right() && y >= bar.top() && y <= bar.bottom()) {
+                    covers=true;
+                    break;
+                }
+            if (!covers) continue;
+            float gap = phase[1];
+            float top = phase[0] - 4 * gap;
+            float bottom = phase[0];
+            if (head.centerY >= top - gap * .65f && head.centerY <= bottom + gap * .65f)
+                return supplied;
+            int outward = head.centerY > bottom ? 1 : -1;
+            float edge = outward > 0 ? bottom : top;
+            if (completeContrastInterstaffLedgerSeries(labels, raw, width, height, head, edge, gap, outward)
+                    && completeContrastInterstaffLedgerSeries(labels, prepared, width, height, head, edge, gap, outward))
+                return supplied;
+            // The event is outside the original owner's printed measures; do not borrow a
+            // pitch frame from either neighbor for an unsupported head in the disputed gutter.
+            if (attachedRawStem(raw, width, height, head, gap) == null
+                    || attachedRawStem(prepared, width, height, head, gap) == null)
+                return null;
+        }
+        return ordinary;
+    }
+
     private static boolean locallyOwnsHead(Staff staff, Component head, int width, int height) {
         var frame = staff.locallyResolvedFrame;
-        if (frame == null) return false;
+        if (frame == null || frame.courtesyCancellation != null) return false;
         float x = head.centerX / width, y = head.centerY / height;
         for (var bar : frame.resolvedRegions.keySet()) {
             if (x < bar.left() || x > bar.right() || y < bar.top() || y > bar.bottom()) continue;
@@ -3329,6 +3428,13 @@ final class OmrScoreInterpreter {
                     && shortBareOpposedDownstem(gray, annotationGray, width, height,
                             head, rhythmStaff, heads)) beamCount = 0;
             int initialBeamCount = beamCount;
+            if (!unpitched && !recoveredSingleBeamHeads.contains(head)
+                    && !recoveredFadedHeads.contains(head) && !recoveredFilledFragmentHeads.contains(head)
+                    && !roundedLedgerGraces.contains(head) && !accidentalGraces.contains(head)
+                    && !recoveredCreaseGraces.containsKey(head)
+                    && unsupportedContinuationBeamHead(head, staff, rhythmStaff.pitchGap, beamCount,
+                            gray, annotationGray, width, height)) continue;
+
             if (!unpitched
                     && staff.count == 1
                     && beamCount == 3
@@ -19874,10 +19980,27 @@ final class OmrScoreInterpreter {
             if (last < 0 || last + 1 >= measures.size()) continue;
             var measure = measures.get(last);
             var next = measures.get(last + 1);
-            if (next.top() <= measure.top() + gap * 3 / height) continue;
+            if (next.top() <= measure.top() + gap * 3 / height
+                    && !hasIndependentCourtesySuccessor(staff, next, staffs)) continue;
             endings.add(new CourtesyEnding(staff, last, measure.right()));
         }
         return List.copyOf(endings);
+    }
+
+
+    /** Curved measure boxes can overlap even though their proved staff owners are separate. */
+    private static boolean hasIndependentCourtesySuccessor(Staff ending, MeasureRegion next, List<Staff> staffs) {
+        var source = ending.provedContinuation;
+        if (ending.count != 1 || source == null || source.courtesyCancellation == null) return false;
+        Staff successor = null;
+        for (var staff : staffs) {
+            if (staff == ending || staff.producedRegions == null || !staff.producedRegions.containsKey(next))
+                continue;
+            if (successor != null || staff.count != 1
+                    || staff.top - ending.bottom < Math.min(ending.gap, staff.gap)*2) return false;
+            successor = staff;
+        }
+        return successor != null;
     }
 
     /** Evaluate once at the actual onset; unknown/zero prior never spends NEW raw work. */
@@ -20070,7 +20193,11 @@ final class OmrScoreInterpreter {
             for (CourtesyEnding ending : endings) {
                 if (ending.lastMeasure + 1 != onset || ending.staff.count != 1) continue;
                 Staff staff = ending.staff;
-                var optical = CourtesyCancellationClosing.atPaddedEnding(labels, gray, source,
+                var owned = staff.provedContinuation;
+                var optical = owned == null ? null : owned.courtesyCancellation;
+                if (optical != null && Math.abs(optical.boundary()-ending.boundary*width) > staff.gap*.85f)
+                    optical = null;
+                if (optical == null) optical = CourtesyCancellationClosing.atPaddedEnding(labels, gray, source,
                         width, height, ending.boundary * width, staff.bottom, staff.gap);
                 if (optical == null && staff.provedContinuation != null
                         && staff.provedContinuation.continuationOwnsStaff) {
@@ -60306,6 +60433,20 @@ final class OmrScoreInterpreter {
     }
 
 
+    /** Refit heads that fall on or immediately beside the verified closing staff. */
+    private static float[] sourceClosingPitch(Staff staff, Component head, int width) {
+        var frame = staff.sourceClosingFrame;
+        if (frame == null) return null;
+        var phase = frame.sourceClosingPitch.at(head.centerX);
+        if (phase == null) return null;
+        float step = 2 * (phase[0] - head.centerY) / phase[1];
+        if (step < -1.40f || step > 9.40f || Math.abs(step - Math.round(step)) > .40f) return null;
+        float x = head.centerX / width;
+        for (var box : frame.resolvedRegions.keySet())
+            if (x >= box.left() && x <= box.right()) return phase;
+        return null;
+    }
+
     /** A retained staff tail can rule out a distant nominal ledger assignment. */
     private static float[] sourceSuffixForHead(Staff staff,Component head,int width,int height) {
         if(staff.verifiedSuffix==null || staff.producedRegions==null || staff.count!=1
@@ -60324,6 +60465,8 @@ final class OmrScoreInterpreter {
             int width, int height, Staff staff, Component head, boolean unpitched) {
 
         if (!unpitched) {
+            var measured = sourceClosingPitch(staff, head, width);
+            if (measured != null) return measured;
             float[] suffix=sourceSuffixForHead(staff,head,width,height);
             if (suffix!=null) return suffix;
         }
@@ -82220,6 +82363,7 @@ final class OmrScoreInterpreter {
         StaffPitchTrack pitchTrack;
         SelectedMeasureOrigins.PhysicalMember provedContinuation;
         SelectedMeasureOrigins.PhysicalMember locallyResolvedFrame;
+        SelectedMeasureOrigins.PhysicalMember sourceClosingFrame;
         IdentityHashMap<MeasureRegion,Boolean> producedRegions;
         SelectedMeasureOrigins.RegisteredPitch registeredPitch;
         SelectedMeasureOrigins.RegisteredPitch verifiedSuffix;
