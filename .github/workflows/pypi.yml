@@ -67,6 +67,7 @@ jobs:
           test "${#wheels[@]}" -eq 1
           wheel="${wheels[0]}"
           test -f "$wheel"
+          python scripts/verify_package.py --wheel "$wheel"
           python -m pip install "$wheel" twine
           python -m twine check --strict "$wheel"
           python -m pip check

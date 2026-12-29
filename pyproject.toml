@@ -46,4 +46,4 @@ Downloads = "https://github.com/Luckolite/Score-Reader/releases"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sheet_music_recognition = ["interpreter.jar", "score-engraver.jar", "data/*.tflite", "data/*.onnx", "asymmetric-stock.recipe", "data/scale.png", "data/LICENSE", "data/NOTICE"]
+sheet_music_recognition = ["interpreter.jar", "score-engraver.jar", "data/music_sheets_v4_float16.tflite", "data/paper_field_v1.onnx", "data/printed-score-v11.onnx", "asymmetric-stock.recipe", "data/scale.png", "data/LICENSE", "data/NOTICE"]

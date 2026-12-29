@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check public assets, source boundary and license material before packaging."""
 
+import argparse
 import hashlib
 import json
 import re
@@ -50,7 +51,42 @@ def require_java_dependency_boundary(relative, text):
         raise SystemExit("Android dependency in standalone Java: " + relative)
 
 
+def file_digest(stream):
+    with stream:
+        digest = hashlib.sha256()
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+        return digest.digest()
+
+
+def verify_wheel(wheel, tracked, root=ROOT):
+    """Reject obsolete build/lib entries and changed generated assets before installation."""
+    expected = {name[4:]: root / name for name in tracked if name.startswith("src/")}
+    package = "sheet_music_recognition/"
+    expected[package + "interpreter.jar"] = root / "src" / package / "interpreter.jar"
+    data = package + "data/"
+    for model in ("music_sheets_v4_float16.tflite", "paper_field_v1.onnx", "printed-score-v11.onnx"):
+        expected[data + model] = root / "models" / model
+    for name in ("LICENSE", "NOTICE"):
+        expected[data + name] = root / name
+    expected[data + "scale.png"] = root / "examples/scale.png"
+    with ZipFile(wheel) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)):
+            raise SystemExit("Duplicate wheel entry")
+        runtime = {name for name in names if not name.partition("/")[0].endswith(".dist-info")}
+        if runtime != set(expected):
+            raise SystemExit("Wheel runtime inventory mismatch: " + ", ".join(sorted(runtime ^ set(expected))))
+        for name, path in expected.items():
+            if file_digest(archive.open(name)) != file_digest(path.open("rb")):
+                raise SystemExit("Wheel content mismatch: " + name)
+    print("Verified", len(expected), "wheel runtime files")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wheel", type=Path, help="Check a portable wheel before optional native repacking")
+    args = parser.parse_args()
     tracked = (
         subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
         .decode()
@@ -61,6 +97,9 @@ def main():
         raise SystemExit(
             "Stage the intended public files before running this verification"
         )
+    if args.wheel:
+        verify_wheel(args.wheel, tracked)
+        return
     banned = re.compile(
         r"(^|/)(?:\.venv[^/]*|build|dist|tmp|\.signing|backups|diagnostic-export)(/|$)|\.(?:apk|keystore|jks|bundle|page\.gz)$",
         re.I,
