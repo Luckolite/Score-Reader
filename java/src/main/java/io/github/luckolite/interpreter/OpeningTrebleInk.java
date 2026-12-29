@@ -186,7 +186,7 @@ final class OpeningTrebleInk {
         int hits = 0;
         for (float fraction : new float[]{.24f, .34f, .44f}) {
             int trim = Math.round(fraction * gap);
-            var mark = ChoralTreble.read(local, width, height, glyph.left - left + trim,
+            var mark = ChoralTreble.readTallOpening(local, width, height, glyph.left - left + trim,
                     glyph.top - top, glyph.right - left - trim, glyph.bottom - top, phase.first() - top, gap);
             if (mark != null) {
                 if (mark.dots()) return false;

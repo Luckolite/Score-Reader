@@ -22,6 +22,21 @@ public class OpeningTrebleRailRefitTest {
         assertFalse(OpeningTrebleInk.refittedOpening(shifted, source, WIDTH, HEIGHT, GLYPH, 325, 20, 120));
     }
 
+    @Test
+    public void tallerCrownNeedsContinuousInkInBothImages() {
+        var taller = new OpeningTrebleInk.Box(72, 178, 124, 331);
+        byte[] complete = header(true, true);
+        block(complete, 101, 181, 108, 222);
+        assertTrue(OpeningTrebleInk.refittedOpening(complete.clone(), complete,
+                WIDTH, HEIGHT, taller, 325, 20, 202));
+        byte[] separatedTip = header(true, true);
+        block(separatedTip, 101, 181, 108, 184);
+        assertFalse(OpeningTrebleInk.refittedOpening(complete, separatedTip,
+                WIDTH, HEIGHT, taller, 325, 20, 202));
+        assertFalse(OpeningTrebleInk.refittedOpening(separatedTip, complete,
+                WIDTH, HEIGHT, taller, 325, 20, 202));
+    }
+
     private static byte[] header(boolean lines, boolean crown) {
         byte[] raster = new byte[WIDTH * HEIGHT];
         Arrays.fill(raster, (byte) 255);

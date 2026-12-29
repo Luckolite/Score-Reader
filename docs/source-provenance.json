@@ -17743,16 +17743,17 @@
     "OpeningTrebleInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningTrebleInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpeningTrebleInk.java",
-      "source_sha256": "14b457954bd66e01c6e513ca8059450ae85e4e56878a4115a2176c922a14e86e",
-      "source_normalized_sha256": "9dd736549831914431640b41f12682120479f670ea68974fe49546cdd56caae3",
-      "standalone_sha256": "4c5c524dbb8cd4335b15b7580f424b70e66c2595e4f24cdca4b30c0ee7420908",
-      "standalone_normalized_sha256": "e80524eaf9a7aaf6eb651c4b6c22a900bc71552d5e382ded3b3cfacda996f4df",
+      "source_sha256": "73bbd8d9b84b6a98d06a09b5a6ba313db9edb4d0098b3bbb7c1c533a5b55c6ca",
+      "source_normalized_sha256": "5cdb599091a959ac3078650059d9d57e34970e89c2718fb8ad599791158b4bb3",
+      "standalone_sha256": "49e1cdd8f1eca9ae7799d88290466c4c980b5e1023510bf6c3c3bc0b510e0688",
+      "standalone_normalized_sha256": "347f5e892e203455d4ee37587fae7f46f998c82d7a0048b75e8932dc79357076",
       "reviewed_app_commit": "ff48f575f33f20dabdeb0ce137cca7e96c7790b8",
       "reviewed_source_state": "committed",
       "review_note": "Accept a narrower cropped curl only when both lower eyes and the crown remain enclosed on the same body.",
       "license": "Apache-2.0",
       "oversized_meter_and_clipped_treble_review": "Paired raw and corrected ink distinguish clipped treble curls and reserve verified tall 3/4 header fragments before interpreting noteheads and incoming ties.",
-      "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef."
+      "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef.",
+      "tall_opening_crown_review": "A source-registered opening G-clef can extend farther above the staff when both planes show continuous crown ink and the existing body, lower curl, octave and dot checks hold."
     },
     "PairedOpeningFourInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedOpeningFourInk.java",
@@ -31508,13 +31509,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ChoralTreble.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ChoralTreble.java",
       "license": "Apache-2.0",
-      "source_sha256": "f8ac69a763864108d0fdfc248673d468f1fcc09796059a9745f5accbe819972f",
-      "source_normalized_sha256": "335bb89b8c6d98b343bea88250a6ba92e1deec9a8c6395a4ae54a692f799a658",
-      "standalone_sha256": "c416efde5494909fe56513157db7046b72a86fdaeb0d863c2f257d7f86259576",
-      "standalone_normalized_sha256": "fed5e0ae43476a2dbeb0ca653964981c447c07b1189580a10f865beb65b824a6",
+      "source_sha256": "f069bd58610cf2eb8eeadd5c6e5b82ce904e429e4202f4918dccef611f801e70",
+      "source_normalized_sha256": "c06daaf801031a5f309e41a7c0189c0709b0f35a60c49fd5a0162c4825317fe6",
+      "standalone_sha256": "18a934c0984c232289592933a425990a1e330f25ad1a392d41979b2d019045ff",
+      "standalone_normalized_sha256": "5d9e25e80d16555f8ffab56c439e324e3b9e125659232771d9830d7ea2e7b433",
       "reviewed_app_commit": "c95419d64722478a4a284c4cb2f2d92b74a7cdd4",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Review paired historical open heads, repeated dotted cadences, corroborated choral clefs and repeated printed meter figures, paired rest glyph ownership and clipped bass clock."
+      "review_note": "Review paired historical open heads, repeated dotted cadences, corroborated choral clefs and repeated printed meter figures, paired rest glyph ownership and clipped bass clock.",
+      "tall_opening_crown_review": "A source-registered opening G-clef can extend farther above the staff when both planes show continuous crown ink and the existing body, lower curl, octave and dot checks hold."
     },
     "ChoralTrebleTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ChoralTrebleTest.java",
@@ -36469,11 +36471,12 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "paired-local-source",
       "review_note": "Original tilted staff and G-clef fixture with independent missing-rule and missing-crown controls.",
-      "source_sha256": "2e6efa7527d33c908803e2c9965b01028244abf575e6c0aa09502179049d79ee",
-      "source_normalized_sha256": "2e6efa7527d33c908803e2c9965b01028244abf575e6c0aa09502179049d79ee",
-      "standalone_sha256": "5804fbfb60cf007ea290363524c93f78a2d66ef669cf5ac198b7ba15f7f9def2",
-      "standalone_normalized_sha256": "5804fbfb60cf007ea290363524c93f78a2d66ef669cf5ac198b7ba15f7f9def2",
-      "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef."
+      "source_sha256": "2d662715f0326db8af9163b31285abb6ae41bf03441a57adf3242da432b8fb63",
+      "source_normalized_sha256": "2d662715f0326db8af9163b31285abb6ae41bf03441a57adf3242da432b8fb63",
+      "standalone_sha256": "e5b3ad4a3482c46846d90b540a5783188d150a001db5bdba935dbe08160f99aa",
+      "standalone_normalized_sha256": "e5b3ad4a3482c46846d90b540a5783188d150a001db5bdba935dbe08160f99aa",
+      "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef.",
+      "tall_opening_crown_review": "A source-registered opening G-clef can extend farther above the staff when both planes show continuous crown ink and the existing body, lower curl, octave and dot checks hold."
     },
     "ConfirmedCurvedPitchTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ConfirmedCurvedPitchTest.java",

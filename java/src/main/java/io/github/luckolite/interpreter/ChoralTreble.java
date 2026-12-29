@@ -12,11 +12,27 @@ final class ChoralTreble {
     }
 
     static Mark read(byte[] gray, int w, int h, int x, int y, int right, int end, float top, float g) {
+        return read(gray, w, h, x, y, right, end, top, g, 2);
+    }
+
+    static Mark readTallOpening(byte[] gray, int w, int h, int x, int y, int right, int end, float top, float g) {
+        return read(gray, w, h, x, y, right, end, top, g, 2.65f);
+    }
+
+    private static Mark read(byte[] gray, int w, int h, int x, int y, int right, int end, float top, float g,
+            float maxAscent) {
         if (gray == null || gray.length != (long) w * h || !(g >= 10 && g <= 36 && top > 2 * g
                 && top + 6 * g < h && x > 0 && x < .22f * w && x + 5.2f * g < w
                 && right - x >= 1.85f * g && right - x <= 3.35f * g && end - y >= 4.55f * g
-                && y <= top + 1.25f * g && y >= top - 2 * g
+                && y <= top + 1.25f * g && y >= top - maxAscent * g
                 && end >= top + 5 * g && end <= top + 6.4f * g)) return null;
+        if (y < top - 2 * g) {
+            int first = y + Math.round(.25f * g), last = Math.round(top - 1.4f * g);
+            int supported = 0;
+            for (int row = first; row <= last; row++)
+                if (ink(gray, row * w, x + .5f * g, right, 2)) supported++;
+            if (supported < (last - first + 1) * .7f) return null;
+        }
         // A small header slope can shift the staff by half a space at the left edge.
         int best = 0, origin = Math.round(top);
         for (int start = Math.round(top - .6f * g); start <= top + .6f * g; start++) {
