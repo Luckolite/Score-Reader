@@ -81,7 +81,8 @@ final class OmrMeasurePostProcessor {
         if (staffs.isEmpty()) return new StaffSystems(List.of(), gray, width, height);
         if (gray != null && staffs.size() > 1) {
             byte[] raster = gray;
-            staffs.removeIf(staff -> unsupportedFullWidthStaff(raster, width, height, staff));
+            staffs.removeIf(staff -> unsupportedFullWidthStaff(raster, width, height, staff)
+                    || unsupportedAsymmetricEdgeStaff(raster, source, width, height, staff));
             if (source != null && source != raster && source.length == raster.length
                     && staffs.stream().anyMatch(s -> s.right - s.left >= width / 2))
                 staffs.removeIf(s -> s.track == null && s.right - s.left < width / 3
@@ -3279,6 +3280,34 @@ final class OmrMeasurePostProcessor {
                 if ((gray[index] & 255) < 210 || (raw[index] & 255) < 210) return false;
             }
         return true;
+    }
+
+    // A frame seam can seed a short pocket and leave the loose row extent reaching
+    // across the score. The paper edge cannot vouch for rails inside that extent.
+    static boolean unsupportedAsymmetricEdgeStaff(
+            byte[] prepared, byte[] source, int width, int height, StaffRun staff) {
+        int span = staff.right - staff.left;
+        if (source == null || source == prepared || source.length != prepared.length
+                || staff.track != null || span < width * .55f || staff.boundaries.size() != 3) return false;
+        int cut = staff.boundaries.get(1);
+        boolean leftPocket = staff.left <= width * .04f && cut - staff.left <= staff.gap * 6;
+        boolean rightPocket = staff.right >= width * .96f && staff.right - cut <= staff.gap * 6;
+        if (!leftPocket && !rightPocket) return false;
+        int stride = Math.max(3, Math.round(staff.gap));
+        int samples = 0, supported = 0;
+        for (int x = staff.left + span / 8; x < staff.right - span / 8; x += stride) {
+            if (railCountAt(prepared, width, height, staff, x) >= 3
+                    || railCountAt(source, width, height, staff, x) >= 3) supported++;
+            samples++;
+        }
+        if (samples < 12 || supported >= samples * .08f) return false;
+        // A truly short written staff may occupy the edge pocket itself.
+        int from = leftPocket ? staff.left : cut;
+        int to = leftPocket ? cut : staff.right;
+        PrintedStaffAdmission.Rules rules =
+                (line, x) -> staff.top + line * staff.gap + staff.slope * (x - width * .5f);
+        return !PrintedStaffAdmission.railEvidence(source, width, height, from, to, staff.gap, rules).printed()
+                && !PrintedStaffAdmission.railEvidence(prepared, width, height, from, to, staff.gap, rules).printed();
     }
 
     /** Edge-to-edge regions need repeated physical rails to qualify as a system. */
