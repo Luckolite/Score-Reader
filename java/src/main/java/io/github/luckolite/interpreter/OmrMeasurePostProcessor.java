@@ -115,7 +115,7 @@ final class OmrMeasurePostProcessor {
         joinClippedEnsemble(systems, staffs, labels, gray, width, height);
         connectedPairDividers(systems, labels, gray, source, width, height);
         recoverCorroboratedSingleStaffDividers(systems, labels, gray, source, width, height);
-        recoverOrientedSingleStaffDividers(systems, labels, gray, source, width, height);
+        recoverOrientedSingleStaffDividers(systems, labels, gray, source, width, height, false);
         restoreClosedRailCaps(systems, source, gray, width, height);
         recoverSlantedOpeningDivider(systems, gray, source, width, height);
         CurvedSystemOpening.recoverPairedClosings(systems, labels, gray, source, width, height);
@@ -147,6 +147,7 @@ final class OmrMeasurePostProcessor {
 
         recoverDisputedStaffTails(systems, labels, gray, source, width, height, origins);
         retireFalseMarginSystems(systems,labels,gray,source,width,height,origins);
+        recoverOrientedSingleStaffDividers(systems, labels, gray, source, width, height, true);
         markUntimedJoinedHeaders(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
@@ -1904,7 +1905,7 @@ final class OmrMeasurePostProcessor {
 
     /** Recover an interior rule in the physical staff frame before decoding note onsets. */
     private static void recoverOrientedSingleStaffDividers(List<SystemRun> systems, byte[] labels,
-            byte[] prepared, byte[] source, int width, int height) {
+            byte[] prepared, byte[] source, int width, int height, boolean contrast) {
         if (prepared == null || source == null || source == prepared || source.length != prepared.length)
             return;
         for (var system : systems) {
@@ -1913,10 +1914,12 @@ final class OmrMeasurePostProcessor {
             float gap = staff.gap;
             if (gap < 7 || gap > 26) continue;
             int margin = Math.round(2.75f * gap);
+            int broadSpan = contrast ? Math.round(Math.max(16 * gap, medianRegisteredBarWidth(system.boundaries) * 1.45f)) : 0;
             var cuts = new ArrayList<Integer>();
             for (int i = 1; i < system.boundaries.size(); i++) {
                 int left = system.boundaries.get(i - 1), right = system.boundaries.get(i);
                 cuts.add(left);
+                if (right - left < broadSpan) continue;
                 int first = -1, last = -1, best = -1, bestScore = 0;
                 for (int x = left + margin; x <= right - margin; x++) {
                     var measured = staff.track == null ? null : staff.track.at(x);
@@ -1926,7 +1929,17 @@ final class OmrMeasurePostProcessor {
                     int middle = Math.round(hint - 2 * localGap);
                     if (middle < 0 || middle >= height || x < 1 || x >= width - 1) continue;
                     if ((source[middle * width + x] & 255) >= 190) continue;
-                    var rails = PrintedDirectionStaff.nearbyPrintedRules(source, width, height, x, hint, localGap);
+                    float[] rails;
+                    if (contrast) {
+                        if (x - left < localGap * 8 || right - x < localGap * 8) continue;
+                        if (staff.track == null || !dividerSeedBetweenRails(labels, width, height, x, hint, localGap))
+                            continue;
+                        float slope = (staff.track.at(x + margin)[0] - staff.track.at(x - margin)[0]) / (2 * margin);
+                        rails = localContrastFit(source, prepared, width, height, x, hint, localGap, slope);
+                        if (rails != null && Math.abs(rails[0] - hint) > localGap * .45f) rails = null;
+                    } else {
+                        rails = PrintedDirectionStaff.nearbyPrintedRules(source, width, height, x, hint, localGap);
+                    }
                     if (rails == null) continue;
                     int top = Math.round(rails[0] - 4 * rails[1]), bottom = Math.round(rails[0]);
                     int score = orientedDividerAt(labels, prepared, source, width, height, x, top, bottom, rails[1]);
@@ -1950,6 +1963,24 @@ final class OmrMeasurePostProcessor {
             if (cuts.size() != system.boundaries.size() && cuts.size() <= 32)
                 system.boundaries = List.copyOf(cuts);
         }
+    }
+
+    /** Nominate only shafts with semantic support between the staff lines. */
+    private static boolean dividerSeedBetweenRails(byte[] labels, int width, int height,
+            int x, float floor, float gap) {
+        int spaces = 0;
+        for (int space = 0; space < 4; space++) {
+            int y = Math.round(floor - (space + .5f) * gap);
+            if (y < 0 || y >= height) return false;
+            for (int dx = -1; dx <= 1; dx++) {
+                byte label = labels[y * width + x + dx];
+                if (isVerticalInk(label) || label == CLEF_OR_KEY) {
+                    spaces++;
+                    break;
+                }
+            }
+        }
+        return spaces >= 3;
     }
 
     static int orientedDividerAt(byte[] labels, byte[] prepared, byte[] source,

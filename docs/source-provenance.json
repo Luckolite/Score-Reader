@@ -8509,12 +8509,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "98766b46afa4e86ea862b486534e0df277a9068d688b6acaf6da67f5b13aeda9",
+      "source_sha256": "5af0da073b60ed012b214b86f8b28e2bad134bce5e387dd5aa56821bffef364d",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "8cf16500a79c22933f39b6d3c761a3400da3849730fc263c2304cdd3a44b26bf",
+      "source_normalized_sha256": "35d1f5bce6e0bc264bbc5f3171ce601f9142d8a0c98d5061468b7d81310186e8",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "d7538792ba3dee7d06cdd870bc7ccb90d3746353647069d53321446e6e7eeb93",
+      "standalone_sha256": "ee85761976243fcbc9f7c72cad84ff0c13ec4c9cbe667c86534819fd75000029",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "7ed12e3cf94c86be980f1eb0d62541f91021f7f0",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8534,7 +8534,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "bc03b6371c1a35b7162e27aff3ab141893eca58e4bcc7864b1c57b28f5304a8c",
+      "standalone_normalized_sha256": "a847804e60276f04ff6666c3a0c0cc2299c76a20cdbdd55d66b1f283e0c17b47",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8609,7 +8609,8 @@
       },
       "inset_staff_opening_review": "Both decoders keep an inset staff opening out of the system interior grid unless a member independently observes a compatible divider. The inset-opening decision now requires ordered interior and closing columns to agree before discarding a member extent, preserving contradictory geometry for structural adjudication.",
       "repeated_three_staff_review": "Both runtimes can reattach an isolated lead staff only when its local interior bars agree with the connected accompaniment and its spacing matches two preceding three-staff systems.",
-      "rectified_staff_frame_review": "Registers a disputed staff tail across both raster planes and proves the terminal and interior dividers before changing the accepted grid."
+      "rectified_staff_frame_review": "Registers a disputed staff tail across both raster planes and proves the terminal and interior dividers before changing the accepted grid.",
+      "registered_interior_divider_review": "For an unusually wide span on a selected solo staff, independently fit the five rails from paired raster contrast before proving a finite divider. The existing stroke and note-ownership checks still govern admission."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
