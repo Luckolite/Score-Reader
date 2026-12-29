@@ -18521,15 +18521,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MultiRestCountGlyphs.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MultiRestCountGlyphs.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "f07ccfd6ef8225cd6bf72fcd5fed8c02202836cf",
+      "reviewed_app_commit": "943a8971d608af1a41d2bd074ca1998efa37c163",
       "reviewed_source_state": "committed-app-source",
       "shared_rest_and_cache_review": "Shared printed rest count glyph recognition and crop ownership.",
-      "source_sha256": "9e0cddd393b44c07a181d085c476ead01eeb336b1a6a31486a2ce6da54b0e4df",
-      "source_normalized_sha256": "9e0cddd393b44c07a181d085c476ead01eeb336b1a6a31486a2ce6da54b0e4df",
+      "source_sha256": "506c37d6df6040dba4a2963adc9efb32b583e92a0aa381fe216df50b3fbba923",
+      "source_normalized_sha256": "506c37d6df6040dba4a2963adc9efb32b583e92a0aa381fe216df50b3fbba923",
       "standalone_sha256": "f987eb0360672eb1910dc948810b3817b707cb04a49df3bc3cb6c4185f6badb8",
       "standalone_normalized_sha256": "f987eb0360672eb1910dc948810b3817b707cb04a49df3bc3cb6c4185f6badb8",
-      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
-      "deduplication_app_candidate_sha256": "5ade10dff0985b43d3670753df14e7d3c4cb689cafb79b36d8a25457f549df8d"
+      "deduplication_review": "Only the digit-4 terminal shape body remains inline in the app; the reader delegates the identical body to the shared finger-four contour. The published digit-2 predicate and both regional filters are shared."
     },
     "MultiRestSourcePolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MultiRestSourcePolicy.java",
@@ -19954,15 +19953,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralShapes.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TupletNumeralShapes.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "1fb82c7d95761c95656331c4ccb90e9a0858bf10",
+      "reviewed_app_commit": "943a8971d608af1a41d2bd074ca1998efa37c163",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared raster shape tests for printed tuplet numerals.",
-      "source_sha256": "3614fdb44231739e508e6c099cd3ec8c99cc9b26b2bb48e0d682b4316435dba1",
-      "source_normalized_sha256": "3614fdb44231739e508e6c099cd3ec8c99cc9b26b2bb48e0d682b4316435dba1",
+      "source_sha256": "c4e4bcd9fbc627aaa5ce364de0da6655bb545264aba61ef9f64aedaa8571f8ef",
+      "source_normalized_sha256": "c4e4bcd9fbc627aaa5ce364de0da6655bb545264aba61ef9f64aedaa8571f8ef",
       "standalone_sha256": "e222e786e045cc07149ee726a897dfca33e0d5acfd5a625c020fad5b04426886",
       "standalone_normalized_sha256": "e222e786e045cc07149ee726a897dfca33e0d5acfd5a625c020fad5b04426886",
-      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
-      "deduplication_app_candidate_sha256": "c4e4bcd9fbc627aaa5ce364de0da6655bb545264aba61ef9f64aedaa8571f8ef"
+      "deduplication_review": "App and standalone share the exact numeral contours and preserve caller-specific spine constraints."
     },
     "JoinedTupletEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/JoinedTupletEvidence.java",
