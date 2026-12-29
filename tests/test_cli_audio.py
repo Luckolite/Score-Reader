@@ -36,6 +36,11 @@ class CliAudioTest(unittest.TestCase):
             engine.assert_not_called()
         self.assertIn(expected, errors.getvalue())
 
+    def test_empty_page_selection_does_not_read_the_whole_pdf(self):
+        for pages in ('', '   '):
+            with self.subTest(pages=pages):
+                self.reject(['score.pdf', '--pages', pages, '-o', 'out.json'], '--pages')
+
     def test_mp3_cannot_overwrite_json(self):
         self.reject(['score.pdf', '-o', 'out.json', '--mp3', 'out.json'], 'different files')
 

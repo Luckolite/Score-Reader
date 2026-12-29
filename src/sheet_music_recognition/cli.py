@@ -87,6 +87,8 @@ def main():
             raise ValueError("Use --meter numerator/denominator")
         if not 15 <= args.bpm <= 400:
             raise ValueError("BPM must be 15..400")
+        if args.pages is not None and not args.pages.strip():
+            raise ValueError("Provide page numbers with --pages or omit it to read the whole PDF")
         annotations = json.loads(args.annotations.read_text(encoding="utf-8")) if args.annotations else None
         if annotations is not None and not isinstance(annotations, list):
             raise ValueError("Annotations must be a JSON list, one object per selected page")
@@ -113,7 +115,7 @@ def main():
                 write_sheet_pdf(None, args.sheet_pdf, musicxml=args.input, layout=layout or "original")
                 return
             runtime = require_runtime()
-        pages = [int(number) for number in args.pages.split(",")] if args.pages else None
+        pages = [int(number) for number in args.pages.split(",")] if args.pages is not None else None
         # Initialize the bundled model alongside OCR preparation on the first page.
         use_deferred_model = args.model is None and annotations is None
         options = {}

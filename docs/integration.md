@@ -169,17 +169,17 @@ view's dimensions and provenance.
 
 ### Binary page guides
 
-For a host that consumes binary guides, pass one pageâ€™s `score` to
+For a host that consumes binary guides, pass one page’s `score` to
 `sheet_music_recognition.guide_writer.encode(score, guide_version=302)`.
 Select a version both the host and the [standalone writer](../src/sheet_music_recognition/guide_writer_policy.py)
-support. The standalone default is 302 and the supported versions are 260â€“308.
+support. The standalone default is 302 and the supported versions are 260–308.
 The complete JSON document retains information that older guides cannot express.
 
 Measure indices start at zero. From guide 287 onward, a nonempty page can
 place a courtesy key or meter change at `len(score["measures"])`. A tempo
 change always belongs to an existing measure, including when its
 `positionInMeasure` is 1. The `bpm` field counts quarter notes per minute
-(15â€“1600). The printed `beatUnit` is a positive length of up to four
+(15–1600). The printed `beatUnit` is a positive length of up to four
 quarter notes.
 
 ## Supply your own annotations

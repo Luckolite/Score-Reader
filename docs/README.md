@@ -133,8 +133,8 @@ python -m pip install "score-reader[pdf]"
 | --- | --- |
 | The terminal can't find `score-reader` | Run `python -m score_reader.cli --help` with the Python you used to install it. You can use that prefix for any command here. |
 | Java fails to start | Check `java -version`. Point `JAVA_HOME` at a Java 17+ installation and reopen your terminal. |
-| Images work but PDFs or MP3s fail | Run `python -m pip install "score-reader[pdf,audio]"`. The `pdf` extra reads scans. [Printing a PDF](../README.md#optional-engraved-pdf-preview) needs a separate install. |
-| A PDF page selection fails | Use increasing page numbers starting at 1, with no duplicates. For example, `--pages 1,3` skips page 2. |
+| Images work but PDFs or MP3s fail | Run `python -m pip install "score-reader[pdf,audio]"`. The `pdf` extra reads scanned PDFs. Score Reader includes [Score-Engraver for PDF output](../README.md#optional-engraved-pdf-preview). |
+| A PDF page selection fails | Use increasing page numbers starting at 1, with no duplicates. For example, `--pages 1,3` skips page 2. Omit `--pages` to read the whole PDF. |
 | Notes sound wrong | Compare pitches and durations with the print in the [reviewer](../examples/review/). Check [playback markings](notation/expressive-performance.md) and [tab rhythm](notation/guitar-tabs.md) before [reporting a bug](../CONTRIBUTING.md). |
 
 ## Evaluate or integrate
