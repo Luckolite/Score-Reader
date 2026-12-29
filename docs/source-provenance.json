@@ -16743,16 +16743,17 @@
     },
     "OwnedDistantCaretEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OwnedDistantCaretEvidenceTest.java",
-      "source_sha256": "eded915c3351001f37b7730594e3217a6053336f6cf90e5486a53d5b34c291d9",
-      "source_normalized_sha256": "eded915c3351001f37b7730594e3217a6053336f6cf90e5486a53d5b34c291d9",
+      "source_sha256": "93593d9bee5cd1cafe1137376bdcc29406396d3ae1cc18068d46f22f3202ae75",
+      "source_normalized_sha256": "93593d9bee5cd1cafe1137376bdcc29406396d3ae1cc18068d46f22f3202ae75",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OwnedDistantCaretEvidenceTest.java",
-      "standalone_sha256": "b30edf88b513834f1bbf3a430f1f7882f9c732a852cfe1a8033e78f304d68561",
-      "standalone_normalized_sha256": "b30edf88b513834f1bbf3a430f1f7882f9c732a852cfe1a8033e78f304d68561",
+      "standalone_sha256": "e3b5f2f45b34471dcdcc136e51137dd6b0b308edf54d2c92633cc60965256f94",
+      "standalone_normalized_sha256": "e3b5f2f45b34471dcdcc136e51137dd6b0b308edf54d2c92633cc60965256f94",
       "license": "Apache-2.0",
       "reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
-      "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
+      "scoped_reviewed_app_commit": "5e4e2198bd6697e64d15afb600a9146a4b5d681d",
       "reviewed_app_state": "Recognition127 source with matching cache identity; installed desktop124 remains separate.",
-      "recognition127_review_note": "Opaque same-capture head/shaft/terminal-beam evidence for distant carets; exact attack/rival handling and unchanged95percent/caretlimits. Semantics-exact period/dash word-context index. Namespace-only Java port, original synthetic identity/rival/limit/oracle controls; no models or layouts changed."
+      "recognition127_review_note": "Opaque same-capture head/shaft/terminal-beam evidence for distant carets; exact attack/rival handling and unchanged95percent/caretlimits. Semantics-exact period/dash word-context index. Namespace-only Java port, original synthetic identity/rival/limit/oracle controls; no models or layouts changed.",
+      "distribution_review": "The two suites call the same two-raster capture overload and continue checking identity, issuer and one-use boundaries."
     },
     "OwnedDistantCaretBudgetTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OwnedDistantCaretBudgetTest.java",
@@ -20051,12 +20052,12 @@
       "reviewed_app_commit": "48409184b0c9563be5c84e4357c616365826d2b4",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
-      "source_sha256": "98ff8dd427010ea5f69e138be42ef99c1497427d41d60ca9daa5a1db3a674505",
+      "source_sha256": "fc2a4affac7eefd6695ed23cd74d01cc017dd0a465ffc54489a557a072c10bb8",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_photo_review": "Reviewed app 5e1780250. App and worker recognition 231, portable recognition 273.",
-      "source_normalized_sha256": "ee793ffb7c4843424376933663e9c667983dbfe3e3f8b6166be2c118c3c03507",
-      "standalone_sha256": "1407328b1380153b2b62927f9cbfcd9164d11582f3ed24b8a8b4cdb036438e1e",
-      "standalone_normalized_sha256": "ca22fb944342b7e7363db98b29f498f7a5cc2949a831f1f62696cf350bf6dc86",
+      "source_normalized_sha256": "fc2a4affac7eefd6695ed23cd74d01cc017dd0a465ffc54489a557a072c10bb8",
+      "standalone_sha256": "724808137d1b928888248bf754a602557bbf5e0aab9443fc4612308be3c66168",
+      "standalone_normalized_sha256": "724808137d1b928888248bf754a602557bbf5e0aab9443fc4612308be3c66168",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
       "current_source_review": "Standalone increments its independent recognition cache epoch to 224 and retains existing wire versions.",
       "niente_and_arrival_review": "Paired app and worker recognition 184 and independent standalone 227 preserve their existing record layouts.",
@@ -20073,7 +20074,9 @@
       "printed_review": "Guide 323 and recognition 240 are app-only epochs. The standalone binary guide stays version 302; V11 retains explicit document placements.",
       "release_1166_review": "The released worker encodes recognition epoch 241 to match the app's guide cache and accepted layouts. Standalone has a separate writer epoch.",
       "wide_ensemble_brace_review": "The app and worker advance their binary guide contract to 325. Reader has its own binary guide writer and transports wide brace pairing via JSON.",
-      "choral_clef_review": "Only Music Sheets advances its application guide to 326. The standalone guide retains its separate old format and downgrades the intrinsic clef at serialization."
+      "choral_clef_review": "Only Music Sheets advances its application guide to 326. The standalone guide retains its separate old format and downgrades the intrinsic clef at serialization.",
+      "scoped_reviewed_app_commit": "5e4e2198bd6697e64d15afb600a9146a4b5d681d",
+      "distribution_review": "The native worker and Android app use recognition epoch 243. Standalone uses its independent epoch 282 and retains its own cache namespace."
     },
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",
@@ -20576,15 +20579,17 @@
     },
     "OutgoingRepeatRecoveryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OutgoingRepeatRecoveryTest.java",
-      "source_sha256": "a4786a64b02a70f26cfb4599a4a562d60331ca5c33f4824a12e8b61e36774257",
-      "source_normalized_sha256": "a4786a64b02a70f26cfb4599a4a562d60331ca5c33f4824a12e8b61e36774257",
+      "source_sha256": "f61426d1d8846aa80fa1184bde0e0420b186f39cd961a1e50f2dba4a9699953e",
+      "source_normalized_sha256": "f61426d1d8846aa80fa1184bde0e0420b186f39cd961a1e50f2dba4a9699953e",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OutgoingRepeatRecoveryTest.java",
-      "standalone_sha256": "350668cfba9c0aef5e0ab6c84c4f04a28d29f8cab66221cf3ba9010bcd90b2ae",
+      "standalone_sha256": "dd5d9e5ac25b2f4291011e2489c6d084ecae2d3187ee8fffe21233ffa9406dc1",
       "reviewed_app_commit": "51f160886fa51f96f00b86faed2d6cf27a55a64f",
       "license": "Apache-2.0",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "350668cfba9c0aef5e0ab6c84c4f04a28d29f8cab66221cf3ba9010bcd90b2ae",
-      "reviewed_source_state": "Committed."
+      "standalone_normalized_sha256": "dd5d9e5ac25b2f4291011e2489c6d084ecae2d3187ee8fffe21233ffa9406dc1",
+      "reviewed_source_state": "Committed.",
+      "scoped_reviewed_app_commit": "5e4e2198bd6697e64d15afb600a9146a4b5d681d",
+      "distribution_review": "Synthetic opening repeats identify measure one explicitly. A selected continuation still cannot imply the beginning of the score."
     },
     "ClosedVoltaFirstEnding.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedVoltaFirstEnding.java",
@@ -33802,13 +33807,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedCClefTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedCClefTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "faccfcd740534d267dc3a7fdd628ce832e9d7145cf8b7b100e8933f6057dd65d",
-      "source_normalized_sha256": "faccfcd740534d267dc3a7fdd628ce832e9d7145cf8b7b100e8933f6057dd65d",
-      "standalone_sha256": "9545b92c7383c55b01bf05e7d23bfd103a82cf1d33bc48b3e76adc5b85bb5fbb",
-      "standalone_normalized_sha256": "9545b92c7383c55b01bf05e7d23bfd103a82cf1d33bc48b3e76adc5b85bb5fbb",
+      "source_sha256": "b31b264ecd2d26d08efe06d3867d07af0d31e1b3ccc4078a7c975efba32eb8da",
+      "source_normalized_sha256": "b31b264ecd2d26d08efe06d3867d07af0d31e1b3ccc4078a7c975efba32eb8da",
+      "standalone_sha256": "b03c240ba51e3e0d27c3aa8f0dc2227902b37765281088999cffa4ab0e121fd0",
+      "standalone_normalized_sha256": "b03c240ba51e3e0d27c3aa8f0dc2227902b37765281088999cffa4ab0e121fd0",
       "reviewed_app_commit": "ffa2aeb7f6e10a628787e05644326f7f305caf37",
       "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions.",
-      "review_note": "Paired alto and tenor trim checks cover a severed spine, conflicting planes, uncut staff rules and 144 clipped lookalikes."
+      "review_note": "Paired alto and tenor trim checks cover a severed spine, conflicting planes, uncut staff rules and 144 clipped lookalikes.",
+      "scoped_reviewed_app_commit": "5e4e2198bd6697e64d15afb600a9146a4b5d681d",
+      "distribution_review": "Both suites recognize the registered choral treble clef and reject an unsupported clef identifier."
     },
     "SharedStemBeamOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedStemBeamOwnershipTest.java",
