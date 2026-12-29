@@ -160,6 +160,7 @@ final class OmrMeasurePostProcessor {
         recoverLocalCourtesyClosings(systems, labels, gray, source, width, height, origins);
         recoverSourceBoundedOverlongEndings(systems, labels, gray, source, width, height, origins);
         recoverUntrackedOpeningDividers(systems, labels, gray, source, width, height);
+        recoverWideInteriorDividers(systems, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -1282,9 +1283,40 @@ final class OmrMeasurePostProcessor {
     }
 
 
+
+    /** An oversized accepted interval can conceal a finite divider between its known neighbors. */
+    private static void recoverWideInteriorDividers(List<SystemRun> systems,
+            byte[] prepared, byte[] source, int width, int height) {
+        if (prepared == null || source == null || source == prepared || source.length != prepared.length) return;
+        for (var system : systems) {
+            var old = system.boundaries;
+            if (system.members.size() != 1 || old.size() < 5 || old.size() > 31) continue;
+            var staff = system.firstStaff;
+            float gap = staff.gap;
+            if (gap < 9 || gap > 24) continue;
+            float limit = Math.max(gap * 19, medianRegisteredBarWidth(old) * 1.70f);
+            var cuts = new ArrayList<Integer>();
+            cuts.add(old.get(0));
+            for (int i = 1; i < old.size(); i++) {
+                int left = old.get(i - 1), right = old.get(i);
+                if (right - left >= limit) {
+                    var found = findCorroboratedSpanAxis(staff, prepared, source, width, height, left, right, false);
+                    if (found != null) cuts.add(found.x);
+                }
+                cuts.add(right);
+            }
+            if (cuts.size() != old.size() && cuts.size() <= 32) system.boundaries = List.copyOf(cuts);
+        }
+    }
+
     /** A full source axis can anchor a local rail fit when the opening trace has no usable seed. */
     private static Rail findDisplacedOpeningAxis(StaffRun staff, byte[] prepared, byte[] source,
             int width, int height, int left, int right) {
+        return findCorroboratedSpanAxis(staff, prepared, source, width, height, left, right, true);
+    }
+
+    private static Rail findCorroboratedSpanAxis(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int left, int right, boolean displacedOpening) {
         float gap = staff.gap;
         int inset = Math.round(gap * 7);
         Rail selected = null;
@@ -1294,14 +1326,18 @@ final class OmrMeasurePostProcessor {
             var span = observedInteriorShaft(source, prepared, width, height, x, hint, gap);
             if (span == null) continue;
             var frame = refitShaftRails(source, prepared, width, height, x, span, staff.slope, gap);
-            if (frame == null || Math.abs(frame.floor - hint) < gap * .65f) continue;
+            if (frame == null || displacedOpening && Math.abs(frame.floor - hint) < gap * .65f) continue;
             int top = Math.round(frame.floor - 4 * frame.gap);
             int floor = Math.round(frame.floor);
+            int tolerance = displacedOpening ? 0 : Math.round(gap * .17f);
             boolean finite = false;
-            for (int extension = -Math.round(gap * .16f); extension <= Math.round(gap * .38f); extension++) {
-                if (finitePrefixRule(prepared, source, width, height, x, top, floor + extension, frame.gap)) {
-                    finite = true;
-                    break;
+            for (int upper = top - tolerance; upper <= top + tolerance && !finite; upper++) {
+                for (int extension = -Math.round(gap * (displacedOpening ? .16f : .32f));
+                        extension <= Math.round(gap * .38f); extension++) {
+                    if (finitePrefixRule(prepared, source, width, height, x, upper, floor + extension, frame.gap)) {
+                        finite = true;
+                        break;
+                    }
                 }
             }
             if (!finite) continue;

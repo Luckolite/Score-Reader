@@ -366,11 +366,16 @@ final class ScoreRhythmGeometry {
         // Require actual matching symbols, not solely a page-width calculation. In particular,
         // a mostly-sixteenth passage must not become all eighths because it is widely engraved.
         int support = 0;
-        for (RhythmGroup group : groups)
-            if (group.beamCount() > 0
-                    && !group.hasTuplet()
-                    && sameDuration(group.writtenDuration(), floor)) support++;
+        int[] shorterPrinted = new int[5];
+        for (RhythmGroup group : groups) {
+            if (group.beamCount() == 0 || group.hasTuplet()) continue;
+            double written = group.writtenDuration();
+            if (sameDuration(written, floor)) support++;
+            else if (group.augmentationDots() == 0 && written > 0 && written < floor
+                    && group.beamCount() < shorterPrinted.length) shorterPrinted[group.beamCount()]++;
+        }
         if (support < 2) return;
+        for (int consistentValue : shorterPrinted) if (consistentValue > support) return;
         double proposed = 0;
         for (int index = 0; index < groups.size(); index++) {
             RhythmGroup group = groups.get(index);

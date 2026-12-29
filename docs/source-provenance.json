@@ -8525,12 +8525,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "7127d94bfa9342b4b3998d59eac5798e3245a929fb564f25482cb4a88a2a725a",
+      "source_sha256": "8c4a82011a8a1142228177ea60a7053d9b7c34c830810e1475bfaeea590d801a",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "7127d94bfa9342b4b3998d59eac5798e3245a929fb564f25482cb4a88a2a725a",
+      "source_normalized_sha256": "8c4a82011a8a1142228177ea60a7053d9b7c34c830810e1475bfaeea590d801a",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "95c73127474ff2788ac9263842bf6b38af5c082839be1496edcca515baac4538",
+      "standalone_sha256": "2b76a627c376ad781bcfde69659795c2d5daa594ae87043e9436b11760e6f3ae",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "7ed12e3cf94c86be980f1eb0d62541f91021f7f0",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8550,7 +8550,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "95c73127474ff2788ac9263842bf6b38af5c082839be1496edcca515baac4538",
+      "standalone_normalized_sha256": "2b76a627c376ad781bcfde69659795c2d5daa594ae87043e9436b11760e6f3ae",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8635,7 +8635,8 @@
       "refitted_opening_divider_review": "For a wide opening measure with a displaced staff estimate, require two source fits and a single independently supported finite divider.",
       "joint_member_edge_review": "A joint bar needs independent printed support at a member crop edge or a short split voted by only one lane. Neighboring connected rules, both raster planes, and repeat evidence govern the reconciliation.",
       "measured_final_staff_review": "Recover a bounded final solo-staff continuation only when two spatially separate traces agree on finite bar boundaries and the printed ending in both raster planes. Preserve joint member edge handling.",
-      "locally_refitted_opening_axis_review": "Recover a displaced divider in an unusually wide opening measure only after a finite original and prepared axis and corroborated five-rule contrast on both flanks. Retain the existing ordinary trace, head veto and ambiguity rejection."
+      "locally_refitted_opening_axis_review": "Recover a displaced divider in an unusually wide opening measure only after a finite original and prepared axis and corroborated five-rule contrast on both flanks. Retain the existing ordinary trace, head veto and ambiguity rejection.",
+      "wide_interior_geometry_review": "For an oversized interior interval on a singleton staff, jointly verify the candidate shaft, local staff-rule contrast on both flanks and finite endpoints before adding one unambiguous divider."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -19348,11 +19349,12 @@
       "reviewed_app_commit": "fcc1db36c961e1f23b06d607ee44aec06628cab2",
       "reviewed_source_state": "committed-app-source",
       "shared_detector_review": "Shared written subdivision, rest bounds and optical spacing calculations.",
-      "source_sha256": "0bc5bc724c661f982c76cba7d7db5ffe063b513236da72979bb280f90e32a566",
-      "source_normalized_sha256": "0bc5bc724c661f982c76cba7d7db5ffe063b513236da72979bb280f90e32a566",
-      "standalone_sha256": "246ffd796cde02ab609078d3cf61bb99080bffa2eaa24d45d436099b0085519d",
-      "standalone_normalized_sha256": "246ffd796cde02ab609078d3cf61bb99080bffa2eaa24d45d436099b0085519d",
-      "piano_voice_review": "Full source reviewed against the app. Only package and imports differ. The two readers anchor the same regular beamed suffix when padding threatens the last attack."
+      "source_sha256": "c2da408ac27b7c1c9947dfb76f8b07a08f43ee459bdd0f22d62a6180ef956198",
+      "source_normalized_sha256": "c2da408ac27b7c1c9947dfb76f8b07a08f43ee459bdd0f22d62a6180ef956198",
+      "standalone_sha256": "19127642c69e758a390b92c1f76482f9e1d2501e539912a160f2051c26a153dd",
+      "standalone_normalized_sha256": "19127642c69e758a390b92c1f76482f9e1d2501e539912a160f2051c26a153dd",
+      "piano_voice_review": "Full source reviewed against the app. Only package and imports differ. The two readers anchor the same regular beamed suffix when padding threatens the last attack.",
+      "wide_interior_geometry_review": "A spacing estimate cannot lengthen a coherent majority of identically shorter printed attack groups. Do not combine different shorter beam counts into a single vote."
     },
     "ScoreSystemGeometry.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreSystemGeometry.java",
@@ -36219,6 +36221,26 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedOpeningDividerTest.java",
       "standalone_sha256": "308421dd55ce8d6713cd03658564ade34f7aae703ff9bae8bbe194df9ba31750",
       "standalone_normalized_sha256": "308421dd55ce8d6713cd03658564ade34f7aae703ff9bae8bbe194df9ba31750"
+    },
+    "GeometricSubdivisionFloorTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Original attack-pattern controls for a coherent opposing subdivision and mixed shorter written values.",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/GeometricSubdivisionFloorTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GeometricSubdivisionFloorTest.java",
+      "source_sha256": "a7a745b43593496e98deb0aa6449d0f7785debe80287edfaf57bc2079c33c0d4",
+      "standalone_sha256": "e56025964553c0141c3299f6bd84c7c91c3a9695bc85ca6b6491ca9393f5ce37",
+      "source_normalized_sha256": "a7a745b43593496e98deb0aa6449d0f7785debe80287edfaf57bc2079c33c0d4",
+      "standalone_normalized_sha256": "e56025964553c0141c3299f6bd84c7c91c3a9695bc85ca6b6491ca9393f5ce37"
+    },
+    "WideInteriorDividerTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Procedurally generated positive, ordinary-width, stem and one-plane interior divider cases.",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/WideInteriorDividerTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/WideInteriorDividerTest.java",
+      "source_sha256": "406aac802454e540358b9fd96fae986aac54520344d2835d31551d2f1c17e82e",
+      "standalone_sha256": "acbbccc421c88abc42574622d271fa78424ab6366e890d2da0e298f372f28999",
+      "source_normalized_sha256": "406aac802454e540358b9fd96fae986aac54520344d2835d31551d2f1c17e82e",
+      "standalone_normalized_sha256": "acbbccc421c88abc42574622d271fa78424ab6366e890d2da0e298f372f28999"
     },
     "BoundedTailPitchTest.java": {
       "license": "Apache-2.0",
