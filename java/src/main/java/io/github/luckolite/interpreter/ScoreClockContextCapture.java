@@ -236,7 +236,9 @@ final class ScoreClockContextCapture {
                                 Status.UNREAD));
             }
         }
-        if (meter != null && meter.rawSha().equals(raw) && meter.labelSha().equals(semantic)) {
+        if (meter != null
+                && (meter.rawSha().equals(raw) || !annotationRaw.isEmpty() && meter.rawSha().equals(annotationRaw))
+                && meter.labelSha().equals(semantic)) {
             if (analysis != null)
                 meter =
                         meter.withLocalAccidentalExclusions(

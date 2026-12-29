@@ -11946,14 +11946,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreClockContextCapture.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreClockContextCapture.java",
       "license": "Apache-2.0",
-      "source_sha256": "e3c837dfc74745e9b1f9e9c6b6fe2c5d454bbc976bc1e0af22e4365071352157",
-      "source_normalized_sha256": "e3c837dfc74745e9b1f9e9c6b6fe2c5d454bbc976bc1e0af22e4365071352157",
-      "standalone_sha256": "83221627fa4ed8a6a3b343e11dc16bf04a8a2533ad61314dde39c7f8b5692c00",
+      "source_sha256": "61148de885234794b550f0274a2129bca3646c906950710c0af3ba5865c865c4",
+      "source_normalized_sha256": "66c853b11c4803deabc210d22b37ece2a12d9a357ec0ebe21137a1230d09e142",
+      "standalone_sha256": "9e99c57ba8eb06121b6e07c1bc87ab11734b3dbafc3144193fa418a19accc664",
       "review_note": "Reviewed source-bound observation/endpoint provenance and typed context transport. Partial, missing and contrary requirements remain explicit; observations or geometric models do not select clock policy. Original procedural regressions only; no private score fixtures or model change.",
-      "standalone_normalized_sha256": "83221627fa4ed8a6a3b343e11dc16bf04a8a2533ad61314dde39c7f8b5692c00",
+      "standalone_normalized_sha256": "74f63258a3d914b476f9b363485daecd7d09416dc3f2dcc394fe149cb896ede0",
       "current_source_review": "Same capture rules and record data. Standalone retains bounded chunks for the identical ordered four-byte big-endian pixel hash stream.",
       "reviewed_app_commit": "b43fa3d33c551b78ece6c36649f77229f0f52047",
-      "optimization_port_review": "Reuses the digest when two clock inputs reference the identical read-only raster."
+      "optimization_port_review": "Reuses the digest when two clock inputs reference the identical read-only raster.",
+      "original_meter_annotation_plane_review": "Retains sampled meter observations when their source matches the bound annotation raster and the exact selected semantic labels."
     },
     "ScoreClockContextSource.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreClockContextSource.java",
