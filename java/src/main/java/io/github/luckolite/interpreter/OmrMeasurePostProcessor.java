@@ -2018,7 +2018,7 @@ final class OmrMeasurePostProcessor {
     }
 
     /** Recover an interior rule in the physical staff frame before decoding note onsets. */
-    private static void recoverOrientedSingleStaffDividers(List<SystemRun> systems, byte[] labels,
+    static void recoverOrientedSingleStaffDividers(List<SystemRun> systems, byte[] labels,
             byte[] prepared, byte[] source, int width, int height, boolean contrast) {
         if (prepared == null || source == null || source == prepared || source.length != prepared.length)
             return;
@@ -2046,9 +2046,11 @@ final class OmrMeasurePostProcessor {
                     float[] rails;
                     if (contrast) {
                         if (x - left < localGap * 8 || right - x < localGap * 8) continue;
-                        if (staff.track == null || !dividerSeedBetweenRails(labels, width, height, x, hint, localGap))
-                            continue;
-                        float slope = (staff.track.at(x + margin)[0] - staff.track.at(x - margin)[0]) / (2 * margin);
+                        if (!dividerSeedBetweenRails(labels, width, height, x, hint, localGap)) continue;
+                        // The staff slope can seed the search without a tracked profile.
+                        // The local fit still needs agreeing evidence from both rasters.
+                        float slope = staff.track == null ? staff.slope
+                                : (staff.track.at(x + margin)[0] - staff.track.at(x - margin)[0]) / (2 * margin);
                         rails = localContrastFit(source, prepared, width, height, x, hint, localGap, slope);
                         if (rails != null && Math.abs(rails[0] - hint) > localGap * .45f) rails = null;
                     } else {

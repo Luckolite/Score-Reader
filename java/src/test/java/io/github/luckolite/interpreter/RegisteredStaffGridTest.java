@@ -49,6 +49,33 @@ public final class RegisteredStaffGridTest {
         assertEquals(140, endpoint(new byte[raw.length], raw.clone(), raw, staff(220, 150), 140));
     }
 
+    @Test
+    public void provesAnInteriorDividerWithoutAPageWideStaffTrack() {
+        int width = 900, height = 170, top = 62, bottom = 102, x = 437;
+        var cuts = List.of(60, 172, 287, 590, 706, 819);
+        byte[] rails = new byte[width * height], labels = new byte[rails.length];
+        Arrays.fill(rails, (byte) 218);
+        for (int y = top; y <= bottom; y += GAP)
+            Arrays.fill(rails, y * width + 60, y * width + 820, (byte) 34);
+        byte[] withRule = rails.clone();
+        for (int y = top; y <= bottom; y++) {
+            withRule[y * width + x] = 24;
+            withRule[y * width + x + 1] = 24;
+            labels[y * width + x] = OmrMeasurePostProcessor.STEM_OR_REST;
+        }
+        var staff = new OmrMeasurePostProcessor.StaffRun(top, bottom, GAP, 60, 819, cuts, 0);
+        var supported = new OmrMeasurePostProcessor.SystemRun(staff);
+        var unsupported = new OmrMeasurePostProcessor.SystemRun(staff);
+        OmrMeasurePostProcessor.recoverOrientedSingleStaffDividers(
+                List.of(supported), labels, withRule.clone(), withRule, width, height, true);
+        OmrMeasurePostProcessor.recoverOrientedSingleStaffDividers(
+                List.of(unsupported), labels, rails, withRule, width, height, true);
+        assertEquals(cuts.size() + 1, supported.boundaries.size());
+        assertTrue(supported.boundaries.stream().anyMatch(cut -> Math.abs(cut - x) <= 1));
+        assertEquals(cuts, unsupported.boundaries);
+    }
+
+
     private static int divider(byte[] labels, byte[] prepared, byte[] source) {
         return OmrMeasurePostProcessor.orientedDividerAt(labels, prepared, source,
                 WIDTH, HEIGHT, 102, TOP, BOTTOM, GAP);

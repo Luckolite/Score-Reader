@@ -1913,12 +1913,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredStaffGridTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredStaffGridTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "1ee9ecf286808f42f0f4e0f5242c97a47049778f37c91f951168123516f025a3",
-      "source_normalized_sha256": "1ee9ecf286808f42f0f4e0f5242c97a47049778f37c91f951168123516f025a3",
-      "standalone_sha256": "d02ca21c879341c3d6442a195f7646a13895ce6419bdc9c7ad8e921a02c9ff21",
-      "standalone_normalized_sha256": "d02ca21c879341c3d6442a195f7646a13895ce6419bdc9c7ad8e921a02c9ff21",
+      "source_sha256": "1d5501c0471d3390db357ce4d27df4266e0f1d8438f3364ebbf01a432c4f7ff9",
+      "source_normalized_sha256": "1d5501c0471d3390db357ce4d27df4266e0f1d8438f3364ebbf01a432c4f7ff9",
+      "standalone_sha256": "2931ed0ef792c678fa723f4b2802cddabfce57e82223c733a85c61256a5f112a",
+      "standalone_normalized_sha256": "2931ed0ef792c678fa723f4b2802cddabfce57e82223c733a85c61256a5f112a",
       "scoped_reviewed_app_commit": "790ca718dad50d250b83a7f16ef884f4f58444da",
-      "registered_staff_grid_review": "Original paired fixtures cover finite oriented dividers, exclusion of staffless margins, clipped registered staff ends, and one-raster and head-ownership vetoes."
+      "registered_staff_grid_review": "Original paired fixtures cover finite oriented dividers, exclusion of staffless margins, clipped registered staff ends, and one-raster and head-ownership vetoes.",
+      "local_contrast_without_track_review": "Permit a selected staff slope to seed interior-divider contrast fitting where no page-wide staff track exists. Preserve existing span, five-rule, dual-raster, finite-shaft and head-ownership checks."
     },
     "BracedCrossStaffBeamChainTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BracedCrossStaffBeamChainTest.java",
@@ -8520,12 +8521,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "d525d870bd951eadca3e01dd1d29320aed0344bb59d601871ef4cbcee3eb53c7",
+      "source_sha256": "b7958326e12874565311a170168258d54182149f2658ba9854b572e96aa96e38",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "ea759aea8bd57b919fc756957023e84466a9747b4455dece9d28885a67f5ca30",
+      "source_normalized_sha256": "0851b049125c0a492db26da659af468553319e393f5cee70a2bbb28ad3fc8dd6",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "ccb134129a5826fcca53fffbecbeee7ee1ada669d28bf48b07452b7ac60334e5",
+      "standalone_sha256": "eab610ee146a98ef7a8874190caad3a3f32e34a685a0e95ad7fd582c6ebbd1d2",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "7ed12e3cf94c86be980f1eb0d62541f91021f7f0",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8545,7 +8546,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "bc8edbb0f177f193f3848565a1093d858f5a285b36089ad2d1de3209c344bde1",
+      "standalone_normalized_sha256": "7a6d6db5bc1fd7dba02cdba8a4337decae94d9d088d51eb5a7a451443e56d73e",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8622,7 +8623,8 @@
       "repeated_three_staff_review": "Both runtimes can reattach an isolated lead staff only when its local interior bars agree with the connected accompaniment and its spacing matches two preceding three-staff systems.",
       "rectified_staff_frame_review": "Registers a disputed staff tail across both raster planes and proves the terminal and interior dividers before changing the accepted grid.",
       "registered_interior_divider_review": "For an unusually wide span on a selected solo staff, independently fit the five rails from paired raster contrast before proving a finite divider. The existing stroke and note-ownership checks still govern admission.",
-      "joined_divider_ownership_review": "Confirm connected barline convention on the member staves before rejecting a one-lane cut. Both raster planes must show three neighboring joined axes, a weak gutter and a weak staff-height shaft at the disputed cut. Retain independent rules and repeats."
+      "joined_divider_ownership_review": "Confirm connected barline convention on the member staves before rejecting a one-lane cut. Both raster planes must show three neighboring joined axes, a weak gutter and a weak staff-height shaft at the disputed cut. Retain independent rules and repeats.",
+      "local_contrast_without_track_review": "Permit a selected staff slope to seed interior-divider contrast fitting where no page-wide staff track exists. Preserve existing span, five-rule, dual-raster, finite-shaft and head-ownership checks."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
