@@ -10,9 +10,8 @@ _DIGIT = re.compile(r"[0-9]{1,2}\Z")
 _ID = re.compile(r"[a-f0-9]{64}\Z")
 
 
-def _digit(reader, cell):
+def _digit_votes(reader, cell, minimum):
     import cv2
-
     images = []
     for gamma in (1.0, 1.5, 0.5):
         adjusted = np.uint8(255 * (cell.astype(np.float32) / 255) ** gamma)
@@ -20,11 +19,31 @@ def _digit(reader, cell):
         padded = cv2.copyMakeBorder(enlarged, 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=255)
         images.append(cv2.cvtColor(padded, cv2.COLOR_GRAY2BGR))
     result = reader.recognize_txt(images)
-    votes = Counter(int(text.strip()) for text, confidence in zip(result.txts, result.scores)
-                    if confidence >= .82 and _DIGIT.fullmatch(text.strip()))
-    if len(votes) != 1 or max(votes.values()) < 2:
+    return Counter(int(text.strip()) for text, confidence in zip(result.txts, result.scores)
+                   if confidence >= minimum and _DIGIT.fullmatch(text.strip())), result
+
+
+def _digit(reader, cell):
+    votes, unadjusted = _digit_votes(reader, cell, .82)
+    if len(votes) > 1:
         return None
-    return next(iter(votes))
+    if votes and max(votes.values()) >= 2:
+        return next(iter(votes))
+    # Shared darkness at both sides of a bounded cell can be staff or paper ink.
+    # Recheck only an otherwise consistent numeral in two conservative views.
+    hints = Counter(int(text.strip()) for text, confidence in zip(unadjusted.txts, unadjusted.scores)
+                    if confidence >= .45 and _DIGIT.fullmatch(text.strip()))
+    if len(hints) != 1 or max(hints.values()) < 2:
+        return None
+    digit = next(iter(hints))
+    pixels = cell.astype(np.float32)
+    for edge in (1, 2):
+        paper = np.maximum(np.median(pixels[:, :edge], axis=1), np.median(pixels[:, -edge:], axis=1))
+        normalized = np.uint8(np.minimum(255, pixels + 255 - paper[:, None]))
+        adjusted, _ = _digit_votes(reader, normalized, .82)
+        if list(adjusted) != [digit] or adjusted[digit] < 2:
+            return None
+    return digit
 
 
 def responses_on_original(request, gray, reader):

@@ -1849,10 +1849,11 @@
         "standalone_path": "src/sheet_music_recognition/_source_meter_crop.py",
         "license": "Apache-2.0",
         "review_note": "Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence.",
-        "source_sha256": "d20575bededa9ef7c3134a8b2829425d3cd7f091df97791f3f9b2bd120b40f77",
-        "source_normalized_sha256": "d20575bededa9ef7c3134a8b2829425d3cd7f091df97791f3f9b2bd120b40f77",
-        "standalone_sha256": "17ce1f4473bb4a810a9f0e149ab605e923102f1f1fc2ffadd571f444b1386f1e",
-        "standalone_normalized_sha256": "17ce1f4473bb4a810a9f0e149ab605e923102f1f1fc2ffadd571f444b1386f1e"
+        "source_sha256": "a3a9555e5433011a6893df107ceac3bdbf7dd1e41a816907bf6f2a2d00dd59ee",
+        "source_normalized_sha256": "a3a9555e5433011a6893df107ceac3bdbf7dd1e41a816907bf6f2a2d00dd59ee",
+        "standalone_sha256": "33d3270fd02546835b6ead982e0ad01800709a6309ab1f98ab7bfad667265e63",
+        "standalone_normalized_sha256": "33d3270fd02546835b6ead982e0ad01800709a6309ab1f98ab7bfad667265e63",
+        "bounded_digit_contrast_review": "Keep the first-pass digit when confident. A consistent weak original vote may be accepted only when two widths of bilateral-darkness normalization independently confirm it."
     },
     "DetachedSystemTailTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedSystemTailTest.java",
