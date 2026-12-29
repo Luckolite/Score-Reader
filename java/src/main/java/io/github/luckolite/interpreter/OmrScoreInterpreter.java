@@ -213,6 +213,139 @@ final class OmrScoreInterpreter {
                 tracks,selectedFrames,List.of());
     }
 
+    /** Recover a self-contained group when an unrelated system prevents page-wide reconciliation. */
+    static void recoverLocalSingletonOwnership(
+            List<Staff> decoded, List<List<SelectedMeasureOrigins.PhysicalMember>> systems,
+            byte[] raw, byte[] prepared, int width, int height) {
+        if (systems.isEmpty() || !sameRaster(raw, prepared) || raw == prepared) return;
+        var aliases = new ArrayList<Staff>();
+        for (int start = 0; start < decoded.size();) {
+            int end = Math.min(decoded.size(), start + Math.max(1, decoded.get(start).count));
+            var group = decoded.subList(start, end);
+            start = end;
+            if (group.size() < 2) continue;
+
+            var owners = new java.util.LinkedHashMap<Staff, SelectedMeasureOrigins.PhysicalMember>();
+            boolean disputed = false;
+            for (var system : systems) {
+                for (var frame : system) {
+                    var matches = group.stream().filter(staff -> matchesPhysicalFrame(staff, frame, width)).toList();
+                    if (matches.isEmpty()) continue;
+                    if (system.size() != 1 || matches.size() != 1 || frame.resolvedRegions.isEmpty()
+                            || owners.putIfAbsent(matches.get(0), frame) != null) disputed = true;
+                }
+            }
+            if (disputed || owners.isEmpty()) continue;
+            var unmatched = group.stream().filter(staff -> !owners.containsKey(staff)).toList();
+            var claimed = new java.util.BitSet(raw.length);
+            int left = width, right = -1;
+            boolean proved = true;
+            for (var frame : owners.values()) {
+                if (!printedPhysicalFrame(frame, raw, prepared, width, height)) {
+                    proved = false;
+                    break;
+                }
+                left = Math.min(left, frame.left);
+                right = Math.max(right, frame.right);
+                PrintedStaffAdmission.Rules rule = (line, x) -> frame.physicalRows(x, width)[line];
+                OmrMeasurePostProcessor.addOwnedStaffRails(claimed, width, height, frame.left, frame.right,
+                        frame.gap, rule);
+            }
+            if (!proved) continue;
+            for (var staff : unmatched) {
+                PrintedStaffAdmission.Rules rule = (line, x) -> staffRuleAt(staff, line, x, width);
+                if (!borrowsPrintedRules(raw, width, height, left, right, staff.pitchGap, rule, claimed)
+                        || !borrowsPrintedRules(prepared, width, height, left, right, staff.pitchGap, rule, claimed)) {
+                    proved = false;
+                    break;
+                }
+            }
+            if (!proved) continue;
+            for (var entry : owners.entrySet()) applyPhysicalFrame(entry.getKey(), entry.getValue(), 0, 1);
+            aliases.addAll(unmatched);
+        }
+        if (aliases.isEmpty()) return;
+        decoded.removeAll(aliases);
+        for (var system : systems) {
+            if (system.size() != 1) continue;
+            var frame = system.get(0);
+            if (frame.resolvedRegions.isEmpty()) continue;
+            var matches = decoded.stream().filter(staff -> matchesPhysicalFrame(staff, frame, width)).toList();
+            if (matches.size() == 1 && matches.get(0).count == 1
+                    && printedPhysicalFrame(frame, raw, prepared, width, height))
+                matches.get(0).locallyResolvedFrame = frame;
+        }
+    }
+
+    private static boolean borrowsPrintedRules(byte[] raster, int width, int height, int left, int right,
+            float gap, PrintedStaffAdmission.Rules rule, java.util.BitSet claimed) {
+        var total = PrintedStaffAdmission.railEvidence(raster, width, height, left, right, gap, rule);
+        if (total.alignedColumns() < gap * 1.5f) return false;
+        var independent = PrintedStaffAdmission.railEvidence(raster, width, height, left, right, gap, rule, claimed);
+        return independent.alignedColumns() <= total.alignedColumns() * .45f
+                && independent.alignedColumns() < Math.max(12, Math.round(independent.columns() * .026f))
+                && independent.longestRun() < gap * 2
+                && !InteriorStaffScaleEvidence.printedFragments(raster, width, height, left, right, gap,
+                        rule, Math.round(gap * 3), claimed);
+    }
+
+    private static boolean printedPhysicalFrame(SelectedMeasureOrigins.PhysicalMember frame,
+            byte[] raw, byte[] prepared, int width, int height) {
+        PrintedStaffAdmission.Rules rule = (line, x) -> frame.physicalRows(x, width)[line];
+        return PrintedStaffAdmission.railEvidence(raw, width, height, frame.left, frame.right, frame.gap, rule).printed()
+                && PrintedStaffAdmission.railEvidence(prepared, width, height, frame.left, frame.right, frame.gap, rule)
+                        .printed();
+    }
+
+    private static void applyPhysicalFrame(
+            Staff staff, SelectedMeasureOrigins.PhysicalMember frame, int index, int count) {
+        staff.index = index;
+        staff.count = count;
+        if (frame.continuationStart >= 0) staff.provedContinuation = frame;
+        staff.producedRegions = frame.resolvedRegions;
+        staff.registeredPitch = frame.registeredPitch;
+        staff.verifiedSuffix = frame.verifiedSuffix;
+    }
+
+    private static boolean matchesPhysicalFrame(Staff staff, SelectedMeasureOrigins.PhysicalMember member, int width) {
+        if (Math.abs(member.gap - staff.pitchGap) > member.gap * .20f) return false;
+        int votes = 0;
+        for (int i = 1; i < 8; i++) {
+            int x = member.left + (member.right - member.left) * i / 8;
+            var frame = member.physicalRows(x, width);
+            if (frame == null) continue;
+            if (Math.abs(frame[4] - staffRuleAt(staff, 4, x, width)) <= member.gap * .52f
+                        && Math.abs(frame[0] - staffRuleAt(staff, 0, x, width)) <= member.gap * .52f
+                    || Math.abs(member.rows[4] - staff.bottom) <= member.gap * .45f
+                        && Math.abs(member.rows[0] - staff.top) <= member.gap * .45f) votes++;
+        }
+        return votes >= 4;
+    }
+
+    private static Staff localRegionStaff(List<Staff> resolved, Component head, Staff ordinary, int width, int height) {
+        if (ordinary != null && locallyOwnsHead(ordinary, head, width, height)) return ordinary;
+        Staff owner = null;
+        for (Staff staff : resolved) {
+            if (!locallyOwnsHead(staff, head, width, height)) continue;
+            if (owner != null) return ordinary;
+            owner = staff;
+        }
+        return owner != null ? owner : ordinary;
+    }
+
+    private static boolean locallyOwnsHead(Staff staff, Component head, int width, int height) {
+        var frame = staff.locallyResolvedFrame;
+        if (frame == null) return false;
+        float x = head.centerX / width, y = head.centerY / height;
+        for (var bar : frame.resolvedRegions.keySet()) {
+            if (x < bar.left() || x > bar.right() || y < bar.top() || y > bar.bottom()) continue;
+            var rails = frame.physicalRows(Math.round(head.centerX), width);
+            return rails != null && head.centerY >= rails[0] - frame.gap * 3 && head.centerY <= rails[4] + frame.gap * 3;
+        }
+        return false;
+    }
+
+
     private static boolean useResolvedSystems(List<Staff> decoded,List<List<SelectedMeasureOrigins.PhysicalMember>> systems,
             byte[] raw,byte[] prepared,int width,int height) {
         if (systems.isEmpty()) {
@@ -225,18 +358,7 @@ final class OmrScoreInterpreter {
             for (var member:system) {
                 Staff match=null;
                 for(var candidate:available) {
-                    if (Math.abs(member.gap-candidate.pitchGap)>member.gap*.20f) continue;
-                    int votes=0;
-                    for(int i=1;i<8;i++) {
-                        int x=member.left+(member.right-member.left)*i/8;
-                        var frame=member.physicalRows(x,width);
-                        if (frame==null) continue;
-                        float top=staffRuleAt(candidate,0,x,width),bottom=staffRuleAt(candidate,4,x,width);
-                        if (Math.abs(frame[4]-bottom)<=member.gap*.52f && Math.abs(frame[0]-top)<=member.gap*.52f
-                                || Math.abs(member.rows[4]-candidate.bottom)<=member.gap*.45f
-                                && Math.abs(member.rows[0]-candidate.top)<=member.gap*.45f) votes++;
-                    }
-                    if (votes<4) continue;
+                    if (!matchesPhysicalFrame(candidate, member, width)) continue;
                     if (match!=null) {
                         return false;
                     }
@@ -309,14 +431,7 @@ final class OmrScoreInterpreter {
         for (int k=0;k<matches.size();k++) {
             var system=matches.get(k);
             for (int i=0;i<system.size();i++) {
-                var staff=system.get(i);
-                staff.index=i;
-                staff.count=system.size();
-                var frame=systems.get(k).get(i);
-                if(frame.continuationStart>=0) staff.provedContinuation=frame;
-                staff.producedRegions=frame.resolvedRegions;
-                staff.registeredPitch=frame.registeredPitch;
-                staff.verifiedSuffix=frame.verifiedSuffix;
+                applyPhysicalFrame(system.get(i), systems.get(k).get(i), i, system.size());
             }
         }
         return true;
@@ -331,7 +446,8 @@ final class OmrScoreInterpreter {
         resolveCurvedStaffAliases(staffs, measures, annotationGray, width, height);
         if (!useResolvedSystems(staffs,resolvedSystems,annotationGray,gray,width,height)) {
             staffs = reconcilePhysicalTracks(staffs, tracks, measures, annotationGray, width, height);
-            useResolvedSystems(staffs,resolvedSystems,annotationGray,gray,width,height);
+            if (!useResolvedSystems(staffs, resolvedSystems, annotationGray, gray, width, height))
+                recoverLocalSingletonOwnership(staffs, resolvedSystems, annotationGray, gray, width, height);
         }
         var physicalStaffs = techniqueGeometry(staffs);
         if (preview != null) preview.staffs(List.copyOf(physicalStaffs));
@@ -2412,6 +2528,7 @@ final class OmrScoreInterpreter {
         var narrowSteps = narrowLedgerSteps(heads, staffs, gray, annotationGray, width, height);
         var hookedHeads = new java.util.HashMap<Component, Float>();
         var longLedgerSteps = recoverLongLedgerStrip(heads,staffs,labels,gray,annotationGray,width,height);
+        var locallyResolved = staffs.stream().filter(staff -> staff.locallyResolvedFrame != null).toList();
         for (Component head : heads) {
             Staff closest = nearestHeadStaff(staffs, head.centerY);
             HighBassLedger highBass = highBassLedger(
@@ -2474,7 +2591,8 @@ final class OmrScoreInterpreter {
 
             Staff chordOwner=retainContinuationChordOwner(labels,gray,annotationGray,width,height,head,staff,staffs,heads);
             boolean supportedContinuationChord=chordOwner!=staff;
-            staff=chordOwner;
+            staff = locallyResolved.isEmpty() ? chordOwner
+                    : localRegionStaff(locallyResolved, head, chordOwner, width, height);
 
             if (staff == null) continue;
             int paleBassFlagStep = paleOpeningBassFlagStep(labels, gray, annotationGray,
@@ -29340,6 +29458,7 @@ final class OmrScoreInterpreter {
     private static Staff physicalStaffForHead(byte[] labels, byte[] gray, int width, int height,
             List<Staff> staffs, Component head, Staff owner) {
 
+        if (locallyOwnsHead(owner, head, width, height)) return owner;
         float[] suffix=sourceSuffixForHead(owner,head,width,height);
         if (suffix!=null) return new Staff(suffix[0]-4*suffix[1],suffix[0],suffix[1]);
         float[] phase = verifiedContinuationPhase(owner, head.centerX, width);
@@ -82020,6 +82139,7 @@ final class OmrScoreInterpreter {
         boolean printedPhase, printedSlope;
         StaffPitchTrack pitchTrack;
         SelectedMeasureOrigins.PhysicalMember provedContinuation;
+        SelectedMeasureOrigins.PhysicalMember locallyResolvedFrame;
         IdentityHashMap<MeasureRegion,Boolean> producedRegions;
         SelectedMeasureOrigins.RegisteredPitch registeredPitch;
         SelectedMeasureOrigins.RegisteredPitch verifiedSuffix;
