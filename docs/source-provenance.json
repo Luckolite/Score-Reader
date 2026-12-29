@@ -3575,12 +3575,12 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WrappedEighthTriplets.java",
       "source_sha256": "b004fd50ca0b28e64cb32befb653fa90a57062118b81fde6dfd3d3c1ef3dcfb8",
       "source_normalized_sha256": "b004fd50ca0b28e64cb32befb653fa90a57062118b81fde6dfd3d3c1ef3dcfb8",
-      "standalone_normalized_sha256": "046510d33327c7d3d3fb2c4d70ba4078f0415803d6c6e4e3c3c3bab370c8ae7f",
+      "standalone_normalized_sha256": "7b5435bb1edc5e6e51c3ce3b64ccbdad46c385f602280e8d91e890e0f4426b65",
       "license": "Apache-2.0",
       "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
       "reviewed_app_state": "Matching five-rule staff witness and masking only observed carrier pixels at octave-quartet boundaries.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
-      "standalone_sha256": "046510d33327c7d3d3fb2c4d70ba4078f0415803d6c6e4e3c3c3bab370c8ae7f",
+      "standalone_sha256": "7b5435bb1edc5e6e51c3ce3b64ccbdad46c385f602280e8d91e890e0f4426b65",
       "ledger_overlaid_triplets_review": {
         "app_commit": "cec0f48558d2975c84c3d9c1bb68aa020c806097",
         "app_inputs": {
@@ -21411,7 +21411,7 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTabCapo.java",
       "source_sha256": "74262256012193972c8f738002fe424934ff780aa28a09be68dd9fd678ca586e",
       "source_normalized_sha256": "74262256012193972c8f738002fe424934ff780aa28a09be68dd9fd678ca586e",
-      "standalone_sha256": "7b6aa246ee2f1e7546d9f9624c32c82e616e36559d90694cfe2c4ecde9e81906",
+      "standalone_sha256": "70d87d68e39e455e7edfe4ebce188e2fb99d2891d8e72e6ae132160087d57322",
       "license": "Apache-2.0",
       "reviewed_app_commit": "a9773ade0b3b3d8652922d1bbcfe5a42ab286583",
       "accuracy_review": "Android and Windows check local printed and physical owners and inherited capo continuity before page offsets flatten their identities. Standalone retains the page during printed_tab_capo.py projection.",

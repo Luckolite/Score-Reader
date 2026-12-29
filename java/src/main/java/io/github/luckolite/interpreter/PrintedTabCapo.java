@@ -71,7 +71,7 @@ public final class PrintedTabCapo {
             if (right < left || counts.values().stream().noneMatch(seen -> seen.size() >= 3)) continue;
             StringBuilder payload = new StringBuilder();
             counts.forEach((delta, seen) -> {
-                if (!payload.isEmpty()) payload.append(',');
+                if (payload.length() != 0) payload.append(',');
                 payload.append(delta).append('=').append(seen.size());
             });
             events.add(mark(ROW, physicalPage, left, right + 1, payload.toString(),
