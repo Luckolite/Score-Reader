@@ -58,6 +58,15 @@ def _bright_paper(pixels):
     return bool(np.quantile(normalized, .1) > .94 and np.median(normalized) > .98)
 
 
+def validate_paper_fields(expected, paper, contrast):
+    """Validate both paper-field v1 planes in their native transport shape."""
+    for field, minimum in ((paper, .23), (contrast, .35)):
+        # NumPy min/max propagate NaN, which fails these inclusive bounds.
+        if (field.shape != expected or not float(field.min()) >= minimum - .00001
+                or not float(field.max()) <= 1.00001):
+            raise ValueError("Invalid paper-field output")
+
+
 class PaperBackgroundWhitening:
     def __init__(self, model_path=None, threads=2):
         if type(threads) is not int or not 1 <= threads <= 32:
@@ -81,11 +90,7 @@ class PaperBackgroundWhitening:
             self._session = ort.InferenceSession(str(self.model_path), options, providers=["CPUExecutionProvider"])
         paper, contrast = self._session.run(["paper", "contrast"], {"features": features[None]})
         expected = (1, 1, features.shape[1], features.shape[2])
-        for field, minimum in ((paper, .23), (contrast, .35)):
-            # NumPy min/max propagate NaN, which fails these inclusive bounds.
-            if (field.shape != expected or not float(field.min()) >= minimum - .00001
-                    or not float(field.max()) <= 1.00001):
-                raise ValueError("Invalid paper-field output")
+        validate_paper_fields(expected, paper, contrast)
         return paper[0, 0], contrast[0, 0]
 
     def correct(self, gray, labels=None):

@@ -13,6 +13,35 @@ def score():
 
 
 class CourtesyBoundaryGuideTest(unittest.TestCase):
+    def test_two_tempos_per_measure_and_legal_extremes(self):
+        value = score()
+        value["keyChanges"] = [dict(measureIndex=0, fifths=-7)]
+        value["meterChanges"] = [dict(measureIndex=0, numerator=32, denominator=32)]
+        value["tempoChanges"] = [
+            dict(measureIndex=0, positionInMeasure=0, bpm=15, beatUnit=.25),
+            dict(measureIndex=0, positionInMeasure=1, bpm=1600, beatUnit=4),
+        ]
+        for version in wire.SUPPORTED_GUIDE_VERSIONS:
+            with self.subTest(version=version):
+                self.assertTrue(wire.encode(value, version))
+
+    def test_writer_rejects_changes_outside_reader_ranges(self):
+        for field, row, invalid in [
+            ("keyChanges", dict(fifths=1), dict(fifths=8)),
+            ("meterChanges", dict(numerator=4, denominator=4), dict(numerator=33, denominator=3)),
+            ("tempoChanges", dict(positionInMeasure=.5, bpm=100, beatUnit=1),
+             dict(measureIndex=1, positionInMeasure=1.1, bpm=14, beatUnit=4.1)),
+        ]:
+            for name, bad in invalid.items():
+                value = score()
+                entry = dict(row, measureIndex=0)
+                entry[name] = bad
+                value[field] = [entry]
+                for version in (287, wire.GUIDE_VERSION):
+                    with self.subTest(field=field, name=name, version=version):
+                        with self.assertRaises(ValueError):
+                            wire.encode(value, version)
+
     def test_signatures_at_both_boundaries_are_retained(self):
         value = score()
         value['keyChanges'] = [dict(measureIndex=0, fifths=-1), dict(measureIndex=1, fifths=0)]

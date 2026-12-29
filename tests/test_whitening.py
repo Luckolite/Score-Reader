@@ -135,6 +135,28 @@ class WhiteningTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Invalid paper-field output"):
                     owner._inference(features)
 
+    def test_inference_checks_both_onnx_planes_before_slicing(self):
+        from unittest.mock import Mock
+
+        features = np.zeros((2, 3, 5), np.float32)
+        owner = PaperBackgroundWhitening()
+        owner._session = Mock()
+        for index, minimum in enumerate((.23, .35)):
+            valid = [np.full((1, 1, 3, 5), value, np.float32) for value in (.23, .35)]
+            owner._session.run.return_value = valid
+            result = owner._inference(features)
+            np.testing.assert_array_equal(result[index], valid[index][0, 0])
+            for bad in (np.ones((3, 5), np.float32), np.ones((1, 1, 5, 3), np.float32),
+                        np.ones((2, 1, 3, 5), np.float32),
+                        np.full_like(valid[index], minimum - .001),
+                        np.full_like(valid[index], 1.001), np.full_like(valid[index], np.nan)):
+                with self.subTest(plane=index, shape=bad.shape, value=bad.flat[0]):
+                    fields = valid.copy()
+                    fields[index] = bad
+                    owner._session.run.return_value = fields
+                    with self.assertRaisesRegex(ValueError, "Invalid paper-field output"):
+                        owner._inference(features)
+
     def test_model_hash_is_checked(self):
         from pathlib import Path
         import tempfile

@@ -15437,11 +15437,11 @@
     },
     "guide_writer.py": {
       "source_path": "tools/native-worker/guide_writer.py",
-      "source_sha256": "216834ff36fb41b20d67a1aa839fde35d0be28eec73f0d5f2dff045dfbbb5f6a",
-      "source_normalized_sha256": "c60345e15d745028c19a8d14fdbda2e0119093fb3a503aa6f53ba7b8d9d5c409",
+      "source_sha256": "9458d1239a298108f13f78af2fd8f6be00077f8420fe656560b5e4b87b9dda36",
+      "source_normalized_sha256": "0561f875c0d3f4c2b7ff74a97ab2e14e47f137f8e982f527fb60d6d4cd4a7279",
       "review_note": "App guide 322 supports movable C-clef anchors; standalone MusicXML retains them and the legacy writer explicitly rejects unsupported new anchor values.",
-      "standalone_sha256": "4e29b2b4871bfcde00f01a38b053be24471994f6529570f4e6a6b24b427eccae",
-      "reviewed_app_commit": "be26c64cae7f670eefe4c58a20fab056b41fbac8",
+      "standalone_sha256": "e8a220bcc1302773906bc65536dfa08435b0e2c798fea048daf58100aa0f14d6",
+      "reviewed_app_commit": "10d7f75f55b8b569fc08ec0076212c9b1a6db8d7",
       "license": "Apache-2.0",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "reviewed_app_base_commit": "e2831dddac0e6063be1b5b29316e48f9f0bb61bd",
@@ -15499,7 +15499,8 @@
       "large_staff_and_filled_chord_review": "App guide321 permits the existing sixteen-staff packed representation and proportional dynamic record budget. Retained older app guides remain limited to eight; standalone legacy binary format policy remains unchanged.",
       "printed_review": "The app worker writes an explicit verified grace marker and rejects downgrades. Standalone V11 validates the same clocks with v11print.verify_grace and preserves the full event document. Its binary guide does not claim to carry these placements.",
       "wide_ensemble_brace_review": "Worker writes the versioned app guide with wide brace records. Standalone export takes the equivalent pair from its independent recognized document.",
-      "choral_clef_review": "Both writers lower the intrinsic choral clef to its ordinary-G pitch equivalent for their legacy guides. The app worker additionally transports the intrinsic value in Guide 326."
+      "choral_clef_review": "Both writers lower the intrinsic choral clef to its ordinary-G pitch equivalent for their legacy guides. The app worker additionally transports the intrinsic value in Guide 326.",
+      "runtime_validation_review": "Both writers reject invalid key, meter and tempo records before writing guide bytes. Supported format layouts and valid encodings are unchanged."
     },
     "hairpin-export.js": {
       "source_path": "app/src/youtube/assets/musescore/hairpin-export.js",
@@ -35523,11 +35524,12 @@
       "source_path": "tools/native-worker/printed_page.py",
       "license": "Apache-2.0",
       "reviewed_source_state": "isolated-curled-roster-integration",
-      "source_sha256": "4af2a3633f66f4ec4d64be18a27bc96764426ad489f360975875780b1ef7829b",
-      "source_normalized_sha256": "9ff4259cb5ebccb349d4f24a73b915c84a52df674f608dd86c01ef0f27f439c8",
+      "source_sha256": "fca00f86e32f58b0bb7d3d7ef32485a3d592f0cdab5a4518b80e42479aa4a253",
+      "source_normalized_sha256": "38de8ec8b15961afc5f568eecc15b964b8434d3f88c97196480d8f86ecce08f5",
       "review_note": "The paired V4 bridge keeps advisories outside the guide bytes. Android receives its existing optional note review payload and Windows adds rhythm and tempo diagnostics.",
-      "reviewed_app_commit": "4d5e007978d3d4d19054e95151fde4f709c6665e",
-      "curled_roster_transport_review": "Android and desktop guide ingress retain the page-level source brace witness. Standalone retains the same witness in its JSON page."
+      "reviewed_app_commit": "10d7f75f55b8b569fc08ec0076212c9b1a6db8d7",
+      "curled_roster_transport_review": "Android and desktop guide ingress retain the page-level source brace witness. Standalone retains the same witness in its JSON page.",
+      "runtime_validation_review": "Reviewed app V4 tile and paper-field transport checks. Paper output is validated by the same standalone helper on both app hosts."
     },
     "GenerateGuideSources.java": {
       "source_path": "tools/guide-sources/GenerateGuideSources.java",

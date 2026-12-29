@@ -73,14 +73,44 @@ def _records(stream, rows, fields, maximum):
         _pack(stream, format_code, *(_field(row, name) for name in field_names))
 
 
-def _signature_records(stream, rows, fields, measure_count, guide_version):
-    # A signature at measure_count belongs to the following page, never to a played bar.
+def _change_records(stream, score, measure_count, guide_version):
+    """Match the reader's key, tempo and meter ranges before writing a guide."""
+    # Courtesy signatures may refer to the following page. Tempo belongs to a played bar.
     limit = measure_count + (1 if guide_version >= 287 and measure_count else 0)
-    if not isinstance(rows, list) or any(not isinstance(row, dict)
-            or type(row.get("measureIndex")) is not int
-            or not 0 <= row["measureIndex"] < limit for row in rows):
-        raise ValueError("Invalid signature boundary for guide format")
-    _records(stream, rows, fields, limit)
+
+    def checked(rows, boundary, *, per_measure=1):
+        if not isinstance(rows, list) or len(rows) > boundary * per_measure:
+            raise ValueError("Invalid guide change count")
+        for row in rows:
+            if (not isinstance(row, dict) or type(row.get("measureIndex")) is not int
+                    or not 0 <= row["measureIndex"] < boundary):
+                raise ValueError("Invalid change boundary for guide format")
+            yield row
+
+    keys = score["keyChanges"]
+    for row in checked(keys, limit):
+        fifths = row.get("fifths")
+        if type(fifths) is not int or not -7 <= fifths <= 7:
+            raise ValueError("Invalid key signature")
+    _records(stream, keys, (("measureIndex", "i"), ("fifths", "i")), limit)
+
+    tempos = score["tempoChanges"]
+    for row in checked(tempos, measure_count, per_measure=2):
+        position, bpm, unit = row.get("positionInMeasure"), row.get("bpm"), row.get("beatUnit")
+        if (type(position) not in (int, float) or not 0 <= position <= 1
+                or type(bpm) not in (int, float) or not 15 <= bpm <= 1600
+                or type(unit) not in (int, float) or not 0 < unit <= 4):
+            raise ValueError("Invalid tempo change")
+    _records(stream, tempos, (("measureIndex", "i"), ("positionInMeasure", "f"),
+                              ("bpm", "d"), ("beatUnit", "d")), measure_count * 2)
+
+    meters = score["meterChanges"]
+    for row in checked(meters, limit):
+        n, d = row.get("numerator"), row.get("denominator")
+        if (type(n) is not int or not 1 <= n <= 32
+                or type(d) is not int or d not in (1, 2, 4, 8, 16, 32)):
+            raise ValueError("Invalid time signature")
+    _records(stream, meters, (("measureIndex", "i"), ("numerator", "i"), ("denominator", "i")), limit)
 
 
 def _note_fields(guide_version):
@@ -230,11 +260,7 @@ def encode(score, guide_version=GUIDE_VERSION):
     notes = score["notes"]
     normalized_notes = _normalize_notes(notes, guide_version)
     _records(output, normalized_notes, note_fields, 250_000)
-    _signature_records(output, score["keyChanges"], (("measureIndex", "i"), ("fifths", "i")), len(measures), guide_version)
-    _records(output, score["tempoChanges"], (("measureIndex", "i"),
-        ("positionInMeasure", "f"), ("bpm", "d"), ("beatUnit", "d")), len(measures) * 2)
-    _signature_records(output, score["meterChanges"], (("measureIndex", "i"),
-        ("numerator", "i"), ("denominator", "i")), len(measures), guide_version)
+    _change_records(output, score, len(measures), guide_version)
     rest_fields = (("measureIndex", "i"),
         ("positionInMeasure", "f"), ("pageY", "f"), ("pageHeight", "f"),
         ("staffIndex", "i"), ("staffCount", "i"), ("durationBeats", "d"))
