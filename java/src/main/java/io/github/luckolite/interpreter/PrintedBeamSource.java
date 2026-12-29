@@ -1935,6 +1935,7 @@ public final class PrintedBeamSource {
                 flagRefused = true;
             }
             var source = ScoreBeamSource.capture(page, count, groups, detached);
+            addPhysicalShaftContacts(contacts, score, heads, choices, body, physicalLanes, source, page);
             if (evidence != null) evidence.resolve(heads, bindings, lanes, byId);
             return new Capture(
                     source,
@@ -2122,8 +2123,13 @@ public final class PrintedBeamSource {
 
     private static ChordContact chordContact(Node node, int page,
             List<PrintedSlurOwners.GeometryHead> heads, PhysicalBeamFrames planes) {
-        var anchors = node.owners.stream().distinct().sorted().map(i -> new ScoreBeamSource.Anchor(page, i)).toList();
-        if (anchors.size() != node.owners.size() || anchors.size() > 6) return null;
+        return chordContact(node.owners, node.candidates, null, page, heads, planes);
+    }
+
+    private static ChordContact chordContact(List<Integer> owners, List<Candidate> candidates,
+            PhysicalShaft shaftProof, int page, List<PrintedSlurOwners.GeometryHead> heads, PhysicalBeamFrames planes) {
+        var anchors = owners.stream().distinct().sorted().map(i -> new ScoreBeamSource.Anchor(page, i)).toList();
+        if (anchors.size() != owners.size() || anchors.size() > 6) return null;
         try {
             var digest = java.security.MessageDigest.getInstance("SHA-256");
             var nums = java.nio.ByteBuffer.allocate(Integer.BYTES * 6);
@@ -2134,12 +2140,18 @@ public final class PrintedBeamSource {
                         .putInt(planes.width).putInt(planes.height);
                 digest.update(nums.array());
             }
-            for (var candidate : node.candidates) {
+            for (var candidate : candidates) {
                 var shaft = candidate.shaft();
                 nums.clear();
                 nums.putInt(candidate.owner()).putInt(shaft.left()).putInt(shaft.right())
                         .putInt(shaft.startY()).putInt(shaft.endY()).putInt(shaft.direction());
                 digest.update(nums.array());
+            }
+            if (shaftProof != null) {
+                nums.clear();
+                nums.putInt(shaftProof.upperX()).putInt(shaftProof.lowerX())
+                        .putFloat(shaftProof.score()).putInt(shaftProof.direction());
+                digest.update(nums.array(), 0, nums.position());
             }
             return new ChordContact(new ScoreBeamSource.Column(anchors),
                     java.util.HexFormat.of().formatHex(digest.digest()));
@@ -2180,6 +2192,153 @@ public final class PrintedBeamSource {
                         clock.measureCount(), clock.restCount(), clock.partWords(), clock.numbers(), clock.meters(),
                         clock.printedValues(), clock.glyphLedgers(), clock.restValues(), groups,
                         clock.syncAnchors(), clock.missing()));
+    }
+
+    private record PhysicalShaft(int upperX, int lowerX, int direction, float score) {}
+
+    private record ShaftOwners(int first, int second, PhysicalShaft proof) {}
+
+    private static void addPhysicalShaftContacts(List<ChordContact> contacts, ScorePageInterpretation score,
+            List<PrintedSlurOwners.GeometryHead> heads, int[] choices, boolean[] bodies,
+            PhysicalBeamFrames planes, ScoreBeamSource beamSource, int page) {
+        if (planes.original == null || planes.original == planes.prepared
+                || planes.original.length != planes.prepared.length || planes.systems.isEmpty()) return;
+        var claimed = new HashSet<Integer>();
+        for (var contact : contacts)
+            for (var anchor : contact.column().members()) claimed.add(anchor.noteIndex());
+        for (var group : beamSource.resolve().groups())
+            for (var column : group.columns())
+                if (column.usable() && column.owners().size() > 1) claimed.addAll(column.owners());
+        var ordered = heads.stream().sorted(Comparator
+                .comparingInt((PrintedSlurOwners.GeometryHead h) -> score.notes().get(h.owner()).measureIndex())
+                .thenComparingDouble(PrintedSlurOwners.GeometryHead::x)).toList();
+        var possible = new ArrayList<ShaftOwners>();
+        int activeMeasure = -1;
+        try {
+            var work = new Work(6_000_000);
+            for (int i = 0; i < ordered.size(); i++) {
+                var a = ordered.get(i);
+                int first = a.owner();
+                var note = score.notes().get(first);
+                activeMeasure = note.measureIndex();
+                if (claimed.contains(first) || !eligiblePhysicalShaftHead(note) || note.measureIndex() < 0
+                        || note.measureIndex() >= score.measures().size()) continue;
+                var rows = planes.systems.get(score.measures().get(note.measureIndex()));
+                if (rows == null || rows.size() != note.staffCount() || note.staffIndex() < 0
+                        || note.staffIndex() >= rows.size()) continue;
+                var row = rows.get(note.staffIndex());
+                float gap = row.gap;
+                if (gap < 9 || gap > 22 || !nearPhysicalRow(a, row, planes.width)) continue;
+                float spread = gap * .37f;
+                for (int j = i + 1; j < ordered.size(); j++) {
+                    var b = ordered.get(j);
+                    int second = b.owner();
+                    var peer = score.notes().get(second);
+                    if (note.measureIndex() != peer.measureIndex() || b.x() - a.x() > spread) break;
+                    if (claimed.contains(second) || choices[first] != 0 && choices[second] != 0
+                            || note.staffIndex() != peer.staffIndex() || note.staffCount() != peer.staffCount()
+                            || !eligiblePhysicalShaftHead(peer) || !nearPhysicalRow(b, row, planes.width)) continue;
+                    float distance = Math.abs(a.y() - b.y());
+                    if (distance < gap * .88f || distance > gap * 3.12f) continue;
+                    int direction = note.stemDirection() != 0 ? note.stemDirection() : peer.stemDirection();
+                    if (direction == 0 || peer.stemDirection() != 0 && peer.stemDirection() != direction) continue;
+                    work.take((long) Math.ceil(gap * gap * 8));
+                    if (!physicalShaftHeadBody(a, bodies[first], gap, planes)
+                            || !physicalShaftHeadBody(b, bodies[second], gap, planes)) continue;
+                    var proof = a.y() < b.y() ? physicalShaft(a, b, direction, gap, planes, work)
+                                              : physicalShaft(b, a, direction, gap, planes, work);
+                    if (proof != null) {
+                        possible.add(new ShaftOwners(first, second, proof));
+                    }
+                }
+            }
+        } catch (Limit refusal) {
+            // Forks in the interrupted bar are unknown. Completed bars were audited independently.
+            final int incompleteMeasure = activeMeasure;
+            possible.removeIf(witness -> score.notes().get(witness.first()).measureIndex() == incompleteMeasure);
+        }
+        int[] peers = new int[heads.size()];
+        for (var witness : possible) {
+            peers[witness.first()]++;
+            peers[witness.second()]++;
+        }
+        for (var witness : possible) {
+            if (peers[witness.first()] != 1 || peers[witness.second()] != 1) continue;
+            var contact = chordContact(List.of(witness.first(), witness.second()), List.of(), witness.proof(),
+                    page, heads, planes);
+            if (contact != null) {
+                contacts.add(contact);
+            }
+        }
+    }
+
+    private static boolean eligiblePhysicalShaftHead(ScoreNoteEvent note) {
+        return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && note.beamCount() > 0 && !note.crossStaffBeam() && (note.articulations() & NoteOrnament.GRACE) == 0
+                && NoteOrnament.tremoloBeams(note.articulations()) == 0;
+    }
+
+    private static boolean nearPhysicalRow(PrintedSlurOwners.GeometryHead head,
+            SelectedMeasureOrigins.PhysicalMember row, int width) {
+        var rails = row.physicalRows(Math.round(head.x()), width);
+        return rails != null && head.y() >= rails[0] - row.gap * 2.4f && head.y() <= rails[4] + row.gap * 2.4f;
+    }
+
+    private static boolean physicalShaftHeadBody(PrintedSlurOwners.GeometryHead head,
+            boolean preparedBody, float gap, PhysicalBeamFrames planes) {
+        return (preparedBody || PrintedSlurOwners.headBody(planes.prepared, planes.width, planes.height, head, gap)
+                && wideBody(planes.prepared, planes.width, planes.height, head, gap))
+                && PrintedSlurOwners.headBody(planes.original, planes.width, planes.height, head, gap);
+    }
+
+    private static PhysicalShaft physicalShaft(PrintedSlurOwners.GeometryHead upper,
+            PrintedSlurOwners.GeometryHead lower, int direction, float gap, PhysicalBeamFrames planes, Work work) {
+        int top = Math.round(upper.y()), bottom = Math.round(lower.y()), distance = bottom - top;
+        int reach = Math.round(gap * 1.75f), flank = Math.max(2, Math.round(gap * .43f));
+        if (top < reach || bottom + reach >= planes.height) return null;
+        int x0 = Math.round(upper.x() + direction * gap * .25f);
+        int x1 = Math.round(upper.x() + direction * gap * .84f);
+        int x2 = Math.round(lower.x() + direction * gap * .25f);
+        int x3 = Math.round(lower.x() + direction * gap * .84f);
+        var good = new ArrayList<PhysicalShaft>();
+        for (int a = Math.min(x0, x1); a <= Math.max(x0, x1); a++) {
+            for (int b = Math.min(x2, x3); b <= Math.max(x2, x3); b++) {
+                if (Math.abs(a - b) > distance * .25f + 1) continue;
+                float slope = (b - a) / (float) distance;
+                work.take((long) (reach + distance) * (8L * flank + 32));
+                float joint = shaftCoverage(planes, a, top, slope, flank, top + 2, bottom - 2);
+                if (joint < .90f) continue;
+                float extension = direction > 0
+                        ? shaftCoverage(planes, a, top, slope, flank, top - reach, top - 3)
+                        : shaftCoverage(planes, a, top, slope, flank, bottom + 3, bottom + reach);
+                if (extension >= .90f)
+                    good.add(new PhysicalShaft(a, b, direction, Math.min(joint, extension)));
+            }
+        }
+        var best = good.stream().max(Comparator.comparingDouble(PhysicalShaft::score)).orElse(null);
+        if (best == null) return null;
+        for (var witness : good) {
+            if (witness.score() < best.score() - .025f) continue;
+            if (Math.abs(witness.upperX() + witness.lowerX() - best.upperX() - best.lowerX()) > gap * .62f)
+                return null;
+        }
+        return best;
+    }
+
+    private static float shaftCoverage(PhysicalBeamFrames planes, int x, int y, float slope, int flank,
+            int start, int end) {
+        int found = 0, holes = 0;
+        for (int row = start; row < end; row++) {
+            int col = Math.round(x + slope * (row - y));
+            if (col < flank + 3 || col + flank + 3 >= planes.width) return 0;
+            int pixel = row * planes.width + col;
+            if (narrowShaftContrast(planes.original, pixel, flank)
+                    && narrowShaftContrast(planes.prepared, pixel, flank)) {
+                found++;
+                holes = 0;
+            } else if (++holes > 2) return 0;
+        }
+        return end <= start ? 0 : found / (float) (end - start);
     }
 
     private static boolean certifiedSharedChordStem(Node node,

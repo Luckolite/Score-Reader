@@ -10081,9 +10081,9 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamSource.java",
       "license": "Apache-2.0",
       "review_note": "Reuse exact primary strip witness and raw/faint ink in both shaft-adjacent secondary beam slots. Clearance is recorded only for complete primary-only groups with marked independent attacks.",
-      "source_sha256": "255ac42c85f1992736b0cb3b7ae4222111b28d9fbc0f0400b4dda420982c95a1",
-      "source_normalized_sha256": "255ac42c85f1992736b0cb3b7ae4222111b28d9fbc0f0400b4dda420982c95a1",
-      "standalone_sha256": "bb64ab27ba5c5804bc2def1ebfabd267f81986111badb1a01f508a32b0fdc9d5",
+      "source_sha256": "5389e217056bfd03c84977d96c2d01a37fa86d366006578c44dfa54a604cef2f",
+      "source_normalized_sha256": "5389e217056bfd03c84977d96c2d01a37fa86d366006578c44dfa54a604cef2f",
+      "standalone_sha256": "62cc6a5d9565de3e94a684f556b12e110d45f15e1cb8b7a8829ac09bce29a412",
       "reviewed_app_commit": "69d72acb51431f52de75188a1324ef9985172620",
       "faint_literal_pixel_review": {
         "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
@@ -10123,8 +10123,8 @@
       },
       "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924",
-      "standalone_normalized_sha256": "bb64ab27ba5c5804bc2def1ebfabd267f81986111badb1a01f508a32b0fdc9d5",
-      "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
+      "standalone_normalized_sha256": "62cc6a5d9565de3e94a684f556b12e110d45f15e1cb8b7a8829ac09bce29a412",
+      "scoped_reviewed_app_commit": "c8dd8fdb41a909457160a8ff09c57d6a78333af6",
       "reviewed_app_state": "Identical dense-page predicate, supplemental capture and retention of unambiguous existing beam origins.",
       "recognition127_review_note": "Opaque same-capture head/shaft/terminal-beam evidence for distant carets; exact attack/rival handling and unchanged95percent/caretlimits. Semantics-exact period/dash word-context index. Namespace-only Java port, original synthetic identity/rival/limit/oracle controls; no models or layouts changed.",
       "recognition127_clock_review_note": "Capture existing printed clock context before the optional Source pass; carry it only across the private same-order MARCATO mutation. Generic clock capture and generic withNotes remain strict. Original synthetic exact-context/producer/frame/duplicate/budget controls, no models/layouts/timing changes.",
@@ -10142,7 +10142,7 @@
         "scope": "Identical dense-page predicate, supplemental capture and retention of unambiguous existing beam origins."
       },
       "reviewed_source_state": "committed-app-source",
-      "physical_staff_beam_review": "Reuse the exact head's agreed physical staff fit when its existing verified frame is unavailable, preserving established independent beam and shared-stem proof."
+      "physical_staff_beam_review": "Refresh shared attack evidence when both full-sized noteheads on the same authenticated staff attach to one verified shaft in the source and prepared planes. Keep completed measures when the bounded scout cannot finish a later measure."
     },
     "PrintedBoundaryRestInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBoundaryRestInk.java",
