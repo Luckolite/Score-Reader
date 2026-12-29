@@ -94,11 +94,11 @@ public final class Main {
             if (args[i].equals("--layout") && layoutMode == null) {
                 layoutMode = args[i + 1];
             } else if (args[i].equals("--staff-roster-raster") && rosterPacket == null) {
-                rosterPacket = Path.of(args[i + 1]);
+                rosterPacket = Paths.get(args[i + 1]);
             } else if (args[i].equals("--review-raster") && review == null) {
-                review = Path.of(args[i + 1]);
+                review = Paths.get(args[i + 1]);
             } else if (args[i].equals("--review-crop-raster") && cropReview == null) {
-                cropReview = Path.of(args[i + 1]);
+                cropReview = Paths.get(args[i + 1]);
             } else if (args[i].equals("--page-index") && physicalPage == -1) {
                 physicalPage = Integer.parseInt(args[i + 1]);
                 if (physicalPage < 0 || physicalPage > 100000)
@@ -106,20 +106,20 @@ public final class Main {
             } else if (args[i].equals("--report-meter-evidence") && !reportMeter && args[i + 1].equals("1")) {
                 reportMeter = true;
             } else if (args[i].equals("--verified-meter") && meterProof == null) {
-                meterProof = InheritedMeterProof.read(Path.of(args[i + 1]));
+                meterProof = InheritedMeterProof.read(Paths.get(args[i + 1]));
             } else if (args[i].equals("--source-document") && expectedDocumentSha == null) {
                 expectedDocumentSha = args[i + 1];
             } else if (args[i].equals("--decoder-gray") && decoderRaster == null) {
-                decoderRaster = Path.of(args[i + 1]);
+                decoderRaster = Paths.get(args[i + 1]);
             } else if (args[i].equals("--crop-source") && cropSource == null) {
-                cropSource = Path.of(args[i + 1]);
+                cropSource = Paths.get(args[i + 1]);
             } else if ((args[i].equals("--request-crop") || args[i].equals("--request-detail")) && cropRequest == null && cropResponse == null) {
                 detailAvailable = args[i].equals("--request-detail");
-                cropRequest = Path.of(args[i + 1]);
+                cropRequest = Paths.get(args[i + 1]);
             } else if ((args[i].equals("--supply-crop") || args[i].equals("--supply-auto-crop"))
                     && cropRequest == null && cropResponse == null) {
                 autoMeter = args[i].equals("--supply-auto-crop");
-                cropResponse = Path.of(args[i + 1]);
+                cropResponse = Paths.get(args[i + 1]);
             } else if (args[i].equals("--instrument")
                     && !standardViolin
                     && args[i + 1].equals("violin")) {
@@ -137,7 +137,7 @@ public final class Main {
         var annotations = SheetInterpreter.Annotations.EMPTY;
         try (var in =
                 new DataInputStream(new BufferedInputStream(
-                        new GZIPInputStream(Files.newInputStream(Path.of(args[0])), 32 * 1024)))) {
+                        new GZIPInputStream(Files.newInputStream(Paths.get(args[0])), 32 * 1024)))) {
             if (in.readInt() != 0x52535031) throw new IOException("Not an RSP1 page");
             width = in.readInt();
             height = in.readInt();
@@ -217,7 +217,7 @@ public final class Main {
         if (standardRoute && (!regions.isEmpty()
                 || (proposal == null ? probe.pending() : proposal.distant))) {
             if (detailAvailable && cropSource == null) {
-                Files.writeString(Path.of(args[1]), json(Map.of("sourceRequest", true)), StandardCharsets.UTF_8);
+                Files.write(Paths.get(args[1]), json(Map.of("sourceRequest", true)).getBytes(StandardCharsets.UTF_8));
                 return;
             }
             source = DistantSheet.readOriginal(cropSource);
@@ -379,7 +379,7 @@ public final class Main {
                 if (!evidence.isEmpty()) result.put("meterEvidence", evidence);
             }
         }
-        Files.writeString(Path.of(args[1]), json(result) + "\n", StandardCharsets.UTF_8);
+        Files.writeString(Paths.get(args[1]), json(result) + "\n", StandardCharsets.UTF_8);
     }
 
     private static Map<String,Object> rosterDetail(Path response, List<StaffRosterReview.Crop> crops,

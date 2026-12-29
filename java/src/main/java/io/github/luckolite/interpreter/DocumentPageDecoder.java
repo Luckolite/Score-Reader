@@ -7,7 +7,7 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.zip.GZIPInputStream;
 
@@ -38,7 +38,7 @@ public final class DocumentPageDecoder {
 
     private static PreparedGeometry prepareGeometry(String raster, String correctedRaster) {
         try (var stream = new DataInputStream(new BufferedInputStream(
-                new GZIPInputStream(Files.newInputStream(Path.of(raster)), 32 * 1024)))) {
+                new GZIPInputStream(Files.newInputStream(Paths.get(raster)), 32 * 1024)))) {
             if (stream.readInt() != 0x52535031) return null;
             int width = stream.readInt(), height = stream.readInt();
             long size = (long) width * height;
@@ -51,7 +51,7 @@ public final class DocumentPageDecoder {
                 if (label < 0 || label > 5) return null;
             byte[] corrected = null;
             if (!correctedRaster.isEmpty()) {
-                try (var correction = Files.newInputStream(Path.of(correctedRaster))) {
+                try (var correction = Files.newInputStream(Paths.get(correctedRaster))) {
                     corrected = correction.readNBytes((int) size + 1);
                 }
                 if (corrected.length != size) return null;
