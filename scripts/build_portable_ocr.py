@@ -6,7 +6,7 @@ import argparse
 import os
 import subprocess
 from pathlib import Path
-from build_java import ROOT, jdk_tool
+from build_java import CORE_JAR, ROOT, jdk_tool
 
 
 def main():
@@ -18,7 +18,9 @@ def main():
     sources = sorted((ROOT / "optional/ocr/java").rglob("*.java"))
     classes = ROOT / "build/ocr-classes"
     classes.mkdir(parents=True, exist_ok=True)
-    cp = os.pathsep.join(map(str, [ROOT / "build/classes", args.onnx_jar.resolve()]))
+    if not CORE_JAR.is_file():
+        parser.error('Run scripts/build_java.py first')
+    cp = os.pathsep.join(map(str, [CORE_JAR, args.onnx_jar.resolve()]))
     subprocess.run([jdk_tool("javac"), "--release", "17", "-encoding", "UTF-8",
                     "-cp", cp, "-d", str(classes), *map(str, sources)], check=True)
     print("OCR classpath: " + os.pathsep.join([str(classes), cp]))

@@ -7,20 +7,23 @@ import hashlib
 import json
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+CORE_JAR = ROOT / 'src/sheet_music_recognition/interpreter.jar'
 
 
 def resource_snapshots(root=ROOT):
     """Verify every bundled glyph and notice before hashing and packaging exact bytes."""
     resources = root / 'java/src/main/resources'
     glyphs = resources / 'io/github/luckolite/interpreter/glyphs'
-    manifest = json.loads((glyphs / 'manifest.json').read_text(encoding='utf-8'))
+    manifest_path = glyphs / 'manifest.json'
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
     listed = {row['path']: row for row in manifest['files']}
     snapshots = [(path, path.read_bytes()) for path in sorted(resources.rglob('*')) if path.is_file()]
     actual = {path.relative_to(glyphs).as_posix(): data for path, data in snapshots
-              if path.is_relative_to(glyphs) and path.name != 'manifest.json'}
+              if path.is_relative_to(glyphs) and path != manifest_path}
     if set(actual) != set(listed) or len(listed) != len(manifest['files']):
         raise ValueError('Glyph manifest must account for every bundled template and notice')
     for name, data in actual.items():
@@ -57,46 +60,66 @@ def compile_sources(sources, classes, argument_file):
     subprocess.run([jdk_tool('javac'), '@' + str(argument_file)], check=True)
 
 
-def main():
-    sources = sorted((ROOT / 'java/src/main/java').rglob('*.java'))
-    classes = ROOT / 'build/classes'
-    classes.mkdir(parents=True, exist_ok=True)
-    digest=hashlib.sha256()
-    snapshots=[(source,source.read_bytes().replace(b'\r\n',b'\n')) for source in sources]
-    for source,data in snapshots:
-        digest.update(source.name.encode()+b'\0'+data+b'\0')
-    resources = resource_snapshots()
-    for source,data in resources:
-        digest.update(source.relative_to(ROOT/'java/src/main/resources').as_posix().encode()+b'\0'+data+b'\0')
-    meter_font_name = 'io/github/luckolite/interpreter/Bravura.otf'
-    meter_font = (ROOT / 'java/assets/Bravura.otf').read_bytes()
-    digest.update(meter_font_name.encode() + b'\0' + meter_font + b'\0')
-    # Compile exactly the bytes fingerprinted, even if live sources change mid-build.
-    generated=ROOT/'build/source-snapshots'/digest.hexdigest()
-    compiled=[]
-    for source,data in snapshots:
-        target=generated/source.relative_to(ROOT/'java/src/main/java')
-        target.parent.mkdir(parents=True,exist_ok=True)
-        target.write_bytes(data)
-        compiled.append(target)
-    resource=classes/'io/github/luckolite/interpreter/native-decoder-sha256.txt'
-    resource.parent.mkdir(parents=True,exist_ok=True)
-    resource.write_text(digest.hexdigest(),encoding='utf-8')
-    (classes / meter_font_name).write_bytes(meter_font)
-    for source,data in resources:
-        destination=classes/source.relative_to(ROOT/'java/src/main/resources')
-        destination.parent.mkdir(parents=True,exist_ok=True)
+def build_core(root, work):
+    source_root = root / 'java/src/main/java'
+    resource_root = root / 'java/src/main/resources'
+    classes = work / 'classes'
+    classes.mkdir()
+    digest = hashlib.sha256()
+    sources = []
+    for source in sorted(source_root.rglob('*.java')):
+        data = source.read_bytes().replace(b'\r\n', b'\n')
+        digest.update(source.name.encode() + b'\0' + data + b'\0')
+        snapshot = work / 'source' / source.relative_to(source_root)
+        snapshot.parent.mkdir(parents=True, exist_ok=True)
+        snapshot.write_bytes(data)
+        sources.append(snapshot)
+    for source, data in resource_snapshots(root):
+        relative = source.relative_to(resource_root)
+        digest.update(relative.as_posix().encode() + b'\0' + data + b'\0')
+        destination = classes / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(data)
-    compile_sources(compiled, classes, ROOT / 'build/javac-args.txt')
-    target = ROOT / 'src/sheet_music_recognition/interpreter.jar'
-    subprocess.run([jdk_tool('jar'), '--create', '--file', str(target), '--main-class',
+    meter_font_name = 'io/github/luckolite/interpreter/Bravura.otf'
+    meter_font = (root / 'java/assets/Bravura.otf').read_bytes()
+    digest.update(meter_font_name.encode() + b'\0' + meter_font + b'\0')
+    identity = classes / 'io/github/luckolite/interpreter/native-decoder-sha256.txt'
+    identity.parent.mkdir(parents=True, exist_ok=True)
+    identity.write_text(digest.hexdigest(), encoding='utf-8')
+    (classes / meter_font_name).write_bytes(meter_font)
+    compile_sources(sources, classes, work / 'javac-args.txt')
+    jar = work / 'interpreter.jar'
+    subprocess.run([jdk_tool('jar'), '--create', '--file', str(jar), '--main-class',
                     'io.github.luckolite.interpreter.Main', '-C', str(classes), '.',
-                    '-C', str(ROOT), 'LICENSE', '-C', str(ROOT), 'NOTICE'], check=True)
-    data = ROOT / 'src/sheet_music_recognition/data'
-    data.mkdir(exist_ok=True)
-    for source in (ROOT / 'models/music_sheets_v4_float16.tflite', ROOT / 'models/paper_field_v1.onnx', ROOT / 'models/printed-score-v11.onnx', ROOT / 'LICENSE', ROOT / 'NOTICE'):
-        shutil.copyfile(source, data / source.name)
-    shutil.copyfile(ROOT / 'examples/scale.png', data / 'scale.png')
+                    '-C', str(root), 'LICENSE', '-C', str(root), 'NOTICE'], check=True)
+    return jar
+
+
+def main(root=ROOT):
+    target = root / 'src/sheet_music_recognition/interpreter.jar'
+    data = target.parent / 'data'
+    data.mkdir(parents=True, exist_ok=True)
+    build = root / 'build'
+    build.mkdir(exist_ok=True)
+    inputs = (
+        'models/music_sheets_v4_float16.tflite',
+        'models/paper_field_v1.onnx',
+        'models/printed-score-v11.onnx',
+        'LICENSE',
+        'NOTICE',
+        'examples/scale.png',
+    )
+    with TemporaryDirectory(prefix='java-core-', dir=build) as folder:
+        work = Path(folder)
+        jar = build_core(root, work)
+        for name in inputs:
+            source = root / name
+            staged = work / source.name
+            shutil.copyfile(source, staged)
+        for name in inputs:
+            basename = Path(name).name
+            (work / basename).replace(data / basename)
+        jar.replace(target)
     print(target)
 
 

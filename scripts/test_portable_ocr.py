@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from build_java import ROOT, jdk_tool
+from build_java import CORE_JAR, ROOT, jdk_tool
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
             parser.error("Required local file is missing: " + str(path))
     if args.java is not None and not args.java.is_file():
         parser.error("Java runtime executable is missing: " + str(args.java))
-    if not (ROOT / "build/classes").is_dir():
+    if not CORE_JAR.is_file():
         parser.error("Run scripts/build_java.py first")
     onnx_jar = args.onnx_jar.resolve()
     subprocess.run([sys.executable, str(ROOT / "scripts/build_portable_ocr.py"),
@@ -35,7 +35,7 @@ def main():
         parser.error("Optional OCR regression sources are missing")
     classes = ROOT / "build/ocr-test-classes"
     classes.mkdir(parents=True, exist_ok=True)
-    classpath = os.pathsep.join(map(str, [ROOT / "build/ocr-classes", ROOT / "build/classes", onnx_jar]))
+    classpath = os.pathsep.join(map(str, [ROOT / "build/ocr-classes", CORE_JAR, onnx_jar]))
     subprocess.run([jdk_tool("javac"), "--release", "17", "-encoding", "UTF-8", "-cp", classpath,
                     "-d", str(classes), *map(str, sources)], check=True)
     java_runtime = str(args.java.resolve()) if args.java else jdk_tool("java")

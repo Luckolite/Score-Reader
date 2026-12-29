@@ -14,7 +14,7 @@ import tempfile
 import unittest
 
 ROOT = Path(os.environ.get('MAIN_TYPED_REPOSITORY', Path(__file__).resolve().parents[1]))
-CORE = os.environ.get('MAIN_TYPED_CORE', str(ROOT / 'build/classes'))
+CORE = os.environ.get('MAIN_TYPED_CORE', str(ROOT / 'src/sheet_music_recognition/interpreter.jar'))
 MAIN = os.environ.get('MAIN_TYPED_MAIN')
 PACKAGE = 'io.github.luckolite.interpreter'
 
@@ -153,9 +153,9 @@ class MainTypedCliTests(unittest.TestCase):
         cls.folder=Path(tempfile.mkdtemp(prefix='main-typed-cli-',dir=parent))
         if not os.environ.get('MAIN_TYPED_KEEP_OUTPUT'):cls.addClassCleanup(shutil.rmtree,cls.folder)
         elif parent:(Path(parent)/'execution-directory.txt').write_text(str(cls.folder))
-        cls.real_core=ROOT/'build/classes'
+        cls.real_core=ROOT/'src/sheet_music_recognition/interpreter.jar'
         cls.guards=[ROOT/'java/src/main/java/io/github/luckolite/interpreter'/n for n in ('Main.java','SheetInterpreter.java')]
-        cls.guards +=[cls.real_core/'io/github/luckolite/interpreter'/n for n in ('Main.class','SheetInterpreter.class')]
+        cls.guards.append(cls.real_core)
         cls.before={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in cls.guards}
         backend=cls.folder/'SheetInterpreter.java';backend.write_text(BACKEND,encoding='utf-8')
         cls.classes=cls.folder/'classes'

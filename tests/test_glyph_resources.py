@@ -65,6 +65,15 @@ class GlyphResourceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "account for every"):
                 build_java.resource_snapshots(root)
 
+    def test_nested_manifest_is_not_exempt_from_inventory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(ROOT / RESOURCE, root / RESOURCE)
+            path = root / RESOURCE / GLYPHS / "dynamic_templates/manifest.json"
+            path.write_text("{}", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "account for every"):
+                build_java.resource_snapshots(root)
+
     def test_jar_contains_verified_bytes_and_notices(self):
         jar = ROOT / "src/sheet_music_recognition/interpreter.jar"
         if not jar.is_file():

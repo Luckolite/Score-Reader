@@ -7,7 +7,7 @@ import hashlib
 import os
 from pathlib import Path
 import subprocess
-from build_java import ROOT, jdk_tool
+from build_java import CORE_JAR, ROOT, jdk_tool
 
 ORT_SHA256 = "749793ebed63743fec853d093da7987a86ea5cd592d54fba898cd3233100c381"
 MODEL_SHA256 = "e436efe12ddc598add9540378d6772622a2ad9d7bdb1f9d4c0ab87e3144402a7"
@@ -24,11 +24,11 @@ def main():
             parser.error("Required pinned artifact is missing or has the wrong checksum: " + str(path))
     if args.java is not None and not args.java.is_file():
         parser.error("Java runtime executable is missing: " + str(args.java))
-    if not (ROOT / "build/classes/io/github/luckolite/interpreter/ExactWhiteTileInput.class").is_file():
+    if not CORE_JAR.is_file():
         parser.error("Run scripts/build_java.py first")
     classes = ROOT / "build/segmentation-classes"
     classes.mkdir(parents=True, exist_ok=True)
-    classpath = os.pathsep.join(map(str, [ROOT / "build/classes", args.onnx_jar.resolve()]))
+    classpath = os.pathsep.join(map(str, [CORE_JAR, args.onnx_jar.resolve()]))
     sources = sorted((ROOT / "optional/segmentation/java").rglob("*.java"))
     sources += sorted((ROOT / "optional/segmentation/test").rglob("*.java"))
     subprocess.run([jdk_tool("javac"), "--release", "17", "-encoding", "UTF-8", "-cp", classpath,

@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 import time
 from pathlib import Path
-from build_java import ROOT, jdk_tool, write_java_arguments
+from build_java import CORE_JAR, ROOT, jdk_tool, write_java_arguments
 
 
 def print_diagnostic(message):
@@ -109,6 +109,8 @@ def main(argv=None):
     parser.add_argument('--test', action='append', default=[], metavar='CLASS',
                         help='run this exact test class (repeatable, default: all classes)')
     options = parser.parse_args(argv)
+    if not CORE_JAR.is_file():
+        parser.error('Run scripts/build_java.py first')
     test_root = ROOT / 'java/src/test/java'
     sources = sorted(test_root.rglob('*.java'))
     test_names = [source.stem for source in sources if source.name.endswith('Test.java')]
@@ -146,7 +148,7 @@ def main(argv=None):
     resources = ROOT / 'java/src/test/resources'
     if resources.is_dir():
         shutil.copytree(resources, classes, dirs_exist_ok=True)
-    cp = os.pathsep.join(map(str, [ROOT / 'build/classes', *jars]))
+    cp = os.pathsep.join(map(str, [CORE_JAR, *jars]))
     source_list = ROOT / 'build/test-sources.txt'
     write_java_arguments(source_list, (source.relative_to(ROOT).as_posix() for source in sources))
     subprocess.run([jdk_tool('javac'), '--release', '17', '-encoding', 'UTF-8', '-cp', cp,

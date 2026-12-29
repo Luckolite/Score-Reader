@@ -147,11 +147,11 @@ class SourceNoteIndexTests(unittest.TestCase):
         backend = cls.folder / 'SheetInterpreter.java'
         backend.write_text(BACKEND, encoding='utf-8')
         cls.classes = cls.folder / 'classes'
-        cls.core = ROOT / 'build/classes'
+        cls.core = ROOT / 'src/sheet_music_recognition/interpreter.jar'
         cls.guarded = [ROOT / 'java/src/main/java/io/github/luckolite/interpreter' / name for name in ('Main.java', 'SheetInterpreter.java')]
-        cls.guarded += [cls.core / 'io/github/luckolite/interpreter' / name for name in ('Main.class', 'SheetInterpreter.class')]
+        cls.guarded.append(cls.core)
         cls.hashes_before = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in cls.guarded}
-        if not (cls.core / 'io/github/luckolite/interpreter/ScoreNoteEvent.class').is_file():
+        if not cls.core.is_file():
             raise RuntimeError('Build the actual standalone Java classes before this bridge regression')
         # Normal public mode uses the actual built Main. Only a private before/
         # after reproduction supplies an exact Main source override to compile.

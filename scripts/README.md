@@ -11,3 +11,5 @@ covers setup, verification, and source sharing across platforms.
 | Reproduce decoder layouts and model recipes | [Compact decoder](generate_compact_decoder.py), [tile decoder](generate_tile_decoder.py), [ONNX CPU core](generate_onnx_cpu_core_recipe.py), [ONNX CPU resize](generate_onnx_cpu_nearest_recipe.py), [DirectML guard](build_directml_guard.py), [DirectML phase](build_directml_phase.py) |
 | Reproduce glyphs and synthetic working examples | [Clef numerals](clef-numerals/), [tuplet numerals and crossing fixtures](joined-numerals/), [octave templates](generate_octave_templates.py), [expression glyphs](build_expression_glyphs.py), [pedal glyphs](build_pedal_glyphs.py), [scale example](generate_example.py) |
 | Work on OCR assets and checks | [export_ocr_dictionary.py](export_ocr_dictionary.py), [test_portable_ocr.py](test_portable_ocr.py), [portable OCR guide](../docs/runtime/portable-ocr.md) |
+
+Java tools and tests use the built interpreter JAR as their classpath. The build compiles into a fresh temporary directory and replaces the packaged JAR after compilation succeeds.

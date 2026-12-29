@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('argument_build_java', ROOT / 'scripts/build_java.py')
@@ -35,6 +36,45 @@ class JavaBuildArgumentsTest(unittest.TestCase):
                              {path.stem for path in classes.glob('*.class')})
             for path in classes.glob('*.class'):
                 self.assertEqual(path.read_bytes()[:8], b'\xca\xfe\xba\xbe\x00\x00\x00\x3d')
+
+
+    def test_rebuild_drops_removed_classes_and_preserves_last_good_jar(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for relative, content in {
+                'LICENSE': 'test license',
+                'NOTICE': 'test notice',
+                'java/assets/Bravura.otf': '',
+                'java/src/main/resources/io/github/luckolite/interpreter/glyphs/manifest.json': '{"files":[]}',
+                'models/music_sheets_v4_float16.tflite': '',
+                'models/paper_field_v1.onnx': '',
+                'models/printed-score-v11.onnx': '',
+                'examples/scale.png': '',
+            }.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding='utf-8')
+            source = root / 'java/src/main/java/io/github/luckolite/interpreter/Main.java'
+            source.parent.mkdir(parents=True)
+            declaration = 'package io.github.luckolite.interpreter; public class Main'
+            source.write_text(declaration + ' { static class Removed {} }', encoding='utf-8')
+            target = root / 'src/sheet_music_recognition/interpreter.jar'
+            removed = 'io/github/luckolite/interpreter/Main$Removed.class'
+            build_java.main(root)
+            with ZipFile(target) as jar:
+                self.assertIn(removed, jar.namelist())
+
+            source.write_text(declaration + ' {}', encoding='utf-8')
+            build_java.main(root)
+            with ZipFile(target) as jar:
+                self.assertNotIn(removed, jar.namelist())
+            good = target.read_bytes()
+
+            source.write_text(declaration + ' { broken', encoding='utf-8')
+            with self.assertRaises(subprocess.CalledProcessError):
+                build_java.main(root)
+            self.assertEqual(good, target.read_bytes())
+            self.assertEqual([], list((root / 'build').glob('java-core-*')))
 
 
 if __name__ == '__main__':
