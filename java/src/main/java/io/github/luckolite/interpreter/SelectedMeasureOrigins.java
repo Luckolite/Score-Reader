@@ -18,6 +18,8 @@ public final class SelectedMeasureOrigins {
 
     record StaffSpan(int left,int right) {}
 
+    record RecoveredClosing(int formerRight, RegisteredPitch pitch) {}
+
     static final class PhysicalMember {
         final Object owner;
         final int[] rows;
@@ -28,6 +30,7 @@ public final class SelectedMeasureOrigins {
         boolean continuationOwnsStaff;
         boolean continuationSuffixOnly;
         RegisteredPitch sourceClosingPitch;
+        RecoveredClosing recoveredClosing;
         RegisteredPitch registeredPitch;
         // Retain the actual measured track when later geometry is reframed.
         RegisteredPitch verifiedSuffix;
@@ -195,6 +198,7 @@ public final class SelectedMeasureOrigins {
             replaced.continuationOwnsStaff=original.continuationOwnsStaff;
             replaced.continuationSuffixOnly=original.continuationSuffixOnly;
             replaced.sourceClosingPitch=original.sourceClosingPitch;
+            if (right == original.right) replaced.recoveredClosing = original.recoveredClosing;
             replaced.registeredPitch=original.registeredPitch;
             replaced.verifiedSuffix=original.verifiedSuffix;
             if (left <= original.courtesyCancellationBoundary() && right >= original.courtesyCancellationBoundary())
@@ -212,6 +216,7 @@ public final class SelectedMeasureOrigins {
             born(replacement, member.rows, gap, left, right, slope, track);
             var updated=births.get(replacement);
             if(updated!=null) {
+                if (right == member.right) updated.recoveredClosing = member.recoveredClosing;
                 updated.registeredPitch=member.registeredPitch;
                 updated.verifiedSuffix=member.verifiedSuffix;
             }
@@ -261,6 +266,13 @@ public final class SelectedMeasureOrigins {
         var member = births.get(owner);
         if (member != null && start < end)
             member.sourceClosingPitch = new RegisteredPitch(track, List.of(new StaffSpan(start, end)));
+    }
+
+    void markRecoveredClosing(Object owner, StaffPitchTrack track, int start, int end, int formerRight) {
+        var member = births.get(owner);
+        if (member == null || start >= end || formerRight < start || formerRight >= member.right) return;
+        member.recoveredClosing = new RecoveredClosing(formerRight,
+                new RegisteredPitch(track, List.of(new StaffSpan(start, end))));
     }
 
     List<List<PhysicalMember>> resolvedSystems(List<MeasureRegion> measures, byte[] labels) {

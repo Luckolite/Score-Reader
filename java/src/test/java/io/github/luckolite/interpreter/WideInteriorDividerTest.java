@@ -44,9 +44,9 @@ public final class WideInteriorDividerTest {
                 cuts.get(cuts.size()-1),cuts,.04f);
         var system = new OmrMeasurePostProcessor.SystemRun(staff);
         var recovery = OmrMeasurePostProcessor.class.getDeclaredMethod("recoverWideInteriorDividers",
-                List.class,byte[].class,byte[].class,int.class,int.class);
+                List.class,byte[].class,byte[].class,byte[].class,int.class,int.class);
         recovery.setAccessible(true);
-        recovery.invoke(null,List.of(system),prepared,source,WIDTH,HEIGHT);
+        recovery.invoke(null,List.of(system),new byte[WIDTH * HEIGHT],prepared,source,WIDTH,HEIGHT);
         return system.boundaries;
     }
 
