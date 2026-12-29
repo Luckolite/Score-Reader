@@ -120,6 +120,8 @@ final class PrintedGrandStaff {
         int count = score.notes().get(0).staffCount();
         if (count < 3 || count > 16 || score.notes().stream().anyMatch(n -> n.staffCount() != count)
                 || score.rests().stream().anyMatch(rest -> rest.staffCount() != count)) return null;
+        if (!MixedStaffBrace.wideEnsembleProof(rows, score, source, corrected, width, height).isEmpty())
+            return new Pair(count - 2, count - 1, count);
         int candidate = -1;
         for (int staff = 0; staff + 1 < count; staff++) {
             final int upper = staff;

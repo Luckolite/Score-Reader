@@ -183,6 +183,48 @@ final class MixedStaffBrace {
         return false;
     }
 
+    /** An explicit lower brace proves a wide ensemble pair even on a single system. */
+    static List<SystemPair> wideEnsembleProof(List<PlayingTechniqueDetector.Staff> rows,
+            ScorePageInterpretation score, byte[] source, byte[] prepared, int width, int height) {
+        if (source == null || prepared == null || source == prepared || source.length != (long) width * height
+                || prepared.length != source.length || rows.size() < 4) return List.of();
+        int count = rows.get(0).count();
+        if (count < 4 || count > 16 || rows.size() % count != 0
+                || score.notes().stream().anyMatch(n -> n.staffCount() != count)
+                || score.rests().stream().anyMatch(rest -> rest.staffCount() != count)) return List.of();
+        var measures = score.measures();
+        var result = new ArrayList<SystemPair>();
+        int start = 0;
+        for (int first = 0; first < rows.size(); first += count) {
+            int end = start;
+            var upper = rows.get(first);
+            var lower = rows.get(first + count - 1);
+            while (end < measures.size() && measures.get(end).top() * height <= upper.bottom()
+                    && measures.get(end).bottom() * height >= lower.top()) end++;
+            if (start == end) return List.of();
+            int x = Math.round(measures.get(start).left() * width);
+            var lowerPairTop = rows.get(first + count - 2);
+            float lowerGap = (lowerPairTop.gap() + lower.gap()) * .5f;
+            if (!GrandStaffDynamics.hasBrace(source, width, height, x, lowerPairTop.top(), lower.bottom(), lowerGap)
+                    || !GrandStaffDynamics.hasBrace(prepared, width, height, x, lowerPairTop.top(), lower.bottom(), lowerGap))
+                return List.of();
+            for (int lane = 0; lane < count; lane++) {
+                var above = rows.get(first + lane);
+                if (above.index() != lane || above.count() != count) return List.of();
+                if (lane >= count - 2) continue;
+                var below = rows.get(first + lane + 1);
+                float gap = (above.gap() + below.gap()) * .5f;
+                if (GrandStaffDynamics.hasBrace(source, width, height, x, above.top(), below.bottom(), gap)
+                        || GrandStaffDynamics.hasBrace(prepared, width, height, x, above.top(), below.bottom(), gap))
+                    return List.of();
+            }
+            result.add(new SystemPair(start, end - start, count, bounds(measures.get(start)),
+                    bounds(measures.get(end - 1))));
+            start = end;
+        }
+        return start == measures.size() && !retain(result, measures).isEmpty() ? List.copyOf(result) : List.of();
+    }
+
     private static List<Float> bounds(MeasureRegion measure) {
         return List.of(measure.left(), measure.right(), measure.top(), measure.bottom());
     }

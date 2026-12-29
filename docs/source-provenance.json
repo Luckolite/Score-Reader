@@ -15262,8 +15262,8 @@
     },
     "guide_writer.py": {
       "source_path": "tools/native-worker/guide_writer.py",
-      "source_sha256": "3bc6cfbf81343a48ec9cff2151d97517e50eb4703f0b903bf1d8da30b57f56e2",
-      "source_normalized_sha256": "8e154c49c28961551fbf2a8a7b73cf660d658fbfbcb6fe2b1361a17d9e30628d",
+      "source_sha256": "ac6f4fe7bfff68746ef69b48a3d9e8e44f0f0df165072588c89d819ac9313488",
+      "source_normalized_sha256": "e80d457fa297575d4c5d9e68154ba1611003d2a8fbbf8cf419c6d07d541292bf",
       "review_note": "App guide 322 supports movable C-clef anchors; standalone MusicXML retains them and the legacy writer explicitly rejects unsupported new anchor values.",
       "standalone_sha256": "d52b0bfaf5708fcbcd8acf47cd4ff63e570904504859fcd52f4f5534d243a3a8",
       "reviewed_app_commit": "be26c64cae7f670eefe4c58a20fab056b41fbac8",
@@ -15322,7 +15322,8 @@
       "parallel_interpreter_review": "Identical reconciled guide writer. Released camera and written-span records round-trip with the existing per-distribution version policy.",
       "printed_nonuplet_review": "App binary guide adds 9:8 only from 321 and retains 9:4 from 316. Standalone binary writer is limited to its explicitly historical formats and rejects unsupported nine-note ratios; standalone JSON and MusicXML retain 9:8.",
       "large_staff_and_filled_chord_review": "App guide321 permits the existing sixteen-staff packed representation and proportional dynamic record budget. Retained older app guides remain limited to eight; standalone legacy binary format policy remains unchanged.",
-      "printed_review": "The app worker writes an explicit verified grace marker and rejects downgrades. Standalone V11 validates the same clocks with v11print.verify_grace and preserves the full event document. Its binary guide does not claim to carry these placements."
+      "printed_review": "The app worker writes an explicit verified grace marker and rejects downgrades. Standalone V11 validates the same clocks with v11print.verify_grace and preserves the full event document. Its binary guide does not claim to carry these placements.",
+      "wide_ensemble_brace_review": "Worker writes the versioned app guide with wide brace records. Standalone export takes the equivalent pair from its independent recognized document."
     },
     "hairpin-export.js": {
       "source_path": "app/src/youtube/assets/musescore/hairpin-export.js",
@@ -19853,10 +19854,10 @@
       "reviewed_app_commit": "48409184b0c9563be5c84e4357c616365826d2b4",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
-      "source_sha256": "aa5ccc9ae8dece4dbd4ebdf81d37e2fbe3938093dc7a5f909aaacd6fd8a2a960",
+      "source_sha256": "d42a47f7060985fb647876644c9be5a8d6c3f54a48e9c6c392969353fd48e7d2",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_photo_review": "Reviewed app 5e1780250. App and worker recognition 231, portable recognition 273.",
-      "source_normalized_sha256": "2d84ae6ad7fc769092a8b0f13a29f7e91ab2e49cc401ef69a6d3aee57d2af4c6",
+      "source_normalized_sha256": "80fde5bd8cd02503194132083c43d4c0fd57009c2fd97a05f58980b0950dc9f2",
       "standalone_sha256": "1407328b1380153b2b62927f9cbfcd9164d11582f3ed24b8a8b4cdb036438e1e",
       "standalone_normalized_sha256": "ca22fb944342b7e7363db98b29f498f7a5cc2949a831f1f62696cf350bf6dc86",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
@@ -19873,7 +19874,8 @@
       "large_staff_and_filled_chord_review": "App wire topology limit derives from the existing packed lane width and Guide321 capability; older guides retain their previous eight-staff bounds.",
       "release_integration_review": "App/worker writer recognition 239, standalone writer 280. Existing app Guide321 extended staff/tuplet capabilities and standalone historic Guide302 contract remain independent.",
       "printed_review": "Guide 323 and recognition 240 are app-only epochs. The standalone binary guide stays version 302; V11 retains explicit document placements.",
-      "release_1166_review": "The released worker encodes recognition epoch 241 to match the app's guide cache and accepted layouts. Standalone has a separate writer epoch."
+      "release_1166_review": "The released worker encodes recognition epoch 241 to match the app's guide cache and accepted layouts. Standalone has a separate writer epoch.",
+      "wide_ensemble_brace_review": "The app and worker advance their binary guide contract to 325. Reader has its own binary guide writer and transports wide brace pairing via JSON."
     },
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",
@@ -32469,12 +32471,13 @@
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedGrandStaff.java",
-      "standalone_sha256": "ef76bbb121deda59a32026639b699cdc2523a6db9d389d721c8b1075bedb7320",
-      "standalone_normalized_sha256": "ef76bbb121deda59a32026639b699cdc2523a6db9d389d721c8b1075bedb7320",
+      "standalone_sha256": "39dd706ebb022036cf1953366972c178b835c64b5bfe7a663857e2e3125f57eb",
+      "standalone_normalized_sha256": "cd344d4ffbe0941d0c6177176da3ba6e3ab2200a1764965a9b3140bd46d319e3",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
       "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules.",
       "projected_brace_review": "Recover a printed brace and adjacent opening rule with the observed local rotation in both source raster planes.",
-      "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13"
+      "reviewed_app_commit": "cf8005cad0b25abf1ea4c87a97ecf30c4ff8cf13",
+      "wide_ensemble_brace_review": "Reader checks the exact lower brace through paired source/prepared optical evidence before trying the older repeated-system proxy."
     },
     "java/src/test/java/io/github/luckolite/interpreter/CrossedGrandStaffTest.java": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
@@ -33097,8 +33100,8 @@
       "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "source_sha256": "c5ce3775a37ec0282a16eb134c496d232b1c2ad007b09c6e757b013256c003b3",
-      "source_normalized_sha256": "c5ce3775a37ec0282a16eb134c496d232b1c2ad007b09c6e757b013256c003b3",
+      "source_sha256": "50cad69f6b70402cea4e157f1a3551c5b4078e072b97d16214ae9058e9c10603",
+      "source_normalized_sha256": "50cad69f6b70402cea4e157f1a3551c5b4078e072b97d16214ae9058e9c10603",
       "standalone_sha256": "ae95ea2dddb4578bdc90d3cd40a947f6ac61dee2709bef345385a2f8ba5832a5",
       "standalone_normalized_sha256": "ae95ea2dddb4578bdc90d3cd40a947f6ac61dee2709bef345385a2f8ba5832a5",
       "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
@@ -33108,7 +33111,8 @@
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
       "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
       "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
-      "braced_crossing_review": "The generated app and Reader call the same source-anchored beam collector after validating the final printed braces and before returning the completed guide."
+      "braced_crossing_review": "The generated app and Reader call the same source-anchored beam collector after validating the final printed braces and before returning the completed guide.",
+      "wide_ensemble_brace_review": "The app and capable Windows guides call the same portable wide ensemble brace proof that Reader PrintedGrandStaff calls for its JSON document."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
@@ -33469,8 +33473,8 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "915f027d2f66edf76388f4ef1ae277f85dbaaadb13ed54b2fdfd691bb5e2c3e8",
-      "source_normalized_sha256": "915f027d2f66edf76388f4ef1ae277f85dbaaadb13ed54b2fdfd691bb5e2c3e8",
+      "source_sha256": "48a9513e77a5d5730fadea7ab239e6323aafb21d5f2d76d336ae694e329a062d",
+      "source_normalized_sha256": "48a9513e77a5d5730fadea7ab239e6323aafb21d5f2d76d336ae694e329a062d",
       "standalone_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
       "standalone_normalized_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
       "reviewed_app_commit": "923146e5296dc8277ac1a0dbb5f0a59ca1810798",
@@ -33482,7 +33486,8 @@
       "scoped_reviewed_app_commit": "2ab9f7a9946a298d62f0b7463a4d20b1e67c9354",
       "uniform_brace_roster_review": "The app exporter and standalone musicxml.py retain authenticated lower-brace grouping independently of compact-bar remapping.",
       "braced_crossing_review": "The verified crossing is rendered only after the braced lower pair is joined. Reader uses the equivalent musicxml.py and beam_export.py paths. The existing standalone voice evidence remains independently mapped.",
-      "beam_chain_review": "The app uses the physical-staff beam runs for local voice and tuplets and the full chain for the joined piano. Standalone musicxml.py and beam_export.py do the equivalent work in their respective stages."
+      "beam_chain_review": "The app uses the physical-staff beam runs for local voice and tuplets and the full chain for the joined piano. Standalone musicxml.py and beam_export.py do the equivalent work in their respective stages.",
+      "wide_ensemble_brace_review": "App MusicXML applies the guide-bound wide pair through its own writer. Reader MusicXML already consumes the matching printedGrandStaff document evidence."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",
@@ -35304,10 +35309,11 @@
       "source_path": "tools/guide-sources/GenerateGuideSources.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "isolated-curled-roster-integration",
-      "source_sha256": "98259f7c4be7673cf18f4b509d7cebcb114ffa494b333ce2544e0749edaa6514",
-      "source_normalized_sha256": "2a367ce622543a06950f45a97d51768166cf0771f2e510b14af8535cfcb40c30",
+      "source_sha256": "774ac7db5d33162c4e650b09c129956b383620c757120202061ef88ed50d0f18",
+      "source_normalized_sha256": "dcc76e77f3fe5d9a206de3995a68bd566dedec2e99a506d7ae8c176c623d8325",
       "review_note": "App and the generated native worker route physical head warnings to their existing output adapters. Standalone assembles its own Java sources.",
-      "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9"
+      "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
+      "wide_ensemble_brace_review": "Android enables current wide brace evidence. The Windows adapter enables it for guide 325 and later; standalone does not use this generator."
     },
     "PageRecognitionProgress.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PageRecognitionProgress.java",
@@ -36052,10 +36058,10 @@
       "license": "Apache-2.0",
       "review_note": "Both decoders attach the same source-registered brace witnesses to system bounds.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MixedStaffBrace.java",
-      "source_sha256": "64d49912205b0cd924664b6af92e3c8ded4ead24f29545515f95356efc74685f",
-      "source_normalized_sha256": "64d49912205b0cd924664b6af92e3c8ded4ead24f29545515f95356efc74685f",
-      "standalone_sha256": "069fc536d39a2ffe3eb2d6c68319ee3e5d8ee6c6ba843feb2b4c2432f5bb6c9e",
-      "standalone_normalized_sha256": "069fc536d39a2ffe3eb2d6c68319ee3e5d8ee6c6ba843feb2b4c2432f5bb6c9e",
+      "source_sha256": "b454fb88ea8a6c8cf7cc6ca8655d32edfb0b3a674175850bd3735d57ff1ba192",
+      "source_normalized_sha256": "b454fb88ea8a6c8cf7cc6ca8655d32edfb0b3a674175850bd3735d57ff1ba192",
+      "standalone_sha256": "0f03e07a755534007bef8b46cca04711ec56991acccf841f43d5c6375b2ea96d",
+      "standalone_normalized_sha256": "0f03e07a755534007bef8b46cca04711ec56991acccf841f43d5c6375b2ea96d",
       "reviewed_source_state": "isolated-curved-opening-integration",
       "curved_opening_review": "Both decoders associate a physical role witness with measured rails when the nominal staff frames disagree on curved pages.",
       "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
@@ -36064,7 +36070,8 @@
       "uniform_braced_edge_review": "Both decoders add the original bound uniform-page edge witness without changing the existing same-page and cross-page brace tests.",
       "scoped_reviewed_app_commit": "f3b9240bf9059a4149d549da262bf541043cb5cf",
       "uniform_brace_roster_review": "Both recognizers request exact source brace proof on uniformly expanded three-staff pages, independently of the printed edge shoulder.",
-      "shadowed_brace_review": "Both optical producers accept a shadowed original only when local tonal scaling reveals the full brace beside the opening rule and the same contour is corroborated in preparation."
+      "shadowed_brace_review": "Both optical producers accept a shadowed original only when local tonal scaling reveals the full brace beside the opening rule and the same contour is corroborated in preparation.",
+      "wide_ensemble_brace_review": "Identical paired optical proof for the bottom two staves of a wider ensemble, with every system and both raster planes required."
     },
     "IndependentStaffInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IndependentStaffInkTest.java",
@@ -36082,29 +36089,32 @@
       "license": "Apache-2.0",
       "review_note": "App DOM and standalone XML writers preserve separate written staff clocks within an optically proved piano part.",
       "standalone_path": "src/sheet_music_recognition/grand_staff_export.py",
-      "source_sha256": "77f2d38952da5cde00ce675ea8dde72402a1bf884568c5cb6e6b784fc90a8cb0",
-      "source_normalized_sha256": "77f2d38952da5cde00ce675ea8dde72402a1bf884568c5cb6e6b784fc90a8cb0",
+      "source_sha256": "3ea3dd8f4d2206d8196a45e41661782ad570646f3ef85bcd3265a557bea70068",
+      "source_normalized_sha256": "3ea3dd8f4d2206d8196a45e41661782ad570646f3ef85bcd3265a557bea70068",
       "standalone_sha256": "05c14f671153decf1a6775c1b4208b15739056d794bf8bbba9933459bad76614",
       "standalone_normalized_sha256": "05c14f671153decf1a6775c1b4208b15739056d794bf8bbba9933459bad76614",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
-      "braced_crossing_review": "The app joiner exposes only the successfully joined pair to the cross-staff beam writer. Reader joins via grand_staff_export.py and selects the equivalent successful braced part in musicxml.py."
+      "braced_crossing_review": "The app joiner exposes only the successfully joined pair to the cross-staff beam writer. Reader joins via grand_staff_export.py and selects the equivalent successful braced part in musicxml.py.",
+      "wide_ensemble_brace_review": "Both export adapters join the two source-owned lower lanes in a wider ensemble and retain their separate written clocks."
     },
     "PrintedSystemBraceGuide.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSystemBraceGuide.java",
       "license": "Apache-2.0",
       "review_note": "App and Hub read the version-324 binary brace tail. Standalone documents keep brace evidence as JSON and retain their separate backward-compatible guide format.",
-      "source_sha256": "01c37e9f4bffe6820ebe1b20222a1cfebb893661202fe063731a6b7f73692f81",
-      "source_normalized_sha256": "637c82da70a0151d50e1006f16f44da41d2c4bc82331301e3bb69e7a42ccc368",
-      "reviewed_source_state": "isolated-curled-roster-integration"
+      "source_sha256": "1d8d2542542dfe67e9f1fa8721514fc466dea85c510d7473ca7137d792a9f7d7",
+      "source_normalized_sha256": "1d8d2542542dfe67e9f1fa8721514fc466dea85c510d7473ca7137d792a9f7d7",
+      "reviewed_source_state": "isolated-curled-roster-integration",
+      "wide_ensemble_brace_review": "Guide 325 accepts wide brace records and preserves the legacy 324 range. Reader carries the same pairing in JSON."
     },
     "printed_system_brace_guide.py": {
       "source_path": "tools/native-worker/printed_system_brace_guide.py",
       "license": "Apache-2.0",
       "review_note": "Music Sheets validates and writes the version-324 brace tail. Standalone carries equivalent braces in its independent JSON document.",
-      "source_sha256": "3a14876c2f6fe35c04b9bc250b1e59125de4b045e439249035167e9df53d08fe",
-      "source_normalized_sha256": "3a14876c2f6fe35c04b9bc250b1e59125de4b045e439249035167e9df53d08fe",
-      "reviewed_source_state": "isolated-curled-roster-integration"
+      "source_sha256": "a6498871025901fb3125a0319d904ca3d5dc75186719979c3aab11f6bb9cdc9c",
+      "source_normalized_sha256": "a6498871025901fb3125a0319d904ca3d5dc75186719979c3aab11f6bb9cdc9c",
+      "reviewed_source_state": "isolated-curled-roster-integration",
+      "wide_ensemble_brace_review": "Worker validates wide braces only in guide 325 and later. Reader carries the equivalent evidence in the recognized document."
     },
     "CurvedPairClosingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CurvedPairClosingTest.java",
@@ -36292,8 +36302,8 @@
       "standalone_path": "src/sheet_music_recognition/_mixed_staff_layout.py",
       "license": "Apache-2.0",
       "braced_system_tie_review": "Both source-role resolvers retain frame-bound optical brace ownership for silent or sparsely occupied staffs. The app uses its typed guide and stable audio lanes; standalone persists its JSON proof.",
-      "source_sha256": "8466aa3389fc91e533b764c12dca0f1df4eee47cb87ffddd182769a3b42dc5e5",
-      "source_normalized_sha256": "8466aa3389fc91e533b764c12dca0f1df4eee47cb87ffddd182769a3b42dc5e5",
+      "source_sha256": "31abc8bf32ff168c17f49fe92dc62d83e6a6e177368e850f5d6976c2816715be",
+      "source_normalized_sha256": "31abc8bf32ff168c17f49fe92dc62d83e6a6e177368e850f5d6976c2816715be",
       "standalone_sha256": "3b52cd23f3e0fcb655b94243b7dde45fd9b2c0d95775f389d2b1b9b8a112d661",
       "standalone_normalized_sha256": "3b52cd23f3e0fcb655b94243b7dde45fd9b2c0d95775f389d2b1b9b8a112d661",
       "reviewed_app_commit": "2d41bcbc25e36e8b692c975c923bd6fad5e617c8",
@@ -36301,7 +36311,8 @@
       "saved_conversion_roster_review": "The app validates its saved roster against note and rest lanes in the hash-bound selected source. Standalone uses the already equivalent original-page proof and does not read the app archive.",
       "scoped_reviewed_app_commit": "78f592e26f18fe88c90d866cc3992e97618bdcf6",
       "uniform_brace_roster_review": "Both exports accept a complete original lower-brace roster even without compaction. Compaction and playback still use the existing two-staff bar mapping.",
-      "retained_expanded_roster_review": "The original printed brace preserves part ownership through a clef change on its registered staff. Without a source brace both runtimes still require conventional clef evidence for the inferred grouping."
+      "retained_expanded_roster_review": "The original printed brace preserves part ownership through a clef change on its registered staff. Without a source brace both runtimes still require conventional clef evidence for the inferred grouping.",
+      "wide_ensemble_brace_review": "App requires consistent lower-brace ownership on the selected continuous pages. Reader grand_staff_export.py requires the same pair throughout the retained document pages."
     },
     "BracedTieClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BracedTieClockTest.java",
