@@ -68,7 +68,7 @@ public final class OwnedDistantCaretEvidenceTest {
                         long.class,
                         long.class,
                         long.class,
-                        PrintedBeamSource.CaretEvidence.class);
+                        PrintedBeamSource.CaretEvidence.class, List.class, byte[].class);
         method.setAccessible(true);
         var result =
                 (PrintedBeamSource.Capture)
@@ -84,7 +84,7 @@ public final class OwnedDistantCaretEvidenceTest {
                                 8_000_000L,
                                 256_000_000L,
                                 64_000_000L,
-                                evidence);
+                                evidence, List.of(), s.raw);
         assertEquals("", result.statistics().refusal());
         assertEquals(1, result.source().groups().size());
         assertTrue(

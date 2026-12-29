@@ -96,7 +96,7 @@ public final class OutgoingRepeatRecoveryTest {
     private static ScorePageInterpretation page() {
         return new ScorePageInterpretation(List.of(
                 new MeasureRegion(32f / W, 216f / W, 78f / H, 296f / H),
-                new MeasureRegion(218f / W, END / (float) W, 78f / H, 296f / H)), List.of());
+                new MeasureRegion(218f / W, END / (float) W, 78f / H, 296f / H)), List.of(), 1);
     }
 
     private static byte[] repeat() {

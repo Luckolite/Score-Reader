@@ -95,7 +95,8 @@ public final class SheetInterpreter {
             List<ArtificialHarmonics.BeamedTouch> beamedTouches,
             List<ScoreNoteEvent> printedFingeringThreeOwners,
             List<PlayingTechniqueDetector.Staff> physicalStaffs,
-            List<PrintedTempoReview.Mark> tempoReview) {}
+            List<PrintedTempoReview.Mark> tempoReview,
+            List<MixedStaffBrace.SystemPair> systemBraces) {}
 
     static AnalyzedPage analyzeWithPrintedSources(byte[] labels, byte[] gray, int width, int height,
             Annotations annotations, MusicalOcr ocr, int physicalPage, byte[] decoderGray,
@@ -113,7 +114,7 @@ public final class SheetInterpreter {
                 decoderGray, preparedTabs);
         return new AnalyzedPage(score, score.notes(), SourceLocalAccidental.unavailable(),
                 score.measures(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
-                List.of(), List.of(), List.of());
+                List.of(), List.of(), List.of(), List.of());
     }
 
 }
