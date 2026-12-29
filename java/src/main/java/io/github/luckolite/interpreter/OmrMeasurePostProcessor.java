@@ -152,6 +152,7 @@ final class OmrMeasurePostProcessor {
         for (var system : systems)
             system.boundaries = reconcileJoinedDividers(system, gray, source, width, height);
         recoverSourcePrefixes(systems, labels, gray, source, width, height, origins);
+        recoverBoundedSourceOpenings(systems, labels, gray, source, width, height, origins);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -2670,6 +2671,100 @@ final class OmrMeasurePostProcessor {
         }
     }
 
+    /**
+     * An inset staff can lose its opening in both full-page passes. Admit a
+     * complete interval between printed rules on the continuing staff.
+     */
+    private static void recoverBoundedSourceOpenings(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, SelectedMeasureOrigins origins) {
+        if (source == null || prepared == null || source == prepared || source.length != prepared.length) return;
+        for (int i = 1; i + 1 < systems.size(); i++) {
+            var above = systems.get(i - 1);
+            var row = systems.get(i);
+            var below = systems.get(i + 1);
+            float gap = row.gap;
+            if (gap < 8 || gap > 26 || row.members.size() != 1 || above.members.size() != 1
+                    || below.members.size() != 1 || row.boundaries.size() < 5) continue;
+            var staff = row.firstStaff;
+            int neighboringLeft = Math.max(above.firstStaff.left, below.firstStaff.left);
+            if (staff.left - neighboringLeft < gap * 12 || row.boundaries.get(0) != staff.left
+                    || staff.top - above.firstStaff.bottom < gap * 2
+                    || below.firstStaff.top - staff.bottom < gap * 2) continue;
+
+            var rails = rewindSourcePrefix(staff, prepared, source, width, height,
+                    Math.max(neighboringLeft, staff.left - Math.round(gap * 42)));
+            int inner = row.boundaries.get(1);
+            var anchor = sourcePrefixRail(staff, prepared, source, width, height, inner,
+                    sourcePrefixFloor(staff, inner, width), gap, staff.slope);
+            if (rails.size() < 14 || anchor == null
+                    || sourcePrefixAxis(List.of(anchor), labels, prepared, source, width, height, inner, false) < 0
+                    || sourcePrefixAxis(rails, labels, prepared, source, width, height, staff.left, true) >= 0)
+                continue;
+            var axes = boundedOpeningRules(rails, labels, prepared, source, width, height, staff.left, gap);
+            int inside = staff.left + Math.round((staff.right - staff.left) * .41f);
+            var independent = rewindSourcePrefix(staff, prepared, source, width, height,
+                    Math.max(neighboringLeft, staff.left - Math.round(gap * 42)), inside, true);
+            var witnessed = boundedOpeningRules(independent, labels, prepared, source, width, height, staff.left, gap);
+            axes.removeIf(x -> witnessed.stream().noneMatch(y -> Math.abs(x - y) <= gap * .45f));
+            if (axes.size() < 2 || axes.size() > 4) continue;
+            int left = axes.get(0), divider = axes.get(axes.size() - 1);
+            if (staff.left - divider < gap * 3 || inner - divider < gap * 5
+                    || !boundedOpeningHeads(rails, labels, prepared, source, width, height, divider, staff.left, gap))
+                continue;
+            boolean supported = true;
+            for (int n = 1; n < axes.size() && supported; n++) {
+                int a = axes.get(n - 1), b = axes.get(n);
+                supported = b - a >= gap * 5
+                        && boundedOpeningHeads(rails, labels, prepared, source, width, height, a, b, gap);
+            }
+            if (!supported) continue;
+            var cuts = new ArrayList<>(axes);
+            cuts.addAll(row.boundaries.subList(1, row.boundaries.size()));
+            var next = new StaffRun(staff.top, staff.bottom, staff.gap, left, staff.right,
+                    List.copyOf(cuts), staff.slope, staff.track);
+            if (origins != null)
+                origins.reframedTrack(staff, next, next.gap, next.left, next.right, next.slope, next.track);
+            systems.set(i, new SystemRun(next));
+        }
+    }
+
+    private static List<Integer> boundedOpeningRules(List<Rail> rails, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, int oldLeft, float gap) {
+        var axes = new ArrayList<Integer>();
+        int previous = Integer.MAX_VALUE, best = -1, bestScore = 0;
+        for (int i = 1; i < rails.size(); i++) {
+            var right = rails.get(i - 1);
+            var left = rails.get(i);
+            if (right.x - left.x > gap * 2.4f) break;
+            for (int x = Math.min(right.x, oldLeft - Math.round(gap * 2)); x > left.x; x--) {
+                float t = (x - left.x) / (float) (right.x - left.x);
+                float g = left.gap + t * (right.gap - left.gap);
+                float y = left.floor + t * (right.floor - left.floor);
+                int score = orientedDividerAt(labels, prepared, source, width, height,
+                        x, Math.round(y - 4 * g), Math.round(y), g);
+                if (score == 0) continue;
+                if (previous - x > gap * .45f && best >= 0) {
+                    axes.add(best);
+                    bestScore = 0;
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = x;
+                }
+                previous = x;
+            }
+        }
+        if (best >= 0) axes.add(best);
+        java.util.Collections.reverse(axes);
+        return axes;
+    }
+
+    private static boolean boundedOpeningHeads(List<Rail> rails, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, int left, int right, float gap) {
+        return rails.stream().filter(rail -> rail.x > left + gap && rail.x < right - gap
+                && printedPrefixHead(rail, labels, prepared, source, width, height)).count() >= 2;
+    }
+
     static List<Integer> sourcePrefixCandidate(SystemRun row, SystemRun alternate, byte[] labels,
             byte[] prepared, byte[] source, int width, int height) {
         var staff = row.firstStaff;
@@ -2716,14 +2811,20 @@ final class OmrMeasurePostProcessor {
     private static List<Rail> rewindSourcePrefix(StaffRun staff, byte[] prepared, byte[] source,
             int width, int height, int start) {
         int stride = Math.max(9, Math.round(staff.gap));
+        return rewindSourcePrefix(staff, prepared, source, width, height, start, staff.left + 2 * stride, false);
+    }
+
+    private static List<Rail> rewindSourcePrefix(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int start, int seed, boolean stableGap) {
+        int stride = Math.max(9, Math.round(staff.gap));
         var rails = new ArrayList<Rail>();
         float pace = staff.slope;
-        for (int x = staff.left + 2 * stride; x >= start - stride; x -= stride) {
+        for (int x = seed; x >= start - stride; x -= stride) {
             Rail previous = rails.isEmpty() ? null : rails.get(rails.size() - 1);
             if (previous != null && previous.x - x > 4 * stride) break;
             float forecast = previous == null ? sourcePrefixFloor(staff, x, width)
                     : previous.floor + (x - previous.x) * pace;
-            float gap = previous == null ? staff.gap : previous.gap;
+            float gap = previous == null || stableGap ? staff.gap : previous.gap;
             var candidate = sourcePrefixRail(staff, prepared, source, width, height, x, forecast, gap, pace);
             if (candidate == null) continue;
             if (previous != null) {
