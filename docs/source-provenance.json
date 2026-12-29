@@ -26521,8 +26521,8 @@
     },
     "process_page.py": {
       "source_path": "tools/native-worker/process_page.py",
-      "source_sha256": "024d20415ab4d78418b10cc3980723dbdcdab5e66cdca855a0d3fc705456832c",
-      "source_normalized_sha256": "1102ee8089652c8e9cab024bfa95493f5fff22c591f8ade51e6a4bd1935d32d3",
+      "source_sha256": "0c8dd9f2beddbd7fd9dc2d73f751998592d4208273023616d0aa60c070b28d3b",
+      "source_normalized_sha256": "94e6c9d004278467102dc2c98a25653c7eb4ddfdd7b4311a93840d18685a168e",
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "standalone_sha256": "16db44ce532accfda4fc2c08a4fd7bad9b9a91cb5a15a73f71913025805ac658",
       "standalone_normalized_sha256": "86be6c8ff10a1c142f249f3a6467a389ed2f2de1222e5f481070697ec2c17c48",
@@ -26535,10 +26535,11 @@
       "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
       "release_1166_review": "The verified 1166 worker uses the same public V4 asset through LiteRT for all supported guide layouts and no longer dispatches V3 or V11 segmentation. It still owns the release runtime and cache adapter.",
-      "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score. The same preview transport validates the current Music Sheets recognition epoch 242.",
+      "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score. Detached document retry validates the worker recognition epoch and keeps the previously published layout-323 contract available through its qualified renderer.",
       "auto_contrast_roster_review": "On both V4 host routes, a failed pair of light-ink system crops can request one bounded contrast recheck. Both attempts retain original crop pixels and use the same merge proof.",
       "curled_roster_transport_review": "Windows negotiates the current product guide version; standalone passes equivalent source evidence to its nested meter-proof score and retains page-level grid warnings.",
-      "reviewed_source_state": "isolated-curled-roster-integration"
+      "reviewed_source_state": "isolated-curled-roster-integration",
+      "scoped_reviewed_app_commit": "9f8071cbc321e90ff61fc542ca6d3b5409dcdde6"
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
