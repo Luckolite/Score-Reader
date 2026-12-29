@@ -36449,14 +36449,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CourtesyCancellationClosing.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CourtesyCancellationClosing.java",
       "license": "Apache-2.0",
-      "source_sha256": "c94be93c2e26ba9197eeaaf7d1b9059c3d7b85b4ea3894cb3f4900bf3416fa30",
-      "source_normalized_sha256": "c94be93c2e26ba9197eeaaf7d1b9059c3d7b85b4ea3894cb3f4900bf3416fa30",
-      "standalone_sha256": "43466a9048d788b2e43509aa3c543a643d7e26d76748a431b24216e7b6ce03d1",
-      "standalone_normalized_sha256": "43466a9048d788b2e43509aa3c543a643d7e26d76748a431b24216e7b6ce03d1",
+      "source_sha256": "f174d125b6c6da7291509cff25eaa0ff4ead537a203640dc1d4ceb97b07fc784",
+      "source_normalized_sha256": "f174d125b6c6da7291509cff25eaa0ff4ead537a203640dc1d4ceb97b07fc784",
+      "standalone_sha256": "b6d08d75793d954f34958088bba16a4732b8589942d34ed1f6b78aaac5517f92",
+      "standalone_normalized_sha256": "b6d08d75793d954f34958088bba16a4732b8589942d34ed1f6b78aaac5517f92",
       "reviewed_source_state": "isolated-courtesy-closing-integration",
       "courtesy_closing_review": "Both decoders end a single-staff playable range at a double rule only when both raster planes prove a cancellation preview and the tail has no independent note or rest.",
       "staff_header_ownership_review": "Both decoders refit a short local staff tail in both source planes, locate the finite double closing rule, and prove the cautionary natural at its physical pitch without extending the playable grid.",
-      "rectified_staff_frame_review": "Reads the closing pair and adjacent natural in a bounded frame dewarped along the accepted staff and rejects optically supported competing ink."
+      "rectified_staff_frame_review": "Reads the closing pair and adjacent natural in a bounded frame dewarped along the accepted staff and rejects optically supported competing ink.",
+      "scoped_reviewed_app_commit": "307df816d1cb78c193b768ea479e1f5463347377",
+      "sheared_courtesy_source_review": "Restore the matching camera-shear helper used by the paired curved closing pass and guard its sampling bounds."
     },
     "CodaInstructionSymbolTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CodaInstructionSymbolTest.java",

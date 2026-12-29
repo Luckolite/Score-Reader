@@ -226,6 +226,62 @@ final class CourtesyCancellationClosing {
         return new Witness(Math.round(left+accepted.boundary()/scale),x,pitchY,phase[0],phase[1]);
     }
 
+    /**
+     * Camera shear can move the vertical strokes several columns between the rails.
+     * Test shape in the local patch, then report pitch from the independently traced rails.
+     */
+    static Witness atShearedTracedEnding(byte[] labels, byte[] prepared, byte[] source, int width, int height,
+            int fringe, float gap, StaffPitchTrack track) {
+        if (gap < 10 || gap > 24 || fringe < gap * 12 || fringe + gap * 6 >= width || track == null) return null;
+        final float scale=1.5f;
+        int left=Math.round(fringe-11*gap), right=Math.round(fringe+4*gap);
+        int w=Math.round((right-left)*scale), h=Math.round(11*gap*scale);
+        float bottom=8*gap*scale, localGap=gap*scale;
+        Witness accepted=null;
+        int from=Math.round((fringe-left)*scale-5.1f*localGap);
+        int to=Math.round((fringe-left)*scale-.5f*localGap);
+        int step=Math.max(2,Math.round(localGap*.35f));
+        for(float shear:new float[]{-.20f,-.15f,-.10f,-.05f,.05f,.10f,.15f,.20f}) {
+            byte[] localLabels=new byte[w*h], localPrepared=new byte[w*h], localSource=new byte[w*h];
+            for(int y=0;y<h;y++) for(int x=0;x<w;x++) {
+                float column=left+(x+(y-bottom)*shear)/scale;
+                if (column < 0 || column + 1 >= width) return null;
+                float[] rail=track.at(column);
+                if(rail==null||rail[1]<gap*.8f||rail[1]>gap*1.2f) return null;
+                float row=rail[0]+(y-bottom)*rail[1]/localGap;
+                if(row<0 || row+1>=height)return null;
+                int at=y*w+x;
+                localLabels[at]=labels[Math.round(row)*width+Math.round(column)];
+                localPrepared[at]=interpolate(prepared,width,column,row);
+                localSource[at]=interpolate(source,width,column,row);
+            }
+            for(float visualGap:new float[]{localGap*.87f,localGap*.92f,localGap*.98f,localGap}) {
+                for(int slide=-Math.round(localGap*1.2f);slide<=Math.round(localGap*1.2f);slide+=2) {
+                    int top=Math.round(bottom-4*visualGap)+slide;
+                    for(int x=from;x<to;x+=step) {
+                        var closed=closedDoubleRule(localPrepared,localSource,w,x,x+step,top,visualGap);
+                        if(closed==null)continue;
+                        int end=closed.center()+Math.round(3*visualGap);
+                        var shape=prove(localLabels,localPrepared,localSource,w,end,top,
+                                new float[]{top+4*visualGap,visualGap},closed,true);
+                        if(shape==null)continue;
+                        float sourceX=left+(shape.x()+(shape.pitchY()-bottom)*shear)/scale;
+                        float[] rail=track.at(sourceX);
+                        float pitchY=rail[0]+(shape.pitchY()-bottom)*rail[1]/localGap;
+                        if(Math.abs(sourceX-fringe)>gap*3 || Math.abs((rail[0]-pitchY)*2/rail[1]
+                                - Math.round((rail[0]-pitchY)*2/rail[1]))>.43f) continue;
+                        int boundary=Math.round(left+(closed.center()+(-2*localGap)*shear)/scale);
+                        var known=new Witness(boundary,sourceX,pitchY,rail[0],rail[1]);
+                        if(accepted!=null&&(Math.abs(accepted.x()-sourceX)>gap*.42f
+                                || Math.abs(accepted.pitchY()-pitchY)>gap*.28f)) return null;
+                        accepted=known;
+                    }
+                }
+            }
+        }
+        return accepted;
+    }
+
     private static byte interpolate(byte[] ink, int width, float x, float y) {
         int left = (int) x, top = (int) y, at = top * width + left;
         float dx = x - left, dy = y - top;
