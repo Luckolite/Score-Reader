@@ -20123,15 +20123,15 @@
       "source_path": "tools/native-worker/guide_layout_wire.py",
       "standalone_path": "src/sheet_music_recognition/guide_layout_wire.py",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
+      "reviewed_app_commit": "25bbe72509af72e40d52f3b756311a4a251e4fde",
       "reviewed_source_state": "committed-app-source",
-      "parallel_interpreter_review": "Shared camera-frame, curvature, and written-span encoding with unchanged support gates in each distribution.",
-      "source_sha256": "21986c42596d8718f7a74d7fbd935b94556fbeb136f334bbd45baf28e3358898",
-      "source_normalized_sha256": "21986c42596d8718f7a74d7fbd935b94556fbeb136f334bbd45baf28e3358898",
+      "parallel_interpreter_review": "The worker delegates camera geometry and sequential written spans to Score Reader and appends its printed barline table from guide 318.",
+      "source_sha256": "30f6ee42658c2fb0080779314a63b64e3892d719b55ba7fde9af7eab99ed226d",
+      "source_normalized_sha256": "30f6ee42658c2fb0080779314a63b64e3892d719b55ba7fde9af7eab99ed226d",
       "standalone_sha256": "c4f4314205671496b4f9af425739c6d984690b8e901a88ee7e22ed57ec22de36",
       "standalone_normalized_sha256": "c4f4314205671496b4f9af425739c6d984690b8e901a88ee7e22ed57ec22de36",
-      "layout_review": "Both camera_frame_bytes functions allow exact turns while rejecting reflections. The app-only version 318 printed barline block remains separate and the previous app hash remains pinned.",
-      "integrated_source_review": "The same camera corner, curvature and written-span validation is followed by a printed barline table starting with guide 318 in the worker. Standalone supports guide versions 260 through 308 and exposes printedBarlineStyles to MusicXML in its page result."
+      "layout_review": "The shared camera geometry allows exact turns and rejects reflections. The worker retains its existing printed barline record layout.",
+      "integrated_source_review": "Guide writers retain their distribution-specific support gates and use the same camera and written-span encoder."
     },
     "ScorePageLayout.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScorePageLayout.java",
