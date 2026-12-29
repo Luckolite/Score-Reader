@@ -2885,11 +2885,11 @@
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "83910b48dfd0eabf75dc660463119c6da48c9051c92e08c6acbfdaf69f563bce",
-      "source_normalized_sha256": "83910b48dfd0eabf75dc660463119c6da48c9051c92e08c6acbfdaf69f563bce",
+      "source_sha256": "984b0346bf9945da343f0ee91ff59e7f22a5946e75559ded7822aa22e7f42448",
+      "source_normalized_sha256": "58e249ccfef8c73c731ced7b1573b5568eff531cf988593219aa5d44f1b0c88f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "c108706bb8a5795d9b7629eea0cb43a90b915a3614e625131a8ff5d0d31a63fc",
-      "standalone_normalized_sha256": "c108706bb8a5795d9b7629eea0cb43a90b915a3614e625131a8ff5d0d31a63fc",
+      "standalone_sha256": "57613d69f4c729b82b96af33a397ecfccdf51176d199ab8d3eaae8a230e4f165",
+      "standalone_normalized_sha256": "57613d69f4c729b82b96af33a397ecfccdf51176d199ab8d3eaae8a230e4f165",
       "license": "Apache-2.0",
       "reviewed_app_commit": "f33e2cf6122378b61d9c419aacb9908aec098947",
       "reviewed_source_state": "committed-app-source",
@@ -2908,7 +2908,10 @@
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of PairedStaffHeader.",
       "sequence107_review": "Verify inset numerals and clipped final sharps using independently placed signatures.",
       "sequence108_review": "Require ten locally fitted lines for recovered keys and check bass clef dots.",
-      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions."
+      "accuracy_review": "Join split staves only with printed connectors, compatible signatures, closed voices and registered noteheads. Check clef and ledger ink. Require compatible physical page identity before carrying directions.",
+      "registered_opening_proof_review": {
+        "scope": "Both routes sample the two printed headers in their physical staff frames and verify quiet space up to the independently measured shaft faces."
+      }
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -8463,12 +8466,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "0ff646a177752ffa3cdd4c182f719595ff97d20fba6495969e1546ed868005e0",
+      "source_sha256": "602910ddad06d5ff19d2340d22c51bf408b0740f06f5cc9e809e3f3c5e452acf",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "59cb03b3c14627d2be1903135fe0f3c4eaad911e0d7946c9eeebe93561a7b61a",
+      "source_normalized_sha256": "57ed321e206716f79063b433581d323787fda69c99fac3828059569df0d26203",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "83c218a1ff8281067b7e16b1d659a5fefc2c3bb90b25b1be8eb556776f9c633f",
+      "standalone_sha256": "9a8b716ce517773ca989e22249e9938dc0a1f59900e33343bc856e7961ee0346",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "7ed12e3cf94c86be980f1eb0d62541f91021f7f0",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8488,7 +8491,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "83c218a1ff8281067b7e16b1d659a5fefc2c3bb90b25b1be8eb556776f9c633f",
+      "standalone_normalized_sha256": "9a8b716ce517773ca989e22249e9938dc0a1f59900e33343bc856e7961ee0346",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8557,6 +8560,9 @@
       },
       "asymmetric_edge_staff_review": {
         "scope": "Both decoders reject asymmetric frame seams without physical staff rules inside their claimed extent or in the short edge pocket."
+      },
+      "registered_opening_proof_review": {
+        "scope": "Both routes certify a complete untimed header before a registered two-staff divider and suppress only its provisional measure."
       }
     },
     "OmrScoreInterpreter.java": {
@@ -12620,17 +12626,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "e48f153bcf0fde5c3b11eebeb8140f92c98a919067a38b97639e8acf2250fd0b",
+      "source_sha256": "b2f057ce39e06b299832f020c826a643d5703b8e040121d073ccd5245eea2888",
       "review_note": "Both timing paths reuse verified rapid rails during a score timing session.",
-      "source_normalized_sha256": "e48f153bcf0fde5c3b11eebeb8140f92c98a919067a38b97639e8acf2250fd0b",
+      "source_normalized_sha256": "9095332de9aab779947c457ecfd3a9f0de30ed81ce7416ce99f4f1a628c880a2",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "62bd0d34fb7c3ef3e26739836ce949c8cd8b9d1bb27faa775fec4d6f9ca2acf6",
+      "standalone_sha256": "496e7cf5c69587293b66a7fb2cd22c9d08c9f8cec3844bb0c1460ffaf8682aae",
       "reviewed_app_commit": "a2a50eb9c03fb104a07cdc52085a8dd1d1d22955",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "62bd0d34fb7c3ef3e26739836ce949c8cd8b9d1bb27faa775fec4d6f9ca2acf6",
+      "standalone_normalized_sha256": "496e7cf5c69587293b66a7fb2cd22c9d08c9f8cec3844bb0c1460ffaf8682aae",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12664,7 +12670,10 @@
       "printed_review": "Both timing engines consult the same verified placement scope. Android also binds the scope on a marked guide session. Standalone preserves the accepted events in its document because its guide 302 has no marker.",
       "braced_tie_clock_review": "The recognized brace seam anchors an otherwise spatial terminal attack to its written release when the verified hand has a matching downbeat continuation, preserving note lengths and established clock authority.",
       "scoped_reviewed_app_commit": "2ab9f7a9946a298d62f0b7463a4d20b1e67c9354",
-      "beam_chain_review": "Both decoders preserve original same-staff durations and opposed-voice witnesses when a proved cross-staff edge joins their printed beams."
+      "beam_chain_review": "Both decoders preserve original same-staff durations and opposed-voice witnesses when a proved cross-staff edge joins their printed beams.",
+      "registered_opening_proof_review": {
+        "scope": "A written full-measure sustain independently anchors the first moving attacks in the same column and physical staff."
+      }
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -36321,6 +36330,18 @@
       "standalone_sha256": "6094f757d577984e81dacefcb1d5636d040d1738126d64be7967f2b969ad6c00",
       "standalone_normalized_sha256": "6094f757d577984e81dacefcb1d5636d040d1738126d64be7967f2b969ad6c00",
       "review": "Original synthetic pixels protect genuine one-plane rules and short edge staff pockets."
+    },
+    "ScoreNoteTimingTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreNoteTimingTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreNoteTimingTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "70cf41922055331d5b5f4d3aab89198756320957d7330613725033bb438f23eb",
+      "source_normalized_sha256": "0d579f1fb671ebb3172c98e7857124bed5351187b28627be4e04c4fe5504c9ba",
+      "standalone_sha256": "daf5cf1a37833e1422b9b1f32cdf7ce851e86b06ffdcc736093b956c45947fe1",
+      "standalone_normalized_sha256": "daf5cf1a37833e1422b9b1f32cdf7ce851e86b06ffdcc736093b956c45947fe1",
+      "registered_opening_proof_review": {
+        "scope": "The original timing fixture tests the anchored attack, an explicit rest, and a later attack in a separate column."
+      }
     }
   },
   "finite_curved_approach_review": {

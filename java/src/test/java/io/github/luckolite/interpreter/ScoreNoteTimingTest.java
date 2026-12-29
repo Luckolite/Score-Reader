@@ -11,6 +11,23 @@ import static org.junit.Assert.assertEquals;
 
 public final class ScoreNoteTimingTest {
     @Test
+    public void writtenFullBarHoldAnchorsItsIndependentChord() {
+        var hold = new ScoreNoteEvent(2, .167f, 1, 0, 2, .25f, false,
+                0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.DURATION_WHOLE);
+        var attack = new ScoreNoteEvent(2, .161f, 5, 0, 2, .25f, false,
+                1, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.DURATION_QUARTER)
+                .withStemDirection(-1);
+        var other = new ScoreNoteEvent(2, .362f, 4, 0, 2, .25f, false,
+                0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.DURATION_QUARTER)
+                .withStemDirection(-1);
+        assertEquals(0, ScoreNoteTiming.beatInMeasure(attack, List.of(attack, hold, other), 4), .0001);
+
+        var withRest = attack.withLeadingRest(.5f);
+        org.junit.Assert.assertTrue(ScoreNoteTiming.beatInMeasure(withRest, List.of(withRest, hold, other), 4) > 0);
+        org.junit.Assert.assertTrue(ScoreNoteTiming.beatInMeasure(other, List.of(hold, other), 4) > 0);
+    }
+
+    @Test
     public void closedGraceLedBarRetainsTheRestBeforeItsPrincipal() {
         var grace = new ScoreNoteEvent(0, .28f, 5, 0, 1, .3f, false, 0, 2)
                 .withArticulations(NoteOrnament.GRACE).withLeadingRest(1.5f);

@@ -1097,6 +1097,7 @@ public final class ScoreNoteTiming {
             return onset + (grace.index < 0 ? budget : budget * grace.attack / grace.count);
         }
         double safeBeats = Math.max(.125, Math.min(128, beatsPerMeasure));
+        if (writtenFullMeasureDownbeat(target, notes, safeBeats)) return 0;
         if (safeBeats == 4 && target.staffCount() == 2 && target.staffIndex() == 0
                 && target.stemDirection() == 1 && target.beamCount() == 2) {
             double alternating = PianoHookAndBeamAliases.alternatingOnset(target, measureNotes(target, notes));
@@ -1193,6 +1194,32 @@ public final class ScoreNoteTiming {
         double terminal = terminalEighth(target, notes, safeBeats, aligned);
         if (terminal != aligned || timing == null || timing.tremoloAdvances.containsKey(target)) return terminal;
         return ClosingAttack.align(timing.meteredScore, target, notes, safeBeats, terminal);
+    }
+
+    // A stemless full-bar note anchors any independent attack in its own
+    // column. A page-wide estimate for the header cannot introduce a rest here.
+    private static boolean writtenFullMeasureDownbeat(ScoreNoteEvent target,
+            List<ScoreNoteEvent> notes, double span) {
+        if (span != 4 || target.staffCount() < 2 || target.stemDirection() == 0
+                || target.positionInMeasure() > .25f || !metricalNote(target)
+                || target.leadingRestBeats() != 0 || target.tupletDivisor() != 1
+                || target.tiedFromPrevious()) return false;
+        var session = SESSION.get();
+        if (target.measureIndex() == 0 && session != null && session.meteredScore != null
+                && session.meteredScore.openingPickup()) return false;
+        boolean hold = false;
+        for (var note : measureNotes(target, notes)) {
+            if (note.staffCount() != target.staffCount() || note.staffIndex() != target.staffIndex()) continue;
+            float distance = note.positionInMeasure() - target.positionInMeasure();
+            if (distance < -SAME_ONSET_POSITION) return false;
+            if (distance > SAME_ONSET_POSITION) continue;
+            if (note.leadingRestBeats() != 0 || grace(note)) return false;
+            hold |= note.stemDirection() == 0 && note.beamCount() == 0
+                    && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
+                    && note.tupletDivisor() == 1 && note.augmentationDots() == 0
+                    && note.followingRestBeats() == 0 && metricalNote(note);
+        }
+        return hold;
     }
 
     // Spatial quantization can put the last eighth on the final sixteenth.

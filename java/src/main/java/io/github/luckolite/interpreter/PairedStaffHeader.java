@@ -121,14 +121,27 @@ final class PairedStaffHeader {
         }
 
         Strip(byte[] labels, byte[] gray, int w, int h, int x, float top, float gap, int expected) {
+            this(labels, gray, w, h, x, top, gap, expected, null);
+        }
+
+        Strip(byte[] labels, byte[] gray, int w, int h, int x, float top, float gap,
+                int expected, StaffPitchTrack track) {
+            float[][] columnPhase = null;
+            if (track != null) {
+                columnPhase = new float[COLS][];
+                for (int i = 0; i < COLS; i++) columnPhase[i] = track.at(x + i * gap / 10);
+            }
             for (int y = 0; y < ROWS; y++) {
-                int py = Math.round(top + (y - TOP) * gap / 10);
-                if (py < 0 || py >= h) continue;
+                int flatY = Math.round(top + (y - TOP) * gap / 10);
+                if (columnPhase == null && (flatY < 0 || flatY >= h)) continue;
                 boolean rail = (y - TOP + 31) % 10 < 3;
                 int glyph = 0, dark = 0;
                 for (int i = COLS - 1; i >= 0; i--) {
                     int px = Math.round(x + i * gap / 10);
-                    if (px >= w) continue;
+                    if (px < 0 || px >= w) continue;
+                    float[] phase = columnPhase == null ? null : columnPhase[i];
+                    int py = phase == null ? flatY : Math.round(phase[0] + (y - TOP - 40) * phase[1] / 10);
+                    if (py < 0 || py >= h) continue;
                     int p = py * w + px;
                     boolean on = !rail && (gray[p] & 255) < 145;
                     symbols[i][y] = glyph = glyph << 1 | (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY ? 1 : 0);
@@ -754,21 +767,39 @@ final class PairedStaffHeader {
         return keyOnlyRepeatPrefix(a, b, limit, true) || keyOnlyRepeatPrefix(a, b, limit, false);
     }
 
+    static boolean registeredHeaderBeforeRule(byte[] labels, byte[] gray, int width, int height,
+            int origin, float gap, StaffPitchTrack hi, StaffPitchTrack lo, int upperFace, int lowerFace) {
+        for (int shift = 0; shift <= Math.round(gap * 1.1f); shift += Math.max(2, Math.round(gap * .27f))) {
+            int left = origin + shift;
+            var a = new Strip(labels, gray, width, height, left, 0, gap, ScoreNoteEvent.CLEF_UNKNOWN, hi);
+            var b = new Strip(labels, gray, width, height, left, 0, gap, ScoreNoteEvent.CLEF_UNKNOWN, lo);
+            if (a.clef == ScoreNoteEvent.CLEF_UNKNOWN || b.clef == ScoreNoteEvent.CLEF_UNKNOWN) continue;
+            int u = Math.min(COLS - 1,(int) Math.floor((upperFace - left - 3) * 10 / gap));
+            int l = Math.min(COLS - 1,(int) Math.floor((lowerFace - left - 3) * 10 / gap));
+            if (keyOnlyRepeatPrefix(a, b, u, l, true) || keyOnlyRepeatPrefix(a, b, u, l, false)) return true;
+        }
+        return false;
+    }
+
     private static boolean keyOnlyRepeatPrefix(Strip a, Strip b, int limit, boolean flat) {
+        return keyOnlyRepeatPrefix(a, b, limit, limit, flat);
+    }
+
+    private static boolean keyOnlyRepeatPrefix(Strip a, Strip b, int upperLimit, int lowerLimit, boolean flat) {
         int left = a.end, right = b.end, count = 0;
         for (int i = 0; i < 7; i++) {
             Hit one = a.rawAccidental(flat, i, left), two = b.rawAccidental(flat, i, right);
             if (one.score < .61f || two.score < .61f || one.score + two.score < 1.32f
                     || Math.abs(one.left - two.left) > 5 || one.left < left - 2 || two.left < right - 2
-                    || Math.max(one.right, two.right) > limit - 8) break;
+                    || one.right > upperLimit - 8 || two.right > lowerLimit - 8) break;
             if (!quietHeaderColumns(a, left + 3, one.left - 2)
                     || !quietHeaderColumns(b, right + 3, two.left - 2)) return false;
             left = one.right;
             right = two.right;
             count++;
         }
-        return count >= 2 && quietHeaderColumns(a, left + 3, limit)
-                && quietHeaderColumns(b, right + 3, limit);
+        return count >= 2 && quietHeaderColumns(a, left + 3, upperLimit)
+                && quietHeaderColumns(b, right + 3, lowerLimit);
     }
 
     private static boolean quietHeaderColumns(Strip strip, int start, int end) {

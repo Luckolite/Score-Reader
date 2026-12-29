@@ -144,6 +144,7 @@ final class OmrMeasurePostProcessor {
         reconnectFadedStaffTails(systems, labels, gray, source, width, height, origins);
         completeRegisteredCurvedClosures(systems, labels, gray, source, width, height, origins);
         retireFalseMarginSystems(systems,labels,gray,source,width,height,origins);
+        markUntimedJoinedHeaders(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -8091,6 +8092,7 @@ final class OmrMeasurePostProcessor {
         int openingMeterCut = -1;
         for (int index = 0; index + 1 < boundaries.size(); index++) {
             int rawLeft = boundaries.get(index), rawRight = boundaries.get(index + 1);
+            if (index == 0 && rawRight == system.untimedHeaderCut) continue;
             if (gray != null && index + 2 == boundaries.size() && system.members.size() == 1
                     && system.lastStaff.track != null) {
                 float[] phase = system.lastStaff.track.at(rawRight);
@@ -8502,6 +8504,63 @@ final class OmrMeasurePostProcessor {
         float bottom = local == null ? staff.bottom + staff.slope * (x - width * .5f) : local[0];
         return StaffMeterCounterInk.threeOverFourCounters(gray, width, height, x,
                 Math.round(bottom - 4 * gap), Math.round(bottom), gap);
+    }
+
+    /** Establish that a joined divider terminates a header before a bar gets time. */
+    private static void markUntimedJoinedHeaders(List<SystemRun> systems, byte[] labels, byte[] gray,
+            byte[] source, int width, int height) {
+        if (source == null || gray == null || source == gray || source.length != gray.length) return;
+        for (var row : systems) {
+            if (row.members.size() != 2 || row.boundaries.size() < 3 || row.gap < 10 || row.gap > 28) continue;
+            var hi = row.firstStaff;
+            var lo = row.lastStaff;
+            if (hi.track == null || lo.track == null || Math.abs(hi.gap - lo.gap) >= row.gap * .12f) continue;
+            int origin = row.boundaries.get(0), cut = row.boundaries.get(1), next = row.boundaries.get(2);
+            float gap = row.gap;
+            if (cut - origin < gap * 5 || cut - origin > gap * 16 || next - cut < gap * 5) continue;
+            var u = hi.track.at(cut);
+            var l = lo.track.at(cut);
+            int top = Math.round(u[0]), bottom = Math.round(l[0] - 4 * l[1]);
+            if (top < 0 || bottom >= height || bottom - top < gap * 1.5f) continue;
+            boolean joined = false;
+            int radius = Math.round(gap * .4f);
+            for (int x = cut - radius; x <= cut + radius && !joined; x++)
+                joined = verticalRuleAt(source, width, x, top, bottom, gap)
+                        && verticalRuleAt(gray, width, x, top, bottom, gap);
+            if (!joined) continue;
+            int upperFace = staffStrokeFace(hi.track, source, gray, width, height, cut, gap);
+            int lowerFace = staffStrokeFace(lo.track, source, gray, width, height, cut, gap);
+            if (upperFace < 0 || lowerFace < 0 || Math.abs(upperFace - lowerFace) > gap * .85f) continue;
+            int sample = cut - Math.round(gap * 2.05f);
+            var observedU = pocketStaffRules(gray, width, height, hi, sample);
+            var observedL = pocketStaffRules(gray, width, height, lo, sample);
+            if (observedU == null || observedL == null) continue;
+            float headerGap = (observedU[4] - observedU[0] + observedL[4] - observedL[0]) / 8f;
+            boolean raw = PairedStaffHeader.registeredHeaderBeforeRule(labels, source, width, height, origin, headerGap,
+                    hi.track, lo.track, upperFace, lowerFace);
+            boolean prepared = PairedStaffHeader.registeredHeaderBeforeRule(labels, gray, width, height, origin, headerGap,
+                    hi.track, lo.track, upperFace, lowerFace);
+            if (raw && prepared) row.untimedHeaderCut = cut;
+        }
+    }
+
+    private static int staffStrokeFace(StaffPitchTrack track, byte[] source, byte[] gray,
+            int width, int height, int cut, float gap) {
+        int run = 0;
+        int minimum = Math.max(2, Math.round(gap * .18f));
+        for (int x = Math.max(0, cut - Math.round(gap * 1.9f)); x <= Math.min(width - 1, cut); x++) {
+            var f = track.at(x);
+            int top = Math.round(f[0] - 4 * f[1]), bottom = Math.round(f[0]);
+            if (top < 0 || bottom >= height) return -1;
+            int common = 0;
+            for (int y = top; y <= bottom; y++) {
+                int at = y * width + x;
+                if ((source[at] & 255) < 145 && (gray[at] & 255) < 145) common++;
+            }
+            run = common >= (bottom - top + 1) * .78f ? run + 1 : 0;
+            if (run >= minimum) return x - run + 1;
+        }
+        return -1;
     }
 
     private static int openingRepeatKeyPocket(byte[] labels, byte[] gray, int width, int height,
@@ -9087,6 +9146,7 @@ final class OmrMeasurePostProcessor {
         StaffRun lastStaff;
         StaffPitchTrack openingUpper, openingLower;
         int continuationLastRail=-1;
+        int untimedHeaderCut = -1;
         final List<StaffRun> members = new ArrayList<>();
 
         SystemRun(StaffRun staff) {
