@@ -151,6 +151,8 @@ final class OmrMeasurePostProcessor {
         markUntimedJoinedHeaders(systems, labels, gray, source, width, height);
         for (var system : systems)
             system.boundaries = reconcileJoinedDividers(system, gray, source, width, height);
+        for (var system : systems)
+            system.boundaries = reconcileUnsupportedMemberCuts(system, gray, source, width, height);
         recoverSourcePrefixes(systems, labels, gray, source, width, height, origins);
         recoverBoundedSourceOpenings(systems, labels, gray, source, width, height, origins);
         recoverLocalPrintedClosings(systems, labels, gray, source, width, height, origins);
@@ -218,6 +220,71 @@ final class OmrMeasurePostProcessor {
             return List.copyOf(retained);
         }
         return cuts;
+    }
+
+    /** A member's open crop edge does not vote for a measure separator on the pair. */
+    private static List<Integer> reconcileUnsupportedMemberCuts(SystemRun row, byte[] prepared, byte[] raw,
+            int width, int height) {
+        var cuts = row.boundaries;
+        if (row.members.size() != 2 || cuts.size() < 6 || raw == prepared || raw == null || prepared == null
+                || raw.length != prepared.length) return cuts;
+        var upper = row.firstStaff;
+        var lower = row.lastStaff;
+        float gap = row.gap;
+        if (gap < 8 || gap > 28) return cuts;
+        int tolerance = Math.round(gap * .6f);
+        var retained = new ArrayList<>(cuts);
+        for (int i = 2; i + 1 < cuts.size(); i++) {
+            int x = cuts.get(i), left = cuts.get(i - 1), right = cuts.get(i + 1);
+            boolean upperEdge = atMemberEdge(upper, x, tolerance);
+            boolean lowerEdge = atMemberEdge(lower, x, tolerance);
+            boolean upperCut = ownsInteriorCut(upper.boundaries, x, tolerance);
+            boolean lowerCut = ownsInteriorCut(lower.boundaries, x, tolerance);
+            boolean openEdge = upperEdge && x > lower.left + gap * 3 && x < lower.right - gap * 3
+                    || lowerEdge && x > upper.left + gap * 3 && x < upper.right - gap * 3;
+            boolean isolatedVote = upperCut != lowerCut && Math.min(x - left, right - x) <= gap * 5
+                    && Math.max(x - left, right - x) >= gap * 10;
+            if ((!openEdge && !isolatedVote) || upperCut && lowerCut || (upperEdge && lowerEdge)
+                    || !joinedDividerAt(upper, lower, raw, prepared, width, height, left, gap)
+                    || !joinedDividerAt(upper, lower, raw, prepared, width, height, right, gap)) continue;
+            boolean convention = false;
+            for (int j = 1; j + 1 < cuts.size(); j++) {
+                if (Math.abs(j - i) < 2) continue;
+                if (joinedDividerAt(upper, lower, raw, prepared, width, height, cuts.get(j), gap)) {
+                    convention = true;
+                    break;
+                }
+            }
+            if (!convention) continue;
+
+            int upperFloor = Math.round(dividerStaffFloor(upper, x, width));
+            float lowerGap = dividerStaffGap(lower, x);
+            int lowerTop = Math.round(dividerStaffFloor(lower, x, width) - 4 * lowerGap);
+            int inset = Math.round(gap * .45f);
+            if (!(axisQuarterSupport(raw, width, height, x, upperFloor + inset, lowerTop - inset, gap) <= .18f
+                    && axisQuarterSupport(prepared, width, height, x, upperFloor + inset, lowerTop - inset, gap) <= .18f)
+                    || hasIndependentStaffRule(upper, x, raw, prepared, width, height)
+                    || hasIndependentStaffRule(lower, x, raw, prepared, width, height)) continue;
+            retained.remove(Integer.valueOf(x));
+        }
+        return retained.size() == cuts.size() ? cuts : List.copyOf(retained);
+    }
+
+    private static boolean atMemberEdge(StaffRun staff, int x, int tolerance) {
+        return Math.abs(x - staff.left) <= tolerance || Math.abs(x - staff.right) <= tolerance;
+    }
+
+    private static boolean hasIndependentStaffRule(StaffRun staff, int x, byte[] raw, byte[] prepared,
+            int width, int height) {
+        float gap = dividerStaffGap(staff, x);
+        int bottom = Math.round(dividerStaffFloor(staff, x, width));
+        int top = Math.round(bottom - 4 * gap);
+        if (!(axisQuarterSupport(raw, width, height, x, top, bottom, gap) <= .25f
+                && axisQuarterSupport(prepared, width, height, x, top, bottom, gap) <= .25f)) return true;
+        int first = Math.max(0, x - Math.round(gap)), last = x + Math.round(gap);
+        int a = PrintedRepeatGlyphs.provedColumns(raw, width, height, top, bottom, gap).nextSetBit(first);
+        int b = PrintedRepeatGlyphs.provedColumns(prepared, width, height, top, bottom, gap).nextSetBit(first);
+        return a >= 0 && a <= last || b >= 0 && b <= last;
     }
 
     private static boolean joinedDividerAt(StaffRun upper, StaffRun lower, byte[] raw, byte[] prepared,

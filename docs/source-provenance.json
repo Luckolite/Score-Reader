@@ -8525,12 +8525,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "bbeb5c4dce5f7cfd018f38d3c25f049c2d6f34dc73fccaa07cf829a4020bb21f",
+      "source_sha256": "7dd59e5f8ba22fb5ef4ec684ce2654b176849b8a91627edbc5a46e5f99899586",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "bbeb5c4dce5f7cfd018f38d3c25f049c2d6f34dc73fccaa07cf829a4020bb21f",
+      "source_normalized_sha256": "7dd59e5f8ba22fb5ef4ec684ce2654b176849b8a91627edbc5a46e5f99899586",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "5ebcfd36081505f9e6bc6d6ea30b9442ca8583e7b3f527d95e10af3e7e4a896f",
+      "standalone_sha256": "d1e2ce50b3cb39719f01b336b2f9bcf94a956a150b11a3b5fc41663b7cda21df",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "7ed12e3cf94c86be980f1eb0d62541f91021f7f0",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8550,7 +8550,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "5ebcfd36081505f9e6bc6d6ea30b9442ca8583e7b3f527d95e10af3e7e4a896f",
+      "standalone_normalized_sha256": "d1e2ce50b3cb39719f01b336b2f9bcf94a956a150b11a3b5fc41663b7cda21df",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8632,7 +8632,8 @@
       "source_prefix_ownership_review": "Recover a clipped single-staff opening from a matching original-raster system only with an agreeing retained suffix, local rail continuity, a finite printed divider and head evidence. Preserve independent existing dividers even when segmentation does not mark them.",
       "bounded_source_opening_review": "Admit a complete clipped single-staff interval only when two independently seeded traces corroborate its finite dividers and the retained anchor, with source-owned heads in the newly covered spans.",
       "verified_curved_closing_review": "Corroborate curved singleton endings in both rasters, recover a closing measure or use the verified ending rails for pitch without changing the grid.",
-      "refitted_opening_divider_review": "For a wide opening measure with a displaced staff estimate, require two source fits and a single independently supported finite divider."
+      "refitted_opening_divider_review": "For a wide opening measure with a displaced staff estimate, require two source fits and a single independently supported finite divider.",
+      "joint_member_edge_review": "A joint bar needs independent printed support at a member crop edge or a short split voted by only one lane. Neighboring connected rules, both raster planes, and repeat evidence govern the reconciliation."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -36184,6 +36185,16 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LocalStaffOwnershipTest.java",
       "standalone_sha256": "7cab327554f73d7ac8c81fc13673326a5b3b75e4819e2011a57b5d8bcca7a2ef",
       "standalone_normalized_sha256": "7cab327554f73d7ac8c81fc13673326a5b3b75e4819e2011a57b5d8bcca7a2ef"
+    },
+    "PairMemberEdgeTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Original synthetic test for unsupported member edges and legitimate separate rules.",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairMemberEdgeTest.java",
+      "source_sha256": "a5b9d8a53ca61c10c02e12f2d5117634f6fd2cef34f3958eda4593e1829cee96",
+      "source_normalized_sha256": "a5b9d8a53ca61c10c02e12f2d5117634f6fd2cef34f3958eda4593e1829cee96",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairMemberEdgeTest.java",
+      "standalone_sha256": "521f7fdcd77a588416c89281a2c4e1a7316072ee5132af8c2ba5940e4017eb6d",
+      "standalone_normalized_sha256": "521f7fdcd77a588416c89281a2c4e1a7316072ee5132af8c2ba5940e4017eb6d"
     },
     "JoinedDividerOwnershipTest.java": {
       "license": "Apache-2.0",
