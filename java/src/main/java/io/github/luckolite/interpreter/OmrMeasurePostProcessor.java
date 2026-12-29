@@ -111,6 +111,7 @@ final class OmrMeasurePostProcessor {
                     systems.remove(i);
         joinRuledEnsemble(systems, staffs, labels, gray, width, height);
         groupSpacedParts(systems, staffs, labels, gray, width, height);
+        recoverRepeatedThreeStaffRows(systems, gray, source, width, height);
         joinClippedEnsemble(systems, staffs, labels, gray, width, height);
         connectedPairDividers(systems, labels, gray, source, width, height);
         recoverCorroboratedSingleStaffDividers(systems, labels, gray, source, width, height);
@@ -3098,6 +3099,67 @@ final class OmrMeasurePostProcessor {
         if (end != 0 || joined.size() < 2) return;
         systems.clear();
         systems.addAll(joined);
+    }
+
+    /** Two established parts-over-piano systems can identify a detached lead on the same grid. */
+    private static void recoverRepeatedThreeStaffRows(List<SystemRun> systems, byte[] gray, byte[] source,
+            int width, int height) {
+        if (gray == null || source == null || source.length != gray.length) return;
+        for (int i = 2; i + 1 < systems.size(); i++) {
+            var lead = systems.get(i);
+            var accompaniment = systems.get(i + 1);
+            var prior = systems.get(i - 1);
+            var earlier = systems.get(i - 2);
+            if (lead.members.size() != 1 || accompaniment.members.size() != 2
+                    || prior.members.size() != 3 || earlier.members.size() != 3) continue;
+            var top = lead.firstStaff;
+            var middle = accompaniment.firstStaff;
+            var bottom = accompaniment.lastStaff;
+            float gap = middle.gap;
+            if (gap < 6 || gap > 30
+                    || !sameOrderedPrintedGrid(top, middle, gap, width)
+                    || !sameOrderedPrintedGrid(top, bottom, gap, width)
+                    || !fitsRepeatedThreeStaffSpacing(prior, top, middle, bottom, gap)
+                    || !fitsRepeatedThreeStaffSpacing(earlier, top, middle, bottom, gap)
+                    || !connectedByVerticalRule(gray, width, height, new SystemRun(middle), bottom,
+                            gap, false, null, source)) continue;
+            var grid = new ArrayList<Integer>();
+            grid.add(Math.min(top.left, Math.min(middle.left, bottom.left)));
+            for (int cut = 1; cut + 1 < top.boundaries.size(); cut++)
+                grid.add(Math.round((top.boundaries.get(cut) + middle.boundaries.get(cut)
+                        + bottom.boundaries.get(cut)) / 3f));
+            grid.add(Math.max(top.right, Math.max(middle.right, bottom.right)));
+            lead.members.addAll(accompaniment.members);
+            lead.lastStaff = bottom;
+            lead.bottom = bottom.bottom;
+            lead.gap = (top.gap + middle.gap + bottom.gap) / 3;
+            lead.boundaries = List.copyOf(grid);
+            systems.remove(i + 1);
+        }
+    }
+
+    private static boolean sameOrderedPrintedGrid(StaffRun a, StaffRun b, float gap, int width) {
+        if (a.boundaries.size() < 5 || a.boundaries.size() != b.boundaries.size()
+                || Math.abs(a.gap - b.gap) > gap * .15f || Math.abs(a.left - b.left) > gap * 5
+                || Math.abs(a.right - b.right) > gap * 1.25f
+                || Math.min(a.right, b.right) - Math.max(a.left, b.left) < width * .60f) return false;
+        for (int j = 1; j + 1 < a.boundaries.size(); j++)
+            if (Math.abs(a.boundaries.get(j) - b.boundaries.get(j)) > gap * .9f) return false;
+        return true;
+    }
+
+    private static boolean fitsRepeatedThreeStaffSpacing(SystemRun system, StaffRun top,
+            StaffRun middle, StaffRun bottom, float gap) {
+        StaffRun a = system.members.get(0), b = system.members.get(1), c = system.members.get(2);
+        float leadSpace = (middle.top - top.bottom) / gap;
+        float pairSpace = (bottom.top - middle.bottom) / gap;
+        float oldLead = (b.top - a.bottom) / b.gap;
+        float oldPair = (c.top - b.bottom) / b.gap;
+        return Math.abs(b.gap - gap) <= gap * .15f
+                && leadSpace >= 2 && pairSpace >= 2
+                && Math.abs(oldLead - leadSpace) <= 1
+                && Math.abs(oldPair - pairSpace) <= 1
+                && leadSpace - pairSpace >= 1 && oldLead - oldPair >= 1;
     }
 
     static boolean sameInterior(List<Integer> row, List<Integer> bass, float gap, int missing) {
