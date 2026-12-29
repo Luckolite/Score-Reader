@@ -41,12 +41,12 @@ public class ScoreLayoutMappingTest {
         assertTrue(ScoreLayoutMapping.regions("single", raw, 4, 2).isEmpty());
     }
 
-    @Test public void emptyTabPreviewCannotBlockOneSideOfASpread() {
-        var tabs = List.of(new TablatureDecoder.Staff(100, 9, -1, List.of(), List.of()));
-        byte[] raw = new byte[8];
-        for (String mode : List.of("spread", "left", "right"))
-            assertFalse(ScoreLayoutMapping.keepTabSource(ScoreLayoutMapping.regions(mode, raw, 4, 2), tabs));
-        assertTrue(ScoreLayoutMapping.keepTabSource(ScoreLayoutMapping.regions("rotate-left", raw, 4, 2), tabs));
+    @Test public void sourceLayoutProtectsOnlyConfirmedTab() {
+        var proposal = new TablatureDecoder.Staff(100, 9, -1, List.of(), List.of());
+        var confirmed = new TablatureDecoder.Staff(100, 9, -1,
+                List.of(new TablatureDecoder.Fret(150, 100, 0, 3)), List.of());
+        assertFalse(ScoreLayoutMapping.keepTabSource(List.of(proposal)));
+        assertTrue(ScoreLayoutMapping.keepTabSource(List.of(confirmed)));
     }
 
     @Test public void spreadRejectsOrphanedEventsBeforeProjection() {

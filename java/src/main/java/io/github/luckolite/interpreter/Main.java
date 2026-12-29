@@ -189,14 +189,18 @@ public final class Main {
             throw new IOException("Conflicting retry requests");
         if (cropReview != null && (cropResponse == null || review != null || rosterPacket != null))
             throw new IOException("A crop reread requires its original crop response");
+        boolean standardRoute = annotations.tabWords().isEmpty()
+                || !TablatureDecoder.hasPrintedAuthority(
+                        TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
+                                .recognized());
         var probe = new DistantSheet.Probe();
-        var regions = bridge && annotations.tabWords().isEmpty()
+        var regions = bridge && standardRoute
                 ? ScoreLayoutMapping.regions(layoutMode == null ? "auto" : layoutMode, gray, width, height)
                 : List.<ScoreImageLayout.Region>of();
         var proposal = regions.isEmpty() ? CameraPaperBoundary.perspective(gray, width, height, probe) : null;
         boolean rescue = proposal == null;
         DistantSheet.Original source = null;
-        if (annotations.tabWords().isEmpty() && (!regions.isEmpty()
+        if (standardRoute && (!regions.isEmpty()
                 || (proposal == null ? probe.pending() : proposal.distant))) {
             if (detailAvailable && cropSource == null) {
                 Files.writeString(Path.of(args[1]), json(Map.of("sourceRequest", true)), StandardCharsets.UTF_8);
@@ -226,7 +230,7 @@ public final class Main {
             if (review == null && cropResponse == null && !result.containsKey("pageLayout")) {
                 var raw = readFrame(labels, gray, decoderGray, width, height, annotations,
                         physicalPage, initialMeter, initialKey, standardViolin, false, meterProof);
-                if (raw.tabs().recognized().isEmpty()
+                if (!TablatureDecoder.hasPrintedAuthority(raw.tabs().recognized())
                         && MeasureGridReview.stronger(grid, measureGrid(raw, width, height), raw.decoded().score().measures())) {
                     var candidate = finishPage(raw, width, height, annotations, physicalPage,
                             initialMeter, initialKey, standardViolin, null, raw.decoded().score());
@@ -253,7 +257,7 @@ public final class Main {
             // The pipe sees both the preview and the response. Verify raster
             // content and the complete decoder context before reusing the preview.
             ReviewInput reviewInput = null;
-            if (session != null && width >= 1024 && annotations.tabWords().isEmpty()
+            if (session != null && width >= 1024 && standardRoute
                     && (cropRequest != null || (review != null && previous != null))) {
                 var digest = java.security.MessageDigest.getInstance("SHA-256");
                 digest.update(labels);
@@ -273,7 +277,7 @@ public final class Main {
                 result = finishPage(base, width, height, annotations, physicalPage,
                         initialMeter, initialKey, standardViolin, null, base.decoded().score());
             }
-            if (width >= 1024 && (review != null || cropRequest != null) && annotations.tabWords().isEmpty()
+            if (width >= 1024 && (review != null || cropRequest != null) && standardRoute
                     && ((List<?>) result.get("tablatureWarnings")).isEmpty()
                     && result.get("score") instanceof ScorePageInterpretation score) {
                 var request = RecognitionReview.plan(score, initialMeter, width, physicalPage,
@@ -954,11 +958,11 @@ public final class Main {
         // Lines from adjacent pages can look like an empty six-string staff.
         // Protect real frets and recheck the entire separated image below.
         var tabs = TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords());
-        if (ScoreLayoutMapping.keepTabSource(regions, tabs.recognized())) return null;
+        if (ScoreLayoutMapping.keepTabSource(tabs.recognized())) return null;
         var layout = ScoreLayoutMapping.prepare(regions, gray, width, height, source);
         if (layout == null) return null;
         var page = layout.raster;
-        if (!TablatureDecoder.detect(page.gray(), page.width(), page.height()).isEmpty()) return null;
+        if (TablatureDecoder.hasPrintedAuthority(page.gray(), page.width(), page.height(), List.of())) return null;
         if (request != null) {
             Files.write(request, page.gray(), StandardOpenOption.CREATE_NEW);
             return Map.of("cropRequest", List.of(page.width(), page.height()));
@@ -983,9 +987,10 @@ public final class Main {
             ScoreMeterChange initialMeter, int initialKey, boolean standardViolin,
             Path request, Path response, DistantSheet.Original original, boolean rescue, boolean autoMeter,
             Path cropReview) throws Exception {
-        if (camera == null || !annotations.tabWords().isEmpty()) return null;
-        if (!TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
-                .recognized().isEmpty()) return null;
+        if (camera == null) return null;
+        if (TablatureDecoder.hasPrintedAuthority(
+                TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
+                        .recognized())) return null;
         // The Python host owns the model. Label-only callers retain their existing path.
         boolean fresh = camera.distant && (request != null || response != null);
         var rectified = fresh ? DistantSheet.crop(camera, gray, width, height, original)
@@ -1059,9 +1064,10 @@ public final class Main {
             int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange initialMeter, int initialKey, boolean standardViolin) throws Exception {
         var camera = CameraCurvedPaper.detect(gray, width, height);
-        if (camera == null || !annotations.tabWords().isEmpty()) return null;
-        if (!TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
-                .recognized().isEmpty()) return null;
+        if (camera == null) return null;
+        if (TablatureDecoder.hasPrintedAuthority(
+                TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
+                        .recognized())) return null;
         var rectified = camera.rectify(labels, gray, decoderGray == null ? gray : decoderGray, width, height);
         if (rectified == null) return null;
         try {
@@ -1127,7 +1133,7 @@ public final class Main {
                         labels, gray, width, height, annotations, null, physicalPage,
                         decoderGray, preparedTabs, initialMeter, initialKey, standardViolin,
                         preparedTabs.recognized().isEmpty() ? meterProof : null);
-        if (!rectified && preparedTabs.recognized().isEmpty()) {
+        if (!rectified && !TablatureDecoder.hasPrintedAuthority(preparedTabs.recognized())) {
             var paper = CameraPaperBoundary.detect(gray, width, height);
             if (paper != null) paper = paper.recoveryBoundary(decoded.score());
             if (paper != null) {

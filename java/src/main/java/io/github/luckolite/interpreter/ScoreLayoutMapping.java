@@ -37,11 +37,9 @@ final class ScoreLayoutMapping {
         };
     }
 
-    static boolean keepTabSource(List<Region> regions, List<TablatureDecoder.Staff> tabs) {
+    static boolean keepTabSource(List<TablatureDecoder.Staff> tabs) {
         // A single selected half can still have a two-page preview.
-        if (tabs.isEmpty()) return false;
-        boolean split = regions.size() == 2 || regions.get(0).left() > 0 || regions.get(0).right() < 1;
-        return !split || tabs.stream().anyMatch(staff -> !staff.frets().isEmpty());
+        return TablatureDecoder.hasPrintedAuthority(tabs);
     }
 
     static ScoreLayoutMapping prepare(List<Region> regions, byte[] gray, int width, int height,

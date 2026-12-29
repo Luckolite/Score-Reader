@@ -786,11 +786,26 @@ public final class TablatureDecoder {
                 TabTuning.apply(List.copyOf(result), words, w, h), words, w, h);
     }
 
-    /** Rule geometry proposes TAB; decoded content or independent structure confirms suppression. */
+    /** Camera routing and notation masking share the same TAB authority. */
+    static boolean hasPrintedAuthority(List<Staff> tabs) {
+        return tabs.stream().anyMatch(TablatureDecoder::ownsPrintedBand);
+    }
+
+    private static boolean ownsPrintedBand(Staff tab) {
+        return !tab.frets.isEmpty() || !tab.bars.isEmpty() || !tab.tuning.isEmpty();
+    }
+
+    static boolean hasPrintedAuthority(byte[] gray, int width, int height, List<Word> words) throws Exception {
+        var candidates = detect(gray, width, height);
+        if (candidates.isEmpty()) return false;
+        if (hasPrintedAuthority(candidates)) return true;
+        var named = withWords(candidates, words, width, height);
+        if (hasPrintedAuthority(named)) return true;
+        return hasPrintedAuthority(TabFretRaster.supplement(gray, width, height, named, words, null));
+    }
+
     private static List<Staff> confirmedForNotationSuppression(List<Staff> tabs) {
-        return tabs.stream()
-                .filter(tab -> !tab.frets.isEmpty() || !tab.bars.isEmpty() || !tab.tuning.isEmpty())
-                .toList();
+        return tabs.stream().filter(TablatureDecoder::ownsPrintedBand).toList();
     }
 
     public static byte[] withoutTabs(
