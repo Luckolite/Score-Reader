@@ -8655,13 +8655,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "50a32f88b54299494737cebede914d5466c4c8fc4de2949f77e0b687108c7ca2",
+      "source_sha256": "eb81e9b9bbc67b8b2c99f002412d77771e6f3f686e2db58c8aaeece2e67a015a",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "50a32f88b54299494737cebede914d5466c4c8fc4de2949f77e0b687108c7ca2",
+      "source_normalized_sha256": "eb81e9b9bbc67b8b2c99f002412d77771e6f3f686e2db58c8aaeece2e67a015a",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "53f32bde2266f13ea5943507995a555d5167df635742a8029100cb36e49f805c",
+      "standalone_sha256": "d43345e07afda760cc1fd712de60e988627f612c0c8745562131cf4377d4269c",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
       "reviewed_app_commit": "63c380ed40edff737368f2982dd9602d97776f73",
       "scoped_reviewed_app_commit": "c8269590baa218427722b3d7db477837898056c8",
@@ -8674,7 +8674,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "53f32bde2266f13ea5943507995a555d5167df635742a8029100cb36e49f805c",
+      "standalone_normalized_sha256": "d43345e07afda760cc1fd712de60e988627f612c0c8745562131cf4377d4269c",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8911,7 +8911,8 @@
       },
       "staff_header_ownership_review": "Both decoders locate the first measure on the selected physical staff, retain a complete local tonal marking before courtesy resolution, and corroborate a new lone treble flat against the staff pitch and both source rasters. Existing platform entry points and downstream articulation or audio handling remain separate.",
       "choral_clef_review": "Both recognizers require the matching choir-clef context and corroborate the two dots on original and prepared rasters. Both replace the generic octave offset with a typed octave-down clef on pitched notes.",
-      "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef."
+      "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef.",
+      "paired_head_rail_review": "Both runtimes refit a lower-staff note only when the raw and prepared rasters agree on five independently supported rails on both sides of the head; the fallback is limited to an unverified curved frame."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -19611,10 +19612,11 @@
       "reviewed_app_commit": "676b79bb44c8520370ae8f55b9d9ceee0d3ecaf8",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared local staff-line dispatch and printed side evidence with the original projection policies.",
-      "source_sha256": "f56c42e5ac431ed9c7c95c79ee836f50cc83fc3a207d4a31d69ca0cb64a099fe",
-      "source_normalized_sha256": "f56c42e5ac431ed9c7c95c79ee836f50cc83fc3a207d4a31d69ca0cb64a099fe",
-      "standalone_sha256": "ad4e4228252344ea66e344bea5c424afcc806d9e00c17f5f1b851b7bb00e70be",
-      "standalone_normalized_sha256": "ad4e4228252344ea66e344bea5c424afcc806d9e00c17f5f1b851b7bb00e70be"
+      "source_sha256": "32b8d06c588534312fc44badb6e64f999730c6e75a1ea4b74543fac9866b4c8a",
+      "source_normalized_sha256": "e1fec0adbea73a9c2e2411a995af36754d88c67916274e9baa05fb112eded42d",
+      "standalone_sha256": "07c12248e036625f5af44f6c0d59903f930c285d2a40c84d21a596c779b5d5e7",
+      "standalone_normalized_sha256": "ccd4d484ffc80b9120d02bf09d723496870aad3cc2f119c6c3f051e219ac06ef",
+      "paired_head_rail_review": "Both runtimes refit a lower-staff note only when the raw and prepared rasters agree on five independently supported rails on both sides of the head; the fallback is limited to an unverified curved frame."
     },
     "TabRasterSourcePolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TabRasterSourcePolicy.java",
@@ -36392,6 +36394,18 @@
       "standalone_sha256": "5804fbfb60cf007ea290363524c93f78a2d66ef669cf5ac198b7ba15f7f9def2",
       "standalone_normalized_sha256": "5804fbfb60cf007ea290363524c93f78a2d66ef669cf5ac198b7ba15f7f9def2",
       "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef."
+    },
+    "ConfirmedCurvedPitchTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ConfirmedCurvedPitchTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ConfirmedCurvedPitchTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "paired-local-source",
+      "review_note": "Original procedural inclined five-rule staff with contradictory-phase and missing-side controls.",
+      "source_sha256": "7745095e6adcb5db70fe4fc93532c294b7b6a1ffcd3e71ac38412a029da46480",
+      "source_normalized_sha256": "7745095e6adcb5db70fe4fc93532c294b7b6a1ffcd3e71ac38412a029da46480",
+      "standalone_sha256": "daa5a2d49c14ee8acba453fd68b9d71b322bb18688090247020ac230a343f62f",
+      "standalone_normalized_sha256": "daa5a2d49c14ee8acba453fd68b9d71b322bb18688090247020ac230a343f62f",
+      "paired_head_rail_review": "Both runtimes refit a lower-staff note only when the raw and prepared rasters agree on five independently supported rails on both sides of the head; the fallback is limited to an unverified curved frame."
     }
   },
   "finite_curved_approach_review": {

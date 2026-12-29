@@ -2934,7 +2934,7 @@ final class OmrScoreInterpreter {
             float position =
                     ((bassGraceCompanion == null ? ruledHalfChordColumns.getOrDefault(head, head.centerX) : bassGraceCompanion.centerX) / width - measure.left())
                             / Math.max(0.0001f, measure.right() - measure.left());
-            float[] nominalPitch = ownedHeadPitch(labels, gray, width, height, staff, head);
+            float[] nominalPitch = refitUnverifiedHeadPitch(labels, gray, annotationGray, width, height, staff, head, unpitched);
             if (staff.pitchTrack != null && !staff.printedPhase && staff.clipped == null && staff.count >= 3) {
                 int shift = missingOuterRule(gray, width, height, head.centerX, nominalPitch[0], nominalPitch[1]);
                 if (shift != 0 && (annotationGray == gray || shift == missingOuterRule(annotationGray,
@@ -59954,6 +59954,29 @@ final class OmrScoreInterpreter {
         return Math.abs(candidate-proved[0])>=proved[1]*1.5f?proved:null;
     }
 
+
+    private static float[] refitUnverifiedHeadPitch(byte[] labels, byte[] gray, byte[] source,
+            int width, int height, Staff staff, Component head, boolean unpitched) {
+        var ordinary = ownedHeadPitch(labels, gray, width, height, staff, head);
+        if (unpitched || staff.count != 2 || staff.index != 1 || staff.clipped != null || staff.printedPhase
+                || staff.ledgerStepOffset != 0 || staff.pitchTrack == null
+                || staff.pitchTrack.verifiedAt(head.centerX) || verifiedRefitPitch(staff, head.centerX, width) != null
+                || verifiedContinuationPhase(staff, head.centerX, width) != null) return ordinary;
+        var local = StaffLocalRules.confirmedCurvedPhase(gray, source, width, height, head.centerX,
+                head.centerY, head.minX, head.maxX, ordinary[0], ordinary[1]);
+        if (local == null) return ordinary;
+        int step = Math.round((local[0] - head.centerY) * 2 / local[1]);
+        int prior = Math.round((ordinary[0] - head.centerY) * 2 / ordinary[1]);
+        if (step == prior) return ordinary;
+        if (step < -1 || step > 9) {
+            float rail = local[0] - (step < -1 ? -2 : 10) * local[1] * .5f;
+            float rawRail = printedLedgerLine(source, width, height, head, rail, local[1], false);
+            float preparedRail = printedLedgerLine(gray, width, height, head, rail, local[1], false);
+            if (!Float.isFinite(rawRail) || !Float.isFinite(preparedRail)
+                    || Math.abs(rawRail - preparedRail) > local[1] * .12f) return ordinary;
+        }
+        return local;
+    }
 
     private static float[] ownedHeadPitch(byte[] labels,byte[] gray,int width,int height,Staff staff,Component head) {
 

@@ -6,6 +6,84 @@ package io.github.luckolite.interpreter;
 final class StaffLocalRules {
     private StaffLocalRules() {}
 
+    /**
+     * A curved, unverified pitch frame can follow partial ruling or beam ink.
+     * Confirm all five rules on both sides of the note and on both input planes.
+     */
+    static float[] confirmedCurvedPhase(byte[] prepared, byte[] source, int width, int height,
+            float x, float y, int headLeft, int headRight, float floor, float gap) {
+        if (source == prepared || prepared == null || source == null || gap < 9 || gap > 32
+                || prepared.length != (long) width * height || source.length != prepared.length) return null;
+        var a = contrastPhase(source, width, height, x, headLeft, headRight, floor, gap);
+        if (a == null) return null;
+        float sourceStep = (a.bottom() - y) * 2 / a.gap();
+        int step = Math.round(sourceStep);
+        if (step < -3 || step > 11 || Math.abs(sourceStep - step) > .26f) return null;
+        var b = contrastPhase(prepared, width, height, x, headLeft, headRight, floor, gap);
+        if (b == null || Math.abs(a.bottom() - b.bottom()) >= gap * .16f
+                || Math.abs(a.gap() - b.gap()) >= gap * .08f
+                || Math.abs((b.bottom() - y) * 2 / b.gap() - step) > .26f) return null;
+        return new float[] {a.bottom(), a.gap()};
+    }
+
+    private record ContrastPhase(int bottom, float gap, float score) {}
+
+    private static ContrastPhase contrastPhase(byte[] gray, int width, int height,
+            float x, int headLeft, int headRight, float floor, float gap) {
+        int left = Math.round(x - gap * 3.6f), right = Math.round(x + gap * 3.6f);
+        int leftEnd = headLeft - Math.round(gap * .2f), rightStart = headRight + Math.round(gap * .2f);
+        int colsLeft = leftEnd - left, colsRight = right - rightStart;
+        int top = Math.round(floor - gap * 7), end = Math.round(floor + gap * 2.3f);
+        int flank = Math.max(3, Math.round(gap * .23f)), lean = Math.round(gap * 1.1f);
+        if (left < 0 || right > width || colsLeft < 16 || colsRight < 16
+                || top < flank + lean || end + flank + lean >= height) return null;
+        int first = Math.round(floor - 2 * gap), last = Math.round(floor + 2 * gap);
+        int[] a = new int[end - top + 1], b = new int[a.length];
+        float[] scores = new float[last - first + 1];
+        ContrastPhase best = null;
+        for (int tilt = -10; tilt <= 10; tilt++) {
+            float slope = tilt * .026f;
+            java.util.Arrays.fill(a, 0);
+            java.util.Arrays.fill(b, 0);
+            projectContrast(gray, width, x, slope, flank, top, end, left, leftEnd, a);
+            projectContrast(gray, width, x, slope, flank, top, end, rightStart, right, b);
+            for (float localGap = gap * .84f; localGap < gap * 1.16f; localGap += .35f) {
+                for (int bottom = first; bottom <= last; bottom++) {
+                    int count = 0;
+                    float minimum = 1;
+                    for (int rail = 0; rail < 5; rail++) {
+                        int at = bottom - Math.round(localGap * rail) - top;
+                        minimum = Math.min(minimum, Math.min(a[at] / (float) colsLeft, b[at] / (float) colsRight));
+                        count += a[at] + b[at];
+                    }
+                    if (minimum < .4f) continue;
+                    float score = minimum * .52f + .096f * count / (colsLeft + colsRight);
+                    scores[bottom - first] = Math.max(scores[bottom - first], score);
+                    if (best == null || score > best.score()) best = new ContrastPhase(bottom, localGap, score);
+                }
+            }
+        }
+        if (best == null) return null;
+        for (int bottom = first; bottom <= last; bottom++)
+            if (scores[bottom - first] >= best.score() * .92f
+                    && Math.abs(bottom - best.bottom()) > gap * .62f) return null;
+        return best;
+    }
+
+    private static void projectContrast(byte[] gray, int width, float x, float slope, int flank,
+            int top, int end, int left, int right, int[] counts) {
+        int distance = flank * width;
+        for (int col = left; col < right; col++) {
+            int shift = Math.round((col - x) * slope);
+            for (int row = top, at = (top + shift) * width + col; row <= end; row++, at += width) {
+                int tone = gray[at] & 255;
+                if ((gray[at - distance] & 255) >= tone + 14
+                        && (gray[at + distance] & 255) >= tone + 14) counts[row - top]++;
+            }
+        }
+    }
+
+
     static float[] localRules(
             byte[] labels,
             byte[] gray,
