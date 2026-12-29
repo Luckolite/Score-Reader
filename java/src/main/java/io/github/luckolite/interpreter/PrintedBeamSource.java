@@ -2154,7 +2154,7 @@ public final class PrintedBeamSource {
                 digest.update(nums.array(), 0, nums.position());
             }
             return new ChordContact(new ScoreBeamSource.Column(anchors),
-                    java.util.HexFormat.of().formatHex(digest.digest()));
+                    RasterEvidenceIdentity.hex(digest.digest()));
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new AssertionError(impossible);
         }

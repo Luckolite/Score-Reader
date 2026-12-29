@@ -25,7 +25,7 @@ final class SourceMeterCropExchange implements AutoCloseable {
 
     static SourceMeterCropExchange open(String mode) throws IOException {
         if (mode.equals("request")) return new SourceMeterCropExchange(null);
-        Path path = Path.of(mode);
+        Path path = Paths.get(mode);
         if (Files.size(path) > 2048) throw new IOException("Source meter response exceeds limits");
         var entries = Files.readAllLines(path,StandardCharsets.US_ASCII);
         if (entries.size() > LIMIT) throw new IOException("Too many source meter responses");
