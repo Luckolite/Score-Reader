@@ -151,6 +151,7 @@ final class OmrMeasurePostProcessor {
         markUntimedJoinedHeaders(systems, labels, gray, source, width, height);
         for (var system : systems)
             system.boundaries = reconcileJoinedDividers(system, gray, source, width, height);
+        recoverSourcePrefixes(systems, labels, gray, source, width, height, origins);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -2627,6 +2628,185 @@ final class OmrMeasurePostProcessor {
         }
         return false;
     }
+
+    /** Compare a clipped opening against the source row without replacing unrelated systems. */
+    private static void recoverSourcePrefixes(List<SystemRun> systems, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, SelectedMeasureOrigins origins) {
+        if (source == null || prepared == null || source == prepared || source.length != prepared.length
+                || systems.size() < 3) return;
+        List<SystemRun> sourceRows = null;
+        for (int i = 1; i + 1 < systems.size(); i++) {
+            var row = systems.get(i);
+            var above = systems.get(i - 1);
+            var below = systems.get(i + 1);
+            float gap = row.gap;
+            if (row.members.size() != 1 || above.members.size() != 1 || below.members.size() != 1
+                    || gap < 8 || gap > 26 || row.boundaries.size() < 5) continue;
+            var staff = row.firstStaff;
+            var hi = above.firstStaff;
+            var lo = below.firstStaff;
+            if (staff.left - Math.max(hi.left, lo.left) < gap * 7
+                    || Math.abs(hi.left - lo.left) > gap * 5
+                    || Math.abs(staff.right - hi.right) > gap * 10
+                    || Math.abs(staff.right - lo.right) > gap * 10
+                    || staff.top - hi.bottom < gap * 2 || lo.top - staff.bottom < gap * 2) continue;
+            int shoulder = staff.left - Math.round(gap * 2);
+            if (sourcePrefixRail(staff, prepared, source, width, height, shoulder,
+                    sourcePrefixFloor(staff, shoulder, width), gap, staff.slope) == null) continue;
+
+            if (sourceRows == null) sourceRows = detectSystems(labels, source, source, width, height, null).systems();
+            var matches = sourceRows.stream().filter(alternate -> alternate.members.size() == 1
+                    && Math.abs(alternate.top - row.top) <= gap * .52f
+                    && Math.abs(alternate.bottom - row.bottom) <= gap * .52f
+                    && Math.abs(alternate.gap - gap) <= gap * .15f).toList();
+            if (matches.size() != 1) continue;
+            var selected = sourcePrefixCandidate(row, matches.get(0), labels, prepared, source, width, height);
+            if (selected == null) continue;
+            var next = new StaffRun(staff.top, staff.bottom, staff.gap, selected.get(0), staff.right,
+                    selected, staff.slope, staff.track);
+            if (origins != null)
+                origins.reframedTrack(staff, next, next.gap, next.left, next.right, next.slope, next.track);
+            systems.set(i, new SystemRun(next));
+        }
+    }
+
+    static List<Integer> sourcePrefixCandidate(SystemRun row, SystemRun alternate, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height) {
+        var staff = row.firstStaff;
+        var sourceStaff = alternate.firstStaff;
+        var current = row.boundaries;
+        var proposed = alternate.boundaries;
+        float gap = row.gap;
+        int shift = current.get(0) - proposed.get(0);
+        int prefixCount = proposed.size() - current.size() + 1;
+        if (shift < gap * 7 || shift > gap * 48 || prefixCount < 2 || prefixCount > 5
+                || current.get(0) != staff.left || proposed.get(0) != sourceStaff.left
+                || proposed.get(prefixCount - 1) >= current.get(0) - gap * 2.5f
+                || Math.abs(staff.right - sourceStaff.right) > gap * .7f) return null;
+        for (int i = 1; i < current.size(); i++)
+            if (Math.abs(current.get(i) - proposed.get(prefixCount + i - 1)) > gap * .5f) return null;
+
+        var rails = rewindSourcePrefix(staff, prepared, source, width, height, proposed.get(0));
+        if (rails.size() < 8) return null;
+        int left = proposed.get(0);
+        var last = rails.get(rails.size() - 1);
+        if (last.x - left > gap * 2.2f) return null;
+        int x = current.get(0);
+        if (sourcePrefixAxis(rails, labels, prepared, source, width, height, x, true) >= 0) return null;
+
+        int prior = left;
+        boolean headBeforeFirstCut = false;
+        var restored = new ArrayList<Integer>();
+        restored.add(left);
+        for (int i = 1; i < prefixCount; i++) {
+            int cut = proposed.get(i);
+            int axis = sourcePrefixAxis(rails, labels, prepared, source, width, height, cut, false);
+            if (axis < 0 || axis - prior < gap * 3) return null;
+            headBeforeFirstCut |= i == 1 && rails.stream().anyMatch(rail ->
+                    rail.x > left + gap && rail.x < axis - gap
+                    && printedPrefixHead(rail, labels, prepared, source, width, height));
+            restored.add(axis);
+            prior = axis;
+        }
+        if (!headBeforeFirstCut || current.get(1) - prior < gap * 3) return null;
+        restored.addAll(current.subList(1, current.size()));
+        return List.copyOf(restored);
+    }
+
+    private static List<Rail> rewindSourcePrefix(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int start) {
+        int stride = Math.max(9, Math.round(staff.gap));
+        var rails = new ArrayList<Rail>();
+        float pace = staff.slope;
+        for (int x = staff.left + 2 * stride; x >= start - stride; x -= stride) {
+            Rail previous = rails.isEmpty() ? null : rails.get(rails.size() - 1);
+            if (previous != null && previous.x - x > 4 * stride) break;
+            float forecast = previous == null ? sourcePrefixFloor(staff, x, width)
+                    : previous.floor + (x - previous.x) * pace;
+            float gap = previous == null ? staff.gap : previous.gap;
+            var candidate = sourcePrefixRail(staff, prepared, source, width, height, x, forecast, gap, pace);
+            if (candidate == null) continue;
+            if (previous != null) {
+                float sample = (candidate.floor - previous.floor) / (x - previous.x);
+                pace = (pace + Math.max(-.18f, Math.min(.18f, sample))) * .5f;
+            }
+            rails.add(candidate);
+        }
+        return rails;
+    }
+
+    private static Rail sourcePrefixRail(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int x, float hint, float gap, float slope) {
+        if (x < gap * 6 || x >= width - gap * 6) return null;
+        var a = PrintedDirectionStaff.nearbyPrintedRules(source, width, height, x, hint, gap);
+        var b = PrintedDirectionStaff.nearbyPrintedRules(prepared, width, height, x, hint, gap);
+        float[] fit;
+        if (a != null && b != null && Math.abs(a[0] - b[0]) <= gap * .24f
+                && Math.abs(a[1] - b[1]) <= gap * .1f && Math.abs(a[0] - hint) <= gap * .9f)
+            fit = new float[] {(a[0] + b[0]) * .5f, (a[1] + b[1]) * .5f};
+        else fit = localContrastFit(source, prepared, width, height, x, hint, gap, slope);
+        return fit != null && Math.abs(fit[0] - hint) <= gap * 1.15f
+                && Math.abs(fit[1] - staff.gap) <= staff.gap * .17f ? new Rail(x, fit[0], fit[1]) : null;
+    }
+
+    private static int sourcePrefixAxis(List<Rail> rails, byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int x, boolean protectOpticalRule) {
+        Rail near = null;
+        for (var rail : rails)
+            if (near == null || Math.abs(rail.x - x) < Math.abs(near.x - x)) near = rail;
+        if (near == null || Math.abs(near.x - x) > near.gap * 1.5f) return -1;
+        int radius = Math.max(2, Math.round(near.gap * .45f));
+        int top = Math.round(near.floor - 4 * near.gap), floor = Math.round(near.floor);
+        int best = 0, column = -1;
+        for (int u = x - radius; u <= x + radius; u++) {
+            int score = orientedDividerAt(labels, prepared, source, width, height, u, top, floor, near.gap);
+            if (protectOpticalRule && score == 0
+                    && finitePrefixRule(prepared, source, width, height, u, top, floor, near.gap)) return u;
+            if (score > best) {
+                best = score;
+                column = u;
+            }
+        }
+        return column;
+    }
+
+    /** A bar already delimiting the selected region needs no segmentation vote to stay. */
+    private static boolean finitePrefixRule(byte[] prepared, byte[] source, int width, int height,
+            int x, int top, int bottom, float gap) {
+        int lean = Math.max(2, Math.round(gap * .7f)), reach = Math.round(gap);
+        if (top < reach || bottom + reach >= height || x < reach + lean || x + reach + lean >= width)
+            return false;
+        if (ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap)) return false;
+        for (int displacement = -lean; displacement <= lean; displacement++) {
+            int from = x - displacement / 2, to = from + displacement;
+            if (joinedStroke(prepared, source, width, from, to, top, bottom, gap, .90f)
+                    && FiniteBarlineEvidence.axisEndsAt(source, width, height, from, top, -1, gap)
+                    && FiniteBarlineEvidence.axisEndsAt(source, width, height, to, bottom, 1, gap)
+                    && FiniteBarlineEvidence.axisEndsAt(prepared, width, height, from, top, -1, gap)
+                    && FiniteBarlineEvidence.axisEndsAt(prepared, width, height, to, bottom, 1, gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean printedPrefixHead(Rail rail, byte[] labels, byte[] prepared, byte[] source,
+            int width, int height) {
+        int top = Math.max(0, Math.round(rail.floor - 5 * rail.gap));
+        int bottom = Math.min(height - 1, Math.round(rail.floor + rail.gap));
+        int left = Math.max(0, Math.round(rail.x - rail.gap * .6f));
+        int right = Math.min(width - 1, Math.round(rail.x + rail.gap * .6f));
+        int seen = 0;
+        for (int y = top; y <= bottom; y++)
+            for (int at = y * width + left; at <= y * width + right; at++)
+                if (labels[at] == NOTEHEAD && (prepared[at] & 255) < 170 && (source[at] & 255) < 170
+                        && ++seen >= rail.gap * 1.25f) return true;
+        return false;
+    }
+
+    private static float sourcePrefixFloor(StaffRun staff, int x, int width) {
+        return staff.track == null ? staff.bottom + staff.slope * (x - width * .5f) : staff.track.at(x)[0];
+    }
+
+
 
     /** A page-wide preparation can mistake disconnected edge strokes for the end of several systems.
      * Re-read the source only when both rasters support the earlier closing rules and the alleged
