@@ -306,7 +306,7 @@ public class PrintedCClefTest {
                         .diatonicPitchIdentity());
         assertEquals(ScoreNoteEvent.CLEF_CHORAL_TREBLE,
                 note.withClef(23).clefBottomDiatonic());
-        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN, note.withClef(26).clefBottomDiatonic());
+        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN, note.withClef(99).clefBottomDiatonic());
     }
 
     @Test

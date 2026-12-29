@@ -143,8 +143,8 @@ def _omitted_tail(page, mark, indexes, owned):
             or proof[0].get('pageIndex') != physical - 1
             or proof[0].get('staffIndex') != staff or proof[0].get('staffCount') != count):
         return set()
-    words = ' '.join(str(proof[0].get('printedText', '')).casefold().replace('â€™', "'").split())
-    if words.rstrip('-â€“â€”').rstrip() not in ("don't play 2nd time", "don't play second time"):
+    words = ' '.join(str(proof[0].get('printedText', '')).casefold().replace('\u2019', "'").split())
+    if words.rstrip('-\u2013\u2014').rstrip() not in ("don't play 2nd time", "don't play second time"):
         return set()
     lane = []
     attack = None

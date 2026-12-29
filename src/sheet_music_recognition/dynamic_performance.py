@@ -102,7 +102,7 @@ def _marks(pages, mixed_staff_layout=False):
                             slots[(p, index), lane] = slot
                             marks[slot] = (marks[slot][0], offset+end, *marks[slot][2:])
                             continue
-                        slots[(p, index), target] = len(marks)
+                        slots[(p, index), lane] = len(marks)
                     marks.append((offset+start, offset+end, direction, db, fixed))
         offset += page['totalBeats']
     return lanes

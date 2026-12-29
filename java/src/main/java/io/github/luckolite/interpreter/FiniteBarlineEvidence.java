@@ -297,8 +297,33 @@ final class FiniteBarlineEvidence {
         int[] fittedRows = new int[rules.length];
         for (int i = 0; i < rules.length; i++) fittedRows[i] = Math.round(rules[i]);
         boolean finite = isolatedFullHeightRule(gray, width, height, x, fittedRows, gap, 0);
+        if (adjacentThinRule(gray, width, height, x, rules, fittedRows, gap)) return false;
         return boldStaffSpaces(gray, width, x, rules, gap, near, reach, finite)
                 && !ClosedHeadBarlineGuard.attached(gray, width, height, x, first, last, gap);
+    }
+
+    // Rails in a close pair with competing notehead ownership need the repeat-dot proof.
+    private static boolean adjacentThinRule(
+            byte[] gray, int width, int height, int x, float[] rules, int[] fittedRows, float gap) {
+        for (int direction : new int[] {-1, 1}) {
+            for (int distance = Math.round(gap * .55f); distance <= Math.round(gap); distance++) {
+                int neighboringX = x + direction * distance;
+                int separatorX = x + direction * (distance - 2);
+                if (neighboringX < 0 || neighboringX >= width) continue;
+                boolean separated = true;
+                for (int line = 0; line < 4; line++) {
+                    int middle = Math.round((rules[line] + rules[line + 1]) * .5f) * width;
+                    if ((gray[middle + neighboringX] & 255) >= 150
+                            || (gray[middle + separatorX] & 255) < 150) {
+                        separated = false;
+                        break;
+                    }
+                }
+                if (separated && isolatedFullHeightRule(
+                        gray, width, height, neighboringX, fittedRows, gap, 0)) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean boldStaffSpaces(
