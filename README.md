@@ -98,7 +98,7 @@ Processing runs locally. Run `score-reader --help` for all options.
 
 ### Score Reader at `68415f20`
 
-24 original rendered scores with one clean and one degraded view per work. The panel includes melody, chords, and polyphony in two engraving fonts. The views are paired within each work. This synthetic set differs from the scanned-piano benchmark below.
+24 original rendered scores with one clean and one degraded view per work. The panel includes melody, chords, and polyphony in two engraving fonts.
 
 | Views | MusicXML exports | Exact matches | Exact-note F1 | Pitch F1 | Rhythm F1 | Median through export |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -106,23 +106,7 @@ Processing runs locally. Run `score-reader --help` for all options.
 | 24 clean | 24/24 | 1,090/1,132 | 96.12% | 97.00% | 96.56% | 12.1s |
 | 24 degraded | 24/24 | 1,088/1,132 | 95.82% | 96.26% | 96.87% | 11.8s |
 
-On these same 48 views, the published v0.2.5 Windows wheel scored 94.50% exact-note F1. Source 68415f20 scored 95.97%, a change of +1.47 percentage points. This paired comparison uses the same files and scoring rules.
-
 [Full results, selection, and build receipt](benchmarks/corpus/fresh-git-20261229/README.md)
-
-### Score Reader v0.2.5 scanned piano
-
-[Score Reader v0.2.5](https://github.com/Luckolite/Score-Reader/releases/tag/v0.2.5), measured December 20, 2026, using the published native Windows wheel at source `2322994c`.
-
-| Fresh scanned piano systems | MusicXML exports | Exact-note F1 | Pitch F1 | Rhythm F1 | Mean OMR-NED | Median read |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| All 30 works | 29/30 | 59.42% | 63.92% | 68.28% | 42.21% | 18s |
-| 15 first systems | 15/15 | 70.27% | 76.80% | 74.43% | 35.04% | 19s |
-| 15 interior systems | 14/15 | 50.46% | 53.28% | 63.20% | 49.38% | 17s |
-
-The first-pass evaluation selected 30 different OLiMPiC development-split works before recognition, excluding all recorded previous works and duplicate input hashes. It matched 886 of 1,507 reference notes. The failed export remains included. The median read is over successful exports on five concurrent Windows CPU workers. Training overlap and unrecorded exposure are unverified.
-
-[Full per-work results, manifest and build receipt](benchmarks/corpus/fresh-v025/README.md) · [Previous regression benchmarks](benchmarks/corpus/BASELINE.md#latest-regression-results)
 
 ## Integration and model
 
