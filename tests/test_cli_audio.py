@@ -4,6 +4,8 @@
 import contextlib
 import io
 import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -39,6 +41,32 @@ class CliAudioTest(unittest.TestCase):
 
     def test_mp3_cannot_overwrite_score(self):
         self.reject(['score.pdf', '-o', 'out.json', '--mp3', 'score.pdf'], 'input score')
+
+    def test_outputs_cannot_replace_auxiliary_inputs(self):
+        with TemporaryDirectory() as folder:
+            data = Path(folder) / "data.json"
+            data.write_bytes(b"[]")
+            for option in ("--annotations", "--model"):
+                with self.subTest(option=option):
+                    self.reject(["score.pdf", "-o", str(data), option, str(data)], option[2:])
+                    self.assertEqual(b"[]", data.read_bytes())
+
+    def test_hard_links_do_not_bypass_output_checks(self):
+        with TemporaryDirectory() as folder:
+            score = Path(folder) / "score.pdf"
+            alias = Path(folder) / "out.json"
+            score.write_bytes(b"original")
+            try:
+                alias.hardlink_to(score)
+            except OSError as error:
+                self.skipTest(f"Hard links unavailable: {error}")
+            self.reject([str(score), "-o", str(alias)], "input score")
+            self.reject(["other.pdf", "-o", str(alias), "--midi", str(score)], "different files")
+            self.assertEqual(b"original", score.read_bytes())
+
+    def test_resolved_encoder_cannot_be_an_output(self):
+        with patch("sheet_music_recognition.audio.find_ffmpeg", return_value="encoder"):
+            self.reject(["score.pdf", "-o", "encoder", "--mp3", "out.mp3"], "FFmpeg executable")
 
     def test_encoder_requires_audio_output(self):
         self.reject(['score.pdf', '-o', 'out.json', '--ffmpeg', 'ffmpeg'], 'requires --mp3')

@@ -35,6 +35,14 @@ def _ocr_diagnostics():
         logger.removeFilter(warnings_only)
 
 
+def _same_file(left, right):
+    # Resolve nonexistent output paths too. Distinct existing hard links
+    # need a filesystem identity check in addition to path equality.
+    return left.resolve() == right.resolve() or (
+        left.exists() and right.exists() and left.samefile(right)
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, nargs="?", help="Image or PDF to recognize, or MusicXML to engrave")
@@ -83,16 +91,20 @@ def main():
         if annotations is not None and not isinstance(annotations, list):
             raise ValueError("Annotations must be a JSON list, one object per selected page")
         outputs = [p for p in (args.output, args.midi, args.mp3, args.musicxml, args.sheet_pdf) if p]
-        if len({p.resolve() for p in outputs}) != len(outputs):
-            raise ValueError("Outputs must use different files")
-        for output in outputs:
-            if output and output.resolve() == args.input.resolve():
-                raise ValueError("Output must not overwrite the input score")
+        inputs = ((args.input, "input score"), (args.annotations, "annotations"), (args.model, "model"))
+        for index, output in enumerate(outputs):
+            if any(_same_file(output, other) for other in outputs[:index]):
+                raise ValueError("Outputs must use different files")
+            for source, label in inputs:
+                if source is not None and _same_file(output, source):
+                    raise ValueError("Output must not overwrite the " + label)
         if args.ffmpeg and not args.mp3:
             raise ValueError("--ffmpeg requires --mp3")
         if args.mp3:
             from .audio import find_ffmpeg
-            find_ffmpeg(args.ffmpeg)  # Fail before expensive recognition if unavailable.
+            encoder = Path(find_ffmpeg(args.ffmpeg))
+            if any(_same_file(output, encoder) for output in outputs):
+                raise ValueError("Output must not overwrite the FFmpeg executable")
         if args.sheet_pdf:
             from .sheet_pdf import require_runtime, write_sheet_pdf
             if args.input.suffix.lower() in (".xml", ".musicxml", ".mxl"):
