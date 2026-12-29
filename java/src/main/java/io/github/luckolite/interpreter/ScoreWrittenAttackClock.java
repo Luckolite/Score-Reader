@@ -57,7 +57,7 @@ final class ScoreWrittenAttackClock {
             double dense = denseRunOnset(target, voice, safeBeats);
             if (Double.isFinite(dense)) return dense;
         }
-        List<RhythmGroup> groups = ScoreNoteTiming.rhythmGroups(voice);
+        List<RhythmGroup> groups = ScoreNoteTiming.attackRhythmGroups(voice);
         if (groups.isEmpty()) return ScoreNoteTiming.beatInMeasure(target, (float) safeBeats);
         double[] parallelClock = ScoreWrittenVoiceClocks.parallelWrittenClock(groups, safeBeats);
         if (parallelClock != null) {
@@ -661,7 +661,7 @@ final class ScoreWrittenAttackClock {
     }
 
     static List<RhythmGroup> buildRhythmGroups(List<ScoreNoteEvent> voice,
-            java.util.Map<ScoreNoteEvent, ScoreBeamSource.ResolvedColumn> printedChordColumns) {
+            java.util.Map<ScoreNoteEvent, ScoreNoteEvent> printedChordColumns) {
         List<RhythmGroup> groups = new ArrayList<>();
         ScoreNoteEvent previous = null;
         float ordinary = groupingTolerance(voice);

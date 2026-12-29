@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "IndependentShaftClockTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/IndependentShaftClockTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/IndependentShaftClockTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e1dab9b251e9aa8623d5478cf42a47b5d2cab89109b34eb3ddaaaa27bf36750b",
+      "source_normalized_sha256": "e1dab9b251e9aa8623d5478cf42a47b5d2cab89109b34eb3ddaaaa27bf36750b",
+      "standalone_sha256": "924f48c8659d3748b108804ff445bc2779e7713062f35f09c67ab6249986b340",
+      "standalone_normalized_sha256": "924f48c8659d3748b108804ff445bc2779e7713062f35f09c67ab6249986b340",
+      "scoped_reviewed_app_commit": "24ee5a30a6b126d594d4a5f839c1f344ed1f8532",
+      "physical_staff_beam_review": "Original paired tests cover different written values on one shaft, rejection of weak observation, and two source-proved contacts fitting a closing eighth-note chord in a two-beat bar."
+    },
     "FiniteInterlineAxisTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FiniteInterlineAxisTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FiniteInterlineAxisTest.java",
@@ -10070,9 +10081,9 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamSource.java",
       "license": "Apache-2.0",
       "review_note": "Reuse exact primary strip witness and raw/faint ink in both shaft-adjacent secondary beam slots. Clearance is recorded only for complete primary-only groups with marked independent attacks.",
-      "source_sha256": "1328ce9e6a9c1d5a1ee3243b84759fe9c651c6e1c2d9005060f3d9812c6aa1c9",
-      "source_normalized_sha256": "1328ce9e6a9c1d5a1ee3243b84759fe9c651c6e1c2d9005060f3d9812c6aa1c9",
-      "standalone_sha256": "75e2ada4d4c26917b87ed8ed5deed5e43053f7e0ec28b469b999c85f063aa302",
+      "source_sha256": "28fe109e42822a0afb7f95d3e53b87476692ae1549c6cba2ac512ac709923784",
+      "source_normalized_sha256": "28fe109e42822a0afb7f95d3e53b87476692ae1549c6cba2ac512ac709923784",
+      "standalone_sha256": "a47316b0ca8e75597580edee29396887860e971f4c5d9ae78b355744caf85fe9",
       "reviewed_app_commit": "69d72acb51431f52de75188a1324ef9985172620",
       "faint_literal_pixel_review": {
         "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
@@ -10112,8 +10123,8 @@
       },
       "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924",
-      "standalone_normalized_sha256": "75e2ada4d4c26917b87ed8ed5deed5e43053f7e0ec28b469b999c85f063aa302",
-      "scoped_reviewed_app_commit": "42d22548ca96afabb2f35a4a6488dbcbe316a63c",
+      "standalone_normalized_sha256": "a47316b0ca8e75597580edee29396887860e971f4c5d9ae78b355744caf85fe9",
+      "scoped_reviewed_app_commit": "24ee5a30a6b126d594d4a5f839c1f344ed1f8532",
       "reviewed_app_state": "Identical dense-page predicate, supplemental capture and retention of unambiguous existing beam origins.",
       "recognition127_review_note": "Opaque same-capture head/shaft/terminal-beam evidence for distant carets; exact attack/rival handling and unchanged95percent/caretlimits. Semantics-exact period/dash word-context index. Namespace-only Java port, original synthetic identity/rival/limit/oracle controls; no models or layouts changed.",
       "recognition127_clock_review_note": "Capture existing printed clock context before the optional Source pass; carry it only across the private same-order MARCATO mutation. Generic clock capture and generic withNotes remain strict. Original synthetic exact-context/producer/frame/duplicate/budget controls, no models/layouts/timing changes.",
@@ -10131,7 +10142,7 @@
         "scope": "Identical dense-page predicate, supplemental capture and retention of unambiguous existing beam origins."
       },
       "reviewed_source_state": "committed-app-source",
-      "physical_staff_beam_review": "Veto impossible staff phases before raster scans and reuse verified or locally bracketed two-plane staff samples during shaft intake."
+      "physical_staff_beam_review": "Capture same-staff contacts whether an independently certified shaft shares its tip or requires a continuous-raster connection. Keep contact evidence separate from horizontal bridges and rebind final note owners."
     },
     "PrintedBoundaryRestInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBoundaryRestInk.java",
@@ -12779,17 +12790,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "ed3c5f30e023ec66d3e7a44fdd733135527a4607b29c704b3faf8ba6a7580177",
+      "source_sha256": "1e7827f276dedb9ee262172dca2bfa4d37f218e16d5398b5a28450cfbebd3320",
       "review_note": "Both timing paths reuse verified rapid rails during a score timing session.",
-      "source_normalized_sha256": "ed3c5f30e023ec66d3e7a44fdd733135527a4607b29c704b3faf8ba6a7580177",
+      "source_normalized_sha256": "1e7827f276dedb9ee262172dca2bfa4d37f218e16d5398b5a28450cfbebd3320",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "cb31ca8bb15d2718f1095055fc32c9f8e78b8d31e3ddf7e452f830a940972e31",
+      "standalone_sha256": "6e3240d29384efeaa78e579b0ef17fb05ff356d2110d289848a632c0ea08b35e",
       "reviewed_app_commit": "a2a50eb9c03fb104a07cdc52085a8dd1d1d22955",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "cb31ca8bb15d2718f1095055fc32c9f8e78b8d31e3ddf7e452f830a940972e31",
+      "standalone_normalized_sha256": "6e3240d29384efeaa78e579b0ef17fb05ff356d2110d289848a632c0ea08b35e",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -12822,12 +12833,12 @@
       "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback.",
       "printed_review": "Both timing engines consult the same verified placement scope. Android also binds the scope on a marked guide session. Standalone preserves the accepted events in its document because its guide 302 has no marker.",
       "braced_tie_clock_review": "The recognized brace seam anchors an otherwise spatial terminal attack to its written release when the verified hand has a matching downbeat continuation, preserving note lengths and established clock authority.",
-      "scoped_reviewed_app_commit": "42d22548ca96afabb2f35a4a6488dbcbe316a63c",
+      "scoped_reviewed_app_commit": "24ee5a30a6b126d594d4a5f839c1f344ed1f8532",
       "beam_chain_review": "Both decoders preserve original same-staff durations and opposed-voice witnesses when a proved cross-staff edge joins their printed beams.",
       "registered_opening_proof_review": {
         "scope": "A written full-measure sustain independently anchors the first moving attacks in the same column and physical staff."
       },
-      "physical_staff_beam_review": "Resolve complete source-proved note columns before advancing the shared written clock."
+      "physical_staff_beam_review": "Use the independent shared stem only in attack grouping. Preserve the existing duration and release contexts."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -19349,16 +19360,16 @@
       "reviewed_app_commit": "a2a50eb9c03fb104a07cdc52085a8dd1d1d22955",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared missing-slot timing and dense attack grouping, verified after package and line-ending normalization.",
-      "source_sha256": "5e61130f66be2e432bcbb357140bb5e2a7dfafafcb408d7cb43945c16088a2a5",
-      "source_normalized_sha256": "5e61130f66be2e432bcbb357140bb5e2a7dfafafcb408d7cb43945c16088a2a5",
-      "standalone_sha256": "7c0be6dcb92241c51f0630490d319ab2a82625ce1807ab09da8c1e10cb7a91a0",
-      "standalone_normalized_sha256": "7c0be6dcb92241c51f0630490d319ab2a82625ce1807ab09da8c1e10cb7a91a0",
+      "source_sha256": "9d8e1e9ca78ebcedaf70f7446a08d7d5f90183be60c8c862cc2a829859773c49",
+      "source_normalized_sha256": "9d8e1e9ca78ebcedaf70f7446a08d7d5f90183be60c8c862cc2a829859773c49",
+      "standalone_sha256": "2a17fd4e4071c665a890ec3970758ceee8d64dbb1d074f3bf84cbbf143e71858",
+      "standalone_normalized_sha256": "2a17fd4e4071c665a890ec3970758ceee8d64dbb1d074f3bf84cbbf143e71858",
       "review_note": "Paired timing checks full written coverage, plausible spacing, and consistent connected seconds before separating close rapid attacks.",
       "piano_voice_review": "Preserve ordered attacks before the barline on the same written subdivisions in both readers.",
       "release_integration_review": "App/worker additionally supports the 35:4 dense optical tuplet. A complete terminal run after an independently confirmed dotted-half opening gets a bounded exact attack clock; the rule requires all 35 encoded members and rejects ambiguous voice structure. Standalone ScoreNoteSourcePolicy disables extended printed tuplets and writer policy excludes divisor 35, so its corresponding clock retains existing supported-ratio behavior. App-only dense fixture passed 4/4.",
       "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback.",
-      "scoped_reviewed_app_commit": "42d22548ca96afabb2f35a4a6488dbcbe316a63c",
-      "physical_staff_beam_review": "Group neighboring members of the same verified physical attack while preserving each physical note center."
+      "scoped_reviewed_app_commit": "24ee5a30a6b126d594d4a5f839c1f344ed1f8532",
+      "physical_staff_beam_review": "Use source-certified shared stems when forming written attack groups while keeping runtime-specific timing repairs."
     },
     "ScoreWrittenDurationRepair.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenDurationRepair.java",
@@ -23105,17 +23116,17 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "reviewed_app_commit": "56b4c37fd115014fccdd0c098db154c291288304",
-      "source_sha256": "63e247e3adab2c60c90cf280b906fec647d761dcc4b1a4cad69f0fd6c2300f4a",
-      "source_normalized_sha256": "63e247e3adab2c60c90cf280b906fec647d761dcc4b1a4cad69f0fd6c2300f4a",
-      "standalone_sha256": "999823b69c99f5f153722c20b16bc1cb03090c35c9247c6a796a6e9e616bb460",
-      "standalone_normalized_sha256": "999823b69c99f5f153722c20b16bc1cb03090c35c9247c6a796a6e9e616bb460",
+      "source_sha256": "225a5789cf9fda43fcc040f0e37ca14321a171f7ab6ce27ab773283d323fd82e",
+      "source_normalized_sha256": "225a5789cf9fda43fcc040f0e37ca14321a171f7ab6ce27ab773283d323fd82e",
+      "standalone_sha256": "ec220a1aee222bdfc268223d106ac35c3c7fcaeeac4521631af6f8b3c5815435",
+      "standalone_normalized_sha256": "ec220a1aee222bdfc268223d106ac35c3c7fcaeeac4521631af6f8b3c5815435",
       "layout_sync_review": "Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "integrated_source_review": "Both run the shared printed beam recovery with raw and prepared images. The app uses a generated phase and standalone calls the decoder directly. Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
-      "scoped_reviewed_app_commit": "42d22548ca96afabb2f35a4a6488dbcbe316a63c",
-      "physical_staff_beam_review": "The generated Android and Windows guides pass resolved physical systems and the original annotation raster to shared beam intake, matching direct standalone routing."
+      "scoped_reviewed_app_commit": "24ee5a30a6b126d594d4a5f839c1f344ed1f8532",
+      "physical_staff_beam_review": "Generated Android and Windows guides collect independent shaft contacts alongside primary beam source capture."
     },
     "prepare-expression.java.inc": {
       "source_path": "tools/guide-sources/fragments/prepare-expression.java.inc",
@@ -33283,19 +33294,20 @@
       "source_path": "tools/guide-sources/fragments/guide-completion.java.inc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "license": "Apache-2.0",
-      "source_sha256": "50cad69f6b70402cea4e157f1a3551c5b4078e072b97d16214ae9058e9c10603",
-      "source_normalized_sha256": "50cad69f6b70402cea4e157f1a3551c5b4078e072b97d16214ae9058e9c10603",
-      "standalone_sha256": "b48cf38814825f73a5c6aded0326086e47dd756d70919b2e0a0be46028a5d6af",
-      "standalone_normalized_sha256": "b48cf38814825f73a5c6aded0326086e47dd756d70919b2e0a0be46028a5d6af",
+      "source_sha256": "fa96ebd0002cc5f9bda36cbf582fe92346803dbf05da31c80d352c72ded5540b",
+      "source_normalized_sha256": "fa96ebd0002cc5f9bda36cbf582fe92346803dbf05da31c80d352c72ded5540b",
+      "standalone_sha256": "ec220a1aee222bdfc268223d106ac35c3c7fcaeeac4521631af6f8b3c5815435",
+      "standalone_normalized_sha256": "ec220a1aee222bdfc268223d106ac35c3c7fcaeeac4521631af6f8b3c5815435",
       "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
       "braced_system_tie_review": "Both paths derive a mixed-staff tie lane from selected optical staff identities and two-plane brace evidence. The same proof participates in predecessor selection and pitch corroboration. The app keeps its aligned staff dispatch and the existing native local-resolution marker.",
-      "scoped_reviewed_app_commit": "b2f8f8a6895c9e64a8c859d372d0849f3e2725aa",
+      "scoped_reviewed_app_commit": "24ee5a30a6b126d594d4a5f839c1f344ed1f8532",
       "braced_crossing_review": "The generated app and Reader call the same source-anchored beam collector after validating the final printed braces and before returning the completed guide.",
-      "wide_ensemble_brace_review": "The app and capable Windows guides call the same portable wide ensemble brace proof that Reader PrintedGrandStaff calls for its JSON document."
+      "wide_ensemble_brace_review": "The app and capable Windows guides call the same portable wide ensemble brace proof that Reader PrintedGrandStaff calls for its JSON document.",
+      "physical_staff_beam_review": "Generated Android and Windows guides retain contacts against the final written note roster after resolving braces and cross-staff beam evidence."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",

@@ -51,7 +51,11 @@ public final class PrintedBeamSource {
             ScoreBeamSource source,
             Statistics statistics,
             List<Map<String, Object>> diagnostics,
-            List<Map<String, Object>> columns) {}
+            List<Map<String, Object>> columns,
+            List<ChordContact> chordContacts) {}
+
+    record ChordContact(ScoreBeamSource.Column column, String memberDigest) {}
+    static final String CHORD_CONTACT_ROUTE = "paired-raster-continuous-shaft";
 
     private record Lane(
             int id,
@@ -75,6 +79,7 @@ public final class PrintedBeamSource {
         final int id, measure;
         Binding binding;
         boolean coreBinding;
+        boolean stitched;
         final List<Candidate> candidates = new ArrayList<>();
         final List<Integer> owners = new ArrayList<>();
         boolean rival;
@@ -565,6 +570,15 @@ public final class PrintedBeamSource {
             ScorePageInterpretation score, byte[] labels, byte[] gray, int width, int height,
             List<PlayingTechniqueDetector.Staff> staffs, int physicalPage, PrintedPhraseEndpoints.Pending pending,
             List<List<SelectedMeasureOrigins.PhysicalMember>> physicalSystems, byte[] original) {
+        return apply(score, labels, gray, width, height, staffs, physicalPage, pending, physicalSystems, original,
+                new ArrayList<>());
+    }
+
+    static ScorePageInterpretation apply(
+            ScorePageInterpretation score, byte[] labels, byte[] gray, int width, int height,
+            List<PlayingTechniqueDetector.Staff> staffs, int physicalPage, PrintedPhraseEndpoints.Pending pending,
+            List<List<SelectedMeasureOrigins.PhysicalMember>> physicalSystems, byte[] original,
+            List<ChordContact> contacts) {
         return applyWithCaretLimits(
                 score,
                 labels,
@@ -579,7 +593,7 @@ public final class PrintedBeamSource {
                 Long.MAX_VALUE,
                 Long.MAX_VALUE,
                 Long.MAX_VALUE,
-                pending, physicalSystems, original);
+                pending, physicalSystems, original, contacts);
     }
 
     static ScorePageInterpretation applyWithCaretLimits(
@@ -610,7 +624,7 @@ public final class PrintedBeamSource {
                 producerLimit,
                 admissionLimit,
                 storageLimit,
-                null, List.of(), null);
+                null, List.of(), null, new ArrayList<>());
     }
 
     private static ScorePageInterpretation applyWithCaretLimits(
@@ -628,7 +642,8 @@ public final class PrintedBeamSource {
             long admissionLimit,
             long storageLimit,
             PrintedPhraseEndpoints.Pending pending,
-            List<List<SelectedMeasureOrigins.PhysicalMember>> physicalSystems, byte[] original) {
+            List<List<SelectedMeasureOrigins.PhysicalMember>> physicalSystems, byte[] original,
+            List<ChordContact> contacts) {
         if (score == null || physicalPage < 0) return score;
         if (!score.beamSource().groups().isEmpty()
                 || !score.beamSource().detachedColumns().isEmpty()) return score;
@@ -660,6 +675,7 @@ public final class PrintedBeamSource {
                         64_000_000,
                         evidence, physicalSystems, original);
         if (!result.statistics().refusal().isEmpty()) return score;
+        contacts.addAll(result.chordContacts());
         var heads =
                 PrintedSlurContext.geometryHeads(score.notes(), score.measures(), width, height);
         var closed =
@@ -1209,6 +1225,7 @@ public final class PrintedBeamSource {
         var diagnostics = new ArrayList<Map<String, Object>>();
         var columnDiagnostics = new ArrayList<Map<String, Object>>();
         var columns = new ArrayList<PrintedBeamGeometry.Column>();
+        var contacts = new ArrayList<ChordContact>();
         try {
             if (score == null
                     || gray == null
@@ -1394,13 +1411,21 @@ public final class PrintedBeamSource {
             }
             if (shaftBudget.refused()) throw new Limit();
             int[] parent = new int[candidates.size()];
+            boolean[] stitched = new boolean[candidates.size()];
             for (int i = 0; i < parent.length; i++) parent[i] = i;
             for (int i = 0; i < candidates.size(); i++)
                 for (int j = i + 1; j < candidates.size(); j++) {
                     work.take(1);
                     var a = candidates.get(i);
                     var b = candidates.get(j);
-                    if (shared(a, b, score.notes())) parent[root(parent, j)] = root(parent, i);
+                    if (shared(a, b, score.notes())) {
+                        parent[root(parent, j)] = root(parent, i);
+                    } else if (choices[a.owner()] == 1 && choices[b.owner()] == 1
+                            && continuedChordStem(a, b, heads, score.notes(), physicalLanes, work)) {
+                        parent[root(parent, j)] = root(parent, i);
+                        stitched[i] = true;
+                        stitched[j] = true;
+                    }
                 }
             Map<Integer, Node> nodes = new LinkedHashMap<>();
             for (int i = 0; i < candidates.size(); i++) {
@@ -1416,6 +1441,7 @@ public final class PrintedBeamSource {
                     nodes.put(key, node);
                 }
                 node.candidates.add(c);
+                node.stitched |= stitched[i];
                 if (!c.shaft().pixels().contrast && !node.coreBinding) {
                     node.binding = c.binding();
                     node.coreBinding = true;
@@ -1429,6 +1455,16 @@ public final class PrintedBeamSource {
                 var cores = new ArrayList<Candidate>();
                 for (var c : node.candidates) if (!c.shaft().pixels().contrast) cores.add(c);
                 List<Candidate> geometryCandidates = cores.isEmpty() ? node.candidates : cores;
+                if (node.stitched) {
+                    // The shorter scan ends at the next head, not at the beam.
+                    // Read terminal geometry only from certificates at the real tip.
+                    var farthest = node.candidates.stream().max(Comparator.comparingInt(
+                            c -> c.shaft().direction() * c.shaft().endY())).orElseThrow();
+                    geometryCandidates = node.candidates.stream().filter(c ->
+                            Math.abs(c.shaft().endY() - farthest.shaft().endY())
+                                    <= farthest.glyphGap() * .28f).toList();
+                    node.binding = farthest.binding();
+                }
                 var first = geometryCandidates.get(0);
                 var shaft = first.shaft();
                 float gap =
@@ -1503,6 +1539,12 @@ public final class PrintedBeamSource {
                         if (a < b
                                 && heads.get(a).x() == heads.get(b).x()
                                 && heads.get(a).y() == heads.get(b).y()) node.rival = true;
+                if (!node.rival && node.owners.size() > 1
+                        && (node.stitched || certifiedSharedChordStem(
+                                node, heads, score.notes(), physicalLanes, work))) {
+                    var contact = chordContact(node, page, heads, physicalLanes);
+                    if (contact != null) contacts.add(contact);
+                }
                 var ends = new TreeMap<Integer, Integer>();
                 int start = shaft.startY(), cap = shaft.endY();
                 for (var c : geometryCandidates) {
@@ -1914,7 +1956,7 @@ public final class PrintedBeamSource {
                             flagBudget.used(),
                             flagRefused),
                     List.copyOf(diagnostics),
-                    List.copyOf(columnDiagnostics));
+                    List.copyOf(columnDiagnostics), List.copyOf(contacts));
         } catch (Limit | FaintQuarterRestInk.Refusal exhausted) {
             return failed(
                     count,
@@ -1993,7 +2035,7 @@ public final class PrintedBeamSource {
                         n, bound, bodies, owners, columns, 0, 0, 0, n - bound, rivals, why, work, 0,
                         0, 0, false),
                 List.copyOf(diagnostics),
-                List.of());
+                List.of(), List.of());
     }
 
     private static List<Candidate> qualify(
@@ -2076,6 +2118,142 @@ public final class PrintedBeamSource {
             for (var y : b.shaft().columns())
                 if (x.x() == y.x() && x.endY() == y.endY()) return true;
         return false;
+    }
+
+    private static ChordContact chordContact(Node node, int page,
+            List<PrintedSlurOwners.GeometryHead> heads, PhysicalBeamFrames planes) {
+        var anchors = node.owners.stream().distinct().sorted().map(i -> new ScoreBeamSource.Anchor(page, i)).toList();
+        if (anchors.size() != node.owners.size() || anchors.size() > 6) return null;
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            var nums = java.nio.ByteBuffer.allocate(Integer.BYTES * 6);
+            for (var anchor : anchors) {
+                var head = heads.get(anchor.noteIndex());
+                nums.clear();
+                nums.putInt(anchor.pageIndex()).putInt(anchor.noteIndex()).putFloat(head.x()).putFloat(head.y())
+                        .putInt(planes.width).putInt(planes.height);
+                digest.update(nums.array());
+            }
+            for (var candidate : node.candidates) {
+                var shaft = candidate.shaft();
+                nums.clear();
+                nums.putInt(candidate.owner()).putInt(shaft.left()).putInt(shaft.right())
+                        .putInt(shaft.startY()).putInt(shaft.endY()).putInt(shaft.direction());
+                digest.update(nums.array());
+            }
+            return new ChordContact(new ScoreBeamSource.Column(anchors),
+                    java.util.HexFormat.of().formatHex(digest.digest()));
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
+    static ScorePageInterpretation retainChordContacts(ScorePageInterpretation score, List<ChordContact> contacts) {
+        if (contacts.isEmpty()) return score;
+        var origins = score.beamSource().noteOrigins();
+        var owners = new HashMap<ScoreBeamSource.Anchor, Integer>();
+        for (int i = 0; i < origins.size(); i++) {
+            var anchor = origins.get(i).orElse(null);
+            if (anchor != null) owners.merge(anchor, i, (a, b) -> -1);
+        }
+        var clock = score.clockContextSource();
+        var groups = new ArrayList<>(clock.voiceGroups());
+        var claimed = new HashSet<Integer>();
+        for (var group : groups) claimed.addAll(group.noteIndices());
+        for (var group : score.beamSource().resolve().groups())
+            for (var column : group.columns())
+                if (column.usable() && column.owners().size() > 1) claimed.addAll(column.owners());
+        for (var contact : contacts) {
+            var indices = contact.column().members().stream().map(a -> owners.getOrDefault(a, -1)).sorted().toList();
+            if (indices.get(0) < 0 || indices.stream().anyMatch(claimed::contains)) continue;
+            var first = score.notes().get(indices.get(0));
+            if (indices.stream().map(score.notes()::get).anyMatch(n -> n.measureIndex() != first.measureIndex()
+                    || n.staffIndex() != first.staffIndex() || n.staffCount() != first.staffCount())) continue;
+            groups.add(new ScoreClockContextSource.VoiceGroup(first.measureIndex(), first.staffIndex(),
+                    first.staffCount(), CHORD_CONTACT_ROUTE + ":" + first.measureIndex() + ":" + first.staffIndex(),
+                    indices.get(0), ScoreClockContextSource.GroupKind.ATTACK_CHORD, indices, List.of(),
+                    contact.memberDigest(), CHORD_CONTACT_ROUTE, ScoreClockContextSource.Status.SOURCE_PREMISE));
+            claimed.addAll(indices);
+        }
+        return groups.size() == clock.voiceGroups().size() ? score
+                : score.withClockContextSource(new ScoreClockContextSource(clock.origin(), clock.noteCount(),
+                        clock.measureCount(), clock.restCount(), clock.partWords(), clock.numbers(), clock.meters(),
+                        clock.printedValues(), clock.glyphLedgers(), clock.restValues(), groups,
+                        clock.syncAnchors(), clock.missing()));
+    }
+
+    private static boolean certifiedSharedChordStem(Node node,
+            List<PrintedSlurOwners.GeometryHead> heads, List<ScoreNoteEvent> notes,
+            PhysicalBeamFrames planes, Work work) {
+        if (node.owners.size() != node.candidates.size() || node.owners.size() > 6) return false;
+        var byHeight = node.candidates.stream()
+                .sorted(Comparator.comparingDouble(c -> heads.get(c.owner()).y())).toList();
+        for (int i = 1; i < byHeight.size(); i++) {
+            var upper = byHeight.get(i - 1);
+            var lower = byHeight.get(i);
+            if (!shared(upper, lower, notes)
+                    || !continuedChordStem(upper, lower, heads, notes, planes, work)) return false;
+        }
+        return true;
+    }
+
+    private static boolean continuedChordStem(Candidate a, Candidate b,
+            List<PrintedSlurOwners.GeometryHead> heads, List<ScoreNoteEvent> notes,
+            PhysicalBeamFrames planes, Work work) {
+        if (a.owner() == b.owner() || planes.original == null || planes.original == planes.prepared
+                || planes.original.length != planes.prepared.length || a.binding().lane() != b.binding().lane()
+                || a.shaft().direction() != b.shaft().direction()) return false;
+        var first = notes.get(a.owner());
+        var second = notes.get(b.owner());
+        if (first.measureIndex() != second.measureIndex()
+                || first.kind() != ScoreNoteEvent.Kind.PITCHED || second.kind() != first.kind()
+                || first.visualSize() != ScoreNoteEvent.VisualSize.FULL || second.visualSize() != first.visualSize()
+                || first.crossStaffBeam() || second.crossStaffBeam()
+                || (first.articulations() & NoteOrnament.GRACE) != 0
+                || (second.articulations() & NoteOrnament.GRACE) != 0
+                || NoteOrnament.tremoloBeams(first.articulations()) != 0
+                || NoteOrnament.tremoloBeams(second.articulations()) != 0) return false;
+        var ah = heads.get(a.owner());
+        var bh = heads.get(b.owner());
+        float gap = (a.binding().gap() + b.binding().gap()) * .5f;
+        float separation = Math.abs(ah.y() - bh.y());
+        if (Math.abs(ah.x() - bh.x()) > gap * .35f || separation < gap * .88f || separation > gap * 3.1f)
+            return false;
+        if ((first.staffStep() - second.staffStep()) * (bh.y() - ah.y()) <= 0) return false;
+        var left = a.shaft().startY() <= b.shaft().startY() ? a.shaft() : b.shaft();
+        var right = left == a.shaft() ? b.shaft() : a.shaft();
+        int distance = right.startY() - left.startY();
+        if (distance < gap * .72f || distance > gap * 3.25f
+                || Math.abs(left.endY() - left.startY()) < gap
+                || Math.abs(right.endY() - right.startY()) < gap) return false;
+        int near = left.direction() < 0 ? right.endY() : left.endY();
+        int far = left.direction() < 0 ? left.startY() : right.startY();
+        if ((near - far) * left.direction() < -gap * 1.15f) return false;
+        float xa = (left.left() + left.right()) * .5f, xb = (right.left() + right.right()) * .5f;
+        if (Math.abs(xb - xa) > Math.max(1.5f, distance * .24f)) return false;
+        int flank = Math.max(2, Math.round(gap * .45f));
+        if (Math.min(xa, xb) < flank + 3 || Math.max(xa, xb) + flank + 3 >= planes.width) return false;
+        int supported = 0, misses = 0, length = distance - 3;
+        work.take((long) length * (8L * flank + 32));
+        for (int y = left.startY() + 2; y < right.startY() - 1; y++) {
+            int x = Math.round(xa + (xb - xa) * (y - left.startY()) / distance);
+            int at = y * planes.width + x;
+            if (narrowShaftContrast(planes.original, at, flank) && narrowShaftContrast(planes.prepared, at, flank)) {
+                supported++;
+                misses = 0;
+            } else if (++misses > Math.max(2, Math.round(gap * .14f))) return false;
+        }
+        return supported >= length * .90f;
+    }
+
+    private static boolean narrowShaftContrast(byte[] raster, int at, int flank) {
+        int core = 255, left = 0, right = 0;
+        for (int dx = -1; dx <= 1; dx++) core = Math.min(core, raster[at + dx] & 255);
+        for (int dx = 3; dx < flank + 3; dx++) {
+            left = Math.max(left, raster[at - dx] & 255);
+            right = Math.max(right, raster[at + dx] & 255);
+        }
+        return Math.max(left, right) - core >= 26;
     }
 
     /** The written attack x can be the shared shaft instead of either displaced head center. */

@@ -1135,6 +1135,7 @@ public final class SheetInterpreter {
             finalInterpretation = finalInterpretation.withNotes(
                     harmonicTriplets.notes(),
                     java.util.stream.IntStream.range(0, harmonicTriplets.notes().size()).boxed().toList());
+        var chordContacts = new java.util.ArrayList<PrintedBeamSource.ChordContact>();
         var beforeBeamCapture = finalInterpretation;
         if (physicalPage >= 0)
             finalInterpretation =
@@ -1147,7 +1148,7 @@ public final class SheetInterpreter {
                             staffs,
                             physicalPage,
                             phrasePending,
-                            boundSystems, annotationGray);
+                            boundSystems, annotationGray, chordContacts);
         boolean recoverDenseBeams = physicalPage >= 0 && finalInterpretation == beforeBeamCapture
                 && PrintedBeamSource.denseUnclaimedPage(finalInterpretation);
         if (physicalPage >= 0)
@@ -1698,6 +1699,7 @@ public final class SheetInterpreter {
                 pageAnalysis.physicalStaffs(), complete.measures(), annotationGray, gray, width, height);
         complete = BracedCrossStaffBeamSource.recover(
                 complete, printedBraces, pageAnalysis.physicalStaffs(), annotationGray, gray, width, height);
+        complete = PrintedBeamSource.retainChordContacts(complete, chordContacts);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),

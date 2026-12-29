@@ -264,7 +264,10 @@ public final class ScoreNoteTiming {
         private OpeningDupleClock openingDuple;
         private java.util.Map<ScoreNoteEvent, Double> opposedThirtySecondOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> nonupletOnsets = java.util.Map.of();
-        private java.util.Map<ScoreNoteEvent, ScoreBeamSource.ResolvedColumn> printedChordColumns = java.util.Map.of();
+        private java.util.Map<ScoreNoteEvent, ScoreNoteEvent> printedChordColumns = java.util.Map.of();
+        private java.util.Map<ScoreNoteEvent, ScoreNoteEvent> attackChordColumns = java.util.Map.of();
+        private final java.util.IdentityHashMap<List<ScoreNoteEvent>, List<RhythmGroup>> attackGroups =
+                new java.util.IdentityHashMap<>();
         private java.util.Map<ScoreNoteEvent, Double> railChordOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> repeatedTripleRailOnsets = java.util.Map.of();
         private java.util.Map<ScoreNoteEvent, Double> opposedDottedEighthOnsets = java.util.Map.of();
@@ -308,6 +311,7 @@ public final class ScoreNoteTiming {
                 nonupletOnsets = previous.nonupletOnsets;
                 railChordOnsets = previous.railChordOnsets;
                 printedChordColumns = previous.printedChordColumns;
+                attackChordColumns = previous.attackChordColumns;
                 repeatedTripleRailOnsets = previous.repeatedTripleRailOnsets;
                 opposedDottedEighthOnsets = previous.opposedDottedEighthOnsets;
                 opposedOpeningChordOnsets = previous.opposedOpeningChordOnsets;
@@ -352,6 +356,7 @@ public final class ScoreNoteTiming {
         private TimingSession(ScorePageInterpretation score) {
             this(score.notes(), score.tremoloSource());
             printedChordColumns = printedChordColumns(score);
+            attackChordColumns = attackChordColumns(score, printedChordColumns);
             opposedPrintedDurations = opposedPrintedDurations(score);
             restWitnessedBeamDurations = restWitnessedBeamDurations(score);
             openingDuple = ScoreWrittenVoiceClocks.openingDupleClock(score);
@@ -1851,10 +1856,10 @@ public final class ScoreNoteTiming {
         return result;
     }
 
-    private static java.util.Map<ScoreNoteEvent, ScoreBeamSource.ResolvedColumn> printedChordColumns(
+    private static java.util.Map<ScoreNoteEvent, ScoreNoteEvent> printedChordColumns(
             ScorePageInterpretation score) {
-        if (score.beamSource().groups().isEmpty()) return java.util.Map.of();
-        var result = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreBeamSource.ResolvedColumn>();
+        if (score.beamSource().groups().isEmpty() && score.clockContextSource().voiceGroups().isEmpty()) return java.util.Map.of();
+        var result = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
         var notes = score.notes();
         for (var group : score.beamSource().resolve().groups()) {
             for (var column : group.columns()) {
@@ -1880,10 +1885,41 @@ public final class ScoreNoteTiming {
                     }
                 }
                 if (compatible)
-                    for (int i : column.owners()) result.put(notes.get(i), column);
+                    for (int i : column.owners()) result.put(notes.get(i), first);
             }
         }
         return result;
+    }
+
+    private static java.util.Map<ScoreNoteEvent, ScoreNoteEvent> attackChordColumns(
+            ScorePageInterpretation score, java.util.Map<ScoreNoteEvent, ScoreNoteEvent> printed) {
+        if (score.clockContextSource().voiceGroups().isEmpty()) return printed;
+        var result = new java.util.IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>(printed);
+        var notes = score.notes();
+        for (var chord : score.clockContextSource().voiceGroups()) {
+            if (chord.kind() != ScoreClockContextSource.GroupKind.ATTACK_CHORD
+                    || chord.status() != ScoreClockContextSource.Status.SOURCE_PREMISE
+                    || !PrintedBeamSource.CHORD_CONTACT_ROUTE.equals(chord.sourceRoute())
+                    || chord.noteIndices().size() < 2) continue;
+            var members = chord.noteIndices().stream().map(notes::get).toList();
+            if (members.stream().anyMatch(n -> result.containsKey(n) || grace(n)
+                    || n.measureIndex() != chord.measure() || n.staffIndex() != chord.staff()
+                    || n.staffCount() != chord.staffs())) continue;
+            for (var n : members) result.put(n, members.get(0));
+        }
+        return result;
+    }
+
+    static List<RhythmGroup> attackRhythmGroups(List<ScoreNoteEvent> voice) {
+        var session = SESSION.get();
+        if (session == null || session.attackChordColumns == session.printedChordColumns)
+            return rhythmGroups(voice);
+        var cached = session.attackGroups.get(voice);
+        if (cached != null) return cached;
+        var groups = ScoreWrittenAttackClock.buildRhythmGroups(voice, session.attackChordColumns);
+        if (session.attackGroups.size() >= 8192) session.attackGroups.clear();
+        session.attackGroups.put(voice, groups);
+        return groups;
     }
 
     static List<RhythmGroup> rhythmGroups(List<ScoreNoteEvent> voice) {
