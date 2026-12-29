@@ -15649,14 +15649,15 @@
     "multi_rest_wire.py": {
       "source_path": "tools/native-worker/multi_rest_wire.py",
       "standalone_path": "src/sheet_music_recognition/multi_rest_wire.py",
-      "source_sha256": "0975cd86d9da38c4cf3351fc7452dab2301b0040111ed3d0b64946421b632702",
-      "source_normalized_sha256": "9351b90daf70bfcdfb3c12714d0bf24962630b10651314078ee439f5de05cf94",
-      "standalone_sha256": "0975cd86d9da38c4cf3351fc7452dab2301b0040111ed3d0b64946421b632702",
+      "source_sha256": "b057ba3adaad6e6851410068c0d643a5396ecfdd0654cdc37805ef1b04bcfdec",
+      "source_normalized_sha256": "b057ba3adaad6e6851410068c0d643a5396ecfdd0654cdc37805ef1b04bcfdec",
+      "standalone_sha256": "9351b90daf70bfcdfb3c12714d0bf24962630b10651314078ee439f5de05cf94",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition95_adapter_review": "package-import-adapter",
       "reviewed_app_commit": "8dd683feff39cb12509561d137584e0f5564353e",
-      "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal."
+      "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal.",
+      "shared_wire_source_review": "Import-only worker facade for the retained Reader codec. Shared helpers, strict validation, and record framing are unchanged. Source-only wire tools load the companion Reader src without model or image runtime dependencies. Compared all supported worker layouts on original synthetic guides."
     },
     "page_processing_budget.py": {
       "source_path": "tools/native-worker/page_processing_budget.py",
@@ -15668,9 +15669,9 @@
     },
     "semantic_wire.py": {
       "source_path": "tools/native-worker/semantic_wire.py",
-      "source_sha256": "7a37ed3f50fa03004f03adef6707ebfe77b65ba1be614e4b378e440ba7ddfce9",
+      "source_sha256": "38eea56c67d6d1bfe1790b9ed55b56692ed20a2798ac1030e95d65cbf02eb836",
       "reviewed_app_commit": "f32f9e271c6f704e6065def17a44de27ed8fcf65",
-      "source_normalized_sha256": "7a37ed3f50fa03004f03adef6707ebfe77b65ba1be614e4b378e440ba7ddfce9",
+      "source_normalized_sha256": "38eea56c67d6d1bfe1790b9ed55b56692ed20a2798ac1030e95d65cbf02eb836",
       "review_note": "Expose bounded prefix decoding so the following source section has its own framing. Existing complete semantic decode remains strict. Original procedural controls only; no private scores, library records, masks, model weights or signing material are published.",
       "scoped_reviewed_app_commit": "48c63effa5905c396dde62b847e064573516f047",
       "reviewed_source_state": "Accepted source130; Guide295, recognition112, audio97",
@@ -15680,7 +15681,8 @@
       "standalone_normalized_sha256": "7a37ed3f50fa03004f03adef6707ebfe77b65ba1be614e4b378e440ba7ddfce9",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "verbal_tempo_marking_note": "Use the same Guide 312 kind code and reject it in legacy record streams.",
-      "parallel_interpreter_review": "Shared note-row field layout and boundary-tie validation, preserving each format version and write policy."
+      "parallel_interpreter_review": "Shared note-row field layout and boundary-tie validation, preserving each format version and write policy.",
+      "shared_wire_source_review": "Import-only worker facade for the retained Reader codec. Shared helpers, strict validation, and record framing are unchanged. Source-only wire tools load the companion Reader src without model or image runtime dependencies. Compared all supported worker layouts on original synthetic guides."
     },
     "slur_wire.py": {
       "source_path": "tools/native-worker/slur_wire.py",
