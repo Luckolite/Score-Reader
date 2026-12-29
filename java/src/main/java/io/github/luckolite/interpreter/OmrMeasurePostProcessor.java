@@ -149,8 +149,122 @@ final class OmrMeasurePostProcessor {
         retireFalseMarginSystems(systems,labels,gray,source,width,height,origins);
         recoverOrientedSingleStaffDividers(systems, labels, gray, source, width, height, true);
         markUntimedJoinedHeaders(systems, labels, gray, source, width, height);
+        for (var system : systems)
+            system.boundaries = reconcileJoinedDividers(system, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
+
+
+    /**
+     * A connected pair can inherit a stem as a divider from only one staff. Require
+     * positive evidence for the pair's barline convention around the disputed split.
+     */
+    static List<Integer> reconcileJoinedDividers(SystemRun system, byte[] prepared, byte[] raw,
+            int width, int height) {
+        var cuts = system.boundaries;
+        if (system.members.size() != 2 || cuts.size() < 6 || raw == prepared
+                || prepared == null || raw == null || raw.length != (long) width * height
+                || raw.length != prepared.length) return cuts;
+        float gap = system.gap;
+        if (gap < 8 || gap > 28) return cuts;
+        var upper = system.firstStaff;
+        var lower = system.lastStaff;
+        for (int i = 2; i + 1 < cuts.size(); i++) {
+            int x = cuts.get(i), left = cuts.get(i - 1), right = cuts.get(i + 1);
+            int shortSpan = Math.min(x - left, right - x), longSpan = Math.max(x - left, right - x);
+            if (shortSpan > gap * 4 || longSpan < gap * 8 || longSpan < shortSpan * 2.4f) continue;
+            boolean upperVote = ownsInteriorCut(upper.boundaries, x, Math.round(gap * .68f));
+            boolean lowerVote = ownsInteriorCut(lower.boundaries, x, Math.round(gap * .68f));
+            if (upperVote == lowerVote) continue;
+            if (!joinedDividerAt(upper, lower, raw, prepared, width, height, left, gap)
+                    || !joinedDividerAt(upper, lower, raw, prepared, width, height, right, gap)) continue;
+            boolean corroborated = false;
+            for (int j = 1; j + 1 < cuts.size(); j++) {
+                if (Math.abs(j - i) <= 1) continue;
+                if (joinedDividerAt(upper, lower, raw, prepared, width, height, cuts.get(j), gap)) {
+                    corroborated = true;
+                    break;
+                }
+            }
+            if (!corroborated) continue;
+            int upperFloor = Math.round(dividerStaffFloor(upper, x, width));
+            int lowerFloor = Math.round(dividerStaffFloor(lower, x, width));
+            int inset = Math.max(2, Math.round(gap * .45f));
+            int start = upperFloor + inset;
+            int end = Math.round(lowerFloor - 4 * dividerStaffGap(lower, x)) - inset;
+            if (!(axisQuarterSupport(raw, width, height, x, start, end, gap) <= .26f
+                    && axisQuarterSupport(prepared, width, height, x, start, end, gap) <= .26f)) continue;
+            var owner = upperVote ? upper : lower;
+            int floor = upperVote ? upperFloor : lowerFloor;
+            float localGap = dividerStaffGap(owner, x);
+            int top = Math.round(floor - localGap * 4);
+            if (!(axisQuarterSupport(raw, width, height, x, top, floor, localGap) <= .5f
+                    && axisQuarterSupport(prepared, width, height, x, top, floor, localGap) <= .5f)) continue;
+            // A repeat has its own authority, including repeats whose gutter is empty.
+            var rawRepeats = PrintedRepeatGlyphs.provedColumns(raw, width, height, top, floor, localGap);
+            var preparedRepeats = PrintedRepeatGlyphs.provedColumns(prepared, width, height, top, floor, localGap);
+            int nearest = Math.max(0, x - Math.round(localGap));
+            int limit = x + Math.round(localGap);
+            int a = rawRepeats.nextSetBit(nearest), b = preparedRepeats.nextSetBit(nearest);
+            if (a >= 0 && a <= limit || b >= 0 && b <= limit) continue;
+            var retained = new ArrayList<>(cuts);
+            retained.remove(i);
+            return List.copyOf(retained);
+        }
+        return cuts;
+    }
+
+    private static boolean joinedDividerAt(StaffRun upper, StaffRun lower, byte[] raw, byte[] prepared,
+            int width, int height, int x, float gap) {
+        int inset = Math.max(2, Math.round(gap * .45f));
+        int start = Math.round(dividerStaffFloor(upper, x, width)) + inset;
+        int end = Math.round(dividerStaffFloor(lower, x, width) - 4 * dividerStaffGap(lower, x)) - inset;
+        return end - start >= gap * 2 && end - start <= gap * 13
+                && axisQuarterSupport(raw, width, height, x, start, end, gap) >= .72f
+                && axisQuarterSupport(prepared, width, height, x, start, end, gap) >= .72f;
+    }
+
+    private static float dividerStaffFloor(StaffRun staff, int x, int width) {
+        return staff.track == null ? staff.bottom + staff.slope * (x - width * .5f) : staff.track.at(x)[0];
+    }
+
+    private static float dividerStaffGap(StaffRun staff, int x) {
+        return staff.track == null ? staff.gap : staff.track.at(x)[1];
+    }
+
+    /** Relative flank contrast is sampled along one tilted shaft, with evidence in every quarter. */
+    private static float axisQuarterSupport(byte[] gray, int width, int height, int x, int top, int bottom, float gap) {
+        int radius = Math.max(2, Math.round(gap * .5f)), flank = Math.max(2, Math.round(gap * .30f));
+        if (top < 0 || bottom >= height || bottom - top < gap * 2 || bottom - top > gap * 13
+                || x - radius - flank - (bottom - top) * .14f < 1
+                || x + radius + flank + (bottom - top) * .14f >= width) return Float.NaN;
+        float best = 0;
+        int span = bottom - top + 1;
+        // A narrow tilted rule can fall between integer intercepts.
+        for (int phase = -4 * radius; phase <= 4 * radius; phase++) {
+            float offset = phase * .25f;
+            for (int tilt = -6; tilt <= 6; tilt++) {
+                float slope = tilt * .02f;
+                float support = 1;
+                for (int quarter = 0; quarter < 4; quarter++) {
+                    int first = top + quarter * span / 4, limit = top + (quarter + 1) * span / 4;
+                    int dark = 0;
+                    for (int y = first; y < limit; y++) {
+                        int col = Math.round(x + offset + (y - bottom) * slope);
+                        int pixel = y * width + col;
+                        int ink = gray[pixel] & 255;
+                        if (Math.min(gray[pixel - flank] & 255, gray[pixel + flank] & 255) - ink >= 16) dark++;
+                    }
+                    support = Math.min(support, dark / (float) (limit - first));
+                    if (support <= best) break;
+                }
+                best = Math.max(best, support);
+                if (best == 1) return 1;
+            }
+        }
+        return best;
+    }
+
 
 
     private record Rail(int x, float floor, float gap) {}
