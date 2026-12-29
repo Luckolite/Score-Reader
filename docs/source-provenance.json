@@ -1818,12 +1818,12 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedSystemTailTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DetachedSystemTailTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "4b12d5006ff45c9875b5fee397f5410a751d01e20a57756901b5dc909a5fc4ec",
-      "source_normalized_sha256": "4b12d5006ff45c9875b5fee397f5410a751d01e20a57756901b5dc909a5fc4ec",
-      "standalone_sha256": "c49f734e2df06d7857b401f66fdc34eba5e09859f519b7010a08ae5a20e7f0dc",
-      "standalone_normalized_sha256": "c49f734e2df06d7857b401f66fdc34eba5e09859f519b7010a08ae5a20e7f0dc",
+      "source_sha256": "933370ee1a864cdf2e8df681f94366a0f7d511d13996bcf7cdf0757e1e2cce1f",
+      "source_normalized_sha256": "7a58884f7b9f6c907e824fc5113c052f5dc265b5693662f029a6908dd19036a9",
+      "standalone_sha256": "493ad79ef431385f303b34592b49ef04dbbb696c74c9243b2627977d90caa9c3",
+      "standalone_normalized_sha256": "493ad79ef431385f303b34592b49ef04dbbb696c74c9243b2627977d90caa9c3",
       "scoped_reviewed_app_commit": "2b106673df9823c22afb349c7dac4885ab0ebff8",
-      "detached_system_tail_review": "Paired tests exercise detached multi-span tails, continuation protection and the single-staff closing rule."
+      "detached_system_tail_review": "Paired tests exercise detached multi-span tails, continuation protection and the single-staff closing rule. Both suites also exercise weak detached streaks and preserve independently reappearing rails."
     },
     "RecognizedMultiRestProjectionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RecognizedMultiRestProjectionTest.java",
@@ -8463,12 +8463,12 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "f6aba2a7e47c0132700dc8e0aa0f4b89ba702aa85b7272223425c9a581263261",
+      "source_sha256": "144ae340e8c1a79c4acfc72e0b00e61d9477aa7bd93d785bea1ce55b23158e0a",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "106ea6e1fce00a24c5c3f14ea3f4078fb68f80d1ea83ca5297351a0b472f03b2",
+      "source_normalized_sha256": "3409610f4f01c68d5d4d10682926f3dd8d60f930104694ca2fa5951cbb0a27e9",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "68bf8329a5c26a98085e4be91d28367f026de2e7dc607886c3cc8efa0a89d334",
+      "standalone_sha256": "b00b35f3341878a1a2947daa2cb07b79a0da5ba3158fed2dcc0904c442600d13",
       "reviewed_app_commit": "3aaaff809680e161696b75b4b1cc00cef972b2a0",
       "scoped_reviewed_app_commit": "7ed12e3cf94c86be980f1eb0d62541f91021f7f0",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
@@ -8488,7 +8488,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "isolated-courtesy-closing-integration",
-      "standalone_normalized_sha256": "8f41ee0622744c25748a74f3573b5c10c0867a1c4e4664b1ec54b31b3c1da163",
+      "standalone_normalized_sha256": "b00b35f3341878a1a2947daa2cb07b79a0da5ba3158fed2dcc0904c442600d13",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -8551,6 +8551,9 @@
       },
       "registered_geometry_runtime_review": {
         "scope": "Both packages short-circuit impossible shaft and contrast fits, defer the invariant meter-counter veto to otherwise valid shafts, and reuse the unchanged median bar width. Accepted geometry and events are unchanged."
+      },
+      "registered_pair_continuation_review": {
+        "scope": "Shared closing cuts and a common gap without rails now separate a closed pair from isolated prepared-raster streaks beyond the printed staff."
       }
     },
     "OmrScoreInterpreter.java": {

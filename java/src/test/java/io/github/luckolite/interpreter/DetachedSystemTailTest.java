@@ -48,6 +48,44 @@ public final class DetachedSystemTailTest {
         assertEquals(List.of(30, 120, CLOSING), system.boundaries);
     }
 
+    @Test
+    public void detachedPreparedStreaksDoNotExtendAClosedPair() {
+        verifyDistantInk(3, false, List.of(30, 120, CLOSING));
+    }
+
+    @Test
+    public void distantReappearingPrintedRulesKeepTheTail() {
+        verifyDistantInk(5, false, List.of(30, 120, CLOSING, 440));
+        verifyDistantInk(3, true, List.of(30, 120, CLOSING, 440));
+    }
+
+    private static void verifyDistantInk(int lines, boolean originalInk, List<Integer> expected) {
+        byte[] original = paper();
+        staff(original, 65, CLOSING);
+        staff(original, 151, CLOSING);
+        byte[] prepared = original.clone();
+        for (int i = 0; i < lines; i++) {
+            int left = (151 + i * GAP) * WIDTH + 380;
+            Arrays.fill(prepared, left, left + 43, (byte) 20);
+            if (originalInk) Arrays.fill(original, left, left + 43, (byte) 20);
+        }
+        var upper = trackedRow(65);
+        var lower = trackedRow(151);
+        var system = new OmrMeasurePostProcessor.SystemRun(upper);
+        system.members.add(lower);
+        system.lastStaff = lower;
+        system.bottom = lower.bottom();
+        verify(system, prepared, original);
+        assertEquals(expected, system.boundaries);
+    }
+
+    private static OmrMeasurePostProcessor.StaffRun trackedRow(int top) {
+        var track = StaffPitchTrack.fromVerifiedSamples(List.of(
+                new float[] {30, top + 4 * GAP, GAP}, new float[] {400, top + 4 * GAP, GAP}));
+        return new OmrMeasurePostProcessor.StaffRun(top, top + 4 * GAP, GAP, 30, 440,
+                List.of(30, 120, CLOSING, 440), 0, track);
+    }
+
     private static void verify(OmrMeasurePostProcessor.SystemRun system, byte[] prepared, byte[] original) {
         OmrMeasurePostProcessor.trimDetachedSystemTails(List.of(system), prepared, original, WIDTH, HEIGHT);
     }

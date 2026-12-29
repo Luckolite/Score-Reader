@@ -1267,7 +1267,9 @@ final class OmrMeasurePostProcessor {
             for (int index = last - 1; index >= Math.max(1, last - 3); index--) {
                 int cut = cuts.get(index);
                 if (end - cut < system.gap * 5 || cut - cuts.get(index - 1) < system.gap * 4) continue;
-                if (!detachedSystemTail(system, original, prepared, width, height, cut, end)) continue;
+                if (!detachedSystemTail(system, original, prepared, width, height, cut, end)
+                        && !(index == last - 1 && detachedPairedRailResumption(
+                                system, original, prepared, width, height, cut, end))) continue;
                 system.boundaries = List.copyOf(cuts.subList(0, index + 1));
                 break;
             }
@@ -1301,6 +1303,36 @@ final class OmrMeasurePostProcessor {
             }
             if (system.members.size() == 1
                     && !nearFiniteStaffClosing(staff, original, prepared, width, height, cut)) return false;
+        }
+        return true;
+    }
+
+    // A shared cut can close both lanes even when distant texture looks like rails
+    // in the normalized image. Require a common empty shoulder and no new raw staff.
+    private static boolean detachedPairedRailResumption(SystemRun system, byte[] original, byte[] prepared,
+            int width, int height, int cut, int end) {
+        if (system.members.size() != 2 || end - cut < system.gap * 10 || end >= width) return false;
+        for (var staff : system.members) {
+            float gap = staff.gap;
+            if (staff.track == null || staff.boundaries.stream().noneMatch(x -> Math.abs(x - cut) <= gap * .85f))
+                return false;
+            int stride = Math.max(2, Math.round(gap * .4f));
+            int shoulderStart = cut - Math.round(gap * 3.2f);
+            int clearEnd = cut + Math.round(gap * 7);
+            if (shoulderStart < staff.left || clearEnd >= end) return false;
+            for (int x = shoulderStart; x <= cut - gap; x += stride)
+                if (railCountAt(original, width, height, staff, x) < 4
+                        || railCountAt(prepared, width, height, staff, x) < 4) return false;
+            for (int x = cut + Math.round(gap * 1.3f); x <= clearEnd; x += stride)
+                if (railCountAt(original, width, height, staff, x) >= 3
+                        || railCountAt(prepared, width, height, staff, x) >= 3) return false;
+            int raw = 0, preparedRun = 0;
+            for (int x = clearEnd + stride; x <= end; x += stride) {
+                if (railCountAt(original, width, height, staff, x) >= 3) raw++;
+                preparedRun = railCountAt(prepared, width, height, staff, x) >= 4
+                        ? preparedRun + stride : 0;
+                if (raw * stride > gap || preparedRun >= gap * 3) return false;
+            }
         }
         return true;
     }
