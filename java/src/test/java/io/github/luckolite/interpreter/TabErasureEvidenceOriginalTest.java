@@ -226,4 +226,29 @@ public class TabErasureEvidenceOriginalTest {
         assertEquals(.5f, result.get(0).right(), 0);
         assertEquals(.5f, result.get(1).left(), 0);
     }
+
+    @Test
+    public void scatteredInkBelowFiveStaffLinesCannotSupplyATabString() {
+        int width = 600, height = 320, top = 100, gap = 11;
+        byte[] gray = new byte[width * height];
+        Arrays.fill(gray, (byte) 255);
+        for (int rail = 0; rail < 5; rail++)
+            Arrays.fill(gray, width * (top + rail * gap) + 20,
+                    width * (top + rail * gap) + 580, (byte) 25);
+        // Matching extents and vertical rules give the sixth candidate enough total ink,
+        // but its isolated marks never form a string across connected windows.
+        int outer = width * (top + 5 * gap);
+        for (int x = 20; x < 580; x++)
+            if (x % 10 < 6) gray[outer + x] = 25;
+        for (int x : new int[] {20, 300, 579})
+            for (int y = top; y <= top + 5 * gap; y++) gray[y * width + x] = 25;
+        assertTrue(TablatureDecoder.detect(gray, width, height).isEmpty());
+
+        // A continuous pale string can establish the same physical TAB even without digits.
+        Arrays.fill(gray, outer + 20, outer + 580, (byte) 235);
+        var genuine = TablatureDecoder.detect(gray, width, height);
+        assertEquals(1, genuine.size());
+        assertEquals(6, genuine.get(0).stringCount());
+        assertTrue(genuine.get(0).frets().isEmpty());
+    }
 }

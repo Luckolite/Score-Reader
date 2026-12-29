@@ -285,16 +285,47 @@ public final class TablatureDecoder {
         if (minClear < width / 3) return false;
         int outerRow = Math.round(offset == 0 ? tab.bottom() : tab.top());
         var outer = contrastSupport(gray, width, height, outerRow, supportRadius, paperRadius);
-        return outer.faint() * 2 < minFaint && outer.clear() * 2 < minClear;
+        if (outer.faint() * 2 < minFaint && outer.clear() * 2 < minClear) return true;
+        return lacksSixthRailAlongNotation(gray, width, height, staff.rows(), outerRow,
+                Math.round(tab.gap() * 8), supportRadius, paperRadius);
+    }
+
+    private static boolean lacksSixthRailAlongNotation(byte[] gray, int width, int height,
+            int[] notationRows, int outsideRow, int window, int supportRadius, int paperRadius) {
+        int standardRun = 0, longestStandardRun = 0, outerRun = 0;
+        for (int left = 0; left + window <= width; left += window) {
+            int right = left + window;
+            var outer = contrastSupport(gray, width, height, outsideRow, supportRadius, paperRadius, left, right);
+            // Weak but continuous outer ink can be a genuine string. Scattered ink cannot
+            // borrow the five neighboring notation rails to authorize masking and bar replacement.
+            boolean allRails = true;
+            for (int row : notationRows) {
+                var rail = contrastSupport(gray, width, height, row, supportRadius, paperRadius, left, right);
+                if (rail.clear() * 3 < window * 2) {
+                    allRails = false;
+                    break;
+                }
+            }
+            outerRun = allRails && outer.faint() * 3 >= window * 2 ? outerRun + 1 : 0;
+            if (outerRun >= 2) return false;
+            standardRun = allRails ? standardRun + 1 : 0;
+            longestStandardRun = Math.max(longestStandardRun, standardRun);
+        }
+        return longestStandardRun >= 4;
     }
 
     private record RailSupport(int faint, int clear) {}
 
     private static RailSupport contrastSupport(byte[] gray, int width, int height, int row,
             int supportRadius, int paperRadius) {
+        return contrastSupport(gray, width, height, row, supportRadius, paperRadius, 0, width);
+    }
+
+    private static RailSupport contrastSupport(byte[] gray, int width, int height, int row,
+            int supportRadius, int paperRadius, int left, int right) {
         if (row < paperRadius || row + paperRadius >= height) return new RailSupport(0, 0);
         int faint = 0, clear = 0;
-        for (int x = 0; x < width; x++) {
+        for (int x = left; x < right; x++) {
             int rail = 255, above = 0, below = 0;
             for (int dy = -supportRadius; dy <= supportRadius; dy++)
                 rail = Math.min(rail, gray[(row + dy) * width + x] & 255);

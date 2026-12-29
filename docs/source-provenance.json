@@ -14620,16 +14620,16 @@
     },
     "TablatureDecoder.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TablatureDecoder.java",
-      "source_sha256": "2ca77486c4d596866be8ebc86797fdbeed86b4dcb50ee2e97710ec4fd43ee316",
-      "source_normalized_sha256": "2ca77486c4d596866be8ebc86797fdbeed86b4dcb50ee2e97710ec4fd43ee316",
+      "source_sha256": "db75e707d8ef76755f3e47eb0804390230c7b0276e9226f07925598f84596445",
+      "source_normalized_sha256": "d7494295754fa78ea8553426b72aac8267660b1bd7f4dc57ac55b04826426252",
       "reviewed_app_state": "Reviewed shared TAB threshold, row projection and barline scan. The historical standalone whole-file pin is retained.",
       "review_note": "Distinguish slanted five-line systems from six- and seven-string projections.",
-      "standalone_sha256": "7a1261282a051efed4ca38119f77d51a841f7d83069fcc0b2a040d519d24999b",
+      "standalone_sha256": "65dd8751d08dd7e187ae74c59900b766357279e243636fb8b394b45250cf2a0b",
       "reviewed_app_commit": "c382f8f1cace2aa9fc5311955acdcf7abcfb7548",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TablatureDecoder.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
-      "standalone_normalized_sha256": "7a1261282a051efed4ca38119f77d51a841f7d83069fcc0b2a040d519d24999b",
+      "standalone_normalized_sha256": "f12b459c22fbdbc09b300ba91bb0be7cffcd5c978aa3d9e47d70045bfc5cee07",
       "current_source_review": "Reviewed inclusive integer raster extent for complete narrow sharps; geometry-only tablature candidates cannot suppress notation until decoded content, crossing bars or explicit tuning supplies independent evidence. All other shape, pitch, model and wire contracts retained; original synthetic regressions only. The combined audit sources match after normalizing line endings and the Java namespace.",
       "standalone_tab_fret_recovery_review": {
         "reviewed_app_commit": "dcf4b12de8c68354dadbe919a2cc6e3615a83bb1",
@@ -14659,7 +14659,8 @@
         "standalone_candidate_normalized_sha256": "1ac60c84dbb153d45d019b404d9c54e4f2831a00b8d9838896a65cd6bdae8e18",
         "identical_changed_section_sha256": "2c3c2aff1cf9c5b01acd26f015f79180029cf5deb82aaa30d2bcdc41ddad7311",
         "scope": "Preserve a five-line notation system when apparent extra strings come from artwork. Original synthetic controls retain a genuine faint sixth string."
-      }
+      },
+      "local_string_rail_review": "Shared TAB admission distinguishes a continuous sixth string from scattered outer ink along five established notation rails. Existing strong rail aliases and valid pale or interrupted strings retain their behavior."
     },
     "TechniqueClockBoundaryOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TechniqueClockBoundaryOriginalTest.java",
@@ -16663,11 +16664,11 @@
     },
     "TabErasureEvidenceOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TabErasureEvidenceOriginalTest.java",
-      "source_sha256": "7b8faaf857f8fd1cc26b8fa0d1d8827ee0361b47927ad8ee83980b93d7f7b483",
-      "source_normalized_sha256": "744edba5681881253ac99acc357db8e3f875de912b1cfc7633bdd233f45a7912",
+      "source_sha256": "99123a678ba58f527a046062c1312cfbbf7156ffac2a5ece4751887188c83a92",
+      "source_normalized_sha256": "78cb818e400f346a85965b8af0aa2f8c3739542bab8cf75ef2fc4331a99a003e",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TabErasureEvidenceOriginalTest.java",
-      "standalone_sha256": "03620531caa684a16ba90378649c6dc7f36f2ea56c95c881b5a664acbcad1c9c",
-      "standalone_normalized_sha256": "fe41c7933f8cea14f1ba01307f5137bd458405ff2e6a31f08454935be6627ef8",
+      "standalone_sha256": "cd93d9b3a57e42c6bac6462b865ae78c765849f14cb219d74a8c2d988b031669",
+      "standalone_normalized_sha256": "972c1d8fb7e1f1898b436827f62f2cbdd578a3b20bec8f77a993086ce335c994",
       "license": "Apache-2.0",
       "current_source_review": "Reviewed inclusive integer raster extent for complete narrow sharps; geometry-only tablature candidates cannot suppress notation until decoded content, crossing bars or explicit tuning supplies independent evidence. All other shape, pitch, model and wire contracts retained; original synthetic regressions only. The combined audit sources match after normalizing line endings and the Java namespace.",
       "reviewed_app_commit": "4d065eaf",
@@ -16678,7 +16679,8 @@
         "standalone_candidate_normalized_sha256": "0b58ea3956bf978597d3ce51a4b9d3615f3245b630aabccae0e9768a4a0b5361",
         "identical_changed_section_sha256": "26ea20a3719308184bcdc1249495a61825968439b94cdab2609d7c233a33f6f7",
         "scope": "Preserve a five-line notation system when apparent extra strings come from artwork. Original synthetic controls retain a genuine faint sixth string."
-      }
+      },
+      "local_string_rail_review": "Paired original synthetic regression checks a scattered false string above the former aggregate support threshold and a continuous pale string with no fret OCR."
     },
     "ClosedTempoDigitsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosedTempoDigitsTest.java",
