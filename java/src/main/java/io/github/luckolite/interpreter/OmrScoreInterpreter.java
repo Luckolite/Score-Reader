@@ -57269,25 +57269,43 @@ final class OmrScoreInterpreter {
             float gap,
             boolean bounded,
             int threshold) {
+        return ledgerLineInStaffFrame(gray, width, height, head.centerX, head.minX, head.maxX,
+                expected, gap, bounded, threshold, 0);
+    }
+
+    /** Compare the ledger flanks in the same frame as the proved staff rules. */
+    static float ledgerLineInStaffFrame(byte[] gray, int width, int height,
+            float centerX, int headLeft, int headRight, float expected, float gap, boolean bounded,
+            int threshold, float slope) {
         int reach = Math.max(3, Math.round(gap * .55f)),
                 range = Math.max(2, Math.round(gap * .25f));
         int flank = Math.max(2, Math.round(gap * .3f));
+        int margin = slope == 0 ? 0 : (int) Math.ceil(Math.abs(slope)
+                * (Math.max(centerX - headLeft, headRight - centerX) + Math.round(gap) + 2));
+        int extent = Math.round(gap) + 2;
+        int firstColumn = headLeft - extent;
+        int[] shifts = slope == 0 ? null : new int[headRight + extent - firstColumn + 1];
+        if (shifts != null) {
+            for (int i = 0; i < shifts.length; i++)
+                shifts[i] = Math.round((firstColumn + i - centerX) * slope);
+        }
         var candidates = new ArrayList<List<Float>>();
         for (int side = 0; side < 2; side++) {
-            int left = side == 0 ? head.minX - reach : head.maxX + 1,
-                    right = side == 0 ? head.minX - 1 : head.maxX + reach;
+            int left = side == 0 ? headLeft - reach : headRight + 1,
+                    right = side == 0 ? headLeft - 1 : headRight + reach;
             if (left < 0 || right >= width) return Float.NaN;
-            int first = Math.max(flank, Math.round(expected) - range),
-                    last = Math.min(height - 1 - flank, Math.round(expected) + range);
+            int first = Math.max(flank + margin, Math.round(expected) - range),
+                    last = Math.min(height - 1 - flank - margin, Math.round(expected) + range);
             int peak = 0;
             int[] strengths = new int[Math.max(0, last - first + 1)];
             for (int y = first; y <= last; y++) {
                 int support = 0;
                 for (int x = left; x <= right; x++) {
-                    int ink = gray[y * width + x] & 255;
+                    int row = y + (shifts == null ? 0 : shifts[x - firstColumn]);
+                    int ink = gray[row * width + x] & 255;
                     if (ink < threshold
-                            && (gray[(y - flank) * width + x] & 255) > ink + 20
-                            && (gray[(y + flank) * width + x] & 255) > ink + 20) support++;
+                            && (gray[(row - flank) * width + x] & 255) > ink + 20
+                            && (gray[(row + flank) * width + x] & 255) > ink + 20) support++;
                 }
                 strengths[y - first] = support;
                 peak = Math.max(peak, support);
@@ -57325,17 +57343,18 @@ final class OmrScoreInterpreter {
         if (!Float.isFinite(center)) return Float.NaN;
         // A ledger ends near its head; an extended beam cannot establish this reference.
         if (bounded)
-            for (int x : new int[] {head.minX - Math.round(gap), head.maxX + Math.round(gap)}) {
+            for (int x : new int[] {headLeft - Math.round(gap), headRight + Math.round(gap)}) {
                 int continued = 0;
                 for (int xx = Math.max(0, x - 2); xx <= Math.min(width - 1, x + 2); xx++) {
                     boolean ink = false;
-                    for (int y = Math.max(flank, Math.round(center) - 1);
-                            y <= Math.min(height - 1 - flank, Math.round(center) + 1);
+                    for (int y = Math.max(flank + margin, Math.round(center) - 1);
+                            y <= Math.min(height - 1 - flank - margin, Math.round(center) + 1);
                             y++) {
-                        int value = gray[y * width + xx] & 255;
+                        int row = y + (shifts == null ? 0 : shifts[xx - firstColumn]);
+                        int value = gray[row * width + xx] & 255;
                         if (value < threshold
-                                && (gray[(y - flank) * width + xx] & 255) > value + 20
-                                && (gray[(y + flank) * width + xx] & 255) > value + 20) ink = true;
+                                && (gray[(row - flank) * width + xx] & 255) > value + 20
+                                && (gray[(row + flank) * width + xx] & 255) > value + 20) ink = true;
                     }
                     if (ink) continued++;
                 }
@@ -60114,20 +60133,42 @@ final class OmrScoreInterpreter {
                 || staff.ledgerStepOffset != 0 || staff.pitchTrack == null
                 || staff.pitchTrack.verifiedAt(head.centerX) || verifiedRefitPitch(staff, head.centerX, width) != null
                 || verifiedContinuationPhase(staff, head.centerX, width) != null) return ordinary;
+        float gap = ordinary[1];
+        float slope = (staff.pitchTrack.at(head.centerX + gap)[0] - staff.pitchTrack.at(head.centerX - gap)[0])
+                / (2 * gap);
         var local = StaffLocalRules.confirmedCurvedPhase(gray, source, width, height, head.centerX,
-                head.centerY, head.minX, head.maxX, ordinary[0], ordinary[1]);
+                head.centerY, head.minX, head.maxX, ordinary[0], gap, slope);
         if (local == null) return ordinary;
-        int step = Math.round((local[0] - head.centerY) * 2 / local[1]);
+        int step = Math.round((local.bottom() - head.centerY) * 2 / local.gap());
         int prior = Math.round((ordinary[0] - head.centerY) * 2 / ordinary[1]);
         if (step == prior) return ordinary;
         if (step < -1 || step > 9) {
-            float rail = local[0] - (step < -1 ? -2 : 10) * local[1] * .5f;
-            float rawRail = printedLedgerLine(source, width, height, head, rail, local[1], false);
-            float preparedRail = printedLedgerLine(gray, width, height, head, rail, local[1], false);
-            if (!Float.isFinite(rawRail) || !Float.isFinite(preparedRail)
-                    || Math.abs(rawRail - preparedRail) > local[1] * .12f) return ordinary;
+            float rail = local.bottom() - (step < -1 ? -2 : 10) * local.gap() * .5f;
+            float rawRail = printedLedgerLine(source, width, height, head, rail, local.gap(), false);
+            float preparedRail = printedLedgerLine(gray, width, height, head, rail, local.gap(), false);
+            if ((!Float.isFinite(rawRail) || !Float.isFinite(preparedRail)
+                    || Math.abs(rawRail - preparedRail) > local.gap() * .12f)
+                    && !confirmedSlopedLedger(gray, source, width, height, head.centerX, head.minX,
+                            head.maxX, rail, local.gap(), local.slope())) return ordinary;
         }
-        return local;
+        return new float[] {local.bottom(), local.gap()};
+    }
+
+
+    /** Recheck the same bounded ledger on both planes within one local staff tilt increment. */
+    static boolean confirmedSlopedLedger(byte[] prepared, byte[] source, int width, int height,
+            float centerX, int headLeft, int headRight, float rail, float gap, float slope) {
+        if (!Float.isFinite(slope)) return false;
+        for (int offset : new int[] {0, -1, 1}) {
+            float local = slope + offset * StaffLocalRules.CURVED_TILT_STEP;
+            float raw = ledgerLineInStaffFrame(source, width, height, centerX, headLeft, headRight,
+                    rail, gap, true, 180, local);
+            float normalized = ledgerLineInStaffFrame(prepared, width, height, centerX, headLeft,
+                    headRight, rail, gap, true, 180, local);
+            if (Float.isFinite(raw) && Float.isFinite(normalized)
+                    && Math.abs(raw - normalized) <= gap * .12f) return true;
+        }
+        return false;
     }
 
     private static float[] ownedHeadPitch(byte[] labels,byte[] gray,int width,int height,Staff staff,Component head) {

@@ -6,43 +6,67 @@ package io.github.luckolite.interpreter;
 final class StaffLocalRules {
     private StaffLocalRules() {}
 
+    static final float CURVED_TILT_STEP = .026f;
+
     /**
      * A curved, unverified pitch frame can follow partial ruling or beam ink.
      * Confirm all five rules on both sides of the note and on both input planes.
      */
-    static float[] confirmedCurvedPhase(byte[] prepared, byte[] source, int width, int height,
-            float x, float y, int headLeft, int headRight, float floor, float gap) {
+    static CurvedPhase confirmedCurvedPhase(byte[] prepared, byte[] source, int width, int height,
+            float x, float y, int headLeft, int headRight, float floor, float gap, float nominalSlope) {
         if (source == prepared || prepared == null || source == null || gap < 9 || gap > 32
                 || prepared.length != (long) width * height || source.length != prepared.length) return null;
-        var a = contrastPhase(source, width, height, x, headLeft, headRight, floor, gap);
+        var phase = confirmedPhase(prepared, source, width, height, x, y, headLeft, headRight, floor, gap, 3.6f, 0);
+        if (phase != null) return phase;
+        // Dense notation can interrupt nearby rails while the same five lines
+        // remain visible on both sides of a wider local window.
+        phase = confirmedPhase(prepared, source, width, height, x, y, headLeft, headRight, floor, gap, 5.8f, nominalSlope);
+        return phase != null ? phase
+                : confirmedPhase(prepared, source, width, height, x, y, headLeft, headRight, floor, gap, 7.3f, nominalSlope);
+    }
+
+    private static CurvedPhase confirmedPhase(byte[] prepared, byte[] source, int width, int height,
+            float x, float y, int headLeft, int headRight, float floor, float gap, float span, float nominalSlope) {
+        var a = contrastPhase(source, width, height, x, headLeft, headRight, floor, gap, span, nominalSlope);
         if (a == null) return null;
         float sourceStep = (a.bottom() - y) * 2 / a.gap();
         int step = Math.round(sourceStep);
         if (step < -3 || step > 11 || Math.abs(sourceStep - step) > .26f) return null;
-        var b = contrastPhase(prepared, width, height, x, headLeft, headRight, floor, gap);
+        var b = contrastPhase(prepared, width, height, x, headLeft, headRight, floor, gap, span, nominalSlope);
         if (b == null || Math.abs(a.bottom() - b.bottom()) >= gap * .16f
                 || Math.abs(a.gap() - b.gap()) >= gap * .08f
                 || Math.abs((b.bottom() - y) * 2 / b.gap() - step) > .26f) return null;
-        return new float[] {a.bottom(), a.gap()};
+        float slope = Math.abs(a.slope() - b.slope()) <= 2 * CURVED_TILT_STEP
+                ? (a.slope() + b.slope()) * .5f : Float.NaN;
+        if (span > 3.6f && !Float.isFinite(slope)) return null;
+        return new CurvedPhase(a.bottom(), a.gap(), slope);
     }
 
-    private record ContrastPhase(int bottom, float gap, float score) {}
+    record CurvedPhase(float bottom, float gap, float slope) {}
+
+    private record ContrastPhase(int bottom, float gap, float slope, float score) {}
 
     private static ContrastPhase contrastPhase(byte[] gray, int width, int height,
-            float x, int headLeft, int headRight, float floor, float gap) {
-        int left = Math.round(x - gap * 3.6f), right = Math.round(x + gap * 3.6f);
+            float x, int headLeft, int headRight, float floor, float gap, float span, float nominalSlope) {
+        int left = Math.round(x - gap * span), right = Math.round(x + gap * span);
         int leftEnd = headLeft - Math.round(gap * .2f), rightStart = headRight + Math.round(gap * .2f);
         int colsLeft = leftEnd - left, colsRight = right - rightStart;
         int top = Math.round(floor - gap * 7), end = Math.round(floor + gap * 2.3f);
-        int flank = Math.max(3, Math.round(gap * .23f)), lean = Math.round(gap * 1.1f);
+        int flank = Math.max(3, Math.round(gap * .23f)), lean = Math.max(Math.round(gap * 1.1f), (int)Math.ceil(gap * span * 10 * CURVED_TILT_STEP));
         if (left < 0 || right > width || colsLeft < 16 || colsRight < 16
                 || top < flank + lean || end + flank + lean >= height) return null;
         int first = Math.round(floor - 2 * gap), last = Math.round(floor + 2 * gap);
         int[] a = new int[end - top + 1], b = new int[a.length];
         float[] scores = new float[last - first + 1];
         ContrastPhase best = null;
-        for (int tilt = -10; tilt <= 10; tilt++) {
-            float slope = tilt * .026f;
+        int subdivisions = span > 3.6f ? 2 : 1;
+        float tiltStep = CURVED_TILT_STEP / subdivisions;
+        int center = Math.round(nominalSlope / tiltStep);
+        int radius = subdivisions == 1 ? 10 : 5;
+        int limit = 10 * subdivisions;
+        // The tracked direction only guides the search. Each raster must still prove all five rules.
+        for (int tilt = Math.max(-limit, center - radius); tilt <= Math.min(limit, center + radius); tilt++) {
+            float slope = tilt * tiltStep;
             java.util.Arrays.fill(a, 0);
             java.util.Arrays.fill(b, 0);
             projectContrast(gray, width, x, slope, flank, top, end, left, leftEnd, a);
@@ -59,7 +83,7 @@ final class StaffLocalRules {
                     if (minimum < .4f) continue;
                     float score = minimum * .52f + .096f * count / (colsLeft + colsRight);
                     scores[bottom - first] = Math.max(scores[bottom - first], score);
-                    if (best == null || score > best.score()) best = new ContrastPhase(bottom, localGap, score);
+                    if (best == null || score > best.score()) best = new ContrastPhase(bottom, localGap, slope, score);
                 }
             }
         }

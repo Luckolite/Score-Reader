@@ -16,15 +16,58 @@ public class ConfirmedCurvedPitchTest {
         byte[] prepared = staff(0, false);
         var phase = fit(prepared, source, BOTTOM - GAP);
         assertNotNull(phase);
-        assertEquals(BOTTOM, phase[0], 1);
-        assertEquals(GAP, phase[1], .4f);
+        assertEquals(BOTTOM, phase.bottom(), 1);
+        assertEquals(GAP, phase.gap(), .4f);
         assertNull(fit(staff(GAP, false), source, BOTTOM - GAP));
         assertNull(fit(prepared, staff(0, true), BOTTOM - GAP));
     }
 
-    private static float[] fit(byte[] prepared, byte[] source, float y) {
+    @Test
+    public void retainedFartherRailsCanVerifyAPartiallyOccludedStaff() {
+        byte[] source = staff(0, false);
+        byte[] prepared = staff(0, false);
+        for (int x = HEAD_X + 10; x <= HEAD_X + 55; x++) {
+            int y = BOTTOM - 3 * GAP + Math.round((x - HEAD_X) * .104f);
+            source[y * WIDTH + x] = (byte) 225;
+            prepared[y * WIDTH + x] = (byte) 225;
+        }
+        var phase = fit(prepared, source, BOTTOM - GAP);
+        assertNotNull(phase);
+        assertEquals(BOTTOM, phase.bottom(), 1);
+        assertEquals(GAP, phase.gap(), .4f);
+        assertNull(fit(prepared, staff(0, true), BOTTOM - GAP));
+    }
+
+    @Test
+    public void aSlopingLedgerMustBeShortAndPresentOnBothSidesInBothPlanes() {
+        byte[] ledger = ledger(HEAD_X - 13, HEAD_X + 13, -.156f);
+        byte[] opposite = ledger(HEAD_X - 13, HEAD_X + 13, .156f);
+        byte[] extended = ledger(HEAD_X - 32, HEAD_X + 32, -.156f);
+        byte[] oneSide = ledger(HEAD_X - 13, HEAD_X - 7, -.156f);
+        assertTrue(hasLedger(ledger, ledger.clone()));
+        assertFalse(hasLedger(ledger, opposite));
+        assertFalse(hasLedger(ledger, extended));
+        assertFalse(hasLedger(ledger, oneSide));
+    }
+
+    private static boolean hasLedger(byte[] source, byte[] prepared) {
+        return OmrScoreInterpreter.confirmedSlopedLedger(prepared, source, WIDTH, HEIGHT,
+                HEAD_X, HEAD_X - 7, HEAD_X + 7, BOTTOM - 5 * GAP, GAP, -.156f);
+    }
+
+    private static byte[] ledger(int from, int through, float slope) {
+        byte[] raster = new byte[WIDTH * HEIGHT];
+        Arrays.fill(raster, (byte) 225);
+        for (int x = from; x <= through; x++) {
+            int y = BOTTOM - 5 * GAP + Math.round((x - HEAD_X) * slope);
+            raster[y * WIDTH + x] = 48;
+        }
+        return raster;
+    }
+
+    private static StaffLocalRules.CurvedPhase fit(byte[] prepared, byte[] source, float y) {
         return StaffLocalRules.confirmedCurvedPhase(prepared, source, WIDTH, HEIGHT,
-                HEAD_X, y, HEAD_X - 7, HEAD_X + 7, BOTTOM + 14, GAP);
+                HEAD_X, y, HEAD_X - 7, HEAD_X + 7, BOTTOM + 14, GAP, .104f);
     }
 
     private static byte[] staff(int shift, boolean missingRightRail) {
