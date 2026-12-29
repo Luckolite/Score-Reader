@@ -10560,9 +10560,9 @@
     },
     "PrintedRepeatGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphs.java",
-      "source_sha256": "98a013323ed9e4606cd3b9c5d67f797a8cfe6a22e3052aa1635eff765d9b049d",
-      "source_normalized_sha256": "e652a46ae7b7b3bb3ce513f69f0bb630295ea80b2a9a0acf6e5b8a6ef46ee927",
-      "standalone_sha256": "814a929cf0e90486e4ebe7384eeac4b735864d0f8e98d4938a1e530be98339f9",
+      "source_sha256": "33837f204117c85e23a1fe04c9d79e37b09fbf0c820589582c25baf9bcf87604",
+      "source_normalized_sha256": "e7687f54b86b8bc30868f4ed5466348fb3d29f34c5ad05fcd3d0740ec944a22d",
+      "standalone_sha256": "4e7941142039bee1a48e37424ba48d5c318be07432165740df97b036915761be",
       "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
       "reviewed_source_state": "committed-app-source",
       "reviewed_app_commit": "ee68fd58814fce9bdea005822e494ea7b302e468",
@@ -10571,10 +10571,13 @@
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared printed repeat scan source with original ordered dot and bar-pair paths.",
-      "standalone_normalized_sha256": "814a929cf0e90486e4ebe7384eeac4b735864d0f8e98d4938a1e530be98339f9",
+      "standalone_normalized_sha256": "4e7941142039bee1a48e37424ba48d5c318be07432165740df97b036915761be",
       "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps.",
       "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files.",
-      "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves."
+      "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves.",
+      "registered_repeat_opening_review": {
+        "scope": "Both routes recover a repeat at a staff opening only when the same heavy/thin divider and independent compact dot cores on both staves agree across source and prepared rasters."
+      }
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
@@ -36341,6 +36344,18 @@
       "standalone_normalized_sha256": "daf5cf1a37833e1422b9b1f32cdf7ce851e86b06ffdcc736093b956c45947fe1",
       "registered_opening_proof_review": {
         "scope": "The original timing fixture tests the anchored attack, an explicit rest, and a later attack in a separate column."
+      }
+    },
+    "RegisteredRepeatOpeningTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredRepeatOpeningTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredRepeatOpeningTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "b1c4d1e7d4164a8b8343bc9df9a1902fbe3a3debd1a5b1f73a6251b65b706038",
+      "source_normalized_sha256": "b1c4d1e7d4164a8b8343bc9df9a1902fbe3a3debd1a5b1f73a6251b65b706038",
+      "standalone_sha256": "07f63a99bf642abe09f32a322348c805ccaaa8aec5466237caf0cac91f736f7b",
+      "standalone_normalized_sha256": "07f63a99bf642abe09f32a322348c805ccaaa8aec5466237caf0cac91f736f7b",
+      "registered_repeat_opening_review": {
+        "scope": "Original pixel tests cover obscured dots on both staves, missing source cores, a disconnected divider, and traversal with and without the closing edge."
       }
     }
   },

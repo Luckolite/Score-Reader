@@ -470,8 +470,103 @@ final class PrintedRepeatGlyphs {
             }
             if (!conflict && (recovered.isolatedDot() || matching)) result.add(candidate);
         }
+        if (paired) recoverRegisteredOpenings(gray, source, width, height, staffs, measures, result);
         result.sort(Comparator.comparingInt(Mark::boundary).thenComparing(Mark::outgoing));
         return List.copyOf(result);
+    }
+
+    /** Recover joined dot cores at a two-staff opening with a corroborated divider. */
+    private static void recoverRegisteredOpenings(byte[] prepared, byte[] source, int width, int height,
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures, List<Mark> result) {
+        for (int i = 0; i < measures.size(); i++) {
+            var bar = measures.get(i);
+            if (i > 0) {
+                var previous = measures.get(i - 1);
+                if (bar.left() > previous.left() && bar.top() < previous.bottom()) continue;
+            }
+            final int boundary = i;
+            if (result.stream().anyMatch(mark -> mark.boundary() == boundary)) continue;
+            var rows = staffs.stream().filter(staff -> {
+                float mid = (staff.top() + staff.bottom()) * .5f / height;
+                return mid >= bar.top() && mid <= bar.bottom();
+            }).sorted(Comparator.comparingInt(PlayingTechniqueDetector.Staff::index)).toList();
+            if (rows.size() != 2 || rows.get(0).count() != 2 || rows.get(1).count() != 2
+                    || rows.get(0).index() != 0 || rows.get(1).index() != 1) continue;
+            var upper = rows.get(0);
+            var lower = rows.get(1);
+            float gap = (upper.gap() + lower.gap()) * .5f;
+            if (gap < 8 || gap > 27 || Math.abs(upper.gap() - lower.gap()) > gap * .15f) continue;
+            int edge = Math.round(bar.left() * width);
+            int sample = edge + Math.round(gap * 2);
+            if (sample + gap * 4 >= width || edge - gap * 3 < 0) continue;
+            var high = registeredOpeningRules(prepared, source, width, height, sample, upper);
+            var low = registeredOpeningRules(prepared, source, width, height, sample, lower);
+            if (high == null || low == null) continue;
+            float from = high[0] + gap * .5f, to = low[0] - low[1] * 4 - gap * .5f;
+            if (from < 0 || to >= height || to - from < gap * 1.75f || to - from > gap * 10) continue;
+            float center = (from + to) * .5f, heightGap = (to - from) * .25f;
+            float guessDot = edge + gap * .55f;
+            var first = bars(prepared, width, height, guessDot, center, heightGap, gap, -1, 145);
+            var second = bars(source, width, height, guessDot, center, heightGap, gap, -1, 145);
+            var inner = repeatInner(first, guessDot, gap, .95f);
+            var other = repeatInner(second, guessDot, gap, .95f);
+            if (inner == null || other == null || Math.abs(inner.center() - edge) > gap * .85f
+                    || Math.abs(inner.center() - other.center()) > gap * .2f
+                    || Math.abs(first.get(0).center() - second.get(0).center()) > gap * .2f) continue;
+            int dotLeft = Math.max(inner.right(), other.right()) + Math.round(gap * .13f);
+            int dotRight = edge + Math.round(gap * 1.65f);
+            if (!registeredOpeningDotPair(prepared, source, width, height, dotLeft, dotRight, high)
+                    || !registeredOpeningDotPair(prepared, source, width, height, dotLeft, dotRight, low)) continue;
+            for (var staff : rows) result.add(new Mark(boundary, false, inner.center() / width, staff.index(), 2));
+        }
+    }
+
+    private static float[] registeredOpeningRules(byte[] prepared, byte[] source, int width, int height, int x,
+            PlayingTechniqueDetector.Staff staff) {
+        var fit = PrintedDirectionStaff.printedRules(prepared, width, height, x, staff.bottom(), staff.gap());
+        if (fit == null) return null;
+        var other = PrintedDirectionStaff.printedRules(source, width, height, x, fit[0], fit[1]);
+        if (other == null || Math.abs(fit[0] - other[0]) > staff.gap() * .18f
+                || Math.abs(fit[1] - other[1]) > staff.gap() * .10f) return null;
+        return fit;
+    }
+
+    private static boolean registeredOpeningDotPair(byte[] prepared, byte[] source, int width, int height,
+            int left, int right, float[] frame) {
+        float gap = frame[1], middle = frame[0] - 2 * gap;
+        int top = Math.round(middle - 1.5f * gap), bottom = Math.round(middle + 1.5f * gap);
+        if (top < 0 || bottom >= height || left < 0 || right >= width || right - left < gap) return false;
+        int stride = right - left + 1, rows = bottom - top + 1;
+        byte[] patch = new byte[stride * rows], raw = new byte[patch.length];
+        for (int y = 0; y < rows; y++) {
+            System.arraycopy(prepared, (top + y) * width + left, patch, y * stride, stride);
+            System.arraycopy(source, (top + y) * width + left, raw, y * stride, stride);
+        }
+        var scratch = new DotScratch();
+        for (int threshold : new int[]{30, 35, 48}) {
+            var a = registeredCores(patch, stride, rows, middle - top, gap, threshold, scratch);
+            var b = registeredCores(raw, stride, rows, middle - top, gap, threshold, scratch);
+            if (a.size() == 2 && b.size() == 2
+                    && Math.abs(a.get(0).x - b.get(0).x) <= gap * .15f
+                    && Math.abs(a.get(1).x - b.get(1).x) <= gap * .15f
+                    && Math.abs(a.get(0).y - b.get(0).y) <= gap * .15f
+                    && Math.abs(a.get(1).y - b.get(1).y) <= gap * .15f) return true;
+        }
+        return false;
+    }
+
+    private static List<Dot> registeredCores(byte[] patch, int width, int rows, float middle, float gap,
+            int threshold, DotScratch scratch) {
+        var cores = dots(patch, width, 0, rows - 1, gap * 1.16f, scratch, threshold).stream()
+                .filter(dot -> dot.x >= gap * .25f && dot.right < width - 1 && dot.x <= gap * 1.45f
+                        && Math.abs(dot.y - middle) >= gap * .23f && Math.abs(dot.y - middle) <= gap * .90f)
+                .sorted(Comparator.comparingDouble(Dot::y)).toList();
+        if (cores.size() != 2) return List.of();
+        var a = cores.get(0);
+        var b = cores.get(1);
+        float distance = b.y - a.y;
+        return a.y < middle && b.y > middle && distance >= gap * .73f && distance <= gap * 1.42f
+                && Math.abs(a.x - b.x) <= gap * .23f ? cores : List.of();
     }
 
     private record LocalRepeatStaff(PlayingTechniqueDetector.Staff staff, List<Dot> dots) {}
