@@ -83,7 +83,7 @@ def _owned_mask(profiles, region, rows, columns):
                & (right[x.start][None, columns] < threshold))
 
 
-def _owned_spans(gray, profiles, region, box):
+def _owned_spans(gray, profiles, region, box, span_cache=None):
     if box is None:
         ink = gray[region] != 255
         rows = affected_interval(ink.any(axis=1))
@@ -92,6 +92,21 @@ def _owned_spans(gray, profiles, region, box):
         columns = affected_interval(ink.any(axis=0))
     else:
         rows, columns = box
+    # Reuse only within a page. For the same local box and fixed edge weights,
+    # the peak and later scores on each axis fully determine the owner mask.
+    if span_cache is not None:
+        y, x = region
+        (v, below), (h, right), _ = profiles
+        key = (rows.start, rows.stop, columns.start, columns.stop,
+               v[y][rows].tobytes(), below[y.start][rows].tobytes(),
+               h[x][columns].tobytes(), right[x.start][columns].tobytes())
+        if key not in span_cache:
+            span_cache[key] = _visible_spans(profiles, region, rows, columns)
+        return span_cache[key]
+    return _visible_spans(profiles, region, rows, columns)
+
+
+def _visible_spans(profiles, region, rows, columns):
     visible = _owned_mask(profiles, region, rows, columns)
     retained_rows = np.flatnonzero(visible.any(axis=1))
     if not retained_rows.size:
@@ -114,7 +129,7 @@ def select(gray, rows, columns, edge, *, active_mode=None, active_column=None):
     profiles = (_axis_profile(gray.shape[0], rows, axis),
                 _axis_profile(gray.shape[1], columns, axis), edge)
 
-    primary, repeated = {}, {}
+    primary, repeated, span_cache = {}, {}, {}
     for index, (region, (key, _)) in enumerate(zip(regions, decisions)):
         if index in followers:
             continue
@@ -124,7 +139,7 @@ def select(gray, rows, columns, edge, *, active_mode=None, active_column=None):
             c, d = _owned_spans(gray, profiles, regions[partner], second)
             primary[index] = _union(a, c), _union(b, d)
         else:
-            row_span, column_span = primary[index] = _owned_spans(gray, profiles, region, None)
+            row_span, column_span = primary[index] = _owned_spans(gray, profiles, region, None, span_cache)
             if key is not None:
                 a, b = repeated.get(key, (None, None))
                 repeated[key] = _union(a, row_span), _union(b, column_span)

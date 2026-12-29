@@ -96,11 +96,12 @@ def _plan_page(gray, edge, rows, cols):
         if keep:
             repeated[key] = job
     jobs_with_owners = []
+    span_cache = {}
     spans = []
     for job in jobs:
         row_span = column_span = None
         for index, box in job.members:
-            owned_rows, owned_columns = decoder._owned_spans(gray, profiles, regions[index], box)
+            owned_rows, owned_columns = decoder._owned_spans(gray, profiles, regions[index], box, span_cache)
             row_span = decoder._union(row_span, owned_rows)
             column_span = decoder._union(column_span, owned_columns)
         if row_span is None:

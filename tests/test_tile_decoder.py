@@ -205,7 +205,7 @@ class TileDecoderTest(unittest.TestCase):
     def test_axis_profiles_preserve_final_tile_ownership_on_irregular_tails(self):
         from sheet_music_recognition import _tile_decoder as decoder
 
-        height, width = 581, 788
+        height, width = 1121, 1137
         gray = np.full((height, width), 255, dtype=np.uint8)
         rows = [slice(y, y + 320) for y in reader.tile_starts(height)]
         columns = [slice(x, x + 320) for x in reader.tile_starts(width)]
@@ -218,11 +218,18 @@ class TileDecoderTest(unittest.TestCase):
         for index, (region, wins) in enumerate(windows):
             np.copyto(owner[region], index, where=wins)
         box = (slice(0, 320), slice(0, 320))
+        span_cache = {}
         for index, (region, _) in enumerate(windows):
             ys, xs = np.nonzero(owner[region] == index)
             expected = ((int(ys.min()), int(ys.max()) + 1),
                         (int(xs.min()), int(xs.max()) + 1)) if ys.size else (None, None)
-            self.assertEqual(expected, decoder._owned_spans(gray, profiles, region, box))
+            self.assertEqual(expected, decoder._owned_spans(gray, profiles, region, box, span_cache))
+            cropped = (slice(72, 128), slice(96, 264))
+            ys, xs = np.nonzero(owner[region][cropped] == index)
+            expected = ((int(ys.min()) + 72, int(ys.max()) + 73),
+                        (int(xs.min()) + 96, int(xs.max()) + 97)) if ys.size else (None, None)
+            self.assertEqual(expected, decoder._owned_spans(gray, profiles, region, cropped, span_cache))
+        self.assertLess(len(span_cache), 2 * len(windows))
 
     def test_large_score_can_use_joint_layout_beyond_255_tiles(self):
         from sheet_music_recognition import _tile_decoder as decoder

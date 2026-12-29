@@ -108,11 +108,17 @@ def route(info):
 def simplify(a, threshold=0.90):
     if min(a.shape) < 128 or a.size > 24000000 or not route(stats(a)):
         return a, 0.0
+    return _simplify_routed(a, threshold)
+
+
+def _simplify_routed(a, threshold=0.90):
+    """Apply two-tone cleanup after the size and histogram checks have passed."""
     h, w = a.shape
     s = 48
-    f = a.astype("f")
+    # Quartiles of byte samples interpolate exactly. Convert only the paper grid,
+    # rather than padding a second full-size float image.
     tiles = (
-        cv2.copyMakeBorder(f, 0, -h % s, 0, -w % s, cv2.BORDER_REFLECT)
+        cv2.copyMakeBorder(a, 0, -h % s, 0, -w % s, cv2.BORDER_REFLECT)
         .reshape(-1, s, (w + s - 1) // s, s)
         .transpose(0, 2, 1, 3)
     )
@@ -122,7 +128,7 @@ def simplify(a, threshold=0.90):
     bg = cv2.resize(
         paper, (paper.shape[1] * s, paper.shape[0] * s), interpolation=cv2.INTER_LINEAR
     )[:h, :w]
-    diff = bg - f
+    diff = bg - a
     # A two-tone residual should have little probability mass between
     # background and dark ink. Use the upper ink quartile for scale.
     samples = diff[diff > 25]
@@ -179,7 +185,7 @@ def prepare(gray):
         if cutoff is None or veto(gray, cutoff, cumulative):
             return gray
         return cv2.threshold(gray, cutoff, 255, cv2.THRESH_BINARY)[1]
-    return simplify(gray)[0]
+    return _simplify_routed(gray)[0]
 
 
 def prepare_path(source, destination):
