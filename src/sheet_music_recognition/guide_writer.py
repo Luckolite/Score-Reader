@@ -129,6 +129,14 @@ def _normalize_notes(notes, guide_version):
         if guide_version < 276 and normal != default_normal:
             raise ValueError("Explicit tuplet ratio requires guide276")
         clef = row.get("clefBottomDiatonic")
+        if clef == 23 and row.get("kind", "PITCHED") != "PITCHED":
+            raise ValueError("Choral treble requires a pitched note")
+        if clef == 23:
+            shift = _field(row, "octaveShift")
+            if type(shift) is not int or not -1 <= shift <= 2:
+                raise ValueError("Choral treble and octave direction exceed the legacy guide range")
+            clef = 30
+            row = dict(row, clefBottomDiatonic=clef, octaveShift=shift - 1)
         if clef in (20, 26, 28) and guide_version < 322:
             raise ValueError("Extended C clefs require guide322")
         if type(clef) is not int or clef not in (-1, 18, 20, 22, 24, 25, 26, 28, 30, 32, 37):

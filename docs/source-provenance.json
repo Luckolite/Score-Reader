@@ -8651,13 +8651,13 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "d24215365ffb7f4a82d6b7205c621b3cbc95c724e84584a56bcfbaa86fd131eb",
+      "source_sha256": "da77f1bfe9328929d4ad89541d3efb0c818a7e15f010c19b2b0c7ed085d176fd",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "d24215365ffb7f4a82d6b7205c621b3cbc95c724e84584a56bcfbaa86fd131eb",
+      "source_normalized_sha256": "da77f1bfe9328929d4ad89541d3efb0c818a7e15f010c19b2b0c7ed085d176fd",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "f40049220e9da129d018325865fc26be16e0ff0680a7f18d488591e981fc1f0f",
+      "standalone_sha256": "e48c2b03a0a070fee6f255831f13f4847604c9bad29a981173dddb99cacdbd56",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
       "reviewed_app_commit": "63c380ed40edff737368f2982dd9602d97776f73",
       "scoped_reviewed_app_commit": "c8269590baa218427722b3d7db477837898056c8",
@@ -8670,7 +8670,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "587c7f80df501c8879d9a5cb2dedcd141482c75cc10591fc785fd5e3524248a9",
+      "standalone_normalized_sha256": "e48c2b03a0a070fee6f255831f13f4847604c9bad29a981173dddb99cacdbd56",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -8905,7 +8905,8 @@
       "registered_geometry_review": {
         "reason": "Both pipelines retain the selected physical staff and measure identities through note decoding. They recover a head on a registered curved rail only when the competing track produces an unsupported ledger position. Android retains its preview callbacks. Standalone retains its rejected-ledger-row input and legacy decode entry points."
       },
-      "staff_header_ownership_review": "Both decoders locate the first measure on the selected physical staff, retain a complete local tonal marking before courtesy resolution, and corroborate a new lone treble flat against the staff pitch and both source rasters. Existing platform entry points and downstream articulation or audio handling remain separate."
+      "staff_header_ownership_review": "Both decoders locate the first measure on the selected physical staff, retain a complete local tonal marking before courtesy resolution, and corroborate a new lone treble flat against the staff pitch and both source rasters. Existing platform entry points and downstream articulation or audio handling remain separate.",
+      "choral_clef_review": "Both recognizers require the matching choir-clef context and corroborate the two dots on original and prepared rasters. Both replace the generic octave offset with a typed octave-down clef on pitched notes."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -12598,15 +12599,15 @@
     },
     "ScoreNoteEvent.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteEvent.java",
-      "source_sha256": "3713a1e405f70ed76f838203c9b39e720ea83606e46c1632feb05748a14291ff",
-      "source_normalized_sha256": "3713a1e405f70ed76f838203c9b39e720ea83606e46c1632feb05748a14291ff",
+      "source_sha256": "bb864ec40ab337c9a01c0bc4ff71daab425540f6a577357889f8a70b7a63b082",
+      "source_normalized_sha256": "bb864ec40ab337c9a01c0bc4ff71daab425540f6a577357889f8a70b7a63b082",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "review_note": "Both carry all five movable C-clef line positions. App guide 322 accepts the three added anchors, and older guide records retain their existing validation.",
-      "standalone_sha256": "268162ac20a5f38b31506a8ae2d1987f0223de4bd378be49e4b03a74ba08c043",
+      "standalone_sha256": "58e9cc6e51e0cef7d4e5771efb5ff90e2a43dc079deef032868aaf2877142c67",
       "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteEvent.java",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "268162ac20a5f38b31506a8ae2d1987f0223de4bd378be49e4b03a74ba08c043",
+      "standalone_normalized_sha256": "58e9cc6e51e0cef7d4e5771efb5ff90e2a43dc079deef032868aaf2877142c67",
       "current_source_review": "Namespace-only port including retained harmonic evidence and legacy neutral-field controls.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -12625,7 +12626,8 @@
       "printed_nonuplet_review": "Accept explicit 9:8 alongside nested 9:4. App additionally declares compatible guide321; standalone retains its existing legacy binary formats.",
       "accuracy_review": "Rescale empty single-staff readings against measured line spacing. Check ensemble timing and require typed accidental and boundary owners in notation and playback.",
       "accuracy_reviewed_reader_base": "9f1ac7638dbd358bfb1008b2213c2b7701545fdb",
-      "omitted_system_insertion_review": "The shared printed V4 decoder can shift written measure ownership without changing a retained note’s physical or musical fields. Legacy app rows do not use system insertion."
+      "omitted_system_insertion_review": "The shared printed V4 decoder can shift written measure ownership without changing a retained note’s physical or musical fields. Legacy app rows do not use system insertion.",
+      "choral_clef_review": "Both note types preserve the same E3 bottom line, G-clef family and minus-one clef octave. The app alone owns the version of its binary guide."
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
@@ -15262,10 +15264,10 @@
     },
     "guide_writer.py": {
       "source_path": "tools/native-worker/guide_writer.py",
-      "source_sha256": "ac6f4fe7bfff68746ef69b48a3d9e8e44f0f0df165072588c89d819ac9313488",
-      "source_normalized_sha256": "e80d457fa297575d4c5d9e68154ba1611003d2a8fbbf8cf419c6d07d541292bf",
+      "source_sha256": "216834ff36fb41b20d67a1aa839fde35d0be28eec73f0d5f2dff045dfbbb5f6a",
+      "source_normalized_sha256": "c60345e15d745028c19a8d14fdbda2e0119093fb3a503aa6f53ba7b8d9d5c409",
       "review_note": "App guide 322 supports movable C-clef anchors; standalone MusicXML retains them and the legacy writer explicitly rejects unsupported new anchor values.",
-      "standalone_sha256": "d52b0bfaf5708fcbcd8acf47cd4ff63e570904504859fcd52f4f5534d243a3a8",
+      "standalone_sha256": "4e29b2b4871bfcde00f01a38b053be24471994f6529570f4e6a6b24b427eccae",
       "reviewed_app_commit": "be26c64cae7f670eefe4c58a20fab056b41fbac8",
       "license": "Apache-2.0",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
@@ -15286,7 +15288,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
-      "standalone_normalized_sha256": "e11c6f6feeaea182dd9e6d1b1c1811293962ed3d59711544614f6b1e6b2180d8",
+      "standalone_normalized_sha256": "530bc9a62322890313cc57f04463e4c8aed3315a012e63ea435848e886bda118",
       "current_source_review": "Verified writer defaults follow the independent recognition epochs 159 (app and Hub worker) and 157 (standalone). The record layout is retained.",
       "recognition116_reviewed_app_commit": "3b927b3504faa5b3d2f3c6a033124c2fca16190f",
       "recognition116_review_note": "Recognition116 invalidates derived recognition115 caches without changing Guide299 framing. Java adaptation remains namespace-only; original epoch regressions reject all earlier revisions.",
@@ -15323,7 +15325,8 @@
       "printed_nonuplet_review": "App binary guide adds 9:8 only from 321 and retains 9:4 from 316. Standalone binary writer is limited to its explicitly historical formats and rejects unsupported nine-note ratios; standalone JSON and MusicXML retain 9:8.",
       "large_staff_and_filled_chord_review": "App guide321 permits the existing sixteen-staff packed representation and proportional dynamic record budget. Retained older app guides remain limited to eight; standalone legacy binary format policy remains unchanged.",
       "printed_review": "The app worker writes an explicit verified grace marker and rejects downgrades. Standalone V11 validates the same clocks with v11print.verify_grace and preserves the full event document. Its binary guide does not claim to carry these placements.",
-      "wide_ensemble_brace_review": "Worker writes the versioned app guide with wide brace records. Standalone export takes the equivalent pair from its independent recognized document."
+      "wide_ensemble_brace_review": "Worker writes the versioned app guide with wide brace records. Standalone export takes the equivalent pair from its independent recognized document.",
+      "choral_clef_review": "Both writers lower the intrinsic choral clef to its ordinary-G pitch equivalent for their legacy guides. The app worker additionally transports the intrinsic value in Guide 326."
     },
     "hairpin-export.js": {
       "source_path": "app/src/youtube/assets/musescore/hairpin-export.js",
@@ -19854,10 +19857,10 @@
       "reviewed_app_commit": "48409184b0c9563be5c84e4357c616365826d2b4",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
-      "source_sha256": "d42a47f7060985fb647876644c9be5a8d6c3f54a48e9c6c392969353fd48e7d2",
+      "source_sha256": "98ff8dd427010ea5f69e138be42ef99c1497427d41d60ca9daa5a1db3a674505",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_photo_review": "Reviewed app 5e1780250. App and worker recognition 231, portable recognition 273.",
-      "source_normalized_sha256": "80fde5bd8cd02503194132083c43d4c0fd57009c2fd97a05f58980b0950dc9f2",
+      "source_normalized_sha256": "ee793ffb7c4843424376933663e9c667983dbfe3e3f8b6166be2c118c3c03507",
       "standalone_sha256": "1407328b1380153b2b62927f9cbfcd9164d11582f3ed24b8a8b4cdb036438e1e",
       "standalone_normalized_sha256": "ca22fb944342b7e7363db98b29f498f7a5cc2949a831f1f62696cf350bf6dc86",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
@@ -19875,7 +19878,8 @@
       "release_integration_review": "App/worker writer recognition 239, standalone writer 280. Existing app Guide321 extended staff/tuplet capabilities and standalone historic Guide302 contract remain independent.",
       "printed_review": "Guide 323 and recognition 240 are app-only epochs. The standalone binary guide stays version 302; V11 retains explicit document placements.",
       "release_1166_review": "The released worker encodes recognition epoch 241 to match the app's guide cache and accepted layouts. Standalone has a separate writer epoch.",
-      "wide_ensemble_brace_review": "The app and worker advance their binary guide contract to 325. Reader has its own binary guide writer and transports wide brace pairing via JSON."
+      "wide_ensemble_brace_review": "The app and worker advance their binary guide contract to 325. Reader has its own binary guide writer and transports wide brace pairing via JSON.",
+      "choral_clef_review": "Only Music Sheets advances its application guide to 326. The standalone guide retains its separate old format and downgrades the intrinsic clef at serialization."
     },
     "ParenthesizedSecondPass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParenthesizedSecondPass.java",

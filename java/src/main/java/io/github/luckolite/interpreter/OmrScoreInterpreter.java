@@ -14304,6 +14304,12 @@ final class OmrScoreInterpreter {
                     var mark = ChoralTreble.read(gray, width, height, glyph.minX, glyph.minY,
                             glyph.maxX, glyph.maxY, local.top, local.gap);
                     if (mark != null) {
+                        if (mark.dots() && source != gray) {
+                            var raw = ChoralTreble.read(source, width, height, glyph.minX, glyph.minY,
+                                    glyph.maxX, glyph.maxY, local.top, local.gap);
+                            if (raw == null || !raw.dots())
+                                mark = new ChoralTreble.Mark(mark.x(), mark.gap(), false);
+                        }
                         choir.put(part, mark);
                         break;
                     }
@@ -14873,8 +14879,9 @@ final class OmrScoreInterpreter {
                 }
                 var event = n.event.withClef(active);
                 if (tenor && active == ScoreNoteEvent.CLEF_TREBLE && event.octaveShift() == 0
+                        && event.kind() == ScoreNoteEvent.Kind.PITCHED
                         && clefs.stream().noneMatch(clef -> clef.x > mark.x() + 4 * gap && clef.x < n.head.centerX))
-                    event = event.withOctaveShift(-1);
+                    event = event.withClef(ScoreNoteEvent.CLEF_CHORAL_TREBLE);
                 result.set(i, new DetectedNote(event, n.head, n.staffGap));            }
             if (!clefs.isEmpty()) inherited.put(voice, clefs.get(clefs.size() - 1).clef);
         }

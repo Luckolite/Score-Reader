@@ -46,11 +46,16 @@ class MusicXmlClefTests(unittest.TestCase):
 
     def test_every_supported_pitched_source_clef_survives(self):
         for bottom,sign,line,octave in [(18,'F','4',None),(22,'C','4',None),(24,'C','3',None),
-                                       (30,'G','2',None),(37,'G','2','1')]:
+                                       (23,'G','2','-1'),(30,'G','2',None),(37,'G','2','1')]:
             root=self.export(document([(0,4,60,bottom)]))
             self.assertEqual(sign,root.findtext('.//clef/sign'))
             self.assertEqual(line,root.findtext('.//clef/line'))
             self.assertEqual(octave,root.findtext('.//clef/clef-octave-change'))
+
+    def test_choral_treble_keeps_sounding_pitch_until_plain_treble_resumes(self):
+        root = self.export(document([(0, 2, 52, 23), (2, 2, 64, 30)]))
+        self.assertEqual(['-1', None], [clef.findtext('clef-octave-change') for clef in root.findall('.//clef')])
+        self.assertEqual(['3', '4'], [pitch.findtext('octave') for pitch in root.findall('.//pitch')])
 
     def test_source_clef_wins_over_average_pitch(self):
         self.assertEqual('F',self.export(document([(0,4,84,18)])).findtext('.//clef/sign'))
