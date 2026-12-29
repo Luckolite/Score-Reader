@@ -12690,14 +12690,14 @@
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
-      "source_sha256": "5490cd8bd48b40a5443a1e3982f67e5b64d48a5ed23ac1744862a16a285f1717",
-      "source_normalized_sha256": "a146435ff2b7dd6d518ca1bd132bb49203b5c1675f294c1411d24a5bdc4814a6",
+      "source_sha256": "6747b5e4690a3622a6022ddd3f8407995d3c01cbbf302f564cf0c8b6fb28c94f",
+      "source_normalized_sha256": "f061c45ebb9620c02bae24d437fb31b076c73f331cb56c33d04c859c6f44bdbb",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScoreOpeningDuration.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "4c3a84c3b41c2ff5fafdefe743cce9cf373ab144f37daf3a1355e70202fce278",
+      "standalone_sha256": "a00271cc8127c498ef3f830a5d5f8f6dd2e372544525476f70fbf4738dbbd5cf",
       "reviewed_app_commit": "d1a317481edd9feaa0300f84208de0b059ef4011",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreOpeningDuration.java",
-      "standalone_normalized_sha256": "7dc70222d8e74d258eaab288462ea53170312284445aee639842d0b629343750",
+      "standalone_normalized_sha256": "ef18acdbc95c7a4c698f66dfe0c209e1b7d481bbebb991efa48873467e4b7545",
       "license": "Apache-2.0",
       "current_source_review": "Independently numbered pitched pickup permits wholly absent staff only; legacy unnumbered/silent/terminal behavior retained. Original22 procedural controls; no private material or new clock authority.",
       "corroborated_printed_pickup_note": "Allow signature space in a shortened opening when independent printed numbering and pitched neighboring bars corroborate the boundary.",
@@ -12708,7 +12708,8 @@
       "parallel_interpreter_review": "Shared opening-duration and candidate clock logic.",
       "piano_voice_review": "Check the same confirmed short mixed-voice opening before ordinary pickup inference.",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreOpeningDuration.",
-      "sequence52_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreOpeningDuration."
+      "sequence52_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreOpeningDuration.",
+      "curved_pickup_review": "A source-qualified compact pickup may sample successive non-overlapping measures that follow the local curve. A new system does not supply a neighboring width."
     },
     "ScoreOpeningProofWire.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningProofWire.java",

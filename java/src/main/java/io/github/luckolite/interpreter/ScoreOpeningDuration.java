@@ -111,17 +111,23 @@ public final class ScoreOpeningDuration {
         float width = first.right() - first.left(), height = first.bottom() - first.top();
 
         List<Float> widths = new ArrayList<>();
-
+        // A verified pickup can follow the local row as it curves across the page.
+        boolean ownedCompactStart = checkOpeningRhythm
+                && notes.stream().anyMatch(n -> n != null && n.measureIndex() == 0)
+                && notes.stream().filter(n -> n != null && n.measureIndex() == 0)
+                        .allMatch(ScoreNoteEvent::compactOpening);
+        MeasureRegion previous = first;
         for (int i = 1; i < measures.size(); i++) {
-
             MeasureRegion m = measures.get(i);
-
-            if (Math.abs(m.top() - first.top()) > height * .25f
-                    || Math.abs(m.bottom() - first.bottom()) > height * .25f) break;
-
-            if (m.left() <= first.right()) return Double.NaN;
-
+            MeasureRegion frame = ownedCompactStart ? previous : first;
+            if (Math.abs(m.top() - frame.top()) > height * .25f
+                    || Math.abs(m.bottom() - frame.bottom()) > height * .25f) break;
+            if (m.left() <= frame.right()) {
+                if (ownedCompactStart && m.right() <= frame.left()) break;
+                return Double.NaN;
+            }
             widths.add(m.right() - m.left());
+            previous = m;
         }
 
         if (widths.size() < 2 || width <= 0) return Double.NaN;
