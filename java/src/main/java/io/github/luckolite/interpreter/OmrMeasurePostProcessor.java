@@ -316,10 +316,11 @@ final class OmrMeasurePostProcessor {
         var last=points.get(points.size()-1);
         var previous=points.get(points.size()-2);
         var axes=new ArrayList<DividerAxis>();
+        int median = medianRegisteredBarWidth(cuts);
         for(int i=1;i<points.size();i++) {
             var a=points.get(i-1); var b=points.get(i);
             if(b.x()-a.x()>stride*2) continue;
-            collectRegisteredAxes(axes,a,b,labels,prepared,source,width,height,false,cuts);
+            collectRegisteredAxes(axes, a, b, labels, prepared, source, width, height, false, cuts, median);
         }
         // Only a finite cap can authorize reducing an established right extent.
         if(last.x()-previous.x()<=stride && cuts.get(cuts.size()-1)-last.x()>gap*5) {
@@ -481,11 +482,11 @@ final class OmrMeasurePostProcessor {
 
     private static void collectRegisteredAxes(List<DividerAxis> axes,Rail a,Rail b,byte[] labels,
             byte[] prepared,byte[] source,int width,int height,boolean closing) {
-        collectRegisteredAxes(axes,a,b,labels,prepared,source,width,height,closing,List.of());
+        collectRegisteredAxes(axes,a,b,labels,prepared,source,width,height,closing,List.of(),0);
     }
 
     private static void collectRegisteredAxes(List<DividerAxis> axes,Rail a,Rail b,byte[] labels,
-            byte[] prepared,byte[] source,int width,int height,boolean closing,List<Integer> retained) {
+            byte[] prepared,byte[] source,int width,int height,boolean closing,List<Integer> retained,int median) {
         boolean separate=closing;
         float slope=(b.floor()-a.floor())/(b.x()-a.x());
         for(int x=a.x();x<b.x();x++) {
@@ -497,7 +498,7 @@ final class OmrMeasurePostProcessor {
             if(ink==0 && !closing)
 
                 ink=registeredAlternateFlankDivider(labels,prepared,source,width,height,x,top,bottom,gap,
-                        unusuallyWideRegisteredBar(retained,x,gap)?Math.round(gap*.25f):0);
+                        unusuallyWideRegisteredBar(retained,median,x,gap)?Math.round(gap*.25f):0);
             if(ink==0) continue;
             if(closing && (!ClosedStaffBarPhase.provesClosingRule(source,width,height,x,floor,gap)
                     || !ClosedStaffBarPhase.provesClosingRule(prepared,width,height,x,floor,gap)
@@ -1179,7 +1180,8 @@ final class OmrMeasurePostProcessor {
         if (x-reach<2 || x+reach>=width-2 || hint<7*gap || hint+4*gap>=height) return null;
         float best=Float.NEGATIVE_INFINITY;
         float[] result=null;
-        int[] valuesRaw=new int[25], valuesPrepared=new int[25];
+        int[] valuesRaw = new int[25], valuesPrepared = new int[25], offsets = new int[25];
+        for (int j = 0; j < offsets.length; j++) offsets[j] = -reach + Math.round(2f * reach * j / (offsets.length - 1));
         for (int dy=-phase;dy<=phase;dy++) for (float scale:new float[]{.94f,.97f,1f,1.03f,1.06f}) {
             float spacing=gap*scale;
             for (float velocity=Math.max(-.46f,slope-.09f);velocity<=Math.min(.46f,slope+.091f);velocity+=.03f) {
@@ -1187,13 +1189,25 @@ final class OmrMeasurePostProcessor {
                 boolean complete=true;
                 for(int line=0;line<5;line++) {
                     float floor=hint+dy-line*spacing;
-                    for(int j=0;j<valuesRaw.length;j++) {
-                        int dx=-reach+Math.round(2f*reach*j/(valuesRaw.length-1));
-                        int row=Math.round(floor+dx*velocity);
-                        int at=row*width+x+dx;
-                        valuesRaw[j]=localContrast(raw,width,at,flank);
-                        valuesPrepared[j]=localContrast(prepared,width,at,flank);
+                    int weakRaw = 0, weakPrepared = 0;
+                    for (int j = 0; j < valuesRaw.length; j++) {
+                        int dx = offsets[j];
+                        int row = Math.round(floor + dx * velocity);
+                        int at = row * width + x + dx;
+                        int originalContrast = localContrast(raw, width, at, flank);
+                        if (originalContrast < 12 && ++weakRaw > 10) {
+                            complete = false;
+                            break;
+                        }
+                        int preparedContrast = localContrast(prepared, width, at, flank);
+                        if (preparedContrast < 22 && ++weakPrepared > 10) {
+                            complete = false;
+                            break;
+                        }
+                        valuesRaw[j] = originalContrast;
+                        valuesPrepared[j] = preparedContrast;
                     }
+                    if (!complete) break;
                     java.util.Arrays.sort(valuesRaw);
                     java.util.Arrays.sort(valuesPrepared);
                     int a=valuesRaw[10],b=valuesPrepared[10];
@@ -1671,12 +1685,16 @@ final class OmrMeasurePostProcessor {
         if (top < reach || bottom + reach >= height || x < reach + lean || x + reach + lean >= width)
             return 0;
         int best = 0;
+        boolean headOwnershipChecked = false;
         for (int displacement = -lean; displacement <= lean; displacement++) {
             int from = x - displacement / 2, to = from + displacement;
             if (!joinedStroke(prepared, source, width, from, to, top, bottom, gap, .85f)) continue;
             if (!FiniteBarlineEvidence.axisEndsAt(source, width, height, from, top, -1, gap)
                     || !FiniteBarlineEvidence.axisEndsAt(source, width, height, to, bottom, 1, gap)) continue;
-            if (ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap)) continue;
+            if (!headOwnershipChecked) {
+                if (ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap)) return 0;
+                headOwnershipChecked = true;
+            }
             int semantic = 0, dark = 0;
             boolean head = false;
             for (int y = top; y <= bottom; y++) {
@@ -1697,17 +1715,22 @@ final class OmrMeasurePostProcessor {
     }
 
 
-    private static boolean unusuallyWideRegisteredBar(List<Integer> cuts,int x,float gap) {
+    private static int medianRegisteredBarWidth(List<Integer> cuts) {
+        if (cuts.size() < 2) return 0;
+        int[] widths = new int[cuts.size() - 1];
+        for (int i = 1; i < cuts.size(); i++) widths[i - 1] = cuts.get(i) - cuts.get(i - 1);
+        java.util.Arrays.sort(widths);
+        return widths[widths.length / 2];
+    }
+
+    private static boolean unusuallyWideRegisteredBar(List<Integer> cuts, int median, int x, float gap) {
         int at=java.util.Collections.binarySearch(cuts,x);
         if(at>=0)return false;
         int right=-at-1;
         if(right==0||right>=cuts.size())return false;
         int left=cuts.get(right-1),end=cuts.get(right);
         if(x-left<gap*3 || end-x<gap*3 || end-left<gap*15)return false;
-        var widths=new int[cuts.size()-1];
-        for(int i=1;i<cuts.size();i++)widths[i-1]=cuts.get(i)-cuts.get(i-1);
-        java.util.Arrays.sort(widths);
-        return end-left>=1.45f*widths[widths.length/2];
+        return end - left >= 1.45f * median;
     }
 
     private static int registeredAlternateFlankDivider(byte[] labels, byte[] prepared, byte[] source,
@@ -1730,12 +1753,16 @@ final class OmrMeasurePostProcessor {
 
         int flank=Math.max(4,Math.round(gap*.47f));
         int best = 0;
+        boolean headOwnershipChecked = false;
         for (int displacement = -lean; displacement <= lean; displacement++) {
             int from = x - displacement / 2, to = from + displacement;
             if (!joinedStroke(prepared, source, width, from, to, top, bottom, gap, .85f, flank)) continue;
             if (!FiniteBarlineEvidence.axisEndsAt(source, width, height, from, top, -1, gap)
                     || !FiniteBarlineEvidence.axisEndsAt(source, width, height, to, bottom, 1, gap)) continue;
-            if (ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap)) continue;
+            if (!headOwnershipChecked) {
+                if (ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap)) return 0;
+                headOwnershipChecked = true;
+            }
             int semantic = 0, dark = 0;
             boolean head = false;
             for (int y = top; y <= bottom; y++) {
@@ -5751,14 +5778,6 @@ final class OmrMeasurePostProcessor {
                 && touchesBottom
                 && darkRows >= span * .68f
                 && (longest >= span * .48f || darkRows >= span * .90f))) return Integer.MIN_VALUE;
-        if ((RoundedMeterCounters.matches(gray, width, height, centerX, top, bottom, gap)
-                        && !BarlineCounterWallInk.completeCounterRulePair(
-                                gray, width, height, centerX, top, bottom, gap, physicalRows))
-                || stackedFourCounters(gray, width, height, centerX, top, bottom, gap)
-                || (StaffMeterCounterInk.threeOverFourCounters(gray, width, height, centerX, top, bottom, gap)
-                        && !ParallelStaffRules.proved(
-                                gray, width, height, centerX, top, bottom, gap, physicalRows)))
-            return Integer.MIN_VALUE;
         // A rest plus the five horizontal staff lines can satisfy the aggregate
         // coverage test while leaving an entire staff space empty. A barline
         // must also cross each of the four spaces between those lines. Ignore
@@ -5831,7 +5850,18 @@ final class OmrMeasurePostProcessor {
                                                 gray, width, height, origin, physicalRows, gap))
                         && !FiniteBarlineEvidence.oscillatingVerticalStroke(
                                 gray, width, height, origin, rows, gap, shift, ruleSlope, top,
-                                inkCutoff)) return origin;
+                                inkCutoff)) {
+                    // Meter counters can veto any otherwise valid orientation at this column.
+                    boolean meterDigit =
+                            (RoundedMeterCounters.matches(gray, width, height, centerX, top, bottom, gap)
+                                            && !BarlineCounterWallInk.completeCounterRulePair(
+                                                    gray, width, height, centerX, top, bottom, gap, physicalRows))
+                                    || stackedFourCounters(gray, width, height, centerX, top, bottom, gap)
+                                    || (StaffMeterCounterInk.threeOverFourCounters(gray, width, height, centerX, top, bottom, gap)
+                                            && !ParallelStaffRules.proved(
+                                                    gray, width, height, centerX, top, bottom, gap, physicalRows));
+                    return meterDigit ? Integer.MIN_VALUE : origin;
+                }
             }
         }
         return Integer.MIN_VALUE;
@@ -7392,6 +7422,7 @@ final class OmrMeasurePostProcessor {
             int firstRow, int lastRow, float gap, float fraction, int flank) {
         int radius = Math.max(1, Math.round(gap * .11f));
         if (Math.min(a, b) < flank || Math.max(a, b) + flank >= width || lastRow <= firstRow) return false;
+        float required = (lastRow - firstRow + 1) * fraction;
         int proved = 0, misses = 0;
         for (int y = firstRow; y <= lastRow; y++) {
             int x = a + Math.round((b - a) * (y - firstRow) / (float) (lastRow - firstRow));
@@ -7408,9 +7439,9 @@ final class OmrMeasurePostProcessor {
             if (ink) {
                 proved++;
                 misses = 0;
-            } else if (++misses > gap * .8f) return false;
+            } else if (++misses > gap * .8f || proved + lastRow - y < required) return false;
         }
-        return proved >= (lastRow - firstRow + 1) * fraction;
+        return proved >= required;
     }
 
     private static boolean slantedOpeningConnector(byte[] gray, byte[] source, int width, int height,
