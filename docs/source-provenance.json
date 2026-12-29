@@ -15437,11 +15437,11 @@
     },
     "guide_writer.py": {
       "source_path": "tools/native-worker/guide_writer.py",
-      "source_sha256": "9458d1239a298108f13f78af2fd8f6be00077f8420fe656560b5e4b87b9dda36",
-      "source_normalized_sha256": "0561f875c0d3f4c2b7ff74a97ab2e14e47f137f8e982f527fb60d6d4cd4a7279",
+      "source_sha256": "b9d86355a585b1fa819d818fa7811bd3e0f9f25566353ee6453e0d9a4d01069e",
+      "source_normalized_sha256": "8c038598b5195d56da546bfe0ad59a44ba8b0b2258c1228b3a037a86ff551a35",
       "review_note": "App guide 322 supports movable C-clef anchors; standalone MusicXML retains them and the legacy writer explicitly rejects unsupported new anchor values.",
-      "standalone_sha256": "e8a220bcc1302773906bc65536dfa08435b0e2c798fea048daf58100aa0f14d6",
-      "reviewed_app_commit": "10d7f75f55b8b569fc08ec0076212c9b1a6db8d7",
+      "standalone_sha256": "3c82e39741e77d4fbfb8a141fc81be9c19e2f0fef82e6f849b96c2333556ae0a",
+      "reviewed_app_commit": "25c53cb6645b821ff54b1e0b2bb5441263e1096f",
       "license": "Apache-2.0",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "reviewed_app_base_commit": "e2831dddac0e6063be1b5b29316e48f9f0bb61bd",
@@ -15461,7 +15461,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
-      "standalone_normalized_sha256": "530bc9a62322890313cc57f04463e4c8aed3315a012e63ea435848e886bda118",
+      "standalone_normalized_sha256": "a2cc1cc4564db766c37131a9623ef6306fafe3f6f8265d099328cc78f557fa02",
       "current_source_review": "Verified writer defaults follow the independent recognition epochs 159 (app and Hub worker) and 157 (standalone). The record layout is retained.",
       "recognition116_reviewed_app_commit": "3b927b3504faa5b3d2f3c6a033124c2fca16190f",
       "recognition116_review_note": "Recognition116 invalidates derived recognition115 caches without changing Guide299 framing. Java adaptation remains namespace-only; original epoch regressions reject all earlier revisions.",
@@ -15500,7 +15500,8 @@
       "printed_review": "The app worker writes an explicit verified grace marker and rejects downgrades. Standalone V11 validates the same clocks with v11print.verify_grace and preserves the full event document. Its binary guide does not claim to carry these placements.",
       "wide_ensemble_brace_review": "Worker writes the versioned app guide with wide brace records. Standalone export takes the equivalent pair from its independent recognized document.",
       "choral_clef_review": "Both writers lower the intrinsic choral clef to its ordinary-G pitch equivalent for their legacy guides. The app worker additionally transports the intrinsic value in Guide 326.",
-      "runtime_validation_review": "Both writers reject invalid key, meter and tempo records before writing guide bytes. Supported format layouts and valid encodings are unchanged."
+      "runtime_validation_review": "Both writers reject invalid key, meter and tempo records before writing guide bytes. Supported format layouts and valid encodings are unchanged.",
+      "shared_records_review": "Both writers use the same binary record fields and validation from guide_records.py and retain their own guide version policy and file encoding entry points."
     },
     "hairpin-export.js": {
       "source_path": "app/src/youtube/assets/musescore/hairpin-export.js",

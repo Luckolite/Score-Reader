@@ -1,0 +1,39 @@
+# Copyright 2026 Luckolite
+# SPDX-License-Identifier: Apache-2.0
+"""Shared field ordering and row validation without a distribution-specific policy."""
+import io
+import struct
+import unittest
+
+from sheet_music_recognition import guide_records, guide_writer
+
+
+class GuideRecordsTest(unittest.TestCase):
+    def test_binary_change_order_and_courtesy_boundary(self):
+        score = dict(keyChanges=[dict(measureIndex=1, fifths=-2)],
+                     tempoChanges=[dict(measureIndex=0, positionInMeasure=.5, bpm=80, beatUnit=1)],
+                     meterChanges=[dict(measureIndex=1, numerator=3, denominator=4)])
+        with self.assertRaises(ValueError):
+            guide_records.write_changes(io.BytesIO(), score, 1, 286)
+        out = io.BytesIO()
+        guide_records.write_changes(out, score, 1, 287)
+        self.assertEqual(out.getvalue(), struct.pack(">iiiiifddiiii", 1, 1, -2, 1, 0, .5, 80, 1, 1, 1, 3, 4))
+        self.assertIs(guide_writer._change_records, guide_records.write_changes)
+
+    def test_invalid_rows(self):
+        for rows in ([{}], [None], [{"x": float("nan")}], [{"x": 1}] * 2):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                guide_records.write_rows(io.BytesIO(), rows, (("x", "f"),), 1)
+
+    def test_fields_are_in_wire_order_at_each_revision(self):
+        previous = guide_records.note_fields(260)
+        for version, names in (
+            (262, ["boundaryTies"]), (276, ["tupletNormalNotes"]), (281, ["stemDirection"]),
+            (282, ["kind"]), (293, ["visualSize"]), (300, ["harmonicSemitones"]),
+            (301, ["touchStep", "touchY", "touchAccidental"]),
+        ):
+            self.assertEqual(guide_records.note_fields(version - 1), previous)
+            fields = guide_records.note_fields(version)
+            self.assertEqual(previous, fields[:len(previous)])
+            self.assertEqual(names, [name for name, _ in fields[len(previous):]])
+            previous = fields

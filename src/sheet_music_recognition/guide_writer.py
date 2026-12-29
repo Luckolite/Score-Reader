@@ -9,13 +9,13 @@ for this distribution unless the caller requests an explicit version.
 import io
 import math
 import os
-import struct
 import tempfile
 from pathlib import Path
 if __package__:
-    from . import guide_layout_wire, guide_writer_policy as policy, semantic_wire
+    from . import guide_layout_wire, guide_records, guide_writer_policy as policy, semantic_wire
 else:
     import guide_layout_wire
+    import guide_records
     import guide_writer_policy as policy
     import semantic_wire
 
@@ -33,104 +33,12 @@ camera_curvature_bytes = guide_layout_wire.camera_curvature_bytes
 MAX_GUIDE_BYTES = 128 * 1024 * 1024
 
 
-# Taking aliases keeps row construction local to the encoder's existing format branches.
-_NOTE_FIELDS = semantic_wire.GUIDE_NOTE_FIELDS
-(
-    (_BOUNDARY_TIES_VERSION, _BOUNDARY_TIES_FIELDS),
-    (_TUPLET_NORMAL_VERSION, _TUPLET_NORMAL_FIELDS),
-    (_STEM_DIRECTION_VERSION, _STEM_DIRECTION_FIELDS),
-    (_ATTACK_KIND_VERSION, _ATTACK_KIND_FIELDS),
-    (_VISUAL_SIZE_VERSION, _VISUAL_SIZE_FIELDS),
-    (_HARMONIC_OFFSET_VERSION, _HARMONIC_OFFSET_FIELDS),
-    (_OPEN_STRING_TOUCH_VERSION, _OPEN_STRING_TOUCH_FIELDS),
-) = semantic_wire.GUIDE_NOTE_EXTENSIONS
+_field = guide_records.field
+_pack = guide_records.pack
+_records = guide_records.write_rows
+_change_records = guide_records.write_changes
+_note_fields = guide_records.note_fields
 _valid_boundary_ties = semantic_wire.valid_boundary_ties
-
-
-def _field(row, name):
-    if name not in row:
-        raise ValueError(f"Missing guide field: {name}")
-    return row[name]
-
-
-def _pack(stream, format_code, *values):
-    if any(isinstance(value, float) and not math.isfinite(value) for value in values):
-        raise ValueError("Non-finite guide value")
-    stream.write(struct.pack(">" + format_code, *values))
-
-
-def _records(stream, rows, fields, maximum):
-    if not isinstance(rows, list) or len(rows) > maximum:
-        raise ValueError("Invalid guide record count")
-    _pack(stream, "i", len(rows))
-    if not rows:
-        return
-    format_code = "".join(code for _, code in fields)
-    field_names = tuple(name for name, _ in fields)
-    for row in rows:
-        if not isinstance(row, dict):
-            raise ValueError("Invalid guide record")
-        _pack(stream, format_code, *(_field(row, name) for name in field_names))
-
-
-def _change_records(stream, score, measure_count, guide_version):
-    """Match the reader's key, tempo and meter ranges before writing a guide."""
-    # Courtesy signatures may refer to the following page. Tempo belongs to a played bar.
-    limit = measure_count + (1 if guide_version >= 287 and measure_count else 0)
-
-    def checked(rows, boundary, *, per_measure=1):
-        if not isinstance(rows, list) or len(rows) > boundary * per_measure:
-            raise ValueError("Invalid guide change count")
-        for row in rows:
-            if (not isinstance(row, dict) or type(row.get("measureIndex")) is not int
-                    or not 0 <= row["measureIndex"] < boundary):
-                raise ValueError("Invalid change boundary for guide format")
-            yield row
-
-    keys = score["keyChanges"]
-    for row in checked(keys, limit):
-        fifths = row.get("fifths")
-        if type(fifths) is not int or not -7 <= fifths <= 7:
-            raise ValueError("Invalid key signature")
-    _records(stream, keys, (("measureIndex", "i"), ("fifths", "i")), limit)
-
-    tempos = score["tempoChanges"]
-    for row in checked(tempos, measure_count, per_measure=2):
-        position, bpm, unit = row.get("positionInMeasure"), row.get("bpm"), row.get("beatUnit")
-        if (type(position) not in (int, float) or not 0 <= position <= 1
-                or type(bpm) not in (int, float) or not 15 <= bpm <= 1600
-                or type(unit) not in (int, float) or not 0 < unit <= 4):
-            raise ValueError("Invalid tempo change")
-    _records(stream, tempos, (("measureIndex", "i"), ("positionInMeasure", "f"),
-                              ("bpm", "d"), ("beatUnit", "d")), measure_count * 2)
-
-    meters = score["meterChanges"]
-    for row in checked(meters, limit):
-        n, d = row.get("numerator"), row.get("denominator")
-        if (type(n) is not int or not 1 <= n <= 32
-                or type(d) is not int or d not in (1, 2, 4, 8, 16, 32)):
-            raise ValueError("Invalid time signature")
-    _records(stream, meters, (("measureIndex", "i"), ("numerator", "i"), ("denominator", "i")), limit)
-
-
-def _note_fields(guide_version):
-    """Select the binary note fields in wire order."""
-    note_fields = _NOTE_FIELDS
-    if guide_version >= _BOUNDARY_TIES_VERSION:
-        note_fields += _BOUNDARY_TIES_FIELDS
-    if guide_version >= _TUPLET_NORMAL_VERSION:
-        note_fields += _TUPLET_NORMAL_FIELDS
-    if guide_version >= _STEM_DIRECTION_VERSION:
-        note_fields += _STEM_DIRECTION_FIELDS
-    if guide_version >= _ATTACK_KIND_VERSION:
-        note_fields += _ATTACK_KIND_FIELDS
-    if guide_version >= _VISUAL_SIZE_VERSION:
-        note_fields += _VISUAL_SIZE_FIELDS
-    if guide_version >= _HARMONIC_OFFSET_VERSION:
-        note_fields += _HARMONIC_OFFSET_FIELDS
-    if guide_version >= _OPEN_STRING_TOUCH_VERSION:
-        note_fields += _OPEN_STRING_TOUCH_FIELDS
-    return note_fields
 
 
 def _normalize_notes(notes, guide_version):
