@@ -15687,12 +15687,16 @@
     },
     "slur_wire.py": {
       "source_path": "tools/native-worker/slur_wire.py",
-      "source_sha256": "e5f48a39e8ac07c8c6b404ec935add519f926eff401d26b3f2352b95f3a50ce0",
-      "source_normalized_sha256": "f6a15fc450d93d06b963d4a39e336e560669b7b07346eb6f5a5358ed37e84cef",
-      "reviewed_app_commit": "48c63effa5905c396dde62b847e064573516f047",
+      "source_sha256": "e8b62ea5527c1ee17961d333459bd032c4cc88b875abf73cf0b8faa4511c47a4",
+      "source_normalized_sha256": "e8b62ea5527c1ee17961d333459bd032c4cc88b875abf73cf0b8faa4511c47a4",
+      "reviewed_app_commit": "67dff44d3e3fe8bb0b1a56d081095d8a980b56d8",
       "scoped_reviewed_app_commit": "48c63effa5905c396dde62b847e064573516f047",
       "reviewed_source_state": "Committed and hooked source; exact paired helper tokens or Python AST verified. Final packaged app/Hub/worker/device rollout remains pending.",
-      "review_note": "Original Apache-2.0 Python SLT1/SLT2 and SLP1implementation; Java/Python bytes and C#validators independently qualified. Package import adaptation only. Original procedural controls only; no private scores, library records, masks, model weights or signing material are published."
+      "review_note": "Original Apache-2.0 Python SLT1/SLT2 and SLP1implementation; Java/Python bytes and C#validators independently qualified. Package import adaptation only. Original procedural controls only; no private scores, library records, masks, model weights or signing material are published.",
+      "standalone_path": "src/sheet_music_recognition/slur_wire.py",
+      "standalone_sha256": "5eb094cd9fc0b04633b98515c24b7cb7ee44d98b7c8570ea041f96e2bcda1b2d",
+      "standalone_normalized_sha256": "5eb094cd9fc0b04633b98515c24b7cb7ee44d98b7c8570ea041f96e2bcda1b2d",
+      "shared_wire_source_review": "The worker now imports the maintained Reader codec after package-import-only divergence. The worker and Reader preserve existing SLT1, SLT2 and SLP1 framing and legacy compatibility using the same implementation. Original synthetic source tools verified without site packages."
     },
     "src/sheet_music_recognition/continuous_slide_curve.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -18522,15 +18526,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MultiRestCountGlyphs.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MultiRestCountGlyphs.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "f07ccfd6ef8225cd6bf72fcd5fed8c02202836cf",
+      "reviewed_app_commit": "943a8971d608af1a41d2bd074ca1998efa37c163",
       "reviewed_source_state": "committed-app-source",
       "shared_rest_and_cache_review": "Shared printed rest count glyph recognition and crop ownership.",
-      "source_sha256": "9e0cddd393b44c07a181d085c476ead01eeb336b1a6a31486a2ce6da54b0e4df",
-      "source_normalized_sha256": "9e0cddd393b44c07a181d085c476ead01eeb336b1a6a31486a2ce6da54b0e4df",
+      "source_sha256": "506c37d6df6040dba4a2963adc9efb32b583e92a0aa381fe216df50b3fbba923",
+      "source_normalized_sha256": "506c37d6df6040dba4a2963adc9efb32b583e92a0aa381fe216df50b3fbba923",
       "standalone_sha256": "f987eb0360672eb1910dc948810b3817b707cb04a49df3bc3cb6c4185f6badb8",
       "standalone_normalized_sha256": "f987eb0360672eb1910dc948810b3817b707cb04a49df3bc3cb6c4185f6badb8",
-      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
-      "deduplication_app_candidate_sha256": "5ade10dff0985b43d3670753df14e7d3c4cb689cafb79b36d8a25457f549df8d"
+      "deduplication_review": "Only the digit-4 terminal shape body remains inline in the app; the reader delegates the identical body to the shared finger-four contour. The published digit-2 predicate and both regional filters are shared."
     },
     "MultiRestSourcePolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MultiRestSourcePolicy.java",
@@ -19955,15 +19958,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralShapes.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TupletNumeralShapes.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "1fb82c7d95761c95656331c4ccb90e9a0858bf10",
+      "reviewed_app_commit": "943a8971d608af1a41d2bd074ca1998efa37c163",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared raster shape tests for printed tuplet numerals.",
-      "source_sha256": "3614fdb44231739e508e6c099cd3ec8c99cc9b26b2bb48e0d682b4316435dba1",
-      "source_normalized_sha256": "3614fdb44231739e508e6c099cd3ec8c99cc9b26b2bb48e0d682b4316435dba1",
+      "source_sha256": "c4e4bcd9fbc627aaa5ce364de0da6655bb545264aba61ef9f64aedaa8571f8ef",
+      "source_normalized_sha256": "c4e4bcd9fbc627aaa5ce364de0da6655bb545264aba61ef9f64aedaa8571f8ef",
       "standalone_sha256": "e222e786e045cc07149ee726a897dfca33e0d5acfd5a625c020fad5b04426886",
       "standalone_normalized_sha256": "e222e786e045cc07149ee726a897dfca33e0d5acfd5a625c020fad5b04426886",
-      "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
-      "deduplication_app_candidate_sha256": "c4e4bcd9fbc627aaa5ce364de0da6655bb545264aba61ef9f64aedaa8571f8ef"
+      "deduplication_review": "App and standalone share the exact numeral contours and preserve caller-specific spine constraints."
     },
     "JoinedTupletEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/JoinedTupletEvidence.java",
