@@ -69,3 +69,18 @@ class PrintedMeterMusicXmlTest(TestCase):
                         time = ElementTree.parse(path).find('part/measure/attributes/time')
                         self.assertEqual((str(n), str(n)), (time.findtext('beats'), time.findtext('beat-type')))
                         self.assertEqual(expected, time.get('symbol'))
+
+    def test_inherited_sign_is_not_printed_at_the_unmarked_selection(self):
+        context = unavailable(0, 1, 0)
+        context['origin'].update(documentSha256='d'*64, physicalPageCount=2, physicalPageIndex=1)
+        page = dict(sourcePage=2, initialMeter=[2, 2], measureBeats=[4],
+                    openingSignatureContext=dict(documentSha256='d'*64, predecessor=1, meter=[2, 2],
+                                                 meterSourcePage=1, meterEvidence=dict(symbol='cut')),
+                    score=dict(measures=[dict(left=.1, top=.1, right=.9, bottom=.8)], clockContextSource=context),
+                    events=[dict(startBeat=0, durationBeats=4, midi=60)])
+        with TemporaryDirectory() as scratch:
+            path = Path(scratch) / 'selection.musicxml'
+            write_musicxml(dict(pages=[page]), path)
+            time = ElementTree.parse(path).find('part/measure/attributes/time')
+            self.assertEqual(('2', '2'), (time.findtext('beats'), time.findtext('beat-type')))
+            self.assertIsNone(time.get('symbol'))

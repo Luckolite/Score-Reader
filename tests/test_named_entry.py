@@ -153,6 +153,49 @@ class BoundRoleTest(unittest.TestCase):
         self.assertEqual(before, original)
         self.assertTrue(staff_layout.named_entry(dict(pages=bound_pages((4, 4, 3)))))
 
+    def test_bound_neighbor_selections_keep_verified_roles_only(self):
+        import json
+        from sheet_music_recognition import staff_layout as layout, midi
+        full = json.loads(json.dumps(layout.retain(dict(pages=bound_pages()))))
+        for first in (0, 2):
+            pages = full['pages'][first:first+2]
+            self.assertFalse(layout.named_entry(dict(pages=pages)))
+            selected = dict(full, pages=pages)
+            self.assertEqual(layout.named_entry(full), layout.named_entry(selected))
+            played, _ = layout.playback(selected)
+            for p in played['pages']:
+                for e in p['events']:
+                    self.assertEqual((4, (64, 65, 67, 48).index(e['midi'])), layout.sound_staff(e))
+            sound, _, _ = midi.performed_document(selected)
+            self.assertEqual({(4, 1)}, {(n, i) for n, i, *_ in sound['_dynamicCurves']})
+            with TemporaryDirectory() as directory:
+                path = Path(directory) / 'selection.musicxml'
+                musicxml.write_musicxml(selected, path)
+                parts = ET.parse(path).findall('part')
+            self.assertEqual([[0, 3] if first == 0 else [3, 0]] + [[3, 3]]*3,
+                             [[len(m.findall('note/pitch')) for m in p.findall('measure')] for p in parts])
+        for issue in ('wrong', 'stale', 'labels', 'proof', 'reverse', 'gap', 'legacy'):
+            with self.subTest(issue=issue):
+                d = deepcopy(dict(full, pages=full['pages'][:2]))
+                score = d['pages'][0]['score']
+                proof = d['logicalStaffLayout']
+                if issue == 'wrong':
+                    score['clockContextSource']['origin']['documentSha256'] = 'f'*64
+                if issue == 'stale':
+                    score['rests'][0]['staffIndex'] = 1
+                if issue == 'labels':
+                    proof['names'][0] = 'Oboe'
+                if issue == 'proof':
+                    proof['ownershipSha256'] = 'f'*64
+                if issue == 'reverse':
+                    d['pages'].reverse()
+                if issue == 'gap':
+                    d['pages'][1] = full['pages'][2]
+                if issue == 'legacy':
+                    proof.pop('pageKeys')
+                self.assertFalse(layout.named_entry(d))
+                self.assertNotIn('logicalStaffLayout', layout.retain(d))
+
     def test_recheck_retained_roles_after_conflict_or_edit(self):
         from sheet_music_recognition import staff_layout
         for variant in ('foreign', 'gap', 'restart', 'number', 'missing', 'stale', 'rest', 'shared', 'technique'):

@@ -181,6 +181,22 @@ class MultiPageRosterTests(unittest.TestCase):
                          [[len(bar.findall('note[pitch]')) for bar in part.findall('measure')]
                           for part in root.findall('part')])
 
+    def test_selected_expanded_opening_needs_verified_neighbor_ownership(self):
+        from sheet_music_recognition import staff_layout as layout
+        full = layout.retain(multipage())
+        selected = dict(full, pages=full['pages'][1:3])
+        self.assertFalse(layout.has_accompaniment(dict(pages=selected['pages'])))
+        played, eligible = layout.playback(selected)
+        self.assertEqual({0, 1}, eligible)
+        self.assertEqual((3, 1), layout.sound_staff(played['pages'][1]['events'][0]))
+        self.assertEqual([[3,3,0,3],[3]*4,[3]*4],
+                         [[len(bar.findall('note[pitch]')) for bar in part.findall('measure')]
+                          for part in self.render(selected).findall('part')])
+        for key in ('rasterSha256', 'documentSha256'):
+            stale = copy.deepcopy(selected)
+            stale['pages'][0]['score']['clockContextSource']['origin'][key] = 'f'*64
+            self.assertFalse(layout.has_accompaniment(stale))
+
     def test_gap_blocks_inference_but_independently_proved_works_keep_theirs(self):
         for boundary,gapped in ((True, False),(False, True)):
             with self.subTest(boundary=boundary,gapped=gapped):

@@ -58,7 +58,7 @@ def has_accompaniment(document):
     pages = grand_staff_export.roster_pages(document['pages'])
     proof = document.get(_FIELD)
     if isinstance(proof, dict) and proof.get('model') == _MODEL and proof.get('version') == 1:
-        if proof.get('ownershipSha256') == _source_digest(pages):
+        if proof.get('ownershipSha256') == _source_digest(pages) or _selected(proof, pages):
             return True
     return _mixed_staff_layout.accompaniment(pages, system_breaks)
 
@@ -138,7 +138,8 @@ def named_entry(document):
     if isinstance(proof, dict) and proof.get('model') == _NAMED and proof.get('version') == 1:
         names = proof.get('names')
         if (isinstance(names, list) and len(names) == 4 and all(isinstance(n, str) and n for n in names)
-                and proof.get('ownershipSha256') == _named_digest(pages, names)):
+                and (proof.get('ownershipSha256') == _named_digest(pages, names)
+                     or _selected(proof, pages))):
             return dict(enumerate(names))
     # MusicXML uses a single part list. Never borrow a caption or a sighting
     # from another work, even if both works happen to use the same roster.
@@ -151,16 +152,53 @@ def named_entry(document):
     return names
 
 
+def _page_key(page, names):
+    return _named_digest([page], names) if names else _source_digest([page])
+
+
+def _selection_key(proof, keys):
+    fields = (proof['model'], proof.get('names'), proof.get('ownershipSha256'), keys)
+    return hashlib.sha256(json.dumps(fields, separators=(',', ':')).encode()).hexdigest()
+
+
+def _selected(proof, pages):
+    """A shorter contiguous selection must match the proved physical pages exactly."""
+    keys = proof.get('pageKeys')
+    if (len(pages) < 2 or not isinstance(keys, list) or len(keys) <= len(pages)
+            or not all(_digest(k) for k in keys)
+            or proof.get('selectionSha256') != _selection_key(proof, keys)):
+        return False
+    counts = {note.get('staffCount') for p in pages for note in p['score']['notes']}
+    if counts != ({3, 4} if proof['model'] == _NAMED else {2, 3}):
+        return False
+    selected = [_page_key(p, proof.get('names')) for p in pages]
+    if selected[0] not in keys:
+        return False
+    first = keys.index(selected[0])
+    return keys[first:first + len(selected)] == selected
+
+
+def _retain_proof(document, pages, proof):
+    # Only one uninterrupted, bound work can certify shorter page selections.
+    if len(pages) > 2 and all(_bound_source_adjacent(left, right)
+                              and not _independent_arrangement(left, right)
+                              for left, right in zip(pages, pages[1:])):
+        keys = [_page_key(page, proof.get('names')) for page in pages]
+        proof.update(pageKeys=keys, selectionSha256=_selection_key(proof, keys))
+    return dict(document, logicalStaffLayout=proof)
+
+
 def retain(document):
     """Record the notation decision once after the source pages are assembled."""
     if has_accompaniment(document):
         pages = grand_staff_export.roster_pages(document['pages'])
-        return dict(document, logicalStaffLayout=dict(version=1, model=_MODEL, ownershipSha256=_source_digest(pages)))
+        return _retain_proof(document, pages, dict(version=1, model=_MODEL, ownershipSha256=_source_digest(pages)))
     entry = named_entry(document)
     if entry:
         names = [entry[i] for i in range(4)]
-        return dict(document, logicalStaffLayout=dict(version=1, model=_NAMED, names=names,
-                    ownershipSha256=_named_digest(document['pages'], names)))
+        pages = document['pages']
+        return _retain_proof(document, pages, dict(version=1, model=_NAMED, names=names,
+                                                   ownershipSha256=_named_digest(pages, names)))
     if _FIELD in document:
         return {k: v for k, v in document.items() if k != _FIELD}
     return document

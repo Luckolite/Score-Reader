@@ -51,6 +51,76 @@ def _edge_clefs(score, bar):
     return lanes
 
 
+def bounded_meter_readings(score, count):
+    """Yield only accepted optical readings tied to the current analysis raster."""
+    from .clock_context import checked
+    source = score.get('clockContextSource')
+    if not isinstance(source, dict) or not source.get('meters'):
+        return
+    try:
+        source = checked(source, len(score.get('notes', ())), count, len(score.get('rests', ())))
+    except (KeyError, TypeError, ValueError):
+        return
+    origin = source['origin']
+    if not origin['labelsSha256'] or not origin['rasterSha256']:
+        return
+    for row in source['meters']:
+        bounds = row['bounds']
+        num, den = row['numerator'], row['denominator']
+        if (row['originalProducerAccepted'] and 0 <= row['measure'] < count
+                and row['route'] == 'READER_BOUNDED' and row['status'] in ('OBSERVATION', 'SOURCE_PREMISE')
+                and row['sampledMembers'] and row['sampledSha256'] and num > 0 and den > 0
+                and 0 <= bounds['left'] < bounds['right'] and 0 <= bounds['top'] < bounds['bottom']
+                and row['text']):
+            if row['text'] == f'{num}/{den}':
+                symbol = ''
+            elif row['votes'] >= 2 and (row['text'], num, den) == ('\U0001d135', 2, 2):
+                symbol = 'cut'
+            elif row['votes'] >= 2 and (row['text'], num, den) == ('\U0001d134', 4, 4):
+                symbol = 'common'
+            else:
+                continue
+            yield row, symbol
+
+
+def inherited_declaration(page, field, value):
+    """Locate the actual outgoing change, never a numeric default or a disputed vote."""
+    score = page['score']
+    count = len(score['measures'])
+    keys = field == 'key'
+    changes = score.get('keyChanges' if keys else 'meterChanges', ())
+    indices = {row['measureIndex'] for row in changes if 0 <= row['measureIndex'] <= count}
+    for index in sorted(indices, reverse=True):
+        readings = {row['fifths'] if keys else (row['numerator'], row['denominator'])
+                    for row in changes if row['measureIndex'] == index}
+        if index == count and len(readings) > 1:
+            continue  # Disputed courtesy. The active interior declaration still applies.
+        if readings != {value}:
+            return None
+        if not keys and index == 0 and page.get('inferredOpeningMeter'):
+            return None
+        result = {field + 'SourcePage': page['sourcePage'], field + 'SourceMeasure': index}
+        origin = score.get('clockContextSource', {}).get('origin', {})
+        if keys and origin.get('rasterSha256') and origin.get('labelsSha256'):
+            result['keyOrigin'] = {key: origin[key] for key in ('width', 'height', 'rasterSha256', 'labelsSha256')}
+        if not keys:
+            # The meter can come from a rectified crop. Preserve its own coordinate
+            # frame, never the dimensions of the projected display page.
+            rows = [(row, symbol) for row, symbol in bounded_meter_readings(score, count)
+                    if row['measure'] == index]
+            identities = {(row['numerator'], row['denominator'], symbol) for row, symbol in rows}
+            if len(identities) == 1 and next(iter(identities))[:2] == value:
+                row, symbol = rows[0]
+                evidence = {key: origin[key] for key in ('width', 'height', 'rasterSha256', 'labelsSha256')}
+                evidence.update({key: row[key] for key in ('bounds', 'sampledSha256', 'sampledMembers',
+                                                          'text', 'votes', 'route')})
+                if symbol:
+                    evidence['symbol'] = symbol
+                result['meterEvidence'] = evidence
+        return result
+    return None
+
+
 def omitted_page_evidence(previous, following):
     """Return printed context, or None when the physically adjacent seam is unproved."""
     left, right = previous['score'], following['score']

@@ -22,7 +22,7 @@ from .clock_context import bind_document
 from .page_processing_budget import decoder_timeout_seconds
 from .reader import _DEFAULT_METER
 from .staff_layout import retain as retain_staff_layout
-from .signature_context import omitted_page_evidence, outgoing, printed_restart
+from .signature_context import inherited_declaration, omitted_page_evidence, outgoing, printed_restart
 
 
 class _DecoderPipeError(RuntimeError):
@@ -489,6 +489,7 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                             previous = engine._decode_page(prior, _DEFAULT_METER, 0, earlier_number - 1,
                                                            instrument, run_decoder=isolated_retry)
                             del prior
+                            bind_page(previous, earlier_number, source_count)
                         except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
                             break
                         evidence = omitted_page_evidence(previous, following)
@@ -496,30 +497,36 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                             break
                         source_key, source_meter = evidence
                         if wants_key and source_key is not None:
-                            inherited_key, key_source, wants_key = source_key, earlier_number, False
+                            key_source = inherited_declaration(previous, 'key', source_key)
+                            if key_source:
+                                inherited_key = source_key
+                            wants_key = False
                         if wants_meter and source_meter is not None:
-                            inherited_meter, meter_source, wants_meter = source_meter, earlier_number, False
+                            meter_source = inherited_declaration(previous, 'meter', source_meter)
+                            if meter_source:
+                                inherited_meter = source_meter
+                            wants_meter = False
                         if not (wants_key or wants_meter):
                             break
                         following = previous
-                    if (inherited_key, inherited_meter) == (key, meter):
+                    if not (key_source or meter_source):
                         return page
-                    try:
-                        candidate = engine._decode_page(prepared, inherited_meter, inherited_key,
-                                                        number - 1, instrument, run_decoder=isolated_retry)
-                    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
-                        return page
-                    if not _same_signature_owners(page, candidate):
-                        return page
+                    candidate = page
+                    if (inherited_key, inherited_meter) != (key, meter):
+                        try:
+                            candidate = engine._decode_page(prepared, inherited_meter, inherited_key,
+                                                            number - 1, instrument, run_decoder=isolated_retry)
+                        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+                            return page
+                        if not _same_signature_owners(page, candidate):
+                            return page
+                    # An explicit common time or cancellation can match the default.
+                    # Record its origin without re-decoding or printing a new mark.
                     context_source = dict(documentSha256=source_sha, predecessor=number - 1)
-                    if inherited_key != key:
-                        context_source['keyFifths'] = inherited_key
-                        if key_source != number - 1:
-                            context_source['keySourcePage'] = key_source
-                    if inherited_meter != meter:
-                        context_source['meter'] = list(inherited_meter)
-                        if meter_source != number - 1:
-                            context_source['meterSourcePage'] = meter_source
+                    if key_source:
+                        context_source.update(key_source, keyFifths=inherited_key)
+                    if meter_source:
+                        context_source.update(meter_source, meter=list(inherited_meter))
                     candidate['openingSignatureContext'] = context_source
                     key, meter = inherited_key, inherited_meter
                     if index == 0:

@@ -1295,6 +1295,7 @@ class Interpreter:
         result["warnings"].extend(printed_warnings)
         result["warnings"].extend(result.get("tablatureWarnings", []))
         if inferred_meter is not None:
+            result["inferredOpeningMeter"] = list(inferred_meter)
             result["warnings"].append(f"Opening meter inferred as {inferred_meter[0]}/{inferred_meter[1]} "
                                       "from repeated written rhythms. Verify against the original score.")
         if result.get("recognitionReview", {}).get("unavailable"):

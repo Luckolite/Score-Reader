@@ -37,6 +37,7 @@ class RecognitionReviewTest(unittest.TestCase):
                                              run_decoder=decode)
                 self.assertEqual(3 if accept else 4, result["measureBeats"][-1])
                 self.assertEqual(accept, bool(result["score"]["meterChanges"]))
+                self.assertEqual([3, 4] if accept else None, result.get("inferredOpeningMeter"))
 
     def test_proved_written_clock_preserves_one_new_timing_warning(self):
         for proved, reviews, accept in ((True, [0], True), (False, [0], False),

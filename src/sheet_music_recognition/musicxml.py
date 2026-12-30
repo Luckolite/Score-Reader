@@ -218,37 +218,14 @@ def _split_signature_rows(rows, continuations, fields):
 
 
 def _printed_meter_bars(score, meters, count):
-    from .clock_context import checked
-    source = score.get('clockContextSource')
-    if not meters or not isinstance(source, dict) or not source.get('meters'):
-        return {}
-    try:
-        source = checked(source, len(score.get('notes', ())), count, len(score.get('rests', ())))
-    except (KeyError, TypeError, ValueError):
-        return {}
-    origin = source['origin']
-    if not origin['labelsSha256'] or not origin['rasterSha256']:
+    from .signature_context import bounded_meter_readings
+    if not meters:
         return {}
     choices = defaultdict(set)
     symbols = defaultdict(set)
-    for row in source['meters']:
-        bounds = row['bounds']
-        num, den = row['numerator'], row['denominator']
-        if (row['originalProducerAccepted'] and 0 <= row['measure'] < count
-                and row['route'] == 'READER_BOUNDED' and row['status'] in ('OBSERVATION', 'SOURCE_PREMISE')
-                and row['sampledMembers'] and row['sampledSha256'] and num > 0 and den > 0
-                and 0 <= bounds['left'] < bounds['right'] and 0 <= bounds['top'] < bounds['bottom']
-                and row['text']):
-            if row['text'] == f'{num}/{den}':
-                symbol = ''
-            elif row['votes'] >= 2 and (row['text'], num, den) == ('\U0001d135', 2, 2):
-                symbol = 'cut'
-            elif row['votes'] >= 2 and (row['text'], num, den) == ('\U0001d134', 4, 4):
-                symbol = 'common'
-            else:
-                continue
-            choices[row['measure']].add((num, den))
-            symbols[row['measure']].add(symbol)
+    for row, symbol in bounded_meter_readings(score, count):
+        choices[row['measure']].add((row['numerator'], row['denominator']))
+        symbols[row['measure']].add(symbol)
     return {bar: next(iter(symbols[bar])) if len(symbols[bar]) == 1 else ''
             for bar, meter in meters.items()
             if choices.get(bar) == {(meter['numerator'], meter['denominator'])}}

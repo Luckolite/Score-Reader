@@ -413,8 +413,12 @@ class BoundarySignatureContextTest(unittest.TestCase):
         from sheet_music_recognition.reader import Interpreter
         from sheet_music_recognition.signature_context import openings
 
-        for restart in (False, True):
-            with self.subTest(restart=restart), tempfile.TemporaryDirectory() as folder:
+        from sheet_music_recognition.clock_context import unavailable
+
+        for case in ('cut', 'common', 'digits', 'mixed', 'inferred', 'foreign', 'restart', 'invalid'):
+            restart = case == 'restart'
+            n, key = (4, 0) if case == 'common' else (2, -2)
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / 'omitted-score-pages.pdf'
                 path.write_bytes(b'original test input')
                 pdf = MagicMock()
@@ -433,8 +437,32 @@ class BoundarySignatureContextTest(unittest.TestCase):
                         dict(measureIndex=0, staffCount=2, staffIndex=0, clefBottomDiatonic=30),
                         dict(measureIndex=0, staffCount=2, staffIndex=1, clefBottomDiatonic=18),
                     ]
-                pages[0]['score']['meterChanges'] = [dict(measureIndex=0, numerator=2, denominator=2)]
-                pages[2]['score']['keyChanges'] = [dict(measureIndex=0, fifths=-2)]
+                prior = pages[0]['score']
+                prior['meterChanges'] = [dict(measureIndex=0, numerator=n, denominator=n)]
+                pages[2]['score']['keyChanges'] = [dict(measureIndex=0, fifths=key)]
+                key_read = unavailable(2, 1, len(pages[2]['score'].get('rests', ())))
+                key_read['origin'].update(width=90, height=140, rasterSha256='e'*64, labelsSha256='f'*64)
+                pages[2]['score']['clockContextSource'] = key_read
+                source = unavailable(2, 1, len(prior.get('rests', ())))
+                source['origin'].update(width=160, height=120, rasterSha256='a'*64, labelsSha256='b'*64)
+                prior['clockContextSource'] = source
+                sign = '\U0001d134' if n == 4 else '\U0001d135'
+                row = dict(ordinal=0, measure=0, text=sign, numerator=n, denominator=n,
+                           bounds=dict(left=105, top=14, right=117, bottom=54), firstLine=14,
+                           gap=10, votes=2, sampledMembers=30, sampledSha256='c'*64,
+                           route='READER_BOUNDED', originalProducerAccepted=True, status='OBSERVATION')
+                source['meters'] = [row]
+                if case == 'digits':
+                    row['text'] = '2/2'
+                elif case == 'mixed':
+                    source['meters'].append(dict(row, ordinal=1, text='2/2'))
+                elif case == 'inferred':
+                    pages[0]['inferredOpeningMeter'] = [2, 2]
+                    source['meters'] = []
+                elif case == 'foreign':
+                    source['origin']['documentSha256'] = 'd'*64
+                elif case == 'invalid':
+                    row['originalProducerAccepted'] = False
                 if restart:
                     pages[2]['score']['firstMeasureNumber'] = 1
 
@@ -456,20 +484,39 @@ class BoundarySignatureContextTest(unittest.TestCase):
                       patch.object(Interpreter, '_prepare_page', prepare),
                       patch.object(Interpreter, '_decode_page', decode)):
                     doc = interpret_document(engine, path, pages=[4], width=64)
-                self.assertEqual([3, 2, 1, 3] if restart else [3, 2, 1, 0, 3], requests)
+                expected = [3, 2, 1] if restart else [3, 2, 1, 0]
+                self.assertEqual(expected if case == 'common' else expected + [3], requests)
                 page, = doc['pages']
                 self.assertEqual(4, page['sourcePage'])
-                self.assertEqual(-2, page['initialKeyFifths'])
-                self.assertEqual([4, 4] if restart else [2, 2], page['initialMeter'])
+                self.assertEqual(key, page['initialKeyFifths'])
                 context = page['openingSignatureContext']
                 self.assertEqual(3, context['predecessor'])
-                if restart:
+                self.assertEqual((3, 0, key), (context['keySourcePage'], context['keySourceMeasure'],
+                                               context['keyFifths']))
+                self.assertEqual('e' * 64, context['keyOrigin']['rasterSha256'])
+                if case in ('restart', 'foreign', 'inferred'):
+                    self.assertEqual([4, 4], page['initialMeter'])
                     self.assertNotIn('meter', context)
+                    self.assertNotIn('meterEvidence', context)
+                    continue
+                self.assertEqual([n, n], page['initialMeter'])
+                self.assertEqual((1, 0), (context['meterSourcePage'], context['meterSourceMeasure']))
+                self.assertEqual((key, (n, n)), next(openings([page], 1, (3, 4)))[1:])
+                self.assertFalse(page['score']['meterChanges'])
+                if case in ('mixed', 'invalid'):
+                    self.assertNotIn('meterEvidence', context)
                 else:
-                    self.assertEqual(1, context['meterSourcePage'])
-                    self.assertEqual((-2, (2, 2)), next(openings([page], 0, (4, 4)))[1:])
-                    context['meterSourcePage'] = 5
-                    self.assertEqual((-2, (4, 4)), next(openings([page], 0, (4, 4)))[1:])
+                    evidence = context['meterEvidence']
+                    self.assertEqual(None if case == 'digits' else case, evidence.get('symbol'))
+                    self.assertEqual('a' * 64, evidence['rasterSha256'])
+                    self.assertEqual(160, evidence['width'])
+                    self.assertEqual(105, evidence['bounds']['left'])
+
+    def test_disputed_active_signature_is_not_a_header_source(self):
+        from sheet_music_recognition.signature_context import inherited_declaration
+        prior = dict(sourcePage=1, score=dict(measures=[{}], keyChanges=[
+            dict(measureIndex=0, fifths=-1), dict(measureIndex=0, fifths=1)]))
+        self.assertIsNone(inherited_declaration(prior, 'key', 1))
 
     def test_decoder_receives_context_only_for_the_intended_page(self):
         pdf = MagicMock()
