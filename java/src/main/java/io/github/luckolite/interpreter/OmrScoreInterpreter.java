@@ -3485,6 +3485,10 @@ final class OmrScoreInterpreter {
             if (!unpitched && staff.count == 2 && staff.index == 1 && step == -4
                     && firstLowerLedgerSpace(gray, annotationGray, width, height, head,
                             localPitch[0], localGap)) step = -3;
+            if (!unpitched && staff.count == 1 && step == -6 && gray != annotationGray
+                    && sameRaster(gray, annotationGray)
+                    && octaveLedgerSpace(gray, annotationGray, width, height, head, heads, localPitch[0], localGap))
+                step = -5;
             if (!unpitched && staff.count == 2 && staff.index == 0 && step == -6 && sameRaster(gray, annotationGray)
                     && pairedLowerLedgerSpace(gray, annotationGray, width, height, head, localPitch[0], localGap, 2))
                 step = -5;
@@ -15203,6 +15207,11 @@ final class OmrScoreInterpreter {
         // Sample the flag in the open spaces when the stem ends on a line.
         int top = Math.round(upper.centerY - (3.25f + offset) * gap);
         x += Math.round(lean * offset * gap);
+        return singleDyadHook(gray, raw, w, top, x, lean, gap);
+    }
+
+    private static boolean singleDyadHook(byte[] gray, byte[] raw, int w, int top, int x,
+            float lean, float gap) {
         for (int space = 0; space < 3; space++) {
             int clear = 0;
             int start = Math.round((.61f + space * .94f) * gap);
@@ -15844,11 +15853,11 @@ final class OmrScoreInterpreter {
         Component top = printed.get(4).head, bottom = top;
         float gap = printed.get(0).staffGap;
         if (!(gap >= 9 && gap <= 24)) return;
-        int doubleRail = 0;
+        int doubleRail = 0, doubledTail = 0;
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
             if (n.staffCount() != 1 || n.stemDirection() != 1 || n.beamCount() < 1
-                    || n.beamCount() > (i < 4 ? 2 : 1) || n.unbeamedDurationBeats() != 0
+                    || n.beamCount() > 2 || n.unbeamedDurationBeats() != 0
                     || n.tiedFromPrevious() || n.boundaryTies() != 0
                     || n.leadingRestBeats() != 0 && (i >= 2 || n.leadingRestBeats() != .5)
                     || n.followingRestBeats() != 0 && (i < 2 || i >= 4 || n.followingRestBeats() != .5)
@@ -15858,13 +15867,20 @@ final class OmrScoreInterpreter {
                         || n.staffStep() == notes.get(i ^ 1).staffStep()) return;
                 if (n.beamCount() == 2) doubleRail++;
             } else {
+                if (n.beamCount() == 2) doubledTail++;
                 var head = printed.get(i).head;
                 if (Math.abs(head.centerX - printed.get(4).head.centerX) > .32f * gap) return;
                 if (head.centerY < top.centerY) top = head;
                 if (head.centerY > bottom.centerY) bottom = head;
             }
         }
-        if (doubleRail < 2 || fittedDyadShaft(gray, raw, w, h, top, bottom, gap, 32, 2.5f) == null) return;
+        if (doubleRail < 2 || doubledTail == notes.size() - 4) return;
+        var shaft = fittedDyadShaft(gray, raw, w, h, top, bottom, gap, 32, 2.5f);
+        if (shaft == null) return;
+        // A tall chord can have a short exposed stem. When tones disagree,
+        // register the hook on the continuous shaft through the chord.
+        if (doubledTail > 0 && !singleDyadHook(gray, raw, w, Math.round(top.centerY - 3.1f * gap),
+                shaft.x + Math.round(.6f * gap * shaft.lean), shaft.lean, gap)) return;
         int a = notes.get(0).staffStep() == high ? 0 : 1;
         int b = notes.get(2).staffStep() == high ? 2 : 3;
         var u = printed.get(a).head;
@@ -15908,6 +15924,11 @@ final class OmrScoreInterpreter {
             notes.set(i, i < 2 ? n.withLeadingRest(.5f) : n.withFollowingRest(.5f));
         }
         alignDyadColumns(notes.subList(0, 4));
+        for (int i = 4; i < notes.size(); i++) {
+            if (notes.get(i).beamCount() == 1) continue;
+            repaired.put(printed.get(i).head, 1);
+            notes.set(i, notes.get(i).withBeamAndStem(1, 1, 0));
+        }
         alignChordAttack(notes, 4, notes.size());
     }
 
@@ -39365,9 +39386,33 @@ final class OmrScoreInterpreter {
 
     private static boolean pairedLowerLedgerSpace(byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap, int ledgers) {
-        var first = lowerLedgerSpaceRows(gray, width, height, head, bottom, gap, ledgers);
+        return pairedLowerLedgerSpace(gray, raw, width, height, head, bottom, gap, ledgers, false);
+    }
+
+    // A stretched octave can round the bottom head onto a nonexistent third ledger.
+    // Require the upper head on the second staff line and two short ledger rules.
+    private static boolean octaveLedgerSpace(byte[] gray, byte[] raw, int width, int height,
+            Component head, List<Component> heads, float bottom, float gap) {
+        if (!(gap >= 10 && gap <= 24) || head.centerY-bottom > 3.05f*gap) return false;
+        for (var peer : heads) {
+            float span = head.centerY-peer.centerY;
+            if (span < 3.48f*gap || span > 3.95f*gap || Math.abs(peer.centerX-head.centerX) > .24f*gap
+                    || Math.abs(peer.centerY+gap-bottom) > .38f*gap
+                    || !FilledSparseBeamHead.completeInterior(gray, width, height, peer.centerX, peer.centerY, gap)
+                    || !FilledSparseBeamHead.completeInterior(raw, width, height, peer.centerX, peer.centerY, gap)) continue;
+            int shaft = Math.round(head.centerX+.5f*gap);
+            if (!shaftBetween(gray, width, height, peer, head, shaft, gap)
+                    || !shaftBetween(raw, width, height, peer, head, shaft, gap)) continue;
+            return pairedLowerLedgerSpace(gray, raw, width, height, head, peer.centerY+gap, gap, 2, true);
+        }
+        return false;
+    }
+
+    private static boolean pairedLowerLedgerSpace(byte[] gray, byte[] raw, int width, int height,
+            Component head, float bottom, float gap, int ledgers, boolean octave) {
+        var first = lowerLedgerSpaceRows(gray, width, height, head, bottom, gap, ledgers, octave);
         if (first == null) return false;
-        var second = lowerLedgerSpaceRows(raw, width, height, head, bottom, gap, ledgers);
+        var second = lowerLedgerSpaceRows(raw, width, height, head, bottom, gap, ledgers, octave);
         if (second == null) return false;
         for (int i = 0; i < first.length; i++)
             if (Math.abs(first[i] - second[i]) > .14f * gap) return false;
@@ -39375,8 +39420,8 @@ final class OmrScoreInterpreter {
     }
 
     private static float[] lowerLedgerSpaceRows(byte[] ink, int width, int height,
-            Component head, float bottom, float gap, int ledgers) {
-        if (gap < 12 || gap > 24 || !printedFilledOval(ink, width, head, gap)) return null;
+            Component head, float bottom, float gap, int ledgers, boolean octave) {
+        if (gap < (octave ? 10 : 12) || gap > 24 || !printedFilledOval(ink, width, head, gap)) return null;
         float[] rows = new float[ledgers + 1];
         rows[0] = printedLedgerLine(ink, width, height, head, bottom, gap, false);
         if (!Float.isFinite(rows[0]) || !FlagRootStaffRule.matches(ink, width, height, Math.round(rows[0]),
@@ -39396,7 +39441,7 @@ final class OmrScoreInterpreter {
                     || !shortLedgerRule(ink, width, Math.round(rows[i]), head, gap)) return null;
         }
         float offset = head.centerY - rows[ledgers];
-        return offset >= .58f * gap && offset <= .91f * gap
+        return offset >= .58f * gap && offset <= (octave ? .76f : .91f) * gap
                 && !Float.isFinite(printedLedgerLine(ink, width, height, head, head.centerY, gap, true))
                 ? rows : null;
     }

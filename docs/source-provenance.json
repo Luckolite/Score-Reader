@@ -3716,17 +3716,17 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredDyadRestTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredDyadRestTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "35867bbb5b6726522adf70e29f25fd64e14c1f7567e342f5609eda1385a6fdaa",
-      "source_normalized_sha256": "35867bbb5b6726522adf70e29f25fd64e14c1f7567e342f5609eda1385a6fdaa",
-      "standalone_sha256": "d336cef622b1752338cace327612cf4281eecf8d1995ec18dbafb8bf58ae6a1e",
-      "standalone_normalized_sha256": "d336cef622b1752338cace327612cf4281eecf8d1995ec18dbafb8bf58ae6a1e",
-      "reviewed_app_commit": "dd60b4bb8009607bb42fb12389e7f4773ac87fc9",
+      "source_sha256": "bf7bc642f08f74cec8210a564bb3f92c5d331c05778376490c2c1a18e0d0ea5c",
+      "source_normalized_sha256": "bf7bc642f08f74cec8210a564bb3f92c5d331c05778376490c2c1a18e0d0ea5c",
+      "standalone_sha256": "f35cd4c3f74bbe7e5511f27b7f9068fd3255ca07a6b8dab083cc098648406cf7",
+      "standalone_normalized_sha256": "f35cd4c3f74bbe7e5511f27b7f9068fd3255ca07a6b8dab083cc098648406cf7",
+      "reviewed_app_commit": "d9331a6ca9068a8afb5295b197a3c8e2c8ea4262",
       "photo_geometry_review": "Verify the optical distinction between rest bulbs and actual heads.",
       "reviewed_source_state": "committed-app-source",
       "printed_evidence_review": "Require optical stems, two confirmed rests and no conflicting ownership before removing matched bulbs.",
       "chord_gap_review": "Verify printed rest locations across both rasters before aligning narrow chord stacks.",
       "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm.",
-      "opening_frame_review": "Verify exposed staff rules, accidental spines, tie contours and beam or rest ownership in both rasters."
+      "opening_frame_review": "Check the observed ledger and head alignment before changing pitch and verify the shared stem against single and doubled flags."
     },
     "RegisteredBraceOpeningTest.java": {
       "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
@@ -11108,15 +11108,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "3b32b887c2f85389d81bddfab51d07e33000f6032c6d142c48d6f08530c80d5b",
+      "source_sha256": "0d361fdba419c192176b5346bdc16489cefea9ed858cb35f401fc7e436a3d8be",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "3b32b887c2f85389d81bddfab51d07e33000f6032c6d142c48d6f08530c80d5b",
+      "source_normalized_sha256": "0d361fdba419c192176b5346bdc16489cefea9ed858cb35f401fc7e436a3d8be",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "d4a809aaf3cc10add0c049ac64a77b1a814ccad3cbb0d04d2b49ad335d288a0b",
+      "standalone_sha256": "e6690db3ac1092788007eb5f2b15cd8c13741d4c8f78fd21f3f7f3c3a303d42d",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "0b37fc9dc455e4109a8e9bf718bef57fc1494df1",
+      "reviewed_app_commit": "d9331a6ca9068a8afb5295b197a3c8e2c8ea4262",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11127,7 +11127,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "d4a809aaf3cc10add0c049ac64a77b1a814ccad3cbb0d04d2b49ad335d288a0b",
+      "standalone_normalized_sha256": "e6690db3ac1092788007eb5f2b15cd8c13741d4c8f78fd21f3f7f3c3a303d42d",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11432,7 +11432,7 @@
       "interior_chord_review": "Check local staff curvature, chord separation, beam ownership, detached dots and rest evidence.",
       "sloping_staff_review": "Check inclined staff assignment, double beam evidence and rests following flagged chords.",
       "dense_stroke_review": "Check dense tremolo strokes, clipped rests and duration agreement across shared shafts.",
-      "opening_frame_review": "Verify closing bars against staff termination and stacked ensemble sharps on both raster planes."
+      "opening_frame_review": "Check the observed ledger and head alignment before changing pitch and verify the shared stem against single and doubled flags."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -23390,15 +23390,16 @@
     },
     "BeamedLedgerPitchEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamedLedgerPitchEvidenceTest.java",
-      "source_sha256": "ee7a2314afb8594b50ca669f0d9869d93f0bbfa9613d988adf964799792d500c",
-      "source_normalized_sha256": "ee7a2314afb8594b50ca669f0d9869d93f0bbfa9613d988adf964799792d500c",
+      "source_sha256": "e7bddfc625730a9d7c5bd162445bd8369bd0a900ee2ed4a818838a7d1b764642",
+      "source_normalized_sha256": "e7bddfc625730a9d7c5bd162445bd8369bd0a900ee2ed4a818838a7d1b764642",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BeamedLedgerPitchEvidenceTest.java",
-      "standalone_sha256": "ffaf332902db0ea4bc8e2cf9f84d94c5528592bed6ac37351c82ba75dacf723e",
-      "reviewed_app_commit": "74edd91012907215fa27bb082454d45fbdda6cd5",
+      "standalone_sha256": "ad4c6ee0ca564dd5abcbc6ad0356a0237a33652360a11e2bb75889a96e5b8f8e",
+      "reviewed_app_commit": "d9331a6ca9068a8afb5295b197a3c8e2c8ea4262",
       "license": "Apache-2.0",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "ffaf332902db0ea4bc8e2cf9f84d94c5528592bed6ac37351c82ba75dacf723e",
-      "reviewed_source_state": "Committed."
+      "standalone_normalized_sha256": "ad4c6ee0ca564dd5abcbc6ad0356a0237a33652360a11e2bb75889a96e5b8f8e",
+      "reviewed_source_state": "Committed.",
+      "opening_frame_review": "Check the observed ledger and head alignment before changing pitch and verify the shared stem against single and doubled flags."
     },
     "CompactGraceSharpInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CompactGraceSharpInk.java",

@@ -230,4 +230,33 @@ public final class BeamedLedgerPitchEvidenceTest {
         for (int y = y0; y <= y1; y++)
             Arrays.fill(ink, y * W + x0, y * W + x1 + 1, (byte) val);
     }
+
+    @Test
+    public void lowerOctaveNeedsTheUpperHeadAndTwoIndependentRules() throws Exception {
+        byte[] ink = blank();
+        staff(ink, 240);
+        oval(ink, X, 224);
+        oval(ink, X, 285);
+        box(ink, X + 8, 190, X + 9, 285, 35);
+        box(ink, X - 11, 256, X + 16, 258, 55);
+        box(ink, X - 11, 273, X + 16, 275, 55);
+        assertTrue(octave(ink, ink.clone(), 224));
+        assertFalse(octave(ink, ink.clone(), 240));
+        byte[] severed = ink.clone();
+        box(severed, X + 4, 262, X + 13, 264, 255);
+        assertFalse(octave(ink, severed, 224));
+        byte[] missing = ink.clone();
+        box(missing, X - 13, 272, X + 18, 276, 255);
+        assertFalse(octave(ink, missing, 224));
+        box(ink, X - 16, 284, X + 16, 286, 55);
+        assertFalse(octave(ink, ink.clone(), 224));
+    }
+
+    private static boolean octave(byte[] a, byte[] b, int top) throws Exception {
+        var h = head(285);
+        var m = OmrScoreInterpreter.class.getDeclaredMethod("octaveLedgerSpace", byte[].class, byte[].class,
+                int.class, int.class, h.getClass(), java.util.List.class, float.class, float.class);
+        m.setAccessible(true);
+        return (boolean) m.invoke(null, a, b, W, H, h, java.util.List.of(h, head(top)), 240f, GAP);
+    }
 }

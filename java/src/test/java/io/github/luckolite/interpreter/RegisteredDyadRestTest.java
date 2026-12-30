@@ -35,6 +35,30 @@ public final class RegisteredDyadRestTest {
                 24f, 108f, 16f, (float) Y - GAP - 3, 0f, 0, new MeasureRegion(0, 1, 0, 1));
     }
 
+    @Test public void shortStemNeedsOneAttachedHookWithOpenInteriorInBothPlanes() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("singleDyadHook",
+                byte[].class, byte[].class, int.class, int.class, int.class, float.class, float.class);
+        method.setAccessible(true);
+        Arrays.fill(gray, (byte) 255);
+        int top = 18;
+        for (int row = 0; row < 4 * GAP; row++) {
+            int at = (top + row) * W + X;
+            gray[at] = 0;
+            if (row >= GAP && row <= GAP + 3) Arrays.fill(gray, at, at + 11, (byte) 0);
+            if (row > GAP + 3 && row < 3 * GAP) gray[at + 10] = 0;
+        }
+        byte[] source = gray.clone();
+        assertTrue((boolean) method.invoke(null, gray, source, W, top, X, 0f, (float) GAP));
+        for (int row = 19; row <= 23; row++) {
+            int at = (top + row) * W + X;
+            Arrays.fill(source, at, at + 11, (byte) 0);
+        }
+        assertFalse((boolean) method.invoke(null, gray, source, W, top, X, 0f, (float) GAP));
+        assertFalse((boolean) method.invoke(null, source, gray, W, top, X, 0f, (float) GAP));
+        Arrays.fill(source, (byte) 255);
+        assertFalse((boolean) method.invoke(null, gray, source, W, top, X, 0f, (float) GAP));
+    }
+
     @Test public void displacedUnlabelledBodyOnLocalRules() throws Exception {
         var rest = read();
         assertNotNull(rest);
