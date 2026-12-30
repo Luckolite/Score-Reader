@@ -159,4 +159,43 @@ public class ClosingBassDyadEighthsTest {
         }
         return p;
     }
+
+    @Test
+    public void mixedDurationDyadsNeedThreeAttachedShaftsOnShadedPaper() throws Exception {
+        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var head = component.getDeclaredConstructors()[0];
+        var detection = detected.getDeclaredConstructors()[0];
+        head.setAccessible(true);
+        detection.setAccessible(true);
+        var recover = OmrScoreInterpreter.class.getDeclaredMethod("recoverClosingBassDyadEighths",
+                List.class, List.class, byte[].class, byte[].class, int.class, int.class);
+        recover.setAccessible(true);
+        byte[] prepared = plane(244, 35), raw = plane(134, 54);
+        var printed = new ArrayList<>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 4; i++) {
+            int x = i == 0 ? 24 : 98 + 60 * (i - 1);
+            for (int j = 0; j < 2; j++) {
+                int y = ordinate(i - 1, j);
+                var note = eighth(i == 0 ? .04f : .36f + (i - 1) * .23f, y, j == 0 ? 9 : 5, 1, -1);
+                if (i == 0 || i % 2 == j)
+                    note = note.withBeamAndStem(0, -1, ScoreNoteEvent.DURATION_QUARTER);
+                notes.add(note);
+                printed.add(detection.newInstance(note, head.newInstance(350, x-10, x+10, y-11, y+11,
+                        (float) x, (float) y), 20f));
+            }
+        }
+        var original = List.copyOf(notes);
+        byte[] broken = raw.clone();
+        for (int y = 155; y < 201; y++) Arrays.fill(broken, y*W+139, y*W+155, (byte) 134);
+        assertTrue(((List<?>) recover.invoke(null, printed, notes, prepared, broken, W, H)).isEmpty());
+        assertEquals(original, notes);
+        var opposed = new ArrayList<>(notes);
+        opposed.set(3, notes.get(3).withBeamAndStem(0, 1, ScoreNoteEvent.DURATION_QUARTER));
+        assertTrue(((List<?>) recover.invoke(null, printed, opposed, prepared, raw, W, H)).isEmpty());
+        assertEquals(3, ((List<?>) recover.invoke(null, printed, notes, prepared, raw, W, H)).size());
+        assertEquals(original.subList(0, 2), notes.subList(0, 2));
+        for (var note : notes.subList(2, 8)) assertEquals(1, note.beamCount());
+    }
 }

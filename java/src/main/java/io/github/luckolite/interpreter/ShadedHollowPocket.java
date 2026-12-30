@@ -95,6 +95,28 @@ final class ShadedHollowPocket {
                 ? centerY : Float.NaN;
     }
 
+    // A ledger can split a slanted counter into two dim islands. Require a continuous
+    // crossing and two separately enclosed lobes at the same exposure.
+    static boolean dividedCounter(byte[] labels, byte[] gray, int width, int height, float x, float y, float gap) {
+        if (gray == null || labels == null || labels.length != gray.length
+                || gray.length != (long) width * height || !(gap >= 9 && gap <= 32)
+                || !Float.isFinite(x) || !Float.isFinite(y)) return false;
+        int cx = Math.round(x), cy = Math.round(y);
+        int rx = Math.round(gap * .85f), ry = Math.round(gap * .75f);
+        if (cx < rx || cy < ry || cx >= width - rx || cy >= height - ry) return false;
+        int crossing = 255;
+        for (int row = cy - 2; row <= cy + 2; row++) {
+            int lightest = 0;
+            for (int col = cx - rx; col <= cx + rx; col++)
+                lightest = Math.max(lightest, gray[row * width + col] & 255);
+            crossing = Math.min(crossing, lightest);
+        }
+        return crossing < 125 && closedPocket(gray, width, cx - rx, cy - ry,
+                cx + rx, cy + ry, 125, 0, gap, labels)
+                || crossing < 85 && closedPocket(gray, width, cx - rx, cy - ry,
+                        cx + rx, cy + ry, 85, 0, gap, labels);
+    }
+
     private static boolean closedPocket(
             byte[] gray,
             int width,
@@ -104,6 +126,12 @@ final class ShadedHollowPocket {
             int bottom,
             int threshold,
             int originalArea) {
+        return closedPocket(gray, width, left, top, right, bottom, threshold, originalArea, 0, null);
+    }
+
+    private static boolean closedPocket(byte[] gray, int width, int left, int top, int right,
+            int bottom, int threshold, int originalArea, float gap, byte[] labels) {
+        int lobes = 0;
         int w = right - left + 1, h = bottom - top + 1;
         boolean[] visited = new boolean[w * h];
         int[] queue = new int[w * h];
@@ -133,6 +161,25 @@ final class ShadedHollowPocket {
                     }
             }
             if (edge || size < 2) continue;
+            if (gap > 0) {
+                if (size < Math.max(4, gap * gap * .02f) || size > gap * gap * .15f) continue;
+                int sumX = 0, sumY = 0, peak = 0;
+                for (int i = 0; i < size; i++) {
+                    int x = queue[i] % w, y = queue[i] / w;
+                    if (labels[(top + y) * width + left + x] != OmrMeasurePostProcessor.NOTEHEAD) {
+                        peak = 0;
+                        break;
+                    }
+                    sumX += x - w / 2;
+                    sumY += y - h / 2;
+                    peak = Math.max(peak, gray[(top + y) * width + left + x] & 255);
+                }
+                float dx = sumX / (size * gap), dy = sumY / (size * gap);
+                if (peak < threshold + 20 || Math.abs(dx) < .14f || Math.abs(dx) > .48f
+                        || Math.abs(dy) < .10f || Math.abs(dy) > .44f || dx * dy >= 0) continue;
+                lobes |= dy < 0 ? 1 : 2;
+                continue;
+            }
             enclosed += size;
             for (int i = 0; i < size; i++) {
                 int x = queue[i] % w, y = queue[i] / w;
@@ -143,6 +190,7 @@ final class ShadedHollowPocket {
                 }
             }
         }
+        if (gap > 0) return lobes == 3;
         int rows = 0;
         for (boolean row : pocketRows) if (row) rows++;
         return enclosed >= Math.max(4, Math.round(originalArea * .03f))

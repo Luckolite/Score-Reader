@@ -59,4 +59,26 @@ public class BrokenRuleDotTest {
         var near = page(.08f, 74, 104, false);
         assertEquals(1, count(near, near.clone()));
     }
+
+    private static boolean joined(byte[] gray, byte[] raw, int y, boolean dot) throws Exception {
+        var component = IncomingTieGridScenes.make("Component", 18, 107, 111, y - 2, y + 2, 109f, (float) y);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("joinedRuleFleck", byte[].class,
+                byte[].class, int.class, int.class, component.getClass(), float.class, boolean.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, gray, raw, W, H, component, 16f, dot);
+    }
+
+    @Test public void anEmbeddedCoreNeedsBothPrintedShoulders() throws Exception {
+        byte[] ink = page(0, 70, 20, false);
+        for (int y = 74; y <= 82; y++) Arrays.fill(ink, y * W + 81, y * W + 97, (byte) 240);
+        ink[73 * W + 109] = 30;
+        for (int y = 70; y <= 71; y++) Arrays.fill(ink, y * W + 101, y * W + 118, (byte) 95);
+        assertEquals(true, joined(ink, ink.clone(), 70, true));
+        assertEquals(true, joined(ink, ink.clone(), 73, false));
+        assertEquals(false, joined(ink, ink, 70, true));
+        assertEquals(false, joined(ink, page(0, 70, 20, false), 70, true));
+        assertEquals(false, joined(ink, ink.clone(), 76, true));
+        for (int y = 63; y <= 77; y++) Arrays.fill(ink, y * W + 102, y * W + 116, (byte) 15);
+        assertEquals(false, joined(ink, ink.clone(), 70, false));
+    }
 }

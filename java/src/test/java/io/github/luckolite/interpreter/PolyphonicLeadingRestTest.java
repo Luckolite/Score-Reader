@@ -167,4 +167,28 @@ public class PolyphonicLeadingRestTest {
                     .0001);
         }
     }
+
+    private static List<ScoreNoteEvent> heldAndMoving(int count, int direction, float restX) {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int step : new int[]{0, 6})
+            notes.add(new ScoreNoteEvent(0, .11f, step, 0, 1, .4f, false, 0, 0, 2, 2)
+                    .withLeadingRest(.5f));
+        for (int i = 0; i < count; i++)
+            for (int step : new int[]{1, 3})
+                notes.add(new ScoreNoteEvent(0, .30f + i * .21f, step, 0, 1, .5f, false, 0, 1, 2, 0));
+        var rest = new ScoreRestEvent(0, restX, .5f, .02f, 0, 1, .5);
+        WrittenRestAttackOwnership.splitOpeningSilence(notes, List.of(rest), i -> i < 2 ? -1 : direction);
+        return notes;
+    }
+
+    @Test public void displacedRestStartsOnlyTheCompleteOpposingLine() {
+        var notes = heldAndMoving(3, 1, .04f);
+        for (int i = 0; i < notes.size(); i++)
+            assertEquals(i == 2 || i == 3 ? .5 : 0, notes.get(i).leadingRestBeats(), 0);
+        for (var unchanged : List.of(heldAndMoving(2, 1, .04f), heldAndMoving(3, -1, .04f),
+                heldAndMoving(3, 0, .04f), heldAndMoving(3, 1, .14f))) {
+            assertEquals(.5, unchanged.get(0).leadingRestBeats(), 0);
+            assertEquals(0, unchanged.get(2).leadingRestBeats(), 0);
+        }
+    }
 }

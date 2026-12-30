@@ -133,4 +133,76 @@ final class WrittenRestAttackOwnership {
         if (stemDirection > 0 && restY < staffMiddle - gap * 1.25f) return false;
         return true;
     }
+
+    // A rest can be printed just left of a held chord to clear the noteheads.
+    // Transfer it only if the opposing beamed line independently fills the hold.
+    static void splitOpeningSilence(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            java.util.function.IntUnaryOperator shaftDirection) {
+        if (rests.isEmpty()) return;
+        for (int i = 0; i < notes.size(); i++) {
+            var hold = notes.get(i);
+            if (hold.leadingRestBeats() <= 0 || !ScoreNoteTiming.hasIndependentSustain(hold)
+                    || hold.positionInMeasure() > .25f || hold.augmentationDots() != 0) continue;
+            int stem = shaftDirection.applyAsInt(i);
+            if (stem == 0) continue;
+            ScoreRestEvent evidence = null;
+            for (var rest : rests) {
+                if (rest.measureIndex() != hold.measureIndex() || rest.staffIndex() != hold.staffIndex()
+                        || rest.staffCount() != hold.staffCount()) continue;
+                if (evidence != null || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                        || rest.durationBeats() != hold.leadingRestBeats()
+                        || rest.positionInMeasure() >= hold.positionInMeasure()
+                        || hold.positionInMeasure() - rest.positionInMeasure() > .10f) {
+                    evidence = null;
+                    break;
+                }
+                evidence = rest;
+            }
+            if (evidence == null) continue;
+            double sum = evidence.durationBeats();
+            float start = -1, previous = -1;
+            int columns = 0, beams = 0;
+            boolean valid = true;
+            for (int j = 0; j < notes.size(); j++) {
+                var n = notes.get(j);
+                if (n.measureIndex() != hold.measureIndex() || n.staffIndex() != hold.staffIndex()
+                        || n.staffCount() != hold.staffCount()) continue;
+                boolean held = Math.abs(n.positionInMeasure() - hold.positionInMeasure()) <= .018f;
+                if (n.crossStaffBeam() || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                        || n.followingRestBeats() != 0 || ScoreNoteTiming.grace(n)
+                        || (held ? n.unbeamedDurationBeats() != hold.unbeamedDurationBeats()
+                                || n.beamCount() != 0 || n.leadingRestBeats() != hold.leadingRestBeats()
+                            : n.beamCount() < 1 || n.beamCount() > 2 || n.leadingRestBeats() != 0
+                                || n.positionInMeasure() <= hold.positionInMeasure())) {
+                    valid = false;
+                    break;
+                }
+                if (shaftDirection.applyAsInt(j) != (held ? stem : -stem)) {
+                    valid = false;
+                    break;
+                }
+                if (held) continue;
+                if (start < 0) start = n.positionInMeasure();
+                if (n.positionInMeasure() > previous + .018f) {
+                    columns++;
+                    previous = n.positionInMeasure();
+                    beams = n.beamCount();
+                    sum += beams == 1 ? .5 : .25;
+                } else if (n.beamCount() != beams || n.positionInMeasure() < previous - .018f) {
+                    valid = false;
+                    break;
+                }
+            }
+            if (!valid || columns < 2 || sum != hold.unbeamedDurationBeats()) continue;
+            for (int j = 0; j < notes.size(); j++) {
+                var n = notes.get(j);
+                if (n.measureIndex() != hold.measureIndex() || n.staffIndex() != hold.staffIndex()
+                        || n.staffCount() != hold.staffCount()) continue;
+                if (Math.abs(n.positionInMeasure() - hold.positionInMeasure()) <= .018f)
+                    notes.set(j, n.withLeadingRest(0));
+                else if (Math.abs(n.positionInMeasure() - start) <= .018f)
+                    notes.set(j, n.withLeadingRest(hold.leadingRestBeats()));
+            }
+        }
+    }
 }

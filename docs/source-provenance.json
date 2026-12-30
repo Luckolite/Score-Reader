@@ -1814,6 +1814,39 @@
     }
   },
   "files": {
+    "ShadedHollowPocketTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Require isolated head masks and paired light pockets across an interrupting ledger.",
+      "reviewed_app_commit": "d8b5108ce3cdb8aab6a92291362fbd7c9fa4c99e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ShadedHollowPocketTest.java",
+      "source_sha256": "4834ae7e3be6c2ab8d28586d2eb40f482d5527416813bf58dc430ffc967e90b3",
+      "source_normalized_sha256": "4834ae7e3be6c2ab8d28586d2eb40f482d5527416813bf58dc430ffc967e90b3",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ShadedHollowPocketTest.java",
+      "standalone_sha256": "1d36cef8bd2c12698df3241aec05acc74d30532e1d060aae5bc80019061c3a7a",
+      "standalone_normalized_sha256": "1d36cef8bd2c12698df3241aec05acc74d30532e1d060aae5bc80019061c3a7a"
+    },
+    "PolyphonicLeadingRestTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Place displaced silence on the opposing beamed voice only with a complete matching clock and shafts.",
+      "reviewed_app_commit": "d8b5108ce3cdb8aab6a92291362fbd7c9fa4c99e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PolyphonicLeadingRestTest.java",
+      "source_sha256": "bd5ff136098e8cc8f1dd9d809faa3c4cc82d065ee35fed521df6043d925f7563",
+      "source_normalized_sha256": "bd5ff136098e8cc8f1dd9d809faa3c4cc82d065ee35fed521df6043d925f7563",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PolyphonicLeadingRestTest.java",
+      "standalone_sha256": "e5f67be9db28378a474dddc7cf5013c51e1bef676afb8d05b039d994bbccbad3",
+      "standalone_normalized_sha256": "e5f67be9db28378a474dddc7cf5013c51e1bef676afb8d05b039d994bbccbad3"
+    },
+    "ClosingBassDyadEighthsTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Verify shared bass rails against shaded local paper and staff spacing.",
+      "reviewed_app_commit": "d8b5108ce3cdb8aab6a92291362fbd7c9fa4c99e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosingBassDyadEighthsTest.java",
+      "source_sha256": "f202e0b806bf7d7777b364acd31e7016df605e09e4f50a47d5759efa58e4447c",
+      "source_normalized_sha256": "f202e0b806bf7d7777b364acd31e7016df605e09e4f50a47d5759efa58e4447c",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClosingBassDyadEighthsTest.java",
+      "standalone_sha256": "feaed1cf89c334a0d34bd0b87c6c226cfcfc4fc19c88f2cf29a6743e821d6bbb",
+      "standalone_normalized_sha256": "feaed1cf89c334a0d34bd0b87c6c226cfcfc4fc19c88f2cf29a6743e821d6bbb"
+    },
     "PaperTailStemTest.java": {
       "license": "Apache-2.0",
       "review_note": "Separate crossing staff lines from flags and stop beam windows before adjacent lettering.",
@@ -2397,12 +2430,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed the paired test additions for curved staff, rule fragment and ledger recognition.",
-      "source_sha256": "d9b465788ae02bff39761fb861f2990327db528317e59ed0028f8602efb1b69b",
-      "source_normalized_sha256": "d9b465788ae02bff39761fb861f2990327db528317e59ed0028f8602efb1b69b",
-      "standalone_sha256": "981f251801a397509a11835349ea416cc2902bdf9cb7f74e40feb1cb49b62868",
-      "standalone_normalized_sha256": "981f251801a397509a11835349ea416cc2902bdf9cb7f74e40feb1cb49b62868",
-      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
-      "opening_ink_review": "Same artificial rule fragment and true dot controls. Reflection supplies one extra null for the app overload of countAugmentationDots."
+      "source_sha256": "0699108cfaf2e95622fecb02018c7b60a5109d1c051c7b19c194fe5318111428",
+      "source_normalized_sha256": "0699108cfaf2e95622fecb02018c7b60a5109d1c051c7b19c194fe5318111428",
+      "standalone_sha256": "e78d8329988f7faae9480c4d0543e80879ced319546d0c44ca0bf3f6fd63ca4f",
+      "standalone_normalized_sha256": "e78d8329988f7faae9480c4d0543e80879ced319546d0c44ca0bf3f6fd63ca4f",
+      "reviewed_app_commit": "d8b5108ce3cdb8aab6a92291362fbd7c9fa4c99e",
+      "opening_ink_review": "Same artificial rule fragment and true dot controls. Reflection supplies one extra null for the app overload of countAugmentationDots.",
+      "voice_optics_review": "Exclude connected flag tips and damaged rule crossings from augmentation evidence."
     },
     "ProjectedBeamFrameTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ProjectedBeamFrameTest.java",
@@ -10639,15 +10673,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "c2e569da29e37fc353f011321b534bd9d9765b4f5ad9a36d15742252faae82b0",
+      "source_sha256": "1a9af126f7875d768428cdbaeabf968e2e3db9bdebf3af34066314bf7facfd2e",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "c2e569da29e37fc353f011321b534bd9d9765b4f5ad9a36d15742252faae82b0",
+      "source_normalized_sha256": "1a9af126f7875d768428cdbaeabf968e2e3db9bdebf3af34066314bf7facfd2e",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "81fc93ae9796bfb30d19db9ba8f5535a2ff45eedab1a4df41be90c5ec3a3146b",
+      "standalone_sha256": "c28a8b60bd5642ee138bd3582e1d8e7063f939c443075200a1a34ce8d5393c08",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "733e65b8ab8ce1a370621c3090d904881bd641ac",
+      "reviewed_app_commit": "d8b5108ce3cdb8aab6a92291362fbd7c9fa4c99e",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10658,7 +10692,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "81fc93ae9796bfb30d19db9ba8f5535a2ff45eedab1a4df41be90c5ec3a3146b",
+      "standalone_normalized_sha256": "c28a8b60bd5642ee138bd3582e1d8e7063f939c443075200a1a34ce8d5393c08",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10938,7 +10972,8 @@
       "ledger_flag_review": "Check flags, ledger dots, shared shafts and literal rest slots before setting chord durations.",
       "repeat_frame_review": "Verify repeat rules against nearby staff lines and inspect both edges before admitting an overlapping note.",
       "stem_evidence_review": "Compare shared beam scale, flag tips and repeat masks before assigning note durations.",
-      "stem_extent_review": "Separate crossing staff lines from flags and stop beam windows before adjacent lettering."
+      "stem_extent_review": "Separate crossing staff lines from flags and stop beam windows before adjacent lettering.",
+      "voice_optics_review": "Check printed rest ownership, rule crossings, hollow heads and local beam contrast before computing durations."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -15470,15 +15505,16 @@
     },
     "ShadedHollowPocket.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShadedHollowPocket.java",
-      "source_sha256": "25b61e4b6593a118f1cb4c7c121c7d3a751c1d29be028ddd0b851891f55fbf35",
-      "source_normalized_sha256": "25b61e4b6593a118f1cb4c7c121c7d3a751c1d29be028ddd0b851891f55fbf35",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
+      "source_sha256": "58cd42e0034c891e45749364e3168e93bf0eace483b47473de23fb0bb076d7ec",
+      "source_normalized_sha256": "58cd42e0034c891e45749364e3168e93bf0eace483b47473de23fb0bb076d7ec",
+      "reviewed_app_commit": "d8b5108ce3cdb8aab6a92291362fbd7c9fa4c99e",
       "reviewed_source_state": "Reviewed recognition11 working-tree port; app commit identifies the preserved base, not a committed working-tree delta.",
       "review_note": "Reviewed global raw-ink/staff/shaft/beam/head/rest/accidental/tie/octave/articulation ownership with original generated positive and rejection controls. Complete native/standalone executable-token parity accounts for existing package/diagnostic/stream adapters. New helpers use only existing interpreter APIs and JDK arrays/collections. No private score samples, platform adapter, dependency, model or physical guide282 layout change.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ShadedHollowPocket.java",
-      "standalone_sha256": "5c7baa29ad4da67d57661b43573855b87bebcb91eccd258b8635202fb6e3581d",
-      "standalone_normalized_sha256": "5c7baa29ad4da67d57661b43573855b87bebcb91eccd258b8635202fb6e3581d",
-      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
+      "standalone_sha256": "a42910fe1f59776b39efe0de1961d24426cb8d2ad0af2c3ea45bd02cf4fa350e",
+      "standalone_normalized_sha256": "a42910fe1f59776b39efe0de1961d24426cb8d2ad0af2c3ea45bd02cf4fa350e",
+      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
+      "voice_optics_review": "Require isolated head masks and paired light pockets across an interrupting ledger."
     },
     "ShadedInkWindow.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShadedInkWindow.java",
@@ -20844,13 +20880,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WrittenRestAttackOwnership.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/WrittenRestAttackOwnership.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "cc073d9363c03d917ef890f8428ea7120c790991",
+      "reviewed_app_commit": "d8b5108ce3cdb8aab6a92291362fbd7c9fa4c99e",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Share written rest and attack ownership checks.",
-      "source_sha256": "0bf91e591ac7e6b759ce694808324ae05a280b7ec8979b966ed01c05c965cc8b",
-      "source_normalized_sha256": "0bf91e591ac7e6b759ce694808324ae05a280b7ec8979b966ed01c05c965cc8b",
-      "standalone_sha256": "6318ac2c308d3ac31eda2e662487d922252a5a0da863f6558b10f57830392874",
-      "standalone_normalized_sha256": "6318ac2c308d3ac31eda2e662487d922252a5a0da863f6558b10f57830392874"
+      "source_sha256": "015c5ea4125fc56624a2d59a8fe4e4feab8a6e841a93dd093a2322373df9dee3",
+      "source_normalized_sha256": "015c5ea4125fc56624a2d59a8fe4e4feab8a6e841a93dd093a2322373df9dee3",
+      "standalone_sha256": "204b0547e5720f8d1b24fb705a88fd0ac59b5fbcb255c3141f22d427fc43c3e3",
+      "standalone_normalized_sha256": "204b0547e5720f8d1b24fb705a88fd0ac59b5fbcb255c3141f22d427fc43c3e3",
+      "voice_optics_review": "Place displaced silence on the opposing beamed voice only with a complete matching clock and shafts."
     },
     "StemStrokeEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StemStrokeEvidence.java",
@@ -38460,16 +38497,17 @@
     },
     "FlagStemDotOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlagStemDotOwnershipTest.java",
-      "source_sha256": "466191b0c46e3cb08efcb2148e912310116634315fbe353e03b7149c26cf29b2",
-      "source_normalized_sha256": "466191b0c46e3cb08efcb2148e912310116634315fbe353e03b7149c26cf29b2",
+      "source_sha256": "c56883994c6b95b949f0342e450022d61fe55ebe658ee162e961153fc5a36df2",
+      "source_normalized_sha256": "c56883994c6b95b949f0342e450022d61fe55ebe658ee162e961153fc5a36df2",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FlagStemDotOwnershipTest.java",
-      "standalone_sha256": "220be29e3f6ebb7f993d6402b0ef976bfe964ba9b7f1daf0fccc36f8951c5b85",
-      "standalone_normalized_sha256": "220be29e3f6ebb7f993d6402b0ef976bfe964ba9b7f1daf0fccc36f8951c5b85",
+      "standalone_sha256": "94532e96e0b3cf55620106d3da14d3fa4d3125a9739af84f2e6863fcbe1dfdb1",
+      "standalone_normalized_sha256": "94532e96e0b3cf55620106d3da14d3fa4d3125a9739af84f2e6863fcbe1dfdb1",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a695d68e8ef63c69a44e6bb817810f3a164161f8",
+      "reviewed_app_commit": "d8b5108ce3cdb8aab6a92291362fbd7c9fa4c99e",
       "accuracy_review": "Paired original test sources agree after package and whitespace normalization, including shaft continuity and independent dot controls.",
       "review_note": "Both adapters confirm the return reaches its own shaft and preserve detached dots when either raster, symbol continuity or the stem contradicts ownership.",
-      "stem_evidence_review": "Compare shared beam scale, flag tips and repeat masks before assigning note durations."
+      "stem_evidence_review": "Compare shared beam scale, flag tips and repeat masks before assigning note durations.",
+      "voice_optics_review": "Exclude connected flag tips and damaged rule crossings from augmentation evidence."
     },
     "RefitWideOpeningDividerTest.java": {
       "license": "Apache-2.0",

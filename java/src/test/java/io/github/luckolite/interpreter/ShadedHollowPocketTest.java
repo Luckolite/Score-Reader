@@ -88,4 +88,61 @@ public class ShadedHollowPocketTest {
         proved(a);
         assertArrayEquals(saved, a[1]);
     }
+
+    private byte[][] divided(int pocket, boolean broken, boolean ruled, boolean inverted) {
+        var a = page(248, false, false, false);
+        byte[] gray = a[1];
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -20; dx <= 20; dx++)
+                gray[(CY + dy) * W + CX + dx] = (byte) (ruled || Math.abs(dx) < 8 ? 25 : 240);
+        for (int s : new int[] {-1, 1})
+            for (int y = 2; y <= 4; y++)
+                for (int x = 3; x <= (broken && s > 0 ? 12 : 5); x++)
+                    gray[(CY - s * y) * W + CX + s * x * (inverted ? -1 : 1)] = (byte) pocket;
+        return a;
+    }
+
+    @Test
+    public void dividedCounterRequiresBothClosedLobesOnTheSameRule() {
+        for (int value : new int[] {110, 155}) {
+            byte[][] a = divided(value, false, true, false);
+            assertTrue(ShadedHollowPocket.dividedCounter(a[0], a[1], W, H, CX, CY, GAP));
+            assertFalse(ShadedHollowPocket.dividedCounter(
+                    a[0], divided(value, true, true, false)[1], W, H, CX, CY, GAP));
+            assertFalse(ShadedHollowPocket.dividedCounter(
+                    a[0], divided(value, false, false, false)[1], W, H, CX, CY, GAP));
+            assertFalse(ShadedHollowPocket.dividedCounter(
+                    a[0], divided(value, false, true, true)[1], W, H, CX, CY, GAP));
+            a[0][(CY - 3) * W + CX + 4] = 0;
+            assertFalse(ShadedHollowPocket.dividedCounter(a[0], a[1], W, H, CX, CY, GAP));
+        }
+    }
+
+    @Test
+    public void dimDividedCounterKeepsItsStemmedHalfValue() {
+        for (int value : new int[] {35, 115, 155}) {
+            var a = divided(value, false, true, false);
+            var m = List.of(new MeasureRegion(.04f, .96f, 60f / H, 170f / H));
+            var notes = OmrScoreInterpreter.analyze(a[0], a[1], W, H, m).notes();
+            assertEquals(1, notes.size());
+            assertEquals(value == 35 ? 1 : 2, notes.get(0).unbeamedDurationBeats(), 0);
+        }
+    }
+
+    @Test
+    public void isolatedCounterDoesNotSetTheDurationOfAStack() throws Exception {
+        var a = divided(115, false, true, false);
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = type.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        int count = 0;
+        for (byte label : a[0]) if (label == 2) count++;
+        var head = ctor.newInstance(count, CX - 10, CX + 10, CY - 7, CY + 7, (float) CX, (float) CY);
+        var peer = ctor.newInstance(count, CX - 10, CX + 10, CY + 9, CY + 23, (float) CX, (float) CY + 16);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("detectUnbeamedDuration",
+                byte[].class, byte[].class, int.class, int.class, type, float.class, int.class, List.class);
+        method.setAccessible(true);
+        assertEquals(2f, (float) method.invoke(null, a[0], a[1], W, H, head, (float) GAP, 0, List.of(head)), 0);
+        assertEquals(1f, (float) method.invoke(null, a[0], a[1], W, H, head, (float) GAP, 0, List.of(head, peer)), 0);
+    }
 }
