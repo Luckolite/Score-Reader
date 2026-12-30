@@ -97,4 +97,37 @@ public final class PairedStaccatoAugmentationTest {
             }
         }
     }
+
+    @Test
+    public void projectedEndpointsNeedBothRailsAndBothMarks() throws Exception {
+        byte[] raw = new byte[WIDTH * HEIGHT];
+        Arrays.fill(raw, (byte) 255);
+        oval(raw, 120, 144, 9, 8);
+        oval(raw, 151, 126, 9, 8);
+        oval(raw, 120, 162, 3, 3);
+        oval(raw, 151, 144, 3, 3);
+        stem(raw, 128, 144, 65);
+        stem(raw, 159, 126, 65);
+        for (int y : new int[]{65, 77})
+            for (int row = y; row < y + 8; row++)
+                Arrays.fill(raw, row * WIDTH + 128, row * WIDTH + 161, (byte) 20);
+        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var box = component.getDeclaredConstructors()[0];
+        box.setAccessible(true);
+        Object head = body(box, 120, 144, 9, 8, 228);
+        Object peer = body(box, 151, 126, 9, 8, 228);
+        Object dot = body(box, 151, 144, 3, 3, 29);
+        var test = OmrScoreInterpreter.class.getDeclaredMethod("pairedLowerMarks",
+                byte[].class, byte[].class, int.class, int.class, component, component,
+                List.class, float.class, boolean.class);
+        test.setAccessible(true);
+        byte[] page = raw.clone();
+        for (int y = 103; y < 107; y++) Arrays.fill(page, y * WIDTH + 128, y * WIDTH + 130, (byte) 255);
+        assertTrue((boolean) test.invoke(null, page, raw, WIDTH, HEIGHT, head, dot, List.of(peer), GAP, true));
+        byte[] broken = page.clone();
+        for (int y = 77; y < 85; y++) broken[y * WIDTH + 145] = (byte) 255;
+        assertFalse((boolean) test.invoke(null, broken, raw, WIDTH, HEIGHT, head, dot, List.of(peer), GAP, true));
+        for (int y = 158; y < 167; y++) Arrays.fill(raw, y * WIDTH + 116, y * WIDTH + 125, (byte) 255);
+        assertFalse((boolean) test.invoke(null, page, raw, WIDTH, HEIGHT, head, dot, List.of(peer), GAP, true));
+    }
 }

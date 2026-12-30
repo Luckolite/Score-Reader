@@ -6,6 +6,70 @@ package io.github.luckolite.interpreter;
 final class StemOwnedBeamlet {
     private StemOwnedBeamlet() {}
 
+    // A slanted shaft may end at the inner rail in a vertical scan. Look back
+    // along the printed group for two thick bands with a common lighter seam.
+    static boolean clippedPair(byte[] ink, byte[] source, int w, int h, int x, int tip, float gap) {
+        if (ink == null || source == null || ink == source || ink.length != (long) w * h
+                || source.length != ink.length || !(gap >= 10 && gap <= 28)
+                || x < 2 * gap || x + gap >= w || tip < 3 * gap || tip + 2 * gap >= h) return false;
+        int step = Math.round(.59f * gap);
+        int near = x - Math.round(.44f * gap);
+        int last = 0, prior = 0;
+        for (int i = 0; i < 3; i++) {
+            int col = near - i * step;
+            int seam = pairedSeam(ink, source, w, col, tip, gap);
+            if (seam < 0 || i > 0 && Math.abs(seam - last) > .31f * gap
+                    || i == 2 && Math.abs(seam - 2 * last + prior) > .21f * gap) return false;
+            if (i == 0) {
+                int outside = x + Math.round(.45f * gap);
+                int dark = 0;
+                for (int y = seam - Math.round(.69f * gap); y <= seam + Math.round(.69f * gap); y++) {
+                    int at = y * w + outside;
+                    if ((ink[at] & 255) < 110 || (source[at] & 255) < 90) dark++;
+                }
+                if (dark > .46f * gap) return false;
+            }
+            // Trace both bands continuously back to the attached stem.
+            int span = i == 0 ? x - col - Math.round(.25f * gap) : step;
+            int offset = Math.round(.4f * gap);
+            for (int dx = 1; dx <= span; dx++) {
+                int row = i == 0 ? seam : seam + Math.round((last - seam) * dx / (float) span);
+                int u = (row - offset) * w + col + dx, v = (row + offset) * w + col + dx;
+                if ((ink[u] & 255) >= 130 || (ink[v] & 255) >= 130
+                        || (source[u] & 255) >= 105 || (source[v] & 255) >= 105) return false;
+            }
+            prior = last;
+            last = seam;
+        }
+        return true;
+    }
+
+    private static int pairedSeam(byte[] a, byte[] b, int w, int x, int tip, float g) {
+        int inner = Math.round(.22f * g), outer = Math.round(.56f * g);
+        for (int y = tip - Math.round(1.32f * g); y <= tip + Math.round(.16f * g); y++) {
+            int p = y * w + x;
+            if ((a[p] & 255) < 45 || (b[p] & 255) < 30) continue;
+            if (!clearBeyondRail(a, b, p, -w, g) || !clearBeyondRail(a, b, p, w, g)) continue;
+            int hits = 0;
+            for (int dy = inner; dy <= outer; dy++) {
+                int u = p - dy * w, v = p + dy * w;
+                if ((a[u] & 255) < 100 && (a[v] & 255) < 100 && (b[u] & 255) < 85 && (b[v] & 255) < 85
+                        && (a[p] & 255) - Math.max(a[u] & 255, a[v] & 255) >= 36
+                        && (b[p] & 255) - Math.max(b[u] & 255, b[v] & 255) >= 24) hits++;
+            }
+            if (hits >= .82f * (outer - inner + 1)) return y;
+        }
+        return -1;
+    }
+
+    private static boolean clearBeyondRail(byte[] a, byte[] b, int p, int stride, float gap) {
+        for (int d = Math.round(.92f * gap); d <= Math.round(1.06f * gap); d++) {
+            int at = p + d * stride;
+            if ((a[at] & 255) >= 140 && (b[at] & 255) >= 102) return true;
+        }
+        return false;
+    }
+
     static boolean proves(
             byte[] gray, int width, int height, int[] shaft, float gap) {
         if (gap < 8 || shaft == null) return false;

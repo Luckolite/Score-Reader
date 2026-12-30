@@ -14558,14 +14558,95 @@ final class OmrScoreInterpreter {
         routes.computeIfPresent(repaired, (head, route) -> route.withCallerState(0, beams, facts));
     }
 
+
+    // On a leaning shaft the low heads can fall outside the top head's
+    // beam search. Two independent dots and a broken rail must agree.
+    private static void dottedChordHooks(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            byte[] gray, byte[] raw, int w, int h, IdentityHashMap<Component, List<String>> admissions,
+            IdentityHashMap<Component, PrintedValueDecision> routes) {
+        for (int i = 0; i + 2 < notes.size(); i++) {
+            var first = notes.get(i);
+            if (first.staffCount() != 1 || first.stemDirection() != 1) continue;
+            float gap = printed.get(i).staffGap;
+            var top = printed.get(i).head;
+            if (i > 0 && first.measureIndex() == notes.get(i-1).measureIndex()
+                    && top.centerX - printed.get(i-1).head.centerX < gap * 1.5f) continue;
+            int end = i, dots = 0, singles = 0;
+            while (end < notes.size() && end - i < 6) {
+                var n = notes.get(end);
+                var head = printed.get(end).head;
+                if (Math.abs(head.centerX - top.centerX) > gap * .65f || n.measureIndex() != first.measureIndex()
+                        || n.staffCount() != 1 || n.stemDirection() != 1 || n.tiedFromPrevious()
+                        || n.beamCount() > 2 || n.unbeamedDurationBeats() > 1 || n.augmentationDots() > 1
+                        || end > i && head.centerY - printed.get(end-1).head.centerY < gap * .8f
+                        || !ordinaryBeamHead(n)) break;
+                dots += n.augmentationDots();
+                if (n.beamCount() == 1) singles++;
+                end++;
+            }
+            if (dots < 2 || singles == 0 || end >= notes.size()) continue;
+            var next = notes.get(end);
+            var bottom = printed.get(end-1).head;
+            var right = printed.get(end).head;
+            if (next.measureIndex() != first.measureIndex() || next.staffCount() != 1 || next.tiedFromPrevious()
+                    || next.stemDirection() != 1 || next.beamCount() > 2 || next.unbeamedDurationBeats() > 1
+                    || !regularDenseBeamHead(next) || Math.abs(next.staffStep()-first.staffStep()) > 1
+                    || next.beamCount() == 2 && dots == end-i && singles == dots
+                    || end+1 < notes.size() && next.measureIndex() == notes.get(end+1).measureIndex()
+                            && printed.get(end+1).head.centerX - right.centerX < gap * 1.5f) continue;
+            if (!upperChordHook(gray, w, h, top.centerX, top.centerY, bottom.centerX, bottom.centerY, right.centerX, gap)
+                    || !upperChordHook(raw, w, h, top.centerX, top.centerY, bottom.centerX, bottom.centerY, right.centerX, gap)) continue;
+            for (int k = i; k <= end; k++) {
+                int beams = k == end ? 2 : 1;
+                notes.set(k, notes.get(k).withBeamDotsAndStem(beams, k == end ? 0 : 1, 1, 0));
+                recordBeamRepair(admissions, routes, printed.get(k).head, "OWNED_BACKWARD_HOOK_PAIR", beams);
+            }
+            i = end;
+        }
+    }
+
+    static boolean upperChordHook(byte[] ink, int w, int h, float ax, float ay, float lowX, float lowY,
+            float bx, float gap) {
+        if (gap < 9 || gap > 24 || ax < gap || bx + gap >= w || ay < 4 * gap || lowY + 1 >= h
+                || bx-ax < 2.8f*gap || bx-ax > 4.5f*gap || lowY-ay < 2*gap
+                || Math.abs(lowX-ax) > .14f*(lowY-ay)) return false;
+        int threshold = BeamInkThreshold.at(ink, w, h, Math.round((ax+bx)*.5f),
+                Math.round(ay-3.2f*gap), Math.round(ay), gap) - 20;
+        int hits = 0, pad = Math.round(.18f*gap);
+        for (int y = Math.round(ay); y <= lowY; y++) {
+            int x = Math.round(ax + .51f*gap + (lowX-ax)*(y-ay)/(lowY-ay));
+            if (grayInk(ink, w, x-pad, x+pad, y, y, threshold) > 0) hits++;
+        }
+        if (hits < .86f*(lowY-ay)) return false;
+        int left = Math.round(ax+.88f*gap), right = Math.round(bx);
+        int shortLeft = Math.round(bx-.20f*gap), control = Math.round(bx-.95f*gap);
+        int rail = 0, hook = 0;
+        boolean white = false;
+        for (int y = Math.round(ay-3.35f*gap); y <= ay-1.35f*gap; y++) {
+            if (grayInk(ink, w, left, right, y, y, threshold) >= .86f*(right-left+1)) {
+                if (white) break;
+                rail++;
+            } else if (rail >= gap*.38f) {
+                int dark = grayInk(ink, w, shortLeft, right, y, y, threshold);
+                if (dark <= .34f*(right-shortLeft+1)) white = true;
+                if (white && dark >= .8f*(right-shortLeft+1)
+                        && grayInk(ink, w, left, control, y, y, threshold) <= .12f*(control-left+1)) hook++;
+            }
+        }
+        return rail <= gap*.85f && hook >= gap*.24f;
+    }
+
     private static void inclinedHookPairs(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
             byte[] gray, byte[] raw, int w, int h, IdentityHashMap<Component, List<String>> admissions,
             IdentityHashMap<Component, PrintedValueDecision> routes) {
+        dottedChordHooks(printed, notes, gray, raw, w, h, admissions, routes);
         for (int i = 0; i + 1 < notes.size(); i++) {
             var a = notes.get(i);
             var b = notes.get(i + 1);
             if (a.staffCount() != 1 || b.staffCount() != 1 || a.measureIndex() != b.measureIndex()
-                    || (a.beamCount() != 2 && a.beamCount() != 1) || b.beamCount() != 2 || a.stemDirection() != -1
+                    || (a.beamCount() != 2 && a.beamCount() != 1)
+                    || b.beamCount() != 2 && !(a.beamCount() == 1 && b.beamCount() == 1)
+                    || a.stemDirection() != -1
                     || b.stemDirection() > 0 || !regularDenseBeamHead(a) || !regularDenseBeamHead(b)
                     || a.tiedFromPrevious() || b.tiedFromPrevious()) continue;
             var left = printed.get(i).head;
@@ -14588,6 +14669,10 @@ final class OmrScoreInterpreter {
                     left.centerY, right.centerX, right.centerY, gap, slope)
                     || !inclinedDownHook(raw, w, h, left.centerX, left.centerY,
                             right.centerX, right.centerY, gap, slope)) continue;
+            if (b.beamCount() == 1) {
+                notes.set(i+1, b.withBeamDotsAndStem(2, 0, -1, 0));
+                recordBeamRepair(admissions, routes, right, "OWNED_BACKWARD_HOOK_PAIR", 2);
+            }
             notes.set(i, a.withBeamDotsAndStem(1, 1, -1, 0));
             recordBeamRepair(admissions, routes, left, "OWNED_BACKWARD_HOOK_PAIR", 1);
         }
@@ -17171,8 +17256,12 @@ final class OmrScoreInterpreter {
 
 
     private static boolean regularDenseBeamHead(ScoreNoteEvent note) {
+        return note.augmentationDots() == 0 && ordinaryBeamHead(note);
+    }
+
+    private static boolean ordinaryBeamHead(ScoreNoteEvent note) {
         return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
-                && !note.crossStaffBeam() && note.tupletDivisor() == 1 && note.augmentationDots() == 0
+                && !note.crossStaffBeam() && note.tupletDivisor() == 1
                 && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0
                 && (note.articulations() & NoteOrnament.GRACE) == 0;
     }
@@ -72232,6 +72321,8 @@ final class OmrScoreInterpreter {
                     && first.centerX - head.centerX > gap * 1.65f
                     && first.centerY - head.centerY > gap * .35f
                     && joinedRuleFleck(gray, original, width, height, first, gap, true)) return 0;
+            if (original != null && pairedLowerMarks(gray, original, width, height,
+                    head, first, neighboringHeads, gap, true)) return 0;
             if (bentLowerSpeck(gray, original, width, height, head, first, gap, neighboringHeads, combined)) return 0;
             if (eighthSource != null
                     && (correctedDotSpeck(gray, eighthSource.original, width, height, first, gap)
@@ -72452,8 +72543,44 @@ final class OmrScoreInterpreter {
 
     // With a rising pair of upstems, the second staccato can be level with
     // the first head. Resolve its column before propagating a chord's dots.
+    // The corrected plane can lose narrow stems where they meet rules. Use the original
+    // endpoints only when both rasters independently show the full pair of rails.
+    private static boolean projectedDoubleBeam(byte[] gray, byte[] source, int width, int height,
+            Component head, Component next, float gap) {
+        for (int pixel = 0; pixel <= 1; pixel++) {
+            float scale = gap + pixel;
+            int[] a = attachedRawStem(source, width, height, head, scale, 1);
+            int[] b = attachedRawStem(source, width, height, next, scale, 1);
+            if (a == null || b == null || a[2] != -1 || b[2] != -1
+                    || !twoSharedBeamRails(source, width, height, a, b, scale, 1.55f, 1)
+                    || !twoSharedBeamRails(gray, width, height, a, b, scale, 1.55f, 1)) continue;
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean matchingDoubleBeam(byte[] gray, byte[] source, int width, int height,
+            Component head, Component next, float gap) {
+        int[] a = attachedRawStem(gray, width, height, head, gap, 0);
+        int[] b = attachedRawStem(gray, width, height, next, gap, 0);
+        if (a == null || b == null || a[2] != -1 || b[2] != -1
+                || !twoSharedBeamRails(gray, width, height, a, b, gap, 1.65f, 1)) return false;
+        int[] c = attachedRawStem(source, width, height, head, gap, 0);
+        int[] d = attachedRawStem(source, width, height, next, gap, 0);
+        if (c == null || d == null || c[2] != -1 || d[2] != -1
+                || Math.abs(a[0] - c[0]) > .16f * gap || Math.abs(a[1] - c[1]) > .16f * gap
+                || Math.abs(b[0] - d[0]) > .16f * gap || Math.abs(b[1] - d[1]) > .16f * gap
+                || !twoSharedBeamRails(source, width, height, c, d, gap, 1.65f, 1)) return false;
+        return true;
+    }
+
     private static boolean pairedLowerMarks(byte[] gray, byte[] source, int width, int height,
             Component head, Component dot, List<Component> nearby, float gap) {
+        return pairedLowerMarks(gray, source, width, height, head, dot, nearby, gap, false);
+    }
+
+    private static boolean pairedLowerMarks(byte[] gray, byte[] source, int width, int height,
+            Component head, Component dot, List<Component> nearby, float gap, boolean quarter) {
         if (gap < 9 || gap > 25 || source == gray || !sameRaster(gray, source)
                 || Math.abs(dot.centerY - head.centerY) > .32f * gap
                 || dot.centerX - head.centerX < 1.72f * gap || dot.centerX - head.centerX > 2.28f * gap
@@ -72470,16 +72597,8 @@ final class OmrScoreInterpreter {
         if (next == null || !isolatedLowerStaccato(gray, width, height, head, gap, .85f, 1.55f, .60)
                 || !isolatedLowerStaccato(source, width, height, head, gap, .85f, 1.55f, .60))
             return false;
-        int[] a = attachedRawStem(gray, width, height, head, gap, 0);
-        int[] b = attachedRawStem(gray, width, height, next, gap, 0);
-        if (a == null || b == null || a[2] != -1 || b[2] != -1
-                || !twoSharedBeamRails(gray, width, height, a, b, gap, 1.65f, 1)) return false;
-        int[] c = attachedRawStem(source, width, height, head, gap, 0);
-        int[] d = attachedRawStem(source, width, height, next, gap, 0);
-        if (c == null || d == null || c[2] != -1 || d[2] != -1
-                || Math.abs(a[0] - c[0]) > .16f * gap || Math.abs(a[1] - c[1]) > .16f * gap
-                || Math.abs(b[0] - d[0]) > .16f * gap || Math.abs(b[1] - d[1]) > .16f * gap
-                || !twoSharedBeamRails(source, width, height, c, d, gap, 1.65f, 1)) return false;
+        if ((quarter || !matchingDoubleBeam(gray, source, width, height, head, next, gap))
+                && !projectedDoubleBeam(gray, source, width, height, head, next, gap)) return false;
         for (var mark : findDarkDotComponents(source, width, height, head, gap, 105))
             if (floatingSmallDot(mark, gap) && Math.abs(mark.centerX - dot.centerX) <= .12f * gap
                     && Math.abs(mark.centerY - dot.centerY) <= .12f * gap) return true;
@@ -80371,6 +80490,9 @@ final class OmrScoreInterpreter {
         if (count == 0
                 && semanticOppositeDoubleRails(labels, gray, width, height, head, staff, heads))
             return 2;
+        if (count == 1 && staff.count == 1 && observation != null && observation.valid
+                && observation.upward && observation.attached && StemOwnedBeamlet.clippedPair(
+                        gray, original, width, height, observation.stemX, observation.stemEnd, staff.gap)) return 2;
         if (count == 1 && observation != null && observation.valid && observation.upward
                 && observation.attached && PairedTremoloInk.doubleFlagReturn(gray, original, width, height,
                         observation.stemX, observation.stemEnd, head.centerX, head.centerY, staff.gap)) return 2;
@@ -85538,10 +85660,35 @@ final class OmrScoreInterpreter {
                     || Math.abs(upper.head.centerX - lower.head.centerX) > .36f * gap
                     || hasOpenCenter(labels, gray, width, height, lower.head, gap)
                     || !sharedSlopingStem(raw, gray, width, height, upper.head.centerX, upper.head.centerY,
-                            lower.head.centerX, lower.head.centerY, gap)) continue;
+                            lower.head.centerX, lower.head.centerY, gap)
+                        && !(a.beamCount() == 2 && sharedProjectedShaft(gray, raw, width, height,
+                                upper.head, lower.head, gap, notes, next, first))) continue;
             var joined = b.withBeamAndStem(a.beamCount(), 1, 0).withPositionInMeasure(a.positionInMeasure());
             notes.set(partner, new DetectedNote(joined, lower.head, lower.staffGap));
         }
+    }
+
+    // A projected shaft can stop at an intervening oval on one plane. The upper
+    // and lower detections must still end on the same printed double beam.
+    private static boolean sharedProjectedShaft(byte[] gray, byte[] raw, int w, int h, Component upper,
+            Component lower, float gap, List<DetectedNote> notes, int[] next, int first) {
+        if (lower.centerY - upper.centerY < gap * 1.5f || gap < 9 || gap > 25
+                || PrintedStemDirection.detect(gray, w, h, lower.centerX, lower.centerY, gap) != 1
+                || PrintedStemDirection.detect(raw, w, h, lower.centerX, lower.centerY, gap) != 1) return false;
+        float tilt = (upper.centerX - lower.centerX) / (lower.centerY - upper.centerY);
+        if (Math.abs(tilt) > .25f || lowerDyadShaft(raw, w, h, lower.centerX, lower.centerY, gap, tilt)
+                || lowerDyadShaft(gray, w, h, lower.centerX, lower.centerY, gap, tilt)) return false;
+        int[] a = attachedRawStem(gray, w, h, upper, gap, 1);
+        int[] b = attachedRawStem(raw, w, h, lower, gap, 1);
+        if (a == null || b == null || a[2] != -1 || b[2] != -1 || Math.abs(a[0] - b[0]) > gap * .18f
+                || Math.abs(a[1] - b[1]) > gap * .18f || !shaftBetween(gray, w, h, upper, lower, a[0], gap)) return false;
+        for (int j = first; j >= 0; j = next[j]) {
+            var peer = notes.get(j);
+            float dx = peer.head.centerX - lower.centerX;
+            if (dx >= 1.6f * gap && dx <= 2.4f * gap && peer.event.beamCount() == 2
+                    && projectedDoubleBeam(gray, raw, w, h, lower, peer.head, gap)) return true;
+        }
+        return false;
     }
 
     static boolean sharedSlopingStem(byte[] raw, byte[] gray, int w, int h,

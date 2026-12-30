@@ -2030,14 +2030,15 @@
     "StemOwnedBeamletTest.java": {
       "license": "Apache-2.0",
       "review_note": "Permit a terminal hook only with clear exterior paper and a continuous inward primary.",
-      "reviewed_app_commit": "b8a1a29431690873c9bf9dc48ecf11d88015a503",
+      "reviewed_app_commit": "ef77ffa0f3fd1953264d9e149502c8d05a4c1e2f",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemOwnedBeamletTest.java",
-      "source_sha256": "f293f918b7605cc8475abb74f6cf4b082e080bb35ca9a21b5b5564f836e1965a",
-      "source_normalized_sha256": "f293f918b7605cc8475abb74f6cf4b082e080bb35ca9a21b5b5564f836e1965a",
+      "source_sha256": "f40952310bba48173684b23261763450db4da587b098a77be0e775ef17d38777",
+      "source_normalized_sha256": "f40952310bba48173684b23261763450db4da587b098a77be0e775ef17d38777",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StemOwnedBeamletTest.java",
-      "standalone_sha256": "d2d6ad3e504bd6668d293866855192bd1c1a7ef732ac967afc70fac8eca006d3",
-      "standalone_normalized_sha256": "d2d6ad3e504bd6668d293866855192bd1c1a7ef732ac967afc70fac8eca006d3",
-      "bend_ownership_review": "Check curved staff tracks and stem-owned beamlets before inferring ornaments or pitches."
+      "standalone_sha256": "061a2e49094226c2cbd45cd24e443669937a2f2b8c1240af664afcdedc548c5f",
+      "standalone_normalized_sha256": "061a2e49094226c2cbd45cd24e443669937a2f2b8c1240af664afcdedc548c5f",
+      "bend_ownership_review": "Check curved staff tracks and stem-owned beamlets before inferring ornaments or pitches.",
+      "tilted_shaft_review": "Check both images for tilted shafts, broken beams and paired articulation marks."
     },
     "RepeatInkOwnershipTest.java": {
       "license": "Apache-2.0",
@@ -2867,14 +2868,15 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired staff endpoint and beam controls with matching source after namespace normalization.",
-      "source_sha256": "39561eec6bcebf5308f4eed3e3c7160c6941c42cc896deb6e82f3716568a47b0",
-      "source_normalized_sha256": "39561eec6bcebf5308f4eed3e3c7160c6941c42cc896deb6e82f3716568a47b0",
-      "standalone_sha256": "fd162eb6f82a48995ae2b6e7470e3843a78192b96232584299ef5333f7651655",
-      "standalone_normalized_sha256": "fd162eb6f82a48995ae2b6e7470e3843a78192b96232584299ef5333f7651655",
-      "reviewed_app_commit": "7da074ad731cf4fb8693d2b1f90721c0c21d6b5d",
+      "source_sha256": "1fb646f190d7673e308ea1d7fdfa7acc9d2dc0ffac0d6caabc94a2c9a586481b",
+      "source_normalized_sha256": "1fb646f190d7673e308ea1d7fdfa7acc9d2dc0ffac0d6caabc94a2c9a586481b",
+      "standalone_sha256": "81e77ae56a964abe364bbd233da0cbad772a26ce88ad1bc8e550a77e4f5c5c4c",
+      "standalone_normalized_sha256": "81e77ae56a964abe364bbd233da0cbad772a26ce88ad1bc8e550a77e4f5c5c4c",
+      "reviewed_app_commit": "ef77ffa0f3fd1953264d9e149502c8d05a4c1e2f",
       "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
       "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
-      "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership."
+      "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership.",
+      "tilted_shaft_review": "Check both images for tilted shafts, broken beams and paired articulation marks."
     },
     "StemOwnedBeamTipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemOwnedBeamTipTest.java",
@@ -10863,15 +10865,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "76fca4426935edbefb5e837f98eb9a25f58ca81dbf788326d4d9885c37905b63",
+      "source_sha256": "b4ecbf31267be0bf1ac78db85069f0a7282036d0506419d3955738f6ac4d23fb",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "76fca4426935edbefb5e837f98eb9a25f58ca81dbf788326d4d9885c37905b63",
+      "source_normalized_sha256": "b4ecbf31267be0bf1ac78db85069f0a7282036d0506419d3955738f6ac4d23fb",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "664513916cc8ff225e39335fd113a6cdf653e6171a0844fda889470d8b80d5a3",
+      "standalone_sha256": "fde0f71dccb294ae063fae8b4b0dde40cf394c136e0536664fffec6cc0ab3243",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "8bdea20f738a9a2d49f828ee359b220b2e8da47f",
+      "reviewed_app_commit": "ef77ffa0f3fd1953264d9e149502c8d05a4c1e2f",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10882,7 +10884,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "664513916cc8ff225e39335fd113a6cdf653e6171a0844fda889470d8b80d5a3",
+      "standalone_normalized_sha256": "fde0f71dccb294ae063fae8b4b0dde40cf394c136e0536664fffec6cc0ab3243",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11177,7 +11179,8 @@
       "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership.",
       "bend_ownership_review": "Check curved staff tracks and stem-owned beamlets before inferring ornaments or pitches.",
       "cropped_flag_review": "Check bent chord lanes, two-flag rests, single-stem tremolos and deskewed five-line evidence on cropped systems.",
-      "curved_center_review": "Check matched rule centers before replacing a straight extrapolation on a curved staff."
+      "curved_center_review": "Check matched rule centers before replacing a straight extrapolation on a curved staff.",
+      "tilted_shaft_review": "Check both images for tilted shafts, broken beams and paired articulation marks."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -16745,14 +16748,15 @@
     "StemOwnedBeamlet.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StemOwnedBeamlet.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StemOwnedBeamlet.java",
-      "source_sha256": "405473de32215d58cd86810cc58107d1ef95aa499313afd5f3d9707a3a6aa8ee",
-      "source_normalized_sha256": "405473de32215d58cd86810cc58107d1ef95aa499313afd5f3d9707a3a6aa8ee",
-      "standalone_sha256": "de2b9b69f46965eedd52e2f8fe5860366ead7bd90f6498551990d2fa3541c1be",
-      "standalone_normalized_sha256": "de2b9b69f46965eedd52e2f8fe5860366ead7bd90f6498551990d2fa3541c1be",
-      "reviewed_app_commit": "a695d68e8ef63c69a44e6bb817810f3a164161f8",
+      "source_sha256": "bcd24b21468b71e4737868d99dd47c85445f7b266fc226f312c78abb19f51563",
+      "source_normalized_sha256": "bcd24b21468b71e4737868d99dd47c85445f7b266fc226f312c78abb19f51563",
+      "standalone_sha256": "f92e757b0a3ac3971544f4bac1da14385b93999168e6191a967a3d1605c4fafa",
+      "standalone_normalized_sha256": "f92e757b0a3ac3971544f4bac1da14385b93999168e6191a967a3d1605c4fafa",
+      "reviewed_app_commit": "ef77ffa0f3fd1953264d9e149502c8d05a4c1e2f",
       "license": "Apache-2.0",
       "review_note": "Namespace-equivalent raw beamlet geometry. Original synthetic tests and no private raster in the public tree.",
-      "stem_evidence_review": "Permit a terminal hook only with clear exterior paper and a continuous inward primary."
+      "stem_evidence_review": "Permit a terminal hook only with clear exterior paper and a continuous inward primary.",
+      "tilted_shaft_review": "Check both images for tilted shafts, broken beams and paired articulation marks."
     },
     "SuddenDynamicCaptionOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SuddenDynamicCaptionOriginalTest.java",
@@ -32585,14 +32589,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaccatoAugmentationTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedStaccatoAugmentationTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "5c235f83090b077776f12a0bba108e5955013d493537287af25a557cbda4b663",
-      "source_normalized_sha256": "5c235f83090b077776f12a0bba108e5955013d493537287af25a557cbda4b663",
-      "standalone_sha256": "e3bef512577ba9f882381718c53cf09dc9a8bfa38d181437a535ee57786c4525",
-      "standalone_normalized_sha256": "018277abd1e80058113ff17cb0370889dc8ad60d9bfc71760a1bf2c24374bff6",
-      "reviewed_app_commit": "13df934a9f0171360156f043ee8f5cab2fed059c",
+      "source_sha256": "abcf9ba43c1b3fd31b95d60ea6892623d5800db785d5286ae0db79865e3cdc80",
+      "source_normalized_sha256": "abcf9ba43c1b3fd31b95d60ea6892623d5800db785d5286ae0db79865e3cdc80",
+      "standalone_sha256": "f248e9d2d6a181932632e7eaa6c6268edf3b5f341254765c7dd605f1f84a09e2",
+      "standalone_normalized_sha256": "f248e9d2d6a181932632e7eaa6c6268edf3b5f341254765c7dd605f1f84a09e2",
+      "reviewed_app_commit": "ef77ffa0f3fd1953264d9e149502c8d05a4c1e2f",
       "reviewed_source_state": "committed-app-source",
       "sequence72_review": "Procedural paired controls for PairedStaccatoAugmentation.",
-      "review_note": "Procedural paired controls for PairedStaccatoAugmentation."
+      "review_note": "Procedural paired controls for PairedStaccatoAugmentation.",
+      "tilted_shaft_review": "Check both images for tilted shafts, broken beams and paired articulation marks."
     },
     "RestedPartialEndingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RestedPartialEndingTest.java",

@@ -116,4 +116,16 @@ public class MeasuredTailEdgeTest {
         assertFalse(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 120, 6, GAP));
         assertFalse(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 2, 6, GAP));
     }
+
+    @Test public void dottedChordRequiresShaftAndIsolatedRightHook() {
+        for (int length : new int[]{0, 10, 42}) {
+            byte[] ink = new byte[W*H];
+            Arrays.fill(ink, (byte)245);
+            for (int y = 66; y < 74; y++) Arrays.fill(ink, y*W+104, y*W+145, (byte)12);
+            for (int y = 77; y < 82; y++) Arrays.fill(ink, y*W+145-length, y*W+145, (byte)12);
+            assertFalse(OmrScoreInterpreter.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
+            for (int y = 66; y <= 160; y++) ink[y*W+106+(y-100)/12] = 14;
+            assertEquals(length == 10, OmrScoreInterpreter.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
+        }
+    }
 }

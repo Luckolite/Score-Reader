@@ -91,4 +91,26 @@ public class StemOwnedBeamletTest {
         Arrays.fill(ink, 50 * w, 53 * w, (byte) 255);
         assertFalse((boolean) probe.invoke(null, ink, ink.clone(), w, h, 16f, mark));
     }
+
+    @Test public void clippedStemNeedsTwoContinuousRailsInBothPlanes() {
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 255);
+        int seam = TIP - 8;
+        for (int y = seam - 12; y <= seam + 12; y++) {
+            if (Math.abs(y - seam) < 2) continue;
+            Arrays.fill(ink, y * WIDTH + X - 30, y * WIDTH + X, (byte) 20);
+        }
+        assertTrue(StemOwnedBeamlet.clippedPair(ink, ink.clone(), WIDTH, HEIGHT, X, TIP, GAP));
+        assertFalse(StemOwnedBeamlet.clippedPair(ink, null, WIDTH, HEIGHT, X, TIP, GAP));
+        assertFalse(StemOwnedBeamlet.clippedPair(ink, ink, WIDTH, HEIGHT, X, TIP, GAP));
+        var broken = ink.clone();
+        for (int y = seam - 12; y < seam; y++) broken[y * WIDTH + X - 12] = (byte) 255;
+        assertFalse(StemOwnedBeamlet.clippedPair(ink, broken, WIDTH, HEIGHT, X, TIP, GAP));
+        var single = ink.clone();
+        Arrays.fill(single, 0, seam * WIDTH, (byte) 255);
+        assertFalse(StemOwnedBeamlet.clippedPair(single, single.clone(), WIDTH, HEIGHT, X, TIP, GAP));
+        for (int y = seam - 1; y <= seam + 1; y++)
+            Arrays.fill(ink, y * WIDTH + X - 30, y * WIDTH + X, (byte) 20);
+        assertFalse(StemOwnedBeamlet.clippedPair(ink, ink.clone(), WIDTH, HEIGHT, X, TIP, GAP));
+    }
 }
