@@ -123,4 +123,131 @@ public class StemSlashOwnershipTest {
         }
         return ink;
     }
+    @Test public void bothObliqueWingsMustCrossTheDyadStemOnBothPlanes() throws Exception {
+        byte[] prepared = slashedDyad(236, .42f);
+        byte[] original = slashedDyad(183, .42f);
+        assertTrue(sharedStem(prepared, original, true));
+        assertFalse(sharedStem(prepared, original, false));
+        assertFalse(sharedStem(prepared, slashedDyad(183, 0), true));
+        assertFalse(sharedStem(slashedDyad(236, -.42f), original, true));
+        byte[] rail = prepared.clone();
+        for (int y = 35; y < 56; y++)
+            Arrays.fill(rail, y * WIDTH + 74, y * WIDTH + 94, (byte) 26);
+        assertFalse(sharedStem(rail, original, true));
+    }
+
+    private static boolean sharedStem(byte[] prepared, byte[] original, boolean withLower) throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        constructor.setAccessible(true);
+        Object slash = constructor.newInstance(130, 60, 72, 36, 54, 66f, 45f);
+        Object upper = constructor.newInstance(140, 52, 66, 62, 74, 59f, 68f);
+        Object lower = constructor.newInstance(140, 52, 66, 86, 98, 59f, 92f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",
+                byte[].class, byte[].class, int.class, int.class, List.class, List.class, java.util.Map.class);
+        method.setAccessible(true);
+        var roster = withLower ? List.of(upper, slash, lower) : List.of(upper, slash);
+        var owners = new java.util.IdentityHashMap<Object, Integer>();
+        boolean found = ((List<?>) method.invoke(null, prepared, original, WIDTH, HEIGHT, roster,
+                List.of(new OmrScoreInterpreter.Staff(26, 74, 12)), owners)).contains(slash);
+        if (found) assertTrue(owners.size() == 2 && owners.containsKey(upper) && owners.containsKey(lower));
+        else assertTrue(owners.isEmpty());
+        return found;
+    }
+
+    private static byte[] slashedDyad(int paper, float slope) {
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) paper);
+        for (int y = 26; y <= 92; y++) ink[y * WIDTH + 66] = 18;
+        for (int center : new int[]{68, 92}) {
+            for (int y = -6; y <= 6; y++)
+                for (int x = -7; x <= 7; x++)
+                    if (x * x + y * y * 1.4f <= 49) ink[(center + y) * WIDTH + 59 + x] = 18;
+        }
+        for (int center : new int[]{40, 50})
+            for (int x = -7; x <= 7; x++)
+                for (int y = -3; y <= 3; y++)
+                    ink[(center + y - Math.round(x * slope)) * WIDTH + 66 + x] = 18;
+        return ink;
+    }
+    @Test public void onlyContinuousSameDirectionStemCarriesUpperRhythm() throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var box = component.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        var make = detected.getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
+        var event = detected.getDeclaredMethod("event");
+        var carry = OmrScoreInterpreter.class.getDeclaredMethod("carryUpstemRhythm", List.class,
+                java.util.Map.class, byte[].class, byte[].class, int.class, int.class);
+        box.setAccessible(true);
+        make.setAccessible(true);
+        carry.setAccessible(true);
+        event.setAccessible(true);
+        Object top = box.newInstance(140, 52, 66, 62, 74, 59f, 68f);
+        Object base = box.newInstance(125, 54, 67, 86, 98, 61f, 92f);
+        Object owner = box.newInstance(130, 88, 101, 86, 98, 95f, 92f);
+        var upper = new ScoreNoteEvent(0, .3f, 1, 0, 1, 68f / HEIGHT, false, 0, 1);
+        var lower = new ScoreNoteEvent(0, .33f, -3, 0, 1, 92f / HEIGHT, false, 0, 0, 2, 1);
+        for (int variant = 0; variant < 5; variant++) {
+            var a = slashedDyad(236, .42f);
+            var b = slashedDyad(183, .42f);
+            if (variant == 1 || variant == 2)
+                for (int y = 78; y <= 82; y++) (variant == 1 ? a : b)[y * WIDTH + 66] = (byte) 232;
+            var original = variant == 3 ? lower.withStemDirection(-1) : lower;
+            var notes = new java.util.ArrayList<>(List.of(make.newInstance(upper, top, 12f),
+                    make.newInstance(original, base, 12f), make.newInstance(lower, owner, 12f)));
+            carry.invoke(null, notes, variant == 4 ? java.util.Map.of() : java.util.Map.of(owner, 1),
+                    a, b, WIDTH, HEIGHT);
+            var resolved = (ScoreNoteEvent) event.invoke(notes.get(1));
+            if (variant == 0) {
+                assertTrue(resolved.beamCount() == 1);
+                assertTrue(resolved.positionInMeasure() == upper.positionInMeasure());
+            } else assertTrue(resolved == original);
+        }
+    }
+
+    @Test public void sourceEighthBeforeSparseTremoloRequiresItsOwnInk() throws Exception {
+        int w = 320, h = 240;
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var box = component.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        var make = detected.getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
+        var recover = OmrScoreInterpreter.class.getDeclaredMethod("rawDyadEntrances", List.class,
+                List.class, java.util.Map.class, List.class, byte[].class, byte[].class, int.class, int.class);
+        box.setAccessible(true);
+        make.setAccessible(true);
+        recover.setAccessible(true);
+        var first = box.newInstance(130, 85, 99, 131, 143, 92f, 137f);
+        var owner = box.newInstance(130, 151, 165, 131, 143, 158f, 137f);
+        var attack = new ScoreNoteEvent(0, .35f, 0, 0, 1, 137f / h, false, 0, 1);
+        var quarter = new ScoreNoteEvent(0, .7625f, 0, 0, 1, 137f / h, false, 0, 0, 2, 1);
+        var notes = List.of(make.newInstance(attack, first, 14.25f), make.newInstance(quarter, owner, 14.25f));
+        var bars = List.of(new MeasureRegion(36f / w, 196f / w, .2f, .8f));
+        byte[] staff = new byte[w * h];
+        Arrays.fill(staff, (byte) 255);
+        for (int i = 0; i < 5; ++i) {
+            int row = Math.round(80 + 14.25f * i) * w;
+            Arrays.fill(staff, row + 16, row + 300, (byte) 0);
+        }
+        var cuts = java.util.Map.of(owner, 1);
+        for (int center : new int[]{55, 130}) {
+            byte[] raw = staff.clone();
+            for (int y = -3; y <= 3; ++y)
+                for (int x = -4; x <= 4; ++x)
+                    if (9 * x * x + 16 * y * y <= 144) raw[(100 + y) * w + center + x] = 0;
+            for (int y = 97; y <= 123; ++y) {
+                int p = y * w + center + 8 - (y - 97) * 10 / 26;
+                raw[p] = raw[p + 1] = 0;
+            }
+            var found = (List<?>) recover.invoke(null, List.of(), notes, cuts, bars, staff, raw, w, h);
+            if (center == 55) {
+                assertTrue(found.size() == 1 && ((ScoreRestEvent) found.get(0)).durationBeats() == .5);
+                assertTrue(recover.invoke(null, found, notes, cuts, bars, staff, raw, w, h) == found);
+            } else assertTrue(found.isEmpty());
+        }
+        assertTrue(((List<?>) recover.invoke(null, List.of(), notes, cuts, bars,
+                staff, staff.clone(), w, h)).isEmpty());
+    }
 }

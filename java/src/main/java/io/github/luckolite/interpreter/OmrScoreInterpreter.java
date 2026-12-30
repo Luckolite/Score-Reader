@@ -2120,7 +2120,7 @@ final class OmrScoreInterpreter {
             shaftEndStaccatos.keySet().removeAll(accidentalGraces);
         var shaftEndStaccatoOwners = new java.util.HashSet<>(shaftEndStaccatos.values());
         heads.removeAll(demotedDotHeads);
-        List<Component> stemSlashHeads = stemSlashFragments(gray, annotationGray, width, height, heads, staffs);
+        List<Component> stemSlashHeads = stemSlashFragments(gray, annotationGray, width, height, heads, staffs, dyadCuts);
         heads.removeAll(stemSlashHeads);
         // A returning tie shoulder can share this stem-adjacent shape. Once rejected
         // as a note, its mask must not obscure the two-ended raw tie proof.
@@ -5531,6 +5531,7 @@ final class OmrScoreInterpreter {
         restoreLedgerColumns(detected, heads, staffs, measures, labels, gray, annotationGray, width, height);
         detected = alignDisplacedSeconds(detected, gray, width, height, separateAttacks, labels, annotationGray);
         detected = reconcileSingleShaftChords(detected, labels, gray, annotationGray, width, height);
+        carryUpstemRhythm(detected, dyadCuts, gray, annotationGray, width, height);
         detected =
                 applyPrintedClefs(
                         detected,
@@ -6040,6 +6041,7 @@ final class OmrScoreInterpreter {
                 rests.add(pair.second());
             }
         }
+        rests = rawDyadEntrances(rests, joined, dyadCuts, measures, gray, annotationGray, width, height);
         rests = leadingRestTurns(joined, result, heads, rests, restOwnership, gray, annotationGray, width, height);
         rests = repeatedHeavyTurns(joined, result, heads, rests, restOwnership, gray, annotationGray, width, height);
         // Let repeated turns corroborate one another before a sustained voice
@@ -13441,7 +13443,7 @@ final class OmrScoreInterpreter {
             int width, int height) {
         var owners = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
         if (gray == null || raw == null || gray.length != (long) width * height
-                || raw.length != gray.length || masks.size() > 4096) return Map.of();
+                || raw.length != gray.length || masks.size() > 4096) return new IdentityHashMap<>();
         var rejected = new ArrayList<Component>();
         for (Component mark : masks) {
             int mw = mark.maxX - mark.minX + 1, mh = mark.maxY - mark.minY + 1;
@@ -47824,9 +47826,18 @@ final class OmrScoreInterpreter {
     private static List<Component> stemSlashFragments(
             byte[] gray, byte[] raw, int width, int height, List<Component> heads,
             List<Staff> staffs) {
+        return stemSlashFragments(gray, raw, width, height, heads, staffs, null);
+    }
+
+    private static List<Component> stemSlashFragments(
+            byte[] gray, byte[] raw, int width, int height, List<Component> heads,
+            List<Staff> staffs, Map<Component,Integer> dyadCuts) {
         List<Component> fragments = new ArrayList<>();
         if (gray == null) return fragments;
-        for (Component candidate : heads) {
+        var byHeight = heads.toArray(new Component[0]);
+        Arrays.sort(byHeight, Comparator.comparingDouble(Component::centerY));
+        for (int i = 0; i < byHeight.length; i++) {
+            Component candidate = byHeight[i];
             Staff staff = nearestHeadStaff(staffs, candidate.centerY);
             if (staff == null) continue;
             float gap = staff.gap;
@@ -47837,9 +47848,22 @@ final class OmrScoreInterpreter {
             boolean broad = candidate.area <= gap * gap * .86f
                     && candidateWidth >= gap && candidateWidth <= gap * 1.52f
                     && candidateHeight >= gap * .66f && candidateHeight <= gap * 1.12f;
-            if (!compact && !broad) continue;
-            for (Component main : heads) {
+            boolean paired = gap >= 8 && candidateWidth <= gap * 1.5f
+                    && candidateHeight <= gap * 2.1f && candidate.area <= gap * gap * 1.3f;
+            if (!compact && !broad && !paired) continue;
+            int firstOwner = i;
+            while (firstOwner > 0 && candidate.centerY - byHeight[firstOwner - 1].centerY <= gap * 7)
+                firstOwner--;
+            for (int j = firstOwner; j < byHeight.length; j++) {
+                Component main = byHeight[j];
+                if (main.centerY - candidate.centerY > gap * 7) break;
                 float distance = Math.abs(main.centerY - candidate.centerY);
+                if (paired && main.centerY > candidate.centerY
+                        && Math.abs(main.maxX - candidate.centerX) <= gap * .28f
+                        && chordStemSlashes(gray, raw, width, height, candidate, main, byHeight, j, gap, dyadCuts)) {
+                    fragments.add(candidate);
+                    break;
+                }
                 if (broad && main.area >= candidate.area * 1.3f
                         && (!compact || main.area < candidate.area * 1.7f)
                         && main.centerY - candidate.centerY >= gap * 2.3f
@@ -47940,6 +47964,73 @@ final class OmrScoreInterpreter {
             }
         }
         return fragments;
+    }
+
+    // Two slashes on the shared stem of a chord can be segmented as extra heads.
+    // Look for the same diagonal gap separating two short strokes on both planes.
+    private static boolean chordStemSlashes(byte[] ink, byte[] raw, int w, int h,
+            Component candidate, Component upper, Component[] heads, int index, float gap, Map<Component,Integer> dyadCuts) {
+        if (!sameRaster(ink, raw) || upper.maxX - upper.minX + 1 < gap * .88f
+                || upper.area < gap * gap * .54f
+                || upper.centerY - candidate.centerY < gap * .95f
+                || upper.centerY - candidate.centerY > gap * 2.9f
+                || candidate.centerX - upper.centerX < gap * .25f
+                || candidate.centerX - upper.centerX > gap * .78f) return false;
+        int[] stem = attachedRawStem(ink, w, h, upper, gap, 1);
+        if (stem == null || stem[2] != -1 || upper.centerY - stem[1] < gap * 2.85f
+                || upper.centerY - stem[1] > gap * 4.45f
+                || Math.abs(stem[0] - candidate.centerX) > gap * .3f) return false;
+        for (int i = index + 1; i < heads.length; i++) {
+            Component lower = heads[i];
+            if (lower.centerY - upper.centerY > gap * 3.3f) break;
+            if (lower.centerY - upper.centerY < gap * 1.25f
+                    || Math.abs(lower.centerX - upper.centerX) > gap * .25f
+                    || lower.area < gap * gap * .55f) continue;
+            int[] shaft = attachedRawStem(raw, w, h, lower, gap, 1);
+            if (shaft == null || shaft[2] != -1 || Math.abs(shaft[0] - stem[0]) > gap * .22f
+                    || Math.abs(shaft[1] - stem[1]) > gap * .25f) continue;
+            int x0 = Math.min(stem[0], shaft[0]), x1 = Math.max(stem[0], shaft[0]);
+            int reach = Math.round(gap * .12f);
+            for (int x = x0 - reach; x <= x1 + reach; x++) {
+                if (Math.abs(candidate.centerX - x) > gap * .23f
+                        || x < gap * 1.2f || x + gap * 1.2f >= w) continue;
+                int wing = Math.round(gap * .42f);
+                for (int y = Math.round(upper.centerY - gap * 2.4f);
+                        y <= upper.centerY - gap * 1.7f; y++) {
+                    for (int shift = Math.max(2, Math.round(gap * .24f)); shift <= gap * .62f; shift++) {
+                        if (Math.abs(y + shift * .5f - candidate.centerY) > gap * .69f) continue;
+                        if (slashBreak(ink, w, h, x, y, wing, gap)
+                                && slashBreak(ink, w, h, x, y + shift, -wing, gap)
+                                && slashBreak(raw, w, h, x, y, wing, gap)
+                                && slashBreak(raw, w, h, x, y + shift, -wing, gap)) {
+                            if (dyadCuts != null) {
+                                dyadCuts.put(upper, 1);
+                                dyadCuts.put(lower, 1);
+                            }
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean slashBreak(byte[] ink, int w, int h, int x, int y, int wing, float gap) {
+        int offset = Math.round(gap * .42f);
+        if (y - offset < 0 || y + offset >= h) return false;
+        int i = y * w + x + wing;
+        int mid = ink[i] & 255;
+        if (mid < (ink[y * w + x - wing] & 255) + 10
+                || mid < (ink[y * w + x] & 255) + 10 || mid < (ink[i - w] & 255)
+                || mid < (ink[i + w] & 255)) return false;
+        int far = Math.round(gap * 1.05f) * Integer.signum(wing);
+        for (int row = y - offset; row <= y + offset; row += 2 * offset) {
+            int core = ink[row * w + x + wing] & 255;
+            if (core > 105 || core + 14 > mid || (ink[row * w + x + far] & 255) < core + 32
+                    || (ink[row * w + x] & 255) > 120) return false;
+        }
+        return true;
     }
 
     /**
@@ -85248,6 +85339,113 @@ final class OmrScoreInterpreter {
                 || hasCurvedFlag(labels, ink, w, h, lower, gap, b[0], b[1], false)) return null;
         // Follow the dark core to avoid counting the antialiased edge as beam thickness.
         return DetachedRisingSlur.bowedAcrossTip(ink, w, h, b[0], b[1], gap, 1, 120) ? b : null;
+    }
+
+    // A partially erased shaft can leave its low member looking like an
+    // independent quarter. Resolve the attack before searching for silence.
+    private static void carryUpstemRhythm(List<DetectedNote> notes, Map<Component,Integer> cuts,
+            byte[] prepared, byte[] raw, int w, int h) {
+        if (cuts.isEmpty() || !sameRaster(prepared, raw) || prepared == raw) return;
+        var measures = new HashMap<Integer, List<Integer>>();
+        for (var n : notes) if (cuts.containsKey(n.head))
+            measures.computeIfAbsent(n.event.measureIndex(), key -> new ArrayList<>());
+        for (int i = 0; i < notes.size(); i++) {
+            var lane = measures.get(notes.get(i).event.measureIndex());
+            if (lane != null) lane.add(i);
+        }
+        for (var lane : measures.values()) for (int i : lane) {
+            var upper = notes.get(i);
+            var a = upper.event;
+            if (a.staffCount() != 1 || a.beamCount() < 1 || a.beamCount() > 2 || !plainStemMember(a)) continue;
+            float gap = upper.staffGap;
+            if (gap < 8 || gap > 40) continue;
+            for (int j : lane) {
+                var lower = notes.get(j);
+                var b = lower.event;
+                float dy = lower.head.centerY - upper.head.centerY;
+                float dx = Math.abs(upper.head.centerX - lower.head.centerX);
+                if (b.staffCount() != 1 || !plainStemMember(b) || cuts.containsKey(lower.head)
+                        || dx > .45f * gap || dy < 1.4f * gap || dy > 2.9f * gap
+                        || b.beamCount() != 0 && (b.beamCount() != a.beamCount() || dx <= .12f * gap)
+                        || b.beamCount() == 0 && b.unbeamedDurationBeats() != 1) continue;
+                int[] up = attachedRawStem(prepared, w, h, upper.head, gap, 1);
+                int[] shaft = attachedRawStem(raw, w, h, lower.head, gap, 1);
+                if (up == null || shaft == null || up[2] != -1 || shaft[2] != -1
+                        || Math.abs(up[0] - shaft[0]) > .25f * gap
+                        || upper.head.centerY - shaft[1] < gap * 2
+                        || !shaftBetween(prepared, w, h, upper.head, lower.head, up[0], gap)
+                        || !shaftBetween(raw, w, h, upper.head, lower.head, up[0], gap)) continue;
+                float pos = dx > .12f * gap ? a.positionInMeasure() : b.positionInMeasure();
+                notes.set(j, new DetectedNote(b.withBeamAndStem(a.beamCount(), 1, 0)
+                        .withPositionInMeasure(pos), lower.head, lower.staffGap));
+            }
+        }
+    }
+
+    // Restore only literal source-plane eighths. No timing deficit is used
+    // to manufacture a rest or to choose its duration.
+    private static List<ScoreRestEvent> rawDyadEntrances(List<ScoreRestEvent> rests,
+            List<DetectedNote> notes, Map<Component,Integer> cuts, List<MeasureRegion> bars,
+            byte[] prepared, byte[] raw, int w, int h) {
+        if (cuts.isEmpty() || !sameRaster(prepared, raw) || prepared == raw) return rests;
+        var checked = new java.util.HashSet<Integer>();
+        for (var owner : notes) {
+            if (!cuts.containsKey(owner.head) || owner.event.staffCount() != 1) continue;
+            int m = owner.event.measureIndex();
+            if (m < 0 || m >= bars.size() || !checked.add(m)
+                    || rests.stream().anyMatch(r -> r.measureIndex() == m)) continue;
+            var first = notes.stream().filter(n -> n.event.measureIndex() == m)
+                    .min(Comparator.comparingDouble(n -> n.event.positionInMeasure())).orElseThrow();
+            if (first.event.beamCount() != 1 || !plainStemMember(first.event)) continue;
+            var bar = bars.get(m);
+            float gap = first.staffGap;
+            float span = (bar.right() - bar.left()) * w;
+            if (gap < 8 || gap > 40 || first.event.positionInMeasure() * span < 2.1f * gap
+                    || (owner.event.positionInMeasure() - first.event.positionInMeasure()) * span < 1.5f * gap)
+                continue;
+            float hint = first.head.centerY + first.event.staffStep() * gap * .5f;
+            float x = bar.left() * w + gap;
+            float[] frame = PrintedDirectionStaff.printedRules(raw, w, h, x, hint, gap);
+            if (frame == null || Math.abs(frame[0] - hint) > .5f * gap) continue;
+            float[] proof = PrintedDirectionStaff.printedRules(prepared, w, h, x, hint, gap);
+            if (proof == null || Math.abs(proof[0] - frame[0]) > .2f * gap
+                    || Math.abs(proof[1] - frame[1]) > .07f * gap) continue;
+            var staff = new SixteenthRestDetector.Staff(frame[0] - 4 * frame[1], frame[0], frame[1], 0, 1);
+            var found = SixteenthRestDetector.detect(raw, w, h, List.of(bar), List.of(staff), List.of());
+            // Flags and slashes beyond the first onset can also resemble rests.
+            // Only the unoccupied lead-in is eligible for source-plane recovery.
+            ScoreRestEvent rest = null;
+            for (var candidate : found) {
+                if (candidate.positionInMeasure() >= first.event.positionInMeasure()) continue;
+                if (rest != null) { rest = null; break; }
+                rest = candidate;
+            }
+            if (rest == null || rest.durationBeats() != .5 || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                    || (first.event.positionInMeasure() - rest.positionInMeasure()) * span < 1.55f * gap) continue;
+            rests = new ArrayList<>(rests);
+            rests.add(rest.withMeasureIndex(m));
+        }
+        return rests;
+    }
+
+    private static boolean plainStemMember(ScoreNoteEvent e) {
+        return e.kind() == ScoreNoteEvent.Kind.PITCHED && e.stemDirection() >= 0
+                && e.augmentationDots() == 0 && !e.crossStaffBeam() && e.tupletDivisor() == 1
+                && (e.articulations() & NoteOrnament.GRACE) == 0 && e.visualSize() == ScoreNoteEvent.VisualSize.FULL;
+    }
+
+    private static boolean shaftBetween(byte[] ink, int w, int h, Component upper, Component lower, int x, float gap) {
+        int y0 = Math.round(upper.centerY + .48f * gap), y1 = Math.round(lower.centerY - .48f * gap);
+        int r = Math.round(gap * .24f);
+        if (x < r + 1 || x + r + 1 >= w || y0 < 0 || y1 >= h) return false;
+        int thin = 0;
+        for (int y = y0; y <= y1; y++) {
+            int p = y * w + x, dark = 0;
+            for (int i = -r; i <= r; i++) if ((ink[p + i] & 255) < 171) dark++;
+            if (dark == 0) return false;
+            if (dark <= gap * .35f) thin++;
+        }
+        return thin >= Math.round(.22f * gap);
     }
 
     /**

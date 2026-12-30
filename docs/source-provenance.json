@@ -5387,13 +5387,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemSlashOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StemSlashOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "fe98e0f3992f79387ba68bdec56c08cb79c53b00c9138cb81631769d3751cd07",
-      "source_normalized_sha256": "fe98e0f3992f79387ba68bdec56c08cb79c53b00c9138cb81631769d3751cd07",
-      "standalone_sha256": "7ba0da14c3312b4c39be80ff8090b54958d0e1d18d21d9f695c3dc7260878d3e",
-      "standalone_normalized_sha256": "7ba0da14c3312b4c39be80ff8090b54958d0e1d18d21d9f695c3dc7260878d3e",
-      "reviewed_app_commit": "ba538b01ca30eceb4be8af6589bd5f4440e1058a",
+      "source_sha256": "acc6241b9406eb6b5bcea4a9c69179b0f6dd2706bdb2f2351ce8027a5573a20e",
+      "source_normalized_sha256": "acc6241b9406eb6b5bcea4a9c69179b0f6dd2706bdb2f2351ce8027a5573a20e",
+      "standalone_sha256": "2acc85f7886949753aa79f7188395172c929b1861639e57e0f9297cf9f95dfbe",
+      "standalone_normalized_sha256": "2acc85f7886949753aa79f7188395172c929b1861639e57e0f9297cf9f95dfbe",
+      "reviewed_app_commit": "5f11c91f958384cae5ce3c90357e17ad23319457",
       "reviewed_source_state": "committed-app-source",
-      "photo_recognition_review": "Same generated symbol regressions and negative controls."
+      "photo_recognition_review": "Same generated symbol regressions and negative controls.",
+      "tremolo_entry_review": "Check shared tremolo strokes, paired chord values and delayed entrance rests."
     },
     "CommonTimeNoteOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CommonTimeNoteOwnershipTest.java",
@@ -10784,15 +10785,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "12e41a0e4dcd6abd62acb26ba25fcca7c38b5ac453ff857ffb0d0855c0ef0e94",
+      "source_sha256": "081ab5a12d1413977081c595bc21f5a82a06448da6c7a99f285d24ca8318fee2",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "12e41a0e4dcd6abd62acb26ba25fcca7c38b5ac453ff857ffb0d0855c0ef0e94",
+      "source_normalized_sha256": "081ab5a12d1413977081c595bc21f5a82a06448da6c7a99f285d24ca8318fee2",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "d78e4f6e06383527aac4b666aa42f1be5f40e7ead340118b31fd0fab74381c6f",
+      "standalone_sha256": "6c8ea98f12583feab06b4885114ab92e7fe42ba80677fc9e575aabbe569baf98",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "67075da981b75e80b293250c3d22e5e42cb3b972",
+      "reviewed_app_commit": "5f11c91f958384cae5ce3c90357e17ad23319457",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10803,7 +10804,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "d78e4f6e06383527aac4b666aa42f1be5f40e7ead340118b31fd0fab74381c6f",
+      "standalone_normalized_sha256": "6c8ea98f12583feab06b4885114ab92e7fe42ba80677fc9e575aabbe569baf98",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11091,7 +11092,8 @@
       "lyric_review": "Check the printed flag before accepting a shaft extension into lyrics and use original letter ink to validate joined text.",
       "ledger_review": "Share the split treble waist, curved header, bare shaft third, broken rule and hollow ledger proofs.",
       "curve_review": "Follow five printed lines before decoding a curved opening and require independent flat bowls and spines.",
-      "isolated_header_review": "Require the three independent printed flat shapes, a clear terminal edge and confirmed staff points before accepting the cropped signature."
+      "isolated_header_review": "Require the three independent printed flat shapes, a clear terminal edge and confirmed staff points before accepting the cropped signature.",
+      "tremolo_entry_review": "Check shared tremolo strokes, paired chord values and delayed entrance rests."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
