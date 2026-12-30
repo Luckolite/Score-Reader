@@ -154,4 +154,52 @@ public class LayeredChordPulseTest {
         for (var score : List.of(layered(true, -1, false), layered(false, 1, false), layered(false, -1, true)))
             assertFalse(GrandStaffPulseClock.resolve(score).containsKey(score.notes().get(2)));
     }
+
+    private static List<ScoreNoteEvent> heldLine() {
+        var row = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 4; i++) {
+            float x = .17f + .22f * i;
+            if (i % 2 == 0) {
+                row.add(note(0, 4, x, 0).withBeamDotsAndStem(0, 0, 1, 2));
+                row.add(note(1, 6, x + .005f, 0).withBeamDotsAndStem(0, 0, 1, 2));
+            }
+            if (i != 0) {
+                row.add(note(1, 0, x, 0));
+                row.add(note(1, 2, x + .002f, 0));
+            }
+            row.add(note(2, -1, x, 0));
+        }
+        return row;
+    }
+
+    @Test public void openingRestAndHalfNotesRunInParallel() {
+        var row = heldLine();
+        var rests = List.of(new ScoreRestEvent(0, .17f, .4f, .05f, 1, 3, 1));
+        var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        LayeredChordPulse.place(row, rests, 4, out);
+        assertEquals(8, out.size());
+        assertEquals(2, out.get(row.get(1)).duration(), 0);
+        assertEquals(0, out.get(row.get(1)).onset(), 0);
+        assertEquals(1, out.get(row.get(3)).onset(), 0);
+        assertFalse(out.containsKey(row.get(0)));
+        java.util.Collections.reverse(row);
+        out.clear();
+        LayeredChordPulse.place(row, rests, 4, out);
+        assertEquals(8, out.size());
+    }
+
+    @Test public void incompleteOrConflictingColumnsAbstain() {
+        var row = heldLine();
+        var rests = List.of(new ScoreRestEvent(0, .17f, .4f, .05f, 1, 3, 1));
+        var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        LayeredChordPulse.place(row, List.of(), 4, out);
+        assertTrue(out.isEmpty());
+        row.add(note(1, 2, .49f, 0));
+        LayeredChordPulse.place(row, rests, 4, out);
+        assertTrue(out.isEmpty());
+        row.remove(row.size() - 1);
+        row.remove(2);
+        LayeredChordPulse.place(row, rests, 4, out);
+        assertTrue(out.isEmpty());
+    }
 }

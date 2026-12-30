@@ -20,6 +20,7 @@ final class LayeredChordPulse {
     // Only assign onsets when both staves independently print every quarter.
     static void place(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, int beats,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, ScorePageInterpretation strict) {
+        closedLayers(row, rests, beats, out, strict);
         if (beats < 3 || beats > 6 || row.size() < 3 * beats - 1 || row.size() > 128) return;
         int count = row.get(0).staffCount();
         if (count == 2) RecurringPianoPulse.octaveReplies(row, rests, beats, out);
@@ -118,6 +119,82 @@ final class LayeredChordPulse {
             mask |= 1 << n.staffIndex();
         }
         if (mask == all && end == beats) out.put(candidate, new GrandStaffPulseClock.Placement(0, 1.5, beats));
+    }
+
+    // A rest under a held tone can begin a separate chord line. Preserve
+    // the held durations and use the other staves to verify the common pulse.
+    private static void closedLayers(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, int beats,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, ScorePageInterpretation score) {
+        if (beats < 3 || beats > 4 || row.size() < 2 * beats || row.size() > 48 || rests.size() > beats) return;
+        int count = row.get(0).staffCount();
+        if (count < 3 || count > 8) return;
+        int hand = count - 2;
+        var positions = new float[row.size()];
+        int size = 0;
+        for (var n : row) {
+            if (n.staffCount() != count || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.augmentationDots() != 0 || n.beamCount() != 0 || n.tupletDivisor() != 1
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || n.unbeamedDurationBeats() != 1 && n.unbeamedDurationBeats() != 2
+                    && n.unbeamedDurationBeats() != 4) return;
+            positions[size++] = n.positionInMeasure();
+        }
+        java.util.Arrays.sort(positions);
+        var columns = new float[beats];
+        int used = 0;
+        for (float x : positions) {
+            if (used != 0 && x - columns[used - 1] <= .045f) continue;
+            if (used == beats) return;
+            columns[used++] = x;
+        }
+        if (used != beats || columns[0] > .28f || columns[beats - 1] < .65f) return;
+        for (int i = 1; i < beats; i++)
+            if (columns[i] - columns[i - 1] < .12f || columns[i] - columns[i - 1] > .39f) return;
+        int[] coverage = new int[beats], heads = new int[beats];
+        boolean[] quarters = new boolean[beats];
+        int[] corroboration = new int[beats];
+        boolean held = false;
+        for (var n : row) {
+            int slot = matchingColumn(columns, n.positionInMeasure());
+            int duration = (int) n.unbeamedDurationBeats();
+            if (slot < 0 || slot + duration > beats) return;
+            var existing = out.get(n);
+            if (existing != null && (existing.onset() != slot || existing.duration() != duration)) return;
+            for (int t = slot; t < slot + duration; t++) coverage[t] |= 1 << n.staffIndex();
+            if (n.staffIndex() != hand) corroboration[slot] |= 1 << n.staffIndex();
+            else {
+                heads[slot]++;
+                if (duration == 1) quarters[slot] = true;
+                else held = true;
+            }
+        }
+        if (!held) return;
+        for (var r : rests) {
+            int slot = matchingColumn(columns, r.positionInMeasure());
+            if (r.staffCount() != count || r.kind() != ScoreRestEvent.Kind.LITERAL
+                    || r.durationBeats() != 1 || slot < 0) return;
+            coverage[slot] |= 1 << r.staffIndex();
+            if (r.staffIndex() == hand) {
+                if (quarters[slot]) return;
+                quarters[slot] = true;
+            } else corroboration[slot] |= 1 << r.staffIndex();
+        }
+        int chords = 0, anchors = 0;
+        for (int i = 0; i < beats; i++) {
+            if (coverage[i] != (1 << count) - 1 || heads[i] == 0 || !quarters[i]) return;
+            if (heads[i] >= 2) chords++;
+            if (corroboration[i] != 0) anchors++;
+        }
+        if (chords < 2 || anchors < beats - 1 || score != null && hasLocalBeam(score, row.get(0).measureIndex(), hand)) return;
+        for (var n : row) if (n.staffIndex() == hand)
+            out.put(n, new GrandStaffPulseClock.Placement(matchingColumn(columns, n.positionInMeasure()),
+                    n.unbeamedDurationBeats(), beats));
+    }
+
+    private static int matchingColumn(float[] columns, float x) {
+        for (int i = 0; i < columns.length; i++) if (Math.abs(columns[i] - x) <= .045f) return i;
+        return -1;
     }
 
     private static boolean hasLocalBeam(ScorePageInterpretation score, int bar, int high) {
