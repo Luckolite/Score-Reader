@@ -303,4 +303,44 @@ public final class BeamedStaccatoOwnershipTest {
             Arrays.fill(page, y * WIDTH + left, y * WIDTH + right + 1, (byte) shade);
         }
     }
+
+    private static int pairedCount(byte[] page, byte[] raw, int rightY) throws Exception {
+        var shape = component();
+        var left = head(shape, 100, 150);
+        var right = head(shape, 134, rightY);
+        var sourceType = Class.forName(OWNER.getName() + "$DotAccidentalSource");
+        var constructor = sourceType.getDeclaredConstructors()[0];
+        constructor.setAccessible(true);
+        Object source = constructor.newInstance(new byte[page.length], raw, List.of());
+        // Adapters differ in the optional context between neighbors and dot sources.
+        for (Method count : OWNER.getDeclaredMethods()) {
+            if (!count.getName().equals("countAugmentationDots")) continue;
+            Class<?>[] types = count.getParameterTypes();
+            int slot = types.length - 2;
+            if (slot < 11 || types[slot] != sourceType || types[slot - 1] != sourceType) continue;
+            Object[] args = Arrays.copyOf(new Object[]{List.of(), left, GAP, page, WIDTH, HEIGHT,
+                    false, List.of(), List.of(left, right), Float.NaN}, types.length);
+            args[slot] = source;
+            count.setAccessible(true);
+            return (int) count.invoke(null, args);
+        }
+        throw new NoSuchMethodException("countAugmentationDots with dot sources");
+    }
+
+    @Test public void nextLowerMarkDoesNotLengthenTheFirstAttack() throws Exception {
+        byte[] page = beams();
+        dot(page, 100, 169);
+        dot(page, 134, 150);
+        assertEquals(0, pairedCount(page, page.clone(), 128));
+        byte[] missing = page.clone();
+        ink(missing, 96, 165, 104, 173, 255);
+        assertEquals(1, pairedCount(page, missing, 128));
+        byte[] broken = page.clone();
+        ink(broken, 120, 85, 125, 95, 255);
+        assertEquals(1, pairedCount(page, broken, 128));
+        assertEquals(1, pairedCount(page, page.clone(), 116));
+        ink(page, 130, 146, 138, 154, 255);
+        dot(page, 120, 150);
+        assertEquals(1, pairedCount(page, page.clone(), 128));
+    }
 }
