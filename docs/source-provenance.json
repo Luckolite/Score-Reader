@@ -2075,16 +2075,17 @@
     "OpeningRuleOwnershipTest.java": {
       "license": "Apache-2.0",
       "review_note": "Require full containment within the heavy repeat bar and agreement on both rasters before rejecting a note mask.",
-      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
+      "reviewed_app_commit": "d22abda70d29f8158abce714993720c884d1d930",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningRuleOwnershipTest.java",
-      "source_sha256": "60e2c5fb5d059c97302dba525f437e0fc850623cbe1626645aea7ede9ae21986",
-      "source_normalized_sha256": "60e2c5fb5d059c97302dba525f437e0fc850623cbe1626645aea7ede9ae21986",
+      "source_sha256": "206a1d28c10ef9df650fc1e2d6d78be20ef102f4a3352a53fdb40435981da0b9",
+      "source_normalized_sha256": "206a1d28c10ef9df650fc1e2d6d78be20ef102f4a3352a53fdb40435981da0b9",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningRuleOwnershipTest.java",
-      "standalone_sha256": "725ee16b0a48ed250436a409b2ec89eeffadf9ea148aa838136ec612b4bc55da",
-      "standalone_normalized_sha256": "725ee16b0a48ed250436a409b2ec89eeffadf9ea148aa838136ec612b4bc55da",
+      "standalone_sha256": "f793dad6f0d8ef28744a81743b3628af9e5670fbed19746b7ad4070497315a27",
+      "standalone_normalized_sha256": "f793dad6f0d8ef28744a81743b3628af9e5670fbed19746b7ad4070497315a27",
       "stem_evidence_review": "Require both image layers to verify a closing repeat at a measure boundary.",
       "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches.",
-      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes."
+      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
+      "repeat_rail_review": "Check both ends of tall masks against a confirmed closing repeat before splitting."
     },
     "BowedGraceSlurTest.java": {
       "license": "Apache-2.0",
@@ -21245,14 +21246,14 @@
     },
     "CaptionedRepeatEdge.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatEdge.java",
-      "source_sha256": "f88e83da189d2b01cff90dec318d027486958af867870b13b94893ad4ce2043f",
-      "source_normalized_sha256": "f88e83da189d2b01cff90dec318d027486958af867870b13b94893ad4ce2043f",
+      "source_sha256": "3966918f0bc53a9112ab5d7f05dc9eebc4825783445a31d214f1b8f7ae68c2fd",
+      "source_normalized_sha256": "3966918f0bc53a9112ab5d7f05dc9eebc4825783445a31d214f1b8f7ae68c2fd",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CaptionedRepeatEdge.java",
-      "standalone_sha256": "40ba2b9136b7eb48e5f8e0d9cdcf7ef31ad1efb9b55230620487a3d2017a1af7",
-      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
+      "standalone_sha256": "dca8d8e66c0a76a4c2b55f24f96db803b7a2434d9627966a39e6ffa4fa709dc2",
+      "reviewed_app_commit": "d22abda70d29f8158abce714993720c884d1d930",
       "license": "Apache-2.0",
       "review_note": "Shared repeat evidence and playback helper. The committed source matches after line ending and namespace normalization.",
-      "standalone_normalized_sha256": "40ba2b9136b7eb48e5f8e0d9cdcf7ef31ad1efb9b55230620487a3d2017a1af7",
+      "standalone_normalized_sha256": "dca8d8e66c0a76a4c2b55f24f96db803b7a2434d9627966a39e6ffa4fa709dc2",
       "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves.",
       "notation_review": "Confirm repeat edge strokes against the gutter and dots on both rasters.",
       "reviewed_source_state": "committed-app-source",
@@ -21261,7 +21262,8 @@
       "early_rule_review": "Reject isolated heads and thin stems before the two-layer repeat bar fit.",
       "stem_evidence_review": "Require both image layers to verify a closing repeat at a measure boundary.",
       "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches.",
-      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes."
+      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
+      "repeat_rail_review": "Check both ends of tall masks against a confirmed closing repeat before splitting."
     },
     "CaptionedRepeatOpeningMeter.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatOpeningMeter.java",

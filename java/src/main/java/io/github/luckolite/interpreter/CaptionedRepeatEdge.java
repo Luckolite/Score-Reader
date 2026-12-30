@@ -44,7 +44,7 @@ final class CaptionedRepeatEdge {
         // A closing repeat can extend into the next box when the divider
         // lands on the dots. Search from the mask for the reversed rail pair.
         var a = left > edge + gap ? null : find(prepared, w, h, edge, mid, gap, false);
-        boolean closing = !covers(a, left, right, gap) && right >= edge - .18f * gap;
+        boolean closing = !covers(a, left, right, gap) && right >= edge - .5f * gap;
         if (closing) a = find(prepared, w, h, x, mid, gap, true);
         if (!covers(a, left, right, gap)
                 && !(closing && localRail(a, prepared, w, left, right, top, bottom, gap))) return false;
@@ -79,8 +79,14 @@ final class CaptionedRepeatEdge {
     // the staff. At the mask, require a bounded run connected to the rail core.
     private static boolean localRail(Witness mark, byte[] ink, int width,
             int left, int right, int top, int bottom, float gap) {
-        if (mark == null || mark.heavyLeft < 0 || right - left > gap || bottom - top > gap
+        if (mark == null || mark.heavyLeft < 0 || right - left > gap || bottom - top > 2 * gap
                 || left < mark.heavyLeft - .4f * gap || right > mark.heavyRight + .4f * gap) return false;
+        // Test both lobes of a tall mask before it can be split into a chord.
+        if (bottom - top > gap) {
+            int half = (top + bottom) / 2;
+            return localRail(mark, ink, width, left, right, top, half, gap)
+                    && localRail(mark, ink, width, left, right, half + 1, bottom, gap);
+        }
         int core = (mark.heavyLeft + mark.heavyRight) / 2;
         int mid = (left + right) / 2;
         int radius = Math.round(.42f * gap), center = (top + bottom) / 2;

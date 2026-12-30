@@ -82,4 +82,15 @@ public final class OpeningRuleOwnershipTest {
                 298, 120, 16, 300, 313, 138, 149));
     }
 
+    @Test public void tallClosingMaskNeedsBothEndsOnTheSameRule() {
+        var page = leaningClosingRule(true);
+        assertTrue(CaptionedRepeatEdge.heavyOpening(page, page.clone(), 400, 240,
+                310, 120, 16, 293, 305, 124, 151));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(page, leaningClosingRule(false),
+                400, 240, 310, 120, 16, 293, 305, 124, 151));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(page, page.clone(), 400, 240,
+                310, 120, 16, 292, 305, 98, 127));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(page, page.clone(), 400, 240,
+                310, 120, 16, 292, 309, 120, 149));
+    }
 }
