@@ -785,6 +785,15 @@ final class StaffLocalRules {
         }
 
         float[] at(float x, float y, float oldFloor, float oldGap) {
+            return at(x, y, oldFloor, oldGap, true);
+        }
+
+        // A separately proved open ledger head carries its own line/space evidence.
+        float[] shifted(float x, float oldFloor, float oldGap) {
+            return at(x, 0, oldFloor, oldGap, false);
+        }
+
+        private float[] at(float x, float y, float oldFloor, float oldGap, boolean requireStep) {
             float pos = (x-start)/stride;
             int i=(int)pos;
             if (!Float.isFinite(x+y+oldFloor+oldGap) || !(oldGap>0) || i<5 || i>=size-1) return null;
@@ -793,8 +802,10 @@ final class StaffLocalRules {
             float shift = floor-oldFloor;
             if (Math.abs(shift)<.72f*oldGap
                     || Math.signum(shift)*(floors[i+1]-floors[i-4])<.30f*gap) return null;
-            float step = 2*(floor-y)/gap;
-            if (step < -2.3f || step > 13.3f || Math.abs(step-Math.round(step))>.36f) return null;
+            if (requireStep) {
+                float step = 2*(floor-y)/gap;
+                if (step < -2.3f || step > 13.3f || Math.abs(step-Math.round(step))>.36f) return null;
+            }
             return new float[]{floor,gap};
         }
     }

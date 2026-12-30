@@ -76,6 +76,57 @@ final class PrintedForzando {
         return result.size() == words.size() ? words : List.copyOf(result);
     }
 
+    // Staff ink can bind both letters into one component. Read their
+    // silhouettes across the rule, using the lower bowl as a search seed.
+    static boolean acrossRule(byte[] plane, int width, int height, float x, float y, float gap) {
+        if (plane == null || plane.length != (long) width * height || gap < 8 || gap > 36) return false;
+        int l = Math.round(x - 3 * gap), t = Math.round(y - 2 * gap);
+        int w = Math.round(4.3f * gap), h = Math.round(3.65f * gap);
+        if (l < 0 || l + w > width || t < 0 || t + h > height) return false;
+        byte[] ink = RepeatBarlineNoteAliases.contrastPatch(plane, width, l, t, w, h);
+        int cx = Math.round(x) - l, cy = Math.round(y) - t;
+        for (int row = cy - Math.round(.25f * gap); row <= cy + .35f * gap; row++) {
+            int z = row * w + cx;
+            if ((ink[z] & 255) >= 128) continue;
+            int a = cx, b = cx, off = row * w;
+            while (a > 0 && (ink[off + a - 1] & 255) < 128) a--;
+            while (b < w && (ink[off + b] & 255) < 128) b++;
+            if (b - a < .52f * gap || b - a > 1.4f * gap) continue;
+            int right = a;
+            while (right > 0 && (ink[off + right - 1] & 255) >= 128) right--;
+            int left = right;
+            while (left > 0 && (ink[off + left - 1] & 255) < 128) left--;
+            if (a - right < .12f * gap || a - right > .85f * gap
+                    || right - left < .2f * gap || right - left > .8f * gap) continue;
+            float stem = (left + right) * .5f;
+            if (cx - stem < .74f * gap || cx - stem > 1.55f * gap) continue;
+            int foot = 0, hook = 0, diagonal = 0, rule = -1, firstHook = h;
+            int start = Math.max(0, Math.round(stem - 1.5f * gap));
+            int stop = Math.min(w, Math.round(cx + .74f * gap));
+            for (int i = 0; i < h; i++) {
+                float d = (i - row) / gap;
+                int lo = stop, hi = start, dark = 0;
+                for (int j = start; j < stop; j++) if ((ink[i * w + j] & 255) < 128) {
+                    dark++;
+                    lo = Math.min(lo, j);
+                    hi = j + 1;
+                }
+                if (d < -.14f && d > -.86f && dark >= 2.4f * gap) rule = i;
+                if (d < -.79f && d > -1.55f && lo > stem - .32f * gap && lo < stem + .88f * gap
+                        && hi > stem + .72f * gap && hi < cx + .45f * gap && hi - lo > .54f * gap) {
+                    firstHook = Math.min(firstHook, i);
+                    hook++;
+                }
+                if (d > .35f && d < 1.12f && lo < stem - .57f * gap && lo > start
+                        && hi < stem + .14f * gap && hi - lo > .53f * gap) foot++;
+                if (d > -.2f && d < .42f && lo < stem && lo > stem - .55f * gap && hi > cx + .1f * gap) diagonal++;
+            }
+            if (foot >= .11f * gap && hook >= .1f * gap && diagonal >= .27f * gap
+                    && rule - firstHook >= .5f * gap) return true;
+        }
+        return false;
+    }
+
     private static boolean coveredAttack(List<PlayingTechniqueDetector.Word> words,
             PlayingTechniqueDetector.Word candidate) {
         for (var word : words) {

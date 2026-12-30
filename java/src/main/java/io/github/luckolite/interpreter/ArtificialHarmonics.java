@@ -2131,12 +2131,29 @@ final class ArtificialHarmonics {
             for (int cx = Math.round(x - gap * .4f); cx <= Math.round(x + gap * .4f); cx++) {
                 int distance = (shaft - cx) * direction;
                 if (distance < gap * .3f || distance > gap * .85f) continue;
-                if (!enclosedCounter(gray, width, height, cx, cy, gap * .76f, gap * .25f)
-                        && !(allowSplitCounter && splitDiamondCounter(gray, width, height, cx, cy, gap)))
-                    continue;
-                for (float size : DiamondSizes.VALUES) {
+                sizes: for (float size : DiamondSizes.VALUES) {
                     float radius = gap * size;
                     if (Math.abs(distance - radius) > gap * .23f) continue;
+                    int outline = 0, outside = 0, exposedSides = 0;
+                    for (int dx : ProbeSigns.VALUES)
+                        for (int dy : ProbeSigns.VALUES) {
+                            int edge = 0, paper = 0;
+                            for (int i = 1; i <= 3; i++) {
+                                float f = i * .25f;
+                                float px = dx * radius * f, py = dy * radius * (1 - f);
+                                if (dark(gray, width, height, Math.round(cx + px), Math.round(cy + py)))
+                                    edge++;
+                                if (!dark(gray, width, height, Math.round(cx + px * 1.45f),
+                                        Math.round(cy + py * 1.45f))) paper++;
+                            }
+                            // Eleven of twelve probes must hit. A side contributing
+                            // zero leaves at most nine hits.
+                            if (edge < 2) continue sizes;
+                            outline += edge;
+                            if (paper > 0) exposedSides++;
+                            outside += paper;
+                        }
+                    if (outline < 11 || outside < 6 || exposedSides < 3) continue;
                     boolean rule = false;
                     for (int row = Math.round(cy - radius); row <= Math.round(cy + radius); row++)
                         if (HarmonicDiamondRaster.horizontalRule(gray, width, height, row, cx, radius)) {
@@ -2144,24 +2161,12 @@ final class ArtificialHarmonics {
                             break;
                         }
                     if (!rule) continue;
-                    int outline = 0, outside = 0, exposedSides = 0;
-                    for (int dx : ProbeSigns.VALUES)
-                        for (int dy : ProbeSigns.VALUES) {
-                            int edge = 0, paper = 0;
-                            for (float f : new float[] {.25f, .5f, .75f}) {
-                                float px = dx * radius * f, py = dy * radius * (1 - f);
-                                if (dark(gray, width, height, Math.round(cx + px), Math.round(cy + py)))
-                                    edge++;
-                                if (!dark(gray, width, height, Math.round(cx + px * 1.45f),
-                                        Math.round(cy + py * 1.45f))) paper++;
-                            }
-                            if (edge >= 2) outline += edge;
-                            if (paper > 0) exposedSides++;
-                            outside += paper;
-                        }
-                    if (outline >= 11 && outside >= 6 && exposedSides >= 3
-                            && !beamOccupiesTouchCounter(gray, width, height, cx, cy, gap, shaft, thirdBeamTip))
-                        return true;
+                    // Counter searches flood-fill paper. Both the counter and
+                    // beam veto depend on the centre, not the tested radius.
+                    if ((enclosedCounter(gray, width, height, cx, cy, gap * .76f, gap * .25f)
+                            || allowSplitCounter && splitDiamondCounter(gray, width, height, cx, cy, gap))
+                            && !beamOccupiesTouchCounter(gray, width, height, cx, cy, gap, shaft, thirdBeamTip)) return true;
+                    break;
                 }
             }
         return false;

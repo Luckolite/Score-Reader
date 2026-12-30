@@ -126,4 +126,31 @@ public final class PrintedForzandoTest {
     private static void fill(byte[] raster, int left, int top, int right, int bottom, int color) {
         for (int y = top; y < bottom; y++) Arrays.fill(raster, y * WIDTH + left, y * WIDTH + right, (byte) color);
     }
+
+    @Test
+    public void ruleCrossingRequiresHookSeparateBowlAndDescendingFoot() {
+        for (int paper : new int[]{246, 148}) {
+            var ink = new byte[WIDTH * HEIGHT];
+            Arrays.fill(ink, (byte) paper);
+            // Sloping spine below a broad upper hook, a hooked foot and the z.
+            for (int i = -22; i <= 13; i++) {
+                int center = 298 - Math.round(.47f * i);
+                fill(ink, center - 4, 150 + i, center + 5, 151 + i, 20);
+            }
+            fill(ink, 304, 124, 320, 132, 20);
+            fill(ink, 291, 134, 312, 139, 20);
+            fill(ink, 279, 160, 296, 166, 20);
+            fill(ink, 311, 142, 328, 159, 20);
+            assertTrue(!PrintedForzando.acrossRule(ink, WIDTH, HEIGHT, 320, 150, 20));
+            fill(ink, 258, 140, 352, 143, 20);
+            assertTrue(PrintedForzando.acrossRule(ink, WIDTH, HEIGHT, 320, 150, 20));
+            for (int[] erased : new int[][]{{298, 120, 325, 134}, {270, 157, 310, 175},
+                    {310, 144, 335, 163}}) {
+                byte[] missing = ink.clone();
+                fill(missing, erased[0], erased[1], erased[2], erased[3], paper);
+                assertTrue(Arrays.toString(erased), !PrintedForzando.acrossRule(missing, WIDTH, HEIGHT, 320, 150, 20));
+            }
+        }
+    }
+
 }

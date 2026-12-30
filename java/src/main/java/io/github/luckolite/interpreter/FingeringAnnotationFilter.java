@@ -150,6 +150,18 @@ final class FingeringAnnotationFilter {
                         && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF
                         && FingeringStaffRuleEvidence.printedStemBeyondWord(
                                 gray, width, height, x, y - .42f*gap, t, b, gap)) continue;
+                // A hollow note above two short ledger rules may be boxed as
+                // a fingering digit. Its step must agree independently in both planes.
+                if (!below && note.staffIndex() == 0 && note.kind() == ScoreNoteEvent.Kind.PITCHED
+                        && (note.staffStep() == 13 || note.staffStep() == 14)
+                        && note.stemDirection() == 0 && note.beamCount() == 0
+                        && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
+                        && raw != null && raw != gray
+                        && owner.top() - y >= gap * 2.25f && owner.top() - y <= gap * 3.55f
+                        && OmrScoreInterpreter.openLedgerStep(gray, width, height,
+                                Math.round(x), Math.round(y), gap) == note.staffStep()
+                        && OmrScoreInterpreter.openLedgerStep(raw, width, height,
+                                Math.round(x), Math.round(y), gap) == note.staffStep()) continue;
                 if (below && WholeHeadPocketEvidence.bassLedgerWhole(note, gray, width, height, x, y, gap))
                     continue;
                 annotation = true;

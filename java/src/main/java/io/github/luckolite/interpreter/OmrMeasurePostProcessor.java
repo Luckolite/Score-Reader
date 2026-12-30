@@ -10846,6 +10846,11 @@ final class OmrMeasurePostProcessor {
     }
 
     static boolean isolatedEighthInk(byte[] gray, int w, int x, int y, float gap, float paper, float slope) {
+        return isolatedEighthInk(gray, w, x, y, gap, paper, slope, null);
+    }
+
+    static boolean isolatedEighthInk(byte[] gray, int w, int x, int y, float gap, float paper, float slope,
+            byte[] source) {
         int bulb = 0, sides = 0, tail = 0, diagonal = 0;
         int pad = Math.round(gap * .48f);
         for (int dy = Math.round(-.68f * gap); dy <= -.17f * gap; dy++) {
@@ -10871,8 +10876,14 @@ final class OmrMeasurePostProcessor {
                 if ((gray[row * w + col] & 255) < 125 * paper && ++above >= .055f * gap * gap) return false;
         for (int col = x - Math.round(.95f * gap); col < x + Math.round(.32f * gap); col++) {
             int upright = 0;
-            for (int row = y - Math.round(1.48f * gap); row < y - Math.round(.34f * gap); row++)
-                if ((gray[row * w + col] & 255) < 125 * paper && ++upright > .80f * gap) return false;
+            for (int row = y - Math.round(1.48f * gap); row < y - Math.round(.34f * gap); row++) {
+                int at = row * w + col;
+                int ink = gray[at] & 255;
+                // Paper correction may join the bulb to a staff line. On the registered
+                // retry, count faint upright pixels only if also dark on the original.
+                if (ink < 125 * paper && (source == null || ink < 100 * paper || (source[at] & 255) < 125)
+                        && ++upright > .80f * gap) return false;
+            }
         }
         return true;
     }

@@ -2961,6 +2961,8 @@ final class OmrScoreInterpreter {
                 if (!unpitched && supportedDistantOwner(labels, gray, annotationGray, width, height,
                         head, staff, physicalStaff)) physicalStaff = staff;
             }
+            if (recoveredHead == null && !unpitched && physicalStaff == staff)
+                recoveredHead = curvedOpenLedger(staff, head, measures, gray, annotationGray, width, height);
             if (recoveredHead != null || gray != null && physicalStaff != null) {
                 float[] frame = recoveredHead != null ? recoveredHead.phase
                         : admissionPitch(labels, gray, width, height, physicalStaff, staff, head, annotationGray);
@@ -5506,6 +5508,7 @@ final class OmrScoreInterpreter {
                     ? new DetectedNote(note.event.withBeamAndStem(2, note.event.stemDirection()),
                             note.head, note.staffGap)
                     : note);
+        removeRuleForzando(detected, gray, annotationGray, width, height);
         removeOpeningHeaderFragments(detected, measures, staffs, annotationGray == null ? gray : annotationGray,
                 width, height);
         removeOwnedSharpFragments(detected, writtenAccidentalChoices, labels, gray, width);
@@ -6073,7 +6076,7 @@ final class OmrScoreInterpreter {
                 float gap = note.staffGap;
                 var event = note.event;
                 if (event.staffCount() == 1 && event.stemDirection() == 0
-                        && (event.staffStep() == 3 || event.staffStep() == 5)
+                        && (event.staffStep() >= 3 && event.staffStep() <= 5)
                         && !accidentalCarryOwners.containsKey(head)
                         && restOwnership.mayRemove(head)) {
                     var bulb = dyadBulbRest(note, joined, measures, rests, gray, annotationGray, width, height);
@@ -13383,6 +13386,52 @@ final class OmrScoreInterpreter {
                         head.centerX, head.centerY + .25f * staff.gap, staff.gap, 1);
     }
 
+    // A stemless filled spot below a sustained attack can be a letter on
+    // the bottom rule. Never use an isolated duration conflict as proof.
+    private static void removeRuleForzando(List<DetectedNote> notes, byte[] gray, byte[] source,
+            int width, int height) {
+        if (gray == source || !sameRaster(gray, source)) return;
+        var aliases = new ArrayList<DetectedNote>();
+        for (var z : notes) {
+            var e = z.event;
+            if (!unmarkedSpot(e) || e.staffStep() < -1 || e.staffStep() > 0) continue;
+            float x = z.head.centerX, y = z.head.centerY, g = z.staffGap;
+            if (!PrintedForzando.acrossRule(gray, width, height, x, y, g)
+                    || !PrintedForzando.acrossRule(source, width, height, x, y, g)) continue;
+            DetectedNote whole = null, foot = null;
+            boolean conflict = false;
+            for (var n : notes) {
+                if (n == z || n.event.measureIndex() != e.measureIndex()) continue;
+                float dx = x - n.head.centerX, dy = n.head.centerY - y;
+                if (whole == null && n.event.staffCount() == 1
+                        && n.event.kind() == ScoreNoteEvent.Kind.PITCHED
+                        && n.event.stemDirection() == 0 && n.event.beamCount() == 0
+                        && n.event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
+                        && Math.abs(dx) < g && dy < -3 * g) whole = n;
+                else if (foot == null && unmarkedSpot(n.event)
+                        && dx > 1.25f * g && dx < 2.3f * g && dy > .45f * g && dy < 1.35f * g)
+                    foot = n;
+                else {
+                    conflict = true;
+                    break;
+                }
+            }
+            if (whole != null && !conflict) {
+                aliases.add(z);
+                if (foot != null) aliases.add(foot);
+            }
+        }
+        if (!aliases.isEmpty()) notes.removeAll(aliases);
+    }
+
+    private static boolean unmarkedSpot(ScoreNoteEvent e) {
+        return e.staffCount() == 1 && e.kind() == ScoreNoteEvent.Kind.PITCHED
+                && e.stemDirection() == 0 && e.beamCount() == 0
+                && e.unbeamedDurationBeats() == 1 && !e.tiedFromPrevious()
+                && e.articulations() == 0 && e.augmentationDots() == 0 && e.tupletDivisor() == 1
+                && e.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+    }
+
     private static void removeOpeningHeaderFragments(List<DetectedNote> detected, List<MeasureRegion> measures,
             List<Staff> staffs, byte[] ink, int width, int height) {
         if (measures.isEmpty()) return;
@@ -15052,7 +15101,7 @@ final class OmrScoreInterpreter {
         int m = n.measureIndex();
         float gap = alias.staffGap;
         if (n.staffCount() != 1 || n.stemDirection() != 0 || n.beamCount() > 1
-                || n.staffStep() != 3 && n.staffStep() != 5 || !regularDenseBeamHead(n)
+                || n.staffStep() < 3 || n.staffStep() > 5 || !regularDenseBeamHead(n)
                 || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                 || n.articulations() != 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
                 || m < 0 || m >= bars.size() || !(gap >= 8 && gap <= 24)
@@ -15075,6 +15124,7 @@ final class OmrScoreInterpreter {
             if (peer == alias || peer.event.measureIndex() != m) continue;
             var e = peer.event;
             if (e.staffCount() != 1 || e.stemDirection() < 0 || !regularDenseBeamHead(e)
+                    || n.staffStep() == 4 && e.beamCount() != 1
                     || Math.abs(peer.head.centerX - x) < 1.05f * gap) return null;
             if (previous == null) {
                 previous = peer;
@@ -15096,6 +15146,25 @@ final class OmrScoreInterpreter {
         float start = first.head.centerX, end = last.head.centerX;
         boolean lead = x < start;
         if (end - start < 3 * gap || !lead && (x <= prior.head.centerX || x >= end)) return null;
+        // A small bulb touching the middle line can be centred on the line.
+        // Require matching dyads and both rests at the measured rule spacing.
+        if (n.staffStep() == 4) {
+            if (lead || columns != 2 || anchor != null || n.beamCount() != 0
+                    || n.unbeamedDurationBeats() != 1 || alias.head.area > gap * gap * .45f
+                    || first.event.staffStep() != last.event.staffStep()) return null;
+            float slope = (last.head.centerY - first.head.centerY) / (end - start);
+            if (Math.abs(slope) > .25f) return null;
+            float local = dyadRuleGap(gray, raw, w, h, start, first.head.centerY, end, sum / columns,
+                    slope, first.event.staffStep());
+            if (local < 7 || local > 24) return null;
+            float axis = first.head.centerY + (first.event.staffStep() * .5f - 2) * local;
+            var inner = registeredDyadRest(gray, raw, w, h, local, start + .85f * local, end,
+                    start, axis, slope, m, bar);
+            if (inner == null || !ownsRestBulb(alias, inner, bar, local, gray, raw, w, h)) return null;
+            var before = registeredDyadRest(gray, raw, w, h, local, bar.left() * w, start,
+                    start, axis, slope, m, bar);
+            return before == null ? null : List.of(before, inner);
+        }
         var rest = registeredDyadRest(gray, raw, w, h, gap, x - .92f * gap, x + 1.85f * gap,
                 x, y + .5f * gap, 0, m, bar);
         if (rest == null || Math.abs(rest.pageY() * h - y - gap * .5f) > .4f * gap) return null;
@@ -15263,7 +15332,7 @@ final class OmrScoreInterpreter {
                 int expected = Math.round(middle + (x - x0) * slope + line * gap);
                 for (int y = expected - spread; y <= expected + spread; y++) {
                     if (y < 2 * gap + 1 || y + 2 * gap + 1 >= h
-                            || !OmrMeasurePostProcessor.isolatedEighthInk(gray, w, x, y, gap, 1, edgeSlope)
+                            || !OmrMeasurePostProcessor.isolatedEighthInk(gray, w, x, y, gap, 1, edgeSlope, edge ? raw : null)
                             || !OmrMeasurePostProcessor.isolatedEighthInk(raw, w, x, y, gap, paper, edgeSlope)
                             || !threeRestRules(gray, raw, w, x, y, gap, slope, paper)) continue;
                     if (first < 0) {
@@ -67054,6 +67123,29 @@ final class OmrScoreInterpreter {
     }
 
 
+
+    /** A bowed edge may lose the centre-line extrapolation entirely. Require the
+     * same short ledgers and aperture in both images at the locally followed gap. */
+    private static RecoveredStaffHead curvedOpenLedger(Staff staff, Component head,
+            List<MeasureRegion> measures, byte[] prepared, byte[] raw, int w, int h) {
+        if (staff == null || staff.index != 0 || staff.count > 2 || staff.printedPhase
+                || staff.pitchTrack == null || staff.pitchTrack.verifiedAt(head.centerX)
+                || staff.clipped != null || staff.bowedPair != null || staff.verifiedSuffix != null
+                || staff.ledgerStepOffset != 0 || head.centerX <= w * .5f + 5 * staff.pitchGap
+                || head.maxX - head.minX + 1 < 1.12f * staff.pitchGap
+                || head.centerY > staff.bottom || raw == prepared || !sameRaster(raw, prepared)) return null;
+        if (staff.registeredPitch != null && staff.registeredPitch.at(head.centerX) != null) return null;
+        if (staff.curl == null) staff.curl = new StaffLocalRules.Curl(prepared, raw, w, h,
+                staff.pitchBottom, staff.pitchGap, staff.pitchSlope);
+        float[] nominal = staff.pitchTrack.at(head.centerX);
+        var local = staff.curl.shifted(head.centerX, nominal[0], nominal[1]);
+        if (local == null || local[0] <= nominal[0]) return null;
+        var measured = new Staff(local[0] - 4 * local[1], local[0], local[1]);
+        int step = distantOpenHead(prepared, raw, w, h, head, measured);
+        if (step == 0 || Math.abs(2 * (local[0] - head.centerY) / local[1] - step) > 1.1f) return null;
+        int bar = containingMeasureForStaff(measures, head.centerX / w, head.centerY / h, staff, h);
+        return bar < 0 ? null : new RecoveredStaffHead(staff, measures.get(bar), local);
+    }
 
     private static RecoveredStaffHead recoveredStaffHead(List<Staff> candidates, Staff ordinary, Component head, List<Component> heads,
             byte[] labels, byte[] prepared, byte[] raw, int width, int height) {

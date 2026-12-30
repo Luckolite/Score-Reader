@@ -219,6 +219,47 @@ public final class RegisteredDyadRestTest {
         assertEquals(-1, splitIndex(false, true));
     }
 
+    @Test public void preparedBridgeAtOnePlaneMustNotInventAUpright() {
+        for (int y : new int[]{Y - 13, Y - 11, Y - 10, Y - 9, Y - 14})
+            gray[y * W + X] = 114;
+        assertFalse(OmrMeasurePostProcessor.isolatedEighthInk(gray, W, X, Y, GAP, 1, 0));
+        assertTrue(OmrMeasurePostProcessor.isolatedEighthInk(gray, W, X, Y, GAP, 1, 0, raw));
+        assertFalse(OmrMeasurePostProcessor.isolatedEighthInk(gray, W, X, Y, GAP, 1, 0, gray.clone()));
+        for (int y = Y - 14; y <= Y - 9; y++) gray[y * W + X] = 0;
+        assertFalse(OmrMeasurePostProcessor.isolatedEighthInk(gray, W, X, Y, GAP, 1, 0, raw));
+    }
+
+    private List<?> centeredAlias(int area, boolean shifted, boolean partner) throws Exception {
+        var notes = new java.util.ArrayList<Object>();
+        for (int x : new int[]{82, 102, 122}) {
+            boolean alias = x == 102;
+            int[] rows = alias ? new int[]{70} : new int[]{86, 98};
+            for (int y : rows) {
+                int step = alias ? 4 : y == 98 ? -2 : shifted && x == 122 ? 1 : 0;
+                var n = new ScoreNoteEvent(0, x / (float) W, step, 0, 1, y / (float) H, false, 0,
+                        alias ? 0 : 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, alias ? 1f : 0f)
+                        .withStemDirection(alias ? 0 : 1);
+                notes.add(IncomingTieGridScenes.make("DetectedNote", n,
+                        IncomingTieGridScenes.make("Component", alias ? area : 100, x - 4, x + 4,
+                                y - 3, y + 3, (float) x, (float) y), 12f));
+            }
+        }
+        var m = OmrScoreInterpreter.class.getDeclaredMethod("dyadBulbRest", notes.get(2).getClass(),
+                List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class);
+        m.setAccessible(true);
+        rest(gray, 106, Y);
+        if (partner) rest(raw, 106, Y);
+        return (List<?>) m.invoke(null, notes.get(2), notes, List.of(new MeasureRegion(0, 1, 0, 1)),
+                List.of(), gray, raw, W, H);
+    }
+
+    @Test public void tinyInnerMarkRequiresTwoRegisteredRests() throws Exception {
+        assertNull(centeredAlias(36, false, false));
+        assertNull(centeredAlias(90, false, true));
+        assertNull(centeredAlias(36, true, true));
+        assertEquals(2, centeredAlias(36, false, true).size());
+    }
+
     private ScoreRestEvent bulb(int direction, int alteration, boolean single, boolean existing, boolean partner) throws Exception {
         var notes = new java.util.ArrayList<Object>();
         for (int x : new int[] {56, 82, 120}) {
