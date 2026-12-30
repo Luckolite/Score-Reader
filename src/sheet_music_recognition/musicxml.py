@@ -1193,7 +1193,9 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             dict(mark, staffIndex=physical_staff(mark)[0], staffCount=3)
             if mark.get('sourcePageIndex') in accompaniment else mark
             for mark in expressions]
-    labels = entering or opening_labels(label_expressions, roster)
+    labels = opening_labels(label_expressions, roster) if not entering else {
+        ((staff, 4) if full_rests else staff): text for staff, text in entering.items()
+    }
     for identity in staffs:
         staff, count = identity if full_rests else (identity, None)
         same_staff = lambda row: physical_staff(row) == identity if full_rests else physical_staff(row)[0] == staff

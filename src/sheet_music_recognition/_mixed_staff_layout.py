@@ -165,10 +165,21 @@ def _systems(page, system_breaks):
         systems.append((count, gap, proved))
         counts_by_measure.extend([count] * (right - left))
         proved_counts.extend([count if proved else 0] * (right - left))
+    # Legacy guides may omit source links. When present, do not transfer
+    # a performance event to a different part than its written head.
+    notes = score.get('notes', ())
+    for event in page.get('events', ()):
+        if 'sourceNoteIndex' not in event:
+            continue
+        owner = event['sourceNoteIndex']
+        if (type(owner) is not int or not 0 <= owner < len(notes)
+                or any(notes[owner].get(k) != event.get(k)
+                       for k in ('measureIndex', 'staffCount', 'staffIndex'))):
+            return []
     for row in (*page.get('events', ()), *score.get('rests', ())):
         measure = row.get('measureIndex')
         if (type(measure) is not int or not 0 <= measure < len(regions)
-                or row.get('staffCount') != counts_by_measure[measure]
+                or type(row.get('staffCount')) is not int or row['staffCount'] != counts_by_measure[measure]
                 or type(row.get('staffIndex')) is not int
                 or not 0 <= row['staffIndex'] < counts_by_measure[measure]):
             return []

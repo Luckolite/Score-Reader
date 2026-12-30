@@ -123,3 +123,35 @@ class ArrangementStaffLayoutTests(unittest.TestCase):
         self.assertFalse(accompaniment_pages(doc))
         self.assertEqual([3,3,0],[len(p.findall('measure[1]/note[pitch]'))
                                  for p in self.export(doc).findall('part')])
+
+    def test_restarts_keep_the_piano_brace_only_if_each_work_proves_the_pair(self):
+        from sheet_music_recognition.staff_layout import has_braced_accompaniment
+        pages = [page((2, 3, 3), i, 1) for i in range(2)]
+        for p in pages:
+            p['printedSystemBraces'] = []
+            for i, region in enumerate(p['score']['measures']):
+                bounds = [region[key] for key in ('left', 'right', 'top', 'bottom')]
+                p['printedSystemBraces'].append(dict(firstMeasureIndex=i, measureCount=1,
+                    staffCount=2 if i == 0 else 3, openingBounds=bounds, closingBounds=list(bounds)))
+        doc = dict(pages=pages)
+        self.assertTrue(has_braced_accompaniment(doc))
+        voice, piano = self.export(doc).findall('part')
+        self.assertEqual([0, 3, 3] * 2, [len(m.findall('note/pitch')) for m in voice.findall('measure')])
+        self.assertEqual('brace', piano.findtext('measure/attributes/part-symbol'))
+        pages[1]['printedSystemBraces'].pop()
+        self.assertFalse(has_braced_accompaniment(doc))
+
+    def test_legacy_events_and_conflicting_retained_note_owners(self):
+        from sheet_music_recognition.staff_layout import retain
+        for change in ({'staffIndex': 1}, {'sourceNoteIndex': 3}, {'sourceNoteIndex': -1},
+                       {'sourceNoteIndex': False}, {'sourceNoteIndex': None}, {'staffCount': 2.0}):
+            with self.subTest(change=change):
+                doc = retain(dict(pages=[page((2, 3, 3), 0, 1)]))
+                self.assertIn('logicalStaffLayout', doc)
+                doc['pages'][0]['events'][0].update(change)
+                self.assertFalse(accompaniment_pages(doc))
+                self.assertNotIn('logicalStaffLayout', retain(doc))
+        legacy = page((2, 3, 3), 0, 1)
+        for event in legacy['events']:
+            del event['sourceNoteIndex']
+        self.assertEqual({0}, accompaniment_pages(dict(pages=[legacy])))

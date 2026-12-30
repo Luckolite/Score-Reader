@@ -40,10 +40,12 @@ def _source_digest(pages):
         score = page.get('score', {})
         notes = [(*occupancy(note), *(note.get(k) for k in ('pageY', 'clefBottomDiatonic', 'kind', 'crossStaffBeam')))
                  for note in score.get('notes', ())]
+        events = [occupancy(event) + (event['sourceNoteIndex'],) if 'sourceNoteIndex' in event
+                  else occupancy(event) for event in page.get('events', ())]
         witness.append((page.get('sourcePage'), _page_origin(page), len(page.get('measureBeats', ())),
                         page.get('printedGrandStaff'), page.get('printedMeasureContinuations'),
                         page.get('tablatureWarnings'), score.get('firstMeasureNumber'), score.get('openingPickup'),
-                        score.get('measures'), notes, [occupancy(event) for event in page.get('events', ())],
+                        score.get('measures'), notes, events,
                         [occupancy(rest) for rest in score.get('rests', ())]))
         if _mixed_staff_layout._BRACES in page:
             witness[-1] += (page[_mixed_staff_layout._BRACES],)
@@ -74,6 +76,17 @@ def _independent_arrangement(previous, following):
             and (later == 1 or 0 < later < earlier))
 
 
+def _arrangements(pages):
+    """Independent sources and printed restarts delimit proofs. A gap never does."""
+    start = 0
+    for i in range(1, len(pages)):
+        if _independent_arrangement(pages[i - 1], pages[i]):
+            yield start, i
+            start = i
+    if pages:
+        yield start, len(pages)
+
+
 def accompaniment_pages(document):
     # Keep proof within bound written runs, including across selected contiguous pages.
     pages = document['pages']
@@ -85,21 +98,19 @@ def accompaniment_pages(document):
     if has_accompaniment(document):
         return frozenset(range(first, end))
     eligible = set()
-    start = first
-    for i in range(first + 1, end + 1):
-        if i < end and not _independent_arrangement(pages[i - 1], pages[i]):
-            continue
-        if start == first and i == end:  # The entire run already rejected above.
+    for start, stop in _arrangements(roster):
+        if start == 0 and stop == len(roster):  # The entire run already rejected above.
             break
-        if _mixed_staff_layout.accompaniment(pages[start:i], system_breaks):
-            eligible.update(range(start, i))
-        start = i
+        if _mixed_staff_layout.accompaniment(roster[start:stop], system_breaks):
+            eligible.update(range(first + start, first + stop))
     return frozenset(eligible)
 
 
 def has_braced_accompaniment(document):
     pages = grand_staff_export.roster_pages(document['pages'])
-    return _mixed_staff_layout.accompaniment(pages, system_breaks, require_braces=True)
+    # A single exported brace spans all arrangements. Each must prove it.
+    return bool(pages) and all(_mixed_staff_layout.accompaniment(
+        pages[start:stop], system_breaks, require_braces=True) for start, stop in _arrangements(pages))
 
 
 _NAMED = 'named-upper-entry'
@@ -129,7 +140,15 @@ def named_entry(document):
         if (isinstance(names, list) and len(names) == 4 and all(isinstance(n, str) and n for n in names)
                 and proof.get('ownershipSha256') == _named_digest(pages, names)):
             return dict(enumerate(names))
-    return upper_entry(pages)
+    # MusicXML uses a single part list. Never borrow a caption or a sighting
+    # from another work, even if both works happen to use the same roster.
+    names = {}
+    for start, stop in _arrangements(pages):
+        current = upper_entry(pages[start:stop])
+        if not current or names and current != names:
+            return {}
+        names = current
+    return names
 
 
 def retain(document):

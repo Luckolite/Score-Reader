@@ -219,3 +219,51 @@ class BoundRoleTest(unittest.TestCase):
                 if type(bad) is int:
                     p['score']['notes'][0]['measureIndex'] = bad
                 self.assertFalse(printed_staff_labels.upper_entry([p]))
+
+    def test_names_survive_full_measure_rests_on_compact_and_expanded_pages(self):
+        from sheet_music_recognition import staff_layout
+        for count in (3, 4):
+            with self.subTest(count=count):
+                pages = bound_pages((count, 4, 4, 3))
+                p = pages[0]
+                score = p['score']
+                bar = score['measures'][0]
+                score['measures'] = [dict(bar, right=.57), dict(bar, left=.57)]
+                source = score['clockContextSource']
+                for word in source['partWords']:
+                    word['measureAfterLast'] = 2
+                score['rests'] += [dict(r, measureIndex=1, positionInMeasure=.5,
+                                        durationBeats=4, kind='FULL_MEASURE') for r in score['rests']]
+                source.update(measureCount=2, restCount=len(score['rests']))
+                p.update(measureBeats=[4, 4], totalBeats=8)
+                for later in pages[1:]:
+                    later['score']['firstMeasureNumber'] += 1
+                doc = staff_layout.retain(dict(pages=pages))
+                with TemporaryDirectory() as directory:
+                    path = Path(directory) / 'silent.musicxml'
+                    musicxml.write_musicxml(doc, path)
+                    xml = ET.parse(path)
+                self.assertEqual(['Flute', 'Violin', 'Viola', 'Cello'],
+                                 [n.text for n in xml.findall('.//part-name')])
+
+    def test_separate_works_need_independent_agreeing_role_evidence(self):
+        from sheet_music_recognition import staff_layout
+        first, second = bound_pages(), bound_pages()
+        for p in second:
+            p['score']['clockContextSource']['origin']['documentSha256'] = '3' * 64
+        doc = staff_layout.retain(dict(pages=first + second))
+        self.assertEqual(['Flute', 'Violin', 'Viola', 'Cello'], list(staff_layout.named_entry(doc).values()))
+        played, _ = staff_layout.playback(doc)
+        self.assertTrue(all(staff_layout.sound_staff(played['pages'][i]['events'][0]) == (4, 1)
+                            for i in (0, 3, 4, 7)))
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'works.musicxml'
+            musicxml.write_musicxml(doc, path)
+            xml = ET.parse(path)
+        self.assertEqual([0, 3, 3, 0] * 2, [len(m.findall('note/pitch')) for m in xml.findall('part[1]/measure')])
+        for p in second:
+            for word in p['score']['clockContextSource']['partWords']:
+                if word['text'] == 'Flute':
+                    word.update(text='Oboe', canonicalPart='oboe', textSha256=sha256(b'Oboe').hexdigest())
+        self.assertTrue(staff_layout.named_entry(dict(pages=second)))
+        self.assertFalse(staff_layout.named_entry(doc))
