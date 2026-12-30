@@ -4330,6 +4330,14 @@ final class OctaveMarkDetector {
                 int second = end;
                 while (second < bottom && !hookStrokeInk(gray, width, x, second)) second++;
                 if (second - end < gap * .28f || second - end > gap * .9f) continue;
+                // A widening letter stem can lose its clear right flank without
+                // breaking the stroke. Require paper through the hook itself.
+                int clear = 0;
+                for (int row = end; row < second; row++) {
+                    int pixel = row * width + x;
+                    if ((gray[pixel] & 255) >= 165 && (gray[pixel - 1] & 255) >= 165) clear++;
+                }
+                if (clear < gap * .2f) continue;
                 int tail = hookStrokeEnd(gray, width, x, second, bottom);
                 if (tail - second >= shortestDash
                         && tail < bottom && Math.abs(tail - 1 - box.bottom) <= gap * .25f)

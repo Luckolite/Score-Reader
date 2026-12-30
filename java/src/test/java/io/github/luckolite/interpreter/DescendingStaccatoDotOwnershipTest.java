@@ -125,4 +125,39 @@ public class DescendingStaccatoDotOwnershipTest {
                 if (Math.pow((x - cx) / (double) rx, 2) + Math.pow((y - cy) / (double) ry, 2) <= 1)
                     gray[y * WIDTH + x] = 0;
     }
+
+    @Test
+    public void returningStepNeedsIndependentDotsAndBothBeamSpans() throws Exception {
+        assertEquals(0, returningStep(true, true, true, false));
+        assertEquals(1, returningStep(false, true, true, false));
+        assertEquals(1, returningStep(true, false, true, false));
+        assertEquals(1, returningStep(true, true, false, false));
+        assertEquals(1, returningStep(true, true, true, true));
+    }
+
+    private static int returningStep(boolean firstMark, boolean lastMark, boolean complete, boolean augmentation)
+            throws Exception {
+        var gray = new byte[WIDTH * HEIGHT];
+        Arrays.fill(gray, (byte) 255);
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = component.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var neighbors = new java.util.ArrayList<>();
+        for (int x : new int[]{41, 74, 109}) {
+            int y = x == 74 ? 72 : 64;
+            oval(gray, x, y, 11, 8);
+            rectangle(gray, x - 11, y, x - 9, 128);
+            neighbors.add(ctor.newInstance(280, x - 11, x + 11, y - 8, y + 8, (float) x, (float) y));
+        }
+        twoRails(gray, 30, complete ? 98 : 65, 128);
+        if (firstMark) oval(gray, 41, 46, 3, 3);
+        if (lastMark) oval(gray, 109, 46, 3, 3);
+        oval(gray, augmentation ? 61 : 74, 55, 3, 3);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("countAugmentationDots",
+                List.class, component, float.class, byte[].class, int.class, int.class,
+                boolean.class, List.class, List.class);
+        method.setAccessible(true);
+        return (int) method.invoke(null, List.of(), neighbors.get(0), STAFF_GAP, gray, WIDTH, HEIGHT,
+                false, List.of(), neighbors);
+    }
 }

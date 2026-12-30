@@ -231,7 +231,13 @@ final class ClosedVoltaFirstEnding {
         byte[] mask = new byte[w * h];
         var boxes = new ArrayList<SelectorBox>();
         SelectorBox best = null;
-        for (float contrast : !turned ? CONTRAST_LEVELS : TURN_LEVELS) {
+        float[] levels = turned ? TURN_LEVELS : CONTRAST_LEVELS;
+        // A fine diagonal can join the foot of a two before the next
+        // coarse step. Sample intermediate levels with the same shape gates.
+        int steps = turned && value == 2 ? 2 : 1;
+        for (int i = 0; i <= (levels.length - 1) * steps; i++) {
+            float contrast = levels[i / steps];
+            if (i % steps != 0) contrast = (contrast + levels[i / steps + 1]) * .5f;
             int threshold = dark + Math.round((paper - dark) * contrast);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++)
@@ -335,17 +341,22 @@ final class ClosedVoltaFirstEnding {
             if (x < 1 || x >= width - 1 || armEnd < 0 || armEnd >= width) continue;
             for (int y = top; y <= bottom; y++) {
                 if (left != null && Math.abs(y - left.roofY()) > (x - left.x()) * .035f) continue;
-                if (!darkCenter(ink, width, x, y)) continue;
-                int horizontal = 0, vertical = 0;
-                for (int k = 3; k <= arm; k++) if (nearRoofInk(ink, width, x + armDirection * k, y)) horizontal++;
-                if (horizontal < (arm - 2) * .78f) continue;
-                for (int k = 1; k <= depth; k++) if (darkCenter(ink, width, x, y + k)) vertical++;
-                if (vertical < .83f * depth || vertical + horizontal <= most) continue;
-                most = vertical + horizontal;
+                int strength = hookStrength(ink, width, x, y, armDirection, arm, depth);
+                if (strength <= most) continue;
+                most = strength;
                 best = new Hook(x, y);
             }
         }
         return best;
+    }
+
+    private static int hookStrength(byte[] ink, int width, int x, int y, int direction, int arm, int depth) {
+        if (!darkCenter(ink, width, x, y)) return -1;
+        int horizontal = 0, vertical = 0;
+        for (int k = 3; k <= arm; k++) if (nearRoofInk(ink, width, x + direction * k, y)) horizontal++;
+        if (horizontal < (arm - 2) * .78f) return -1;
+        for (int k = 1; k <= depth; k++) if (darkCenter(ink, width, x, y + k)) vertical++;
+        return vertical < .83f * depth ? -1 : vertical + horizontal;
     }
 
     private static boolean darkCenter(byte[] ink, int width, int x, int y) {
@@ -491,6 +502,17 @@ final class ClosedVoltaFirstEnding {
                 || !pairedDigit(first, original, prepared, source, w, h, gap, 1)) return null;
         var close = hook(prepared, w, h, high, right, -1, first);
         var closeRaw = hook(source, w, h, high, right, -1, original);
+        // Whitening can leave the tip of a sloping roof slightly below the
+        // normal clearance. Require the entire new corner at the same pixels
+        // in both exposures and keep the original proof on the source.
+        if (close == null && closeRaw != null) {
+            close = hook(prepared, w, h, high, right, -1, first, 1.55f);
+            if (close == null || Math.abs(close.x() - closeRaw.x()) > gap * .3f
+                    || Math.abs(close.roofY() - closeRaw.roofY()) > gap * .45f
+                    || hookStrength(source, w, close.x(), close.roofY(), -1,
+                            Math.round(2.9f * gap), Math.round(1.55f * gap)) < 0) return null;
+            closeRaw = close;
+        }
         if (close == null || closeRaw == null || !near(close, closeRaw, gap)
                 || !roof(prepared, w, h, first, close, gap) || !roof(source, w, h, original, closeRaw, gap)) return null;
         int start = Math.round(bars.get(boundary).left() * w);
@@ -549,6 +571,17 @@ final class ClosedVoltaFirstEnding {
     // staff so the opposite edge cannot snap to an earlier row.
     static EndingPair inlinePair(List<MeasureRegion> bars, int boundary, int end,
             PlayingTechniqueDetector.Staff staff, byte[] gray, byte[] raw, int w, int h) {
+        return inlinePair(bars, boundary, end, staff, gray, raw, w, h, false);
+    }
+
+    static EndingPair onStrip(List<MeasureRegion> bars, int boundary, int end,
+            PlayingTechniqueDetector.Staff staff, byte[] gray, byte[] raw, int w, int h) {
+        return inlinePair(bars, boundary, end, staff, gray, raw, w, h, true);
+    }
+
+    private static EndingPair inlinePair(List<MeasureRegion> bars, int boundary, int end,
+            PlayingTechniqueDetector.Staff staff, byte[] gray, byte[] raw, int w, int h, boolean strip) {
+        float reach = strip ? 4.25f : 4.8f;
         float gap = staff.gap(), cy = (staff.top() + staff.bottom()) * .5f / h;
         int right = Math.round(bars.get(boundary - 1).right() * w);
         int finish = Math.round(bars.get(end - 1).right() * w);
@@ -558,12 +591,12 @@ final class ClosedVoltaFirstEnding {
             if (cy < bar.top() || cy > bar.bottom()) break;
             int left = Math.round(bar.left() * w);
             if (right - left < gap * 8) continue;
-            var a = hook(gray, w, h, staff, left, 1, null, 1.4f, 4.8f);
+            var a = hook(gray, w, h, staff, left, 1, null, 1.4f, reach);
             if (a == null) continue;
-            var b = hook(raw, w, h, staff, left, 1, null, 1.4f, 4.8f);
+            var b = hook(raw, w, h, staff, left, 1, null, 1.4f, reach);
             if (b == null || !near(a, b, gap) || !pairedDigit(a, b, gray, raw, w, h, gap, 1)) continue;
-            var c = hook(gray, w, h, staff, right, -1, a, 1.4f, 4.8f);
-            var d = hook(raw, w, h, staff, right, -1, b, 1.4f, 4.8f);
+            var c = hook(gray, w, h, staff, right, -1, a, 1.4f, reach);
+            var d = hook(raw, w, h, staff, right, -1, b, 1.4f, reach);
             if (c == null || d == null || !near(c, d, gap)
                     || !sharedCoveredRoof(gray, raw, w, h, a, c, b, d, gap)) continue;
             // The second numeral is inset beyond the common upright.
@@ -571,7 +604,7 @@ final class ClosedVoltaFirstEnding {
             if (!pairedDigit(new Hook(c.x() + pad, c.roofY() - lift), new Hook(d.x() + pad, d.roofY() - lift),
                     gray, raw, w, h, gap, 2)) continue;
             boolean closed = end > boundary + 1;
-            if (closed ? !pairedReturn(gray, raw, w, h, c, d, finish, gap)
+            if (closed ? !pairedReturn(gray, raw, w, h, c, d, finish, gap, strip)
                     : !openTail(gray, w, h, c, finish, gap) || !openTail(raw, w, h, d, finish, gap)) continue;
             if (result != null) return null;
             result = new EndingPair(
@@ -583,8 +616,8 @@ final class ClosedVoltaFirstEnding {
 
     // The return hook may lean. Require the connected roof and downstroke on
     // both source planes, not just a long horizontal fragment above the staff.
-    private static boolean pairedReturn(byte[] gray, byte[] raw, int w, int h, Hook a, Hook b, int end, float gap) {
-        int left = end - Math.round(1.9f * gap), right = end + Math.round(.7f * gap);
+    private static boolean pairedReturn(byte[] gray, byte[] raw, int w, int h, Hook a, Hook b, int end, float gap, boolean strip) {
+        int left = end - Math.round((strip ? 3.8f : 1.9f) * gap), right = end + Math.round(.7f * gap);
         if (left <= a.x() + 5 * gap || right + gap >= w) return false;
         int drift = Math.round((end - a.x()) * .035f);
         for (int x = left; x <= right; x++) {

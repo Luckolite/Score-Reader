@@ -146,4 +146,39 @@ public class NavigationSegnoGlyphsTest {
                         H,
                         List.of(new PlayingTechniqueDetector.Staff(184, 248, 16, 0, 1))));
     }
+
+    private void heavySign(boolean bothDots) {
+        line(111, 90, 111, 86);
+        line(111, 86, 108, 84);
+        line(108, 84, 102, 87);
+        line(102, 87, 102, 93);
+        line(102, 93, 125, 110);
+        line(125, 110, 125, 116);
+        line(125, 116, 119, 119);
+        line(119, 119, 116, 117);
+        line(116, 117, 116, 113);
+        line(99, 119, 128, 84);
+        line(103, 106, 110, 104);
+        dot(103, 106);
+        if (bothDots) {
+            line(124, 97, 117, 99);
+            dot(124, 97);
+        }
+    }
+
+    @Test
+    public void joinedDotsRequireBothCurlOpeningsOnBothImages() {
+        heavySign(true);
+        byte[] source = gray.clone();
+        assertEquals(1, NavigationSegnoGlyphs.detect(gray, source, W, H, staffs).size());
+        assertTrue(NavigationSegnoGlyphs.detect(gray, W, H, staffs).isEmpty());
+        for (int y = 87; y <= 95; y++) Arrays.fill(source, y * W + 101, y * W + 114, (byte) 0);
+        assertTrue(NavigationSegnoGlyphs.detect(gray, source, W, H, staffs).isEmpty());
+    }
+
+    @Test
+    public void oneJoinedDotDoesNotProveTheSign() {
+        heavySign(false);
+        assertTrue(NavigationSegnoGlyphs.detect(gray, gray.clone(), W, H, staffs).isEmpty());
+    }
 }

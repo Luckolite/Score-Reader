@@ -27,7 +27,17 @@ public class CompactOctaveHookTest {
         assertEquals(List.of(0, 0, 0), recognize(true, true, 104, true));
     }
 
+    @Test
+    public void continuousLetterStemCannotImitateTwoDashes() {
+        assertEquals(List.of(0, 0, 0), recognize(true, true, 104, false, true));
+    }
+
     private static List<Integer> recognize(boolean corner, boolean tail, int noteY, boolean ambiguous) {
+        return recognize(corner, tail, noteY, ambiguous, false);
+    }
+
+    private static List<Integer> recognize(boolean corner, boolean tail, int noteY,
+            boolean ambiguous, boolean shoulder) {
         byte[] gray = new byte[W * H];
         Arrays.fill(gray, (byte) 255);
         for (int cy : new int[] {65, 78}) {
@@ -43,6 +53,10 @@ public class CompactOctaveHookTest {
         }
         if (tail)
             for (int y = 78; y <= 85; y++) gray[y * W + 89] = 0;
+        // The right edge disappears, but ink still joins both ends.
+        if (shoulder)
+            for (int y = 67; y < 78; y++)
+                for (int x = 89; x <= 92; x++) gray[y * W + x] = 0;
         List<ScoreNoteEvent> notes = List.of(note(70, noteY), note(ambiguous ? 73 : 105, 104),
                 note(155, 157));
         return OctaveMarkDetector.apply(List.of(),

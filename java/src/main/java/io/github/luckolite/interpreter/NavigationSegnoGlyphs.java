@@ -99,11 +99,14 @@ final class NavigationSegnoGlyphs {
                             || w / h < .55f
                             || w / h > .95f) continue;
                     float glyphGap = Math.max(gap, Math.max(w / 3f, h / 3.5f));
-                    if (!SegnoFragmentInk.matches(gray, width, height, l, top + t, r, top + b, glyphGap)
-                            && (source == null || source == gray || source.length != gray.length
-                                    || !SegnoFragmentInk.darkDotCores(gray, width, height, l, top + t, r, top + b, glyphGap)
-                                    || !SegnoFragmentInk.darkDotCores(source, width, height, l, top + t, r, top + b, glyphGap)))
-                        continue;
+                    boolean separate = SegnoFragmentInk.matches(gray, width, height, l, top + t, r, top + b, glyphGap);
+                    if (!separate) {
+                        if (source == null || source == gray || source.length != gray.length) continue;
+                        boolean cores = SegnoFragmentInk.darkDotCores(gray, width, height, l, top + t, r, top + b, glyphGap)
+                                && SegnoFragmentInk.darkDotCores(source, width, height, l, top + t, r, top + b, glyphGap);
+                        if (!cores && !(joined(gray, width, l, top + t, r, top + b, gap)
+                                && joined(source, width, l, top + t, r, top + b, gap))) continue;
+                    }
                     float cx = (l + r) * .5f / width, cy = (2 * top + t + b) * .5f / height;
                     if (result.stream()
                             .anyMatch(
@@ -127,5 +130,50 @@ final class NavigationSegnoGlyphs {
             }
         }
         return List.copyOf(result);
+    }
+
+    // A heavy impression may join the side dots to the diagonal at every
+    // threshold. Both curls must have open counters, dark outer lobes and
+    // clear paper beyond their dots. Check each half by rotating it 180Â°.
+    private static boolean joined(byte[] ink, int stride, int left, int top, int right, int bottom, float gap) {
+        int w = right - left + 1, h = bottom - top + 1;
+        if (w < 12 || h < 16 || w > 2.6f * gap || h > 3.2f * gap || w < .64f * h) return false;
+        return curl(ink, stride, left, top, w, h, 1)
+                && curl(ink, stride, right, bottom, w, h, -1);
+    }
+
+    private static boolean curl(byte[] ink, int stride, int x, int y, int w, int h, int direction) {
+        int origin = y * stride + x, dy = direction * stride;
+        int rim = Math.max(tone(ink, origin, direction, dy, w, h, .13f, .21f),
+                tone(ink, origin, direction, dy, w, h, .40f, .15f));
+        int opening = Math.min(tone(ink, origin, direction, dy, w, h, .27f, .23f),
+                tone(ink, origin, direction, dy, w, h, .50f, .29f));
+        if (opening < rim + 30 || tone(ink, origin, direction, dy, w, h, .30f, .40f) + 30 > opening)
+            return false;
+        int paper = tone(ink, origin, direction, dy, w, h, .66f, .13f);
+        int dot = tone(ink, origin, direction, dy, w, h, .88f, .38f);
+        if (paper < dot + 42 || tone(ink, origin, direction, dy, w, h, .91f, .52f) < dot + 30)
+            return false;
+        // Follow the slash from this corner into the crossing.
+        for (int i = 1; i <= 5; i++) {
+            float f = i * .10f;
+            int px = x + Math.round((1 - f) * (w - 1) * direction);
+            int py = y + Math.round(f * (h - 1) * direction);
+            int darkest = 255;
+            for (int row = py - 1; row <= py + 1; row++)
+                for (int col = px - 1; col <= px + 1; col++)
+                    darkest = Math.min(darkest, ink[row * stride + col] & 255);
+            if (darkest + 35 > paper) return false;
+        }
+        return true;
+    }
+
+    private static int tone(byte[] ink, int origin, int dx, int dy, int w, int h, float u, float v) {
+        int left = Math.round((u - .045f) * w), right = Math.round((u + .045f) * w);
+        int top = Math.round((v - .045f) * h), bottom = Math.round((v + .045f) * h);
+        int sum = 0;
+        for (int i = top; i < bottom; i++)
+            for (int j = left; j < right; j++) sum += ink[origin + i * dy + j * dx] & 255;
+        return sum / ((right - left) * (bottom - top));
     }
 }

@@ -67795,6 +67795,13 @@ final class OmrScoreInterpreter {
     private static boolean adjacentShortStepStaccatoRun(
             byte[] gray, int width, int height, Component head, Component dot,
             List<Component> nearby, float gap) {
+        return adjacentShortStepStaccatoRun(gray, width, height, head, dot, nearby, gap, false)
+                || adjacentShortStepStaccatoRun(gray, width, height, head, dot, nearby, gap, true);
+    }
+
+    private static boolean adjacentShortStepStaccatoRun(
+            byte[] gray, int width, int height, Component head, Component dot,
+            List<Component> nearby, float gap, boolean turn) {
         float advance = dot.centerX - head.centerX;
         if (gap < 8 || gap > 26 || advance < gap * 1.76f || advance > gap * 2.20f
                 || head.maxX - head.minX + 1 < gap) return false;
@@ -67802,7 +67809,7 @@ final class OmrScoreInterpreter {
         for (var next : nearby) {
             float step = next.centerY - head.centerY;
             float markHeight = next.centerY - dot.centerY;
-            if (step <= gap * .57f || step > gap * .64f
+            if ((turn ? step < gap * .35f : step <= gap * .57f) || step > gap * .64f
                     || markHeight < gap * .94f || markHeight > gap * 1.22f
                     || Math.abs(next.centerX - dot.centerX) > gap * .13f
                     || next.minY - dot.maxY < gap * .25f
@@ -67810,28 +67817,54 @@ final class OmrScoreInterpreter {
             if (following != null) return false;
             following = next;
         }
-        if (following == null
-                || !isolatedUpperStaccato(gray, width, height, head, gap, .94f, 1.27f)
-                || !isolatedUpperStaccato(gray, width, height, following, gap, .94f, 1.27f))
-            return false;
+        if (following == null) return false;
+        // The next step can continue downward or turn back up. In either
+        // case require a separate centered articulation above all three heads.
         Component third = null;
         for (var next : nearby) {
             float spacing = next.centerX - following.centerX;
-            float step = next.centerY - following.centerY;
-            if (spacing < gap * 1.80f || spacing > gap * 2.18f
+            float step = (next.centerY - following.centerY) * (turn ? -1 : 1);
+            if (spacing < gap * 1.80f || spacing > gap * (turn ? 2.35f : 2.18f)
                     || step < gap * .35f || step > gap * .62f
                     || next.maxX - next.minX + 1 < gap) continue;
             if (third != null) return false;
             third = next;
         }
-        if (third == null
+        if (third == null) return false;
+        if (turn) {
+            if (dot.area < .04f * gap * gap || dot.area > .20f * gap * gap
+                    || !centeredRunDot(gray, width, height, head, gap)
+                    || !centeredRunDot(gray, width, height, third, gap)) return false;
+        } else if (!isolatedUpperStaccato(gray, width, height, head, gap, .94f, 1.27f)
+                || !isolatedUpperStaccato(gray, width, height, following, gap, .94f, 1.27f)
                 || !isolatedUpperStaccato(gray, width, height, third, gap, .94f, 1.27f)) return false;
         int[] a = attachedRawStem(gray, width, height, head, gap);
         int[] b = attachedRawStem(gray, width, height, following, gap);
         int[] c = attachedRawStem(gray, width, height, third, gap);
-        return a != null && b != null && c != null && a[2] == 1 && b[2] == 1 && c[2] == 1
-                && twoSharedBeamRails(gray, width, height, a, b, gap, 1.72f)
-                && twoSharedBeamRails(gray, width, height, b, c, gap, 1.72f);
+        if (a == null || b == null || c == null || a[2] != 1 || b[2] != 1 || c[2] != 1) return false;
+        // At a turn, allow half a pixel of quantization in the rail sampling.
+        // Both adjacent spans must resolve at the same scale.
+        for (int i = 0; i <= (turn ? 2 : 0); i++) {
+            float scale = gap + (i == 0 ? 0 : i == 1 ? -.5f : .5f);
+            if (twoSharedBeamRails(gray, width, height, a, b, scale, 1.72f)
+                    && twoSharedBeamRails(gray, width, height, b, c, scale, 1.72f)) return true;
+        }
+        return false;
+    }
+
+    private static boolean centeredRunDot(byte[] gray, int width, int height, Component head, float gap) {
+        if (isolatedUpperStaccato(gray, width, height, head, gap, .94f, 1.27f)) return true;
+        // At small scales the core may be only two pixels wide.
+        int left = Math.round(head.centerX - .53f * gap), right = Math.round(head.centerX + .53f * gap);
+        int top = Math.round(head.centerY - 1.65f * gap), bottom = Math.round(head.centerY - .58f * gap);
+        if (left < 0 || top < 0 || right >= width || bottom >= height) return false;
+        var marks = darkDotComponentsInBox(gray, width, left, right, top, bottom, gap, 145);
+        if (marks.size() != 1) return false;
+        var mark = marks.get(0);
+        float above = head.centerY - mark.centerY;
+        return above >= .94f * gap && above <= 1.27f * gap
+                && Math.abs(mark.centerX - head.centerX) < .14f * gap
+                && mark.area >= .04f * gap * gap && mark.area <= .19f * gap * gap;
     }
 
     /** A detached core belongs to the full fingering numeral above the following attack. */

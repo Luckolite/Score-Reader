@@ -22,6 +22,16 @@ final class CaptionedRepeatEdge {
 
     static Witness find(byte[] gray, int width, int height, float anchor, float nominalCenter,
             float gap, boolean closing) {
+        return find(gray, width, height, anchor, nominalCenter, gap, closing, false);
+    }
+
+    static Witness onStrip(byte[] gray, int width, int height, float anchor, float nominalCenter,
+            float gap, boolean closing) {
+        return find(gray, width, height, anchor, nominalCenter, gap, closing, true);
+    }
+
+    private static Witness find(byte[] gray, int width, int height, float anchor, float nominalCenter,
+            float gap, boolean closing, boolean strip) {
         if (gray == null || width <= 0 || height <= 0 || gray.length != (long) width * height
                 || !Float.isFinite(anchor) || !Float.isFinite(nominalCenter) || !Float.isFinite(gap)
                 || gap < 5 || gap > Math.min(width, height) / 15f
@@ -33,8 +43,28 @@ final class CaptionedRepeatEdge {
         int musicRight = Math.round(anchor + gap * (closing ? -4f : 9.5f));
         if (begin < gap * 3 || end >= width - gap * 3 || musicLeft < 0 || musicRight > width)
             return null;
-        int center = staffCenter(gray, width, nominalCenter, gap, musicLeft, musicRight);
+        int center = strip ? staffCenter(gray, width, nominalCenter, gap, musicLeft, musicRight, .45f, 3)
+                : staffCenter(gray, width, nominalCenter, gap, musicLeft, musicRight);
         if (center < 0) return null;
+        var witness = findAtCenter(gray, width, center, gap, begin, end, closing, strip);
+        if (witness != null || strip || closing) return witness;
+        int near = adjacentCenter(gray, width, nominalCenter, gap, anchor, center, false);
+        return near < 0 ? null : findAtCenter(gray, width, near, gap, begin, end, false, false);
+    }
+
+    // A distant caption or beam can replace an outer rule in the staff fit.
+    // Retry a one-space displacement only on a separately supported local staff.
+    private static int adjacentCenter(byte[] gray, int width, float nominal, float gap,
+            float anchor, int center, boolean closing) {
+        int left = Math.round(anchor + (closing ? -4 : 1) * gap);
+        int right = Math.round(anchor + (closing ? -1 : 4) * gap);
+        int near = staffCenter(gray, width, nominal, gap, left, right, 1.55f, 4);
+        float shift = Math.abs(near - center);
+        return shift >= .72f * gap && shift <= 1.28f * gap ? near : -1;
+    }
+
+    private static Witness findAtCenter(byte[] gray, int width, int center, float gap,
+            int begin, int end, boolean closing, boolean strip) {
         var rails = uprightInk(gray, width, center, gap, begin, end);
         Witness result = null;
         for (int i = 1; i < rails.size(); i++) {
@@ -44,6 +74,8 @@ final class CaptionedRepeatEdge {
             if (innerWidth < 2 || innerWidth > gap * .62f || outerWidth < Math.max(innerWidth * 1.35f, gap * .4f)
                     || outerWidth > gap * 1.3f || space < 2 || space > gap * .95f) continue;
             var dots = pairedDots(gray, width, center, gap, closing ? inner.first : inner.last, closing ? -1 : 1);
+            if (dots == null && strip && !closing)
+                dots = pairedDots(gray, width, center, gap, inner.last, 1, true);
             if (dots == null) continue;
             if (result != null) return null;
             result = new Witness((left.last + right.first) * .5f / width, center, dots);
@@ -52,7 +84,18 @@ final class CaptionedRepeatEdge {
     }
 
     private static int staffCenter(byte[] gray, int width, float nominalCenter, float gap, int left, int right) {
-        int first = Math.round(nominalCenter - gap * 3.7f), last = Math.round(nominalCenter + gap * 3.7f);
+        return staffCenter(gray, width, nominalCenter, gap, left, right, 1.55f, 3);
+    }
+
+    static int rowCenter(byte[] gray, int width, float nominalCenter, float gap, int left, int right) {
+        return staffCenter(gray, width, nominalCenter, gap, left, right, 3, 4);
+    }
+
+    private static int staffCenter(byte[] gray, int width, float nominalCenter, float gap, int left, int right,
+            float radius, int minimum) {
+        float extent = radius == 1.55f ? 3.7f : radius + 2.15f;
+        float supportFraction = radius == 1.55f ? .56f : .47f;
+        int first = Math.round(nominalCenter - gap * extent), last = Math.round(nominalCenter + gap * extent);
         int[] horizontalSupport = new int[last - first + 1];
         int neighbor = Math.round(gap * .30f) * width;
         for (int y = first; y <= last; y++) {
@@ -64,8 +107,8 @@ final class CaptionedRepeatEdge {
         }
         int bestCenter = -1, bestRails = 2, bestSupport = 0;
         float[] spacings = {.91f * gap, gap, 1.09f * gap};
-        for (int center = Math.round(nominalCenter - gap * 1.55f);
-                center <= Math.round(nominalCenter + gap * 1.55f); center++) {
+        for (int center = Math.round(nominalCenter - gap * radius);
+                center <= Math.round(nominalCenter + gap * radius); center++) {
             for (float spacing : spacings) {
                 int realRails = 0, support = 0;
                 for (int line = -2; line <= 2; line++) {
@@ -74,10 +117,10 @@ final class CaptionedRepeatEdge {
                     for (int y = Math.max(first, Math.round(ideal - gap * .15f));
                             y <= Math.min(last, Math.round(ideal + gap * .15f)); y++)
                         best = Math.max(best, horizontalSupport[y - first]);
-                    if (best > (right - left) * .56f) realRails++;
+                    if (best > (right - left) * supportFraction) realRails++;
                     support += best;
                 }
-                if (realRails >= 3 && (realRails > bestRails || realRails == bestRails
+                if (realRails >= minimum && (realRails > bestRails || realRails == bestRails
                         && (support > bestSupport || support == bestSupport
                                 && Math.abs(center - nominalCenter) < Math.abs(bestCenter - nominalCenter)))) {
                     bestRails = realRails;
@@ -113,8 +156,20 @@ final class CaptionedRepeatEdge {
     }
 
     private static DotPair pairedDots(byte[] gray, int width, int center, float gap, int inner, int side) {
-        int[] left = scaled(gap, -.55f,-.45f,-.4f), right = scaled(gap,.4f,.45f,.55f);
-        int[] dot = {-2,-1,0,1,2}, paperSamples = new int[3], dotSamples = new int[5];
+        return pairedDots(gray, width, center, gap, inner, side, false);
+    }
+
+    private static DotPair pairedDots(byte[] gray, int width, int center, float gap, int inner, int side,
+            boolean narrow) {
+        return pairedDots(gray, width, center, gap, inner, side, narrow, .8f);
+    }
+
+    private static DotPair pairedDots(byte[] gray, int width, int center, float gap, int inner, int side,
+            boolean narrow, float tolerance) {
+        int[] left = narrow ? scaled(gap, -.42f, -.36f, -.3f) : scaled(gap, -.55f, -.45f, -.4f);
+        int[] right = narrow ? scaled(gap, .3f, .36f, .42f) : scaled(gap, .4f, .45f, .55f);
+        int[] dot = narrow ? new int[]{-1, 0, 1} : new int[]{-2, -1, 0, 1, 2};
+        int[] paperSamples = new int[3], dotSamples = new int[dot.length];
         int top = Math.round(center - 1.6f * gap), bottom = Math.round(center + 1.6f * gap);
         for (int distance = Math.round(gap * .40f); distance <= Math.round(gap * 1.35f); distance++) {
             int x = inner + side * distance;
@@ -129,12 +184,12 @@ final class CaptionedRepeatEdge {
                     if (start < 0) start = y;
                     peak = Math.max(peak, contrast);
                 } else if (start >= 0) {
-                    if (y - start >= gap * .13f && y - start <= gap * .8f && peak >= 55) {
+                    if (y - start >= gap * (narrow ? .11f : .13f) && y - start <= gap * .8f && peak >= (narrow ? 34 : 55)) {
                         float middle = (start + y - 1) * .5f;
                         for (float upper : spots) {
                             float spacing = middle - upper;
                             if (spacing >= gap * .62f && spacing <= gap * 1.32f
-                                    && Math.abs((middle + upper) * .5f - center) <= gap * .8f)
+                                    && Math.abs((middle + upper) * .5f - center) <= gap * tolerance)
                                 return new DotPair(x, upper, middle);
                         }
                         spots.add(middle);
@@ -166,22 +221,32 @@ final class CaptionedRepeatEdge {
                 && nominal >= 5 * gap && nominal < height - 5 * gap)) return null;
         int center = staffCenter(ink, width, nominal, gap, Math.round(anchor - 8 * gap), Math.round(anchor - 4 * gap));
         if (center < 0) return null;
+        var witness = closingAtCenter(ink, width, center, anchor, gap);
+        if (witness != null) return witness;
+        int near = adjacentCenter(ink, width, nominal, gap, anchor, center, true);
+        return near < 0 ? null : closingAtCenter(ink, width, near, anchor, gap);
+    }
+
+    private static Witness closingAtCenter(byte[] ink, int width, int center, float anchor, float gap) {
         var rails = uprightInk(ink, width, center, gap, Math.round(anchor - 1.8f * gap),
                 Math.round(anchor + 1.8f * gap));
         if (rails.isEmpty() || rails.size() > 2) return null;
         int first = rails.get(0).first(), last = rails.get(rails.size() - 1).last();
         if (last - first < .9f * gap || last - first > 1.75f * gap) return null;
-        var dots = pairedDots(ink, width, center, gap, first, -1);
-        if (dots == null || Math.abs(dots.center() - center) > gap * .48f) return null;
-        int inset = Math.round(.25f * gap);
-        for (int slit = first + inset; slit < first + gap * .70f && slit + inset * 2 <= last; slit++) {
-            int clear = 0;
-            for (int y = Math.round(center - 1.6f * gap); y < center + 1.6f * gap; y++) {
-                int i = y * width + slit;
-                int core = Math.max(ink[i - inset] & 255, Math.max(ink[i + inset] & 255, ink[i + 2 * inset] & 255));
-                if (core < 116 && (ink[i] & 255) >= core + 38) clear++;
+        var dots = pairedDots(ink, width, center, gap, first, -1, false, .48f);
+        if (dots == null) return null;
+        // A fractional inset can miss a dark core by one pixel. Verify the
+        // complete slit on either adjacent sample grid, never mixing rows.
+        for (int inset = Math.round(.25f * gap); inset <= Math.ceil(.25f * gap); inset++) {
+            for (int slit = first + inset; slit < first + gap * .70f && slit + inset * 2 <= last; slit++) {
+                int clear = 0;
+                for (int y = Math.round(center - 1.6f * gap); y < center + 1.6f * gap; y++) {
+                    int i = y * width + slit;
+                    int core = Math.max(ink[i - inset] & 255, Math.max(ink[i + inset] & 255, ink[i + 2 * inset] & 255));
+                    if (core < 116 && (ink[i] & 255) >= core + 38) clear++;
+                }
+                if (clear >= .73f * gap) return new Witness(slit / (float) width, center, dots);
             }
-            if (clear >= .73f * gap) return new Witness(slit / (float) width, center, dots);
         }
         return null;
     }

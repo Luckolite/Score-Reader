@@ -64,6 +64,57 @@ public class TurnedEndingTest {
         assertEquals(List.of(0, 1, 2, 3, 1, 2, 4, 5, 6), read(page(), page()));
     }
 
+    @Test public void beamInDistantWindowDoesNotShiftRepeatByOneSpace() {
+        var original = page();
+        // Cover the first rule and add a strong beam below the staff.
+        rect(original, 345, 120, 72, 2, 255);
+        rect(original, 345, 200, 72, 2, 20);
+        assertEquals(List.of(0, 1, 2, 3, 1, 2, 4, 5, 6), read(original, original.clone()));
+        var absent = original.clone();
+        rect(absent, 273, 140, 6, 24, 255);
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6), read(original, absent));
+    }
+
+    @Test public void offCenterSpeckDoesNotHideTheCenteredClosingDots() {
+        var ink = page();
+        rect(ink, 825, 132, 21, 36, 255);
+        for (int y : new int[]{134, 144, 160}) rect(ink, 833, y, 6, 6, 20);
+        assertEquals(List.of(0, 1, 2, 3, 1, 2, 4, 5, 6), read(ink, ink.clone()));
+        var erased = ink.clone();
+        rect(erased, 833, 160, 6, 6, 255);
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6), read(ink, erased));
+    }
+
+    @Test public void slopingRoofRequiresTheSameCornerInBothImages() {
+        var fixed = page();
+        rect(fixed, 672, 70, 185, 47, 255);
+        for (int x = 672; x <= 856; x++) rect(fixed, x, 85 + (x - 672) / 35, 1, 2, 20);
+        rect(fixed, 672, 85, 3, 30, 20);
+        rect(fixed, 854, 90, 3, 30, 20);
+        rect(fixed, 688, 95, 5, 23, 20);
+        for (int i = 0; i < 9; i++) rect(fixed, 688 - i / 2, 95 + i, 5, 1, 20);
+        rect(fixed, 684, 115, 13, 3, 20);
+        var original = fixed.clone();
+        rect(original, 816, 85, 41, 2, 20);
+        rect(original, 854, 85, 3, 5, 20);
+        assertEquals(List.of(0, 1, 2, 3, 1, 2, 4, 5, 6), read(original, fixed));
+        rect(original, 854, 90, 3, 30, 255);
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6), read(original, fixed));
+    }
+
+    @Test public void secondEndingDigitSeparatesOnlyInANarrowContrastBand() {
+        var ink = page();
+        rect(ink, 161, 275, 5, 22, 20);
+        for (int y = 278; y < 298; y++)
+            for (int x = 132; x < 146; x++)
+                if (ink[y * W + x] == 20) ink[y * W + x] = 50;
+        rect(ink, 134, 298, 2, 7, 61);
+        assertEquals(List.of(0, 1, 2, 3, 1, 2, 4, 5, 6), read(ink, ink.clone()));
+        var erased = ink.clone();
+        rect(erased, 132, 278, 14, 20, 255);
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6), read(ink, erased));
+    }
+
     @Test public void removingOneWitnessFromOnePlaneLeavesTheRegionUnclaimed() {
         byte[] original = page();
         for (int[] cut : new int[][] {{245, 120, 37, 65}, {672, 70, 40, 30}, {831, 140, 10, 27},
@@ -117,4 +168,48 @@ public class TurnedEndingTest {
         }
     }
 
+
+    private static int shift(int x) {
+        return Math.round((x - 455) * .08f);
+    }
+
+    private static byte[] tilted(byte[] plane) {
+        byte[] image = new byte[W * H];
+        Arrays.fill(image, (byte) 255);
+        for (int x = 0; x < W; x++)
+            for (int y = 50; y < 200; y++) image[(y + shift(x)) * W + x] = plane[y * W + x];
+        return image;
+    }
+
+    private static List<Integer> slopedRoute(byte[] prepared, byte[] source,
+            List<PlayingTechniqueDetector.Staff> rows) {
+        var bars = new ArrayList<MeasureRegion>();
+        for (var bar : INLINE) {
+            float dy = shift(Math.round((bar.left() + bar.right()) * W * .5f)) / (float) H;
+            bars.add(new MeasureRegion(bar.left(), bar.right(), bar.top() + dy, bar.bottom() + dy));
+        }
+        var marks = new ArrayList<PrintedRepeatGlyphs.Mark>();
+        var endings = new ArrayList<PrintedEndingBrackets.Mark>();
+        PrintedRepeatNavigation.recoverCurvedEndings(bars, rows, prepared, source, W, H, marks, endings, List.of());
+        return ScoreNavigationPlan.create(bars.size(),
+                PrintedRepeatNavigation.assemble(marks, endings, 0).directions()).sourceMeasures();
+    }
+
+    @Test public void tiltedStaffCarriesBothSelectors() {
+        assertEquals(List.of(0, 1, 2, 3, 1, 4, 5),
+                slopedRoute(tilted(inlinePage()), tilted(inlinePage()), STAFFS));
+    }
+
+    @Test public void projectionCannotSupplyMissingRulesOrSymbols() {
+        var expected = List.of(0, 1, 2, 3, 4, 5);
+        for (int[] missing : new int[][] {{70, 115, 800, 75}, {245, 115, 40, 75}, {595, 138, 9, 30},
+                {449, 79, 20, 24}, {634, 77, 16, 25}, {845, 74, 6, 25}}) {
+            byte[] plane = inlinePage();
+            rect(plane, missing[0], missing[1], missing[2], missing[3], 255);
+            assertEquals(Arrays.toString(missing), expected, slopedRoute(tilted(inlinePage()), tilted(plane), STAFFS));
+        }
+        assertEquals(expected, slopedRoute(tilted(inlinePage()), null, STAFFS));
+        assertEquals(expected, slopedRoute(tilted(inlinePage()), tilted(inlinePage()),
+                List.of(new PlayingTechniqueDetector.Staff(120, 184, 16, 0, 2))));
+    }
 }

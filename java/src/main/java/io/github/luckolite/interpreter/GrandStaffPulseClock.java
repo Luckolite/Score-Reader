@@ -1923,6 +1923,73 @@ final class GrandStaffPulseClock {
         return true;
     }
 
+    // A full-bar chord and a moving voice can share the same staff. An
+    // eighth rest before the chord belongs to the moving voice only when
+    // another staff independently fixes every pulse and the held entrance.
+    private static void sustainedInterval(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, Placement> result) {
+        if (rests.size() > 1 || row.size() < 12) return;
+        var notes = new ArrayList<>(row);
+        notes.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        Lane bass = new Lane(), moving = new Lane(), held = new Lane();
+        ScoreNoteEvent doubled = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != 3 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.augmentationDots() != 0 || n.followingRestBeats() != 0 || n.tiedFromPrevious()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || ScoreNoteTiming.grace(n) || result.containsKey(n)) return;
+            float x = n.positionInMeasure();
+            if (n.leadingRestBeats() != 0 && (n.staffIndex() != 1 || n.beamCount() != 0
+                    || rests.isEmpty() || n.leadingRestBeats() != .5f)) return;
+            if (n.staffIndex() == 2 && n.beamCount() == 1) bass.add(x, .5, i, -1);
+            else if (n.staffIndex() == 1 && n.stemDirection() == -1 && n.beamCount() > 0)
+                moving.add(x, ScoreNoteTiming.writtenDurationBeats(n), i, -1);
+            else if (n.beamCount() == 0 && n.unbeamedDurationBeats() == 2) {
+                if (n.staffIndex() == 1 && n.stemDirection() == 1) held.add(x, 2, i, -1);
+                else if (n.staffIndex() == 0 && doubled == null) doubled = n;
+                else return;
+            } else return;
+        }
+        if (doubled == null || !bass.fills(2) || !held.valid || held.attacks.size() != 1
+                || !moving.valid || moving.attacks.size() < 3 || moving.attacks.size() > 6
+                || rests.isEmpty() && moving.span != 1.5) return;
+        var start = held.attacks.get(0);
+        if (start.owners.size() < 2 || Math.abs(start.x - doubled.positionInMeasure()) > .025f
+                || Math.abs(start.x - bass.attacks.get(0).x) > .025f) return;
+        if (!rests.isEmpty()) {
+            var r = rests.get(0);
+            if (r.staffCount() != 3 || r.staffIndex() != 1 || r.kind() != ScoreRestEvent.Kind.LITERAL
+                    || r.durationBeats() != .5 || !(start.x - r.positionInMeasure() >= -.02f
+                    && start.x - r.positionInMeasure() < .11f)) return;
+        }
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        int next = 0;
+        boolean divided = false;
+        for (int pulse = 1; pulse < 4; pulse++) {
+            float x = bass.attacks.get(pulse).x;
+            if (x - bass.attacks.get(pulse - 1).x < .09f || next == moving.attacks.size()) return;
+            var a = moving.attacks.get(next++);
+            if (Math.abs(x - a.x) > .025f || a.owners.size() < 2) return;
+            float end = pulse == 3 ? 1 : bass.attacks.get(pulse + 1).x;
+            boolean split = next < moving.attacks.size() && moving.attacks.get(next).x < end - .025f;
+            if (split) {
+                divided = true;
+                var b = moving.attacks.get(next++);
+                float phase = (b.x - x) / (end - x);
+                if (pulse == 3 || phase < .35f || phase > .65f || b.owners.size() < 2
+                        || !(a.length == .25 && (b.length == .25 || b.length == .125)
+                        || b.length == .25 && a.length == .125)) return;
+                for (int i : b.owners) plan.put(notes.get(i), new Placement(pulse * .5 + .25, .25, 2));
+            } else if (a.length != .5 && !(divided && pulse == 3 && a.length == .25 && !rests.isEmpty())) return;
+            for (int i : a.owners) plan.put(notes.get(i), new Placement(pulse * .5, split ? .25 : .5, 2));
+        }
+        if (next != moving.attacks.size()) return;
+        for (int i : start.owners) plan.put(notes.get(i), new Placement(0, 2, 2));
+        result.putAll(plan);
+    }
+
+
     // An independently doubled sustain can cover a shorter run on the same
     // staff. Require a printed rest to establish where that run begins.
     private static void nestedAttacks(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
@@ -2245,6 +2312,9 @@ final class GrandStaffPulseClock {
                         && score.measures().get(bar).cadenceQuarterBeats() == 0)
                     AlignedEighthVoice.place(entry.getValue(), span, result);
             }
+            if ((meter == null || meter.numerator() == 2 && meter.denominator() == 4)
+                    && bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                sustainedInterval(entry.getValue(), rests.getOrDefault(bar, List.of()), result);
             if (meter == null || !compound(meter)) {
                 if (!rests.containsKey(bar) && (meter == null || meter.numerator() == meter.denominator() && meter.numerator() <= 4)) {
                     if (score.beamSource().groups().isEmpty()) quarterChords(entry.getValue(), result);

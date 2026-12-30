@@ -319,6 +319,7 @@ final class PrintedRepeatNavigation {
         recoverCoveredEndings(score.measures(), staffs, gray, annotationGray, width, height, repeats, endings);
         recoverTurnedEndings(score.measures(), staffs, gray, annotationGray, width, height, repeats, endings, pendingEndings);
         recoverInlineEndings(score.measures(), staffs, gray, annotationGray, width, height, repeats, endings, pendingEndings);
+        recoverCurvedEndings(score.measures(), staffs, gray, annotationGray, width, height, repeats, endings, pendingEndings);
         var recovered = RepeatBarlineNoteAliases.recoverOutgoing(
                 score.measures(), staffs, repeats, gray, annotationGray, width, height);
         for (var closure : recovered) {
@@ -1386,5 +1387,213 @@ final class PrintedRepeatNavigation {
                         ScorePlaybackDirection.AfterJumpRepeats.DEFAULT,
                         text,
                         List.of()));
+    }
+
+    // Fit the five printed rules across the line. Nominal box centers are
+    // only a search guide. Reject unsupported bends instead of extrapolating.
+    private record Bend(double[] a, double origin, double scale) {
+        double y(double x) {
+            double u = (x - origin) / scale;
+            return a[0] + u * (a[1] + u * (a[2] + u * a[3]));
+        }
+
+        double slope(double x) {
+            double u = (x - origin) / scale;
+            return (a[1] + u * (2 * a[2] + 3 * u * a[3])) / scale;
+        }
+    }
+
+    private static float midX(MeasureRegion bar, int width) {
+        return width * (bar.left() + bar.right()) * .5f;
+    }
+
+    private static Bend bend(byte[] ink, int w, int h, List<MeasureRegion> bars, int begin, int end, float g) {
+        int left = Math.round(midX(bars.get(begin), w) - 2 * g);
+        int right = Math.round(midX(bars.get(end - 1), w) + 3 * g);
+        int step = Math.round(2 * g), span = Math.round(1.2f * g);
+        int n = (right - left) / step;
+        if (n < 12 || n > 128 || left < span || right >= w - span) return null;
+        int[] ys = new int[n];
+        int b = begin;
+        float low = h, high = 0;
+        for (int i = begin; i < end; i++) {
+            float mid = (bars.get(i).top() + bars.get(i).bottom()) * h * .5f;
+            low = Math.min(low, mid);
+            high = Math.max(high, mid);
+        }
+        if (high - low < g * 1.5f || low < 7 * g || high > h - 7 * g) return null;
+        for (int i = 0; i < n; i++) {
+            int x = left + i * step + step / 2;
+            while (b + 1 < end && x >= midX(bars.get(b + 1), w)) b++;
+            float y = (bars.get(b).top() + bars.get(b).bottom()) * h * .5f;
+            if (b + 1 < end) {
+                float xa = midX(bars.get(b), w), xb = midX(bars.get(b + 1), w);
+                if (!(xb > xa)) return null;
+                float next = (bars.get(b + 1).top() + bars.get(b + 1).bottom()) * h * .5f;
+                y += Math.max(0, (x - xa) / (xb - xa)) * (next - y);
+            }
+            if (!(y >= 6 * g && y <= h - 6 * g)) return null;
+            ys[i] = CaptionedRepeatEdge.rowCenter(ink, w, y, g, x - span, x + span);
+        }
+        double origin = left + n * step * .5, scale = n * step * .5;
+        // Center and scale x before solving the cubic normal equations.
+        // Two refits reject samples on adjacent rules or crossing notes.
+        Bend fit = null;
+        for (int pass = 0; pass < 3; pass++) {
+            double[][] m = new double[4][5];
+            int inliers = 0, first = n, last = 0;
+            for (int i = 0; i < n; i++) {
+                int x = left + i * step + step / 2;
+                if (ys[i] < 0 || fit != null && Math.abs(ys[i] - fit.y(x)) > g * (pass == 1 ? .7 : .35)) continue;
+                inliers++;
+                first = Math.min(first, i);
+                last = i;
+                double u = (x - origin) / scale;
+                for (int j = 0; j < 4; j++) {
+                    double v = Math.pow(u, j);
+                    m[j][4] += v * ys[i];
+                    for (int k = 0; k < 4; k++, v *= u) m[j][k] += v;
+                }
+            }
+            if (inliers < n * .55 || first > n * .25 || last < n * .75) return null;
+            for (int j = 0; j < 4; j++) {
+                double pivot = m[j][j];
+                if (!(pivot > 1e-6)) return null;
+                for (int k = j; k <= 4; k++) m[j][k] /= pivot;
+                for (int i = 0; i < 4; i++) if (i != j) {
+                    double c = m[i][j];
+                    for (int k = j; k <= 4; k++) m[i][k] -= c * m[j][k];
+                }
+            }
+            fit = new Bend(new double[]{m[0][4], m[1][4], m[2][4], m[3][4]}, origin, scale);
+        }
+        for (int i = begin; i < end; i++) {
+            var bar = bars.get(i);
+            double x = w * (bar.left() + bar.right()) * .5;
+            double y = h * (bar.top() + bar.bottom()) * .5;
+            if (Math.abs(fit.y(x) - y) > 4 * g || Math.abs(fit.slope(x)) > .35) return null;
+        }
+        return fit;
+    }
+
+    private record Strip(int from, List<MeasureRegion> bars, PlayingTechniqueDetector.Staff staff,
+            byte[] prepared, byte[] source, int width, int height) {
+        PrintedRepeatGlyphs.Mark edge(int i, boolean out) {
+            float x = width * (out ? bars.get(i - 1).right() : bars.get(i).left());
+            float center = (staff.top() + staff.bottom()) * .5f;
+            var a = CaptionedRepeatEdge.onStrip(prepared, width, height, x, center, staff.gap(), out);
+            if (a == null) return null;
+            var b = CaptionedRepeatEdge.onStrip(source, width, height, x, center, staff.gap(), out);
+            var hit = matchedEdge(bars, i, staff, a, b, width, height, out);
+            return hit == null ? null : new PrintedRepeatGlyphs.Mark(from + i, out, hit.x(), 0, 1);
+        }
+    }
+
+    private static Strip project(List<MeasureRegion> bars, int from, int to, Bend fit, float gap, byte[] p, byte[] s,
+            int w, int h, boolean tangent) {
+        int c = Math.round(8 * gap), rows = 2 * c;
+        if (rows > h || (long) rows * w > 4_000_000) return null;
+        byte[] prepared = new byte[rows * w], source = new byte[rows * w];
+        int lo = Math.max(0, Math.round(bars.get(from).left() * w - 9 * gap));
+        int hi = Math.min(w, Math.round(bars.get(to - 1).right() * w + 5 * gap));
+        int above = Math.round(7 * gap), below = Math.round(3 * gap);
+        for (int x = lo; x < hi; x++) {
+            double slope = tangent ? fit.slope(x) : 0;
+            int center = (int) Math.round(fit.y(x));
+            for (int dy = -above; dy <= below; dy++) {
+                int xx = tangent ? x - (int) Math.round(dy * slope) : x;
+                int y = (tangent ? (int) Math.round(fit.y(xx)) : center) + dy;
+                if (xx < 0 || xx >= w || y < 0 || y >= h) continue;
+                int pixel = y * w + xx, target = (c + dy) * w + x;
+                prepared[target] = p[pixel];
+                source[target] = s[pixel];
+            }
+        }
+        var local = new ArrayList<MeasureRegion>();
+        for (int i = from; i < to; i++) {
+            var q = bars.get(i);
+            local.add(new MeasureRegion(q.left(), q.right(), (c - gap * 3) / rows, (c + gap * 3) / rows));
+        }
+        return new Strip(from, local, new PlayingTechniqueDetector.Staff(c - 2 * gap, c + 2 * gap, gap, 0, 1),
+                prepared, source, w, rows);
+    }
+
+    private static PrintedEndingBrackets.Mark shifted(PrintedEndingBrackets.Mark m, int offset) {
+        return new PrintedEndingBrackets.Mark(m.start() + offset, m.end() + offset, m.passes(), m.text(),
+                m.x(), m.staffIndex(), m.staffCount(), m.openRight(), m.precedingRoof());
+    }
+
+    static void recoverCurvedEndings(List<MeasureRegion> bars, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] prepared, byte[] source, int width, int height, List<PrintedRepeatGlyphs.Mark> repeats,
+            List<PrintedEndingBrackets.Mark> endings, List<PrintedRepeatGlyphs.Mark> pending) {
+        if (prepared == null || source == null || prepared == source || staffs == null || bars == null
+                || width <= 0 || height <= 0 || prepared.length != (long) width * height
+                || source.length != prepared.length) return;
+        // Only standalone lines with stable ownership are eligible.
+        for (var row : staffs) if (row.count() != 1 || row.index() != 0) return;
+        Strip current = null;
+        int prior = 0;
+        for (int a = 0, b; a < bars.size(); a = b) {
+            var previous = current;
+            int start = prior;
+            prior = a;
+            current = null;
+            b = a + 1;
+            while (b < bars.size() && bars.get(b).left() >= bars.get(b - 1).right()) b++;
+            if (b - a < 4 || b - a > 128) continue;
+            var staff = uniqueSolo(staffs, bars.get((a + b) / 2), height);
+            if (staff == null) continue;
+            float g = staff.gap();
+            // A displaced end box can reach the next system. Never merge
+            // nearby simultaneous lanes into a single projected staff.
+            boolean mixed = false;
+            for (int j = a; j < b; j++) {
+                var owner = uniqueSolo(staffs, bars.get(j), height);
+                if (owner != null && owner != staff && Math.abs(owner.top() - staff.top()) < 8 * g) mixed = true;
+            }
+            if (mixed) continue;
+            var fit = bend(source, width, height, bars, a, b, g);
+            if (fit == null) continue;
+            if (Math.abs(fit.y(fit.origin()) - (staff.top() + staff.bottom()) * .5) > 2 * g) continue;
+            current = project(bars, a, b, fit, g, prepared, source, width, height, false);
+            if (current == null) continue;
+            for (int i = b - 2; i < b; i++) {
+                var close = current.edge(i - a, true);
+                if (close == null) continue;
+                var pair = ClosedVoltaFirstEnding.onStrip(current.bars(), i - a, b - a, current.staff(),
+                        current.prepared(), current.source(), width, current.height());
+                if (pair == null) {
+                    // Vertical translation preserves stems. Also test the
+                    // local normal when perspective tilts the common hook.
+                    var tilted = project(bars, a, b, fit, g, prepared, source, width, height, true);
+                    if (tilted == null) continue;
+                    var confirmed = tilted.edge(i - a, true);
+                    if (confirmed == null || Math.abs(confirmed.x() - close.x()) * width > .35f * g) continue;
+                    pair = ClosedVoltaFirstEnding.onStrip(tilted.bars(), i - a, b - a, tilted.staff(),
+                            tilted.prepared(), tilted.source(), width, tilted.height());
+                }
+                if (pair == null) continue;
+                var first = shifted(pair.first(), a);
+                var second = shifted(pair.second(), a);
+                if (endings.stream().anyMatch(e -> e.start() < second.end() && e.end() > first.start())) continue;
+                PrintedRepeatGlyphs.Mark open = null;
+                boolean ambiguous = false;
+                for (int j = start; j < i - 1; j++) {
+                    PrintedRepeatGlyphs.Mark mark;
+                    if (j >= a) mark = current.edge(j - a, false);
+                    else if (previous != null) mark = previous.edge(j - previous.from(), false);
+                    else {
+                        var row = uniqueSolo(staffs, bars.get(j), height);
+                        if (row == null) continue;
+                        mark = turnedEdge(bars, j, row, prepared, source, width, height, false);
+                    }
+                    if (mark == null) continue;
+                    if (open != null) { ambiguous = true; break; }
+                    open = mark;
+                }
+                if (!ambiguous && open != null && open.boundary() < first.start())
+                    admitPair(repeats, endings, pending, open, close, new ClosedVoltaFirstEnding.EndingPair(first, second));
+            }
+        }
     }
 }

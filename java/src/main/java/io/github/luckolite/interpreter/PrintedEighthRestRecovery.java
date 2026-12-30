@@ -23,7 +23,9 @@ final class PrintedEighthRestRecovery {
             if (r.staffCount() == 2 && r.staffIndex() == 0 && r.durationBeats() == 1
                     && r.positionInMeasure() < .27f && r.measureIndex() >= 0 && r.measureIndex() < measures.size())
                 rows.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>());
-        if (rows.isEmpty()) return List.of();
+        var found = new ArrayList<Exchange>();
+        displacedRests(found, notes, rests, measures, staffs, gray, raw, w, h);
+        if (rows.isEmpty()) return found;
         var silence = new java.util.HashMap<Integer, List<ScoreRestEvent>>();
         for (var r : rests) if (rows.containsKey(r.measureIndex()))
             silence.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>()).add(r);
@@ -31,7 +33,6 @@ final class PrintedEighthRestRecovery {
             var row = rows.get(n.measureIndex());
             if (row != null) row.add(n);
         }
-        var found = new ArrayList<Exchange>();
         for (var entry : rows.entrySet()) {
             var row = entry.getValue();
             if (row.size() < 6 || row.size() > 8) continue;
@@ -98,6 +99,99 @@ final class PrintedEighthRestRecovery {
         }
         return found;
     }
+
+    // A second voice's opening eighth rest may sit to the left of a sustained
+    // interval. Its bulb alone can receive the beam value of the next attack.
+    private static void displacedRests(List<Exchange> found, List<ScoreNoteEvent> notes,
+            List<ScoreRestEvent> rests, List<MeasureRegion> measures, List<Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h) {
+        for (var n : notes) {
+            int m = n.measureIndex();
+            if (n.staffCount() < 2 || m < 0 || m >= measures.size() || n.stemDirection() != 0
+                    || n.beamCount() < 1 || n.beamCount() > 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.articulations() != 0
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
+            var bar = measures.get(m);
+            float span = w * (bar.right() - bar.left()), x = w * bar.left() + span * n.positionInMeasure();
+            float y = h * n.pageY();
+            for (var staff : staffs) {
+                if (staff.index() != n.staffIndex() || staff.count() != n.staffCount()) continue;
+                var frame = PrintedRestFrameEvidence.restFrame(staff, x);
+                float gap = frame[1];
+                if (!(gap >= 10 && gap <= 40 && x > 2 * gap && x + 2 * gap < w
+                        && y > 2 * gap && y + 2 * gap < h && frame[0] - y > .5f * gap
+                        && frame[0] - y < 2.2f * gap && span > gap * 7)) continue;
+                boolean upper = false, lower = false, later = false, conflict = false;
+                float chord = Float.NaN;
+                for (var other : notes) {
+                    if (other == n || other.measureIndex() != m || other.staffIndex() != n.staffIndex()) continue;
+                    float dx = span * (other.positionInMeasure() - n.positionInMeasure()) / gap;
+                    if (dx < 1.05f || other.staffCount() != n.staffCount()) { conflict = true; break; }
+                    if (dx > 2.1f) {
+                        if (dx < 8 && other.beamCount() > 0) later = true;
+                        continue;
+                    }
+                    if (other.unbeamedDurationBeats() != 2 || other.beamCount() != 0
+                            || Math.abs(dx - chord) > .25f) { conflict = true; break; }
+                    chord = dx;
+                    float dy = (h * other.pageY() - y) / gap;
+                    if (dy < -.65f && dy > -3) upper = true;
+                    else if (dy > 1.85f && dy < 4) lower = true;
+                    else { conflict = true; break; }
+                }
+                if (conflict || !upper || !lower || !later) continue;
+                for (var rest : rests)
+                    if (rest.measureIndex() == m && rest.staffIndex() == n.staffIndex()
+                            && span * (rest.positionInMeasure() - n.positionInMeasure()) < 2 * gap) conflict = true;
+                if (conflict) continue;
+                int cy = Math.round(y), radius = Math.round(.32f * gap);
+                if (possibleStem(gray, w, Math.round(x), cy, gap)
+                        || possibleStem(raw, w, Math.round(x), cy, gap)) continue;
+                for (int cx = Math.round(x) - radius; cx <= Math.round(x) + radius; cx++) {
+                    if (!displacedInk(gray, w, cx, cy, gap) || !displacedInk(raw, w, cx, cy, gap)) continue;
+                    found.add(new Exchange(new ScoreRestEvent(m, n.positionInMeasure(),
+                            (y + gap * .6f) / h, gap * 1.8f / h, n.staffIndex(), n.staffCount(), .5), n));
+                    break;
+                }
+                break;
+            }
+        }
+    }
+
+    private static boolean possibleStem(byte[] ink, int w, int x, int y, float gap) {
+        int start = Math.round(.35f * gap), end = Math.round(1.65f * gap);
+        for (int dx = -Math.round(.85f * gap); dx <= .85f * gap; dx++) {
+            int up = 0, down = 0;
+            for (int dy = start; dy < end; dy++) {
+                if ((ink[(y - dy) * w + x + dx] & 255) < 165) up++;
+                if (dx < -.22f * gap && (ink[(y + dy) * w + x + dx] & 255) < 165) down++;
+            }
+            if (Math.max(up, down) >= .9f * (end - start)) return true;
+        }
+        return false;
+    }
+
+    private static boolean displacedInk(byte[] ink, int w, int x, int y, float gap) {
+        int bulb = 0, bridge = 0, tail = 0, rows = 0;
+        int pad = Math.round(.36f * gap);
+        for (int i = -Math.round(gap * .10f); i <= gap * 1.55f; i++) {
+            int row = (y + i) * w, mid = x + Math.round(.88f * gap - i * .39f);
+            if (i <= gap * .16f) {
+                if ((ink[row + x] & 255) < 165 && (ink[row + mid] & 255) < 170
+                        && (ink[row + mid - Math.round(.42f * gap)] & 255) > 160) bulb++;
+            } else if (i < gap * .5f) {
+                if ((ink[row + x + pad] & 255) < 165) bridge++;
+            } else if (i >= gap * .95f) {
+                rows++;
+                if ((ink[row + mid] & 255) < 165 && (ink[row + mid - pad] & 255) > 175
+                        && (ink[row + mid + pad] & 255) > 175) tail++;
+            }
+        }
+        return bulb >= 2 && bridge >= gap * .2f && tail >= rows * .75f;
+    }
+
 
     /** A small stemless head can be the bulb of a repeated opening eighth rest. */
     static ScoreRestEvent openingBulb(byte[] gray, byte[] raw, int w, int h,
