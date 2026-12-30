@@ -331,4 +331,24 @@ public final class RepeatBarlineNoteAliasesTest {
                         W, H, 317, 325, 321, 70, EDGE));
         }
     }
+
+    @Test public void displacedLeftEdgeMustOwnTheWholeMaskOnBothPlanes() {
+        var bar = new MeasureRegion((float) EDGE / W, 352f / W, .05f, .92f);
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int row = 30; row <= 218; row++) {
+            int x = EDGE - 7 - Math.round((row - 70) * .04f);
+            Arrays.fill(ink, row * W + x - 3, row * W + x + 4, (byte) 20);
+        }
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, ink, ink.clone(), W, H, 309, 318, 314, 70, EDGE));
+        var broken = ink.clone();
+        Arrays.fill(broken, W * 102, W * 152, (byte) 245);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, broken, ink, W, H, 309, 318, 314, 70, EDGE));
+        var note = ink.clone();
+        for (int y = 66; y <= 74; y++) Arrays.fill(note, y * W + 307, y * W + 325, (byte) 20);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, ink, note, W, H, 309, 318, 314, 70, EDGE));
+    }
 }

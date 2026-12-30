@@ -82977,8 +82977,8 @@ final class OmrScoreInterpreter {
         if (extendsBelow && (!exposedLowerTip(gray, w, h, x, shaft[1], bottom, gap, 145)
                 || !exposedLowerTip(raw, w, h, second[0], second[1], bottom, gap, cut))) return false;
         x = Math.max(x, second[0]);
-        return thinRuleTip(gray, w, h, x, bottom, gap, 124)
-                && thinRuleTip(raw, w, h, x, bottom, gap, Math.round(.73f * cut));
+        return thinRuleTip(gray, w, h, x, bottom, gap, 124, extendsBelow)
+                && thinRuleTip(raw, w, h, x, bottom, gap, Math.round(.73f * cut), extendsBelow);
     }
 
     // When the downstem crosses the bottom line, the bare extension
@@ -83003,9 +83003,15 @@ final class OmrScoreInterpreter {
     }
 
     static boolean thinRuleTip(byte[] ink, int w, int h, int x, float bottom, float gap, int cut) {
+        return thinRuleTip(ink, w, h, x, bottom, gap, cut, false);
+    }
+
+    static boolean thinRuleTip(byte[] ink, int w, int h, int x, float bottom, float gap,
+            int cut, boolean exposed) {
         if (ink == null || ink.length != (long) w * h || !(gap >= 10 && gap <= 24)
                 || x < 2 * gap || x + 2 * gap >= w || !(bottom >= 3 * gap && bottom + gap < h)) return false;
         int first = Math.round(1.17f * gap), last = Math.round(1.72f * gap);
+        boolean softened = false;
         for (int side = -1; side <= 1; side += 2) {
             int support = 0, dark = 0, upper = 0;
             for (int dx = first; dx <= last; dx++) {
@@ -83018,8 +83024,22 @@ final class OmrScoreInterpreter {
                 dark += count;
             }
             int columns = last - first + 1;
-            if (support < .85f * columns || dark > columns * gap * .37f
-                    || upper > columns * gap * .36f) return false;
+            if (support < .85f * columns || upper > columns * gap * .36f) return false;
+            if (dark > columns * gap * .37f) {
+                // Only a proved free extension can tolerate a blurred edge on
+                // one flank. Require an unbroken narrow core at half intensity.
+                if (!exposed || softened || dark > columns * (gap * .37f + 2)) return false;
+                int core = 0, widest = 0;
+                for (int row = Math.round(bottom - .44f * gap); row <= bottom + .45f * gap; row++) {
+                    int count = 0;
+                    for (int dx = first; dx <= last; dx++)
+                        if ((ink[row * w + x + side * dx] & 255) < cut / 2) count++;
+                    core += count;
+                    widest = Math.max(widest, count);
+                }
+                if (widest != columns || core > columns * gap * .37f) return false;
+                softened = true;
+            }
             if (side < 0) continue;
             int filled = 0;
             for (int dx = Math.round(.36f * gap); dx <= last; dx++) {

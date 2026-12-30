@@ -46,6 +46,31 @@ public class CameraPerspectiveSamplingTest {
         assertSame(page.gray(), page.corrected());
     }
 
+    @Test public void halfPixelTranslationsKeepEveryInteriorSourceRowAndColumn() {
+        int w = 137, h = 119, outW = 109, outH = 93;
+        byte[] labels = new byte[w * h], gray = new byte[w * h];
+        for (int i = 0; i < labels.length; i++) labels[i] = (byte) (1 + (i % w + 2 * (i / w)) % 5);
+        for (boolean reverse : new boolean[]{false, true}) {
+            for (double delta : new double[]{-1e-8, 0, 1e-8}) {
+                double x = 12.5 + delta, y = 8.5 + delta;
+                double left = (x + (reverse ? outW : 0)) / w, right = (x + (reverse ? 0 : outW)) / w;
+                double top = (y + (reverse ? outH : 0)) / h, bottom = (y + (reverse ? 0 : outH)) / h;
+                var frame = CameraPerspective.fromRollCorners(new CameraPerspective.Point(left, top),
+                        new CameraPerspective.Point(right, top), new CameraPerspective.Point(right, bottom),
+                        new CameraPerspective.Point(left, bottom), outW, outH);
+                var page = frame.rectify(labels, gray, gray, w, h);
+                int tie = delta < 0 ? 0 : 1;
+                for (int row = 0; row < outH; row++) {
+                    int sy = 8 + tie + (reverse ? outH - 1 - row : row);
+                    for (int column = 0; column < outW; column++) {
+                        int sx = 12 + tie + (reverse ? outW - 1 - column : column);
+                        assertEquals(labels[sy * w + sx], page.labels()[row * outW + column]);
+                    }
+                }
+            }
+        }
+    }
+
     private static byte[] filled(int value) {
         byte[] pixels = new byte[WIDTH * HEIGHT];
         Arrays.fill(pixels, (byte) value);

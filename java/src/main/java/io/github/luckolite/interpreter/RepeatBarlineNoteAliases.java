@@ -179,6 +179,14 @@ final class RepeatBarlineNoteAliases {
                 && headY + 8 * upper.gap() < bar.bottom() * height
                 && leaningDivider(prepared, original, width, height, edge, upper.gap(), minX, maxX, headY))
             return true;
+        // The left crop can start beyond a sloping divider. A mask wholly in
+        // that gutter must follow the same uninterrupted core on both planes.
+        if (edge == Math.round(bar.left() * width) && maxX < edge
+                && edge - headX <= .55f * upper.gap() && lower.top() > upper.bottom()
+                && headY >= upper.top() && headY <= upper.bottom()
+                && headY + 8 * upper.gap() < bar.bottom() * height
+                && leaningDivider(prepared, original, width, height, minX + (maxX - minX) / 2,
+                        upper.gap(), minX, maxX, headY)) return true;
         PlayingTechniqueDetector.Staff owner = null;
         for (var staff : List.of(upper, lower)) {
             if (headY < staff.top() - .45f * staff.gap()

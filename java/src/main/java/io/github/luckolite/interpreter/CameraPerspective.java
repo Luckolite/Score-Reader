@@ -266,6 +266,11 @@ final class CameraPerspective {
         int length = outputWidth * outputHeight;
         byte[] rectLabels = labels == null ? null : new byte[length], rectGray = new byte[length];
         byte[] rectCorrected = corrected == gray ? rectGray : new byte[length];
+        // A unit-scale shear can put a whole row or column exactly between pixels.
+        // Homography roundoff must not alternate the nearest-label tie break and
+        // skip a one-pixel rule. Keep interpolated ink and scaled frames unchanged.
+        double labelX = labelOffset(a, b, width, outputWidth);
+        double labelY = labelOffset(e, d, height, outputHeight);
         for (int y = 0; y < outputHeight; y++) {
             double v = (y + .5) / outputHeight;
             for (int x = 0, i = y * outputWidth; x < outputWidth; x++, i++) {
@@ -281,7 +286,7 @@ final class CameraPerspective {
                 double px = (a * u + b * v + c) / w * width - .5;
                 double py = (d * u + e * v + f) / w * height - .5;
                 if (labels != null) {
-                    int nx = (int) Math.floor(px + .5), ny = (int) Math.floor(py + .5);
+                    int nx = (int) Math.floor(px + labelX), ny = (int) Math.floor(py + labelY);
                     rectLabels[i] = nx < 0 || nx >= width || ny < 0 || ny >= height ? 0 : labels[ny * width + nx];
                 }
                 rectGray[i] = interpolate(gray, width, height, px, py);
@@ -289,6 +294,13 @@ final class CameraPerspective {
             }
         }
         return new Rasters(rectLabels, rectGray, rectCorrected, outputWidth, outputHeight);
+    }
+
+    private double labelOffset(double scale, double cross, int source, int target) {
+        double tolerance = 8 * Math.ulp(1.0);
+        return Math.abs(g) + Math.abs(h) + Math.abs(cross) <= tolerance
+                && Math.abs(Math.abs(scale) * source - target) <= tolerance * source
+                ? .5 + tolerance * source : .5;
     }
 
     static byte interpolate(byte[] raster, int width, int height, double x, double y) {

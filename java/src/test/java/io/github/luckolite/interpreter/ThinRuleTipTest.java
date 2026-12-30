@@ -82,4 +82,28 @@ public class ThinRuleTipTest {
         assertFalse(OmrScoreInterpreter.exposedLowerTip(ink, W, H, X, Y + 14, Y, GAP, 130));
         assertFalse(OmrScoreInterpreter.exposedLowerTip(staff(156, 0), W, H, X, Y + 14, Y, GAP, 130));
     }
+
+    @Test public void blurredRuleNeedsAnExposedTipAndOneThinSide() {
+        byte[] ink = staff(214, 0);
+        for (int y = Y - 3; y <= Y + 3; y++)
+            Arrays.fill(ink, y * W + X + 5, y * W + X + 35,
+                    (byte) (Math.abs(y - Y) == 3 ? 82 : 21));
+        assertFalse(bare(ink));
+        assertTrue(OmrScoreInterpreter.thinRuleTip(ink, W, H, X, Y, GAP, 104, true));
+        var broken = ink.clone();
+        for (int row = Y - 3; row <= Y + 3; row++) broken[row * W + X + 21] = 81;
+        assertFalse(OmrScoreInterpreter.thinRuleTip(broken, W, H, X, Y, GAP, 104, true));
+        var staggered = ink.clone();
+        for (int row = Y - 3; row <= Y + 3; row++)
+            for (int dx = 18; dx <= 29; dx++)
+                staggered[row * W + X + dx] = (byte) ((dx + row) % 2 == 0 ? 82 : 10);
+        assertFalse(OmrScoreInterpreter.thinRuleTip(staggered, W, H, X, Y, GAP, 104, true));
+        var both = ink.clone();
+        for (int y = Y - 3; y <= Y + 3; y++)
+            Arrays.fill(both, y * W + X - 35, y * W + X - 5,
+                    (byte) (Math.abs(y - Y) == 3 ? 82 : 21));
+        assertFalse(OmrScoreInterpreter.thinRuleTip(both, W, H, X, Y, GAP, 104, true));
+        mark(ink, X + 1, X + 37, Y - 3, Y + 3);
+        assertFalse(OmrScoreInterpreter.thinRuleTip(ink, W, H, X, Y, GAP, 104, true));
+    }
 }
