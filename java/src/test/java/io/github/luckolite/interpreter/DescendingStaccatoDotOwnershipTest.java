@@ -201,4 +201,39 @@ public class DescendingStaccatoDotOwnershipTest {
         method.setAccessible(true);
         return (int) method.invoke(null, List.of(), head, 16f, gray, WIDTH, HEIGHT, true);
     }
+
+    @Test public void descendingMiddleHasItsOwnHigherDot() throws Exception {
+        assertEquals(true, middle(true, true, true, false));
+        assertEquals(false, middle(false, true, true, false));
+        assertEquals(false, middle(true, false, true, false));
+        assertEquals(false, middle(true, true, false, false));
+        assertEquals(false, middle(true, true, true, true));
+    }
+
+    private static boolean middle(boolean first, boolean second, boolean rails, boolean augmentation)
+            throws Exception {
+        var gray = new byte[WIDTH * HEIGHT];
+        Arrays.fill(gray, (byte) 255);
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = component.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var neighbors = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            int x = 41 + i * 33, y = 64 + 8 * i;
+            oval(gray, x, y, 11, 8);
+            rectangle(gray, x - 11, y, x - 9, 128);
+            neighbors.add(ctor.newInstance(280, x - 11, x + 11, y - 8, y + 8, (float) x, (float) y));
+        }
+        twoRails(gray, 30, rails ? 98 : 65, 128);
+        if (first) oval(gray, 41, 47, 3, 3);
+        if (second) oval(gray, 74, 47, 3, 3);
+        oval(gray, augmentation ? 94 : 106, 63, 3, 3);
+        int dx = augmentation ? 94 : 106;
+        Object mark = ctor.newInstance(29, dx - 3, dx + 3, 60, 66, (float) dx, 63f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("descendingMiddleStaccato",
+                byte[].class, int.class, int.class, component, component, List.class, float.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, gray, WIDTH, HEIGHT, neighbors.get(1),
+                mark, neighbors, STAFF_GAP);
+    }
 }

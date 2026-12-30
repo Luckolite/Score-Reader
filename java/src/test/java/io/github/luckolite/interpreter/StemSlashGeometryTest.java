@@ -53,4 +53,31 @@ public class StemSlashGeometryTest {
         oval(166, 98, 4, 3);
         assertEquals(2, notes().size());
     }
+
+    @Test public void darkShaftRequiresUnbrokenColumnsAndNoPrintedWing() {
+        byte[] p = new byte[W * H];
+        Arrays.fill(p, (byte) 223);
+        for (int i = 80; i <= 140; i++) Arrays.fill(p, W * i + 155, W * i + 162, (byte) 40);
+        assertTrue(StemStrokeEvidence.throughShaft(p, p.clone(), W, H, 16, 160, 110));
+        byte[] cut = p.clone();
+        Arrays.fill(cut, W * 115 + 155, W * 115 + 162, (byte) 223);
+        assertFalse(StemStrokeEvidence.throughShaft(p, cut, W, H, 16, 160, 110));
+        for (int i = 103; i <= 117; i++) Arrays.fill(cut, W * i + 155, W * i + 177, (byte) 40);
+        assertFalse(StemStrokeEvidence.throughShaft(p, cut, W, H, 16, 160, 110));
+        assertFalse(StemStrokeEvidence.throughShaft(p, p, W, H, 16, 160, 110));
+    }
+
+    @Test public void aStemOnEitherSideKeepsTheHead() {
+        byte[] p = new byte[W * H];
+        Arrays.fill(p, (byte) 235);
+        Arrays.fill(p, W * 110 + 120, W * 110 + 200, (byte) 12);
+        for (int y = 104; y < 118; y++) Arrays.fill(p, W * y + 153, W * y + 169, (byte) 15);
+        assertTrue(OmrScoreInterpreter.separatedRuleIsland(p, p.clone(), W, H, 160, 110, 16));
+        for (int d : new int[]{-1, 1}) {
+            byte[] stem = p.clone();
+            for (int j = 0; j < 28; j++) stem[(110 + d * j) * W + 167] = 15;
+            assertFalse(OmrScoreInterpreter.separatedRuleIsland(stem, p, W, H, 160, 110, 16));
+            assertFalse(OmrScoreInterpreter.separatedRuleIsland(p, stem, W, H, 160, 110, 16));
+        }
+    }
 }

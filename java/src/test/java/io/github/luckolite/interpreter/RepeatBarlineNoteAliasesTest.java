@@ -55,6 +55,11 @@ public final class RepeatBarlineNoteAliasesTest {
         for (int y = 103; y <= 117; y++)
             Arrays.fill(pixels, y * W + 276, y * W + 295, (byte) 20);
         org.junit.Assert.assertTrue(burr(pixels, pixels.clone()));
+        // Compare the sampled span with the nearest representable pixel span.
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.dividerBurr(
+                pixels, pixels.clone(), W, H, 15.6f, 277, 303, 101, 119));
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.dividerBurr(
+                pixels, pixels.clone(), W, H, 15.6f, 276, 303, 101, 119));
         var ledger = pixels.clone();
         Arrays.fill(ledger, 110 * W + 259, 110 * W + 300, (byte) 20);
         org.junit.Assert.assertFalse(burr(pixels, ledger));

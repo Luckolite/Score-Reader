@@ -60,7 +60,7 @@ final class RepeatBarlineNoteAliases {
     static boolean dividerBurr(byte[] a, byte[] b, int w, int h, float gap,
             int left, int right, int top, int bottom) {
         if (a == null || b == null || a == b || a.length != (long) w * h || b.length != a.length
-                || !(gap >= 9 && gap <= 30) || right - left < .8f * gap || right - left > 1.65f * gap
+                || !(gap >= 9 && gap <= 30) || right - left < .8f * gap || right - left > Math.round(1.65f * gap)
                 || bottom - top < .7f * gap || bottom - top > 1.65f * gap) return false;
         int x = (left + right) / 2, y = (top + bottom) / 2;
         if (x < 4 * gap || x + 4 * gap >= w || y < 5 * gap || y + 6 * gap >= h) return false;

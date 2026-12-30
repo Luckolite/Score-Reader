@@ -9972,9 +9972,57 @@ final class OmrScoreInterpreter {
         }
         return owners;
     }
+    private static boolean detachedRuleTip(byte[] gray, byte[] raw, int w, int h, Component head,
+            Staff staff, List<Component> heads) {
+        float gap = staff.pitchGap;
+        if (staff.count != 2 || staff.index != 0 || !(gap >= 12 && gap <= 26)
+                || raw == gray || !sameRaster(gray, raw) || head.area > 1.02f * gap * gap
+                || head.maxX - head.minX + 1 > gap * 1.26f || head.maxY - head.minY + 1 > gap * 1.18f)
+            return false;
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        if (Math.abs(staffRuleAt(staff, 4, x, w) - gap - y) > .18f * gap
+                || !separatedRuleIsland(gray, raw, w, h, x, y, gap)
+                || attachedRawStem(gray, w, h, head, gap) != null
+                || attachedRawStem(raw, w, h, head, gap) != null) return false;
+        // The upper ledger note owns the descending shaft. A genuine lower
+        // chord member would join the shaft, not sit centred past its end.
+        for (Component owner : heads) {
+            if (Math.abs(owner.minX - x) > gap * .3f || owner.area < 1.55f * gap * gap
+                    || y - owner.centerY < 5 * gap || y - owner.centerY > 7.5f * gap) continue;
+            int[] a = attachedRawStem(gray, w, h, owner, gap);
+            int[] b = attachedRawStem(raw, w, h, owner, gap);
+            if (a != null && b != null && Math.abs(a[0] - x) <= .28f * gap
+                    && Math.abs(b[0] - x) <= .28f * gap && Math.abs(a[0] - b[0]) <= .15f * gap
+                    && Math.min(a[1], b[1]) >= y - 1.2f * gap) return true;
+        }
+        return false;
+    }
+
+    static boolean separatedRuleIsland(byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {
+        if (x < 2 * gap || x + 2 * gap >= w || y < gap || y + gap >= h) return false;
+        int inner = Math.round(gap), outer = Math.round(1.4f * gap);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            if (!ruledShoulder(gray, raw, w, x, y, gap, 0, dir, inner, outer)) return false;
+            boolean clear = false;
+            for (int j = Math.round(.63f * gap); j <= .92f * gap; j++) {
+                int offset = (y + dir * j) * w + x;
+                int darkest = 255;
+                for (int i = -inner; i <= inner; i++)
+                    darkest = Math.min(darkest, Math.min(gray[offset+i] & 255, raw[offset+i] & 255));
+                if (darkest >= 140) {
+                    clear = true;
+                    break;
+                }
+            }
+            if (!clear) return false;
+        }
+        return true;
+    }
+
     private static boolean bottomRuleMark(byte[] labels, byte[] gray, byte[] raw, int w, int h,
             Component head, Staff staff, List<Component> heads) {
         float gap = staff.pitchGap;
+        if (detachedRuleTip(gray, raw, w, h, head, staff, heads)) return true;
         if (gap < 10 || gap > 30 || staff.count != 2 || !sameRaster(gray, raw) || labels == null
                 || head.area > gap*gap*.42f || head.maxX-head.minX > gap*1.05f
                 || head.maxY-head.minY > gap*.9f) return false;
@@ -47681,7 +47729,11 @@ final class OmrScoreInterpreter {
                         break;
                     }
                 }
-                if (isolatedStroke) {
+                if (isolatedStroke || candidate.area <= .62f * gap * gap
+                        && candidateWidth <= 1.15f * gap && candidateHeight <= .8f * gap
+                        && Math.abs(candidate.centerX - stem[0]) <= .6f * gap
+                        && StemStrokeEvidence.throughShaft(gray, raw, width, height, gap,
+                                Math.round(candidate.centerX), Math.round(candidate.centerY))) {
                     fragments.add(candidate);
                     break;
                 }
@@ -72598,7 +72650,8 @@ final class OmrScoreInterpreter {
             byte[] gray, int width, int height, Component head, Component dot,
             List<Component> nearby, float gap) {
         return adjacentShortStepStaccatoRun(gray, width, height, head, dot, nearby, gap, false)
-                || adjacentShortStepStaccatoRun(gray, width, height, head, dot, nearby, gap, true);
+                || adjacentShortStepStaccatoRun(gray, width, height, head, dot, nearby, gap, true)
+                || descendingMiddleStaccato(gray, width, height, head, dot, nearby, gap);
     }
 
     private static boolean adjacentShortStepStaccatoRun(
@@ -72654,19 +72707,62 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // A line note in a descending run has its own dot a space and a half above.
+    // The next note's articulation then lies in the apparent augmentation lane.
+    private static boolean descendingMiddleStaccato(byte[] gray, int width, int height,
+            Component head, Component dot, List<Component> nearby, float gap) {
+        float advance = dot.centerX - head.centerX;
+        if (gap < 9 || gap > 24 || advance < gap * 1.65f || advance > gap * 2.23f
+                || head.centerY - dot.centerY < gap * .32f || head.centerY - dot.centerY > gap * .72f
+                || dot.area < .03f * gap * gap || dot.area > .18f * gap * gap) return false;
+        Component first = null, last = null;
+        for (var n : nearby) {
+            float dx = n.centerX - head.centerX;
+            float dy = (n.centerY - head.centerY) * Math.signum(dx);
+            if (Math.abs(dx) < gap * 1.73f || Math.abs(dx) > gap * 2.43f
+                    || dy < gap * .35f || dy > gap * .63f || n.maxX - n.minX + 1 < gap) continue;
+            if (dx < 0) {
+                if (first != null) return false;
+                first = n;
+            } else {
+                if (last != null) return false;
+                last = n;
+            }
+        }
+        if (first == null || last == null || Math.abs(last.centerX - dot.centerX) > gap * .15f
+                || last.centerY - dot.centerY < gap * .91f || last.centerY - dot.centerY > gap * 1.22f
+                || last.minY - dot.maxY < gap * .23f
+                || !centeredRunDot(gray, width, height, first, gap)
+                || !centeredRunDot(gray, width, height, head, gap, 1.35f, 1.68f)) return false;
+        int[] a = attachedRawStem(gray, width, height, first, gap);
+        int[] b = attachedRawStem(gray, width, height, head, gap);
+        int[] c = attachedRawStem(gray, width, height, last, gap);
+        if (a == null || b == null || c == null || a[2] != 1 || b[2] != 1 || c[2] != 1) return false;
+        for (float scale = gap; scale >= gap - 1; scale -= .5f)
+            if (twoSharedBeamRails(gray, width, height, a, b, scale, 1.72f)
+                    && twoSharedBeamRails(gray, width, height, b, c, scale, 1.72f)) return true;
+        return false;
+    }
+
     private static boolean centeredRunDot(byte[] gray, int width, int height, Component head, float gap) {
-        if (isolatedUpperStaccato(gray, width, height, head, gap, .94f, 1.27f)) return true;
+        return centeredRunDot(gray, width, height, head, gap, .94f, 1.27f);
+    }
+
+    private static boolean centeredRunDot(byte[] gray, int width, int height, Component head, float gap,
+            float near, float far) {
+        if (isolatedUpperStaccato(gray, width, height, head, gap, near, far)) return true;
         // At small scales the core may be only two pixels wide.
         int left = Math.round(head.centerX - .53f * gap), right = Math.round(head.centerX + .53f * gap);
-        int top = Math.round(head.centerY - 1.65f * gap), bottom = Math.round(head.centerY - .58f * gap);
+        int top = Math.round(head.centerY - (far + .38f) * gap), bottom = Math.round(head.centerY - (near - .36f) * gap);
         if (left < 0 || top < 0 || right >= width || bottom >= height) return false;
         var marks = darkDotComponentsInBox(gray, width, left, right, top, bottom, gap, 145);
         if (marks.size() != 1) return false;
         var mark = marks.get(0);
         float above = head.centerY - mark.centerY;
-        return above >= .94f * gap && above <= 1.27f * gap
+        return above >= near * gap && above <= far * gap
                 && Math.abs(mark.centerX - head.centerX) < .14f * gap
-                && mark.area >= .04f * gap * gap && mark.area <= .19f * gap * gap;
+                && mark.area >= (near > 1.3f ? Math.round(.04f * gap * gap) : .04f * gap * gap)
+                && mark.area <= .19f * gap * gap;
     }
 
     /** A detached core belongs to the full fingering numeral above the following attack. */

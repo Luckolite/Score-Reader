@@ -427,4 +427,34 @@ final class StemStrokeEvidence {
             best = Math.max(best, clusterRight - clusterLeft + 1);
         return best;
     }
+
+    // A dark swollen shaft can itself be segmented as a small head. Require
+    // an uninterrupted core through both ends and no full body on either side.
+    static boolean throughShaft(byte[] a, byte[] b, int w, int h, float gap, int x, int y) {
+        if (a == b || a == null || b == null || a.length != (long) w * h || a.length != b.length
+                || !(gap >= 12 && gap <= 30)) return false;
+        int reach = Math.round(.9f * gap), radius = Math.round(.43f * gap);
+        if (x < reach || x + reach >= w || y < reach || y + reach >= h) return false;
+        int run = 0, longest = 0;
+        for (int i = x - radius; i <= x + radius; i++) {
+            int j = y - reach;
+            for (; j <= y + reach; j++) {
+                int k = j * w + i;
+                if ((a[k] & 255) >= 130 || (b[k] & 255) >= 130) break;
+            }
+            run = j > y + reach ? run + 1 : 0;
+            longest = Math.max(longest, run);
+        }
+        if (longest < .32f * gap) return false;
+        int wing = Math.round(.72f * gap);
+        for (int i = x - wing; i <= x + wing; i += 2 * wing) {
+            int hits = 0;
+            for (int j = y - radius; j <= y + radius; j++) {
+                int k = j * w + i;
+                if ((a[k] & 255) < 130 || (b[k] & 255) < 130) hits++;
+            }
+            if (hits > .58f * gap) return false;
+        }
+        return true;
+    }
 }
