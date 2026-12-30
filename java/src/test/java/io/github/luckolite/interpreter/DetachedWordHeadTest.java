@@ -16,7 +16,11 @@ public class DetachedWordHeadTest {
         assertFalse(OmrScoreInterpreter.detachedWordInk(ink, 160, 120, 68, 70, 48, 16));
         for (int y = 58; y < 65; y++) Arrays.fill(ink, y * 160 + 65, y * 160 + 69, (byte) 0);
         assertTrue(OmrScoreInterpreter.detachedWordInk(ink, 160, 120, 68, 70, 48, 16));
+        byte[] clean = ink.clone();
+        assertTrue(OmrScoreInterpreter.measuredMarginWord(ink, clean, 160, 120, 68, 70, 158, 14));
+        assertFalse(OmrScoreInterpreter.measuredMarginWord(ink, clean, 160, 120, 68, 70, 125, 14));
         for (int y = 14; y < 58; y++) ink[y * 160 + 65] = 0;
+        assertFalse(OmrScoreInterpreter.measuredMarginWord(ink, clean, 160, 120, 68, 70, 158, 14));
         assertFalse(OmrScoreInterpreter.detachedWordInk(ink, 160, 120, 68, 70, 48, 16));
     }
 

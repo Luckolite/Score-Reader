@@ -291,5 +291,58 @@ public class StaffRestSilhouetteTest {
         }
     }
 
+    @Test public void quarterTurnOwnsOnlyASmallEmbeddedMark() {
+        byte[] mask = new byte[W * H], ink = patternedRests(0);
+        for (int y = 91; y <= 126; y++) for (int x = 209; x <= 219; x++) {
+            mask[y * W + x] = Math.abs(y - 108) <= 3 && Math.abs(x - 214) <= 2
+                    ? OmrMeasurePostProcessor.NOTEHEAD : OmrMeasurePostProcessor.SYMBOL;
+        }
+        assertTrue(StaffRestSilhouette.embeddedTurn(mask, ink, ink.clone(), W, H, 214, 108, 35, 5, 7, GAP));
+        assertFalse(StaffRestSilhouette.embeddedTurn(mask, ink, patternedRests(1), W, H, 214, 108, 35, 5, 7, GAP));
+        assertFalse(StaffRestSilhouette.embeddedTurn(mask, ink, ink.clone(), W, H, 214, 108, 131, 15, 12, GAP));
+        assertFalse(StaffRestSilhouette.embeddedTurn(new byte[W * H], ink, ink.clone(), W, H, 214, 108, 35, 5, 7, GAP));
+    }
 
+    @Test public void anInclinedRuleCannotSupplyASecondBeamAtTheEnd() {
+        byte[] mask = new byte[W * H], ink = new byte[W * H];
+        java.util.Arrays.fill(ink, (byte) 233);
+        for (int x = 165; x < 252; x++) {
+            int row = 100 + Math.round(.10f * (x - 212));
+            int radius = x < 212 ? 4 : 1;
+            for (int y = row - radius; y <= row + radius; y++) {
+                ink[y * W + x] = 22;
+                mask[y * W + x] = x < 212 ? OmrMeasurePostProcessor.SYMBOL : OmrMeasurePostProcessor.STAFF;
+            }
+            for (int y = row - 15; y <= row - 13; y++) ink[y * W + x] = 22;
+            for (int y = row + 13; y <= row + 15; y++) ink[y * W + x] = 22;
+        }
+        assertTrue(ObservedStaffRuleFringe.singleUpstemEnd(mask, ink, ink.clone(), W, H, 203, 149, 212, GAP));
+        assertFalse(ObservedStaffRuleFringe.singleUpstemEnd(mask, ink, new byte[W * H], W, H, 203, 149, 212, GAP));
+        for (int x = 165; x < 212; x++) {
+            int row = 114 + Math.round(.10f * (x - 212));
+            for (int y = row - 3; y <= row + 3; y++) ink[y * W + x] = 22;
+        }
+        assertFalse(ObservedStaffRuleFringe.singleUpstemEnd(mask, ink, ink.clone(), W, H, 203, 149, 212, GAP));
+    }
+
+    @Test public void thinBottomRuleCannotOverrideTheSingleBeam() {
+        byte[] mask = new byte[W * H], ink = new byte[W * H];
+        java.util.Arrays.fill(ink, (byte) 233);
+        for (int x = 165; x < 252; x++) {
+            int row = 100 + Math.round(.10f * (x - 212));
+            int radius = x < 212 ? 4 : 1;
+            for (int y = row - radius; y <= row + radius; y++) {
+                ink[y * W + x] = 22;
+                mask[y * W + x] = x < 212 ? OmrMeasurePostProcessor.SYMBOL : OmrMeasurePostProcessor.STAFF;
+            }
+            for (int k : new int[]{-14, 14, 28})
+                for (int y = row + k - 1; y <= row + k + 1; y++) ink[y * W + x] = 22;
+        }
+        int[] stroke = {1, 1, 128, 212, 114, -1};
+        assertTrue(ObservedStaffRuleFringe.bottomRuleOnShaft(mask, ink, ink.clone(), W, H, 203, 147, 128, GAP, stroke));
+        assertFalse(ObservedStaffRuleFringe.bottomRuleOnShaft(mask, ink, ink.clone(), W, H, 203, 147, 119, GAP, stroke));
+        for (int y = 124; y <= 132; y++)
+            java.util.Arrays.fill(ink, y * W + 203, y * W + 222, (byte) 22);
+        assertFalse(ObservedStaffRuleFringe.bottomRuleOnShaft(mask, ink, ink.clone(), W, H, 203, 147, 128, GAP, stroke));
+    }
 }

@@ -194,4 +194,74 @@ final class BeamOccludedNatural {
         }
         return counter >= (onRule ? 1 : gap * .16f);
     }
+
+    // A rule through a natural's counter can close the opening while a
+    // nearby stem joins its foot. Verify both bars and the surviving space
+    // below the rule without treating the joined tail as the sign's width.
+    static boolean ruledNatural(byte[] labels, byte[] prepared, byte[] raw, int w, int h,
+            int left, int headLeft, float pitch, float gap) {
+        if (labels == null || prepared == null || raw == null || raw == prepared
+                || labels.length != (long) w * h || prepared.length != labels.length
+                || raw.length != labels.length || !(gap >= 10 && gap <= 26)
+                || !(pitch >= 1.6f * gap && pitch < h - 1.6f * gap)
+                || left < 1 || headLeft >= w || headLeft-left < .65f * gap || headLeft-left > 1.5f * gap)
+            return false;
+        for (int a = left; a <= left + .31f * gap; a++) {
+            for (int b = a + Math.round(.5f * gap); b < headLeft && b <= a + .79f * gap; b++) {
+                if (headLeft - b > .48f * gap || !offsetTips(labels, prepared, raw, w, a, b, pitch, gap)) continue;
+                if (ruledCounter(labels, prepared, raw, w, a, b, pitch, gap)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean offsetTips(byte[] labels, byte[] gray, byte[] raw,
+            int w, int a, int b, float pitch, float gap) {
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int hits = 0;
+            int start = Math.round(pitch + (sign < 0 ? -.91f : 1.25f) * gap);
+            for (int y = start; y <= start + .24f * gap; y++) {
+                int ink = y * w + (sign < 0 ? a : b), clear = y * w + (sign < 0 ? b : a);
+                if (labels[ink] == OmrMeasurePostProcessor.CLEF_OR_KEY
+                        && labels[clear] != OmrMeasurePostProcessor.CLEF_OR_KEY
+                        && (gray[ink] & 255) < 145 && (gray[clear] & 255) - (gray[ink] & 255) > 56
+                        && (raw[clear] & 255) - (raw[ink] & 255) > 26) hits++;
+            }
+            if (hits < .14f * gap) return false;
+        }
+        return true;
+    }
+
+    private static boolean ruledCounter(byte[] labels, byte[] gray, byte[] raw,
+            int w, int a, int b, float pitch, float gap) {
+        int upper = 0, lower = 0, open = 0, poles = 0;
+        boolean crossed = false;
+        for (int y = Math.round(pitch - .64f * gap); y <= pitch + .9f * gap; y++) {
+            int row = y * w, filled = 0;
+            for (int x = a; x <= b; x++) {
+                int i = row + x;
+                if (labels[i] == OmrMeasurePostProcessor.CLEF_OR_KEY && (gray[i] & 255) < 155
+                        && (raw[i] & 255) < 162) filled++;
+            }
+            if (signInk(labels, row + a)
+                    && signInk(labels, row + b)) poles++;
+            if (Math.abs(y-pitch) <= .15f * gap && filled >= (b - a + 1) * .85f) crossed = true;
+            if (filled >= (b - a + 1) * .86f) {
+                if (y < pitch - .08f * gap) upper++;
+                if (y > pitch + .33f * gap) lower++;
+            }
+            if (y <= pitch + .06f * gap || y >= pitch + .42f * gap) continue;
+            int mid = row + (a + b) / 2;
+            if (labels[mid] != OmrMeasurePostProcessor.CLEF_OR_KEY
+                    && (gray[mid] & 255) - Math.max(gray[row + a] & 255, gray[row + b] & 255) > 58
+                    && (raw[mid] & 255) - Math.max(raw[row + a] & 255, raw[row + b] & 255) > 26) open++;
+        }
+        return crossed && poles >= 1.14f * gap && upper >= .2f * gap && lower >= .2f * gap && open >= .12f * gap;
+    }
+
+    private static boolean signInk(byte[] labels, int i) {
+        return labels[i] == OmrMeasurePostProcessor.CLEF_OR_KEY
+                || labels[i - 1] == OmrMeasurePostProcessor.CLEF_OR_KEY
+                || labels[i + 1] == OmrMeasurePostProcessor.CLEF_OR_KEY;
+    }
 }

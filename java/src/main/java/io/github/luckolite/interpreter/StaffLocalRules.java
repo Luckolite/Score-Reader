@@ -952,6 +952,35 @@ final class StaffLocalRules {
             return at(x, 0, oldFloor, oldGap, false);
         }
 
+        // At the start of a refit, the local bend can still be shallow.
+        // Require a continuous two-raster walk into the measured span and
+        // agreement with the independent track at the head and in the bend.
+        float[] approach(SelectedMeasureOrigins.RegisteredPitch pitch, float edge,
+                float x, float y, float oldFloor, float oldGap) {
+            int i = (int) ((x - start) / stride);
+            if (i < 5 || i >= size - 1) return null;
+            float floor = floors[i] + ((x - start) / stride - i) * (floors[i+1] - floors[i]);
+            float gap = gaps[i] + ((x - start) / stride - i) * (gaps[i+1] - gaps[i]);
+            float step = 2 * (floor - y) / gap;
+            if (Math.abs(floor - oldFloor) < .72f * oldGap || step < 0 || step > 8
+                    || Math.abs(step - Math.round(step)) > .3f) return null;
+            for (var span : pitch.spans()) {
+                if (Math.abs(x - span.left()) > 4 * gap) continue;
+                float anchor = Math.max(x, span.left() + 3 * gap);
+                if (anchor > edge || anchor > span.right()) continue;
+                var there = shifted(anchor, oldFloor, oldGap);
+                if (there == null || (there[0] - oldFloor) * (floor - oldFloor) <= 0
+                        || !agrees(pitch.track().at(anchor), there[0], there[1])
+                        || !agrees(pitch.track().at(x), floor, gap)) continue;
+                return new float[]{floor, gap};
+            }
+            return null;
+        }
+
+        private static boolean agrees(float[] track, float floor, float gap) {
+            return Math.abs(track[0] - floor) <= .16f * gap && Math.abs(track[1] - gap) <= .08f * gap;
+        }
+
         private float[] at(float x, float y, float oldFloor, float oldGap, boolean requireStep) {
             float pos = (x-start)/stride;
             int i=(int)pos;

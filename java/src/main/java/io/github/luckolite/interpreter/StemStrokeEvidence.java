@@ -457,4 +457,64 @@ final class StemStrokeEvidence {
         }
         return true;
     }
+
+    // Sample across the stem in the measured staff's coordinates. A single flag
+    // has one narrow returning edge with paper on both sides in successive spaces.
+    static int tiltedLedgerStem(byte[] gray, byte[] raw, int width, int height,
+            float x, float y, float bottom, float gap, float slope) {
+        if (raw == null || gray == null || raw.length != gray.length || raw == gray
+                || !(gap >= 9 && gap <= 28 && Math.abs(slope) >= .055f && Math.abs(slope) <= .24f)
+                || x < 3.5f * gap || x + 3.5f * gap >= width || y < 6 * gap || y + gap >= height)
+            return -1;
+        float depth = (y - bottom) / gap;
+        int ledger = Math.round(depth);
+        if (ledger < 1 || ledger > 2 || Math.abs(depth - ledger) > .18f) return -1;
+        int walls = 0;
+        for (int space = 0; space < ledger + 2; space++) {
+            int shafts = 0, returns = 0, clear = 0;
+            for (int offset = -1; offset <= 1; offset++) {
+                float rise = (space + .5f + offset * .12f) * gap;
+                int first = -1, last = -1, side = -1, end = -1;
+                for (int k = 0; k <= Math.round(2 * gap); k++) {
+                    int at = Math.round(y - rise + slope * k) * width + Math.round(x + k + slope * rise);
+                    boolean prepared = (gray[at] & 255) < 160, original = (raw[at] & 255) < 135;
+                    if (k >= gap && prepared != original && Math.abs((gray[at] & 255) - (raw[at] & 255)) > 155)
+                        return -1;
+                    if (!prepared || !original) continue;
+                    if (first < 0) first = k;
+                    if (side < 0 && (last < 0 || k <= last + 1)) last = k;
+                    else {
+                        if (side < 0) side = k;
+                        end = k;
+                    }
+                }
+                if (last < .36f * gap || first > .75f * gap || last > .91f * gap) continue;
+                shafts++;
+                if (side < 0) clear++;
+                else if (side - last >= .25f * gap && end - side <= .42f * gap
+                        && side >= .93f * gap && end <= 1.72f * gap) returns++;
+            }
+            if (shafts < 2) return -1;
+            if (returns >= 2) walls |= 1 << space;
+            else if (clear < 2) return -1;
+        }
+        // A terminal beamed stem can look bare on its free side. Rule crossings
+        // are thin on both flanks. A rail is heavier or fills the space between.
+        for (int flank = 0; flank < 2; flank++) {
+            float dx = (flank == 0 ? -1.15f : 2.2f) * gap;
+            int run = 0, away = 0;
+            for (int j = Math.round(gap * 1.65f); j <= Math.round(gap * 4.8f); j++) {
+                int at = Math.round(y - j + slope * dx) * width + Math.round(x + dx + slope * j);
+                if ((gray[at] & 255) >= 160 || (raw[at] & 255) >= 135) {
+                    run = 0;
+                    continue;
+                }
+                if (++run > gap * .48f) return -1;
+                if (Math.abs(j - gap * Math.round(j / gap)) > gap * .31f && ++away > gap * .2f)
+                    return -1;
+            }
+        }
+        if (walls == 0 && ledger == 2) return 0;
+        return walls == (3 << (ledger - 1)) ? 1 : -1;
+    }
 }

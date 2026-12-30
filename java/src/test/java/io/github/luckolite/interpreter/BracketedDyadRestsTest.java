@@ -49,4 +49,62 @@ public final class BracketedDyadRestsTest {
         assertTrue(read(draw(true, false, false)).isEmpty());
         assertTrue(read(draw(true, true, true)).isEmpty());
     }
+
+    @Test public void anchorsBothRestsToVerifiedColumns() {
+        var both = draw(true, true, false);
+        var bar = new MeasureRegion(44f / W, 170f / W, .1f, .9f);
+        var pair = OmrScoreInterpreter.registeredColumnRests(both, both.clone(), W, H, G,
+                X, Y + 2 * G, 162, .10f, 0, bar, true);
+        assertEquals(2, pair.size());
+        assertEquals(16f / 126, pair.get(0).positionInMeasure(), .03);
+        assertEquals(94f / 126, pair.get(1).positionInMeasure(), .03);
+        for (var missing : new byte[][]{draw(false, true, false), draw(true, false, false)}) {
+            assertTrue(OmrScoreInterpreter.registeredColumnRests(both, missing, W, H, G,
+                    X, Y + 2 * G, 162, .10f, 0, bar, true).isEmpty());
+            assertTrue(OmrScoreInterpreter.registeredColumnRests(missing, both, W, H, G,
+                    X, Y + 2 * G, 162, .10f, 0, bar, true).isEmpty());
+        }
+    }
+
+    @Test public void rechecksTheColumnScaleOnBothRasters() {
+        byte[] page = draw(false, false, false);
+        float predicted = 12.7f;
+        assertEquals(G, OmrScoreInterpreter.dyadRuleGap(page, page.clone(), W, H,
+                42, 99, 159, predicted, .1f, 0), .3);
+        byte[] blank = new byte[page.length];
+        Arrays.fill(blank, (byte) 255);
+        assertEquals(0, OmrScoreInterpreter.dyadRuleGap(page, blank, W, H,
+                42, 99, 159, predicted, .1f, 0), 0);
+        assertEquals(0, OmrScoreInterpreter.dyadRuleGap(blank, page, W, H,
+                42, 99, 159, predicted, .1f, 0), 0);
+    }
+
+    @Test public void repeatedStaccatosMustBeSeparateAndLevel() {
+        byte[] page = new byte[W * H];
+        Arrays.fill(page, (byte) 242);
+        for (int y = Y + 10; y < Y + 15; y++)
+            Arrays.fill(page, y * W + X - 6, y * W + X - 2, (byte) 22);
+        assertFalse(OmrScoreInterpreter.twinStaccatos(page, W, H, X, Y, G));
+        for (int y = Y + 10; y < Y + 15; y++)
+            Arrays.fill(page, y * W + X + 2, y * W + X + 6, (byte) 22);
+        assertTrue(OmrScoreInterpreter.twinStaccatos(page, W, H, X, Y, G));
+        assertFalse(OmrScoreInterpreter.twinStaccatos(page, W, H, X + G, Y, G));
+        Arrays.fill(page, (Y + 12) * W + X - 2, (Y + 12) * W + X + 2, (byte) 22);
+        assertFalse(OmrScoreInterpreter.twinStaccatos(page, W, H, X, Y, G));
+    }
+
+    @Test public void slashNeedsBothWingsInThePrintedDirection() {
+        for (int tilt : new int[]{-1, 0, 1}) {
+            byte[] page = new byte[W * H];
+            Arrays.fill(page, (byte) 240);
+            for (int y = Y - 3 * G; y < Y; y++) page[y * W + X] = 20;
+            for (int x = -6; x <= 6; x++) {
+                int center = Y - 22 + tilt * x / 2;
+                for (int y = center - 2; y <= center + 2; y++) page[y * W + X + x] = 20;
+                if (x == 0) assertFalse(OmrScoreInterpreter.slashedRepeat(page, W, H, X, Y, G));
+            }
+            assertEquals(tilt == -1, OmrScoreInterpreter.slashedRepeat(page, W, H, X, Y, G));
+            assertFalse(OmrScoreInterpreter.slashedRepeat(page, W, H, 1, Y, G));
+        }
+    }
 }

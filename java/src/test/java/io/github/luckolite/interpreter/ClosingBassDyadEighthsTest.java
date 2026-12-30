@@ -194,6 +194,15 @@ public class ClosingBassDyadEighthsTest {
         var opposed = new ArrayList<>(notes);
         opposed.set(3, notes.get(3).withBeamAndStem(0, 1, ScoreNoteEvent.DURATION_QUARTER));
         assertTrue(((List<?>) recover.invoke(null, printed, opposed, prepared, raw, W, H)).isEmpty());
+        var missed = new ArrayList<>(original);
+        missed.set(2, missed.get(2).withBeamAndStem(0, -1, ScoreNoteEvent.DURATION_QUARTER));
+        var lone = new ArrayList<>(missed);
+        lone.set(5, lone.get(5).withBeamAndStem(0, -1, ScoreNoteEvent.DURATION_QUARTER));
+        assertTrue(((List<?>) recover.invoke(null, printed, lone, prepared, raw, W, H)).isEmpty());
+        assertTrue(((List<?>) recover.invoke(null, printed, missed, prepared, broken, W, H)).isEmpty());
+        assertEquals(4, ((List<?>) recover.invoke(null, printed, missed, prepared, raw, W, H)).size());
+        assertEquals(original.subList(0, 2), missed.subList(0, 2));
+        for (var note : missed.subList(2, 8)) assertEquals(1, note.beamCount());
         assertEquals(3, ((List<?>) recover.invoke(null, printed, notes, prepared, raw, W, H)).size());
         assertEquals(original.subList(0, 2), notes.subList(0, 2));
         for (var note : notes.subList(2, 8)) assertEquals(1, note.beamCount());
