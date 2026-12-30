@@ -899,7 +899,7 @@ final class OmrScoreInterpreter {
                     ScoreTremoloSource.empty(0),
                     ScoreClockProducerSource.unavailable(0),
                     ScoreClockContextSource.unavailable(0, measures.size(), 0));
-        followCurvedPairs(staffs, gray, annotationGray, width, height);
+        followCurvedEnsemble(staffs, measures, gray, annotationGray, width, height);
         var restHeadOrigins =
                 new java.util.IdentityHashMap<Component, RestFigureOrigins.HeadOrigin>();
         var memberCollector = tremoloMemberCollector(gray, labels, width, height);
@@ -1725,10 +1725,10 @@ final class OmrScoreInterpreter {
                 splitClefKeyBridges(labels, gray, width, height, clefOrKeyComponents, staffs);
         // Inspect a complete meter digit before chord splitting can turn its
         // two bowls into separate, individually plausible noteheads.
-        List<Component> sharpBars =
-                sharpCrossbarHeads(gray, width, height, rawHeadComponents, staffs);
+        var sharpBars = pairedSharpBars(labels, gray, annotationGray, width, height,
+                rawHeadComponents, staffs, measures);
         List<Component> notationHeads = new ArrayList<>(rawHeadComponents);
-        notationHeads.removeAll(sharpBars);
+        notationHeads.removeAll(sharpBars.fragments);
         if (staffs.size() == 2 && !measures.isEmpty()) {
             var strips = techniqueGeometry(staffs);
             notationHeads.removeIf(head -> StaffGlyphContact.alias(labels, width, height, head.area,
@@ -2044,7 +2044,7 @@ final class OmrScoreInterpreter {
         // as a second plausible notehead. Demote only small, stemless components immediately to
         // the right of a substantially larger head; grace notes retain their attached stem.
         List<AccidentalCandidate> accidentalCandidates = new ArrayList<>();
-        for (Component bar : sharpBars)
+        for (Component bar : sharpBars.fragments)
             accidentalCandidates.add(
                     new AccidentalCandidate(bar, OmrMeasurePostProcessor.NOTEHEAD));
         for (Component component : clefOrKeyComponents)
@@ -5151,7 +5151,8 @@ final class OmrScoreInterpreter {
             }
             if (staff.count == 2 && longLedgerSteps.containsKey(head)) { beamCount = 1; unbeamedDuration = 0; }
             if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !unpitched
-                    && isolatedRisingSharp(heads, head, localGap, labels, gray, annotationGray, width, height))
+                    && (sharpBars.owners.contains(head)
+                            || isolatedRisingSharp(heads, head, localGap, labels, gray, annotationGray, width, height)))
                 writtenAccidental = ScoreNoteEvent.ACCIDENTAL_SHARP;
             ScoreNoteEvent event =
                     new ScoreNoteEvent(
@@ -24400,6 +24401,95 @@ final class OmrScoreInterpreter {
         return null;
     }
 
+    private record SharpBars(List<Component> fragments, java.util.Set<Component> owners) {}
+
+    // The two bars of a blurred sharp can each become a note mask. Join
+    // them only when both crossed spines survive in both planes and the
+    // pitch between the bars has one unambiguous owner in this measure.
+    private static SharpBars pairedSharpBars(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            List<Component> heads, List<Staff> staffs, List<MeasureRegion> measures) {
+        var rejected = sharpCrossbarHeads(gray, w, h, heads, staffs);
+        var owners = new java.util.HashSet<Component>();
+        if (gray == raw || !sameRaster(gray, raw) || !sameRaster(labels, gray) || staffs.size() < 2)
+            return new SharpBars(rejected, owners);
+        for (var upper : heads) {
+            int width = upper.maxX - upper.minX + 1, height = upper.maxY - upper.minY + 1;
+            if (width < 1.5f * height) continue;
+            var staff = nearestHeadStaff(staffs, upper.centerY);
+            if (staff == null) continue;
+            float gap = staff.gap;
+            if (gap < 10 || gap > 24 || width < .8f * gap || width > 1.25f * gap
+                    || height > .65f * gap || upper.area < .18f * gap * gap
+                    || upper.area > .55f * gap * gap) continue;
+            for (var lower : heads) {
+                float dy = lower.centerY - upper.centerY;
+                if (dy < .65f * gap || dy > 1.22f * gap || Math.abs(lower.centerX - upper.centerX) > .42f * gap
+                        || lower.maxX - lower.minX + 1 > 1.2f * gap || lower.maxY - lower.minY + 1 > .66f * gap
+                        || lower.area < .12f * gap * gap || lower.area > .55f * gap * gap) continue;
+                int x = Math.round((Math.min(upper.minX, lower.minX) + Math.max(upper.maxX, lower.maxX)) * .5f);
+                int y = Math.round((upper.centerY + lower.centerY) * .5f);
+                if (!splitSharpInk(labels, gray, raw, w, h, x, y, gap)) continue;
+                int m = containingMeasureForStaff(measures, x / (float) w, y / (float) h, staff, h);
+                if (m < 0) continue;
+                Component owner = null;
+                for (var c : heads) {
+                    float dx = c.centerX - x;
+                    if (dx < .7f * gap || dx > 2.2f * gap || Math.abs(c.centerY - y) > .28f * gap) continue;
+                    if (owner != null || dx < 1.3f * gap || c.area < .7f * gap * gap
+                            || c.centerX > measures.get(m).right() * w) {
+                        owner = null;
+                        break;
+                    }
+                    owner = c;
+                }
+                if (owner == null) continue;
+                if (!rejected.contains(upper)) rejected.add(upper);
+                if (!rejected.contains(lower)) rejected.add(lower);
+                owners.add(owner);
+                break;
+            }
+        }
+        return new SharpBars(rejected, owners);
+    }
+
+    static boolean splitSharpInk(byte[] labels, byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {
+        if (x < gap || x + gap >= w || y < 2 * gap || y + 2 * gap >= h
+                || !sharpBarInk(labels, gray, raw, w, x, y, gap)) return false;
+        // Both ends must clear the surrounding ink. A real stem may
+        // cross the bars but continues beyond the accidental.
+        int radius = Math.round(.55f * gap);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            boolean clear = false;
+            for (int v = Math.round(1.48f * gap); v < 1.9f * gap; v++) {
+                int p = (y + sign * v) * w + x, dx = -radius;
+                while (dx <= radius && (gray[p + dx] & 255) > 155 && (raw[p + dx] & 255) > 155) dx++;
+                if (dx > radius) {
+                    clear = true;
+                    break;
+                }
+            }
+            if (!clear) return false;
+        }
+        for (int sign = -1; sign <= 1; sign += 2) {
+            boolean spine = false;
+            for (int dx = Math.round(.20f * gap); dx <= .40f * gap; dx++) {
+                int hits = 0, marked = 0, reach = Math.round(1.24f * gap);
+                for (int v = -reach; v <= reach; v++) {
+                    int p = (y + v) * w + x + sign * dx;
+                    if (Math.max(gray[p] & 255, raw[p] & 255) >= 161) continue;
+                    hits++;
+                    if (Math.abs(v) > gap * .75f && labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) marked++;
+                }
+                if (hits >= 2 * reach && marked >= .26f * gap) {
+                    spine = true;
+                    break;
+                }
+            }
+            if (!spine) return false;
+        }
+        return true;
+    }
+
     private static List<Component> sharpCrossbarHeads(
             byte[] gray, int width, int height, List<Component> heads, List<Staff> staffs) {
         var rejected = new ArrayList<Component>();
@@ -34062,6 +34152,21 @@ final class OmrScoreInterpreter {
             } else fit = null;
             staff.pitchTrack = staff.pitchTrack.continuePrintedTail(measured, width * .5f, x, fit);
             break;
+        }
+    }
+
+    private static void followCurvedEnsemble(List<Staff> staffs, List<MeasureRegion> measures,
+            byte[] gray, byte[] raw, int width, int height) {
+        followCurvedPairs(staffs, gray, raw, width, height);
+        if (gray == raw || !sameRaster(gray, raw) || gray.length != (long) width * height) return;
+        for (var staff : staffs) {
+            if (staff.count < 3 || !staff.printedSlope || staff.printedPhase || staff.clipped != null
+                    || staff.pitchTrack == null || staff.pitchTrack.verified()) continue;
+            float mid = (staff.top + staff.bottom) * .5f / height;
+            int end = 0;
+            for (var bar : measures)
+                if (bar.top() < mid && bar.bottom() > mid) end = Math.max(end, Math.round(bar.right() * width));
+            staff.pitchTrack = CurvedStaffTrack.ensembleTail(gray, raw, width, height, end, staff.gap, staff.pitchTrack);
         }
     }
 

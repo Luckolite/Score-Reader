@@ -214,4 +214,52 @@ public final class SharpCrossbarHeadTest {
             assertFalse(PrintedSingleBeamPath.singleBesideAccidental(doubled, ink, W, H, left, right, 16, 70));
         }
     }
+
+    private boolean pairedOwner(boolean rawBreak, boolean stem, boolean duplicate, boolean both) throws Exception {
+        byte[] ink = new byte[W * H], labels = new byte[W * H];
+        java.util.Arrays.fill(ink, (byte) 255);
+        int x = 180, y = 150;
+        for (int side : new int[]{-1, 1}) {
+            for (int v = -21; v <= 21; v++) {
+                int p = (y + v) * W + x + 5 * side;
+                ink[p] = 30;
+                labels[p] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+            }
+            for (int dx = -8; dx <= 8; dx++)
+                for (int dy = -2; dy <= 2; dy++) {
+                    int p = (y + side * 8 - Math.round(.45f * dx) + dy) * W + x + dx;
+                    ink[p] = 30;
+                    labels[p] = Math.abs(dx) <= 3 ? OmrMeasurePostProcessor.NOTEHEAD
+                            : OmrMeasurePostProcessor.CLEF_OR_KEY;
+                }
+        }
+        if (stem) for (int v = -42; v <= 4; v++) ink[(y + v) * W + x - 5] = 40;
+        byte[] raw = ink.clone();
+        if (rawBreak) for (int v = -21; v <= -12; v++) raw[(y + v) * W + x - 5] = (byte) 240;
+        Object top = IncomingTieGridScenes.make("Component", 66, x-8, x+7, y-11, y-5, 180f, 142f);
+        Object low = IncomingTieGridScenes.make("Component", 40, x+1, x+7, y+5, y+11, 184f, 158f);
+        Object target = IncomingTieGridScenes.make("Component", 250, 200, 220, 142, 158, 210f, 150f);
+        var heads = new java.util.ArrayList<>(List.of(top, target));
+        if (both) heads.add(low);
+        if (duplicate) heads.add(IncomingTieGridScenes.make("Component", 220, 194, 214, 143, 159, 204f, 151f));
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
+        ctor.setAccessible(true);
+        var staffs = List.of(ctor.newInstance(102f, 166f, 16f), ctor.newInstance(280f, 344f, 16f));
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedSharpBars", byte[].class, byte[].class,
+                byte[].class, int.class, int.class, List.class, List.class, List.class);
+        method.setAccessible(true);
+        var result = method.invoke(null, labels, ink, raw, W, H, heads, staffs, List.of(new MeasureRegion(0, 1, 0, 1)));
+        var owners = result.getClass().getDeclaredMethod("owners");
+        owners.setAccessible(true);
+        return ((java.util.Set<?>) owners.invoke(result)).contains(target);
+    }
+
+    @Test public void splitMasksNeedBothSpinesAndAUniqueOwner() throws Exception {
+        assertTrue(pairedOwner(false, false, false, true));
+        assertFalse(pairedOwner(true, false, false, true));
+        assertFalse(pairedOwner(false, true, false, true));
+        assertFalse(pairedOwner(false, false, true, true));
+        assertFalse(pairedOwner(false, false, false, false));
+    }
 }

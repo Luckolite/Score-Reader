@@ -231,10 +231,60 @@ final class OmrMeasurePostProcessor {
         return cuts;
     }
 
+    // An outer limit of a shortened staff is not an interior vote. Require
+    // a common divider elsewhere and aligned note ink on every member.
+    static List<Integer> clippedMemberCuts(SystemRun row, byte[] labels, byte[] prepared, byte[] raw,
+            int width, int height) {
+        var cuts = row.boundaries;
+        float gap = row.gap;
+        if (row.members.size() < 3 || cuts.size() < 4 || gap < 8 || gap > 24 || prepared == raw || raw == null || prepared == null
+                || labels == null || raw.length != (long) width * height
+                || labels.length != raw.length || prepared.length != raw.length) return cuts;
+        int tolerance = Math.round(gap);
+        if (cuts.stream().noneMatch(x -> row.members.stream()
+                .allMatch(s -> ownsInteriorCut(s.boundaries, x, tolerance)))) return cuts;
+        var retained = new ArrayList<>(cuts);
+        for (int i : new int[]{1, cuts.size() - 2}) {
+            int x = cuts.get(i);
+            if (Math.min(x - cuts.get(i - 1), cuts.get(i + 1) - x) < 8 * gap
+                    || x < 3 * gap || x >= width - 3 * gap) continue;
+            int edges = 0, centered = 0, nearby = 0;
+            boolean reject = false;
+            for (var member : row.members) {
+                if (ownsInteriorCut(member.boundaries, x, tolerance)) { reject = true; break; }
+                if (Math.abs((i == 1 ? member.left : member.right) - x) < tolerance) edges++;
+                else if (x - member.left < 5 * gap || member.right - x < 5 * gap) { reject = true; break; }
+                int ink = 0, core = 0, near = 0;
+                int top = Math.max(0, member.top - 3 * tolerance);
+                int bottom = Math.min(height - 1, member.bottom + 3 * tolerance);
+                for (int y = top; y <= bottom; y++) {
+                    for (int col = x - 2 * tolerance; col <= x + 2 * tolerance; col++) {
+                        int at = y * width + col;
+                        if (labels[at] == NOTEHEAD && (prepared[at] & 255) < 165 && (raw[at] & 255) < 165) {
+                            ink++;
+                            if (Math.abs(col - x) <= .8f * gap) near++;
+                            if (Math.abs(col - x) <= .35f * gap) core++;
+                        }
+                    }
+                }
+                if (ink < .55f * gap * gap) { reject = true; break; }
+                if (near >= .18f * gap * gap) nearby++;
+                if (core >= .18f * gap * gap) centered++;
+                for (int col = x - tolerance; col <= x + tolerance; col++)
+                    if (hasSourceDivider(labels, prepared, width, height, col, member)
+                            || hasSourceDivider(labels, raw, width, height, col, member)) { reject = true; break; }
+                if (reject) break;
+            }
+            if (!reject && edges == 1 && centered >= 1 && nearby >= 2) retained.remove(Integer.valueOf(x));
+        }
+        return retained.size() == cuts.size() ? cuts : List.copyOf(retained);
+    }
+
     /** A member's open crop edge does not vote for a measure separator on the pair. */
     private static List<Integer> reconcileUnsupportedMemberCuts(SystemRun row, byte[] labels, byte[] prepared, byte[] raw,
             int width, int height) {
         var cuts = row.boundaries;
+        if (row.members.size() >= 3) return clippedMemberCuts(row, labels, prepared, raw, width, height);
         if (row.members.size() != 2 || cuts.size() < 6 || raw == prepared || raw == null || prepared == null
                 || raw.length != prepared.length) return cuts;
         var upper = row.firstStaff;

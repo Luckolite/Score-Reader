@@ -2689,12 +2689,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired curved staff and rest controls with matching source after namespace normalization.",
-      "source_sha256": "aa5ab3fba6c754f5cd4bc7a572b504cf802d87f24fb605581570171b0ca4c8ec",
-      "source_normalized_sha256": "aa5ab3fba6c754f5cd4bc7a572b504cf802d87f24fb605581570171b0ca4c8ec",
-      "standalone_sha256": "f474009f15eba13817e9839f222f716152d822ac81cfd2d07785939a8f5fcd52",
-      "standalone_normalized_sha256": "f474009f15eba13817e9839f222f716152d822ac81cfd2d07785939a8f5fcd52",
-      "reviewed_app_commit": "d969a7fd18beea3bf6b3f5652dea8f6027da5e27",
-      "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow."
+      "source_sha256": "0d70e0e5d0dca475fad249febbd6f2ac1e34dd8acd11c5ad39213807a58be2bd",
+      "source_normalized_sha256": "0d70e0e5d0dca475fad249febbd6f2ac1e34dd8acd11c5ad39213807a58be2bd",
+      "standalone_sha256": "22bb782350d22e49978176e2e28c79027484475de6b1e49f5cf9e75de423dba3",
+      "standalone_normalized_sha256": "22bb782350d22e49978176e2e28c79027484475de6b1e49f5cf9e75de423dba3",
+      "reviewed_app_commit": "ab37c0c40dce11fa74e182946897466de05bddc9",
+      "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow.",
+      "staff_curve_review": "Validate the outer staff continuation on both prepared and raw image planes."
     },
     "MeasuredTailEdgeTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasuredTailEdgeTest.java",
@@ -10476,13 +10477,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "2301b4646bfb5711a0d0117d12d43ed048b265b9a5dcd5c8d4f75efc7806cfe7",
+      "source_sha256": "f5f14f319c4c7de836292bb76490ed0f06f81d5430126b711eaa9286504a4c46",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "2301b4646bfb5711a0d0117d12d43ed048b265b9a5dcd5c8d4f75efc7806cfe7",
+      "source_normalized_sha256": "f5f14f319c4c7de836292bb76490ed0f06f81d5430126b711eaa9286504a4c46",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "92c21c6eb2f387261be892716fb1bbfb40851fb366bed60fe49c9424e453f2c6",
-      "reviewed_app_commit": "35cd0dc0947fbc75737735313058d295e8f0d25b",
+      "standalone_sha256": "092d8930683e82b00da57aa54b599554c6e49c7ea64d0a3c143be4e55e720cf1",
+      "reviewed_app_commit": "ab37c0c40dce11fa74e182946897466de05bddc9",
       "scoped_reviewed_app_commit": "42d22548ca96afabb2f35a4a6488dbcbe316a63c",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -10501,7 +10502,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "92c21c6eb2f387261be892716fb1bbfb40851fb366bed60fe49c9424e453f2c6",
+      "standalone_normalized_sha256": "092d8930683e82b00da57aa54b599554c6e49c7ea64d0a3c143be4e55e720cf1",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -10596,7 +10597,8 @@
       "notation_review": "Preserve clipped openings, paired cut review, and connected repeat rules with four verified dots.",
       "printed_evidence_review": "Follow the measured local slope while requiring three physical boundaries and continuous local rules on both raster planes.",
       "printed_pulse_divider_review": "Confirm paired opening rails before the playable edge using repeat dots on both staves and rasters.",
-      "opening_ink_review": "Check the original image for faint vertical ink around registered rests between beamed dyads."
+      "opening_ink_review": "Check the original image for faint vertical ink around registered rests between beamed dyads.",
+      "staff_curve_review": "Guard against interior bar votes at the end of a clipped staff in an ensemble."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -10684,15 +10686,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "afe075fc1f18fb022dc3ed7e863f4a0f75ade0b06e3d2c816b12aa9285a18b90",
+      "source_sha256": "3edafeba272e02d9c40574de969b4dac11c6b68e1d8de2438dd680b4e6ff3d34",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "afe075fc1f18fb022dc3ed7e863f4a0f75ade0b06e3d2c816b12aa9285a18b90",
+      "source_normalized_sha256": "3edafeba272e02d9c40574de969b4dac11c6b68e1d8de2438dd680b4e6ff3d34",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "30ad4e31bb1342448b01a97bbc541cc75458168c84be6310131b06b10b9d0ffd",
+      "standalone_sha256": "5806503c9624df893474389e9729e622a9c7de7d3b9a263885304be39b1b1f92",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "92d7dc01f190625d411e106de93f80a69fbbf137",
+      "reviewed_app_commit": "ab37c0c40dce11fa74e182946897466de05bddc9",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10703,7 +10705,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "30ad4e31bb1342448b01a97bbc541cc75458168c84be6310131b06b10b9d0ffd",
+      "standalone_normalized_sha256": "5806503c9624df893474389e9729e622a9c7de7d3b9a263885304be39b1b1f92",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10985,7 +10987,8 @@
       "stem_evidence_review": "Compare shared beam scale, flag tips and repeat masks before assigning note durations.",
       "stem_extent_review": "Separate crossing staff lines from flags and stop beam windows before adjacent lettering.",
       "voice_optics_review": "Check printed rest ownership, rule crossings, hollow heads and local beam contrast before computing durations.",
-      "printed_mask_review": "Resolve system-end masks and connected lyric ink before assigning note values."
+      "printed_mask_review": "Resolve system-end masks and connected lyric ink before assigning note values.",
+      "staff_curve_review": "Validate curved staff endings and sharp crossbars before assigning pitches."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -24300,13 +24303,14 @@
     },
     "SharpCrossbarHeadTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharpCrossbarHeadTest.java",
-      "source_sha256": "5a26477387f4639fec1ec218d10730f98cfa711235fb9c653154239449633aec",
-      "source_normalized_sha256": "5a26477387f4639fec1ec218d10730f98cfa711235fb9c653154239449633aec",
+      "source_sha256": "059ace6d88e0db29441647c19acb62213e81811994fd29a14d46636072dc3d37",
+      "source_normalized_sha256": "059ace6d88e0db29441647c19acb62213e81811994fd29a14d46636072dc3d37",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharpCrossbarHeadTest.java",
-      "standalone_sha256": "f7e9f940022e6ef6b972b4fc7c1449513c5ed46dd2a571f86171c6a39a6def98",
-      "standalone_normalized_sha256": "f7e9f940022e6ef6b972b4fc7c1449513c5ed46dd2a571f86171c6a39a6def98",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
-      "review_note": "Verified matching additions and removals across the existing platform implementations. Existing test cases and formatting remain specific to each suite."
+      "standalone_sha256": "9a6268c995e9f0cd3135b3cafbf71262868e47a41d0b4197af3664e249ada10f",
+      "standalone_normalized_sha256": "9a6268c995e9f0cd3135b3cafbf71262868e47a41d0b4197af3664e249ada10f",
+      "reviewed_app_commit": "ab37c0c40dce11fa74e182946897466de05bddc9",
+      "review_note": "Verified matching additions and removals across the existing platform implementations. Existing test cases and formatting remain specific to each suite.",
+      "staff_curve_review": "Retain accidental ownership when two predicted heads coincide with printed sharp crossbars."
     },
     "SharpPitchAlignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharpPitchAlignmentTest.java",
@@ -38642,11 +38646,13 @@
       "license": "Apache-2.0",
       "review_note": "Original synthetic controls for short measures, tilted dividers, independent staves, mixed groups, and raster disagreement.",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/JoinedDividerOwnershipTest.java",
-      "source_sha256": "f6e840efba96235f3c11feb7f5b7da909823714b31b84226c990557f7dff88fc",
-      "source_normalized_sha256": "f6e840efba96235f3c11feb7f5b7da909823714b31b84226c990557f7dff88fc",
+      "source_sha256": "ce124ecf51e0f649b764ef9c53b79ff09bd865388aa74f2ae2eaef6a49294ce5",
+      "source_normalized_sha256": "ce124ecf51e0f649b764ef9c53b79ff09bd865388aa74f2ae2eaef6a49294ce5",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/JoinedDividerOwnershipTest.java",
-      "standalone_sha256": "83a15ecb1fbfeb5197961da208285399bb33f22417dbe4e1f04c4531dceb7c73",
-      "standalone_normalized_sha256": "83a15ecb1fbfeb5197961da208285399bb33f22417dbe4e1f04c4531dceb7c73"
+      "standalone_sha256": "7462f98681daf7d8154e1612bbc8a7ea181594504cd38c2e043fad439153486e",
+      "standalone_normalized_sha256": "7462f98681daf7d8154e1612bbc8a7ea181594504cd38c2e043fad439153486e",
+      "reviewed_app_commit": "ab37c0c40dce11fa74e182946897466de05bddc9",
+      "staff_curve_review": "Guard against interior bar votes at the end of a clipped staff in an ensemble."
     },
     "ResolvedLedgerOwnershipTest.java": {
       "license": "Apache-2.0",
@@ -38692,12 +38698,14 @@
       "license": "Apache-2.0",
       "review_note": "Both decoders verify sequential five-rail sections on the source before using a curved continuation to test rail ownership.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CurvedStaffTrack.java",
-      "source_sha256": "55fc420002e0a9dc8cfe3d185605ace26981174c5a2663fcab2b4c1e7467cd36",
-      "source_normalized_sha256": "55fc420002e0a9dc8cfe3d185605ace26981174c5a2663fcab2b4c1e7467cd36",
-      "standalone_sha256": "04e980402b771d0ec6e9041448933a35a16d163746e2c47beb4f06c8b870f8b6",
-      "standalone_normalized_sha256": "04e980402b771d0ec6e9041448933a35a16d163746e2c47beb4f06c8b870f8b6",
+      "source_sha256": "ea11cd7b49eae3b445c4a787244c7232b5fb2819c803681b58d3b255989ee427",
+      "source_normalized_sha256": "ea11cd7b49eae3b445c4a787244c7232b5fb2819c803681b58d3b255989ee427",
+      "standalone_sha256": "493e4d5fdd6cf1da367174d7e42db5642d473f2ab7388fcce45fd8c37a681399",
+      "standalone_normalized_sha256": "493e4d5fdd6cf1da367174d7e42db5642d473f2ab7388fcce45fd8c37a681399",
       "reviewed_source_state": "isolated-curved-opening-integration",
-      "curved_opening_review": "Both decoders use the same verified rail continuation in either horizontal direction."
+      "curved_opening_review": "Both decoders use the same verified rail continuation in either horizontal direction.",
+      "reviewed_app_commit": "ab37c0c40dce11fa74e182946897466de05bddc9",
+      "staff_curve_review": "Validate the outer staff continuation on both prepared and raw image planes."
     },
     "MixedStaffBrace.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MixedStaffBrace.java",

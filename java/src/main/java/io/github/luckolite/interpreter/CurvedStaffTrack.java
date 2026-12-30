@@ -60,6 +60,37 @@ final class CurvedStaffTrack {
         return null;
     }
 
+    // The outside slope of a curled ensemble can be carried too far into
+    // the closing measure. Keep the established half and prove every span
+    // of the continuation on both the prepared and the camera planes.
+    static StaffPitchTrack ensembleTail(byte[] gray, byte[] raw, int width, int height,
+            int right, float gap, StaffPitchTrack prior) {
+        int center = width / 2;
+        if (prior == null || prior.verified() || gap < 9 || gap > 24 || gray == raw
+                || right <= center + width * .18f || right > width - 3 || right - center > gap * 85) return prior;
+        var seed = prior.at(center);
+        if (Math.abs(prior.at(right)[0] - seed[0]) < gap * 1.5f) return prior;
+        var trail = extend(gray, width, height, right, new float[]{center, seed[0], seed[1]});
+        if (trail.isEmpty()) return prior;
+        var dense = new StaffPitchTrack(trail);
+        int end = Math.round(trail.get(trail.size() - 1)[0]);
+        if (Math.abs(prior.at(end)[0] - dense.at(end)[0]) < gap * 1.5f) return prior;
+        var samples = new ArrayList<float[]>();
+        samples.add(new float[]{center, seed[0], seed[1]});
+        for (int i = 1; i <= 6; i++) {
+            int x = center + (end - center) * i / 6;
+            var p = dense.at(x);
+            samples.add(new float[]{x, p[0], p[1]});
+        }
+        var fitted = StaffPitchTrack.fromVerifiedSamples(samples);
+        for (int i = 0; i < 3; i++) {
+            int from = center + (end - center) * i / 3, to = center + (end - center) * (i + 1) / 3;
+            if (!printedSpan(gray, width, height, from, to, gap, fitted)
+                    || !printedSpan(raw, width, height, from, to, gap, fitted)) return prior;
+        }
+        return prior.continuePrintedTail(fitted, center, end, null);
+    }
+
     private static boolean printedSpan(byte[] source, int width, int height, int left, int right,
             float gap, StaffPitchTrack track) {
         var evidence = PrintedStaffAdmission.railEvidence(source, width, height, left, right, gap, (line, x) -> {

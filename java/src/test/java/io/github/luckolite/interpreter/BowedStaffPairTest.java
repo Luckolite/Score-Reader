@@ -183,4 +183,27 @@ public class BowedStaffPairTest {
         read(ink.clone());
         assertNull(bottom.bowedPair);
     }
+
+    @Test public void continuationNeedsAllFiveRulesOnBothImages() {
+        Arrays.fill(ink, (byte) 255);
+        for (int x = W / 2; x < W - 20; x++) {
+            int d = x - W / 2;
+            for (int i = 0; i < 5; i++) {
+                int row = 240 - 16 * i + Math.round(.00014f * d * d);
+                ink[row * W + x] = ink[(row + 1) * W + x] = 30;
+            }
+        }
+        var prior = StaffPitchTrack.linear(W, 240, 16, -.06f);
+        var fit = CurvedStaffTrack.ensembleTail(ink, ink.clone(), W, H, W - 25, 16, prior);
+        assertEquals(prior.at(220)[0], fit.at(220)[0], .01f);
+        assertEquals(275.5, fit.at(W / 2 + 500)[0], 2.0);
+        var missing = ink.clone();
+        Arrays.fill(missing, W * 140, W * 310, (byte) 255);
+        assertSame(prior, CurvedStaffTrack.ensembleTail(ink, missing, W, H, W - 25, 16, prior));
+        assertSame(prior, CurvedStaffTrack.ensembleTail(ink, ink, W, H, W - 25, 16, prior));
+        var verified = StaffPitchTrack.fromVerifiedSamples(List.of(
+                new float[]{0, 240, 16}, new float[]{W-1, 215, 16}));
+        assertSame(verified, CurvedStaffTrack.ensembleTail(ink, ink.clone(), W, H, W - 25, 16, verified));
+    }
+
 }

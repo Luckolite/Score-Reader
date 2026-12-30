@@ -72,4 +72,31 @@ public final class JoinedDividerOwnershipTest {
         for (int y = first; y <= last; y++)
             ink[y * WIDTH + Math.round(x + (y - anchor) * lean)] = 42;
     }
+
+    @Test public void oneClippedMemberCannotSplitAConcertedAttack() {
+        var common = List.of(70, 360, 820);
+        var cuts = List.of(70, 360, 600, 820);
+        var upper = new OmrMeasurePostProcessor.StaffRun(50, 98, GAP, 70, 820, common, 0);
+        var middle = new OmrMeasurePostProcessor.StaffRun(170, 218, GAP, 70, 600, List.of(70, 360, 600), 0);
+        var lower = new OmrMeasurePostProcessor.StaffRun(290, 338, GAP, 70, 820, common, 0);
+        var row = new OmrMeasurePostProcessor.SystemRun(upper);
+        row.members.add(middle);
+        row.members.add(lower);
+        row.boundaries = cuts;
+        var labels = new byte[WIDTH * HEIGHT];
+        var ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 255);
+        for (int y : new int[]{70, 190, 310})
+            for (int dy = -5; dy <= 5; dy++) {
+                int offset = (y + dy) * WIDTH + 590;
+                Arrays.fill(labels, offset, offset + 14, OmrMeasurePostProcessor.NOTEHEAD);
+                Arrays.fill(ink, offset, offset + 14, (byte) 10);
+            }
+        assertEquals(common, OmrMeasurePostProcessor.clippedMemberCuts(row, labels, ink, ink.clone(), WIDTH, HEIGHT));
+        byte[] missing = ink.clone();
+        Arrays.fill(missing, WIDTH * 140, WIDTH * 240, (byte) 255);
+        assertSame(cuts, OmrMeasurePostProcessor.clippedMemberCuts(row, labels, ink, missing, WIDTH, HEIGHT));
+        row.members.set(2, new OmrMeasurePostProcessor.StaffRun(290, 338, GAP, 70, 820, cuts, 0));
+        assertSame(cuts, OmrMeasurePostProcessor.clippedMemberCuts(row, labels, ink, ink.clone(), WIDTH, HEIGHT));
+    }
 }
