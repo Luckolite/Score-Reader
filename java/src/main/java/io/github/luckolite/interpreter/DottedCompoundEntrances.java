@@ -22,6 +22,7 @@ final class DottedCompoundEntrances {
         if (raw == null || gray == null || raw == gray || raw.length != (long) w * h || gray.length != raw.length
                 || rows.size() < 3 || score.notes().size() > 4096 || score.rests().size() < 2) return score;
         var notes = score.notes();
+        int pianoTop = MixedStaffBrace.independentBassLimit(rows, score, raw, gray, w, h);
         var source = score.clockContextSource();
         var blocked = new BitSet();
         var beams = score.beamSource().resolve();
@@ -53,7 +54,7 @@ final class DottedCompoundEntrances {
             var b = new LoopedDownFlags.Ink(raw, w, h, row.gap());
             for (int index : line) {
                 var note = notes.get(index);
-                if (note.positionInMeasure() - first > .025f || !plain(note) || blocked.get(index)
+                if (note.positionInMeasure() - first > .025f || !plain(note, pianoTop) || blocked.get(index)
                         || source.ownsNote(index)) continue;
                 int x = Math.round(w * (bar.left() + (bar.right() - bar.left()) * note.positionInMeasure()));
                 int y = Math.round(h * note.pageY());
@@ -94,9 +95,10 @@ final class DottedCompoundEntrances {
                 .withClockContextSource(source.withoutNoteObservations(changed));
     }
 
-    private static boolean plain(ScoreNoteEvent n) {
+    private static boolean plain(ScoreNoteEvent n, int pianoTop) {
         return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
-                && n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS && n.tupletDivisor() == 1 && n.augmentationDots() <= 1
+                && (n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS || n.staffIndex() < pianoTop)
+                && n.tupletDivisor() == 1 && n.augmentationDots() <= 1
                 && n.unbeamedDurationBeats() <= 1 && n.beamCount() <= 1 && (n.beamCount() == 1 || n.unbeamedDurationBeats() == 1)
                 && !n.tiedFromPrevious() && n.boundaryTies() == 0 && n.leadingRestBeats() == 0
                 && n.followingRestBeats() == 0 && !n.crossStaffBeam() && !ScoreNoteTiming.grace(n)

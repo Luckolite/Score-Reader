@@ -105,4 +105,31 @@ public class ContrastConsensusTupletTest {
         for (int ink : new int[] {125, 130, 135, 140})
             for (int background : new int[] {156, 160, 164}) check(3, ink, background);
     }
+
+    @org.junit.Test
+    public void largeTripletSurvivesFaintAttachmentOnlyWithAStableDarkCore() {
+        for (int background : new int[] {125, 130, 135}) {
+            check(1, 90, background);
+            check(2, 90, background);
+            check(3, 90, background);
+        }
+    }
+
+    @org.junit.Test
+    public void darkerRetriesRequireTheSameThreeEvenWithADetachedSerif() {
+        for (int ink : new int[] {90, 115}) {
+            byte[] gray = ink(true, true, 0);
+            // Thin slur attachment merges at the ordinary contrast levels.
+            for (int x = 130; x < 170; x++) gray[145 * W + x] = (byte) 130;
+            for (int y = 125; y <= 145; y++) gray[y * W + 169] = (byte) 130;
+            for (int y = 143; y < 165; y++)
+                for (int x = 119; x < 131; x++)
+                    if (gray[y * W + x] == 0)
+                        gray[y * W + x] = (byte) (y == 145 && x <= 122 ? 115 : ink);
+            var result = TripletRhythmDetector.apply(notes(2), BARS, gray, W, H);
+            for (int i = 0; i < result.size(); i++)
+                org.junit.Assert.assertEquals(ink == 90 && i < 3 ? 3 : 1,
+                        result.get(i).tupletDivisor());
+        }
+    }
 }

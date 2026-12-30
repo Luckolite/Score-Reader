@@ -776,4 +776,27 @@ public final class ScoreNoteTimingTest {
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
                 ScoreNoteEvent.DURATION_QUARTER);
     }
+
+    @Test public void continuingPairCalibratesApartFromItsSoloEntrance() {
+        var pair = new ArrayList<ScoreNoteEvent>();
+        pair.add(new ScoreNoteEvent(0, .08f, 4, 0, 1, .1f, false, 0));
+        float[] x = {.03f, .08f, .18f, .08f, .20f, .08f};
+        for (int i = 0; i < x.length; i++) {
+            for (int j = 0; j <= 1; j++)
+                pair.add(new ScoreNoteEvent(i+1, x[i], 4, j, 2, .24f + (i/2)*.2f + j*.08f, false, 0));
+        }
+        var target = pair.get(9);
+        float expected = (.18f-.08f) / (1-.08f);
+        assertEquals(expected, ScoreNoteTiming.systemHeaderShift(target, pair), .00001);
+        try (var session = ScoreNoteTiming.beginTimingSession()) {
+            assertEquals(expected, ScoreNoteTiming.systemHeaderShift(target, pair), .00001);
+            assertEquals(0, ScoreNoteTiming.systemHeaderShift(pair.get(11), pair), 0);
+        }
+        var noEntrance = new ArrayList<>(pair.subList(1, pair.size()));
+        assertEquals(0, ScoreNoteTiming.systemHeaderShift(target, noEntrance), 0);
+        pair.set(10, new ScoreNoteEvent(5, .37f, 4, 1, 2, .72f, false, 0));
+        assertEquals(0, ScoreNoteTiming.systemHeaderShift(target, pair), 0);
+        pair.remove(10);
+        assertEquals(0, ScoreNoteTiming.systemHeaderShift(target, pair), 0);
+    }
 }

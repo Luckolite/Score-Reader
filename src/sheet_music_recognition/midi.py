@@ -91,7 +91,7 @@ def performed_document(document, bpm=120):
     from .part_pitch import sounding
     document = performed_extent(sounding(resolve_boundary_ties(document, align_braced_clock=True)))
     document = realize_rhythmic_feel(document)
-    document, mixed_staff_layout = bind_staff_lanes(document)
+    document, accompaniment_pages = bind_staff_lanes(document)
     if not math.isfinite(bpm) or not 15 <= bpm <= 400:
         raise ValueError("Initial BPM must be 15..400 quarter notes per minute")
     from .performance import _perform_expressions
@@ -104,7 +104,7 @@ def performed_document(document, bpm=120):
         document, bpm = expressive_document, 120
     document = dynamic_performance.bind(source, resolve_slides(document),
                                         expressive_document is not None, opening_bpm, source_clocks,
-                                        mixed_staff_layout=mixed_staff_layout)
+                                        accompaniment_pages=accompaniment_pages)
     return document, bpm, expressive_document is not None
 
 

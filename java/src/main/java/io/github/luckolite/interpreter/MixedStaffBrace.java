@@ -102,15 +102,18 @@ final class MixedStaffBrace {
             for (int lane = 0; lane < count; lane++) {
                 var staff = staffs.get(first + lane);
                 var track = tracks.get(first + lane);
-                if (staff.index() != lane || staff.count() != count || track.rows == null
+                if (staff.index() != lane || staff.count() != count
+                        || track.rows == null && (count != 3
+                            || !supportedTrack(track, source, prepared, width, height))
                         || !sameStaffFrame(track, staff)) return List.of();
             }
             var upper = tracks.get(first + count - 2);
             var lower = tracks.get(first + count - 1);
-            if (!braced(upper, lower, source, prepared, width, height)
-                    || count == 3 && braced(tracks.get(first), upper, source, prepared, width, height))
-                return List.of();
             var opening = measures.get(start);
+            float edge = opening.left() * width;
+            if (!braced(upper, lower, source, prepared, width, height, edge)
+                    || count == 3 && braced(tracks.get(first), upper, source, prepared, width, height, edge))
+                return List.of();
             var closing = measures.get(end - 1);
             var openingRails = tracks.get(first).track.at(opening.left() * width);
             var closingRails = lower.track.at(closing.right() * width);
@@ -158,19 +161,44 @@ final class MixedStaffBrace {
         var track = StaffPitchTrack.linear(width, member.rows[4], member.gap, member.slope);
         PrintedStaffAdmission.Rules rules =
                 (line, x) -> member.rows[4] - (4 - line) * member.gap + member.slope * (x - width * .5f);
-        for (byte[] plane : source == prepared ? new byte[][] {source} : new byte[][] {source, prepared}) {
-            var evidence = PrintedStaffAdmission.railEvidence(plane, width, height, member.left, member.right,
-                    member.gap, rules);
-            if (evidence.alignedColumns() < evidence.columns() * .24f
-                    || evidence.longestRun() < member.gap * 3) return null;
-        }
+        if (!railSupport(member, rules, source, prepared, width, height)) return null;
         return new SelectedMeasureOrigins.PhysicalMember(member.owner, member.rows, member.gap,
                 member.left, member.right, member.slope, track);
     }
 
+    private static boolean supportedTrack(SelectedMeasureOrigins.PhysicalMember member,
+            byte[] source, byte[] prepared, int width, int height) {
+        if (source == prepared || member.track == null || !Float.isFinite(member.gap)
+                || member.gap < 6 || member.gap > 36 || member.right - member.left < 12 * member.gap)
+            return false;
+        return railSupport(member, new PrintedStaffAdmission.Rules() {
+            private int column = -1;
+            private float[] rails;
+
+            @Override public float y(int line, int x) {
+                if (x != column) {
+                    rails = member.track.at(x);
+                    column = x;
+                }
+                return rails[0] - (4 - line) * rails[1];
+            }
+        }, source, prepared, width, height);
+    }
+
+    private static boolean railSupport(SelectedMeasureOrigins.PhysicalMember member,
+            PrintedStaffAdmission.Rules rules, byte[] source, byte[] prepared, int width, int height) {
+        for (byte[] plane : source == prepared ? new byte[][] {source} : new byte[][] {source, prepared}) {
+            var evidence = PrintedStaffAdmission.railEvidence(plane, width, height, member.left, member.right,
+                    member.gap, rules);
+            if (evidence.alignedColumns() < evidence.columns() * .24f
+                    || evidence.longestRun() < member.gap * 3) return false;
+        }
+        return true;
+    }
+
     private static boolean sameStaffFrame(SelectedMeasureOrigins.PhysicalMember track,
             PlayingTechniqueDetector.Staff staff) {
-        if (Math.abs(track.rows[0] - staff.top()) <= track.gap * .55f) return true;
+        if (track.rows != null && Math.abs(track.rows[0] - staff.top()) <= track.gap * .55f) return true;
         if (track.track == null) return false;
         // On a warped page the two passes can anchor the same staff at different columns.
         for (int i = 3; i <= 7; i++) {
@@ -230,12 +258,27 @@ final class MixedStaffBrace {
     }
 
     private static boolean braced(SelectedMeasureOrigins.PhysicalMember upper,
-            SelectedMeasureOrigins.PhysicalMember lower, byte[] source, byte[] prepared, int width, int height) {
+            SelectedMeasureOrigins.PhysicalMember lower, byte[] source, byte[] prepared,
+            int width, int height, float edge) {
         if (upper.track == null || lower.track == null) return false;
         float gap = (upper.gap + lower.gap) * .5f;
-        if (gap < 6 || gap > 36 || Math.abs(upper.left - lower.left) > gap * 5) return false;
-        int first = Math.min(upper.left, lower.left), last = first + Math.round(gap * 3);
-        int step = Math.max(2, Math.round(gap * .2f));
+        if (gap < 6 || gap > 36) return false;
+        int first = Math.min(upper.left, lower.left);
+        if (Math.abs(upper.left - lower.left) > gap * 5) {
+            // A margin streak can extend one track, or faint rules can delay its start.
+            // Only the unique start beside the first bar may nominate the shared brace.
+            boolean high = edge - 13 * gap <= upper.left && upper.left <= edge + gap;
+            boolean low = edge - 13 * gap <= lower.left && lower.left <= edge + gap;
+            if (source == prepared || high == low) return false;
+            first = high ? upper.left : lower.left;
+        }
+        // When both tracks start inside the music, look back from the
+        // first measure for a shared rule and brace on both exposures.
+        boolean delayed = source != prepared && first > edge + gap
+                && Math.max(upper.left, lower.left) <= edge + 5 * gap;
+        if (delayed) first = Math.max(0, Math.round(edge - gap * 10));
+        int last = delayed ? Math.round(edge) : first + Math.round(gap * 3);
+        int step = Math.max(2, Math.round(gap * (delayed ? .8f : .2f)));
         for (int x = first; x <= last; x += step) {
             var upperRails = upper.track.at(x);
             var lowerRails = lower.track.at(x);
@@ -300,5 +343,87 @@ final class MixedStaffBrace {
         for (int tone = 0; tone < histogram.length; tone++)
             if ((rank -= histogram[tone]) <= 0) return tone;
         return 255;
+    }
+
+    // A printed F clef above a separately proved piano can belong to a vocal
+    // part. Keep the ordinary bass veto when the part boundary is unknown.
+    static int independentBassLimit(List<PlayingTechniqueDetector.Staff> rows,
+            ScorePageInterpretation score, byte[] source, byte[] corrected, int width, int height) {
+        if (score.notes().stream().noneMatch(n -> n.staffCount() >= 4 && n.staffIndex() + 2 < n.staffCount()
+                && n.clefBottomDiatonic() == ScoreNoteEvent.CLEF_BASS)) return -1;
+        return ensembleUpper(rows, score, source, corrected, width, height);
+    }
+
+    /** Independently connected G/F rows recur at the same station in a larger ensemble. */
+    static int ensembleUpper(List<PlayingTechniqueDetector.Staff> rows, ScorePageInterpretation score,
+            byte[] source, byte[] corrected, int width, int height) {
+        if (source == null || corrected == null || source == corrected || source.length != (long) width * height
+                || corrected.length != source.length || score.notes().isEmpty()) return -1;
+        int count = score.notes().get(0).staffCount();
+        if (count < 3 || count > 16 || score.notes().stream().anyMatch(n -> n.staffCount() != count)
+                || score.rests().stream().anyMatch(rest -> rest.staffCount() != count)) return -1;
+        if (!wideEnsembleProof(rows, score, source, corrected, width, height).isEmpty())
+            return count - 2;
+        int candidate = -1;
+        for (int staff = 0; staff + 1 < count; staff++) {
+            final int upper = staff;
+            var a = score.notes().stream().filter(n -> n.staffIndex() == upper).toList();
+            var b = score.notes().stream().filter(n -> n.staffIndex() == upper + 1).toList();
+            if (a.size() < 3 || b.size() < 3
+                    || a.stream().anyMatch(n -> n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE)
+                    || b.stream().anyMatch(n -> n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS)) continue;
+            if (candidate >= 0) return -1;
+            candidate = staff;
+        }
+        if (candidate < 0) return -1;
+        var active = rows.stream().filter(row -> row.count() == count).toList();
+        if (active.size() < 2 * count || active.size() % count != 0) return -1;
+        int totalRules = 0, joinedRules = 0;
+        for (int first = 0; first < active.size(); first += count) {
+            for (int i = 0; i < count; i++) if (active.get(first + i).index() != i) return -1;
+            var firstRow = active.get(first);
+            var lastRow = active.get(first + count - 1);
+            int rules = 0, joined = 0;
+            for (var bar : score.measures()) {
+                if (bar.top() * height > firstRow.bottom() || bar.bottom() * height < lastRow.top()) continue;
+                rules++;
+                int x = Math.round(bar.right() * width);
+                for (int i = 0; i + 1 < count; i++) {
+                    var a = active.get(first+i);
+                    var b = active.get(first+i+1);
+                    float gap = .5f * (a.gap()+b.gap());
+                    boolean raw = crossingRule(source,width,height,x,a,b,gap);
+                    boolean clean = crossingRule(corrected,width,height,x,a,b,gap);
+                    if (i == candidate) {
+                        if (raw && clean) joined++;
+                    } else if (raw || clean) return -1;
+                }
+            }
+            if (rules < 2 || joined < 2 || joined * 3 < rules * 2) return -1;
+            totalRules += rules;
+            joinedRules += joined;
+        }
+        return joinedRules >= 4 && joinedRules * 3 >= totalRules * 2
+                ? candidate : -1;
+    }
+
+    static boolean crossingRule(byte[] gray, int width, int height, int x,
+            PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower, float gap) {
+        int top = Math.max(0, Math.round(upper.bottom()) + 2);
+        int bottom = Math.min(height - 1, Math.round(lower.top()) - 2);
+        if (gap < 6 || gap > 36 || bottom - top < 2 * gap) return false;
+        int flank = Math.max(2, Math.round(.48f*gap));
+        for (int u = Math.max(flank, Math.round(x-gap)); u <= Math.min(width-1-flank, Math.round(x+1.5f*gap)); u++) {
+            int connected = 0, left = 0, right = 0;
+            for (int y = top; y <= bottom; y++) {
+                if ((gray[y*width+u-1]&255)<165 || (gray[y*width+u]&255)<165
+                        || (gray[y*width+u+1]&255)<165) connected++;
+                if ((gray[y*width+u-flank]&255)<165) left++;
+                if ((gray[y*width+u+flank]&255)<165) right++;
+            }
+            int span = bottom-top+1;
+            if (connected >= .9f*span && left < .4f*span && right < .4f*span) return true;
+        }
+        return false;
     }
 }

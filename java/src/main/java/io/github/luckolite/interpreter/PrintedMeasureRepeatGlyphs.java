@@ -9,7 +9,11 @@ import java.util.List;
 final class PrintedMeasureRepeatGlyphs {
     private PrintedMeasureRepeatGlyphs() {}
 
-    record Glyph(int measure, int left, int top, int right, int bottom, float gap) {
+    record Glyph(int measure, int left, int top, int right, int bottom, float gap, boolean compact) {
+        Glyph(int measure, int left, int top, int right, int bottom, float gap) {
+            this(measure, left, top, right, bottom, gap, false);
+        }
+
         boolean owns(float x, float y) {
             return x >= left && x < right && y >= top && y < bottom;
         }
@@ -20,7 +24,12 @@ final class PrintedMeasureRepeatGlyphs {
             float x = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * width;
             float y = rest.pageY() * height;
             float halfHeight = rest.pageHeight() * height * .5f;
-            return owns(x, y - halfHeight) && owns(x, y + halfHeight);
+            if (owns(x, y - halfHeight) && owns(x, y + halfHeight)) return true;
+            // A centred false rest may include the outer staff line in its box.
+            // Only the compact detector verified empty spaces above and below.
+            return compact && halfHeight <= gap * 1.6f
+                    && Math.abs(x - (left + right) * .5f) <= gap * .25f
+                    && Math.abs(y - (top + bottom) * .5f) <= gap * .75f;
         }
     }
 
@@ -38,8 +47,9 @@ final class PrintedMeasureRepeatGlyphs {
             var bar = measures.get(i);
             int left = Math.round(bar.left() * width), right = Math.round(bar.right() * width);
             int top = Math.round(bar.top() * height), bottom = Math.round(bar.bottom() * height);
-            if (right - left < 24 || right - left > (bottom - top) * 1.4f) continue;
-            var glyph = read(gray, width, height, i, left, right, top, bottom);
+            if (right - left < 14 || right - left > (bottom - top) * 1.4f) continue;
+            var glyph = right - left < 24 ? null : read(gray, width, height, i, left, right, top, bottom);
+            if (glyph == null && attacks[i] <= 1) glyph = compact(gray, width, height, i, left, right, top, bottom);
             if (glyph == null) continue;
             boolean hasRealNote = false;
             for (var note : notes) {
@@ -267,6 +277,90 @@ final class PrintedMeasureRepeatGlyphs {
     private record Run(int from, int to) {
         float center() { return (from + to - 1) * .5f; }
         int span() { return to - from; }
+    }
+
+    // Tight one-bar similes can touch both interior staff lines. Recover the five
+    // row peaks first, then inspect only the open spaces between them.
+    private static Glyph compact(byte[] gray, int width, int height, int measure,
+            int left, int right, int top, int bottom) {
+        int span = right - left, rows = bottom - top;
+        if (left < 0 || right > width || top < 0 || bottom > height || rows < 48 || rows > 300
+                || span < 14 || span * 2 > rows) return null;
+        int[] levels = new int[rows];
+        int paper = 0, darkest = 255;
+        for (int y = 0; y < rows; y++) {
+            int offset = (top + y) * width;
+            for (int x = left; x < right; x++) {
+                int v = gray[offset + x] & 255;
+                levels[y] += v;
+                darkest = Math.min(darkest, v);
+            }
+            paper = Math.max(paper, levels[y]);
+        }
+        if (paper - darkest * span < 80 * span) return null;
+        int[] line = new int[5];
+        float step = rows / 8f;
+        for (int i = 0; i < 5; i++) {
+            int peak = Math.round((i + 1.65f) * step);
+            for (int y = peak + 1; y <= Math.round((i + 2.35f) * step); y++)
+                if (levels[y] < levels[peak]) peak = y;
+            if (paper - levels[peak] < 48 * span) return null;
+            line[i] = top + peak;
+        }
+        float gap = (line[4] - line[0]) * .25f;
+        if (gap < 7 || gap > 35 || span < 1.8f * gap || span > 3.6f * gap) return null;
+        for (int i = 1; i < 4; i++)
+            if (Math.abs(line[i] - line[0] - i * gap) > .18f * gap) return null;
+        int threshold = (paper / span + darkest + 1) / 2;
+        if (!compactHalf(gray, width, left, right, line, gap, threshold, -1)
+                || !compactHalf(gray, width, left, right, line, gap, threshold, 1)) return null;
+        int margin = Math.round(.3f * gap);
+        return new Glyph(measure, left, line[1] - margin, right, line[3] + margin + 1, gap, true);
+    }
+
+    // Mirror the lower half. In each half a slim dot must be separate from
+    // the broader diagonal, which travels outwards from the centre line.
+    private static boolean compactHalf(byte[] gray, int width, int left, int right, int[] line,
+            float gap, int threshold, int side) {
+        int a = line[2 + side], b = line[2 + 2 * side];
+        int pad = Math.round(Math.abs(b - a) * .3f);
+        for (int y = Math.min(a, b) + pad; y <= Math.max(a, b) - pad; y++)
+            for (int x = left; x < right; x++)
+                if ((gray[y * width + x] & 255) < threshold) return false;
+        int rows = Math.abs(line[2 + side] - line[2]), slash = 0, dots = 0, stray = 0;
+        float first = 0, last = 0;
+        for (int i = 1; i < rows; i++) {
+            float dy = i / (float) rows;
+            if (dy < .20f || dy > .82f) continue;
+            int offset = (line[2] + i * side) * width;
+            int runs = 0, start = 0, stop = 0, dotStart = 0, dotStop = 0;
+            int span = right - left;
+            for (int x = 0; x < span; x++) {
+                int at = side < 0 ? left + x : right - 1 - x;
+                if ((gray[offset + at] & 255) >= threshold) continue;
+                if (runs == 0 || x > stop) {
+                    dotStart = start;
+                    dotStop = stop;
+                    start = x;
+                    runs++;
+                }
+                stop = x + 1;
+            }
+            if (runs > 2) stray++;
+            if (runs < 1 || runs > 2) continue;
+            float center = (start + stop - span) * .5f / gap;
+            float thickness = (stop - start) / gap;
+            if (thickness < .33f || thickness > 1.05f || Math.abs(center - .75f * dy) > .43f) continue;
+            if (slash++ == 0) first = center;
+            last = center;
+            if (runs != 2 || dy < .28f) continue;
+            float dot = (dotStart + dotStop - span) * .5f / gap;
+            float size = (dotStop - dotStart) / gap;
+            if (dot < -.2f && center - dot >= .63f && center - dot <= 1.77f
+                    && size >= .14f && size <= .66f) dots++;
+        }
+        return slash >= .45f * gap && dots >= Math.max(2, .18f * gap)
+                && last - first >= .16f && stray <= 1;
     }
 
     private static Glyph read(

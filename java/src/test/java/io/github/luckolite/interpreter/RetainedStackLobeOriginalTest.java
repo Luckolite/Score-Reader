@@ -442,4 +442,45 @@ public class RetainedStackLobeOriginalTest {
         assertEquals(120, coordinate(parts.get(0), "centerY"), 2);
         assertEquals(136, coordinate(parts.get(1), "centerY"), 2);
     }
+    private static class CompressedPair extends Scene {
+        final OmrScoreInterpreter.Staff owner = new OmrScoreInterpreter.Staff(103, 144, 10.25f);
+
+        CompressedPair() {
+            super(2, true);
+        }
+
+        @Override Object staff() { return owner; }
+
+        void bind(int start, boolean ambiguous) throws Exception {
+            var frame = new SelectedMeasureOrigins.PhysicalMember(new Object(),
+                    new int[]{80, 96, 112, 128, 144}, 16, start, 340, 0, null);
+            frame.resolvedRegions.put(new MeasureRegion(.1f, .9f, .2f, .8f), true);
+            var rows = List.of(frame);
+            var bind = OmrScoreInterpreter.class.getDeclaredMethod("bindRegionalPitchFrames",
+                    List.class, List.class, int.class, byte[].class, byte[].class);
+            bind.setAccessible(true);
+            bind.invoke(null, List.of(owner), ambiguous ? List.of(rows, rows) : List.of(rows),
+                    w, gray, gray.clone());
+        }
+    }
+
+    @Test public void physicalSpacingRecoversMergedHeadsBeforeSizeFilter() throws Exception {
+        var scene = new CompressedPair();
+        assertEquals(1, scene.split().size());
+        scene.bind(20, false);
+        var parts = scene.split();
+        assertEquals(2, parts.size());
+        assertEquals(144, coordinate(parts.get(0), "centerY"), 2);
+        assertEquals(160, coordinate(parts.get(1), "centerY"), 2);
+        assertEquals(10.25f, scene.owner.gap, 0);
+    }
+
+    @Test public void unownedAndCompetingRowsCannotRescaleStacks() throws Exception {
+        var outside = new CompressedPair();
+        outside.bind(200, false);
+        assertEquals(1, outside.split().size());
+        var ambiguous = new CompressedPair();
+        ambiguous.bind(20, true);
+        assertEquals(1, ambiguous.split().size());
+    }
 }

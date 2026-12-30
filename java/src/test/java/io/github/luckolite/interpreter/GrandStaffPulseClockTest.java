@@ -469,4 +469,64 @@ public class GrandStaffPulseClockTest {
             }
         }
     }
+
+    private static ScoreNoteEvent nestedNote(int staff, float x, int stem, int dots, int beams, int step) {
+        return new ScoreNoteEvent(0, x, step, staff, 2, staff == 0 ? .3f : .7f, false, dots,
+                beams, 0, beams == 0 ? 1 : 0, 1, 0, 0, 30, false, 0, false, 0, 0, 1, stem,
+                ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL);
+    }
+
+    private static ScorePageInterpretation nestedPage(double rest, int peerDots, int stem) {
+        var notes = List.of(nestedNote(0, .08f, 1, peerDots, 0, 4),
+                nestedNote(1, .08f, 1, 1, 0, 5),
+                nestedNote(1, .33f, stem, 0, 1, 2), nestedNote(1, .33f, stem, 0, 1, 0),
+                nestedNote(1, .57f, stem, 0, 1, 3),
+                nestedNote(1, .81f, 1, 0, 1, 6), nestedNote(0, .81f, 1, 0, 1, 7));
+        List<ScoreRestEvent> rests = rest == 0 ? List.of()
+                : List.of(new ScoreRestEvent(0, .08f, .7f, .02f, 1, 2, rest));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .9f, .1f, .9f)),
+                notes, 0, List.of(), List.of(), List.of(new ScoreMeterChange(0, 2, 4)), rests);
+    }
+
+    @Test public void doubledSustainPreservesTheRestLedInnerVoice() {
+        var score = nestedPage(.5, 1, -1);
+        var notes = score.notes();
+        try (var session = ScoreNoteTiming.beginTimingSession(score)) {
+            double[] onsets = {0, 0, .5, .5, 1, 1.5, 1.5};
+            for (int i = 1; i <= 5; i++) {
+                assertEquals(onsets[i], ScoreNoteTiming.beatInMeasure(notes.get(i), notes, 2), 1e-6);
+                assertEquals(i == 1 ? 1.5 : .5,
+                        ScoreNoteTiming.resolvedWrittenDurationBeats(notes.get(i), notes, 2), 1e-6);
+            }
+        }
+    }
+
+    @Test public void nestedAttacksRequireIndependentEvidence() {
+        for (var score : List.of(nestedPage(0, 1, -1), nestedPage(.25, 1, -1),
+                nestedPage(.5, 0, -1), nestedPage(.5, 1, 1))) {
+            var placements = GrandStaffPulseClock.resolve(score);
+            for (var note : score.notes()) if (note.staffIndex() == 1)
+                assertFalse(placements.containsKey(note));
+        }
+    }
+
+    @Test public void anIndependentRestCanAnchorTheInnerEntrance() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (var n : nestedPage(.5, 1, -1).notes())
+            notes.add(new ScoreNoteEvent(0, n.positionInMeasure(), n.staffStep(), n.staffIndex(), 3,
+                    n.pageY(), false, n.augmentationDots(), n.beamCount(), 0, n.unbeamedDurationBeats(),
+                    1, 0, 0, 30, false, 0, false, 0, 0, 1, n.stemDirection(),
+                    ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL));
+        notes.add(new ScoreNoteEvent(0, .08f, 0, 2, 3, .85f, false, 0, 1, 0, 0,
+                1, .5f, 0, 18, false, 0, false, 0, 0, 1, 1,
+                ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL));
+        for (double length : new double[]{.5, .25}) {
+            var score = new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .9f, .1f, .9f)),
+                    notes, 0, List.of(), List.of(), List.of(new ScoreMeterChange(0, 2, 4)),
+                    List.of(new ScoreRestEvent(0, .33f, .85f, .02f, 2, 3, length)));
+            var plan = GrandStaffPulseClock.resolve(score);
+            assertEquals(length == .5, plan.containsKey(notes.get(1)));
+            if (length == .5) assertEquals(.5, plan.get(notes.get(2)).onset(), 0);
+        }
+    }
 }

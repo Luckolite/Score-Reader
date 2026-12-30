@@ -685,7 +685,7 @@ final class PairedStaffHeader {
 
     // Common and cut time occupy a single centered slot, unlike stacked
     // digits. Require aligned copies and a removable prediction on each staff.
-    private static Evidence common(Strip a, Strip b, int origin, float gap, int w,
+    private static Evidence common(Strip a, Strip b, int origin, float gap, int w, float top,
             MeasureRegion bar, List<ScoreNoteEvent> notes) {
         int hands = 0;
         for (var n : notes) {
@@ -718,7 +718,8 @@ final class PairedStaffHeader {
         }
         int value = cut ? 2 : 4;
         return hands == 3 ? new Evidence(-1, -1, 0, new ScoreMeterChange(0, value, value),
-                origin + (from - 2) * gap / 10, origin + (limit + 1) * gap / 10) : null;
+                origin + (from - 2) * gap / 10, origin + (limit + 1) * gap / 10, -1, -1,
+                new TimeSign(cut, origin + from * gap / 10, origin + (end + 1) * gap / 10, top, gap)) : null;
     }
 
     // A clef change next to the meter can also produce a spurious head.
@@ -766,6 +767,52 @@ final class PairedStaffHeader {
         if (a.clef == ScoreNoteEvent.CLEF_UNKNOWN || b.clef == ScoreNoteEvent.CLEF_UNKNOWN) return false;
         int limit = Math.min(COLS - 1, Math.round((cut - origin) * 10 / gap) - 8);
         return keyOnlyRepeatPrefix(a, b, limit, true) || keyOnlyRepeatPrefix(a, b, limit, false);
+    }
+
+    // A sloping system displaces the lower header horizontally. Rebase the
+    // two strips on the measured leading edge of their common divider.
+    static boolean offsetTreblePrefix(byte[] labels, byte[] gray, int width, int height,
+            int origin, float gap, StaffPitchTrack hi, StaffPitchTrack lo, int upperFace, int lowerFace) {
+        int delta = lowerFace - upperFace;
+        if (Math.abs(delta) < .25f * gap || Math.abs(delta) > .85f * gap
+                || origin + delta < 0 || upperFace - origin < 8 * gap || upperFace - origin > 16 * gap)
+            return false;
+        for (int shift = 0; shift <= gap; shift += Math.max(2, Math.round(gap * .27f))) {
+            int left = origin + shift;
+            var a = new Strip(labels, gray, width, height, left, 0, gap, ScoreNoteEvent.CLEF_TREBLE, hi);
+            var b = new Strip(labels, gray, width, height, left + delta, 0, gap, ScoreNoteEvent.CLEF_TREBLE, lo);
+            if (a.clef == ScoreNoteEvent.CLEF_UNKNOWN || b.clef == ScoreNoteEvent.CLEF_UNKNOWN
+                    || Math.abs(a.end - b.end) > 4) continue;
+            int limit = Math.min(COLS - 1, (int) Math.floor((upperFace - left - 3) * 10 / gap));
+            int u = a.end, l = b.end, count = 0;
+            for (int i = 0; i < 7; i++) {
+                Hit one = a.rawAccidental(true, i, u), two = b.rawAccidental(true, i, l);
+                if (one.score < .61f || two.score < .61f || one.score + two.score < 1.32f
+                        || Math.abs(one.left - two.left) > 5 || one.left < u - 2 || two.left < l - 2
+                        || one.right > limit - 8 || two.right > limit - 8) break;
+                if (!keyInkOnly(a, u + 3, one.left - 2) || !keyInkOnly(b, l + 3, two.left - 2)) break;
+                u = one.right;
+                l = two.right;
+                count++;
+            }
+            if (count >= 3 && keyInkOnly(a, u + 3, limit) && keyInkOnly(b, l + 3, limit)) return true;
+        }
+        return false;
+    }
+
+    private static boolean keyInkOnly(Strip s, int start, int end) {
+        int marks = 0;
+        for (int x = start; x <= end; x++)
+            for (int y = TOP - 15; y <= TOP + 55; y++) {
+                boolean rail = y >= TOP - 2 && y <= TOP + 42 && Math.floorMod(y - TOP + 2, 10) < 5;
+                if (rail || (s.ink[x][y] & 1) == 0) continue;
+                boolean key = false;
+                for (int j = y-1; j <= y+1; j++) key |= (s.symbols[x-1][j] & 7) != 0;
+                // Skip isolated one-pixel fringes along a dark rule.
+                if (!key && (s.ink[x][y-1] & 1) != 0 && (s.ink[x][y+1] & 1) != 0
+                        && ++marks > 6) return false;
+            }
+        return true;
     }
 
     static boolean registeredHeaderBeforeRule(byte[] labels, byte[] gray, int width, int height,
@@ -936,7 +983,12 @@ final class PairedStaffHeader {
     }
 
     record Evidence(int upper, int lower, int fifths, ScoreMeterChange meter, float left, float right,
-            float digitStart, float digitEnd) {
+            float digitStart, float digitEnd, TimeSign sign) {
+        Evidence(int upper, int lower, int fifths, ScoreMeterChange meter, float left, float right,
+                float digitStart, float digitEnd) {
+            this(upper, lower, fifths, meter, left, right, digitStart, digitEnd, null);
+        }
+
         Evidence(int upper, int lower, int fifths, ScoreMeterChange meter, float left, float right) {
             this(upper, lower, fifths, meter, left, right, -1, -1);
         }
@@ -1160,7 +1212,7 @@ final class PairedStaffHeader {
         int limit = Math.min(COLS - 1, Math.round((x - origin) * 10 / gap) + 24);
         int from = Math.max(a.end, b.end), right = -1;
         if (!notes.isEmpty() && complete) {
-            var common = common(a, b, origin, gap, w, bar, notes);
+            var common = common(a, b, origin, gap, w, lines[0], bar, notes);
             if (common != null) return common;
         }
         // The start limit must not clip the right half of a numeral.
@@ -1601,6 +1653,134 @@ final class PairedStaffHeader {
     }
 
 
+    /** Explicit C or barred-C observation. Numeric meter readers never create this witness. */
+    record TimeSign(boolean cut, float left, float right, float top, float gap, int votes) {
+        TimeSign(boolean cut, float left, float right, float top, float gap) {
+            this(cut, left, right, top, gap, 2);
+        }
+    }
+
+    // A number alone does not distinguish 4/4 from a printed C. Resolve the sign only
+    // on the opening system, and require all visible staves to agree on its column.
+    static TimeSign ensembleTimeSign(ScorePageInterpretation page, byte[] labels, byte[] gray,
+            byte[] raw, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs == null || page.measures().isEmpty() || page.notes().isEmpty()
+                || labels == null || gray == null || raw == null || width < 1 || height < 1
+                || gray.length != (long) width * height || labels.length != gray.length || raw.length != gray.length)
+            return null;
+        var first = page.notes().get(0);
+        int count = first.staffCount();
+        if ((count != 3 && count != 4) || first.measureIndex() != 0
+                || page.meterChanges().stream().noneMatch(m -> m.measureIndex() == 0
+                        && m.numerator() == m.denominator() && (m.numerator() == 2 || m.numerator() == 4)))
+            return null;
+        var bar = page.measures().get(0);
+        float edge = bar.left() * width, span = (bar.right() - bar.left()) * width;
+        float attack = edge + span;
+        for (var note : page.notes()) {
+            if (note.measureIndex() != 0) continue;
+            if (note.staffCount() != count) return null;
+            attack = Math.min(attack, edge + span * note.positionInMeasure());
+        }
+        for (var rest : page.rests())
+            if (rest.measureIndex() == 0) attack = Math.min(attack, edge + span * rest.positionInMeasure());
+
+        TimeSign chosen = null;
+        int seen = 0;
+        float bottom = -1;
+        for (var staff : staffs) {
+            float center = (staff.top() + staff.bottom()) * .5f;
+            if (center < bar.top() * height || center > bar.bottom() * height) continue;
+            float gap = staff.gap();
+            if (staff.count() != count || staff.index() != seen || staff.top() <= bottom
+                    || !(gap >= 6 && gap <= 64) || staff.bottom() >= height) return null;
+            int left = Math.max(0, Math.round(edge - 3.5f * gap));
+            int right = Math.min(width, Math.round(Math.min(edge + 8 * gap, edge + span)));
+            int top = Math.round(staff.top());
+            var mark = singleTimeSign(labels, gray, width, height, top, gap, left, right);
+            if (mark == null || mark.right() >= attack) return null;
+            if (gray != raw) {
+                var original = singleTimeSign(labels, raw, width, height, top, gap, left, right);
+                if (original == null || mark.cut() != original.cut()
+                        || Math.abs(mark.left() - original.left()) > .28f * gap
+                        || Math.abs(mark.right() - original.right()) > .28f * gap) return null;
+            }
+            if (chosen == null) chosen = mark;
+            else if (chosen.cut() != mark.cut() || Math.abs(gap - chosen.gap()) > .20f * chosen.gap()
+                    || Math.abs(mark.left() - chosen.left()) > .55f * gap
+                    || Math.abs(mark.right() - chosen.right()) > .55f * gap) return null;
+            seen++;
+            bottom = staff.bottom();
+        }
+        return seen == count && chosen != null
+                ? new TimeSign(chosen.cut(), chosen.left(), chosen.right(), chosen.top(), chosen.gap(), seen)
+                : null;
+    }
+
+    private static TimeSign singleTimeSign(byte[] labels, byte[] plane, int width, int height,
+            int top, float gap, int left, int right) {
+        var readings = CommonTimeMeter.candidates(labels, plane, width, height, top, gap, 0, left, right);
+        if (readings.size() != 1) return null;
+        var mark = readings.get(0);
+        var crop = mark.crop();
+        if (CommonTimeMeter.keyOwnsCut(labels, plane, width, height, crop)
+                || CommonTimeMeter.keyFlatOwnsCommon(labels, plane, width, height, crop)
+                || CommonTimeMeter.hasCenteredSharp(plane, width, height, crop)) return null;
+        return new TimeSign(mark.numerator() == 2, crop.left(), crop.right() - 1, top, gap, 1);
+    }
+
+    static ScorePageInterpretation retainTimeSign(ScorePageInterpretation page, Evidence header,
+            MeterChangeDetector.OpeningMeterOwnership opening, byte[] gray, int width, int height) {
+        return retainTimeSign(page, header, opening, gray, width, height, null, null, null);
+    }
+
+    static ScorePageInterpretation retainTimeSign(ScorePageInterpretation page, Evidence header,
+            MeterChangeDetector.OpeningMeterOwnership opening, byte[] gray, int width, int height,
+            byte[] labels, byte[] raw, List<PlayingTechniqueDetector.Staff> staffs) {
+        TimeSign sign = opening.sign();
+        if (header != null && header.sign() != null) {
+            if (sign != null && sign.cut() != header.sign().cut()) return page;
+            sign = header.sign();
+        }
+        if (sign == null && (header == null || header.meter() == null))
+            sign = ensembleTimeSign(page, labels, gray, raw, width, height, staffs);
+        if (sign == null || gray == null || gray.length != (long) width * height
+                || !(sign.gap() > 0 && sign.gap() <= 128)) return page;
+        int value = sign.cut() ? 2 : 4;
+        var meter = new ScoreMeterChange(0, value, value);
+        if (!page.meterChanges().contains(meter)
+                || page.meterChanges().stream().anyMatch(m -> m.measureIndex() == 0 && !m.equals(meter)))
+            return page;
+        var source = page.clockContextSource();
+        var origin = source.origin();
+        if (origin.width() != width || origin.height() != height || origin.labelsSha256().isEmpty()
+                || !origin.rasterSha256().equals(ScoreClockContextCapture.digest(gray))) return page;
+        int left = Math.round(sign.left()), right = Math.round(sign.right());
+        int top = Math.round(sign.top()), bottom = Math.round(sign.top() + 4 * sign.gap());
+        if (left < 0 || right >= width || top < 0 || bottom >= height
+                || right <= left || bottom <= top || (long) (right - left + 1) * (bottom - top + 1) > 65536)
+            return page;
+        var pixels = new ArrayList<Integer>();
+        for (int y = top; y <= bottom; y++)
+            for (int x = left; x <= right; x++)
+                if ((gray[y * width + x] & 255) < 160) pixels.add(y * width + x);
+        if (pixels.isEmpty()) return page;
+        var rows = new ArrayList<>(source.meters());
+        int ordinal = rows.stream().mapToInt(ScoreClockContextSource.MeterRead::ordinal).max().orElse(-1) + 1;
+        if (ordinal >= 10000 || rows.size() >= 10000 || rows.size() + source.partWords().size()
+                + source.numbers().size() + source.printedValues().size() + source.glyphLedgers().size()
+                + source.restValues().size() + source.voiceGroups().size() + source.syncAnchors().size()
+                + source.missing().size() >= 100000) return page;
+        rows.add(new ScoreClockContextSource.MeterRead(ordinal, 0, sign.cut() ? "\uD834\uDD35" : "\uD834\uDD34",
+                value, value, new ScoreClockContextSource.RasterBox(left, top, right, bottom),
+                sign.top(), sign.gap(), sign.votes(), pixels.size(), ScoreClockContextCapture.members(pixels),
+                ScoreClockContextSource.MeterRoute.READER_BOUNDED, true, ScoreClockContextSource.Status.OBSERVATION));
+        return page.withClockContextSource(new ScoreClockContextSource(origin, source.noteCount(),
+                source.measureCount(), source.restCount(), source.partWords(), source.numbers(), rows,
+                source.printedValues(), source.glyphLedgers(), source.restValues(), source.voiceGroups(),
+                source.syncAnchors(), source.missing()));
+    }
+
     private record CommonKeyCopy(float start, float end, boolean cut) {}
 
     /** A repeated key at the next row can corroborate an incomplete opening.
@@ -1658,7 +1838,8 @@ final class PairedStaffHeader {
                 if (upper.cut != raw.cut || Math.abs(upper.start - raw.start) > gap * .45f
                         || Math.abs(upper.end - raw.end) > gap * .45f) return null;
                 return new Evidence(-1, -1, fifths, new ScoreMeterChange(0, raw.cut ? 2 : 4, raw.cut ? 2 : 4),
-                        Math.min(upper.start, raw.start), Math.max(upper.end, raw.end));
+                        Math.min(upper.start, raw.start), Math.max(upper.end, raw.end), -1, -1,
+                        new TimeSign(raw.cut, raw.start, raw.end, top, gap));
             }
             upper = raw;
         }
@@ -1702,7 +1883,7 @@ final class PairedStaffHeader {
         if (extension != null && (evidence == null || Math.abs(extension.fifths()) > Math.abs(evidence.fifths()))) {
             evidence = evidence != null && evidence.meter() != null
                     ? new Evidence(extension.upper(), extension.lower(), extension.fifths(), evidence.meter(),
-                            evidence.left(), evidence.right()) : extension;
+                            evidence.left(), evidence.right(), -1, -1, evidence.sign()) : extension;
         }
         if (evidence == null) return null;
         for (var key : score.keyChanges()) {
@@ -1806,8 +1987,15 @@ final class PairedStaffHeader {
         if (labels == null || gray == null || w <= 0 || h <= 0 || labels.length != (long) w*h
                 || gray.length != labels.length) return meters;
         var printed = read(labels, gray, w, h, bar);
-        if (printed == null || printed.upper() < 0 || printed.lower() < 0 || printed.right() <= printed.left())
-            return meters;
+        if (printed == null || printed.right() <= printed.left()) return meters;
+        if (printed.upper() < 0 || printed.lower() < 0) {
+            // The matching numeral copies can own the meter even when one clef
+            // is obscured. Keep this proof in the header, ahead of the music.
+            boolean oneKnownClef = printed.upper() < 0 && printed.lower() == ScoreNoteEvent.CLEF_BASS
+                    || printed.upper() == ScoreNoteEvent.CLEF_TREBLE && printed.lower() < 0;
+            if (!oneKnownClef || !new ScoreMeterChange(0, 4, 4).equals(printed.meter())
+                    || printed.right() > bar.left() * w) return meters;
+        }
         return repairContradictedShortMeter(meters, printed, notes);
     }
 

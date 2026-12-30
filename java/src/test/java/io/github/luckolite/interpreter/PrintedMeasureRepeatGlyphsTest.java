@@ -53,6 +53,60 @@ public class PrintedMeasureRepeatGlyphsTest {
         }
     }
 
+    private static final List<MeasureRegion> COMPACT = List.of(
+            bar(12, 151), bar(170, 210), bar(220, 338));
+
+    private static byte[] narrow(boolean slash, boolean lowerDot, boolean descending) {
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 188);
+        for (int y = 56; y <= 112; y += 14)
+            Arrays.fill(gray, y * W + 10, y * W + 341, (byte) 72);
+        if (slash) {
+            for (int dy = -13; dy <= 13; dy++) {
+                int center = Math.round(190 + dy * (descending ? .76f : -.76f));
+                Arrays.fill(gray, (84 + dy) * W + center - 4, (84 + dy) * W + center + 5, (byte) 28);
+            }
+            dot(gray, 180, 75, 3);
+            if (lowerDot) dot(gray, 200, 93, 3);
+        }
+        return gray;
+    }
+
+    @Test public void compactRepeatNeedsBothDotsAscendingStrokeAndFiveRails() {
+        byte[] page = narrow(true, true, false);
+        var score = new ScorePageInterpretation(COMPACT, List.of());
+        var applied = PrintedMeasureRepeatGlyphs.apply(score, page, W, H, 0);
+        assertEquals(1, applied.playbackDirections().size());
+        assertEquals(ScorePlaybackDirection.Kind.MEASURE_REPEAT, applied.playbackDirections().get(0).kind());
+        Arrays.fill(page, 56 * W, 57 * W, (byte) 188);
+        for (byte[] invalid : List.of(page, narrow(false, false, false),
+                narrow(true, false, false), narrow(true, true, true))) {
+            assertTrue(PrintedMeasureRepeatGlyphs.detect(invalid, W, H, COMPACT, List.of()).isEmpty());
+        }
+    }
+
+    @Test public void compactRepeatRetainsFullRestAndRejectsUnrelatedInk() {
+        var rest = ScoreRestEvent.fullMeasure(1, .5f, 84f/H, 6f/H, 0, 1);
+        var score = new ScorePageInterpretation(COMPACT, List.of()).withRests(List.of(rest));
+        byte[] page = narrow(true, true, false);
+        var applied = PrintedMeasureRepeatGlyphs.apply(score, page, W, H, 0);
+        assertTrue(applied.playbackDirections().isEmpty());
+        assertEquals(List.of(rest), applied.rests());
+        var a = new ScoreNoteEvent(1, .32f, 4, 0, 1, 80f/H, false, 0, 0, 1, 1);
+        var b = new ScoreNoteEvent(1, .69f, 2, 0, 1, 91f/H, false, 0, 0, 1, 1);
+        assertTrue(PrintedMeasureRepeatGlyphs.detect(page, W, H, COMPACT, List.of(a, b)).isEmpty());
+        var centred = new ScoreRestEvent(1, .5f, 92f/H, 42f/H, 0, 1, .5);
+        var separate = new ScoreRestEvent(1, .88f, 92f/H, 42f/H, 0, 1, .5);
+        var owned = PrintedMeasureRepeatGlyphs.apply(score.withRests(List.of(centred)), page, W, H, 0);
+        assertEquals(1, owned.playbackDirections().size());
+        assertTrue(owned.rests().isEmpty());
+        var preserved = PrintedMeasureRepeatGlyphs.apply(score.withRests(List.of(separate)), page, W, H, 0);
+        assertTrue(preserved.playbackDirections().isEmpty());
+        assertEquals(List.of(separate), preserved.rests());
+        dot(page, 181, 63, 4);
+        assertTrue(PrintedMeasureRepeatGlyphs.detect(page, W, H, COMPACT, List.of()).isEmpty());
+    }
+
     private static List<Integer> detect(byte[] gray, List<ScoreNoteEvent> notes) {
         return PrintedMeasureRepeatGlyphs.detect(gray,W,H,BARS,notes)
                 .stream().map(PrintedMeasureRepeatGlyphs.Glyph::measure).toList();

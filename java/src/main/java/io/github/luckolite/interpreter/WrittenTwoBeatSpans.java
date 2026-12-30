@@ -47,6 +47,7 @@ final class WrittenTwoBeatSpans {
         for (var note : score.notes())
             if (note.measureIndex() >= 0 && note.measureIndex() < bars.size())
                 bars.get(note.measureIndex()).add(note);
+        if (ensemblePulse(score, bars, spans)) Arrays.fill(spans, 2);
         var restBars = new BitSet(spans.length);
         var restAliases = new BitSet();
         var quartetRestBars = new BitSet(spans.length);
@@ -2200,6 +2201,126 @@ final class WrittenTwoBeatSpans {
                 && (n.articulations() & NoteOrnament.GRACE) == 0
                 && (allowSingleNoteTremolo || NoteOrnament.tremoloBeams(n.articulations()) == 0);
     }
+
+    private record Mark(float x, double length, boolean rest) {}
+
+    // Separate staves may independently spell the same two-quarter pulse on a
+    // continuation page. Keep this evidence local to playback and export spans.
+    static boolean ensemblePulse(ScorePageInterpretation score, List<List<ScoreNoteEvent>> bars,
+            float[] spans) {
+        if (bars.size() < 6 || bars.size() != spans.length || score.measures().size() != spans.length
+                || score.notes().isEmpty() || score.openingPickup()
+                || !score.multiRestGroups().isEmpty() || !score.meterChanges().isEmpty()) return false;
+        int staffs = score.notes().get(0).staffCount();
+        if (staffs < 3 || staffs > 4) return false;
+        var regions = score.measures();
+        var rests = new ArrayList<List<ScoreRestEvent>>(bars.size());
+        for (int i = 0; i < bars.size(); i++) {
+            if (spans[i] != 4 || regions.get(i).cadenceQuarterBeats() != 0) return false;
+            rests.add(new ArrayList<>());
+        }
+        for (var r : score.rests()) {
+            if (r.measureIndex() < 0 || r.measureIndex() >= bars.size() || r.staffCount() != staffs)
+                return false;
+            rests.get(r.measureIndex()).add(r);
+        }
+        int votes = 0, systems = 1, withRests = 0;
+        boolean supported = false;
+        for (int bar = 0; bar < bars.size(); bar++) {
+            if (bar > 0 && !WrittenThreeBeatSpans.sameRow(regions.get(bar - 1), regions.get(bar))) {
+                if (!supported) return false;
+                supported = false;
+                systems++;
+            }
+            var lanes = new ArrayList<List<Mark>>(staffs);
+            for (int i = 0; i < staffs; i++) lanes.add(new ArrayList<>());
+            for (var note : bars.get(bar)) {
+                if (note.staffCount() != staffs || note.staffIndex() < 0 || note.staffIndex() >= staffs)
+                    return false;
+                if (ScoreNoteTiming.grace(note)) continue;
+                if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.crossStaffBeam()
+                        || note.visualSize() != ScoreNoteEvent.VisualSize.FULL || note.tupletDivisor() != 1) return false;
+                double duration = ScoreNoteTiming.writtenDurationBeats(note);
+                if (!(duration > 0 && duration <= 2)) return false;
+                lanes.get(note.staffIndex()).add(new Mark(note.positionInMeasure(), duration, false));
+            }
+            for (var r : rests.get(bar)) {
+                if (r.staffIndex() < 0 || r.staffIndex() >= staffs || r.kind() != ScoreRestEvent.Kind.LITERAL)
+                    return false;
+                lanes.get(r.staffIndex()).add(new Mark(r.positionInMeasure(), r.durationBeats(), true));
+            }
+            boolean voted = false, printedRest = false;
+            for (int i = 0; i < staffs; i++) {
+                var lane = pulseColumns(lanes.get(i));
+                lanes.set(i, lane);
+                if (lane.isEmpty()) continue;
+                for (int j = 0; j < i; j++) {
+                    var peer = lanes.get(j);
+                    if (peer.isEmpty()) continue;
+                    double span = sharedPulse(lane, peer);
+                    if (span == 0) continue;
+                    if (span != 2) return false;
+                    voted = true;
+                    printedRest |= lane.stream().anyMatch(Mark::rest) || peer.stream().anyMatch(Mark::rest);
+                }
+            }
+            if (voted) {
+                votes++;
+                supported = true;
+                if (printedRest) withRests++;
+            }
+        }
+        return supported && systems >= 2 && votes >= 4 && votes * 4 >= bars.size() && withRests >= 2;
+    }
+
+    private static List<Mark> pulseColumns(List<Mark> marks) {
+        marks.sort(Comparator.comparingDouble(Mark::x));
+        List<Mark> columns = new ArrayList<>();
+        int attacks = 0;
+        for (var mark : marks) {
+            if (!Float.isFinite(mark.x()) || mark.x() < 0 || mark.x() > 1
+                    || mark.length() != .5 && mark.length() != 1 && mark.length() != 1.5 && mark.length() != 2) return List.of();
+            if (!columns.isEmpty()) {
+                var last = columns.get(columns.size() - 1);
+                if (mark.x() - last.x() <= CHORD) {
+                    if (mark.rest() || last.rest() || mark.length() != last.length()) return List.of();
+                    continue;
+                }
+                if (mark.x() - last.x() < .07) return List.of();
+            }
+            columns.add(mark);
+            if (!mark.rest()) attacks++;
+        }
+        if (attacks < 2 || columns.get(0).x() > .21f
+                || columns.get(columns.size() - 1).x() < .45f) return List.of();
+        return columns;
+    }
+
+    private static double sharedPulse(List<Mark> a, List<Mark> b) {
+        int i = 0, j = 0, anchors = 0;
+        double x = 0, y = 0;
+        while (i < a.size() && j < b.size()) {
+            var left = a.get(i);
+            var right = b.get(j);
+            if (x == y) {
+                if (Math.abs(left.x() - right.x()) > .045f) return 0;
+                anchors++;
+            }
+            boolean takeLeft = x <= y, takeRight = y <= x;
+            if (takeLeft) {
+                x += left.length();
+                i++;
+            }
+            if (takeRight) {
+                y += right.length();
+                j++;
+            }
+        }
+        while (i < a.size()) x += a.get(i++).length();
+        while (j < b.size()) y += b.get(j++).length();
+        return anchors >= 2 && x == y ? x : 0;
+    }
+
 
     private static List<ScoreNoteEvent> lane(List<ScoreNoteEvent> notes, int staff) {
         return notes.stream().filter(n -> n.staffIndex() == staff)

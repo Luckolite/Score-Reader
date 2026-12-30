@@ -19,7 +19,11 @@ final class DenseFlagClosure {
     static ScorePageInterpretation apply(ScorePageInterpretation page, byte[] gray, byte[] original,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         var recovered = inspect(page, gray, original, width, height, staffs, null, null);
-        return closeProvenFlags(recovered, gray, original, width, height, staffs, firstMeter(page));
+        var meter = firstMeter(page);
+        var closed = closeProvenFlags(recovered, gray, original, width, height, staffs, meter);
+        if (meter == null || gray == null || original == null || gray.length != (long) width * height
+                || gray.length != original.length) return closed;
+        return paired(closed, gray, original, width, height, staffs, meter);
     }
 
     static ScorePageInterpretation applyInherited(ScorePageInterpretation page, byte[] gray, byte[] original,
@@ -73,6 +77,7 @@ final class DenseFlagClosure {
             if (gap < 6 || gap > 24) continue;
 
             var flags = new ArrayList<Flag>(owners.size());
+            boolean exactContours = confirmed != null;
             float previousX = -gap;
             double written = 0;
             for (int index : owners) {
@@ -83,6 +88,12 @@ final class DenseFlagClosure {
                         || beamed.get(index) || page.clockContextSource().ownsNote(index)) break;
                 var a = PairedTremoloInk.stem(gray, width, height, x, y, gap, lane.direction());
                 var b = PairedTremoloInk.stem(original, width, height, x, y, gap, lane.direction());
+                // One antialiased pixel can disconnect the shaft at the rounded head center.
+                // Keep the head fixed and require agreement on the adjacent row in both planes.
+                if (confirmed != null && a == null && b == null && gap >= 6 && gap <= 10) {
+                    a = PairedTremoloInk.stem(gray, width, height, x, y - lane.direction(), gap, lane.direction());
+                    b = PairedTremoloInk.stem(original, width, height, x, y - lane.direction(), gap, lane.direction());
+                }
                 if (a == null || b == null || Math.abs(a.x() - b.x()) > .2 * gap
                         || Math.abs(a.endY() - b.endY()) > .2 * gap) break;
                 int ribbons = ribbons(gray, original, width, height, a, b, gap, lane.direction());
@@ -90,12 +101,25 @@ final class DenseFlagClosure {
                         && dotCandidate(original, width, height, x, y, gap)) break;
                 if (note.augmentationDots() == 1 && (lane.direction() != 1 || ribbons != 3
                         || !returnDot(gray, original, width, height, x, y, gap))) break;
+                if (exactContours) {
+                    int seen = ribbons == 2 && tripleContour(gray, width, height, a, gap, lane.direction())
+                            && tripleContour(original, width, height, b, gap, lane.direction()) ? 3 : ribbons;
+                    exactContours = note.beamCount() == seen && note.augmentationDots() == 0
+                            && note.unbeamedDurationBeats() == 0 && !note.compactOpening();
+                }
                 flags.add(new Flag(index, ribbons, Math.abs(a.headY() - a.endY()) / gap));
                 written += ScoreNoteTiming.writtenDurationBeats(note);
                 previousX = x;
             }
             if (flags.size() != owners.size() || (confirmed == null
                     ? written <= beats + .125 : written != beats)) continue;
+            // Recheck the same physical returns used by closeProvenFlags. Flag counts
+            // need not be ordered by stem length when every contour is explicit.
+            if (exactContours && consistentSpacing(owners.stream().map(notes::get).toArray(ScoreNoteEvent[]::new),
+                    notes, (bar.right() - bar.left()) * width, gap)) {
+                for (int index : owners) confirmed.set(index);
+                continue;
+            }
             flags.sort(Comparator.comparingDouble(Flag::length).thenComparingInt(Flag::ribbons).reversed());
             var shortestThird = flags.get(thirds - 1);
             var longestSecond = flags.get(thirds);
@@ -197,6 +221,12 @@ final class DenseFlagClosure {
                 }
                 var a = PairedTremoloInk.stem(gray, width, height, x, y, gap, lane.direction());
                 var b = PairedTremoloInk.stem(original, width, height, x, y, gap, lane.direction());
+                // One antialiased pixel can disconnect the shaft at the rounded head center.
+                // Keep the head fixed and require agreement on the adjacent row in both planes.
+                if (a == null && b == null && gap >= 6 && gap <= 10) {
+                    a = PairedTremoloInk.stem(gray, width, height, x, y - lane.direction(), gap, lane.direction());
+                    b = PairedTremoloInk.stem(original, width, height, x, y - lane.direction(), gap, lane.direction());
+                }
                 if (a == null || b == null || Math.abs(a.x() - b.x()) > .2 * gap
                         || Math.abs(a.endY() - b.endY()) > .2 * gap) {
                     valid = false;
@@ -485,7 +515,7 @@ final class DenseFlagClosure {
                 int id = retained.get(i);
                 var a = notes.get(id);
                 var b = alternate.notes().get(proposal.get(i));
-                if (!sameOwner(a, b) || !confirmed.get(proposal.get(i))
+                if (!sameOwner(a, b, bar, other) || !confirmed.get(proposal.get(i))
                         || a.stemDirection() != 0 && a.stemDirection() != b.stemDirection()
                         || beamOwners.get(id) || primary.clockContextSource().ownsNote(id)) {
                     same = false;
@@ -506,7 +536,14 @@ final class DenseFlagClosure {
                 .withClockContextSource(primary.clockContextSource()) : primary;
     }
 
-    private static boolean sameOwner(ScoreNoteEvent a, ScoreNoteEvent b) {
+    // Measure edges can shift across resampling even where all physical attacks stay fixed.
+    private static boolean registered(ScoreNoteEvent a, ScoreNoteEvent b, MeasureRegion bar, MeasureRegion other) {
+        float x = bar.left() + (bar.right() - bar.left()) * a.positionInMeasure();
+        float alternateX = other.left() + (other.right() - other.left()) * b.positionInMeasure();
+        return Math.abs(x - alternateX) <= .0005f && Math.abs(a.pageY() - b.pageY()) <= .004f;
+    }
+
+    private static boolean sameOwner(ScoreNoteEvent a, ScoreNoteEvent b, MeasureRegion bar, MeasureRegion other) {
         return a.staffCount() == b.staffCount() && a.staffStep() == b.staffStep()
                 && a.clefBottomDiatonic() == b.clefBottomDiatonic()
                 && a.writtenAccidental() == b.writtenAccidental() && a.octaveShift() == b.octaveShift()
@@ -516,7 +553,8 @@ final class DenseFlagClosure {
                 && !a.crossStaffBeam() && !a.compactOpening() && !a.tiedFromPrevious() && a.boundaryTies() == 0
                 && a.articulations() == 0 && a.tupletDivisor() == 1 && a.tupletNormalNotes() == 1
                 && a.leadingRestBeats() == 0 && a.followingRestBeats() == 0
-                && Math.abs(a.positionInMeasure() - b.positionInMeasure()) <= .015f
+                && (Math.abs(a.positionInMeasure() - b.positionInMeasure()) <= .015f
+                        || registered(a, b, bar, other))
                 && Math.abs(a.pageY() - b.pageY()) <= .014f;
     }
 
@@ -578,11 +616,123 @@ final class DenseFlagClosure {
         return false;
     }
 
+    // A single staff's printed spacing can vary sharply when the other staff subdivides it.
+    // Require two independent complete readings and all their visible coincidences.
+    private record Attack(int id, ScoreNoteEvent value, float x, double beat) {}
+
+    private static boolean aligned(List<Attack> upper, List<Attack> lower, float gap) {
+        int matches = 0;
+        for (var a : upper) for (var b : lower) {
+            double dx = a.x() - b.x();
+            if (a.beat() == b.beat()) {
+                if (!(Math.abs(dx) <= .24 * gap)) return false;
+                matches++;
+            } else if (!(dx * Math.signum(a.beat() - b.beat()) >= 1.2 * gap)) return false;
+        }
+        return matches >= 6 && matches * 2 >= Math.max(upper.size(), lower.size());
+    }
+
+    private static ScorePageInterpretation paired(ScorePageInterpretation page, byte[] gray,
+            byte[] original, int w, int h, List<PlayingTechniqueDetector.Staff> staffs, ScoreMeterChange meter) {
+        if (page.notes().size() < 32 || gray == original || page.meterChanges().size() != 1
+                || !meter.equals(firstMeter(page))) return page;
+        var notes = page.notes();
+        var lanes = staffLanes(notes);
+        var beamed = beamOwners(page);
+        ArrayList<ScoreNoteEvent> edited = null;
+        for (int m = 0; m < page.measures().size(); m++) {
+            var upper = lanes.get(new StaffVoice(m, 0));
+            var lower = lanes.get(new StaffVoice(m, 1));
+            if (upper == null || lower == null || upper.size() < 16 || lower.size() < 16
+                    || upper.size() > 48 || lower.size() > 48 || m == 0 && page.openingPickup()
+                    || page.measures().get(m).cadenceQuarterBeats() != 0) continue;
+            int measure = m;
+            if (page.rests().stream().anyMatch(r -> r.measureIndex() == measure)) continue;
+            var top = new ArrayList<Attack>();
+            var bottom = new ArrayList<Attack>();
+            float gap = detached(page, upper, gray, original, w, h, staffs, meter, beamed, top);
+            if (gap == 0) continue;
+            float other = detached(page, lower, gray, original, w, h, staffs, meter, beamed, bottom);
+            if (Math.abs(gap - other) > .1 * gap || !aligned(top, bottom, Math.min(gap, other))) continue;
+            if (edited == null) edited = new ArrayList<>(notes);
+            for (var a : top) edited.set(a.id(), a.value());
+            for (var a : bottom) edited.set(a.id(), a.value());
+        }
+        if (edited == null) return page;
+        return page.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
+    private static float detached(ScorePageInterpretation page, List<Integer> ids, byte[] gray,
+            byte[] original, int w, int h, List<PlayingTechniqueDetector.Staff> staffs,
+            ScoreMeterChange meter, BitSet beamed, List<Attack> out) {
+        var notes = page.notes();
+        double observed = 0;
+        for (int id : ids) observed += ScoreNoteTiming.writtenDurationBeats(notes.get(id));
+        if (!(observed > meter.quarterBeats())) return 0;
+        ids.sort(noteOrder(notes));
+        var first = notes.get(ids.get(0));
+        var bar = page.measures().get(first.measureIndex());
+        if (first.positionInMeasure() > .23 || notes.get(ids.get(ids.size()-1)).positionInMeasure() < .77) return 0;
+        int dir = first.stemDirection();
+        if (dir == 0) return 0;
+        var matches = staffs.stream().filter(s -> s.count() == 2 && s.index() == first.staffIndex()
+                && Math.abs(first.pageY() * h + first.staffStep() * .5 * s.gap()
+                        - s.bottom()) < .55 * s.gap()).toList();
+        if (matches.size() != 1) return 0;
+        var staff = matches.get(0);
+        float gap = staff.gap(), prior = Float.NEGATIVE_INFINITY;
+        if (!(gap >= 6 && gap <= 24)) return 0;
+        double beat = 0;
+        for (int id : ids) {
+            var n = notes.get(id);
+            float x = (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * w;
+            float y = n.pageY() * h;
+            if (n.staffCount() != 2 || n.stemDirection() != dir || n.compactOpening() || beamed.get(id)
+                    || n.unbeamedDurationBeats() != 0 || page.clockContextSource().ownsNote(id)
+                    || !(x - prior >= 1.45 * gap) || Math.abs(y + n.staffStep() * .5 * gap - staff.bottom()) >= .65 * gap
+                    || ScoreRhythmGeometry.rhythmicBeamCount(n) != n.beamCount()
+                    || !eligible(n.augmentationDots() == 2 ? n.withBeamDotsAndStem(n.beamCount(),1,dir) : n)) return 0;
+            var a = PairedTremoloInk.stem(gray, w, h, x, y, gap, dir);
+            var b = PairedTremoloInk.stem(original, w, h, x, y, gap, dir);
+            if (a == null || b == null || Math.abs(a.x()-b.x()) > .2 * gap
+                    || Math.abs(a.endY()-b.endY()) > .2 * gap) return 0;
+            int hooks = ribbons(gray, original, w, h, a, b, gap, dir);
+            // Preserve an existing triple only when returns are visible closer to the head.
+            if (hooks == 0 && n.beamCount() == 3) {
+                for (int p = 3; p <= .75 * gap; p++) {
+                    var aa = new PairedTremoloInk.Stem(a.x(), a.headY(), a.endY()+p*dir);
+                    var bb = new PairedTremoloInk.Stem(b.x(), b.headY(), b.endY()+p*dir);
+                    if (Math.abs(aa.endY()-aa.headY()) < 3 * gap) break;
+                    if (PairedTremoloInk.flagRibbons(gray,w,h,aa,gap,dir,2,true)
+                            && PairedTremoloInk.flagRibbons(original,w,h,bb,gap,dir,2,true)) {
+                        hooks = 3;
+                        break;
+                    }
+                }
+            }
+            if (hooks < n.beamCount()) return 0;
+            int dots = dotCount(gray, w, h, x, y, gap, 3.05f);
+            if (dots < 0 || dots > 1 || dots != dotCount(original, w, h, x, y, gap, 3.05f)
+                    || dots > n.augmentationDots() || n.augmentationDots() == 2 && dots != 1) return 0;
+            var value = n.withBeamDotsAndStem(hooks, dots, dir, 0);
+            out.add(new Attack(id, value, x, beat));
+            beat += ScoreNoteTiming.writtenDurationBeats(value);
+            prior = x;
+        }
+        return beat == meter.quarterBeats() ? gap : 0;
+    }
+
     private static boolean dotCandidate(byte[] ink, int width, int height, float x, float y, float gap) {
-        int left = Math.round(x + .69f * gap), right = Math.round(x + 2.34f * gap);
+        return dotCount(ink, width, height, x, y, gap, 2.34f) > 0;
+    }
+
+    private static int dotCount(byte[] ink, int width, int height, float x, float y, float gap, float reach) {
+        int left = Math.round(x + .69f * gap), right = Math.round(x + reach * gap);
         int top = Math.round(y - .9f * gap), bottom = Math.round(y + .55f * gap);
         var box = RawNumeralComponents.captureWindow(ink, width, height, left, top, right, bottom, 155);
-        if (box == null) return false;
+        if (box == null) return -1;
+        int count = 0;
         for (var component : box.components()) {
             int dx = component.right - component.left + 1, dy = component.bottom - component.top + 1;
             if (component.left <= left || component.right >= right
@@ -591,9 +741,9 @@ final class DenseFlagClosure {
                     || component.size() < .48f * dx * dy) continue;
             float center = (component.top + component.bottom) * .5f;
             if (Math.abs(center - y) < .25f * gap || Math.abs(center - y + .5f * gap) < .25f * gap)
-                return true;
+                count++;
         }
-        return false;
+        return count;
     }
 
     private static int ribbons(byte[] gray, byte[] original, int width, int height,

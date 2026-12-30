@@ -1,0 +1,221 @@
+# Copyright 2026 Luckolite
+# SPDX-License-Identifier: Apache-2.0
+from copy import deepcopy
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+import xml.etree.ElementTree as ET
+
+from sheet_music_recognition import clock_context, musicxml, printed_staff_labels
+from tests.test_part_pitch import page
+
+
+def entry():
+    result = page("Violin")
+    score = result["score"]
+    source = score["clockContextSource"]
+    sample = source["partWords"][0]
+    context = clock_context.unavailable(44, 3, 0)
+    context["origin"] = source["origin"]
+    notes, events, bars = [], [], []
+    for system, count in enumerate((3, 4, 4)):
+        top = .02 + system * .32
+        bars.append(dict(left=.24, right=.94, top=top, bottom=top+.30))
+        for staff in range(count):
+            role = staff + 4 - count
+            text = ("Flute", "Violin", "Viola", "Cello")[role]
+            y = top+.04+.07*staff
+            context["partWords"].append(dict(
+                sample, ordinal=len(context["partWords"]), text=text, system=system,
+                firstMeasure=system, measureAfterLast=system+1, textSha256=sha256(text.encode()).hexdigest(),
+                canonicalPart=text.lower(), role="PART_LABEL", status="OBSERVATION",
+                bounds=dict(left=.03, right=.20, top=y-.012, bottom=y+.012)))
+            for beat, (n, e) in enumerate(zip(score["notes"], result["events"])):
+                owner = dict(staffIndex=staff, staffCount=count, measureIndex=system)
+                notes.append(dict(n, **owner, staffStep=role, pageY=y, clefBottomDiatonic=18 if role == 3 else 30))
+                events.append(dict(e, **owner, startBeat=4*system+beat, sourceNoteIndex=len(events),
+                                   midi=(64, 65, 67, 48)[role]))
+    context['meters'] = [dict(ordinal=0, measure=0, text='\U0001d134', numerator=4, denominator=4,
+                              bounds=dict(left=246, top=25, right=263, bottom=51), firstLine=28,
+                              gap=6, votes=2, sampledMembers=30, sampledSha256='d' * 64,
+                              route='READER_BOUNDED', originalProducerAccepted=True, status='OBSERVATION')]
+    score['meterChanges'] = [dict(measureIndex=0, numerator=4, denominator=4)]
+    score.update(notes=notes, measures=bars, clockContextSource=context)
+    result.update(events=events, measureBeats=[4]*3, totalBeats=12)
+    return result
+
+
+class NamedEntryTest(unittest.TestCase):
+    def test_repeated_upper_caption_preserves_all_existing_staff_owners(self):
+        p = entry()
+        before = deepcopy(p)
+        self.assertEqual(4, len(printed_staff_labels.upper_entry([p])))
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'entry.musicxml'
+            musicxml.write_musicxml(dict(pages=[p]), path)
+            xml = ET.parse(path)
+        self.assertEqual(['common'] * 4, [t.get('symbol') for t in xml.findall('part/measure/attributes/time')])
+        self.assertEqual(['Flute', 'Violin', 'Viola', 'Cello'],
+                         [n.text for n in xml.findall('.//part-name')])
+        self.assertEqual([[0, 4, 4], [4, 4, 4], [4, 4, 4], [4, 4, 4]],
+                         [[len(m.findall('note/pitch')) for m in part.findall('measure')]
+                          for part in xml.findall('part')])
+        for part, step in zip(xml.findall('part'), 'EFGC'):
+            self.assertEqual({step}, {pitch.text for pitch in part.findall('.//pitch/step')})
+        self.assertEqual(before, p)
+
+    def test_distinct_owners_require_repeated_aligned_source_observations(self):
+        for variant in ('none', 'missing', 'rival', 'duplicate', 'misaligned', 'movement', 'cross', 'one', 'clef', 'stale', 'hash', 'repeat'):
+            with self.subTest(variant=variant):
+                p = entry()
+                words = p['score']['clockContextSource']['partWords']
+                if variant == 'none':
+                    words.clear()
+                if variant == 'missing':
+                    words.pop()
+                if variant == 'rival':
+                    words[3].update(role='UNKNOWN_LABEL_RIVAL', status='UNKNOWN')
+                if variant == 'duplicate':
+                    for i in (3, 7):
+                        words[i].update(text='Violin', canonicalPart='violin',
+                                        textSha256=sha256(b'Violin').hexdigest())
+                if variant == 'misaligned':
+                    words[3]['bounds'].update(top=.33, bottom=.35)
+                if variant == 'movement':
+                    words[5].update(text='Oboe', canonicalPart='oboe', textSha256=sha256(b'Oboe').hexdigest())
+                if variant == 'clef':
+                    p['score']['notes'][18]['clefBottomDiatonic'] = 18
+                if variant == 'stale':
+                    p['events'][0]['staffIndex'] = 1
+                if variant == 'hash':
+                    words[4]['textSha256'] = '1' * 64
+                if variant == 'repeat':
+                    p['score']['measures'][2]['top'] = .63
+                if variant == 'cross':
+                    p['score']['notes'][0]['crossStaffBeam'] = True
+                if variant == 'one':
+                    words[7].update(text='Fl.', textSha256=sha256(b'Fl.').hexdigest())
+                self.assertFalse(printed_staff_labels.upper_entry([p]))
+
+
+def bound_pages(counts=(3, 4, 4, 3)):
+    pages = []
+    for physical, count in enumerate(counts):
+        p = entry()
+        score = p['score']
+        system = count - 3
+        notes, events, rests = [], [], []
+        for n, e in zip(score['notes'], p['events']):
+            if n['measureIndex'] != system:
+                continue
+            if n['positionInMeasure'] == .75:
+                rests.append(dict(measureIndex=0, positionInMeasure=.75, pageY=n['pageY'], pageHeight=.02,
+                                  staffCount=count, staffIndex=n['staffIndex'], durationBeats=1, kind='LITERAL'))
+                continue
+            events.append(dict(e, sourceNoteIndex=len(notes), measureIndex=0, startBeat=e['startBeat']%4))
+            notes.append(dict(n, measureIndex=0))
+        src = score['clockContextSource']
+        context = clock_context.unavailable(len(notes), 1, len(rests))
+        context['origin'] = dict(src['origin'], physicalPageIndex=physical, physicalPageCount=len(counts))
+        context['partWords'] = [dict(w, ordinal=i, system=0, firstMeasure=0, measureAfterLast=1)
+                                for i, w in enumerate(w for w in src['partWords'] if w['system'] == system)]
+        owner = dict(staffIndex=count-3, staffCount=count, measureIndex=0, positionInMeasure=.25)
+        score.update(measures=[score['measures'][system]], notes=notes, rests=rests, firstMeasureNumber=physical+1,
+                     clockContextSource=context, dynamicChanges=[dict(owner, direction=0, decibels=-3,
+                     endMeasureIndex=0, endPosition=.25)], techniqueChanges=[dict(owner, technique=1)])
+        p.update(events=events, measureBeats=[4], totalBeats=4, sourcePage=physical+1)
+        pages.append(p)
+    return pages
+
+
+class BoundRoleTest(unittest.TestCase):
+    def test_one_bound_decision_for_print_and_playback_in_both_directions(self):
+        import json
+        from sheet_music_recognition import staff_layout, midi
+        original = dict(pages=bound_pages())
+        before = deepcopy(original)
+        doc = json.loads(json.dumps(staff_layout.retain(original)))
+        self.assertEqual('named-upper-entry', doc['logicalStaffLayout']['model'])
+        played, eligible = staff_layout.playback(doc)
+        self.assertFalse(eligible)
+        for p in played['pages']:
+            for e in p['events']:
+                self.assertEqual((4, (64, 65, 67, 48).index(e['midi'])), staff_layout.sound_staff(e))
+        sound, _, _ = midi.performed_document(doc)
+        self.assertEqual({(4, 1)}, {(n, i) for n, i, *_ in sound['_dynamicCurves']})
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'entry.musicxml'
+            musicxml.write_musicxml(doc, path)
+            xml = ET.parse(path)
+        self.assertEqual([[0, 3, 3, 0]] + [[3]*4]*3, [[len(m.findall('note/pitch'))
+                         for m in part.findall('measure')] for part in xml.findall('part')])
+        self.assertEqual(before, original)
+        self.assertTrue(staff_layout.named_entry(dict(pages=bound_pages((4, 4, 3)))))
+
+    def test_recheck_retained_roles_after_conflict_or_edit(self):
+        from sheet_music_recognition import staff_layout
+        for variant in ('foreign', 'gap', 'restart', 'number', 'missing', 'stale', 'rest', 'shared', 'technique'):
+            with self.subTest(variant=variant):
+                doc = staff_layout.retain(dict(pages=bound_pages()))
+                p = doc['pages'][2]
+                score = p['score']
+                context = score['clockContextSource']
+                if variant == 'foreign':
+                    context['origin']['documentSha256'] = '3'*64
+                if variant == 'gap':
+                    p['sourcePage'] = 4
+                if variant == 'restart':
+                    score['firstMeasureNumber'] = 1
+                if variant == 'number':
+                    score['firstMeasureNumber'] = 0
+                if variant == 'missing':
+                    context['partWords'].pop()
+                if variant == 'stale':
+                    context['partWords'][0]['sampledMembers'] = 0
+                if variant == 'rest':
+                    score['rests'][0]['staffCount'] = 3
+                if variant == 'shared':
+                    score['dynamicChanges'][0]['sharedStaffs'] = True
+                if variant == 'technique':
+                    score['techniqueChanges'][0]['staffIndex'] = 4
+                self.assertNotIn('logicalStaffLayout', staff_layout.retain(doc))
+                self.assertFalse(any('_logicalStaff' in e for p in staff_layout.playback(doc)[0]['pages']
+                                     for e in p['events']))
+
+    def test_silent_measure_keeps_its_named_owner(self):
+        from sheet_music_recognition import staff_layout, midi
+        for count in (3, 4):
+            with self.subTest(count=count):
+                pages = bound_pages((count, 4, 4, 3))
+                p = pages[0]
+                score = p['score']
+                bar = score['measures'][0]
+                score['measures'] = [dict(bar, right=.57), dict(bar, left=.57)]
+                source = score['clockContextSource']
+                for word in source['partWords']:
+                    word['measureAfterLast'] = 2
+                score['rests'] += [dict(r, measureIndex=1, positionInMeasure=.1, durationBeats=4)
+                                   for r in score['rests']]
+                source.update(measureCount=2, restCount=len(score['rests']))
+                p.update(measureBeats=[4, 4], totalBeats=8)
+                for later in pages[1:]:
+                    later['score']['firstMeasureNumber'] += 1
+                    later['score']['dynamicChanges'] = []
+                score['dynamicChanges'][0].update(measureIndex=1, endMeasureIndex=1)
+                score['techniqueChanges'][0]['measureIndex'] = 1
+                doc = staff_layout.retain(dict(pages=pages))
+                self.assertEqual('named-upper-entry', doc['logicalStaffLayout']['model'])
+                played, _, _ = midi.performed_document(doc)
+                self.assertEqual({(4, 1)}, {(n, i) for n, i, *_ in played['_dynamicCurves']})
+                score['dynamicChanges'][0]['staffCount'] = 7 - count
+                self.assertFalse(staff_layout.named_entry(doc))
+
+    def test_invalid_note_and_event_owners_block_layout(self):
+        for bad in (-1, 3, 0.0, False):
+            with self.subTest(value=bad):
+                p = entry()
+                p['events'][0]['measureIndex'] = bad
+                if type(bad) is int:
+                    p['score']['notes'][0]['measureIndex'] = bad
+                self.assertFalse(printed_staff_labels.upper_entry([p]))

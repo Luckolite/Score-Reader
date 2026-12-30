@@ -53,11 +53,73 @@ def _normalized(name):
     return ' '.join(name.lower().split())
 
 
-def _confirmed(pages, opening):
-    """Fill only missing display labels already bound to a stable opening roster."""
+def upper_entry(pages):
+    """Require a complete, repeated printed identity for every independent staff."""
+    if not pages:
+        return {}
+    try:
+        return _upper_entry(pages)
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+        return {}
+
+
+def _upper_entry(pages):
+    if not all(_entry_source(page) for page in pages):
+        return {}
+    if {n['staffCount'] for p in pages for n in p['score']['notes']} != {3, 4}:
+        return {}
+    names = _confirmed(pages, {}, entry=True)
+    return names if len(set(map(_normalized, names.values()))) == 4 else {}
+
+
+def _entry_source(page):
+    score = page.get('score', {})
+    notes = score.get('notes') or ()
+    if (not notes or not (score.get('clockContextSource') or {}).get('partWords')
+            or page.get('printedSystemBraces') or page.get('printedGrandStaff')
+            or page.get('printedMeasureContinuations') or page.get('tablatureWarnings')
+            or any((score.get(key) or {}).get(field) for key, field in (
+                ('slurSource', 'spans'), ('slurSource', 'candidates'), ('tremoloSource', 'pairs')))
+            or any(not owns(mark) and mark.get('scope') != 'SCORE' for mark in score.get('expressiveEvents', ()))
+            or any(n.get('crossStaffBeam') or n.get('tiedFromPrevious') or n.get('boundaryTies')
+                   or n.get('kind', 'PITCHED') != 'PITCHED' for n in notes)
+            or len(page['events']) != len(notes)):
+        return False
+    seen = set()
+    for event in page['events']:
+        index = event['sourceNoteIndex']
+        if type(index) is not int or index in seen or not 0 <= index < len(notes):
+            return False
+        note = notes[index]
+        if any(type(note[key]) is not int or type(event[key]) is not int or note[key] != event[key]
+               for key in ('staffCount', 'staffIndex', 'measureIndex')):
+            return False
+        if not 0 <= note['measureIndex'] < len(score['measures']):
+            return False
+        seen.add(index)
+    return True
+
+
+def _entry_marks(score, counts):
+    for kind in ('rests', 'dynamicChanges', 'techniqueChanges'):
+        for mark in score.get(kind, ()):
+            staff, count, bar = (mark[k] for k in ('staffIndex', 'staffCount', 'measureIndex'))
+            if (any(type(x) is not int for x in (staff, count, bar)) or not 0 <= staff < count
+                    or not 0 <= bar < len(counts) or counts[bar] != count):
+                return False
+            if kind == 'dynamicChanges':
+                end = mark.get('endMeasureIndex', bar)
+                if (mark.get('sharedStaffs') or mark.get('sectionReset') or type(end) is not int
+                        or not bar <= end < len(counts) or counts[end] != count):
+                    return False
+    return True
+
+
+def _confirmed(pages, opening, *, entry=False):
+    """Verify repeated source names against their own system and staff anchors."""
     if not (pages[0]['score'].get('clockContextSource') or {}).get('partWords'):
         return {}
-    count = pages[0]['score']['notes'][0]['staffCount']
+    count = 4 if entry else pages[0]['score']['notes'][0]['staffCount']
     if not 3 <= count <= 16 or all(i in opening for i in range(count)):
         return {}
     keys, clefs, names = {}, {}, {}
@@ -70,7 +132,7 @@ def _confirmed(pages, opening):
                        for k in ('transpose', 'transpositions'))):
             return {}
         if index and (not _bound_source_adjacent(pages[index - 1], page)
-                      or not written_successor(pages[index - 1], page)):
+                      or not written_successor(pages[index - 1], page, require_numbers=entry)):
             return {}
         origin = source['origin']
         if (not origin['annotationRasterSha256'] or not origin['rasterSha256']
@@ -94,19 +156,30 @@ def _confirmed(pages, opening):
                 systems[word['system']].append(word)
         for note in score['notes']:
             staff, clef = note['staffIndex'], note['clefBottomDiatonic']
-            if (note['staffCount'] != count or not 0 <= staff < count
+            physical = note['staffCount']
+            if entry and physical == 3:
+                staff += 1
+            if (physical != count and not (entry and physical == 3) or not 0 <= staff < count
                     or clef == -1 or clefs.setdefault(staff, clef) != clef):
                 return {}
             by_bar[note['measureIndex']].append(note)
         start = 0
+        counts = []
         for _, words in sorted(systems.items()):
             words.sort(key=lambda w: w['bounds']['top'])
             end = words[0]['measureAfterLast']
-            if (len(words) != count or not start < end <= len(score['measures'])
+            if entry and start and score['measures'][start]['top'] <= score['measures'][start-1]['bottom']:
+                return {}
+            if (entry and len(words) not in (3, 4)
+                    or not entry and len(words) != count or not start < end <= len(score['measures'])
                     or not part_pitch._anchored(words, score['measures'], by_bar, start, end)):
                 return {}
+            if entry:
+                counts.extend([len(words)] * (end - start))
             start = end
             for staff, word in enumerate(words):
+                if entry:
+                    staff += count - len(words)
                 text = _normalized(word['text'])
                 first, space, suffix = text.partition(' ')
                 key = word['canonicalPart']
@@ -117,10 +190,10 @@ def _confirmed(pages, opening):
                 if text == key:
                     sightings[staff] += 1
                     names.setdefault(staff, word['text'].strip())
-        if start != len(score['measures']):
+        if start != len(score['measures']) or entry and not _entry_marks(score, counts):
             return {}
         for mark in score.get('expressiveEvents', []):
-            if owns(mark) and (mark['staffCount'] != count or _normalized(
-                    mark['evidence'][0]['printedText']) != keys.get(mark['staffIndex'])):
+            if owns(mark) and (mark['staffCount'] != (counts[0] if entry else count) or _normalized(
+                    mark['evidence'][0]['printedText']) != keys.get(mark['staffIndex'] + count - mark['staffCount'])):
                 return {}
     return names if min(sightings) >= 2 else {}

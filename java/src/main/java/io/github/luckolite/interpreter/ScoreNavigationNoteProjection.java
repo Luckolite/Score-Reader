@@ -109,12 +109,16 @@ public final class ScoreNavigationNoteProjection {
         source = List.copyOf(source);
         plan.traversal().requirePerformanceQualified();
         double sourceEnd = meter.startBeat(plan.sourceMeasureCount());
+        // Adding a fractional duration can place an exact terminal release
+        // one representable double beyond the separately accumulated clock.
+        double maximumRoundedEnd = Math.nextUp(sourceEnd);
         var identities = new HashSet<String>();
         var indices = new HashSet<Integer>();
         for (var note : source)
             if (!identities.add(note.sourceId())
                     || !indices.add(note.sourceIndex())
-                    || note.endBeat() > sourceEnd)
+                    || note.startBeat() >= sourceEnd
+                    || note.endBeat() > maximumRoundedEnd)
                 throw new IllegalArgumentException(
                         "Duplicate note identity or note outside source");
 
@@ -192,7 +196,7 @@ public final class ScoreNavigationNoteProjection {
                                 from,
                                 to,
                                 entered,
-                                note.endBeat() > run.to(),
+                                Math.min(note.endBeat(), sourceEnd) > run.to(),
                                 owners));
             }
         notes.sort(

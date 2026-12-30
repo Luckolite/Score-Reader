@@ -44,6 +44,21 @@ public final class EnsemblePhotoTest {
         assertFalse(OmrScoreInterpreter.continuousBeam(gray,120,100,6,50,16));
     }
 
+    @Test public void aShadowCannotThickenTheStaffRuleThroughAQuarterNote() {
+        byte[] gray = new byte[120 * 100];
+        for (int paper : new int[] {82, 94, 108}) {
+            Arrays.fill(gray, (byte) paper);
+            for (int y = 48; y <= 52; y++)
+                Arrays.fill(gray, y * 120, (y + 1) * 120, (byte) (y == 50 ? 25 : paper - 12));
+            for (int y = 41; y <= 59; y++)
+                Arrays.fill(gray, y * 120 + 50, y * 120 + 70, (byte) 23);
+            assertFalse(OmrScoreInterpreter.continuousBeam(gray, 120, 100, 60, 50, 15.5f));
+            for (int y = 47; y <= 53; y++)
+                Arrays.fill(gray, y * 120 + 15, y * 120 + 105, (byte) 31);
+            assertTrue(OmrScoreInterpreter.continuousBeam(gray, 120, 100, 60, 50, 15.5f));
+        }
+    }
+
     @Test public void threeDistinctBeamsRequireThreeDarkCenters() {
         byte[] gray = new byte[100 * 180];
         Arrays.fill(gray, (byte) 200);
@@ -71,5 +86,27 @@ public final class EnsemblePhotoTest {
         assertEquals(2, notes.get(0).beamCount());
         OmrScoreInterpreter.alignOpeningFlags(notes, parts);
         assertEquals(1, notes.get(0).beamCount());
+    }
+
+    @Test public void distantOwnerNeedsThreeLocalRulesAndNoCompetingChain() {
+        byte[] gray = new byte[160 * 200];
+        Arrays.fill(gray, (byte) 232);
+        for (int y : new int[] {59, 79, 99})
+            Arrays.fill(gray, y * 160 + 59, y * 160 + 102, (byte) 36);
+        byte[] raw = gray.clone();
+        assertTrue(innerRules(gray, raw));
+        Arrays.fill(raw, 79 * 160, 80 * 160, (byte) 232);
+        assertFalse(innerRules(gray, raw));
+        Arrays.fill(raw, 79 * 160, 80 * 160, (byte) 36);
+        assertFalse(innerRules(gray, raw));
+        raw = gray.clone();
+        Arrays.fill(raw, 152 * 160 + 59, 152 * 160 + 102, (byte) 36);
+        assertFalse(innerRules(gray, raw));
+        assertFalse(innerRules(gray, gray));
+    }
+
+    private static boolean innerRules(byte[] gray, byte[] raw) {
+        return OmrScoreInterpreter.pairedInnerRules(gray, raw, 160, 200, 67, 93,
+                113, 36, 20, 172, 20);
     }
 }

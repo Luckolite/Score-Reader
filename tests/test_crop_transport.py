@@ -13,6 +13,52 @@ from sheet_music_recognition.whitening import WhiteningResult
 
 
 class CropTransportTest(unittest.TestCase):
+    def test_meter_response_requires_the_same_accepted_crop_and_bars(self):
+        original = np.full((48, 1024), 245, np.uint8)
+        crop = np.full((54, 1024), 200, np.uint8)
+        prepared = reader._PreparedPage(original, np.zeros_like(original), {},
+                WhiteningResult(original, False, "original", "original"))
+        worker = Mock(model_sha256="custom")
+        worker.predict.return_value = np.zeros_like(crop)
+        worker.paper_whitening.correct.return_value = WhiteningResult(crop, False, "fresh", "fresh")
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine._model_path, engine._threads, engine.model_sha256 = Path("custom.tflite"), 2, "custom"
+        engine.ocr = Mock()
+
+        for mode in ("accepted", "rejected", "changed", "lost"):
+            def decode(args, pixels):
+                output = Path(args[1])
+                if "--request-crop" in args:
+                    crop.tofile(args[args.index("--request-crop") + 1])
+                    page = dict(cropRequest=[1024, 54])
+                else:
+                    self.assertIn("--supply-auto-crop", args)
+                    self.assertEqual(crop.size, pixels)
+                    self.assertEqual("--source-meter-crops", args[-2])
+                    response = args[-1] != "request"
+                    page = dict(events=[], cropAccepted=mode != ("lost" if response else "rejected"),
+                                score=dict(measures=[2 if response and mode == "changed" else 1],
+                                           meterChanges=[2] if response else []))
+                    if not response:
+                        page["sourceMeterCrops"] = {"crops": [1]}
+                    else:
+                        self.assertEqual("a" * 64 + " 2/4", Path(args[-1]).read_text().strip())
+                        page["reviewRequest"] = True
+                output.write_text(json.dumps(page))
+
+            with (self.subTest(mode=mode),
+                  patch.object(reader, "Interpreter", return_value=worker),
+                  patch("sheet_music_recognition._source_meter_crop.responses_on_original",
+                        return_value=("a" * 64 + " 2/4",)) as read):
+                result = engine._decode_page(prepared, reader._DEFAULT_METER, 0, 0, None, run_decoder=decode)
+                if mode == "rejected":
+                    read.assert_not_called()
+                else:
+                    np.testing.assert_array_equal(crop, read.call_args.args[1])
+                self.assertEqual([2] if mode == "accepted" else [], result["score"]["meterChanges"])
+                for key in ("reviewRequest", "sourceMeterCrops", "cropAccepted"):
+                    self.assertNotIn(key, result)
+
     def test_structural_review_preserves_the_camera_response_and_supplied_meter(self):
         engine = reader.Interpreter.__new__(reader.Interpreter)
         engine._model_path, engine._threads, engine.model_sha256 = Path("custom.tflite"), 2, "custom"

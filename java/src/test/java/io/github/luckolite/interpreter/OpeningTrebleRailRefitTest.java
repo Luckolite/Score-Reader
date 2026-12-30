@@ -37,6 +37,18 @@ public class OpeningTrebleRailRefitTest {
                 WIDTH, HEIGHT, taller, 325, 20, 202));
     }
 
+    @Test public void enlargedHeaderCanSeparateTheLeftRuleFromTheCrown() {
+        byte[] source = header(true, true);
+        block(source, 101, 181, 108, 222);
+        block(source, 58, 220, 61, 300);
+        var attached = new OpeningTrebleInk.Box(58, 178, 124, 331);
+        assertTrue(OpeningTrebleInk.localOpening(source.clone(), source, WIDTH, HEIGHT, attached, 304, 17, 202));
+        assertFalse(OpeningTrebleInk.localOpening(source.clone(), source, WIDTH, HEIGHT, attached, 390, 17, 202));
+        assertFalse(OpeningTrebleInk.localOpening(source.clone(), source, WIDTH, HEIGHT, attached, 304, 17, 122));
+        assertFalse(OpeningTrebleInk.localOpening(header(false, true), source, WIDTH, HEIGHT, attached, 304, 17, 202));
+        assertFalse(OpeningTrebleInk.localOpening(source, header(true, false), WIDTH, HEIGHT, attached, 304, 17, 202));
+    }
+
     private static byte[] header(boolean lines, boolean crown) {
         byte[] raster = new byte[WIDTH * HEIGHT];
         Arrays.fill(raster, (byte) 255);

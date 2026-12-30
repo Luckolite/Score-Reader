@@ -1704,6 +1704,104 @@ final class GrandStaffPulseClock {
         return true;
     }
 
+    // An independently doubled sustain can cover a shorter run on the same
+    // staff. Require a printed rest to establish where that run begins.
+    private static void nestedAttacks(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            float span, Map<ScoreNoteEvent, Placement> result) {
+        if (row.size() < 5 || rests.isEmpty() || !Float.isFinite(span)) return;
+        for (var start : row) {
+            if (start.staffCount() < 2 || start.augmentationDots() != 1 || start.beamCount() != 0
+                    || start.positionInMeasure() > .2f || start.stemDirection() == 0) continue;
+            double held = ScoreNoteTiming.writtenDurationBeats(start);
+            if (!Double.isFinite(held) || held >= span) continue;
+            int staff = start.staffIndex();
+            var notes = new ArrayList<ScoreNoteEvent>();
+            for (var n : row) if (n.staffIndex() == staff) notes.add(n);
+            if (notes.size() < 4) continue;
+            notes.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            var end = notes.get(notes.size() - 1);
+            if (notes.get(0) != start || end.stemDirection() != start.stemDirection()
+                    || held + ScoreNoteTiming.writtenDurationBeats(end) != span) continue;
+            if (notes.stream().anyMatch(n -> result.containsKey(n) || n.staffCount() != start.staffCount()
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0
+                    || n.followingRestBeats() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n))) continue;
+            var run = new Lane();
+            for (int i = 1; i < notes.size() - 1; i++) {
+                var n = notes.get(i);
+                if (n.beamCount() < 1) {
+                    run.valid = false;
+                    break;
+                }
+                run.add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
+            }
+            double offset = held - run.span;
+            if (!run.valid || !Double.isFinite(offset) || offset <= 0 || run.attacks.size() < 2
+                    || run.attacks.get(0).x - start.positionInMeasure() < .05f
+                    || end.positionInMeasure() - run.attacks.get(run.attacks.size() - 1).x < .05f
+                    || run.attacks.stream().anyMatch(a -> a.owners.stream().noneMatch(
+                            i -> notes.get(i).stemDirection() == -start.stemDirection()))) continue;
+            if (!confirmedOverlap(row, rests, start, end, offset, run.attacks.get(0).x, held, span)) continue;
+            result.put(start, new Placement(0, held, span));
+            for (var a : run.attacks) {
+                for (int i : a.owners) result.put(notes.get(i), new Placement(offset, a.length, span));
+                offset += a.length;
+            }
+            result.put(end, new Placement(held, span - held, span));
+        }
+    }
+
+    private static boolean confirmedOverlap(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            ScoreNoteEvent start, ScoreNoteEvent end, double offset, float entry, double held, float span) {
+        boolean anchored = false;
+        for (var r : rests) {
+            if (r.staffCount() != start.staffCount()) return false;
+            if (r.staffIndex() != start.staffIndex()) continue;
+            if (anchored || r.kind() != ScoreRestEvent.Kind.LITERAL || r.durationBeats() != offset
+                    || Math.abs(r.positionInMeasure() - start.positionInMeasure()) > .025f) return false;
+            anchored = true;
+        }
+        boolean doubled = false;
+        for (int staff = 0; staff < start.staffCount(); staff++) {
+            if (staff == start.staffIndex()) continue;
+            int count = 0;
+            boolean sameStart = false, sameEnd = false, rest = false;
+            boolean beforeEntry = false, pulse = true;
+            double following = 0;
+            for (var n : row) {
+                if (n.staffIndex() != staff) continue;
+                if (n.staffCount() != start.staffCount() || n.crossStaffBeam() || n.tupletDivisor() != 1
+                        || ScoreNoteTiming.grace(n) || n.leadingRestBeats() != 0) return false;
+                count++;
+                double length = ScoreNoteTiming.writtenDurationBeats(n);
+                if (Math.abs(n.positionInMeasure() - start.positionInMeasure()) <= .025f) {
+                    sameStart |= length == held;
+                } else if (Math.abs(n.positionInMeasure() - end.positionInMeasure()) <= .025f) {
+                    sameEnd |= length == span - held;
+                }
+                if (n.positionInMeasure() <= entry + .025f) {
+                    if (beforeEntry && following != n.followingRestBeats()) pulse = false;
+                    following = n.followingRestBeats();
+                    beforeEntry = true;
+                    pulse &= Math.abs(n.positionInMeasure() - start.positionInMeasure()) <= .03f
+                            && length == offset && n.followingRestBeats() > 0;
+                }
+            }
+            int silence = 0;
+            for (var r : rests) {
+                if (r.staffIndex() != staff) continue;
+                if (r.kind() != ScoreRestEvent.Kind.LITERAL) return false;
+                silence++;
+                if (Math.abs(r.positionInMeasure() - entry) <= .025f && beforeEntry && pulse
+                        && following == r.durationBeats()) anchored = true;
+                rest |= r.durationBeats() == span - held
+                        && Math.abs(r.positionInMeasure() - end.positionInMeasure()) <= .03f;
+            }
+            doubled |= sameStart && (count == 2 && sameEnd && silence == 0
+                    || count == 1 && rest && silence == 1);
+        }
+        return anchored && doubled;
+    }
 
     static Map<ScoreNoteEvent, Placement> resolve(ScorePageInterpretation score) {
         if (score.notes().size() < 5) return Map.of();
@@ -1742,6 +1840,9 @@ final class GrandStaffPulseClock {
                 if (meter.numerator() == 3 && meter.denominator() == 4) RisingTransfer.place(entry.getValue(), result);
                 if (meter.numerator() == 2 && meter.denominator() == 4 && bar == score.measures().size()-1 && !rests.containsKey(bar)) TerminalRuleTail.place(entry.getValue(), result);
                 placeHeldVoice(entry.getValue(), meter, rests.getOrDefault(bar, List.of()), result);
+                if (bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                    nestedAttacks(entry.getValue(), rests.getOrDefault(bar, List.of()),
+                            4f * meter.numerator() / meter.denominator(), result);
                 if (meter.numerator() == 2 && meter.denominator() == 4 && !rests.containsKey(bar))
                     PairedBeamPulses.place(entry.getValue(), result);
                 if (meter.numerator() == 4 && meter.denominator() == 4 && !rests.containsKey(bar))

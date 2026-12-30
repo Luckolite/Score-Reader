@@ -214,6 +214,7 @@ class _PreparedPage(NamedTuple):
     corrected: WhiteningResult
     original: np.ndarray | Image.Image | Callable[[], np.ndarray | None] | None = None
     review_gray: np.ndarray | None = None
+    observed: tuple[int, int, int, int] | None = None
 
 
 class Interpreter:
@@ -738,14 +739,25 @@ class Interpreter:
             annotations = {key: value for key, value in annotations.items() if key != "_nativeDirections"}
         return dict(page_annotations(words, annotations["tabWords"]), **annotations)
 
-    def _predict_prepared_page(self, gray):
-        frame = None
-        if getattr(self, "_model_path", None) is None and getattr(self.predict, "__func__", None) is Interpreter.predict:
-            from .scan_frame import prepare_scan_frame
-            frame = prepare_scan_frame(gray)
+    @staticmethod
+    def _observed_prediction(gray, predict, *, strip_only=False):
+        from .scan_frame import prepare_scan_frame, prepare_rule_strip
+        frame = prepare_rule_strip(gray) if strip_only else prepare_scan_frame(gray)
+        return Interpreter._restore_observed_prediction(frame, gray, predict)
+
+    @staticmethod
+    def _restore_observed_prediction(frame, gray, predict):
+        h, w = gray.shape
         if frame is None:
-            return self._predict_cached_page(gray)
-        return frame.restore(self._predict_cached_page(frame.gray), gray.shape)
+            return predict(gray), (0, 0, w, h)
+        fh, fw = frame.gray.shape
+        bounds = max(0, frame.left), max(0, frame.top), min(w, frame.left + fw), min(h, frame.top + fh)
+        return frame.restore(predict(frame.gray), gray.shape), bounds
+
+    def _predict_prepared_page(self, gray):
+        if getattr(self, "_model_path", None) is None and getattr(self.predict, "__func__", None) is Interpreter.predict:
+            return self._observed_prediction(gray, self._predict_cached_page)[0]
+        return self._predict_cached_page(gray)
 
     def _cacheable_predictor(self):
         """Only standard predictors opt into shared decoder-scope tile caching."""
@@ -846,7 +858,20 @@ class Interpreter:
                         <= _short_arena.MAX_CROPPED_VISIBLE_HEIGHT):
                     self._initialize_model(*pending)
                     self._pending_model = None
-                labels = self._predict_prepared_page(gray)
+                observed = None
+                if (getattr(self, "_model_path", None) is None
+                        and getattr(self.predict, "__func__", None) is Interpreter.predict
+                        and getattr(self._predict_prepared_page, "__func__", None) is Interpreter._predict_prepared_page):
+                    from .scan_frame import prepare_rule_strip
+                    frame = prepare_rule_strip(gray)
+                    if frame is None:
+                        labels, observed = self._observed_prediction(gray, self._predict_cached_page)
+                    else:
+                        labels, observed = self._restore_observed_prediction(frame, gray, self._predict_cached_page)
+                elif getattr(self, "_observed_whole_preview", False):
+                    labels, observed = self._observed_prediction(gray, self._predict_cached_page, strip_only=True)
+                else:
+                    labels = self._predict_prepared_page(gray)
                 if (_release_after_prediction and ocr is not None and not ocr.done()
                         and getattr(self, "_sparse_pairs_enabled", False)
                         and type(self.runtime).__module__ == "ai_edge_litert.interpreter"):
@@ -883,7 +908,7 @@ class Interpreter:
                 if (type(getattr(self, "ocr", None)) is LocalOcr
                         and getattr(self.ocr.words, "__func__", None) is LocalOcr.words):
                     annotations = _refine_opening_tempo(review, annotations, self.ocr.engine.recognize_txt)
-        return _PreparedPage(gray, labels, annotations, corrected, original, review)
+        return _PreparedPage(gray, labels, annotations, corrected, original, review, observed)
 
     def _new_review_worker(self):
         """Return an independent crop/review worker, preserving the selected model."""
@@ -892,9 +917,7 @@ class Interpreter:
     def _predict_review(self, worker, gray):
         if self._model_path is not None:
             return worker.predict(gray)
-        from .scan_frame import prepare_scan_frame
-        frame = prepare_scan_frame(gray)
-        return worker.predict(gray) if frame is None else frame.restore(worker.predict(frame.gray), gray.shape)
+        return self._observed_prediction(gray, worker.predict)[0]
 
     def _write_contrast_roster(self, worker, source, target, windows):
         """Resegment two faint crops while keeping the submitted source pixels intact."""
@@ -1025,7 +1048,7 @@ class Interpreter:
                 del worker, crop, mask
                 option = "--supply-auto-crop" if meter is _DEFAULT_METER else "--supply-crop"
                 crop_options = [option, str(response)]
-                result = decode(arguments + crop_options, max(gray.size, w * h))
+                result = decode(arguments + crop_options + meter_options, max(gray.size, w * h))
                 crop_accepted = result.pop("cropAccepted", False)
                 if crop_accepted:
                     corrected = paper
@@ -1084,6 +1107,7 @@ class Interpreter:
                                                        partial=len(roster) == 1 or system_crop)
             deep = result.pop("deepReviewRequested", False)
             structural = result.pop("structureReviewRequested", False)
+            frame_version = result.pop("reviewFrameVersion", None)
             crop_structural = result.pop("cropStructureReviewRequested", False) and crop_accepted and structural
             target = result.pop("reviewWidth", 1792 if gray.shape[1] == 2048 else 2048)
             if not isinstance(target, int) or not 512 <= target <= 2048:
@@ -1103,12 +1127,25 @@ class Interpreter:
                     review_source = (np.fromfile(request, dtype=np.uint8).reshape(h, w)
                                      if crop_structural else gray)
                     review = None if crop_structural else getattr(prepared, "review_gray", None)
-                    if review is None or review.shape[1] != target:
+                    resampled = review is None or review.shape[1] != target
+                    if resampled:
                         review = grayscale(Image.fromarray(review_source), target)
                     worker = self._new_review_worker()
                     if worker.model_sha256 != self.model_sha256:
                         raise ValueError("The recognition model changed during a page read")
-                    mask = self._predict_review(worker, review)
+                    observed = getattr(prepared, "observed", None)
+                    retry_bounds = None
+                    if (frame_version == 1 and structural and resampled and page_index is not None
+                            and observed is not None and not cropped and "--crop-source" not in arguments):
+                        if getattr(self, "_observed_whole_preview", False):
+                            mask = self._predict_review(worker, review)
+                            retry_bounds = (0, 0, review.shape[1], review.shape[0])
+                        elif getattr(self._predict_review, "__func__", None) is Interpreter._predict_review:
+                            mask, retry_bounds = self._observed_prediction(review, worker.predict)
+                        else:
+                            mask = self._predict_review(worker, review)
+                    else:
+                        mask = self._predict_review(worker, review)
                     paper = worker.paper_whitening.correct(review, mask)
                     response = Path(folder) / "review.bin"
                     with response.open("xb") as stream:
@@ -1116,6 +1153,10 @@ class Interpreter:
                         stream.write(struct.pack(">i", review.shape[0]))
                         for raster in (review, mask, paper.decoder_gray):
                             stream.write(memoryview(np.ascontiguousarray(raster)))
+                        if retry_bounds is not None:
+                            from .review_frame import raw_preview_trailer
+                            stream.write(raw_preview_trailer(page_index, review_source, review, mask,
+                                         np.ascontiguousarray(paper.decoder_gray), observed, retry_bounds))
                     dispatched = True
                     option = "--review-crop-raster" if crop_structural else "--review-raster"
                     candidate = decode(arguments + crop_options + [option, str(response)],
@@ -1152,16 +1193,30 @@ class Interpreter:
                     result["height"], result["width"] = gray.shape
                     result["recognitionReview"] = dict(analysisWidth=review.shape[1], analysisHeight=review.shape[0])
             meter_request = result.pop("sourceMeterCrops", None)
-            if meter_request and meter_reader is not None and not cropped and not result.get("recognitionReview"):
+            if (meter_request and meter_reader is not None and (not cropped or crop_accepted)
+                    and not result.get("recognitionReview")):
                 from ._source_meter_crop import responses_on_original
                 try:
-                    readings = responses_on_original(meter_request, gray, meter_reader)
+                    # The accepted raster is still on disk. Its digest and the decoder's
+                    # cell identities must match before readings can affect playback.
+                    meter_gray = np.fromfile(request, dtype=np.uint8).reshape(h, w) if cropped else gray
+                    readings = responses_on_original(meter_request, meter_gray, meter_reader)
+                    del meter_gray
                     if readings:
                         observed = Path(folder) / "source-meter-observations.txt"
                         observed.write_text("\n".join(readings) + "\n", encoding="ascii")
-                        candidate = decode(arguments + evidence_request + ["--source-meter-crops", str(observed)])
-                        if (candidate["score"]["measures"] == result["score"]["measures"]
+                        options = crop_options if cropped else evidence_request
+                        candidate = decode(arguments + options + ["--source-meter-crops", str(observed)],
+                                           max(gray.size, crop_pixels))
+                        same_frame = not cropped or candidate.pop("cropAccepted", False)
+                        if cropped:
+                            for flag in ("reviewRequest", "structureReviewRequested", "cropStructureReviewRequested"):
+                                candidate.pop(flag, None)
+                        if (same_frame and candidate["score"]["measures"] == result["score"]["measures"]
                                 and candidate["score"]["meterChanges"] != result["score"]["meterChanges"]):
+                            if cropped and result.get("headReviewMeasures"):
+                                candidate["headReviewMeasures"] = sorted(set(result["headReviewMeasures"])
+                                                                        | set(candidate.get("headReviewMeasures", ())))
                             result = candidate
                 except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
                     pass

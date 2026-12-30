@@ -58,6 +58,54 @@ final class PairedOpeningFourInk {
         return false;
     }
 
+    /** Four tall handwritten digits share one shaft axis and the same opening rule. */
+    static boolean pairedOpenFours(byte[] prepared, byte[] raw, int width, int height,
+            java.util.List<MeasureRegion> measures, java.util.List<ScoreNoteEvent> notes,
+            java.util.List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs.size() < 2 || measures.isEmpty() || notes.isEmpty() || raw == null || prepared == null
+                || raw == prepared || raw.length != (long) width * height || prepared.length != raw.length) return false;
+        var a = staffs.get(0);
+        var b = staffs.get(1);
+        float gap = Math.max(a.gap(), b.gap());
+        if (a.count() != 2 || b.count() != 2 || a.index() != 0 || b.index() != 1
+                || !(gap >= 5.5f && gap <= 16) || Math.abs(a.gap() - b.gap()) > .10f * gap
+                || b.top() - a.top() < gap * 7 || b.top() - a.top() > gap * 13
+                || a.top() < 2 * gap || b.bottom() + 2 * gap >= height) return false;
+        var opening = measures.get(0);
+        float edge = opening.left() * width;
+        if (!(opening.top() * height <= a.top() && opening.bottom() * height >= b.bottom())) return false;
+        float first = opening.right() * width;
+        for (var n : notes) {
+            if (n.measureIndex() != 0) continue;
+            if (n.staffCount() != 2 || n.crossStaffBeam()) return false;
+            first = Math.min(first, edge + (opening.right() * width - edge) * n.positionInMeasure());
+        }
+        int start = Math.max(Math.round(gap * 8), Math.round(edge - gap * 2));
+        int end = Math.round(Math.min(first - gap, edge + gap * 2.6f));
+        int top = Math.round(a.top()), bottom = Math.round(b.bottom());
+        for (int x = start; x <= end; x++) {
+            if (x + gap >= width) break;
+            boolean matched = true;
+            for (float y : new float[]{a.top(), a.bottom(), b.top(), b.bottom()}) {
+                boolean digit = false;
+                for (int phase = -1; phase <= 1 && !digit; phase++)
+                    digit = openDigit(raw, width, x, y + phase, gap)
+                            && openDigit(prepared, width, x, y + phase, gap);
+                if (!digit) {
+                    matched = false;
+                    break;
+                }
+            }
+            if (!matched) continue;
+            for (int join = Math.round(x - gap * 7); join <= Math.round(x - gap * 4.5f); join++) {
+                if (OmrMeasurePostProcessor.verticalRuleAt(raw, width, join, top, bottom, gap)
+                        && OmrMeasurePostProcessor.verticalRuleAt(prepared, width, join, top, bottom, gap))
+                    return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean openDigit(byte[] gray, int width, int x, float y, float gap) {
         int upright = 0, slant = 0, cross = 0, clear = 0;
         for (int i = 0; i < 8; i++) {

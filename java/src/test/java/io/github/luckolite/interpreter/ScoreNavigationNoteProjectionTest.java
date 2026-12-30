@@ -203,4 +203,29 @@ public class ScoreNavigationNoteProjectionTest {
         assertTrue(notes.notes().get(1).clippedRelease());
         assertEquals(16, notes.notes().get(2).startBeat(), 0);
     }
+
+    @Test
+    public void oneUlpTerminalReleaseKeepsTheExactClockAndRejectsRealOverhangs() {
+        var plan = ScoreNavigationPlan.create(1, List.of());
+        double sourceEnd = meter.startBeat(1);
+        double roundedEnd = Math.nextUp(sourceEnd);
+        var result = project(List.of(new SourceNote("tail", 0, sourceEnd - .25, roundedEnd)),
+                plan, meter, EntryPolicy.REJECT);
+        assertEquals(sourceEnd, result.performedBeats(), 0);
+        assertEquals(sourceEnd, result.notes().get(0).endBeat(), 0);
+        assertEquals(sourceEnd, result.notes().get(0).sourceEndBeat(), 0);
+        assertFalse(result.notes().get(0).clippedRelease());
+        for (double outside : new double[]{Math.nextUp(roundedEnd), sourceEnd + .125}) {
+            assertThrows(IllegalArgumentException.class, () -> project(
+                    List.of(new SourceNote("tail", 0, sourceEnd - .25, outside)),
+                    plan, meter, EntryPolicy.REJECT));
+        }
+        assertThrows(IllegalArgumentException.class, () -> project(
+                List.of(new SourceNote("tail", 0, sourceEnd, roundedEnd)),
+                plan, meter, EntryPolicy.REJECT));
+        assertThrows(IllegalArgumentException.class, () -> project(
+                List.of(new SourceNote("tail", 0, 0, 1),
+                        new SourceNote("tail", 1, sourceEnd - .25, roundedEnd)),
+                plan, meter, EntryPolicy.REJECT));
+    }
 }

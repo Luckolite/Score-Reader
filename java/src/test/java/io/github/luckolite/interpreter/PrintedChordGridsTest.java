@@ -47,6 +47,24 @@ public class PrintedChordGridsTest {
         assertSame(page.labels, page.suppress());
     }
 
+    @Test public void shadedPaperDoesNotJoinADiagramToItsSurroundings() {
+        for (int gap : new int[] {8, 13, 19}) {
+            var page = new Page(gap);
+            for (int y = 0; y < page.height; y++)
+                for (int x = 0; x < page.width; x++)
+                    page.source[y * page.width + x] = (byte) (97 + x / gap);
+            page.grid(10, 4, 4, 4);
+            page.grid(21, 6, 3, 3);
+            page.label(11, 5, OmrMeasurePostProcessor.NOTEHEAD);
+            page.label(21, 6, OmrMeasurePostProcessor.NOTEHEAD);
+            var source = page.source.clone();
+            byte[] masked = page.suppress();
+            assertEquals(0, masked[page.index(11, 5)]);
+            assertEquals(OmrMeasurePostProcessor.NOTEHEAD, masked[page.index(21, 6)]);
+            assertArrayEquals(source, page.source);
+        }
+    }
+
     private static final class Page {
         final int gap, width, height;
         final byte[] source, labels;

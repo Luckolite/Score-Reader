@@ -53,7 +53,7 @@ def _anchor(columns, starts, bar, pos, count, staff):
     return a + (b-a)*(pos-left)/(right-left)
 
 
-def _marks(pages, mixed_staff_layout=False):
+def _marks(pages, accompaniment=()):
     offset = 0.
     lanes = defaultdict(list)
     from .hairpin_continuation import links, word_arrivals
@@ -63,6 +63,9 @@ def _marks(pages, mixed_staff_layout=False):
     for p, page in enumerate(pages):
         changes = page.get('score', {}).get('dynamicChanges', ())
         if changes:
+            compact = accompaniment and accompaniment[p]
+            # Keep optical anchors physical until the mark has been resolved.
+            named = any(event.get('_logicalStaff', (0,))[0] == 4 for event in page['events'])
             starts = list(accumulate(page['measureBeats'], initial=0.))
             columns = _columns(page, starts)
             for index, row in enumerate(changes):
@@ -90,7 +93,9 @@ def _marks(pages, mixed_staff_layout=False):
                     if end is None or end <= start:
                         continue
                 for target in range(count) if shared else (staff,):
-                    lane = (3, target + 1) if mixed_staff_layout and count == 2 else (count, target)
+                    lane = (3, target + 1) if compact and count == 2 else (count, target)
+                    if named and count == 3:
+                        lane = (4, target + 1)
                     marks = lanes[lane]
                     if arrivals and (p, index) in arrivals:
                         slot = slots.get((arrivals[p, index], lane))
@@ -171,7 +176,7 @@ def _performed(start, end, a, b, clock):
     yield current*2, last*2, db, b
 
 
-def _source_curves(pages, mixed_staff_layout=False):
+def _source_curves(pages, accompaniment=()):
     """A disconnected excerpt has no evidence for the previous excerpt's settled gain."""
     from .navigation import source_pages_adjacent
     begin, offset = 0, 0.
@@ -180,7 +185,7 @@ def _source_curves(pages, mixed_staff_layout=False):
         if end < len(pages) and source_pages_adjacent(pages[end-1], pages[end]):
             continue
         group = pages[begin:end]
-        marks = _marks(group, mixed_staff_layout)
+        marks = _marks(group, accompaniment[begin:end])
         if begin == 0 and end == len(pages):
             return {lane: _curves(rows) for lane, rows in marks.items()}
         for lane, rows in marks.items():
@@ -236,12 +241,12 @@ def _cut_value(curve, beat, source_clock):
     return a + (b-a)*(source_clock.seconds(beat, False) - start)/duration
 
 
-def _project(pages, route, clock, opening_bpm=120, source_clock=None, mixed_staff_layout=False):
+def _project(pages, route, clock, opening_bpm=120, source_clock=None, accompaniment=()):
     runs = list(_runs(pages, route))
     if source_clock is None and route and any(mark.get('direction') for page in pages
                      for mark in page.get('score', {}).get('dynamicChanges', ()) if isinstance(mark, dict)):
         source_clock = _source_clock(pages, opening_bpm, clock is not None)
-    for lane, curves in _source_curves(pages, mixed_staff_layout).items():
+    for lane, curves in _source_curves(pages, accompaniment).items():
         starts = [c[0] for c in curves]
         for left, right, at in runs:
             i = bisect_left(starts, left)
@@ -263,7 +268,7 @@ def _project(pages, route, clock, opening_bpm=120, source_clock=None, mixed_staf
 
 
 
-def bind(source, played, expressive, opening_bpm=120, source_clocks=None, *, mixed_staff_layout=False):
+def bind(source, played, expressive, opening_bpm=120, source_clocks=None, *, accompaniment_pages=()):
     """Capture gains before projected pages discard their source score and columns."""
     pages = source['pages']
     if not any(p.get('score', {}).get('dynamicChanges') for p in pages):
@@ -294,7 +299,10 @@ def bind(source, played, expressive, opening_bpm=120, source_clocks=None, *, mix
             length = route[-1]['performanceEndBeat'] if route else sum(p['totalBeats'] for p in local)
         used = set()
         source_clock = source_clocks[index] if expressive and source_clocks else None
-        for (count, staff), (start, end, a, b) in _project(local, route, clock, opening_bpm, source_clock, mixed_staff_layout):
+        # Keep page ownership aligned through both route grouping and disconnected excerpts.
+        accompaniment = (tuple(i in accompaniment_pages for i in range(group['firstPage'], group['pageAfterLast']))
+                         if accompaniment_pages else ())
+        for (count, staff), (start, end, a, b) in _project(local, route, clock, opening_bpm, source_clock, accompaniment):
             result.append((count, staff, offset+start, offset+end, a, b))
             used.add((count, staff))
             if len(result) > 1_000_000:

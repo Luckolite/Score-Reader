@@ -1,0 +1,76 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+import static org.junit.Assert.assertEquals;
+
+public class TurnedEndingTest {
+    private static final int W = 980, H = 450;
+    private static final List<PlayingTechniqueDetector.Staff> STAFFS = List.of(
+            new PlayingTechniqueDetector.Staff(120, 184, 16, 0, 1),
+            new PlayingTechniqueDetector.Staff(320, 384, 16, 0, 1));
+    private static final List<MeasureRegion> BARS = List.of(
+            bar(75, 250, 120), bar(258, 466, 120), bar(476, 663, 120), bar(676, 853, 120),
+            bar(125, 337, 320), bar(350, 535, 320), bar(545, 850, 320));
+
+    private static MeasureRegion bar(int left, int right, int y) {
+        return new MeasureRegion(left / (float) W, right / (float) W, (y - 35f) / H, (y + 98f) / H);
+    }
+
+    private static void rect(byte[] ink, int x, int y, int w, int h, int tone) {
+        for (int i = y; i < y + h; i++) Arrays.fill(ink, i * W + x, i * W + x + w, (byte) tone);
+    }
+
+    private static byte[] page() {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int y : new int[] {120, 320})
+            for (int i = 0; i < 5; i++) rect(ink, 70, y + i * 16, 800, 2, 20);
+        rect(ink, 245, 120, 10, 65, 20);
+        rect(ink, 260, 120, 4, 65, 20);
+        rect(ink, 847, 120, 21, 65, 20);
+        rect(ink, 853, 120, 4, 65, 102);
+        for (int x : new int[] {273, 833})
+            for (int y : new int[] {141, 157}) rect(ink, x, y, 6, 6, 20);
+        rect(ink, 672, 70, 185, 2, 25);
+        rect(ink, 672, 70, 3, 30, 25);
+        rect(ink, 854, 70, 3, 30, 25);
+        rect(ink, 688, 80, 5, 23, 20);
+        for (int i = 0; i < 9; i++) rect(ink, 688 - i / 2, 80 + i, 5, 1, 20);
+        rect(ink, 684, 100, 13, 3, 20);
+        rect(ink, 120, 268, 418, 2, 25);
+        rect(ink, 120, 268, 3, 30, 25);
+        String[] two = {"0111100", "1100110", "1100110", "0000110", "0001100",
+                "0011000", "0110000", "1100000", "1111111", "1111111"};
+        for (int y = 0; y < two.length; y++)
+            for (int x = 0; x < two[y].length(); x++)
+                if (two[y].charAt(x) == '1') rect(ink, 132 + 2 * x, 278 + 2 * y, 2, 2, 20);
+        return ink;
+    }
+
+    private static List<Integer> read(byte[] source, byte[] prepared) {
+        var marks = new ArrayList<PrintedRepeatGlyphs.Mark>();
+        var endings = new ArrayList<PrintedEndingBrackets.Mark>();
+        PrintedRepeatNavigation.recoverTurnedEndings(BARS, STAFFS, prepared, source, W, H, marks, endings, List.of());
+        return ScoreNavigationPlan.create(BARS.size(),
+                PrintedRepeatNavigation.assemble(marks, endings, 0).directions()).sourceMeasures();
+    }
+
+    @Test public void joinedRailsAndSeparatedEndingsTraverseTheFirstEndingOnce() {
+        assertEquals(List.of(0, 1, 2, 3, 1, 2, 4, 5, 6), read(page(), page()));
+    }
+
+    @Test public void removingOneWitnessFromOnePlaneLeavesTheRegionUnclaimed() {
+        byte[] original = page();
+        for (int[] cut : new int[][] {{245, 120, 37, 65}, {672, 70, 40, 30}, {831, 140, 10, 27},
+                {132, 278, 14, 20}, {323, 257, 36, 35}, {853, 120, 4, 65}}) {
+            byte[] missing = original.clone();
+            rect(missing, cut[0], cut[1], cut[2], cut[3], cut[0] == 853 ? 20 : 255);
+            assertEquals(List.of(0, 1, 2, 3, 4, 5, 6), read(original, missing));
+        }
+    }
+}

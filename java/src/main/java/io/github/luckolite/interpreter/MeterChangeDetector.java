@@ -126,7 +126,12 @@ public final class MeterChangeDetector {
         return reading;
     }
 
-    record OpeningMeterOwnership(List<ScoreNoteEvent> notes, ScoreMeterChange meter) {
+    record OpeningMeterOwnership(List<ScoreNoteEvent> notes, ScoreMeterChange meter,
+            PairedStaffHeader.TimeSign sign) {
+        OpeningMeterOwnership(List<ScoreNoteEvent> notes, ScoreMeterChange meter) {
+            this(notes, meter, null);
+        }
+
         List<ScoreMeterChange> supplement(List<ScoreMeterChange> meters) {
             if (meter == null || meters.stream().anyMatch(existing -> existing.measureIndex() == 0))
                 return meters;
@@ -1130,7 +1135,8 @@ public final class MeterChangeDetector {
                     var owned = cutAliases(opening, pair, bar, width, height, left, right, dx);
                     if (owned == null) continue;
                     return new OpeningMeterOwnership(notes.stream().filter(note -> !owned.contains(note)).toList(),
-                            new ScoreMeterChange(0, 2, 2));
+                            new ScoreMeterChange(0, 2, 2),
+                            new PairedStaffHeader.TimeSign(true, left, right, upper.top(), gap));
                 }
             }
         }

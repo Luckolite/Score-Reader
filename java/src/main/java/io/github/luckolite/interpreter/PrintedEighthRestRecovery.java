@@ -454,7 +454,7 @@ final class PrintedEighthRestRecovery {
                     || n.unbeamedDurationBeats() > 0) continue;
             float dy = h * n.pageY() - ry;
             if (dx < .95f * gap || dx > 1.55f * gap || dy < 1.15f * gap || dy > 2.25f * gap) continue;
-            boolean deep = rest.staffCount()==1 && gap>=10 && gap<=24
+            boolean deep = rest.staffCount()==1 && gap>=8.5f && gap<=24
                     && dy<=1.62f*gap && gray!=raw && n.tupletDivisor()==1 && !n.tiedFromPrevious()
                     && !n.compactOpening() && n.visualSize()==ScoreNoteEvent.VisualSize.FULL;
             for (int x = Math.round(rx - dx + .43f * gap); x <= rx - dx + .75f * gap; x++)
@@ -462,7 +462,7 @@ final class PrintedEighthRestRecovery {
                         && (gray == raw || attachedFlag(raw, w, h, x, Math.round(ry), gap, dy))) {
                     // A broken shoulder can pass this test even with the owner entirely absent.
                     // Keep faint heads eligible. Only blank paper vetoes an existing match.
-                    if (!deep || headInk(gray,w,h,rx-dx,ry+dy,gap)
+                    if (!deep || gap < 10 || headInk(gray,w,h,rx-dx,ry+dy,gap)
                             && headInk(raw,w,h,rx-dx,ry+dy,gap)) return true;
                 }
             if (deep) {
@@ -497,22 +497,31 @@ final class PrintedEighthRestRecovery {
                 || y-tip<3.2f*gap || y-tip>3.95f*gap || sx-x<.3f*gap || sx-x>.82f*gap) return false;
         var ink=new LoopedDownFlags.Ink(image,w,h,gap);
         if (ink.mass(Math.round(x),Math.round(y))<76) return false;
+        return (gap >= 10 && flagReturn(ink, stem, gap, false))
+                || (gap <= 10.5f && flagReturn(ink, stem, gap, true));
+    }
+
+    // On small staves the rule masks the shoulder. Check the extended join and
+    // the dark core of the return independently of the gray staff-line fringe.
+    private static boolean flagReturn(LoopedDownFlags.Ink ink, PairedTremoloInk.Stem stem, float gap, boolean compact) {
+        int sx=stem.x(), tip=stem.endY();
+        int limit=compact ? 130 : 170;
         int joined=0,open=0,back=0,shaft=0,wide=0,widest=0;
-        for (int v=ink.dx(.45);v<=stem.headY()-tip-ink.dx(.21);v++) {
+        for (int v=ink.dx(.45);v<=stem.headY()-tip-ink.dx(compact ? .11 : .21);v++) {
             int j=tip+v;
-            if (ink.band(j,sx-1,sx+1,166)==0) continue;
+            if (ink.band(j,sx-1,sx+1,compact ? 145 : 166)==0) continue;
             shaft++;
-            if (v<=gap) {
+            if (v<=(compact ? 1.38f : 1f)*gap) {
                 int edge=ink.dx(.31);
                 if (ink.band(j,sx,sx+edge,160)==edge+1 && ink.band(j,sx+ink.dx(.82),sx+ink.dx(1.2),150)==0)
                     joined++;
                 continue;
             }
-            if (v<1.55f*gap) continue;
-            int start=sx+ink.dx(.2),end=sx+ink.dx(1.24);
+            if (v<(compact ? 1.41f : 1.55f)*gap) continue;
+            int start=sx+ink.dx(compact ? .31 : .2),end=sx+ink.dx(1.24);
             int u=start;
-            while (u<=end && !ink.dark(u,j,170)) u++;
-            int width=ink.band(j,u,end,170);
+            while (u<=end && !ink.dark(u,j,limit)) u++;
+            int width=ink.band(j,u,end,limit);
             if (width>.38f*gap) {
                 if (ink.band(j,sx+ink.dx(1.3),sx+ink.dx(1.67),170)<.21f*gap) wide++;
                 continue;
@@ -524,6 +533,8 @@ final class PrintedEighthRestRecovery {
             }
             if (v>=2.8f*gap && u-sx>=.32f*gap && widest-(u-sx)>=.11f*gap) back++;
         }
+        if (compact) return shaft >= 2.72f * gap && joined >= .2f * gap && open >= .48f * gap
+                && back >= .18f * gap && wide <= .15f * gap;
         return shaft>=2.52f*gap && joined>=.15f*gap && open>=.6f*gap && back>=.12f*gap && wide<=.3f*gap;
     }
 

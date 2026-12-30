@@ -207,7 +207,8 @@ final class GrandStaffDynamics {
             for (int j = i + 1; j < fragments.size(); j++) {
                 var lower = fragments.get(j);
                 int breakSize = lower.top() - upper.bottom();
-                if (breakSize > gap * .6f) break;
+                // Count blank rows between registered fragments, excluding ink endpoints.
+                if (breakSize - (allowSmallRuleGaps ? 1 : 0) > gap * .6f) break;
                 if (breakSize < 1 || Math.min(upper.right(), lower.right())
                         - Math.max(upper.left(), lower.left()) < gap * .35f) continue;
                 float[] centers = new float[lower.bottom() - upper.top() + 1];

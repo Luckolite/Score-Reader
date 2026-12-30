@@ -1,0 +1,107 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.*;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/** Synthetic label and raster pairs for staggered signs joined by staff ink. */
+public class StaggeredSignPairTest {
+    private static Object call(String name, Object... args) throws Exception {
+        for (var method : OmrScoreInterpreter.class.getDeclaredMethods()) {
+            if (method.getName().equals(name) && method.getParameterCount() == args.length) {
+                method.setAccessible(true);
+                return method.invoke(null, args);
+            }
+        }
+        throw new NoSuchMethodError(name);
+    }
+
+    private static ExactComponentMembers.Budget budget() {
+        return new ExactComponentMembers.Budget(100_000, 1_000_000);
+    }
+
+    private static int prop(Object record, String name) throws Exception {
+        var method = record.getClass().getDeclaredMethod(name);
+        method.setAccessible(true);
+        return ((Number) method.invoke(record)).intValue();
+    }
+
+    private static Map<Object, Object> detect(
+            byte[] labels, byte[] gray, byte[] raw, int w, int h, float gap) throws Exception {
+        var pair = new ExactComponentMembers.CollectorPair(
+                gray, labels, w, h, budget(), budget(), budget(), budget());
+        var boxes = (List<?>) call("findComponents", labels, w, h, (byte) 3, gray, null, pair.second);
+        pair.seal(budget(), budget());
+        var heads = (List<?>) call("findComponents", labels, w, h, (byte) 2, gray, null, null);
+        var staff = new OmrScoreInterpreter.Staff(45, 45 + 4 * gap, gap);
+        var found = new IdentityHashMap<Object, Object>();
+        for (var box : boxes)
+            call("opposingSigns", gray, raw, w, box, pair.second, heads, List.of(staff), staff, found);
+        return found;
+    }
+
+    private static final int WIDTH = 128, HEIGHT = 104;
+    private final byte[] labels = new byte[WIDTH * HEIGHT];
+    private final byte[] ink = new byte[WIDTH * HEIGHT];
+
+    private void rect(int x, int y, int w, int h, int type) {
+        for (int row = y; row < y + h; row++) {
+            for (int col = x; col < x + w; col++) {
+                labels[row * WIDTH + col] = (byte) type;
+                ink[row * WIDTH + col] = 0;
+            }
+        }
+    }
+
+    private void mark(int x, int y, boolean sharp) {
+        int rise = sharp ? 2 : -4;
+        rect(x - 4, y - 13 + rise, 2, 27, 3);
+        rect(x + 3, y - 13 - rise, 2, 27, 3);
+        for (int dy : new int[]{-5, 5}) rect(x - 5, y + dy - 1, 11, 3, 3);
+    }
+
+    private void pair(boolean lowerSharp, boolean upperSharp, boolean lowerHead) {
+        Arrays.fill(labels, (byte) 0);
+        Arrays.fill(ink, (byte) 255);
+        mark(44, 62, lowerSharp);
+        mark(57, 42, upperSharp);
+        rect(47, 51, 8, 3, 3);
+        rect(66, 38, 13, 9, 2);
+        if (lowerHead) rect(66, 58, 13, 9, 2);
+    }
+
+    private Map<Object, Object> read(byte[] source) throws Exception {
+        return detect(labels, ink, source, WIDTH, HEIGHT, 10);
+    }
+
+    @Test public void bothOrdersResolveToTheCorrectOwners() throws Exception {
+        for (boolean lowerSharp : new boolean[]{false, true}) {
+            pair(lowerSharp, !lowerSharp, true);
+            var marks = read(ink.clone());
+            assertEquals("lower sharp " + lowerSharp, 2, marks.size());
+            for (var e : marks.entrySet()) {
+                boolean lower = prop(e.getKey(), "centerY") > 50;
+                assertEquals(lower == lowerSharp ? 1 : 0, prop(e.getValue(), "accidental"));
+            }
+        }
+    }
+
+    @Test public void contradictoryPlaneAndMissingOwnerDefer() throws Exception {
+        pair(true, false, false);
+        assertTrue(read(ink.clone()).isEmpty());
+        pair(true, false, true);
+        var blank = new byte[ink.length];
+        Arrays.fill(blank, (byte) 255);
+        assertTrue(read(blank).isEmpty());
+        var merged = ink.clone();
+        for (int y = 32; y < 52; y++) merged[y * WIDTH + 57] = 0;
+        assertTrue(read(merged).isEmpty());
+    }
+
+    @Test public void matchingProfilesDoNotTriggerOpposingSigns() throws Exception {
+        pair(true, true, true);
+        assertTrue(read(ink.clone()).isEmpty());
+    }
+}

@@ -28,13 +28,18 @@ public class OpticalCourtesyCancellationTest {
         }
     }
 
-    private Page page(boolean doubleBar, int pitch) {
+    private Page rules(boolean doubleBar) {
         var p = new Page(new byte[W * H], new byte[W * H], new byte[W * H]);
         Arrays.fill(p.prepared, (byte) 255);
         Arrays.fill(p.source, (byte) 255);
         for (int y = TOP; y <= BOTTOM; y += GAP) p.draw(25, y, 156, 1, 4);
         if (doubleBar) p.draw(128, TOP, 3, BOTTOM - TOP + 1, 1);
         p.draw(137, TOP, 3, BOTTOM - TOP + 1, 1);
+        return p;
+    }
+
+    private Page page(boolean doubleBar, int pitch) {
+        var p = rules(doubleBar);
         p.draw(152, pitch - 22, 3, 32, 3);
         p.draw(161, pitch - 9, 3, 32, 3);
         p.draw(154, pitch - 10, 8, 5, 3);
@@ -83,5 +88,21 @@ public class OpticalCourtesyCancellationTest {
         p.draw(171, 81, 6, 5, 2);
         assertEquals(-1, CourtesyCancellationClosing.trailingPreview(
                 p.labels, p.prepared, p.source, W, H, bounds, BOTTOM, GAP));
+    }
+
+    @Test public void closeNaturalShaftCannotBecomeAThirdBarline() {
+        var p = rules(true);
+        p.draw(148, 52, 5, 36, 3);
+        p.draw(157, 65, 3, 32, 3);
+        p.draw(150, 64, 8, 5, 3);
+        p.draw(150, 80, 8, 5, 3);
+        for (int edge : new int[]{135, 137, 139}) {
+            int end = CourtesyCancellationClosing.trailingPreview(p.labels, p.prepared, p.source,
+                    W, H, List.of(25, 80, edge, 178), BOTTOM, GAP);
+            assertTrue(Math.abs(end - CLOSING) <= 2);
+        }
+        p.draw(169, 81, 6, 5, 2);
+        assertEquals(-1, CourtesyCancellationClosing.trailingPreview(p.labels, p.prepared,
+                p.source, W, H, List.of(25, 80, 137, 178), BOTTOM, GAP));
     }
 }

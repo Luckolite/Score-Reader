@@ -60,4 +60,23 @@ public class ShortLedgerWholeHeadTest {
         paint(47, 49, 40, 80, 65);
         assertFalse(open());
     }
+
+    @Test public void ledgerSplitHalfNeedsOpposedLightCentersInsideTheSameOval() {
+        oval(false, false);
+        paint(47, 49, 39, 81, 40);
+        assertFalse(half(gray.clone()));
+        paint(41, 43, 64, 68, 182);
+        assertFalse(half(gray.clone()));
+        byte[] filledBelow = gray.clone();
+        paint(52, 54, 52, 56, 94);
+        assertTrue(half(gray.clone()));
+        assertFalse(half(filledBelow));
+        assertFalse(half(gray));
+        paint(47, 49, 75, 81, 255);
+        assertFalse(half(gray.clone()));
+    }
+
+    private boolean half(byte[] raw) {
+        return WholeHeadPocketEvidence.dividedHalf(gray, raw, WIDTH, HEIGHT, 60, 48, 20);
+    }
 }

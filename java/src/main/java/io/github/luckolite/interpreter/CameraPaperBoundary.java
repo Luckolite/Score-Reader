@@ -1633,6 +1633,9 @@ final class CameraPaperBoundary {
                 companion == null ? null : companion.clone();
         maskOutside(cleanLabels, cleanGray, cleanCompanion == cleanGray ? null : cleanCompanion,
                 width, height);
+        if (sourceGray != null && sourceGray.length == gray.length && contaminatedFlanks(original))
+            refineFlanks(cleanLabels, cleanGray, cleanCompanion == cleanGray ? null : cleanCompanion,
+                    sourceGray, width, height);
         try {
             T recovered = decoder.decode(new MaskedRasters(cleanLabels, cleanGray, cleanCompanion));
             return recovered != null
@@ -1910,6 +1913,62 @@ final class CameraPaperBoundary {
 
     private boolean isOutside(Center center) {
         return outside(center.x() * GRID - .5, center.y() * GRID - .5);
+    }
+
+    /** A heavily textured surround can produce symbols inside the conservative margin.
+     * Refine only the sampled flanks of a fully visible sheet during an existing retry. */
+    private boolean contaminatedFlanks(ScorePageInterpretation page) {
+        if (tightSide >= 0 || geometryRetry || isClippedFrame() || !hasExteriorNotes(page)) return false;
+        int left = 0, right = 0;
+        for (var note : page.notes()) {
+            var point = center(page, note);
+            double x = point.x() * GRID - .5, y = point.y() * GRID - .5;
+            if (!sampledSide(2, x, y)) continue;
+            if (outsideSide(2, x, y, MARGIN)) left++;
+            if (outsideSide(3, x, y, MARGIN)) right++;
+            if (left >= 2 && right >= 2) return true;
+        }
+        return false;
+    }
+
+    private void refineFlanks(byte[] labels, byte[] gray, byte[] companion, byte[] original,
+            int width, int height) {
+        int radius = width / 80;
+        for (int y = 0; y < height; y++) {
+            double along = gridCoordinate(y, height);
+            if (!sampledSide(2, 0, along)) continue;
+            for (int side = 2; side <= 3; side++) {
+                int offset = y * width;
+                int step = side == 2 ? 1 : -1;
+                int start = side == 2 ? offset : offset + width - 1;
+                int margin = (int) Math.ceil((edges[side].at(along) - MARGIN + .5) * width / GRID - .5);
+                if (margin < radius || margin >= width / 3) continue;
+                int cut = verifiedPaperStart(original, start, step, margin + width / 40, radius);
+                if (cut < margin + width / GRID) continue;
+                int first = side == 2 ? offset + margin : offset + width - cut;
+                whiten(labels, gray, companion, first, first + cut - margin);
+            }
+        }
+    }
+
+    private static int verifiedPaperStart(byte[] gray, int offset, int step, int limit, int radius) {
+        int dark = 0, bright = 0;
+        for (int i = 0; i < radius * 2; i++) {
+            int v = gray[offset + i * step] & 255;
+            if (i < radius) dark += v;
+            else bright += v;
+        }
+        int best = 0, cutoff = 0;
+        for (int i = radius; i <= limit; i++) {
+            if (bright >= 190 * radius && dark <= 125 * radius && bright - dark > best) {
+                best = bright - dark;
+                cutoff = i;
+            }
+            int next = gray[offset + step * i] & 255;
+            dark += next - (gray[offset + step * (i - radius)] & 255);
+            bright += (gray[offset + step * (i + radius)] & 255) - next;
+        }
+        return cutoff;
     }
 
     void maskOutside(byte[] labels, byte[] gray, byte[] corrected, int width, int height) {

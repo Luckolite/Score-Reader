@@ -25,6 +25,7 @@ public final class SelectedMeasureOrigins {
     private record NotePhase(float x, float y, float floor, float gap) {}
 
     static final class PhysicalMember {
+        OmrMeasurePostProcessor.RepeatInk openingRepeat;
         final Object owner;
         final int[] rows;
         final float gap, slope;
@@ -424,7 +425,10 @@ public final class SelectedMeasureOrigins {
             else if (count == 3) three = true;
             else return List.of();
             for (var member : frame.members) {
-                if (member.rows == null || member.rows.length != 5) return List.of();
+                // A raw-only replacement can still supply a track for optical brace verification.
+                // Never use that track as a registered note or mixed-system pitch frame.
+                if (member.rows == null ? requireMixed || count != 3 || member.track == null
+                        : member.rows.length != 5) return List.of();
                 if (seen.put(member.owner, true) == null) members.add(member);
             }
         }

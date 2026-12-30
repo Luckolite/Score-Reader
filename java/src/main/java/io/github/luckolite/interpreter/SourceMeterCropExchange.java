@@ -10,12 +10,38 @@ import java.util.*;
 final class SourceMeterCropExchange implements AutoCloseable {
     private static final int LIMIT = 16;
     private static final ThreadLocal<SourceMeterCropExchange> CURRENT = new ThreadLocal<>();
-    private record Candidate(String id, int measure, int left, int top, int width,
+    record Candidate(String id, int measure, int left, int top, int width,
             int upperHeight, int lowerHeight) {}
     private final Map<String,String> responses;
     private final SourceMeterCropExchange previous;
     private List<Candidate> requests = List.of();
     private String rawSha = "";
+    private byte[] original;
+
+    // A rejected geometry retry must not replace the first frame's pending OCR requests.
+    static SourceMeterCropExchange cameraRetry(byte[] gray) {
+        var parent = CURRENT.get();
+        if (parent == null) return null;
+        var scope = new SourceMeterCropExchange(parent.responses);
+        scope.original = gray;
+        return scope;
+    }
+
+    void acceptRetry() {
+        previous.requests = requests;
+        previous.rawSha = rawSha;
+    }
+
+    private static boolean sameCell(byte[] original, byte[] selected, int width, int left, int top, int size, int end) {
+        if (original == selected) return true;
+        if (original.length != selected.length) return false;
+        for (int y = top; y < end; y++) {
+            int start = y * width + left;
+            for (int i = start; i < start + size; i++)
+                if (original[i] != selected[i]) return false;
+        }
+        return true;
+    }
 
     private SourceMeterCropExchange(Map<String,String> responses) {
         this.responses = responses;
@@ -52,16 +78,23 @@ final class SourceMeterCropExchange implements AutoCloseable {
             int width, int height, List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
             List<ScoreRestEvent> rests, Set<Integer> occupied) {
         var exchange = CURRENT.get();
-        var empty = new MeterEvidence(List.of(), List.of());
-        if (exchange == null) return empty;
+        if (exchange == null) return new MeterEvidence(List.of(), List.of());
         var candidates = SelectedMeterWindows.candidates(origins, labels, raw, prepared,
                 width, height, measures, notes, rests, occupied);
+        return exchange.readCells(labels, raw, width, height, measures, candidates);
+    }
+
+    MeterEvidence readCells(byte[] labels, byte[] raw, int width, int height,
+            List<MeasureRegion> measures, List<MeterChangeDetector.Crop> candidates) {
+        var empty = new MeterEvidence(List.of(), List.of());
         if (candidates.isEmpty()) {
-            if (exchange.responses == null) exchange.requests = List.of();
+            if (this.responses == null) this.requests = List.of();
             return empty;
         }
         var source = AcceptedMeterHeaderBounds.source(labels, raw, width, height, measures);
         var requests = new ArrayList<Candidate>();
+        String inputSha = this.original == null ? source.rawSha
+                : ScoreClockContextCapture.digest(this.original);
         var proposed = new TreeMap<Integer, ScoreMeterChange>();
         var conflicts = new HashSet<Integer>();
         var observations = new ArrayList<ScoreMeterProducerSource.Observation>();
@@ -76,13 +109,16 @@ final class SourceMeterCropExchange implements AutoCloseable {
             if (measure < 0 || x < 0 || crop.right() > width || top < 0 || end > height
                     || stride < 5 || stride > 120 || seam-top < 10 || end-seam < 10
                     || seam-top > 80 || end-seam > 80) continue;
-            String id = ScoreClockContextCapture.digest((source.rawSha + ":" + source.labelSha + ":"
+            if (this.original != null && !sameCell(this.original, raw, width, x, top, stride, end))
+                continue;
+            String binding = this.original == null ? source.rawSha : inputSha + ":" + source.rawSha;
+            String id = ScoreClockContextCapture.digest((binding + ":" + source.labelSha + ":"
                     + width + ":" + height + ":" + measure + ":" + measures.get(measure) + ":" + crop)
                     .getBytes(StandardCharsets.US_ASCII));
             if (!nominated.add(id)) continue;
             requests.add(new Candidate(id, measure, x, top, stride, seam-top, end-seam));
-            if (exchange.responses == null) continue;
-            String value = exchange.responses.get(id);
+            if (this.responses == null) continue;
+            String value = this.responses.get(id);
             if (value == null) continue;
             String[] cells = value.split("/");
             var meter = new ScoreMeterChange(measure,Integer.parseInt(cells[0]),Integer.parseInt(cells[1]));
@@ -93,9 +129,9 @@ final class SourceMeterCropExchange implements AutoCloseable {
             observations.add(new ScoreMeterProducerSource.Observation(source,ordinal++,measure,crop,
                     value,2,"ORIGINAL_STAFF_CELL_OCR"));
         }
-        if (exchange.responses == null) {
-            exchange.rawSha = source.rawSha;
-            exchange.requests = List.copyOf(requests);
+        if (this.responses == null) {
+            this.rawSha = inputSha;
+            this.requests = List.copyOf(requests);
             return empty;
         }
         conflicts.forEach(proposed::remove);

@@ -50,6 +50,48 @@ public final class RecognitionReviewTest {
     }
 
 
+    private static List<ScoreNoteEvent> displacedWhole() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(note(1, 0, 2, .072f, 7, 4));
+        for (int i = 0; i < 4; i++) {
+            float x = .185f + .214f * i;
+            notes.add(note(1, 0, 2, x, 3, 1).withStemDirection(-1));
+            notes.add(note(1, 0, 2, x + .002f, 5, 1).withStemDirection(-1));
+        }
+        return notes;
+    }
+
+    @Test public void independentWholeOnlyExplainsItsOwnDisplacedDownbeat() {
+        var score = new ScorePageInterpretation(BARS, displacedWhole());
+        var correct = List.of(event(0, 0), event(1, 0), event(2, 0), event(3, 1), event(4, 1),
+                event(5, 2), event(6, 2), event(7, 3), event(8, 3));
+        assertArrayEquals(new int[0], flags(score, correct));
+        assertArrayEquals(new int[0], RecognitionReview.suspectMeasures(score, COMMON));
+        var collapsed = new ArrayList<>(correct);
+        collapsed.set(3, event(3, 0));
+        collapsed.set(4, event(4, 0));
+        assertArrayEquals(new int[]{1}, flags(score, collapsed));
+        assertArrayEquals(new int[]{1}, flags(score, List.of(event(2, 1), event(0, 1), event(1, 1))));
+        assertArrayEquals(new int[]{1}, RecognitionReview.suspectMeasures(
+                score, correct, new double[]{0, 4, 7}));
+    }
+
+    @Test public void reviewRemainsForMissingShaftOrOtherStaff() {
+        var notes = displacedWhole();
+        notes.remove(notes.size() - 1);
+        var events = List.of(event(0, 0), event(1, 0), event(2, 0));
+        assertArrayEquals(new int[]{1}, flags(new ScorePageInterpretation(BARS, notes), events));
+        notes = displacedWhole();
+        notes.add(note(1, 1, 2, .24f, 4, 1));
+        notes.add(note(1, 1, 2, .46f, 5, 1));
+        notes.add(note(1, 1, 2, .68f, 6, 1));
+        var more = new ArrayList<>(events);
+        more.add(event(9, 1));
+        more.add(event(10, 1));
+        more.add(event(11, 1));
+        assertArrayEquals(new int[]{1}, flags(new ScorePageInterpretation(BARS, notes), more));
+    }
+
     @Test public void oneOffsetBetweenChordsIsNotIndependentTimingEvidence() {
         var chords = new ScorePageInterpretation(BARS, List.of(
                 note(1, 0, 2, .46f, 2, 1), note(1, 0, 2, .46f, 3, 1),

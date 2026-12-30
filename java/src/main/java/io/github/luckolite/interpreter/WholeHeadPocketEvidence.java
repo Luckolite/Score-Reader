@@ -356,4 +356,47 @@ final class WholeHeadPocketEvidence {
                         ? vy >= vx * .32 && vy <= vx * 1.25 && cov <= -Math.sqrt(vx * vy) * .45
                         : vy >= vx * .7 && cov > Math.sqrt(vx * vy) * .12);
     }
+
+    // In heavy ink the ledger can divide a slanted half head into two
+    // unequal openings. Require a local maximum bounded on all four sides
+    // in each diagonal quadrant, independently on the two rasters.
+    static boolean dividedHalf(byte[] prepared, byte[] raw, int w, int h, float cx, float cy, float g) {
+        if (prepared == null || raw == null || raw == prepared || prepared.length != (long)w*h
+                || raw.length != prepared.length || !Float.isFinite(cx+cy+g)
+                || !(g >= 10 && g <= 30 && cx > 2*g && cx+2*g < w && cy > 2*g && cy+2*g < h))
+            return false;
+        int x = Math.round(cx), y = Math.round(cy), reach = Math.round(.91f*g);
+        for (int row = y-Math.round(g*.22f); row <= y+g*.22f; row++) {
+            int start = row*w+x;
+            int dx = -reach;
+            while (dx <= reach && (prepared[start+dx]&255) < 135 && (raw[start+dx]&255) < 155) dx++;
+            if (dx > reach && aperture(prepared,raw,w,x,row,g,1)
+                    && aperture(prepared,raw,w,x,row,g,-1)) return true;
+        }
+        return false;
+    }
+
+    private static boolean aperture(byte[] gray, byte[] raw, int w, int x, int y, float g, int side) {
+        int radius = Math.round(.36f*g);
+        for (int dy = Math.round(.16f*g); dy <= .48f*g; dy++)
+            for (int dx = Math.round(.14f*g); dx <= .54f*g; dx++) {
+                int at = (y-side*dy)*w + x + side*dx;
+                if ((gray[at]&255) < 48 || (raw[at]&255) < 85
+                        || Math.max(gray[at]&255,raw[at]&255) < (side > 0 ? 154 : 88)) continue;
+                int count = 0;
+                for (int i = 0; i < 4; i++) {
+                    int step = i == 0 ? -1 : i == 1 ? 1 : i == 2 ? -w : w;
+                    for (int j = 1; j <= radius; j++) {
+                        int near = at + step*j;
+                        if ((gray[near]&255) + 36 <= (gray[at]&255)
+                                && (raw[near]&255) + 29 <= (raw[at]&255)) {
+                            count++;
+                            break;
+                        }
+                    }
+                }
+                if (count == 4) return true;
+            }
+        return false;
+    }
 }

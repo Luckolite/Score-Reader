@@ -567,12 +567,19 @@ final class ObservedStaffRuleFringe {
         int inner;
         if (primary) {
             var band = frame.bands.get(0);
-            if (band.size() < gap * .33f || band.size() > gap * .8f
-                    || band.get(0) < tip || band.get(band.size() - 1) - tip > gap * .7f
-                    || band.get(band.size() - 1) + 1 - band.get(0) != band.size()) return -1;
-            int middle = (band.get(0) + band.get(band.size() - 1)) / 2;
-            inner = ruleCenter(labels, raw, w, gap, x, middle + Math.round(1.25f * gap));
-            if (inner < 0 || !soleTerminalRail(labels, gray, raw, w, gap, x, tip, inner)) return -1;
+            if (band.size() < gap * .33f) {
+                if (band.size() < 2 || Math.abs(band.get(0) - tip) > gap * .18f
+                        || band.get(band.size() - 1) + 1 - band.get(0) != band.size()) return -1;
+                inner = crossedTerminalRule(labels, gray, raw, w, gap, x, tip);
+                if (inner < 0) return -1;
+            } else {
+                if (band.size() > gap * .8f
+                        || band.get(0) < tip || band.get(band.size() - 1) - tip > gap * .7f
+                        || band.get(band.size() - 1) + 1 - band.get(0) != band.size()) return -1;
+                int middle = (band.get(0) + band.get(band.size() - 1)) / 2;
+                inner = ruleCenter(labels, raw, w, gap, x, middle + Math.round(1.25f * gap));
+                if (inner < 0 || !soleTerminalRail(labels, gray, raw, w, gap, x, tip, inner)) return -1;
+            }
         } else {
             for (var band : frame.bands) if (band.size() != 1) return -1;
             int suspect = frame.bands.get(0).get(0);
@@ -602,6 +609,52 @@ final class ObservedStaffRuleFringe {
         }
         if (marked < gap) return -1;
         return primary ? 1 : 0;
+    }
+
+    // A terminal beam can hide one rule and leave the next visible all
+    // the way through the stem. Check each column independently so a slight
+    // slope does not broaden a narrow rule into a second beam.
+    private static int crossedTerminalRule(byte[] labels, byte[] gray, byte[] raw, int w, float gap, int x, int tip) {
+        int radius = Math.round(gap * .46f), reach = Math.round(gap * 1.25f);
+        int first = tip - Math.round(gap * .15f), split = tip + Math.round(gap * .90f);
+        int end = tip + Math.round(gap * 1.80f);
+        int minY = end, maxY = split, rails = 0;
+        for (int side : new int[]{-1, 1}) {
+            int beams = 0, rules = 0;
+            for (int dx = radius; dx <= reach; dx++) {
+                int column = x + side * dx;
+                int symbols = 0, staff = 0, body = 0, space = 0, last = -1;
+                for (int y = first; y < split; y++) {
+                    int at = y * w + column;
+                    if ((raw[at] & 255) > 135 && (gray[at] & 255) > 165) space++;
+                    if ((raw[at] & 255) >= 120 || (gray[at] & 255) >= 125) continue;
+                    if (labels[at] == OmrMeasurePostProcessor.SYMBOL) {
+                        if (last >= 0 && y != last + 1) return -1;
+                        last = y;
+                        symbols++;
+                    }
+                    if (labels[at] == OmrMeasurePostProcessor.STAFF) staff++;
+                }
+                if (space < gap * .2f) return -1;
+                if (symbols >= gap * .45f && symbols <= gap * .85f) beams++;
+                else if (symbols == 0 && staff >= gap * .12f && staff <= gap * .30f) rules++;
+                else return -1;
+                for (int y = split; y <= end; y++) {
+                    int at = y * w + column;
+                    if (labels[at] == OmrMeasurePostProcessor.SYMBOL || labels[at] == OmrMeasurePostProcessor.NOTEHEAD)
+                        return -1;
+                    if ((raw[at] & 255) >= 100 || (gray[at] & 255) >= 125) continue;
+                    if (labels[at] != OmrMeasurePostProcessor.STAFF) return -1;
+                    body++;
+                    minY = Math.min(minY, y);
+                    maxY = Math.max(maxY, y);
+                }
+                if (body < gap * .12f || body > gap * .3f) return -1;
+            }
+            if (beams > 0 && rules > 0) return -1;
+            if (beams > 0) rails++;
+        }
+        return rails == 1 && maxY - minY <= gap * .42f ? (minY + maxY) / 2 : -1;
     }
 
     private static boolean onPaleEdge(int row, int center, float gap) {

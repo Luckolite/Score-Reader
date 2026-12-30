@@ -154,7 +154,7 @@ final class OmrMeasurePostProcessor {
         for (var system : systems)
             system.boundaries = reconcileJoinedDividers(system, gray, source, width, height);
         for (var system : systems)
-            system.boundaries = reconcileUnsupportedMemberCuts(system, gray, source, width, height);
+            system.boundaries = reconcileUnsupportedMemberCuts(system, labels, gray, source, width, height);
         recoverSourcePrefixes(systems, labels, gray, source, width, height, origins);
         recoverBoundedSourceOpenings(systems, labels, gray, source, width, height, origins);
         recoverLocalPrintedClosings(systems, labels, gray, source, width, height, origins);
@@ -165,6 +165,7 @@ final class OmrMeasurePostProcessor {
         recoverUntrackedOpeningDividers(systems, labels, gray, source, width, height);
         recoverWideInteriorDividers(systems, labels, gray, source, width, height);
         recoverCurvedOpeningSpans(systems, labels, gray, source, width, height, origins);
+        proveInteriorSegments(systems, gray, source, width, height, origins);
         proveDisplacedStaffTails(systems, gray, source, width, height, origins);
         reviewPairedBars(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
@@ -231,7 +232,7 @@ final class OmrMeasurePostProcessor {
     }
 
     /** A member's open crop edge does not vote for a measure separator on the pair. */
-    private static List<Integer> reconcileUnsupportedMemberCuts(SystemRun row, byte[] prepared, byte[] raw,
+    private static List<Integer> reconcileUnsupportedMemberCuts(SystemRun row, byte[] labels, byte[] prepared, byte[] raw,
             int width, int height) {
         var cuts = row.boundaries;
         if (row.members.size() != 2 || cuts.size() < 6 || raw == prepared || raw == null || prepared == null
@@ -242,6 +243,7 @@ final class OmrMeasurePostProcessor {
         if (gap < 8 || gap > 28) return cuts;
         int tolerance = Math.round(gap * .6f);
         var retained = new ArrayList<>(cuts);
+        if (pairedAttackCut(row, labels, prepared, raw, width, height)) retained.remove(1);
         for (int i = 2; i + 1 < cuts.size(); i++) {
             int x = cuts.get(i), left = cuts.get(i - 1), right = cuts.get(i + 1);
             boolean upperEdge = atMemberEdge(upper, x, tolerance);
@@ -476,6 +478,54 @@ final class OmrMeasurePostProcessor {
             if (key < gap * gap || key < 3 * heads || stems > .5f * gap * gap) return false;
         }
         return true;
+    }
+
+    // The opening attack on two joined staves can seed a false first
+    // division. Both lanes must have a head across the cut, the upper
+    // staff and gutter must be free of a rule, and two later joins must
+    // independently establish that this system uses connected barlines.
+    private static boolean pairedAttackCut(SystemRun row, byte[] labels, byte[] prepared, byte[] raw,
+            int width, int height) {
+        var cuts = row.boundaries;
+        float gap = row.gap;
+        int x = cuts.get(1);
+        if (row.untimedHeaderCut == x || x - cuts.get(0) < 6 * gap || x - cuts.get(0) > 16 * gap
+                || cuts.get(2) - x < 9 * gap || x < 2 * gap || x + 2 * gap >= width) return false;
+        var upper = row.firstStaff;
+        var lower = row.lastStaff;
+        int floor = Math.round(dividerStaffFloor(upper, x, width));
+        int top = Math.round(floor - 4 * dividerStaffGap(upper, x));
+        int next = Math.round(dividerStaffFloor(lower, x, width) - 4 * dividerStaffGap(lower, x));
+        if (!straddlingHead(labels, prepared, raw, width, height, x, top, floor, gap)
+                || !straddlingHead(labels, prepared, raw, width, height, x, next, Math.round(next + 4 * gap), gap))
+            return false;
+        int inset = Math.round(.65f * gap);
+        for (var plane : new byte[][]{prepared, raw}) {
+            if (!(axisQuarterSupport(plane, width, height, x, top, floor, gap) <= .18f
+                    && axisQuarterSupport(plane, width, height, x, floor + inset, next - inset, gap) <= .2f)) return false;
+        }
+        int joins = 0;
+        for (int i = 2; i < cuts.size(); i++)
+            if (joinedDividerAt(upper, lower, raw, prepared, width, height, cuts.get(i), gap) && ++joins == 2)
+                return true;
+        return false;
+    }
+
+    static boolean straddlingHead(byte[] labels, byte[] prepared, byte[] raw, int width, int height,
+            int x, int top, int bottom, float gap) {
+        int side = Math.round(.43f * gap), reach = Math.round(gap);
+        if (x < side || x + side >= width || top < reach || bottom + reach >= height) return false;
+        int run = 0;
+        for (int j = top - reach; j <= bottom + reach; j++) {
+            int marks = 0, ink = 0;
+            for (int i = j * width + x - side; i <= j * width + x + side; i++) {
+                if (labels[i] == NOTEHEAD) marks++;
+                if ((prepared[i] & 255) < 145 && (raw[i] & 255) < 145) ink++;
+            }
+            if (marks < (2 * side + 1) * .85f || ink < side) run = 0;
+            else if (++run >= .46f * gap) return true;
+        }
+        return false;
     }
 
     private static boolean atMemberEdge(StaffRun staff, int x, int tolerance) {
@@ -1835,6 +1885,74 @@ final class OmrMeasurePostProcessor {
         return samples;
     }
 
+    /** Refit only between two physical dividers. A dense beam can hide the local
+     * five-line window even when the staff is visible across the bar as a whole. */
+    private static void proveInteriorSegments(List<SystemRun> systems, byte[] prepared, byte[] raw,
+            int width, int height, SelectedMeasureOrigins origins) {
+        if (origins == null || prepared == null || raw == null || raw == prepared
+                || raw.length != prepared.length) return;
+        for (var system : systems) {
+            if (system.members.size() != 1 || system.boundaries.size() < 5) continue;
+            var staff = system.firstStaff;
+            float gap = staff.gap;
+            if (gap < 9 || gap > 24 || staff.right < width * .72f) continue;
+            var cuts = system.boundaries;
+            Rail left = null;
+            var spans = new ArrayList<SelectedMeasureOrigins.StaffSpan>();
+            var points = new ArrayList<float[]>();
+            for (int k = cuts.size() - 4; k < cuts.size() - 1; k++) {
+                int at = cuts.get(k);
+                if (at < width * .52f) continue;
+                var right = staffTailAnchor(staff, prepared, raw, width, height, at);
+                if (right == null && left != null) {
+                    // A repeat can have a thin rule beside its heavy vertical strip.
+                    var prior = staffTailAnchor(staff, prepared, raw, width, height, at - Math.round(gap * .85f));
+                    var next = staffTailAnchor(staff, prepared, raw, width, height, at + Math.round(gap * .85f));
+                    if (prior == null || next == null) right = prior == null ? next : prior;
+                }
+                if (left != null && right != null && right.x - left.x > gap * 6 && right.x - left.x < gap * 26) {
+                    float slope = (right.floor - left.floor) / (right.x - left.x);
+                    if (Math.abs(slope) > .09f && Math.abs(slope) < .34f
+                            && Math.abs(left.gap - right.gap) < gap * .12f
+                            && Math.abs(right.floor - staff.bottom) > gap * 2.5f
+                            && boundedRailProof(left, right, raw, prepared, width, height, gap)) {
+                        spans.add(new SelectedMeasureOrigins.StaffSpan(left.x, right.x));
+                        if (points.isEmpty() || points.get(points.size() - 1)[0] < left.x)
+                            points.add(new float[]{left.x, left.floor, left.gap});
+                        points.add(new float[]{right.x, right.floor, right.gap});
+                    }
+                }
+                left = right;
+            }
+            if (!spans.isEmpty()) origins.markMeasuredTail(staff, new StaffPitchTrack(points), List.copyOf(spans));
+        }
+    }
+
+    private static boolean boundedRailProof(Rail a, Rail b, byte[] raw, byte[] prepared, int w, int h, float gap) {
+        int flank = Math.round(.37f * gap), radius = Math.round(.17f * gap);
+        int supported = 0;
+        for (int line = 0; line < 5; line++) {
+            int count = 0, ink = 0, contrast = 0;
+            for (int x = a.x + flank; x < b.x - flank; x += 2) {
+                float t = (float)(x - a.x) / (b.x - a.x);
+                int y = Math.round(a.floor + t * (b.floor - a.floor) - line * (a.gap + t * (b.gap - a.gap)));
+                if (y < flank + radius || y + flank + radius >= h || x < 0 || x >= w) return false;
+                int i = y * w + x;
+                int best = 255;
+                for (int j = -radius; j <= radius; j++)
+                    best = Math.min(best, Math.max(raw[i + j * w] & 255, prepared[i + j * w] & 255));
+                if (best <= 150) ink++;
+                int paper = Math.min(Math.min(raw[i + flank * w] & 255, prepared[i + flank * w] & 255),
+                        Math.min(raw[i - flank * w] & 255, prepared[i - flank * w] & 255));
+                if (paper - best >= 28) contrast++;
+                count++;
+            }
+            if (count == 0 || ink < count * .83f || contrast < count * .12f) return false;
+            if (contrast >= count * .32f) supported++;
+        }
+        return supported >= 3;
+    }
+
     /** Existing interior rules can bind a curved suffix even when its nominal frame overlaps the next staff. */
     private static void proveDisplacedStaffTails(List<SystemRun> systems, byte[] prepared, byte[] source,
             int width, int height, SelectedMeasureOrigins origins) {
@@ -2074,6 +2192,48 @@ final class OmrMeasurePostProcessor {
     private record DisplacedClosing(List<Rail> rails, Rail cap) {}
 
     /** Extend a prematurely ended measure only when both planes show the same finite staff cap. */
+    // A short final slice can stop inside the staff when page curl breaks
+    // the row track. Follow the last two printed dividers independently.
+    private static DisplacedClosing followUntrackedEnding(StaffRun staff, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height, Rail seed, int edge, int start, float slope) {
+        float gap = staff.gap;
+        int limit = Math.min(width - Math.round(5 * gap), edge + Math.round(24 * gap));
+        var trace = traceLocalStaffRails(source, prepared, width, height, seed, limit, slope, 1);
+        if (trace.size() < 10) return null;
+        var last = trace.get(trace.size() - 1);
+        if (last.x < edge + 6 * gap) return null;
+        int firstHead = -1, lastHead = -1;
+        for (int i = 1; i < trace.size(); i++) {
+            var sample = trace.get(i);
+            if (sample.x > start && sample.x - trace.get(i - 1).x > gap * 4.1f) return null;
+            if (sample.x > edge && printedPrefixHead(sample, labels, prepared, source, width, height)) {
+                if (firstHead < 0) firstHead = sample.x;
+                lastHead = sample.x;
+            }
+        }
+        if (firstHead < 0 || lastHead - firstHead < 3 * gap) return null;
+        var reversed = new ArrayList<>(trace);
+        java.util.Collections.reverse(reversed);
+        if (!openingDividersOnTrack(reversed, labels, prepared, source, width, height,
+                start - Math.round(3 * gap), last.x + Math.round(2 * gap), gap).isEmpty()) return null;
+        var prior = trace.get(trace.size() - 3);
+        float pace = (last.floor - prior.floor) / (last.x - prior.x);
+        Rail cap = null;
+        for (int x = last.x; x <= limit && x <= last.x + gap * 3; x++) {
+            float floor = last.floor + (x - last.x) * pace;
+            if (!finiteInterlineAxis(prepared, source, width, height, x, Math.round(floor - last.gap * 4),
+                    Math.round(floor), last.gap)
+                    || !closedCurvedTail(labels, prepared, source, width, height, x, floor, last.gap, pace)) continue;
+            if (cap == null) cap = new Rail(x, floor, last.gap);
+            if (x - cap.x > gap * .45f) return null;
+        }
+        return cap == null ? null : new DisplacedClosing(trace, cap);
+    }
+
+
+
+
+
     private static void recoverShortDisplacedClosingRules(List<SystemRun> systems, byte[] labels,
             byte[] prepared, byte[] source, int width, int height, SelectedMeasureOrigins origins) {
         if (origins == null || source == null || prepared == null || source == prepared
@@ -2085,27 +2245,52 @@ final class OmrMeasurePostProcessor {
             float gap = staff.gap;
             int last = cuts.size() - 1, edge = cuts.get(last);
             if (system.members.size() != 1 || last < 2 || gap < 8 || gap > 26
-                    || edge < width * .65f || edge + gap * 9 >= width
-                    || edge - cuts.get(last - 1) < gap * 8) continue;
-            int stop = edge + Math.round(gap * 6);
-            float hint = sourcePrefixFloor(staff, edge, width);
-            if (countLabel(labels, width, height, NOTEHEAD, edge + 1, stop,
-                    Math.round(hint - 5 * gap), Math.round(hint + 5 * gap)) < gap * 1.25f) continue;
-            var early = displacedClosingFrom(staff, labels, prepared, source, width, height,
-                    edge - Math.round(4 * gap), edge, stop);
-            if (early == null) continue;
-            var late = displacedClosingFrom(staff, labels, prepared, source, width, height,
-                    edge - Math.round(3 * gap), edge, stop);
+                    || edge < width * .65f || edge + gap * 9 >= width) continue;
+            boolean shortSlice = edge - cuts.get(last - 1) < gap * 8;
+            DisplacedClosing early, late;
+            if (shortSlice) {
+                if (staff.track != null || last < 5 || edge - cuts.get(last - 1) < gap * 3) continue;
+                int start = cuts.get(last - 1);
+                var a = staffTailAnchor(staff, prepared, source, width, height, cuts.get(last - 2));
+                var b = staffTailAnchor(staff, prepared, source, width, height, start);
+                if (a == null || b == null || b.x - a.x < gap * 5) continue;
+                float slope = (b.floor - a.floor) / (b.x - a.x);
+                if (Math.abs(slope) < .07f || Math.abs(slope) > .37f) continue;
+                early = followUntrackedEnding(staff, labels, prepared, source, width, height, a, edge, start, slope);
+                if (early == null) continue;
+                late = followUntrackedEnding(staff, labels, prepared, source, width, height, b, edge, start, slope);
+                if (late == null) continue;
+                boolean covered = true;
+                for (int j = 1; j < late.rails.size(); j++) {
+                    var sample = late.rails.get(j);
+                    if (sample.x - late.rails.get(j - 1).x > gap * 3.1f) { covered = false; break; }
+                    var peer = tailRailAt(early.rails, sample.x, Math.round(gap * 4.1f));
+                    if (peer == null && sample.x > early.rails.get(early.rails.size() - 1).x) break;
+                    if (peer == null || Math.abs(peer.floor - sample.floor) > gap * .4f
+                            || Math.abs(peer.gap - sample.gap) > gap * .15f) { covered = false; break; }
+                }
+                if (!covered) continue;
+            } else {
+                int stop = edge + Math.round(gap * 6);
+                float hint = sourcePrefixFloor(staff, edge, width);
+                if (countLabel(labels, width, height, NOTEHEAD, edge + 1, stop,
+                        Math.round(hint - 5 * gap), Math.round(hint + 5 * gap)) < gap * 1.25f) continue;
+                early = displacedClosingFrom(staff, labels, prepared, source, width, height,
+                        edge - Math.round(4 * gap), edge, stop);
+                if (early == null) continue;
+                late = displacedClosingFrom(staff, labels, prepared, source, width, height,
+                        edge - Math.round(3 * gap), edge, stop);
+            }
             if (late == null || Math.abs(early.cap.x - late.cap.x) > gap * .35f
                     || Math.abs(early.cap.floor - late.cap.floor) > gap * .6f) continue;
             var cap = new Rail((early.cap.x + late.cap.x + 1) / 2,
                     (early.cap.floor + late.cap.floor) / 2, (early.cap.gap + late.cap.gap) / 2);
-            if (!finitePrefixRule(prepared, source, width, height, cap.x, Math.round(cap.floor - 4 * cap.gap),
+            if (!shortSlice && !finitePrefixRule(prepared, source, width, height, cap.x, Math.round(cap.floor - 4 * cap.gap),
                     Math.round(cap.floor), cap.gap)) continue;
             var bounds = new ArrayList<>(cuts);
             bounds.set(last, cap.x);
             var points = new ArrayList<float[]>();
-            var observed = new ArrayList<>(early.rails);
+            var observed = new ArrayList<>(shortSlice ? late.rails : early.rails);
             for (int iBack = 0; iBack < 5; iBack++) {
                 var first = observed.get(0);
                 var second = observed.get(1);
@@ -3543,7 +3728,8 @@ final class OmrMeasurePostProcessor {
             for (int i = 1; i < system.boundaries.size(); i++) {
                 int left = system.boundaries.get(i - 1), right = system.boundaries.get(i);
                 cuts.add(left);
-                if (right - left < broadSpan) continue;
+                boolean enclosedOnly = right - left < broadSpan;
+                if (enclosedOnly && right - left < 24 * gap) continue;
                 int first = -1, last = -1, best = -1, bestScore = 0;
                 for (int x = left + margin; x <= right - margin; x++) {
                     var measured = staff.track == null ? null : staff.track.at(x);
@@ -3556,6 +3742,7 @@ final class OmrMeasurePostProcessor {
                     float[] rails;
                     if (contrast) {
                         if (x - left < localGap * 8 || right - x < localGap * 8) continue;
+                        if (enclosedOnly && !shaftIsland(labels, width, height, x, hint, localGap)) continue;
                         if (!dividerSeedBetweenRails(labels, width, height, x, hint, localGap)) continue;
                         // The staff slope can seed the search without a tracked profile.
                         // The local fit still needs agreeing evidence from both rasters.
@@ -3568,7 +3755,11 @@ final class OmrMeasurePostProcessor {
                     }
                     if (rails == null) continue;
                     int top = Math.round(rails[0] - 4 * rails[1]), bottom = Math.round(rails[0]);
-                    int score = orientedDividerAt(labels, prepared, source, width, height, x, top, bottom, rails[1]);
+                    int score = enclosedOnly ? 0 : orientedDividerAt(labels, prepared, source, width, height, x, top, bottom, rails[1]);
+                    if (score == 0 && contrast && right - left >= 24 * localGap
+                            && x - left > 8 * localGap && right - x > 8 * localGap
+                            && dividerSeedBetweenRails(labels, width, height, x, bottom, rails[1]))
+                        score = enclosedDivider(labels, prepared, source, width, height, x, top, bottom, rails[1]);
                     if (score == 0) continue;
                     if (first < 0) first = x;
                     if (last >= 0 && x - last > gap * .45f) {
@@ -3591,6 +3782,15 @@ final class OmrMeasurePostProcessor {
         }
     }
 
+    private static boolean shaftIsland(byte[] labels, int width, int height, int x, float bottom, float gap) {
+        int radius = Math.round(.30f * gap);
+        if (x < radius || x + radius >= width || bottom >= height || bottom < 4 * gap) return false;
+        for (int y = Math.round(bottom - 4 * gap); y <= bottom; y++)
+            for (int j = x-radius; j <= x+radius; j++)
+                if (labels[y * width + j] == NOTEHEAD) return true;
+        return false;
+    }
+
     /** Nominate only shafts with semantic support between the staff lines. */
     private static boolean dividerSeedBetweenRails(byte[] labels, int width, int height,
             int x, float floor, float gap) {
@@ -3607,6 +3807,49 @@ final class OmrMeasurePostProcessor {
             }
         }
         return spaces >= 3;
+    }
+
+    // A tiny interior head classification can interrupt an otherwise
+    // continuous bar. Accept only a narrow, finite shaft through all four
+    // spaces with no head-sized shoulder or other head pixels beside it.
+    static int enclosedDivider(byte[] labels, byte[] prepared, byte[] source, int width, int height,
+            int x, int top, int bottom, float gap) {
+        if (gap < 9 || gap > 26 || bottom - top < 3.85f * gap || bottom - top > 4.15f * gap
+                || x < gap * 2 || x + 2 * gap >= width || top < gap || bottom + gap >= height) return 0;
+        int lean = Math.round(.44f * gap), margin = Math.round(.67f * gap);
+        int minX = width, maxX = -1, minY = height, maxY = -1;
+        for (int y = top; y <= bottom; y++) {
+            for (int j = x - margin; j <= x + margin; j++) {
+                if (labels[y * width + j] != NOTEHEAD) continue;
+                minX = Math.min(j, minX);
+                maxX = Math.max(j, maxX);
+                minY = Math.min(y, minY);
+                maxY = Math.max(y, maxY);
+                if (maxX - minX + 1 > gap * .31f || maxY - minY + 1 > gap * .35f) return 0;
+            }
+        }
+        if (maxX < 0 || minY < top + .22f * gap || maxY > bottom - .22f * gap
+                || ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap)) return 0;
+        int best = 0;
+        for (int d = -lean; d <= lean; d++) {
+            int from = x - d / 2, to = from + d;
+            int center = from + Math.round(d * ((minY + maxY) * .5f - top) / (bottom - top));
+            if (minX < center - .19f * gap || maxX > center + .19f * gap
+                    || !FiniteBarlineEvidence.axisEndsAt(source, width, height, from, top, -1, gap)
+                    || !FiniteBarlineEvidence.axisEndsAt(source, width, height, to, bottom, 1, gap)) continue;
+            int vertical = 0, dark = 0, clear = 0;
+            for (int y = top; y <= bottom; y++) {
+                int i = y * width + from + Math.round(d * (y - top) / (float) (bottom - top));
+                if (isVerticalInk(labels[i])) vertical++;
+                if ((prepared[i] & 255) < 130 && (source[i] & 255) < 135) dark++;
+                if ((prepared[i-margin] & 255) > 158 && (prepared[i+margin] & 255) > 158
+                        && (source[i-margin] & 255) > 135 && (source[i+margin] & 255) > 135) clear++;
+            }
+            int n = bottom - top + 1;
+            if (vertical >= n * .65f && dark >= n * .96f && clear >= n * .52f)
+                best = Math.max(best, dark + vertical);
+        }
+        return best;
     }
 
     static int orientedDividerAt(byte[] labels, byte[] prepared, byte[] source,
@@ -6259,8 +6502,8 @@ final class OmrMeasurePostProcessor {
                 // those final notes without guessing a regular measure width.
                 barColumns = findBarlineColumns(
                         labels, gray, width, height, rows, gap, left, width - 1, slope, track);
-                List<Integer> outer = MeasureBoundaryColumns.measureBoundaries(
-                        barColumns, width, rows, gap, left, width - 1, slope, track, restBoundaries);
+                List<Integer> outer = MeasureBoundaryColumns.outerBoundaries(
+                        barColumns, width, rows, gap, left, printed, slope, track, restBoundaries);
                 right = closingExtent(labels, gray, width, height, printed, rows, gap,
                         slope, right, outer);
                 int curvedRight =
@@ -6568,8 +6811,8 @@ final class OmrMeasurePostProcessor {
             // Reuse the established reader's faint closing-bar proof in this frame.
             var barColumns = findBarlineColumns(
                     labels, gray, width, height, rows, seed.gap(), left, width - 1, seed.slope(), track);
-            List<Integer> outer = MeasureBoundaryColumns.measureBoundaries(
-                    barColumns, width, rows, seed.gap(), left, width - 1, seed.slope(), track, restBoundaries);
+            List<Integer> outer = MeasureBoundaryColumns.outerBoundaries(
+                    barColumns, width, rows, seed.gap(), left, columns, seed.slope(), track, restBoundaries);
             right = closingExtent(labels, gray, width, height, columns, rows, seed.gap(),
                         seed.slope(), right, outer);
             List<Integer> boundaries = MeasureBoundaryColumns.measureBoundaries(
@@ -10393,6 +10636,117 @@ final class OmrMeasurePostProcessor {
     /** A barline can be faint on only one stave of a grand staff. Once the staves are known to
      * align, retain the union of their independently detected boundaries instead of selecting
      * whichever stave happened to produce the larger list. */
+    // A compact clef/key mask can reach through the first rest. An eighth
+    // cannot supply the second lobe and descending foot required here.
+    static int protectOpeningSixteenth(byte[] labels, byte[] gray, int w, int h, StaffRun staff,
+            int rawLeft, int playableLeft, int firstHead) {
+        if (gray == null || labels == null || gray.length != (long)w*h || labels.length != gray.length
+                || firstHead < playableLeft || firstHead-playableLeft > staff.gap
+                || playableLeft-rawLeft < 4*staff.gap) return playableLeft;
+        float bottom = staff.bottom + staff.slope*(playableLeft-w*.5f), gap = staff.gap;
+        if (staff.track != null) {
+            var phase = staff.track.at(playableLeft);
+            bottom = phase[0];
+            gap = phase[1];
+        }
+        if (!(gap>=8 && gap<=25) || !Float.isFinite(bottom)) return playableLeft;
+        float left = Math.max(rawLeft+2.8f*gap, playableLeft-3.2f*gap);
+        var glyph = RawBeamedTwoBulbRests.dyadPrefixInk(labels,gray,gray,w,h,left,
+                firstHead-left+.45f*gap,bottom,gap,false);
+        if (glyph == null || glyph.right()>=playableLeft
+                || glyph.left()<rawLeft+2.6f*gap) return playableLeft;
+        return Math.min(playableLeft,Math.round(glyph.left()-.42f*gap));
+    }
+
+    // A clef/key label can extend onto the first accidental or the rest itself.
+    // Preserve the optical attack before trimming. A flat has an upright and a
+    // sixteenth rest has ink in the space above its lower bulb.
+    static int protectOpeningEighth(byte[] gray, int w, int h, StaffRun staff,
+            int rawLeft, int playableLeft, int firstHead) {
+        if (gray == null || gray.length != (long) w * h || playableLeft - rawLeft < 2.2f * staff.gap)
+            return playableLeft;
+        float bottom = staff.bottom + staff.slope * (playableLeft - w * .5f), gap = staff.gap;
+        if (staff.track != null) {
+            var frame = staff.track.at(playableLeft);
+            bottom = frame[0];
+            gap = frame[1];
+        }
+        if (!(gap >= 8 && gap <= 24) || !Float.isFinite(bottom)) return playableLeft;
+        int left = Math.round(Math.max(rawLeft + 2.9f * gap, playableLeft - 3.2f * gap));
+        int right = Math.round(playableLeft + .75f * gap);
+        if (firstHead >= 0) right = Math.min(right, Math.round(firstHead - .5f * gap));
+        int first = -1, last = -1, bestY = -1;
+        for (int x = left; x < right; x++) {
+            if (x < gap + 2 || x + gap >= w) continue;
+            float middle = bottom - 2 * gap + staff.slope * (x - playableLeft);
+            for (int y = Math.round(middle - 1.2f * gap); y <= Math.round(middle + 2.6f * gap); y++) {
+                if (y < 2 * gap || y + gap >= h || !isolatedEighthInk(gray, w, x, y, gap)) continue;
+                if (first < 0) {
+                    first = x;
+                    bestY = y;
+                }
+                if (x - first > .55f * gap || Math.abs(y - bestY) > .52f * gap) return playableLeft;
+                last = x;
+            }
+        }
+        if (first < 0) return playableLeft;
+        return Math.min(playableLeft, Math.round((first + last) * .5f - gap));
+    }
+
+    static boolean isolatedEighthInk(byte[] gray, int w, int x, int y, float gap) {
+        return isolatedEighthInk(gray, w, x, y, gap, 1, Float.NaN);
+    }
+
+    // At small sizes, the upper edge of the blank-space probe can round
+    // onto a fourth staff line. Trim only the measured edge of a full rule.
+    private static int upperEighthRule(byte[] gray, int w, int x, int top, float gap, float paper, float slope) {
+        int radius = Math.round(gap);
+        int trim = 0;
+        for (int row = top - 1; row < top + (int) (.16f * gap); row++) {
+            int ink = 0;
+            for (int dx = -radius; dx <= radius; dx++) {
+                int y = Math.round(row + slope * dx);
+                if (y < 0) return 0;
+                if ((gray[y * w + x + dx] & 255) < 165 * paper) ink++;
+            }
+            if (ink >= (trim == 0 ? .85f : .75f) * (2 * radius + 1)) trim = Math.max(1, row - top + 1);
+            else if (row >= top) break;
+        }
+        return trim;
+    }
+
+    static boolean isolatedEighthInk(byte[] gray, int w, int x, int y, float gap, float paper, float slope) {
+        int bulb = 0, sides = 0, tail = 0, diagonal = 0;
+        int pad = Math.round(gap * .48f);
+        for (int dy = Math.round(-.68f * gap); dy <= -.17f * gap; dy++) {
+            int k = (y + dy) * w + x;
+            if ((gray[k] & 255) >= 120 * paper || (gray[k - pad] & 255) >= 120 * paper) continue;
+            bulb++;
+            if ((gray[k - Math.round(.95f * gap)] & 255) > 160 * paper
+                    && (gray[k + Math.round(.55f * gap)] & 255) > 160 * paper) sides++;
+        }
+        if (bulb < .29f * gap || sides < .18f * gap) return false;
+        for (int dy = (int) Math.ceil(.17f * gap); dy <= Math.round(.78f * gap); dy++) {
+            int k = (y + dy) * w + x - Math.round(.66f * dy);
+            if ((gray[k] & 255) >= 115 * paper || (gray[k - pad] & 255) <= 150 * paper || (gray[k + pad] & 255) <= 150 * paper) continue;
+            tail++;
+            if ((gray[(y + dy) * w + x + Math.round(.18f * gap)] & 255) > 140 * paper) diagonal++;
+        }
+        if (tail < .34f * gap || diagonal < .24f * gap) return false;
+        int above = 0;
+        int top = y - Math.round(1.75f * gap);
+        if (Float.isFinite(slope)) top += upperEighthRule(gray, w, x, top, gap, paper, slope);
+        for (int row = top; row < y - Math.round(1.24f * gap); row++)
+            for (int col = x - Math.round(.75f * gap); col < x + Math.round(.52f * gap); col++)
+                if ((gray[row * w + col] & 255) < 125 * paper && ++above >= .055f * gap * gap) return false;
+        for (int col = x - Math.round(.95f * gap); col < x + Math.round(.32f * gap); col++) {
+            int upright = 0;
+            for (int row = y - Math.round(1.48f * gap); row < y - Math.round(.34f * gap); row++)
+                if ((gray[row * w + col] & 255) < 125 * paper && ++upright > .80f * gap) return false;
+        }
+        return true;
+    }
+
     private static void addMeasures(
             byte[] labels,
             byte[] gray,
@@ -10531,7 +10885,15 @@ final class OmrMeasurePostProcessor {
                                     Math.round(headTop), Math.round(headBottom)))
                         playableLeft = Math.min(playableLeft, headLeft);
                 }
+                if (system.members.size() == 1 && rawRight - playableLeft >= 3 * system.gap) {
+                    playableLeft = protectOpeningEighth(gray, width, height, system.firstStaff,
+                            rawLeft, playableLeft, firstHead);
+                    playableLeft = protectOpeningSixteenth(labels, gray, width, height, system.firstStaff,
+                            rawLeft, playableLeft, firstHead);
+                }
             }
+            if (index == 0 && system.openingRepeat != null)
+                playableLeft = Math.max(playableLeft, system.openingRepeat.right() + 1);
             int playableRight = rawRight - inset;
             if (lastSystem && index > 0 && index + 2 == boundaries.size()
                     && pairedTerminalCourtesyTail(labels, gray, width, height, system, rawLeft,
@@ -10659,6 +11021,8 @@ final class OmrMeasurePostProcessor {
                                         member.right,
                                         member.slope,
                                         member.track));
+                    if (index == 0 && system.openingRepeat != null && members.size() == 2)
+                        for (var member : members) member.openingRepeat = system.openingRepeat;
                     origins.emitted(system, members, region, rawLeft, rawRight,
                             output.size() == 1 && rawLeft == openingMeterCut ? openingMeter : null);
                 }
@@ -10839,6 +11203,84 @@ final class OmrMeasurePostProcessor {
                 Math.round(bottom - 4 * gap), Math.round(bottom), gap);
     }
 
+    // A dark incoming repeat may be fused to the key signature in the model
+    // mask. Require the two strokes across the inter-staff gap and all four
+    // dots on their locally measured spaces, independently on both images.
+    record RepeatInk(int left, int right, int top, int bottom) {}
+
+    static RepeatInk joinedRepeat(byte[] labels, byte[] prepared, byte[] source, int width, int height,
+            int origin, int end, float gap, float upperTop, float lowerBottom) {
+        int top = Math.round(upperTop), bottom = Math.round(lowerBottom);
+        if (origin < 0 || end > width || !(gap >= 10 && gap <= 28)
+                || top < 0 || bottom >= height || bottom - top < 10 * gap || bottom - top > 19 * gap
+                || prepared == source || source == null || prepared == null || labels == null
+                || prepared.length != (long) width * height || source.length != prepared.length
+                || labels.length != prepared.length) return null;
+        int limit = Math.min(end - Math.round(5 * gap), origin + Math.round(17 * gap));
+        int start = origin + Math.round(7 * gap);
+        int first = -1, last = -1, run = 0;
+        for (int x = start; x < limit; x++) {
+            int ink = 0;
+            for (int y = top; y <= bottom; y++) {
+                int at = y * width + x;
+                if ((source[at] & 255) < 145 && (prepared[at] & 255) < 145) ink++;
+                if (y - top - ink > .12f * (bottom - top)) break;
+            }
+            if (ink >= .88f * (bottom - top + 1)) {
+                run++;
+                continue;
+            }
+            if (run == 0) continue;
+            int left = x - run;
+            if (run >= .44f * gap && run <= gap) {
+                first = left;
+                last = x;
+            } else if (first >= 0 && run >= .12f * gap && run <= .38f * gap
+                    && left - last >= .1f * gap && left - last <= .65f * gap) {
+                int a = Math.round(top + 4 * gap), b = Math.round(bottom - 4 * gap);
+                int stop = first - Math.round(1.5f * gap);
+                if (countLabel(labels, width, height, CLEF_OR_KEY, origin, stop, top, a) < gap * gap
+                        || countLabel(labels, width, height, CLEF_OR_KEY, origin, stop, b, bottom) < gap * gap
+                        || MeasureHeaderEvidence.firstHeaderHead(labels, width, height, origin,
+                                stop, top - Math.round(2 * gap), a + Math.round(2 * gap), gap) >= 0
+                        || MeasureHeaderEvidence.firstHeaderHead(labels, width, height, origin,
+                                stop, b - Math.round(2 * gap), bottom + Math.round(2 * gap), gap) >= 0) return null;
+                int high = printedDots(prepared, source, width, x, top, gap);
+                int low = printedDots(prepared, source, width, x, b, gap);
+                if (high >= 0 && low >= 0 && Math.abs(high - low) <= .35f * gap)
+                    return new RepeatInk(first, Math.max(high, low), top, bottom);
+                return null;
+            }
+            run = 0;
+        }
+        return null;
+    }
+
+    private static int printedDots(byte[] a, byte[] b, int w, int edge, int top, float gap) {
+        int right = 0;
+        for (float space = 1.5f; space <= 2.5f; space++) {
+            int start = -1, last = -1;
+            for (int x = edge; x < edge + 1.9f * gap; x++) {
+                int ink = 0;
+                for (int y = Math.round(top + (space - .19f) * gap);
+                        y <= Math.round(top + (space + .19f) * gap); y++) {
+                    int at = y * w + x;
+                    if ((a[at] & 255) < 145 && (b[at] & 255) < 145) ink++;
+                }
+                if (ink < .22f * gap) continue;
+                if (start < 0 && x - edge < .24f * gap) continue;
+                if (start < 0) start = x;
+                if (last >= 0 && x - last > 2) return -1;
+                last = x;
+            }
+            if (start < edge + .28f * gap || last - start + 1 < .32f * gap
+                    || last - start + 1 > .95f * gap || last > edge + 1.65f * gap
+                    || right != 0 && Math.abs(right - last) > .23f * gap) return -1;
+            right = Math.max(right, last);
+        }
+        return right;
+    }
+
     /** Establish that a joined divider terminates a header before a bar gets time. */
     private static void markUntimedJoinedHeaders(List<SystemRun> systems, byte[] labels, byte[] gray,
             byte[] source, int width, int height) {
@@ -10850,6 +11292,9 @@ final class OmrMeasurePostProcessor {
             if (hi.track == null || lo.track == null || Math.abs(hi.gap - lo.gap) >= row.gap * .12f) continue;
             int origin = row.boundaries.get(0), cut = row.boundaries.get(1), next = row.boundaries.get(2);
             float gap = row.gap;
+            if (cut - origin > 16 * gap)
+                row.openingRepeat = joinedRepeat(labels, gray, source, width, height, origin, cut,
+                        gap, hi.top, lo.bottom);
             if (cut - origin < gap * 5 || cut - origin > gap * 16 || next - cut < gap * 5) continue;
             var u = hi.track.at(cut);
             var l = lo.track.at(cut);
@@ -10873,7 +11318,11 @@ final class OmrMeasurePostProcessor {
                     hi.track, lo.track, upperFace, lowerFace);
             boolean prepared = PairedStaffHeader.registeredHeaderBeforeRule(labels, gray, width, height, origin, headerGap,
                     hi.track, lo.track, upperFace, lowerFace);
-            if (raw && prepared) row.untimedHeaderCut = cut;
+            if (raw && prepared || !raw && !prepared
+                    && PairedStaffHeader.offsetTreblePrefix(labels, source, width, height, origin, headerGap,
+                            hi.track, lo.track, upperFace, lowerFace)
+                    && PairedStaffHeader.offsetTreblePrefix(labels, gray, width, height, origin, headerGap,
+                            hi.track, lo.track, upperFace, lowerFace)) row.untimedHeaderCut = cut;
         }
     }
 
@@ -11479,6 +11928,7 @@ final class OmrMeasurePostProcessor {
         StaffRun lastStaff;
         StaffPitchTrack openingUpper, openingLower;
         int continuationLastRail=-1;
+        RepeatInk openingRepeat;
         int untimedHeaderCut = -1;
         final List<StaffRun> members = new ArrayList<>();
 

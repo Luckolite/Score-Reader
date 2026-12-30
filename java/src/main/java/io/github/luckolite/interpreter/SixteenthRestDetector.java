@@ -3847,6 +3847,29 @@ final class SixteenthRestDetector {
         return true;
     }
 
+    // Restore masked rows only where the rule has faded on both sides of
+    // the candidate. Keep the original mask and the stored proposal intact.
+    static int localRestBody(byte[] gray, int width, int left, int right, int top, boolean[] mask,
+            int[] rows, int first, int last, float gap) {
+        int span = Math.round(gap);
+        if (span < 5 || left < span || right + span >= width) return first;
+        int start = first, exposed = 0;
+        for (int y = first + 1; y < last; y++) {
+            int i = y - top;
+            if (mask[i]) {
+                int a = counterRowInk(gray, y * width + left - span, y * width + left, null);
+                int b = counterRowInk(gray, y * width + right + 1, y * width + right + 1 + span, null);
+                if (Math.max(a, b) < gap * .5f) {
+                    mask[i] = false;
+                    rows[i] = counterRowInk(gray, y * width + left, y * width + right + 1, null);
+                    if (mask[i - 1] && rows[i] >= gap * .65f) exposed++;
+                }
+            }
+            if (start == first && rows[i] > 0) start = y;
+        }
+        return exposed >= 2 ? start : first;
+    }
+
     private static int counterRowInk(
             byte[] gray, int start, int end, FaintQuarterRestInk.Budget quarterBudget) {
         int count = 0;
@@ -4207,6 +4230,33 @@ final class SixteenthRestDetector {
                                 ink,
                                 faintShapes,
                                 quarterBudget);
+        // A page-wide mask may cover the rounded tips of both flags, leaving
+        // a one-row fringe just before the first staff rule. Recheck a direct
+        // quarter candidate only when it also fits a sixteenth. Even on an
+        // enhanced image require the ordinary two-bulb and diagonal tail proof.
+        if (!completeSixteenth && quarter && sixteenth && !half && !whole && ordinary && !lowered
+                && !deepLowered && !quarterOnly && !noteDotRemoved && supportedCoreBounds == null
+                && gray == ownershipGray && quarterBudget == null && minY == firstInk && maxY == fullBottom
+                && minY < staff.top() + gap * .85f && ink[minY - top] <= gap * .20f && line[minY + 1 - top]) {
+            boolean[] local = line.clone();
+            int[] rows = ink.clone();
+            int start = localRestBody(gray, width, left, right, top, local, rows, minY, maxY, gap);
+            int end = maxY;
+            if (end < bottom && line[end + 1 - top] && rows[end - top] <= gap * .20f) {
+                end--;
+                while (end > start && rows[end - top] == 0 && !local[end - top]) end--;
+            }
+            if (start > minY && end - start >= gap * 2.35f && end - start <= gap * 3.25f
+                    && Math.abs(end - staff.bottom()) <= gap * .55f
+                    && !RestShaftEvidence.straightShafts(gray, width, left, right, start, end, local, top, gap, true, null)
+                    && FlaggedRestContourEvidence.completeFlaggedRestContour(gray, width, height, measures, notes,
+                            staff, top, bottom, local, left, right, start, end, gap, false, true, false,
+                            false, false, false, rows, false, null)) {
+                completeSixteenth = true;
+                minY = start;
+                maxY = end;
+            }
+        }
         if (completeSixteenth) quarter = false;
 
         // The new full-depth bulb-only view is restricted to a complete two-bulb

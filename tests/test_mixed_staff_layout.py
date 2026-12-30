@@ -181,12 +181,17 @@ class MultiPageRosterTests(unittest.TestCase):
                          [[len(bar.findall('note[pitch]')) for bar in part.findall('measure')]
                           for part in root.findall('part')])
 
-    def test_document_gap_and_independent_origins_cannot_share_roles(self):
+    def test_gap_blocks_inference_but_independently_proved_works_keep_theirs(self):
         for boundary,gapped in ((True, False),(False, True)):
             with self.subTest(boundary=boundary,gapped=gapped):
                 root = self.render(multipage(boundary,gapped))
-                self.assertEqual([3,3,0],[len(part.findall('measure[1]/note[pitch]'))
-                                         for part in root.findall('part')])
+                first = [len(part.findall('measure[1]/note[pitch]')) for part in root.findall('part')]
+                self.assertEqual([0,3,3] if boundary else [3,3,0], first)
+                if boundary:
+                    # The first work is independently proved. The foreign work
+                    # still cannot inherit that assignment at its own opening.
+                    foreign = [len(part.findall('measure[4]/note[pitch]')) for part in root.findall('part')]
+                    self.assertEqual([0,3,3], foreign)
 
 
 class LogicalRosterPerformanceTests(unittest.TestCase):

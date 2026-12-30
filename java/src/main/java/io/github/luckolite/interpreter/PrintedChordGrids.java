@@ -53,6 +53,8 @@ final class PrintedChordGrids {
         int columns = right - left + 1, rows = bottom - top + 1;
         if (columns <= 0 || rows <= 0 || rows > 16 * gap || (long) columns * rows > 2_000_000L)
             return List.of();
+        int[] limits = new int[right + 1];
+        int sampleStep = Math.max(1, Math.round(gap * .25f));
         int[] firstRow = new int[columns], lastRow = new int[columns];
         for (int offset = 0; offset < columns; offset++) {
             int x = left + offset;
@@ -65,6 +67,13 @@ final class PrintedChordGrids {
             }
             firstRow[offset] = Math.max(0, (int) Math.ceil(start) - top);
             lastRow[offset] = Math.min(rows - 1, (int) Math.floor(rule - gap * .16f) - top);
+            // In a shadow even the paper can fall below the absolute ink limit.
+            // Estimate its local brightness across the same band as the diagram.
+            int paper = 0;
+            for (int j = firstRow[offset]; j <= lastRow[offset] && paper < INK_LIMIT + 40;
+                    j += sampleStep)
+                paper = Math.max(paper, source[(top + j) * width + x] & 255);
+            limits[x] = paper >= INK_LIMIT + 40 ? INK_LIMIT : Math.min(paper - 24, paper * INK_LIMIT / 255);
         }
         int[] queue = new int[columns * rows];
         var visited = new BitSet(queue.length);
@@ -76,7 +85,7 @@ final class PrintedChordGrids {
             int xSeed = left + column, ySeed = top + row;
             byte label = labels[ySeed * width + xSeed];
             if (label != OmrMeasurePostProcessor.STAFF && label != OmrMeasurePostProcessor.NOTEHEAD
-                    || !ink(source, width, xSeed, ySeed)) continue;
+                    || !ink(source, width, limits, xSeed, ySeed)) continue;
             int used = 1;
             queue[0] = i;
             visited.set(i);
@@ -91,7 +100,7 @@ final class PrintedChordGrids {
                 for (int ny = Math.max(0, y - 1); ny <= Math.min(rows - 1, y + 1); ny++) {
                     for (int nx = Math.max(0, x - 1); nx <= Math.min(columns - 1, x + 1); nx++) {
                         int neighbor = ny * columns + nx;
-                        if (visited.get(neighbor) || !ink(source, width, left + nx, top + ny)) continue;
+                        if (visited.get(neighbor) || !ink(source, width, limits, left + nx, top + ny)) continue;
                         if (ny < firstRow[nx] || ny > lastRow[nx]) {
                             cropped = true;
                             continue;
@@ -115,7 +124,7 @@ final class PrintedChordGrids {
             int[] vertical = regularLines(xInk, spanY, gap, .62f);
             int[] horizontal = regularLines(yInk, spanX, gap, .60f);
             if (vertical != null && horizontal != null
-                    && closedCells(source, width, box, vertical, horizontal, gap)) result.add(box);
+                    && closedCells(source, width, limits, box, vertical, horizontal, gap)) result.add(box);
         }
         return result;
     }
@@ -162,7 +171,7 @@ final class PrintedChordGrids {
         return null;
     }
 
-    private static boolean closedCells(byte[] source, int width, Box box, int[] xs, int[] ys, float gap) {
+    private static boolean closedCells(byte[] source, int width, int[] limits, Box box, int[] xs, int[] ys, float gap) {
         int crossings = 0, open = 0;
         int radius = Math.max(1, Math.round(gap * .12f));
         for (int col = 0; col < xs.length; col++) {
@@ -172,7 +181,7 @@ final class PrintedChordGrids {
                 for (int dy = -radius; dy <= radius && !crossing; dy++) {
                     for (int dx = -radius; dx <= radius; dx++) {
                         if (x + dx >= box.left && x + dx <= box.right && y + dy >= box.top
-                                && y + dy <= box.bottom && ink(source, width, x + dx, y + dy)) {
+                                && y + dy <= box.bottom && ink(source, width, limits, x + dx, y + dy)) {
                             crossing = true;
                             break;
                         }
@@ -180,15 +189,15 @@ final class PrintedChordGrids {
                 }
                 if (crossing) crossings++;
                 if (col > 0 && row > 0
-                        && !ink(source, width, x - (xs[col] - xs[col - 1]) / 2,
+                        && !ink(source, width, limits, x - (xs[col] - xs[col - 1]) / 2,
                                 y - (ys[row] - ys[row - 1]) / 2)) open++;
             }
         }
         return crossings >= 14 && open >= 7;
     }
 
-    private static boolean ink(byte[] source, int width, int x, int y) {
-        return (source[y * width + x] & 255) < INK_LIMIT;
+    private static boolean ink(byte[] source, int width, int[] limits, int x, int y) {
+        return (source[y * width + x] & 255) < limits[x];
     }
 
     private record Box(int left, int top, int right, int bottom) {}

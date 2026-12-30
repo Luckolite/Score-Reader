@@ -120,6 +120,33 @@ final class OpeningTrebleInk {
                 && (gray == source || readsUndottedTreble(gray, w, h, glyph, raw));
     }
 
+    // On a curved page the header may be enlarged relative to the row.
+    // Use the crown-to-tail span only as a scale seed. Both raster planes
+    // must independently recover the same five rails and undotted contour.
+    static boolean localOpening(byte[] gray, byte[] source, int w, int h, Box glyph,
+            float bottom, float scale, float firstNote) {
+        if (gray == null || source == null || gray == source || gray.length != (long) w * h
+                || source.length != gray.length || !(scale >= 9 && scale <= 32)
+                || glyph.left < 0 || glyph.right >= firstNote || glyph.right >= w
+                || glyph.top < 0 || glyph.bottom >= h || glyph.left >= w * .27f) return false;
+        float seed = (glyph.bottom - glyph.top + 1) / 8f;
+        float span = glyph.right - glyph.left + 1;
+        if (seed < scale || seed > scale * 1.25f || span < 2.6f * seed || span > 4.4f * seed
+                || firstNote - glyph.right > seed * 13
+                || Math.abs((glyph.top + glyph.bottom) * .5f - (bottom - 2 * scale)) > seed * 3.2f) return false;
+        // The opening vertical can merge with the left edge of the mask.
+        // Leave the right edge intact, where the staff fit is measured.
+        int inset = Math.max(0, Math.round(span - 3.4f * seed));
+        var body = new Box(glyph.left + inset, glyph.top, glyph.right, glyph.bottom);
+        var raw = site(source, w, h, body, seed);
+        if (raw == null || raw.strength() < .40f || Math.abs(raw.first() + 4 * raw.gap() - bottom) > seed * 3.1f)
+            return false;
+        var clean = site(gray, w, h, body, seed);
+        return clean != null && clean.strength() >= .40f && Math.abs(raw.first() - clean.first()) <= seed * .22f
+                && Math.abs(raw.gap() - clean.gap()) <= seed * .08f && Math.abs(raw.slope() - clean.slope()) <= .06f
+                && readsUndottedTreble(source, w, h, body, raw) && readsUndottedTreble(gray, w, h, body, raw);
+    }
+
     private record ClefSite(float first, float gap, float slope, float strength) {}
 
     private static ClefSite site(byte[] gray, int w, int h, Box glyph, float gap) {

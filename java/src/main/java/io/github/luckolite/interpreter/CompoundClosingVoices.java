@@ -17,6 +17,7 @@ final class CompoundClosingVoices {
                 || raw.length != gray.length || rows.size() < 3 || score.rests().size() < 2
                 || score.notes().size() > 4096) return score;
         var notes = score.notes();
+        int pianoTop = MixedStaffBrace.independentBassLimit(rows, score, raw, gray, w, h);
         var context = score.clockContextSource();
         var blocked = new BitSet();
         var beams = score.beamSource().resolve();
@@ -46,7 +47,7 @@ final class CompoundClosingVoices {
             int last = lane.stream().max(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()))
                     .orElse(-1);
             var n = notes.get(last);
-            if (!plain(n) || blocked.get(last) || context.ownsNote(last)
+            if (!plain(n, pianoTop) || blocked.get(last) || context.ownsNote(last)
                     || n.positionInMeasure() < .78f || n.positionInMeasure() - rest.positionInMeasure() < .08f)
                 continue;
             float left = bounds.left() * w, span = (bounds.right() - bounds.left()) * w;
@@ -83,9 +84,10 @@ final class CompoundClosingVoices {
         return score.withNotes(edited, owners).withClockContextSource(context.afterNoteInsertions(owners));
     }
 
-    private static boolean plain(ScoreNoteEvent n) {
+    private static boolean plain(ScoreNoteEvent n, int pianoTop) {
         return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
-                && n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS && n.tupletDivisor() == 1
+                && (n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS || n.staffIndex() < pianoTop)
+                && n.tupletDivisor() == 1
                 && n.beamCount() == 1 && n.augmentationDots() == 0 && n.unbeamedDurationBeats() == 0
                 && Math.abs(n.stemDirection()) == 1 && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
                 && !n.crossStaffBeam() && !n.tiedFromPrevious() && n.boundaryTies() == 0 && n.articulations() == 0;

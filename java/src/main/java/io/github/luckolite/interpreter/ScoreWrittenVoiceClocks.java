@@ -115,7 +115,54 @@ final class ScoreWrittenVoiceClocks {
                 && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0;
     }
 
+    // A dotted opening and its closing attack can span the bar above a shorter
+    // sequence of chords. Prove both lanes before placing a missing entrance rest.
+    private static double chordsUnderDottedHold(ScoreNoteEvent target, List<ScoreNoteEvent> voice) {
+        var first = voice.get(0);
+        int stem = first.stemDirection();
+        if (stem == 0 || first.augmentationDots() != 1 || first.unbeamedDurationBeats() != 1
+                || first.positionInMeasure() > .18f) return Double.NaN;
+        var groups = ScoreNoteTiming.rhythmGroups(voice);
+        if (groups.size() < 5) return Double.NaN;
+        int close = 1;
+        while (close < groups.size() && groups.get(close).notes.get(0).stemDirection() == -stem)
+            close++;
+        if (close < 4 || close == groups.size()) return Double.NaN;
+        double start = groups.get(0).position, width = groups.get(close).position - start;
+        if (!(width >= .52 && width <= .9)) return Double.NaN;
+        double moving = .5, melody = 0, onset = Double.NaN;
+        for (int i = 0; i < groups.size(); i++) {
+            var group = groups.get(i);
+            boolean chord = i > 0 && i < close;
+            double at = chord ? moving : melody;
+            var lead = group.notes.get(0);
+            double length = ScoreNoteTiming.writtenDurationBeats(lead);
+            if (chord && (group.notes.size() < 2 || group.notes.stream()
+                    .noneMatch(n -> n.staffStep() != lead.staffStep()))) return Double.NaN;
+            // Normalize horizontal spacing against the independently printed dotted span.
+            if (Math.abs((group.position - start) * 1.5 / width - at) > .18) return Double.NaN;
+            for (var n : group.notes) {
+                if (!Float.isFinite(n.positionInMeasure()) || n.stemDirection() != (chord ? -stem : stem) || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || ScoreNoteTiming.grace(n) || n.tupletDivisor() != 1 || n.tupletNormalNotes() != 1
+                        || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                        || n.leadingRestBeats() != 0 && (i != 1 || n.leadingRestBeats() != at)
+                        || n.followingRestBeats() != 0 && (i != close - 1 || n.followingRestBeats() != 2 - at - length)
+                        || n.augmentationDots() != (i == 0 ? 1 : 0)
+                        || ScoreNoteTiming.writtenDurationBeats(n) != length) return Double.NaN;
+                if (target.equals(n)) onset = at;
+            }
+            if (chord) moving += length;
+            else melody += length;
+        }
+        return melody == 2 && (moving == 1.5 || moving == 2) ? onset : Double.NaN;
+    }
+
     static double onsetBesideHold(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        if (beats == 2 && voice.size() >= 8) {
+            double onset = chordsUnderDottedHold(target, voice);
+            if (Double.isFinite(onset)) return onset;
+        }
         if (beats == 4 && target.staffCount() == 2 && target.staffIndex() == 1
                 && voice.size() >= 8 && voice.size() <= 18) {
             double onset = movingBassUnderChords(target, voice);
@@ -174,24 +221,37 @@ final class ScoreWrittenVoiceClocks {
         // A grace can displace the opening hold whether or not it continues a tie.
         boolean shortTail = voice.size() == 4 && beats == 3;
         if (!shortTail && (voice.size() < 5 || !Double.isFinite(beats))) return Double.NaN;
+        boolean quarterLine = beats == 4 && voice.size() == 5;
         ScoreNoteEvent held = null;
         for (var note : voice) {
-            if (note.positionInMeasure() > (shortTail ? .24f : .12f)) break;
+            if (note.positionInMeasure() > (shortTail ? .24f : quarterLine ? .18f : .12f)) break;
             if (fullBarHold(note, beats)) {
+                if (quarterLine && note.positionInMeasure() > .12f && note.stemDirection() != 0)
+                    return Double.NaN;
                 held = note;
                 break;
             }
         }
         if (held == null) return Double.NaN;
         var moving = new ArrayList<ScoreNoteEvent>();
+        // A whole has no stem to oppose. Confirm its independent voice from the
+        // repeated chord shafts, pitch separation and complete written bar instead.
+        boolean whole = held.stemDirection() == 0;
         int stem = -held.stemDirection();
         boolean targetHeld = false;
         for (var note : voice) {
             if (note.stemDirection() == held.stemDirection()
                     && Math.abs(note.positionInMeasure() - held.positionInMeasure()) <= SAME_ONSET_POSITION
                     && fullBarHold(note, beats)) {
+                if (whole && note != held) return Double.NaN;
                 targetHeld |= note.equals(target);
                 continue;
+            }
+            if (whole) {
+                if (stem == 0) stem = note.stemDirection();
+                if (stem == 0 || (note.staffStep() - held.staffStep()) * stem <= 0
+                        || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || NoteOrnament.tremoloBeams(note.articulations()) != 0) return Double.NaN;
             }
             if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.stemDirection() != stem
                     || note.tupletDivisor() != 1 || note.crossStaffBeam() || ScoreNoteTiming.grace(note)
@@ -200,7 +260,28 @@ final class ScoreWrittenVoiceClocks {
             moving.add(note);
         }
         var attacks = ScoreWrittenAttackClock.buildRhythmGroups(moving);
-        if (shortTail) {
+        if (whole && quarterLine) {
+            // One complete line of equally spaced quarters can move over a
+            // stemless whole. A missing member of a mixed chord run cannot.
+            if (attacks.size() != 4 || Math.abs(held.positionInMeasure() - attacks.get(0).position) > .03f)
+                return Double.NaN;
+            float first = attacks.get(0).position;
+            float pulse = (attacks.get(3).position - first) / 3;
+            if (pulse < .17f || pulse > .30f) return Double.NaN;
+            for (int i = 0; i < 4; i++) {
+                var attack = attacks.get(i);
+                var note = attack.notes.get(0);
+                if (attack.notes.size() != 1 || note.beamCount() != 0 || note.augmentationDots() != 0
+                        || note.unbeamedDurationBeats() != 1 || note.tupletNormalNotes() != 1
+                        || Math.abs(attack.position - first - pulse * i) > pulse * .18f)
+                    return Double.NaN;
+            }
+        } else if (whole) {
+            if (attacks.size() < 4) return Double.NaN;
+            for (var attack : attacks)
+                if (attack.notes.stream().noneMatch(n -> n.staffStep() != attack.notes.get(0).staffStep()))
+                    return Double.NaN;
+        } else if (shortTail) {
             if (held.stemDirection() != 1 || attacks.size() != 3
                     || !held.tiedFromPrevious() && (held.unbeamedDurationBeats() != 2
                             || held.augmentationDots() != 1 || held.tupletDivisor() != 1)
@@ -235,7 +316,7 @@ final class ScoreWrittenVoiceClocks {
         double pulse = (last - first) / weights;
         double typical = (last - first) / steps.length;
         double tailWeight = Math.sqrt(uniformLiteralDuration(attacks.get(attacks.size() - 1)));
-        if (!(pulse > 0) || Math.abs(first - held.positionInMeasure()) > typical * .68
+        if (!(pulse > 0) || Math.abs(first - held.positionInMeasure()) > typical * (whole ? .72 : .68)
                 || 1 - last > Math.max(typical, pulse * tailWeight) * 1.5) return Double.NaN;
         int wideGaps = 0;
         for (int i = 0; i < steps.length; i++) {
@@ -251,7 +332,10 @@ final class ScoreWrittenVoiceClocks {
 
     private static boolean fullBarHold(ScoreNoteEvent note, double beats) {
         return note.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(note)
-                && note.stemDirection() != 0 && note.beamCount() == 0 && !note.crossStaffBeam()
+                && (note.stemDirection() != 0
+                        || note.unbeamedDurationBeats() == 4 && note.augmentationDots() == 0
+                                && note.tupletDivisor() == 1 && note.visualSize() == ScoreNoteEvent.VisualSize.FULL)
+                && note.beamCount() == 0 && !note.crossStaffBeam()
                 && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0
                 && Math.abs(ScoreNoteTiming.writtenDurationBeats(note) - beats) <= .001;
     }

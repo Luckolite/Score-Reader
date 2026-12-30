@@ -44,7 +44,7 @@ final class SelectedMeterWindows {
         }
         if (owners.isEmpty()) return List.of();
         var windows = owners.stream().map(Owned::window).toList();
-        var crops = MeterCandidateSearch.candidates(labels, source, width, height, crop -> {
+        java.util.function.Predicate<Crop> eligible = crop -> {
             int bar = MeterChangeDetector.followingMeasure(crop, width, height, measures);
             if (bar < 0 || alreadyRead.contains(bar)) return false;
             for (var owner : owners) {
@@ -55,8 +55,58 @@ final class SelectedMeterWindows {
                         && !MeterCandidateSourcePolicy.ownedByRest(crop, bar, measures, rests, source, width, height);
             }
             return false;
-        }, null, measures, null, windows);
-        return crops.size() <= 16 ? crops : List.copyOf(crops.subList(0, 16));
+        };
+        var crops = MeterCandidateSearch.candidates(labels, source, width, height, eligible,
+                null, measures, null, windows);
+        if (crops.size() >= 16) return List.copyOf(crops.subList(0, 16));
+        // A projected opening can drift several pixels along a curved row.
+        // Keep the original request and let the caller reject competing readings.
+        for (var crop : crops) {
+            if (MeterChangeDetector.followingMeasure(crop, width, height, measures) != 0) continue;
+            var aligned = localPhase(crop, source, width, height);
+            if (aligned != null && !crops.contains(aligned) && eligible.test(aligned)
+                    && MeterChangeDetector.followingMeasure(aligned, width, height, measures) == 0) {
+                var extended = new ArrayList<>(crops);
+                extended.add(aligned);
+                return List.copyOf(extended);
+            }
+        }
+        return crops;
+    }
+
+    // Require independent proof from all five lines on both sides of a compact pair.
+    static Crop localPhase(Crop crop, byte[] source, int width, int height) {
+        float gap = crop.gap();
+        int span = crop.right() - crop.left(), radius = Math.round(gap * .35f);
+        if (gap < 8 || gap > 35 || span < gap || span > gap * 2.2f
+                || crop.left() < 4 || crop.right() > width - 4
+                || crop.firstLine() < radius || crop.firstLine() + Math.round(4 * gap) + radius >= height)
+            return null;
+        int[] offsets = new int[10];
+        for (int i = 0; i < offsets.length; i++) {
+            int x = i % 2 == 0 ? crop.left() - 4 : crop.right();
+            int row = crop.firstLine() + Math.round((i / 2) * gap);
+            int lowest = 1021, middle = 0;
+            for (int d = -radius; d <= radius; d++) {
+                int at = (row + d) * width + x;
+                int ink = (source[at] & 255) + (source[at + 1] & 255)
+                        + (source[at + 2] & 255) + (source[at + 3] & 255);
+                if (d == 0) middle = ink;
+                if (ink < lowest) {
+                    lowest = ink;
+                    offsets[i] = d;
+                }
+            }
+            if (middle - lowest < 96 || (i % 2 == 1 && Math.abs(offsets[i] - offsets[i - 1]) > 1))
+                return null;
+        }
+        java.util.Arrays.sort(offsets);
+        int shift = offsets[5];
+        if (Math.abs(shift) < 2 || offsets[0] < shift - 2 || offsets[9] > shift + 2
+                || offsets[0] * offsets[9] <= 0 || crop.top() + shift < 0 || crop.bottom() + shift > height)
+            return null;
+        return new Crop(crop.left(), crop.top() + shift, crop.right(), crop.bottom() + shift,
+                crop.firstLine() + shift, gap);
     }
 
     private static MeterWindow atOpening(SelectedMeasureOrigins.PhysicalMember member,

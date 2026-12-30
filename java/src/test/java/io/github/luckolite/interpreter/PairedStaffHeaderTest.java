@@ -224,7 +224,7 @@ public class PairedStaffHeaderTest {
         }
     }
 
-    @Test public void commonAndCutTimeRequireMatchingGlyphsAndUnclaimedHeads() {
+    @Test public void commonAndCutTimeRequireMatchingGlyphsAndUnclaimedHeads() throws Exception {
         var m = bar(82);
         var aliases = List.of(event(0, 0, .04f, 0).withStemDirection(0),
                 event(0, 1, .04f, 0).withStemDirection(0), event(0, 0, .3f, 1));
@@ -236,6 +236,22 @@ public class PairedStaffHeaderTest {
             var fixed = PairedStaffHeader.own(original, evidence, m, W);
             assertEquals(List.of(aliases.get(2)), fixed.notes());
             assertEquals(new ScoreMeterChange(0, cut ? 2 : 4, cut ? 2 : 4), fixed.meter());
+            assertEquals(cut, evidence.sign().cut());
+            var digest = ScoreClockContextCapture.digest(gray);
+            var origin = new ScoreClockContextSource.Origin("", -1, 0, W, H, digest,
+                    ScoreClockContextCapture.digest(labels));
+            var context = new ScoreClockContextSource(origin, 1, 1, 0, List.of(), List.of(), List.of(),
+                    List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+            var page = new ScorePageInterpretation(List.of(m), fixed.notes(), 1,
+                    List.of(), List.of(), List.of(fixed.meter()), List.of()).withClockContextSource(context);
+            var captured = PairedStaffHeader.retainTimeSign(page, evidence, fixed, gray, W, H);
+            var bytes = new java.io.ByteArrayOutputStream();
+            ScoreClockContextWire.write(new java.io.DataOutputStream(bytes), captured.clockContextSource());
+            var read = ScoreClockContextWire.read(new java.io.DataInputStream(
+                    new java.io.ByteArrayInputStream(bytes.toByteArray())), 1, 1, 0);
+            assertEquals(1, read.meters().size());
+            assertEquals(cut ? "\uD834\uDD35" : "\uD834\uDD34", read.meters().get(0).text());
+            assertEquals(page.meterChanges(), captured.meterChanges());
         }
         common(true, false);
         assertNull(PairedStaffHeader.opening(score, List.of(m), labels, gray, W, H));
@@ -842,5 +858,127 @@ public class PairedStaffHeaderTest {
             var notes = List.of(key, digit, genuine, music);
             assertEquals(notes, readKeyAndMeter(notes, null).notes());
         }
+    }
+
+    @Test public void pairedFourFourDoesNotRequireBothClefVotes() {
+        var opening = bar(116);
+        var next = new MeasureRegion(.92f, .98f, opening.top(), opening.bottom());
+        var bars = List.of(opening, next);
+        var quarter = new ScoreMeterChange(0, 1, 4);
+        var shortReading = List.of(quarter);
+        var first = new ScoreNoteEvent(0, .2f, 3, 0, 2, .3f, false, 0, 0, 0, 2);
+        var second = new ScoreNoteEvent(1, .2f, 4, 1, 2, .7f, false, 0, 0, 0, 2);
+        var contradiction = List.of(first, second);
+
+        meterWithOneClef(FOUR, FOUR);
+        var printed = PairedStaffHeader.read(labels, gray, W, H, opening);
+        assertNotNull(printed);
+        assertEquals(ScoreNoteEvent.CLEF_UNKNOWN, printed.upper());
+        assertEquals(ScoreNoteEvent.CLEF_BASS, printed.lower());
+        assertEquals(new ScoreMeterChange(0, 4, 4), printed.meter());
+        assertEquals(List.of(printed.meter()), PairedStaffHeader.repairContradictedShortMeter(
+                shortReading, null, contradiction, bars, labels, gray, W, H));
+        assertSame(shortReading, PairedStaffHeader.repairContradictedShortMeter(
+                shortReading, null, List.of(first), bars, labels, gray, W, H));
+
+        meterWithOneClef(ONE, ONE);
+        printed = PairedStaffHeader.read(labels, gray, W, H, opening);
+        assertNotNull(printed);
+        assertEquals(quarter, printed.meter());
+        assertSame(shortReading, PairedStaffHeader.repairContradictedShortMeter(
+                shortReading, null, contradiction, bars, labels, gray, W, H));
+
+        meterWithOneClef(FOUR, THREE);
+        assertSame(shortReading, PairedStaffHeader.repairContradictedShortMeter(
+                shortReading, null, contradiction, bars, labels, gray, W, H));
+
+        meterWithOneClef(FOUR, FOUR);
+        for (int row = 130; row < 180; row++) Arrays.fill(labels, row * W + 42, row * W + 77, (byte) 0);
+        assertSame(shortReading, PairedStaffHeader.repairContradictedShortMeter(
+                shortReading, null, contradiction, bars, labels, gray, W, H));
+    }
+
+    private void meterWithOneClef(int[] topNumerator, int[] bottomNumerator) {
+        Arrays.fill(gray, (byte) 255);
+        Arrays.fill(labels, (byte) 0);
+        for (int top : new int[]{40, 140}) {
+            stamp(47, top - 1, BASS, top == 40 ? 0 : 3);
+            stamp(87, top, top == 40 ? topNumerator : bottomNumerator, 5);
+            stamp(87, top + 20, FOUR, 5);
+            for (int y = top; y <= top + 40; y += 10) {
+                Arrays.fill(gray, W * y + 40, W * (y + 1), (byte) 0);
+                Arrays.fill(labels, W * y + 40, W * (y + 1), (byte) 4);
+            }
+        }
+        for (int y = 40; y <= 180; y++) labels[W * y + 40] = 1;
+    }
+
+    private static final int[] ONE = {
+        0x0,0x7e0,0x7f0,0x7f0,0x7f8,0x7f8,0x7fc,0x7fc,0x7ee,0x7e6,0x7e2,0x7e0,
+        0x7e0,0x7e0,0x7e0,0x7e0,0x7e0,0x7e0,0x7f0,0x1ff8,0x0
+    };
+    // Synthetic Bravura (SIL OFL) G clef, as used by the header matcher.
+    private static final int[] G_CLEF = {
+            0x60000, 0xf0000, 0x1f8000, 0x1fc000, 0x3fc000, 0x3fe000, 0x37e000, 0x61e000,
+            0x60f000, 0x607000, 0x607000, 0x603000, 0x703000, 0x703000, 0x783000, 0x383000,
+            0x3c3000, 0x3e3000, 0x1f3000, 0x1fb000, 0xff000, 0xff000, 0x7f800, 0x3fc00,
+            0x1fe00, 0xff00, 0x7f80, 0x7fc0, 0x7fe0, 0x4ff0, 0xc7f8, 0xc1f8,
+            0xc0fc, 0xc07c, 0x1fc07e, 0x7ff03e, 0xfff81f, 0x1fffc1f, 0x1fffe0f, 0x3fffe0f,
+            0x3f19f0f, 0x7c30f07, 0x7c30707, 0x7830707, 0x7830706, 0x783060e, 0x382060e, 0x3860c0c,
+            0x386381c, 0x1c62038, 0xe60070, 0x7e01e0, 0x1fff80, 0xffc00, 0xc0000, 0xc0000,
+            0xc0000, 0xc0000, 0x80000, 0x180700, 0x180fc0, 0x181fc0, 0x181fe0, 0x181fe0,
+            0x181fe0, 0xc1fe0, 0xc0fc0, 0x603c0, 0x38380, 0x1ff00, 0x1000,
+    };
+
+    @Test public void lowerHeaderCanFollowItsOwnSlantedDivider() {
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[]{40, 140}) {
+            int origin = top == 40 ? 40 : 46;
+            stamp(origin + 9, top - 14, G_CLEF, 3);
+            stamp(origin + 44, top + 2, FLAT, 3);
+            stamp(origin + 55, top - 13, FLAT, 3);
+            stamp(origin + 66, top + 7, FLAT, 3);
+            for (int y = top; y <= top + 40; y += 10)
+                for (int j = origin; j < origin + 180; j++) gray[y * W + j] = 0;
+        }
+        var hi = StaffPitchTrack.linear(W, 80, 10, 0);
+        var lo = StaffPitchTrack.linear(W, 180, 10, 0);
+        assertTrue(PairedStaffHeader.offsetTreblePrefix(labels, gray, W, H, 40, 10, hi, lo, 160, 166));
+        assertFalse(PairedStaffHeader.offsetTreblePrefix(labels, gray, W, H, 40, 10, hi, lo, 160, 174));
+        for (int y = 159; y <= 170; y++)
+            for (int x = 132; x < 147; x++) gray[y * W + x] = 0;
+        assertFalse(PairedStaffHeader.offsetTreblePrefix(labels, gray, W, H, 40, 10, hi, lo, 160, 166));
+    }
+
+    @Test public void ruleRejectsHeadsProtrudingFromItsShaft() {
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 50; y <= 110; y++)
+            for (int x = 98; x <= 102; x++) {
+                gray[y * W + x] = 15;
+                labels[y * W + x] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+        for (int y = 99; y <= 102; y++)
+            for (int x = 99; x <= 101; x++) labels[y * W + x] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertTrue(OmrMeasurePostProcessor.enclosedDivider(labels, gray, gray.clone(), W, H, 100, 50, 110, 15) > 0);
+        byte[] interrupted = gray.clone();
+        Arrays.fill(interrupted, 70 * W, 87 * W, (byte) 255);
+        assertEquals(0, OmrMeasurePostProcessor.enclosedDivider(labels, gray, interrupted, W, H, 100, 50, 110, 15));
+        for (int y = 93; y <= 104; y++)
+            for (int x = 85; x <= 98; x++) labels[y * W + x] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertEquals(0, OmrMeasurePostProcessor.enclosedDivider(labels, gray, gray.clone(), W, H, 100, 50, 110, 15));
+    }
+
+    @Test public void aHeadAcrossTheCandidateRequiresPrintedSupport() {
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 80; y < 93; y++)
+            for (int x = 91; x <= 109; x++) {
+                labels[y * W + x] = OmrMeasurePostProcessor.NOTEHEAD;
+                gray[y * W + x] = 45;
+            }
+        byte[] blank = new byte[gray.length];
+        Arrays.fill(blank, (byte) 255);
+        assertTrue(OmrMeasurePostProcessor.straddlingHead(labels, gray, gray.clone(), W, H, 100, 50, 110, 15));
+        assertFalse(OmrMeasurePostProcessor.straddlingHead(labels, gray, blank, W, H, 100, 50, 110, 15));
+        assertFalse(OmrMeasurePostProcessor.straddlingHead(labels, gray, gray.clone(), W, H, 109, 50, 110, 15));
     }
 }

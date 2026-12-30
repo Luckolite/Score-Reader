@@ -268,6 +268,65 @@ final class SymbolStemHeadRecovery {
         return out;
     }
 
+    /** A staff line can close the open space inside an up-flag. Require a real head below,
+     * its shaft through the pocket, and a labelled ribbon that continues beyond the rim. */
+    static boolean ownedUpFlag(byte[] labels, byte[] prepared, byte[] source, int w, int h,
+            Head pocket, int shaft, int tip, float ownerX, float ownerY, float gap) {
+        if (w <= 0 || h <= 0 || pocket == null || prepared == source || prepared == null || source == null || labels == null
+                || prepared.length != (long) w * h || source.length != prepared.length
+                || labels.length != prepared.length || !(gap >= 8 && gap <= 32)
+                || !(ownerY - pocket.y >= 1.5f * gap && ownerY - pocket.y <= 3.1f * gap)
+                || !(shaft - ownerX >= .28f * gap && shaft - ownerX <= .95f * gap)
+                || pocket.x - shaft < .25f * gap || pocket.x - shaft > .85f * gap
+                || pocket.y - tip < .8f * gap || pocket.y - tip > 2.15f * gap
+                || pocket.y < 0 || pocket.y >= h || tip < 0 || Math.round(ownerY) >= h
+                || ownerX < .5f * gap || shaft + 1.4f * gap >= w
+                || pocket.left < 0 || pocket.right >= w || pocket.top < 0 || pocket.bottom >= h)
+            return false;
+        for (int y = pocket.top; y <= pocket.bottom; y++)
+            for (int x = pocket.left; x <= pocket.right; x++)
+                if (labels[y * w + x] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+        int core = Math.round(ownerY) * w + Math.round(ownerX);
+        int radius = Math.round(.25f * gap);
+        int ink = 0;
+        for (int p = core - radius; p <= core + radius; p++)
+            if (labels[p] == OmrMeasurePostProcessor.NOTEHEAD
+                    && (prepared[p] & 255) < 155 && (source[p] & 255) < 155) ink++;
+        if (ink < radius * 2) return false;
+
+        int drift = Math.max(1, Math.round(.18f * gap));
+        int last = Math.round(pocket.y + 1.1f * gap);
+        int first = Math.round(pocket.y - .75f * gap);
+        int stems = 0;
+        for (int y = tip; y <= last; y++) {
+            int center = y * w + shaft;
+            boolean line = false;
+            for (int p = center - drift; p <= center + drift; p++) {
+                if ((source[p] & 255) >= 155 || (prepared[p] & 255) >= 155) continue;
+                if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST) {
+                    stems++;
+                    line = true;
+                    break;
+                }
+                if (labels[p] == OmrMeasurePostProcessor.SYMBOL) line = true;
+            }
+            if (!line) return false;
+            if (y < first) continue;
+            // Follow the outward bend from its root, then its far side below the proposed oval.
+            float offset = Math.min(.9f, .7f + .65f * (y - pocket.y) / gap);
+            int mid = center + Math.round(gap * offset);
+            boolean ribbon = false;
+            for (int p = mid - radius; p <= mid + radius; p++)
+                if (labels[p] == OmrMeasurePostProcessor.SYMBOL
+                        && (prepared[p] & 255) < 155 && (source[p] & 255) < 155) {
+                    ribbon = true;
+                    break;
+                }
+            if (!ribbon) return false;
+        }
+        return stems >= gap;
+    }
+
     /** A sharp's two uprights can supply a false rim beside a real borrowed shaft. */
     private static boolean sharpOwnsOval(byte[] labels, byte[] gray, int width, int height,
             int x, int y, float gap, int radius) {

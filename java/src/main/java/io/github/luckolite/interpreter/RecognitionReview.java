@@ -71,7 +71,13 @@ final class RecognitionReview {
         private final boolean[] repeated;
         private final Map<StemLane, List<StemAttack>> stemLanes = new HashMap<>();
 
-        Conflicts(int count) {
+        private final List<ScoreNoteEvent> notes;
+        private final java.util.function.IntToDoubleFunction span;
+
+        Conflicts(ScorePageInterpretation score, java.util.function.IntToDoubleFunction span) {
+            this.notes = score.notes();
+            this.span = span;
+            int count = score.measures().size();
             bars = new ArrayList<>(count);
             for (int i = 0; i < count; i++) bars.add(new ArrayList<>());
             pairs = new int[count];
@@ -99,6 +105,8 @@ final class RecognitionReview {
                 boolean split = Math.abs(dx) <= .012 && Math.abs(dt) > .124;
                 boolean collapsed = Math.abs(dx) >= .10 && Math.abs(dt) < .002;
                 if (!backwards && !split && !collapsed) continue;
+                if (collapsed && onset == 0 && other.beat() == 0
+                        && provedDisplacedOpening(note, other.note())) continue;
                 // One horizontal offset between simultaneous chords is one
                 // disagreement, however many pairs of heads it generates.
                 if (collapsed && dt == 0 && bar.size() <= 128 && note.staffIndex() != other.note().staffIndex()) {
@@ -126,7 +134,22 @@ final class RecognitionReview {
             return false;
         }
 
-        int[] indices(java.util.function.IntToDoubleFunction span) {
+        // Only exempt the specific downbeat pair proved by the written clock. A
+        // later collapse or a disagreement on another staff still needs review.
+        private boolean provedDisplacedOpening(ScoreNoteEvent a, ScoreNoteEvent b) {
+            if (a.staffIndex() != b.staffIndex() || a.staffCount() != b.staffCount()
+                    || (a.stemDirection() == 0) == (b.stemDirection() == 0)) return false;
+            var held = a.stemDirection() == 0 ? a : b;
+            if (held.unbeamedDurationBeats() != 4) return false;
+            var moving = held == a ? b : a;
+            double beats = span.applyAsDouble(held.measureIndex());
+            if (beats != 4) return false;
+            var voice = ScoreNoteTiming.measureVoice(held, notes);
+            return ScoreWrittenVoiceClocks.onsetBesideFullBarHold(held, voice, beats) == 0
+                    && ScoreWrittenVoiceClocks.onsetBesideFullBarHold(moving, voice, beats) == 0;
+        }
+
+        int[] indices() {
             stemLanes.forEach((lane, notes) -> {
                 int measure = lane.measure();
                 if (pairs[measure] < 2 && crowdedStemClock(notes, span.applyAsDouble(measure), true))
@@ -147,7 +170,7 @@ final class RecognitionReview {
 
     /** Reuse the final written clock when the adapter already owns the emitted events. */
     static int[] suspectMeasures(ScorePageInterpretation score, List<Map<String, Object>> events, double[] starts) {
-        var conflicts = new Conflicts(score.measures().size());
+        var conflicts = new Conflicts(score, m -> m + 1 < starts.length ? starts[m + 1] - starts[m] : 0);
         for (var e : events) {
             if (!(e.get("sourceNoteIndex") instanceof Number owner)) continue;
             int i = owner.intValue();
@@ -161,12 +184,12 @@ final class RecognitionReview {
             } else if (e.get("startBeat") instanceof Number start)
                 conflicts.add(note, start.doubleValue() - starts[m]);
         }
-        return conflicts.indices(m -> m + 1 < starts.length ? starts[m + 1] - starts[m] : 0);
+        return conflicts.indices();
     }
 
     static int[] suspectMeasures(ScorePageInterpretation score, ScoreMeterChange initial) {
-        var conflicts = new Conflicts(score.measures().size());
         float[] beats = measureSpans(score, initial);
+        var conflicts = new Conflicts(score, m -> m < beats.length ? beats[m] : 0);
         try (var session = ScoreNoteTiming.beginTimingSession(score)) {
             boolean grace = score.notes().stream().anyMatch(ScoreNoteTiming::grace);
             for (var note : score.notes()) {
@@ -178,7 +201,7 @@ final class RecognitionReview {
                 } else conflicts.add(note, ScoreNoteTiming.beatInMeasure(note, score.notes(), beats[m]));
             }
         }
-        return conflicts.indices(m -> m < beats.length ? beats[m] : 0);
+        return conflicts.indices();
     }
 
     private static float[] measureSpans(ScorePageInterpretation score, ScoreMeterChange initial) {

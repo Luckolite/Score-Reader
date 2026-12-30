@@ -250,4 +250,39 @@ public final class MeasureGridReviewTest {
         }
         return new ScorePageInterpretation(measures, notes);
     }
+
+    @Test public void closeHeadsCanTradePartnersWithoutChangingStructuralEligibility() {
+        var a = new ArrayList<MeasureGridReview.Head>();
+        var b = new ArrayList<MeasureGridReview.Head>();
+        for (int i = 0; i < 12; i++) {
+            double y = .05 + .07 * i;
+            a.add(new MeasureGridReview.Head(.501, y));
+            a.add(new MeasureGridReview.Head(.507, y));
+            b.add(new MeasureGridReview.Head(.503, y));
+            b.add(new MeasureGridReview.Head(.495, y));
+        }
+        assertTrue(MeasureGridReview.comparable(a, b));
+        java.util.Collections.reverse(a);
+        assertTrue(MeasureGridReview.comparable(a, b));
+        b.subList(0, 3).clear();
+        assertFalse(MeasureGridReview.comparable(a, b));
+    }
+
+    @Test public void longRunCanReassignAChainAcrossTheSortedSearchWindow() {
+        var a = new ArrayList<MeasureGridReview.Head>();
+        var b = new ArrayList<MeasureGridReview.Head>();
+        for (int i = 0; i < 100; i++) {
+            a.add(new MeasureGridReview.Head(.1 + i * .007, .35));
+            b.add(new MeasureGridReview.Head(.1 + i * .007, .35));
+        }
+        // The last source has just one candidate. It forces every previous
+        // owner to take its neighbor instead, all the way to the other end.
+        a.set(99, new MeasureGridReview.Head(.094, .35));
+        assertTrue(MeasureGridReview.matches(a, b, 100));
+        java.util.Collections.reverse(b);
+        assertTrue(MeasureGridReview.matches(a, b, 100));
+        b.set(0, new MeasureGridReview.Head(Double.NaN, .35));
+        assertFalse(MeasureGridReview.matches(a, b, 100));
+        assertTrue(MeasureGridReview.matches(a, b, 99));
+    }
 }

@@ -5,7 +5,7 @@ import hashlib
 import json
 
 from . import _mixed_staff_layout, grand_staff_export
-from .navigation import _page_origin
+from .navigation import _bound_source_adjacent, _digest, _page_origin
 
 
 def system_breaks(score, count):
@@ -47,6 +47,8 @@ def _source_digest(pages):
                         [occupancy(rest) for rest in score.get('rests', ())]))
         if _mixed_staff_layout._BRACES in page:
             witness[-1] += (page[_mixed_staff_layout._BRACES],)
+        if any(note.get('crossStaffBeam') for note in score.get('notes', ())):
+            witness[-1] += (score.get('beamSource'),)
     return hashlib.sha256(json.dumps(witness, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
@@ -59,9 +61,75 @@ def has_accompaniment(document):
     return _mixed_staff_layout.accompaniment(pages, system_breaks)
 
 
+def _independent_arrangement(previous, following):
+    left, right = _page_origin(previous), _page_origin(following)
+    a, b = left.get('documentSha256'), right.get('documentSha256')
+    if a != b and all(_digest(o.get(k)) for o in (left, right)
+                      for k in ('documentSha256', 'rasterSha256')):
+        return True
+    earlier, later = (p.get('score', {}).get('firstMeasureNumber', 0)
+                      for p in (previous, following))
+    return (_bound_source_adjacent(previous, following)
+            and type(earlier) is int and type(later) is int
+            and (later == 1 or 0 < later < earlier))
+
+
+def accompaniment_pages(document):
+    # Keep proof within bound written runs, including across selected contiguous pages.
+    pages = document['pages']
+    roster = grand_staff_export.roster_pages(pages)
+    if not roster:
+        return frozenset()
+    first = next(i for i, page in enumerate(pages) if page is roster[0])
+    end = first + len(roster)
+    if has_accompaniment(document):
+        return frozenset(range(first, end))
+    eligible = set()
+    start = first
+    for i in range(first + 1, end + 1):
+        if i < end and not _independent_arrangement(pages[i - 1], pages[i]):
+            continue
+        if start == first and i == end:  # The entire run already rejected above.
+            break
+        if _mixed_staff_layout.accompaniment(pages[start:i], system_breaks):
+            eligible.update(range(start, i))
+        start = i
+    return frozenset(eligible)
+
+
 def has_braced_accompaniment(document):
     pages = grand_staff_export.roster_pages(document['pages'])
     return _mixed_staff_layout.accompaniment(pages, system_breaks, require_braces=True)
+
+
+_NAMED = 'named-upper-entry'
+
+
+def _named_digest(pages, names):
+    # Include the actual caption readings and every input to the admission guards.
+    # Playback timing edits leave source identity intact.
+    records = []
+    for p in pages:
+        events = [(e.get('sourceNoteIndex'), e.get('staffCount'), e.get('staffIndex'),
+                   e.get('measureIndex')) for e in p['events']]
+        records.append((p['score'], events, len(p.get('measureBeats', ())),
+                        [p.get(key) for key in ('sourcePage', 'width', 'height', 'printedSystemBraces',
+                                               'printedGrandStaff', 'printedMeasureContinuations',
+                                               'tablatureWarnings', 'transpose', 'transpositions')]))
+    return hashlib.sha256(json.dumps((names, records), sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def named_entry(document):
+    """Both notation and playback consume the same source-bound role decision."""
+    from .printed_staff_labels import upper_entry
+    pages = document['pages']
+    proof = document.get(_FIELD)
+    if isinstance(proof, dict) and proof.get('model') == _NAMED and proof.get('version') == 1:
+        names = proof.get('names')
+        if (isinstance(names, list) and len(names) == 4 and all(isinstance(n, str) and n for n in names)
+                and proof.get('ownershipSha256') == _named_digest(pages, names)):
+            return dict(enumerate(names))
+    return upper_entry(pages)
 
 
 def retain(document):
@@ -69,29 +137,37 @@ def retain(document):
     if has_accompaniment(document):
         pages = grand_staff_export.roster_pages(document['pages'])
         return dict(document, logicalStaffLayout=dict(version=1, model=_MODEL, ownershipSha256=_source_digest(pages)))
+    entry = named_entry(document)
+    if entry:
+        names = [entry[i] for i in range(4)]
+        return dict(document, logicalStaffLayout=dict(version=1, model=_NAMED, names=names,
+                    ownershipSha256=_named_digest(document['pages'], names)))
     if _FIELD in document:
         return {k: v for k, v in document.items() if k != _FIELD}
     return document
 
 
 def playback(document):
-    """Attach logical lanes before route projection without replacing physical staff data."""
-    mixed = has_accompaniment(document)
-    if not mixed and not any(_LOGICAL in event for page in document['pages'] for event in page['events']):
-        return document, False
+    """Attach logical lanes and return the exact source pages proved for playback."""
+    eligible = accompaniment_pages(document)
+    entry = not eligible and named_entry(document)
+    if not eligible and not entry and not any(_LOGICAL in event for page in document['pages'] for event in page['events']):
+        return document, eligible
     pages = []
-    for page in document['pages']:
+    for i, page in enumerate(document['pages']):
         events = []
         for row in page['events']:
-            if mixed:
+            if i in eligible:
                 staff, count = _mixed_staff_layout.accompaniment_lane(row)
                 events.append(dict(row, _logicalStaff=(count, staff)))
+            elif entry:
+                events.append(dict(row, _logicalStaff=(4, row['staffIndex'] + 4 - row['staffCount'])))
             elif _LOGICAL in row:
                 events.append({k: v for k, v in row.items() if k != _LOGICAL})
             else:
                 events.append(row)
         pages.append(dict(page, events=events))
-    return (dict(document, pages=pages), mixed)
+    return dict(document, pages=pages), eligible
 
 
 def sound_staff(row):

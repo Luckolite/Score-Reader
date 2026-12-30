@@ -6,6 +6,7 @@ from collections import defaultdict
 from statistics import median
 
 from ._written_bars import written_successor
+from .beam_source import checked as checked_beams
 from .clef_export import LAYOUT
 from .navigation import _bound_source_adjacent
 
@@ -104,19 +105,20 @@ def _systems(page, system_breaks):
     score = page.get('score', {})
     regions = score.get('measures', ())
     if (not regions or len(regions) != len(page.get('measureBeats', ()))
-            or page.get('tablatureWarnings') or page.get('printedMeasureContinuations')):
+            or page.get('tablatureWarnings')):
         return []
     by_measure = defaultdict(list)
     for note in score.get('notes', ()):
         measure = note.get('measureIndex')
         if (type(measure) is not int or not 0 <= measure < len(regions)
-                or note.get('crossStaffBeam') or note.get('kind', 'PITCHED') != 'PITCHED'):
+                or note.get('kind', 'PITCHED') != 'PITCHED'):
             return []
         by_measure[measure].append(note)
     stops = [0, *sorted(system_breaks(score, len(regions))), len(regions)]
     braces = _braces(page, regions, stops)
     systems = []
     counts_by_measure = []
+    proved_counts = []
     for left, right in zip(stops, stops[1:]):
         lanes = defaultdict(list)
         counts = set()
@@ -162,6 +164,7 @@ def _systems(page, system_breaks):
             return []
         systems.append((count, gap, proved))
         counts_by_measure.extend([count] * (right - left))
+        proved_counts.extend([count if proved else 0] * (right - left))
     for row in (*page.get('events', ()), *score.get('rests', ())):
         measure = row.get('measureIndex')
         if (type(measure) is not int or not 0 <= measure < len(regions)
@@ -169,7 +172,71 @@ def _systems(page, system_breaks):
                 or type(row.get('staffIndex')) is not int
                 or not 0 <= row['staffIndex'] < counts_by_measure[measure]):
             return []
+    if not _compatible_continuations(page, regions, stops, proved_counts):
+        return []
+    if not _owned_crossings(score, proved_counts):
+        return []
     return systems
+
+
+def _compatible_continuations(page, regions, stops, proved_counts):
+    joins = page.get('printedMeasureContinuations', [])
+    if not isinstance(joins, list):
+        return False
+    starts = set(stops[1:-1])
+    previous = -1
+    for i in joins:
+        if (type(i) is not int or i <= previous + 1 or i not in starts
+                or not proved_counts[i] or proved_counts[i - 1] != proved_counts[i]
+                or regions[i - 1].get('cadenceQuarterBeats') or regions[i].get('cadenceQuarterBeats')):
+            return False
+        previous = i
+    return True
+
+
+def _owned_crossings(score, proved_counts):
+    notes = score.get('notes', ())
+    marked = {i for i, note in enumerate(notes) if note.get('crossStaffBeam')}
+    if not marked:
+        return True
+    try:
+        source = checked_beams(score.get('beamSource'), len(notes))
+    except ValueError:
+        return False
+    owners = defaultdict(list)
+    for i, anchor in enumerate(source['noteOrigins']):
+        if anchor is not None:
+            owners[anchor['pageIndex'], anchor['noteIndex']].append(i)
+    for group in source['groups']:
+        members = set()
+        bars = set()
+        lanes = set()
+        for column in group['columns']:
+            column_lanes = set()
+            for anchor in column['members']:
+                found = owners[anchor['pageIndex'], anchor['noteIndex']]
+                if len(found) != 1:
+                    break
+                i = found[0]
+                note = notes[i]
+                bar, lane = note['measureIndex'], note['staffIndex']
+                count = proved_counts[bar]
+                if not count or not count - 2 <= lane < count:
+                    break
+                column_lanes.add(lane)
+                members.add(i)
+                bars.add(bar)
+            else:
+                if len(column_lanes) == 1:
+                    lanes.update(column_lanes)
+                    continue
+            break
+        else:
+            if len(bars) == 1 and len(lanes) == 2:
+                marked.difference_update(members)
+                if not marked:
+                    return True
+    return False
 
 
 def physical_lane(row):

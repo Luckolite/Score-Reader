@@ -472,6 +472,293 @@ final class RawBeamedTwoBulbRests {
         return false;
     }
 
+    // A staff rule can hide both bulbs of an opening rest. Project the
+    // local spacing from the first chord, then verify each lobe and the
+    // descending shaft independently of the global staff mask.
+    static List<ScoreRestEvent> recoverOpeningDyadRests(List<ScoreRestEvent> rests,
+            List<ScoreNoteEvent> notes, List<MeasureRegion> bars, byte[] labels,
+            byte[] prepared, byte[] original, int width, int height) {
+        return recoverOpeningDyadRests(rests, notes, bars, labels, prepared, original, width, height, null);
+    }
+
+    static List<ScoreRestEvent> recoverOpeningDyadRests(List<ScoreRestEvent> rests,
+            List<ScoreNoteEvent> notes, List<MeasureRegion> bars, byte[] labels,
+            byte[] prepared, byte[] original, int width, int height,
+            Map<ScoreNoteEvent, ScoreNoteEvent> repaired) {
+        return recoverOpeningDyadRests(rests, notes, bars, labels, prepared, original, width, height, repaired, null);
+    }
+
+    static List<ScoreRestEvent> recoverOpeningDyadRests(List<ScoreRestEvent> rests,
+            List<ScoreNoteEvent> notes, List<MeasureRegion> bars, byte[] labels,
+            byte[] prepared, byte[] original, int width, int height,
+            Map<ScoreNoteEvent, ScoreNoteEvent> repaired, AliasRelease release) {
+        if (labels == null || prepared == null || original == null || prepared == original
+                || labels.length != (long) width * height || prepared.length != labels.length
+                || original.length != labels.length) return rests;
+        var occupied = new HashSet<Integer>();
+        var proposals = new HashMap<Integer, ScoreRestEvent>();
+        for (var r : rests) {
+            if (r.staffCount() != 1 || r.staffIndex() != 0 || r.durationBeats() != .5 && r.durationBeats() != 1
+                    || proposals.putIfAbsent(r.measureIndex(), r) != null) occupied.add(r.measureIndex());
+        }
+        var groups = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : notes) {
+            int i = n.measureIndex();
+            if (i < 0 || i >= bars.size() || occupied.contains(i)) continue;
+            if (n.staffCount() != 1 || n.staffIndex() != 0 || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.tupletDivisor() != 1 || (n.articulations() & NoteOrnament.GRACE) != 0) {
+                occupied.add(i);
+                continue;
+            }
+            groups.computeIfAbsent(i, ignored -> new ArrayList<>()).add(n);
+        }
+        List<ScoreRestEvent> result = null;
+        for (var e : groups.entrySet()) {
+            int i = e.getKey();
+            var v = e.getValue();
+            if (occupied.contains(i) || v.size() < 4 || v.size() > 32) continue;
+            v.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            // One of the two rest bulbs or the short flag on the first
+            // shaft can own a head mask. Keep it until all ink checks pass.
+            ScoreNoteEvent alias = null;
+            if (release != null && repaired != null && !proposals.containsKey(i)
+                    && v.size()>=9 && v.size()%2==1) {
+                int slot = v.get(0).staffStep()>v.get(1).staffStep()+2
+                        && v.get(0).staffStep()>v.get(2).staffStep()+2 ? 0 : 2;
+                var n=v.get(slot);
+                if (n.stemDirection()==0 && n.articulations()==0 && n.boundaryTies()==0
+                        && !n.tiedFromPrevious() && (n.augmentationDots()==0 || slot==0 && n.augmentationDots()==1)
+                        && n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && n.beamCount()==(slot==0 ? 0:2)) alias=v.remove(slot);
+            }
+            var a = v.get(0);
+            var b = v.get(1);
+            var priorRest = proposals.get(i);
+            boolean hook = priorRest != null && priorRest.durationBeats() == 1;
+            boolean split = priorRest == null && repaired != null && splitOpeningPair(v, alias != null);
+            if (alias != null && !split) continue;
+            if (hook && (repaired == null || a.beamCount() != 1 || b.beamCount() != 1 || a.stemDirection() < 0
+                    || b.stemDirection() < 0 || NoteOrnament.tremoloBeams(a.articulations()) != 2
+                    || NoteOrnament.tremoloBeams(b.articulations()) != 2 || v.get(2).beamCount() != 1
+                    || v.get(2).stemDirection() < 0)) continue;
+            int delta = b.staffStep() - a.staffStep();
+            if (Math.abs(delta) < 2 || Math.abs(delta) > 6 || a.tiedFromPrevious() || b.tiedFromPrevious()
+                    || !hook && !split && (a.beamCount() != 2 || b.beamCount() != 2) || a.augmentationDots() != 0
+                    || b.augmentationDots() != 0) continue;
+            float gap = 2 * (a.pageY() - b.pageY()) * height / delta;
+            var bar = bars.get(i);
+            float left = bar.left() * width, span = (bar.right() - bar.left()) * width;
+            float start = a.positionInMeasure() * span;
+            if (alias != null) {
+                if (!(gap >= 9 && gap <= 26)) continue;
+                float separation = Math.abs(a.pageY()-b.pageY())*height;
+                boolean sameHeight = true;
+                for (int j=2; j<v.size(); j+=2)
+                    if (Math.abs(Math.abs(v.get(j).pageY()-v.get(j+1).pageY())*height-separation)>.24f*gap)
+                        sameHeight=false;
+                if (!sameHeight) continue;
+                float x = left + span * (a.pageY() < b.pageY() ? a : b).positionInMeasure();
+                float next = left + span*v.get(2).positionInMeasure();
+                float top = Math.min(a.pageY(), b.pageY())*height;
+                float local = gap;
+                for (int attempt=0; attempt<3; attempt++) {
+                    float candidate = gap*(attempt==0 ? 1 : attempt==1 ? .95f : 1.05f);
+                    if (ruledOpeningHook(prepared,original,width,height,x,next,top,candidate)
+                            && dyadPrefixInk(labels,prepared,original,width,height,left,start,
+                            a.pageY()*height+a.staffStep()*candidate*.5f,candidate,false,alias.beamCount()==0)!=null) {
+                        local = candidate;
+                        break;
+                    }
+                }
+                gap = local;
+            }
+            if (!(gap >= 8 && gap <= 28 && start >= 2 * gap && start <= 4 * gap)
+                    || (b.positionInMeasure() - a.positionInMeasure()) * span > (split ? .37f : .22f) * gap
+                    || (v.get(2).positionInMeasure() - a.positionInMeasure()) * span < gap) continue;
+            // The proposed rest must complete a whole number of beats with
+            // one consistent duration per column. Do not guess across voices.
+            double beats = .25, prior = -1;
+            if (split && !doubleRun(v,prepared,original,width,height,left,span,gap)) continue;
+            float last = -Float.MAX_VALUE;
+            for (var n : v) {
+                double duration = (hook || split) && (n == a || n == b) ? .25
+                        : split ? (n == v.get(2) || n == v.get(3) ? .5 : .25) : ScoreNoteTiming.writtenDurationBeats(n);
+                if ((n.positionInMeasure() - last) * span <= (split ? .37f : .25f) * gap) {
+                    if (duration != prior) { beats = Double.NaN; break; }
+                } else {
+                    beats += duration;
+                    prior = duration;
+                    last = n.positionInMeasure();
+                }
+            }
+            if (!Double.isFinite(beats) || beats != Math.rint(beats)) continue;
+            boolean clipped = priorRest != null && priorRest.durationBeats()==.5
+                    && priorRest.kind()==ScoreRestEvent.Kind.LITERAL && priorRest.positionInMeasure()<a.positionInMeasure()
+                    && i>0 && bar.left()<bars.get(i-1).left() && bar.top()>bars.get(i-1).top()
+                    && v.size()>=8 && a.beamCount()==2 && b.beamCount()==2
+                    && v.get(2).beamCount()==1 && v.get(3).beamCount()==1
+                    && ruledOpeningHook(prepared,original,width,height,
+                            left + span*(a.pageY() < b.pageY() ? a:b).positionInMeasure(),
+                            left + span*v.get(2).positionInMeasure(),Math.min(a.pageY(),b.pageY())*height,gap);
+            if (!clipped && priorRest != null && (priorRest.positionInMeasure() >= a.positionInMeasure()
+                    || v.stream().skip(2).noneMatch(n -> NoteOrnament.tremoloBeams(n.articulations()) == 2))) continue;
+            float floor = a.pageY() * height + a.staffStep() * gap * .5f;
+            var glyph = dyadPrefixInk(labels, prepared, original, width, height, left, start, floor, gap, priorRest != null, alias != null && alias.beamCount()==0);
+            if (glyph == null) continue;
+            if (priorRest != null) {
+                float previousX = left + priorRest.positionInMeasure() * span;
+                float previousY = priorRest.pageY() * height;
+                if (Math.abs(previousX - (glyph.left() + glyph.right()) * .5f) > .42f * gap
+                        || previousY < glyph.top() || previousY > glyph.bottom()) continue;
+            }
+            if (split) {
+                float x = left + span * (a.pageY() < b.pageY() ? a : b).positionInMeasure();
+                if (!ruledOpeningHook(prepared, original, width, height, x,
+                        left + span*v.get(2).positionInMeasure(), Math.min(a.pageY(), b.pageY())*height, gap))
+                    continue;
+                if (alias != null) {
+                    float dx = left + span*alias.positionInMeasure();
+                    float y = alias.pageY()*height;
+                    float top = Math.min(a.pageY(), b.pageY())*height;
+                    boolean owns = alias.beamCount()==0
+                            ? Math.abs(dx-glyph.lower().x())<.35f*gap && Math.abs(y-glyph.lower().y())<.35f*gap
+                            : dx-x>.65f*gap && dx-x<1.45f*gap && top-y>1.75f*gap && top-y<2.95f*gap;
+                    if (!owns || !release.claim(alias,gap)) continue;
+                }
+                for (int j=0; j<v.size(); j++) {
+                    var n=v.get(j);
+                    repaired.put(n,n.withBeamAndStem(j==2 || j==3 ? 1 : 2,1,0));
+                }
+            }
+            if (hook) {
+                if (!openingHook(labels, prepared, original, width, height, left + start,
+                        left + span * v.get(2).positionInMeasure(), Math.min(a.pageY(), b.pageY()) * height, gap))
+                    continue;
+                for (var n : List.of(a, b)) {
+                    repaired.put(n, n.withBeamAndStem(2, 1, 0)
+                            .withArticulations(NoteOrnament.withTremolo(n.articulations(), 0)));
+                }
+            }
+            if (result == null) result = new ArrayList<>(rests);
+            if (priorRest != null) result.remove(priorRest);
+            result.add(new ScoreRestEvent(i, ((glyph.left() + glyph.right()) * .5f - left) / span,
+                    (glyph.top() + glyph.bottom()) * .5f / height,
+                    (glyph.bottom() - glyph.top() + 1f) / height, 0, 1, .25));
+        }
+        if (result == null) return rests;
+        result.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return List.copyOf(result);
+    }
+
+    // A short secondary beam on the first stem can touch a rule. Require
+    // ink continuing to the next stem above it and blank paper on both
+    // sides of the hook. A genuine stem-crossing stroke has no such gap.
+    static boolean openingHook(byte[] labels, byte[] prepared, byte[] original,
+            int width, int height, float x, float next, float top, float gap) {
+        if (gap < 8 || gap > 28 || next - x < 1.65f * gap || next - x > 4 * gap
+                || x < gap || next + gap >= width || top < gap * 5 || top >= height) return false;
+        for (int stem = Math.round(x + gap * .4f); stem <= Math.round(x + gap * .7f); stem++) {
+            for (int row = Math.round(top - gap * 3); row <= Math.round(top - gap * 1.5f); row++) {
+                int rail = 0, hook = 0;
+                for (int y = row - Math.round(gap * 1.25f); y <= row - Math.round(gap * .6f); y++) {
+                    int n = 0, count = 0;
+                    for (int col = stem + 1; col < next; col++) {
+                        int i = y * width + col;
+                        if (labels[i] == OmrMeasurePostProcessor.SYMBOL
+                                && (prepared[i] & 255) < 110 && (original[i] & 255) < 120) n++;
+                        count++;
+                    }
+                    if (n >= count * .8f) rail++;
+                }
+                if (rail < .27f * gap) continue;
+                for (int y = row; y <= row + Math.round(.5f * gap); y++) {
+                    int i = y * width + stem;
+                    int left = i - Math.round(gap * .5f), right = i + Math.round(gap * 1.1f);
+                    if ((prepared[left] & 255) < 155 || (original[left] & 255) < 135
+                            || (prepared[right] & 255) < 155 || (original[right] & 255) < 135) continue;
+                    int end = i + Math.round(gap * .46f);
+                    while (i <= end && labels[i] == OmrMeasurePostProcessor.SYMBOL
+                            && (prepared[i] & 255) < 115 && (original[i] & 255) < 125) i++;
+                    if (i > end) hook++;
+                }
+                if (hook >= gap * .25f) return true;
+            }
+        }
+        return false;
+    }
+    static Glyph dyadPrefixInk(byte[] labels, byte[] prepared, byte[] original, int width,
+            int height, float left, float start, float floor, float gap, boolean recheck) {
+        return dyadPrefixInk(labels, prepared, original, width, height, left, start, floor, gap, recheck, false);
+    }
+
+    interface AliasRelease { boolean claim(ScoreNoteEvent note, float gap); }
+
+    private static Glyph dyadPrefixInk(byte[] labels, byte[] prepared, byte[] original, int width,
+            int height, float left, float start, float floor, float gap, boolean recheck, boolean lowerMask) {
+        if (left < gap || left + start + gap >= width || floor - gap * 4 < 0 || floor >= height)
+            return null;
+        int radius = Math.round(.16f * gap), flank = Math.round(.5f * gap);
+        int low = Math.round(left + .85f * gap), high = Math.round(left + start - .95f * gap);
+        int best = 0, bx = -1, by = -1;
+        for (int x = low; x < high; x++) {
+            for (int y = Math.round(floor - 3.45f * gap); y <= Math.round(floor - 2.48f * gap); y++) {
+                int a = pairedBulb(labels, prepared, original, width, x, y, radius, false, false);
+                if (a == 0) continue;
+                int b = pairedBulb(labels, prepared, original, width, x - flank, y + Math.round(gap), radius, recheck, lowerMask);
+                if (b == 0) continue;
+                int shaft = 0, tail = 0, paper = 0;
+                for (int t = Math.round(.2f * gap); t < Math.round(2.2f * gap); t++) {
+                    int center = Math.round(x + .88f * gap - .58f * t);
+                    int at = (y + t) * width + center;
+                    for (int k = at - 2; k <= at + 2; k++) {
+                        if ((prepared[k] & 255) >= 120 || (original[k] & 255) >= 125
+                                || labels[k] == 0 || labels[k] == OmrMeasurePostProcessor.STAFF
+                                || labels[k] == OmrMeasurePostProcessor.NOTEHEAD) continue;
+                        shaft++;
+                        if (t >= 1.45f * gap) tail++;
+                        break;
+                    }
+                    if (t > .36f * gap && t < .7f * gap || t > 1.36f * gap && t < 1.72f * gap) {
+                        int flankAt = at - Math.round(.53f * gap);
+                        if ((prepared[flankAt] & 255) > 158 && (original[flankAt] & 255) > 125) paper++;
+                    }
+                }
+                int score = a + b + shaft + tail + paper;
+                if (shaft >= gap * 1.5f && paper >= gap * .36f && tail >= gap * .48f && score > best) {
+                    best = score;
+                    bx = x;
+                    by = y;
+                }
+            }
+        }
+        if (best == 0) return null;
+        return new Glyph(Math.round(bx - .82f * gap), Math.round(by - .33f * gap),
+                Math.round(bx + .88f * gap), Math.round(by + 2.32f * gap),
+                new Core(bx, by), new Core(bx - flank, by + gap));
+    }
+
+    private static int pairedBulb(byte[] labels, byte[] prepared, byte[] original,
+            int width, int x, int y, int radius, boolean allowKeyMask, boolean lowerMask) {
+        int ink = 0, marked = 0;
+        for (int i = y - radius; i <= y + radius; i++)
+            for (int j = x - radius; j <= x + radius; j++) {
+                int k = i * width + j;
+                if ((prepared[k] & 255) < 120 && (original[k] & 255) < 125) ink++;
+                if (labels[k] == OmrMeasurePostProcessor.STEM_OR_REST
+                        || labels[k] == OmrMeasurePostProcessor.SYMBOL
+                        || allowKeyMask && labels[k] == OmrMeasurePostProcessor.CLEF_OR_KEY) marked++;
+                if (labels[k] == OmrMeasurePostProcessor.NOTEHEAD) {
+                    if (!lowerMask) return 0;
+                    marked++;
+                }
+            }
+        int count = (2 * radius + 1) * (2 * radius + 1);
+        return ink >= count * .78f && marked >= count * .5f ? ink + marked : 0;
+    }
+
     /** Recover a sixteenth rest close to the barline, before a distant double-beamed attack. */
     static List<ScoreRestEvent> recoverBarlineSixteenths(
             List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes, List<MeasureRegion> bars,
@@ -1274,5 +1561,107 @@ final class RawBeamedTwoBulbRests {
             }
         }
         return false;
+    }
+
+    // A model can assign two different flags to heads on one shaft.
+    // Reopen only repeated, unornamented dyads, with independent evidence
+    // for a short opening hook and the two closing continuous rails.
+    private static boolean splitOpeningPair(List<ScoreNoteEvent> v, boolean alias) {
+        if (v.size()<8 || v.size()%2!=0) return false;
+        int a=v.get(0).staffStep(), b=v.get(1).staffStep();
+        boolean conflict=false;
+        for (int j=0; j<v.size(); j+=2) {
+            var n=v.get(j);
+            var m=v.get(j+1);
+            if (Math.abs(Math.min(n.staffStep(),m.staffStep())-Math.min(a,b))>(alias ? 1:0)
+                    || Math.max(n.staffStep(),m.staffStep())!=Math.max(a,b)) return false;
+            for (var q: List.of(n,m)) {
+                if (q.stemDirection()<0 || q.beamCount()<1 && !(alias && j==2) || q.beamCount()>2 || q.augmentationDots()!=0
+                        || j<4 && q.tiedFromPrevious() || NoteOrnament.tremoloBeams(q.articulations())!=0) return false;
+            }
+            if (alias && j==2 && Math.min(n.beamCount(),m.beamCount())==0 && Math.max(n.beamCount(),m.beamCount())!=1) return false;
+            if (j>=4 && Math.max(n.beamCount(),m.beamCount())!=2) return false;
+            if (j<4 && n.beamCount()!=m.beamCount()) conflict=true;
+        }
+        return alias || conflict;
+    }
+
+    private static boolean doubleRun(List<ScoreNoteEvent> notes, byte[] a, byte[] b,
+            int w, int h, float left, float span, float gap) {
+        float start=0, end=0, y0=0, y1=0, prior=0;
+        for (int j=0; j<notes.size(); j+=2) {
+            var n=notes.get(j);
+            var m=notes.get(j+1);
+            float x=left+span*(n.pageY()<m.pageY() ? n:m).positionInMeasure();
+            float y=h*Math.min(n.pageY(),m.pageY());
+            if ((m.positionInMeasure()-n.positionInMeasure())*span>.37f*gap
+                    || j>0 && (x-prior<1.35f*gap || x-prior>4*gap)) return false;
+            prior=x;
+            if (j==4) {start=x; y0=y;}
+            end=x;
+            y1=y;
+        }
+        float slope=(y1-y0)/(end-start);
+        if (start<gap || end+gap>=w || Math.abs(slope)>.2f || y0<gap*5 || y1<gap*5
+                || y0>=h || y1>=h) return false;
+        int first=Math.round(start+.9f*gap), last=Math.round(end+.35f*gap);
+        for (int offset=Math.round(2.5f*gap); offset<=Math.round(4.2f*gap); offset++) {
+            int pair=0;
+            for (int x=first; x<=last; x++) {
+                int y=Math.round(y0-offset+(x-start)*slope);
+                int radius=Math.round(.33f*gap);
+                if (depth(a,b,w,x,y,radius)<.44f*gap
+                        || depth(a,b,w,x,y+Math.round(gap),radius)<.44f*gap) continue;
+                if (!black(a,b,(y+Math.round(.5f*gap))*w+x)) pair++;
+            }
+            if (pair >= .58f*(last-first+1)) return true;
+        }
+        return false;
+    }
+
+
+    // A short secondary hook printed directly on a staff rule has no white
+    // shoulder. Require a thickening attached to the first shaft only, a
+    // narrow rule on both sides and a distinct continuous primary beam.
+    static boolean ruledOpeningHook(byte[] a, byte[] b, int w, int h,
+            float x, float next, float top, float gap) {
+        if (a == null || b == null || a == b || a.length != (long) w*h || b.length != a.length
+                || !(gap >= 9 && gap <= 26 && x >= gap && next + gap < w
+                && next-x >= 2.2f*gap && next-x <= 4*gap && top > 5*gap && top < h)) return false;
+        int radius = Math.round(.42f*gap);
+        for (int stem = Math.round(x+.40f*gap); stem <= Math.round(x+.9f*gap); stem++) {
+            for (int y = Math.round(top-3*gap); y <= Math.round(top-1.7f*gap); y++) {
+                int left = stem - Math.round(.56f*gap), near = stem + Math.round(.25f*gap);
+                int end = stem + Math.round(.55f*gap), far = stem + Math.round(1.18f*gap);
+                int l = depth(a,b,w,left,y,radius), r = depth(a,b,w,far,y,radius);
+                if (l < 1 || r < 1 || Math.max(l,r) > .33f*gap) continue;
+                int need = Math.max(Math.round(.45f*gap), Math.max(l,r)+Math.round(.24f*gap));
+                int col = near;
+                while (col <= end && depth(a,b,w,col,y,radius) >= need) col++;
+                if (col <= end) continue;
+                int shaft = 0;
+                for (int j = y-Math.round(gap); j < y+gap; j++)
+                    if (black(a,b,j*w+stem)) shaft++;
+                if (shaft < 1.78f*gap) continue;
+                int rail = 0;
+                for (int j = y-Math.round(1.36f*gap); j <= y-Math.round(.55f*gap); j++) {
+                    int hits=0;
+                    for (int u=stem; u<next; u++) if (black(a,b,j*w+u)) hits++;
+                    if (hits >= .85f*(next-stem)) rail++;
+                }
+                if (rail >= .35f*gap) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean black(byte[] a, byte[] b, int at) {
+        return (a[at]&255) < 130 && (b[at]&255) < 125;
+    }
+
+    private static int depth(byte[] a, byte[] b, int w, int x, int y, int radius) {
+        int count = 0;
+        for (int j = y-radius; j <= y+radius; j++) if (black(a,b,j*w+x)) count++;
+        return count;
     }
 }

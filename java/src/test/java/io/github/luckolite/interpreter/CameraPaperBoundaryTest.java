@@ -15,6 +15,39 @@ public class CameraPaperBoundaryTest {
     private static final int HEIGHT = 800;
 
     @Test
+    public void texturedSidesRequireBothAnExteriorClusterAndABrightPaperTransition() throws Exception {
+        byte[] gray = new byte[WIDTH * HEIGHT];
+        byte[] labels = new byte[gray.length];
+        Arrays.fill(gray, (byte) 85);
+        Arrays.fill(labels, (byte) 4);
+        drawPaper(gray, y -> 60, y -> 580);
+        var boundary = CameraPaperBoundary.detect(gray, WIDTH, HEIGHT);
+        assertNotNull(boundary);
+        var measures = List.of(new MeasureRegion(0, 1, 0, 1));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 8; i++)
+            notes.add(new ScoreNoteEvent(0, .03f, 1, 0, 1, .38f + i * .02f, false, 0));
+        var leftOnly = new ScorePageInterpretation(measures, List.copyOf(notes));
+        notes.add(new ScoreNoteEvent(0, .97f, 1, 0, 1, .38f, false, 0));
+        notes.add(new ScoreNoteEvent(0, .97f, 1, 0, 1, .48f, false, 0));
+        var both = new ScorePageInterpretation(measures, notes);
+        Arrays.fill(gray, 365 * WIDTH, 366 * WIDTH, (byte) 100);
+        for (var original : List.of(leftOnly, both)) {
+            boundary.retry(original, labels, gray, gray, gray, WIDTH, HEIGHT, clean -> {
+                int value = original == both ? 0 : 4;
+                assertEquals(value, clean.labels()[360 * WIDTH + 56]);
+                assertEquals(value, clean.labels()[360 * WIDTH + 584]);
+                assertEquals(4, clean.labels()[360 * WIDTH + 60]);
+                assertEquals(4, clean.labels()[360 * WIDTH + 579]);
+                assertEquals(4, clean.labels()[365 * WIDTH + 56]);
+                assertEquals(4, clean.labels()[150 * WIDTH + 56]);
+                return null;
+            });
+        }
+        assertEquals(4, labels[360 * WIDTH + 56]);
+    }
+
+    @Test
     public void repeatedGeometryCrossingsCanRetryWithoutExteriorNotes() {
         byte[] gray = new byte[WIDTH * HEIGHT];
         Arrays.fill(gray, (byte) 95);

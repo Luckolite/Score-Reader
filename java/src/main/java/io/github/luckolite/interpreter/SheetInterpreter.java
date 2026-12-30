@@ -691,6 +691,9 @@ public final class SheetInterpreter {
             var quarter = OpeningQuarterEvidence.recover(
                     labels, gray, annotationGray, width, height, measures, notes, rhythm.rests());
             if (quarter != null) meters.add(0, quarter);
+            else if (PairedOpeningFourInk.pairedOpenFours(
+                    gray, annotationGray, width, height, measures, notes, physicalStaffs))
+                meters.add(0, new ScoreMeterChange(0, 4, 4));
         }
         if (physicalPage == 0 && firstMeasureNumber == 0 && ocr == null && (inheritedMeter == null || inheritedMeter.numerator() == 4 && inheritedMeter.denominator() == 4)
                 && annotations.meters.stream().noneMatch(meter -> meter.measureIndex() == 0)) {
@@ -1700,6 +1703,8 @@ public final class SheetInterpreter {
         complete = BracedCrossStaffBeamSource.recover(
                 complete, printedBraces, pageAnalysis.physicalStaffs(), annotationGray, gray, width, height);
         complete = PrintedBeamSource.retainChordContacts(complete, chordContacts);
+        complete = PairedStaffHeader.retainTimeSign(complete, pairedHeader, openingMeter, gray, width, height,
+                labels, annotationGray, physicalStaffs);
         return new AnalyzedPage(
                 complete,
                 clockAnalysis.notes(),

@@ -1473,6 +1473,14 @@ public final class ScoreNoteTiming {
         if (ScoreRhythmGeometry.completePrintedRestRhythm(groups, safeBeats)
                 || ScoreWrittenVoiceClocks.sharedShortRestRhythm(target, notes, groups, safeBeats))
             return advanceDurationBeats(target);
+        // A displaced chord can split in the proximity groups even though its
+        // shaft is proved. Contact alone never implies a shared duration.
+        if (pairedSession != null && target.staffCount() == 1 && target.beamCount() > 0
+                && pairedSession.attackChordColumns.containsKey(target)
+                && ScoreRhythmGeometry.leadingRest(groups) > 0
+                && closedShaftRhythm(attackRhythmGroups(measureVoice(target, notes)), groups.size(),
+                        pairedSession.attackChordColumns, safeBeats))
+            return advanceDurationBeats(target);
         double[] durations = ScoreRhythmGeometry.implicitDottedTripletDurations(groups, safeBeats);
         if (durations == null && Double.isFinite(ScoreWrittenVoiceClocks.mixedOpeningOnset(target, notes, safeBeats)))
             return writtenDurationBeats(target);
@@ -1482,6 +1490,26 @@ public final class ScoreNoteTiming {
                 return memberDuration(target, notes, groups, index, durations[index], beatsPerMeasure);
         return advanceDurationBeats(target);
     }
+
+    private static boolean closedShaftRhythm(List<RhythmGroup> attacks, int ordinaryCount,
+            java.util.Map<ScoreNoteEvent, ScoreNoteEvent> columns, double beats) {
+        if (attacks.size() >= ordinaryCount || !ScoreRhythmGeometry.completePrintedRestRhythm(attacks, beats))
+            return false;
+        for (var chord : attacks) {
+            var first = chord.notes.get(0);
+            var owner = columns.get(first);
+            if (owner == null || chord.notes.size() < 2 || first.stemDirection() == 0) return false;
+            for (var n : chord.notes) {
+                if (columns.get(n) != owner || n.beamCount() == 0 || n.beamCount() != first.beamCount()
+                        || n.stemDirection() != first.stemDirection() || n.tupletDivisor() != 1
+                        || n.augmentationDots() != first.augmentationDots()
+                        || n.leadingRestBeats() != first.leadingRestBeats()
+                        || n.followingRestBeats() != first.followingRestBeats()) return false;
+            }
+        }
+        return true;
+    }
+
 
     /** A literal rest in the opposite voice can corroborate a complete secondary-beam run.
      * Retiming the shared staff's attacks must not lengthen these independently printed heads. */
@@ -1950,7 +1978,7 @@ public final class ScoreNoteTiming {
             if (profile == null) {
                 profile =
                         ScoreSystemGeometry.systemProfile(
-                                session.index(allNotes).staves.getOrDefault(staffKey, List.of()));
+                                session.index(allNotes).staves.getOrDefault(staffKey, List.of()), allNotes);
                 profiles.put(staffKey, profile);
             }
             return profile.openingMeasures().contains(target.measureIndex()) ? profile.shift() : 0;
@@ -1965,7 +1993,7 @@ public final class ScoreNoteTiming {
         sameStaff.sort(
                 Comparator.comparingInt(ScoreNoteEvent::measureIndex)
                         .thenComparingDouble(ScoreNoteEvent::positionInMeasure));
-        SystemProfile profile = ScoreSystemGeometry.systemProfile(sameStaff);
+        SystemProfile profile = ScoreSystemGeometry.systemProfile(sameStaff, allNotes);
         return profile.openingMeasures().contains(target.measureIndex()) ? profile.shift() : 0;
     }
 

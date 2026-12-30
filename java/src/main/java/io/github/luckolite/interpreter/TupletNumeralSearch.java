@@ -458,7 +458,7 @@ final class TupletNumeralSearch {
                         number,
                         boundedSecondary)
                 : null;
-        if (fallback != null || number != 3 || !shortNotes || gap < 7 || gap > 13
+        if (fallback != null || number != 3 || !shortNotes || gap < 7 || gap > 26
                 || candidate == null || candidateLevel != 120)
             return fallback;
         return darkCoreThree(gray, width, height, gap, candidate) ? candidate : null;
@@ -521,8 +521,25 @@ final class TupletNumeralSearch {
         for (int level : new int[] {100, 110}) {
             var parts = RawNumeralComponents.captureLongWindow(
                     gray, width, height, left - 1, top - 1, right + 1, bottom + 1, level).components();
-            if (parts.size() != 1) return false;
+            if (parts.isEmpty()) return false;
             var ink = parts.get(0);
+            if (gap <= 13) {
+                if (parts.size() != 1) return false;
+            } else {
+                // At larger scales the thin join to a serif may disappear before
+                // the slur separates. Require one intact 3 at both darker levels.
+                if (w < 10 || bottom - top < 13 || parts.size() > 4) return false;
+                int total = 0;
+                for (var part : parts) {
+                    total += part.size();
+                    if (part.size() > ink.size()) ink = part;
+                }
+                if (ink.size() * 5 < total * 4) return false;
+                for (var part : parts)
+                    if (part != ink && part.size() > 1
+                            && (part.left < left || part.right > right
+                                    || part.top < top || part.bottom > bottom)) return false;
+            }
             if (Math.abs(ink.left - left) > 1 || Math.abs(ink.right - right) > 1
                     || Math.abs(ink.top - top) > 1 || Math.abs(ink.bottom - bottom) > 1
                     || !TripletRhythmDetector.isIsolatedThree(ink, width)) return false;

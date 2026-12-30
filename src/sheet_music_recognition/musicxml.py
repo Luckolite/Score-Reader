@@ -221,15 +221,16 @@ def _printed_meter_bars(score, meters, count):
     from .clock_context import checked
     source = score.get('clockContextSource')
     if not meters or not isinstance(source, dict) or not source.get('meters'):
-        return set()
+        return {}
     try:
         source = checked(source, len(score.get('notes', ())), count, len(score.get('rests', ())))
     except (KeyError, TypeError, ValueError):
-        return set()
+        return {}
     origin = source['origin']
     if not origin['labelsSha256'] or not origin['rasterSha256']:
-        return set()
+        return {}
     choices = defaultdict(set)
+    symbols = defaultdict(set)
     for row in source['meters']:
         bounds = row['bounds']
         num, den = row['numerator'], row['denominator']
@@ -237,9 +238,19 @@ def _printed_meter_bars(score, meters, count):
                 and row['route'] == 'READER_BOUNDED' and row['status'] in ('OBSERVATION', 'SOURCE_PREMISE')
                 and row['sampledMembers'] and row['sampledSha256'] and num > 0 and den > 0
                 and 0 <= bounds['left'] < bounds['right'] and 0 <= bounds['top'] < bounds['bottom']
-                and row['text'] == f'{num}/{den}'):
+                and row['text']):
+            if row['text'] == f'{num}/{den}':
+                symbol = ''
+            elif row['votes'] >= 2 and (row['text'], num, den) == ('\U0001d135', 2, 2):
+                symbol = 'cut'
+            elif row['votes'] >= 2 and (row['text'], num, den) == ('\U0001d134', 4, 4):
+                symbol = 'common'
+            else:
+                continue
             choices[row['measure']].add((num, den))
-    return {bar for bar, meter in meters.items()
+            symbols[row['measure']].add(symbol)
+    return {bar: next(iter(symbols[bar])) if len(symbols[bar]) == 1 else ''
+            for bar, meter in meters.items()
             if choices.get(bar) == {(meter['numerator'], meter['denominator'])}}
 
 
@@ -415,8 +426,10 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     first decoded page. Without this context the defaults are 4/4 and zero fifths.
     """
     from .boundary_ties import resolve_boundary_ties
-    from .staff_layout import has_accompaniment, has_braced_accompaniment
-    mixed_opening = has_accompaniment(document)
+    from .staff_layout import accompaniment_pages, has_braced_accompaniment
+    from .staff_layout import named_entry
+    entering = named_entry(document)
+    accompaniment = accompaniment_pages(document)
     braced_accompaniment = has_braced_accompaniment(document)
     for page in document['pages']:
         for event in page['events']:
@@ -493,8 +506,12 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     part_maps = [intervals(page) for page in document['pages']]
     from . import _mixed_staff_layout
     roster = grand_staff_export.roster_pages(document['pages'])
-    physical_staff = (_mixed_staff_layout.accompaniment_lane if mixed_opening
-                      else _mixed_staff_layout.physical_lane)
+    def physical_staff(row):
+        if entering and row.get('staffCount') == 3:
+            return row['staffIndex'] + 1, 4
+        if row.get('sourcePageIndex') in accompaniment:
+            return _mixed_staff_layout.accompaniment_lane(row)
+        return _mixed_staff_layout.physical_lane(row)
     tab_tunings = set()
     section = 0
     previous_number = 0
@@ -514,6 +531,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             tab_tunings.add(tuning)
         local_start = 0
         first_bar = len(bars)
+        first_expression = len(expressions)
         continuation_rows = page.get('printedMeasureContinuations', [])
         if not isinstance(continuation_rows, list) or any(
                 type(i) is not int or not 1 <= i < len(page['measureBeats'])
@@ -528,7 +546,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             continuations.update(first_bar + i for i in continuation_rows)
         from . import multi_rest_wire
         for group in multi_rest_wire.checked_score(score):
-            printed_rest_groups.append(dict(group, firstBar=first_bar+group['firstMeasureIndex']))
+            printed_rest_groups.append(dict(group, firstBar=first_bar+group['firstMeasureIndex'],
+                                            sourcePageIndex=page_index))
         from . import source_tempo_clock
         keys = _split_signature_rows(
             score.get('keyChanges', []), continuation_rows, ('fifths',))
@@ -580,7 +599,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                 current_meter = (change['numerator'], change['denominator'])
             bar = dict(start=offset+local_start, length=length, meter=current_meter, key=current_key,
                        sourcePageIndex=page_index, sourceBar=index, systemBreak=index in systems,
-                       printedMeter=index in printed_meters,
+                       printedMeter=index in printed_meters, timeSymbol=printed_meters.get(index),
                        octaveReturn=index in octave_returns,
                        endingStart=ending_starts.get(index), endingStop=ending_stops.get(index+1),
                        leftRepeat=index in forward_repeats, rightRepeat=backward_repeats.get(index + 1),
@@ -619,7 +638,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             start = bar['start']+ticks(span[0]['quarterBeatOffset'])
             end = bar['start']+ticks(span[1]['quarterBeatOffset'])
             if bar['start'] <= start < end <= bar['start']+bar['length']:
-                literal_rests.append(dict(row, start=start, end=end))
+                literal_rests.append(dict(row, start=start, end=end, sourcePageIndex=page_index))
         source_notes = score.get('notes', [])
         beam = score.get('beamSource')
         groups = []
@@ -656,9 +675,9 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         first_event = len(events)
         written = grace_export.plan(page, ticks)
         for bar, staff, beat, count, split in _irregular_pulses(page):
-            if mixed_opening:
-                staff_count = next((n['staffCount'] for n in source_notes if n['measureIndex'] == bar), 0)
-                staff = physical_staff({'staffIndex': staff, 'staffCount': staff_count})[0]
+            if page_index in accompaniment and any(
+                    n['staffCount'] == 2 and n['measureIndex'] == bar for n in source_notes):
+                staff += 1
             exact_pulses[first_bar + bar, f'P{staff+1}'].add((beat, count, split))
         nominal_end = local_start
         last_measure = len(page['measureBeats']) - 1
@@ -684,7 +703,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         page_bars = [dict(row, start=row['start']-offset) for row in bars[first_bar:]]
         for rest in (*displaced_short_rests(page, source_notes, written_clocks, page_bars),
                      *rest_led_columns(page, source_notes, written_clocks, page_bars)):
-            shift = dict(rest, start=rest['start']+offset, end=rest['end']+offset)
+            shift = dict(rest, start=rest['start']+offset, end=rest['end']+offset,
+                         sourcePageIndex=page_index)
             identity = (shift['start'], shift['end'], shift['staffIndex'], shift['staffCount'])
             if identity not in known_rest_spans:
                 literal_rests.append(shift)
@@ -738,7 +758,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             events.append(dict(n, start=offset+start, end=offset+(start if is_grace else min(local_start,start+duration)), tie_stop=False, tie_start=False,
                                sourceIdentity=len(events), _sourceSection=section,
                                partShift=part_maps[page_index].get((measure_index, n.get('staffIndex')), (0, 0))[1],
-                               tremoloPage=page_index, retainedClef=clef_export.retained(page, note_index),
+                               tremoloPage=page_index, sourcePageIndex=page_index, retainedClef=clef_export.retained(page, note_index),
                                sharedVoiceOrder=shared_sides.get(note_index, 0),
                                retainedPrintedVoiceSide=printed_voice_sides.get(note_index, 0),
                                parallelLowerRest=note_index in parallel_lower_rest,
@@ -911,11 +931,13 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                                   graceSourcePosition=source_notes[note_index].get('positionInMeasure'),
                                   principalSourceIdentity=first_event+placement['principal'])
         guitar_export.bind_links(events[first_event:])
-        string_continuations.extend(printed_string_export.continuations(
-            page, events[first_event:], bars[first_bar:]))
+        string_continuations.extend((dict(a, sourcePageIndex=page_index), dict(b, sourcePageIndex=page_index))
+                                    for a, b in printed_string_export.continuations(
+                                        page, events[first_event:], bars[first_bar:]))
         from . import technique_export, bow_position_export
-        bow_position_directions.extend(bow_position_export.plan(
-            page, events[first_event:], bars[first_bar:]))
+        bow_position_directions.extend(dict(row, sourcePageIndex=page_index)
+                                       for row in bow_position_export.plan(
+                                           page, events[first_event:], bars[first_bar:]))
         instructions = technique_export.plan(page, events[first_event:], bars[first_bar:], f'page:{page_index}')
         expressions.extend(instructions)
         instruction_columns = {(mark['startTick'], mark['staffIndex'], mark['staffCount'],
@@ -1094,6 +1116,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                     in instruction_columns for row in mark.get('evidence', []))
                 if not duplicate_instruction:
                     expressions.append(mark)
+        for mark in expressions[first_expression:]:
+            mark['sourcePageIndex'] = page_index
         offset += local_start
     if not bars:
         raise ValueError('No interpreted measures to export')
@@ -1164,10 +1188,12 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     open_harmonic_measures = []
     octave_staff_spans = {}
     label_expressions = expressions
-    if mixed_opening:
-        label_expressions = [dict(mark, staffIndex=physical_staff(mark)[0], staffCount=3)
-                             for mark in expressions]
-    labels = opening_labels(label_expressions, roster)
+    if accompaniment:
+        label_expressions = [
+            dict(mark, staffIndex=physical_staff(mark)[0], staffCount=3)
+            if mark.get('sourcePageIndex') in accompaniment else mark
+            for mark in expressions]
+    labels = entering or opening_labels(label_expressions, roster)
     for identity in staffs:
         staff, count = identity if full_rests else (identity, None)
         same_staff = lambda row: physical_staff(row) == identity if full_rests else physical_staff(row)[0] == staff
@@ -1180,7 +1206,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         notes = sorted((n for n in events if same_staff(n)), key=lambda n: (n['start'], notation_order(n)))
         staff_spans = [(physical_to_output[first], physical_to_output[last], shift, bounds)
                        for first, last, owner, staff_count, shift, bounds in printed_octaves
-                       if same_staff({'staffIndex': owner, 'staffCount': staff_count})]
+                       if same_staff({'staffIndex': owner, 'staffCount': staff_count,
+                                       'sourcePageIndex': physical_bars[first]['sourcePageIndex']})]
         clef_changes = clef_export.plan(notes)
         emitted_clefs = set()
         silent = [r for r in full_rests if same_staff(r)]
@@ -1200,7 +1227,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             if owns_staff_label(mark) or printed_tab_export.owns(mark):
                 return False
             if owns_chord(mark):
-                if mixed_opening:
+                if mark.get('sourcePageIndex') in accompaniment:
                     return same_staff(dict(mark, staffIndex=0))
                 return staff == 0 and (not full_rests or count == mark.get('staffCount'))
             # The dance instruction applies to the score but is printed once above the system.
@@ -1455,6 +1482,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             element(attributes, 'divisions', DIVISIONS)
             element(element(attributes, 'key'), 'fifths', bar['key'])
             time = element(attributes, 'time')
+            if bar.get('timeSymbol'):
+                time.set('symbol', bar['timeSymbol'])
             numerator, denominator = bar['meter']
             if ticks(numerator*4/denominator) != bar['length']:
                 # Retain actual timeline for pickups or unusual inferred bars.

@@ -1,0 +1,320 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.*;
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+
+public final class RegisteredDyadRestTest {
+    private static final int W = 140, H = 128, X = 60, Y = 74, GAP = 12;
+    private final byte[] gray = new byte[W * H], raw;
+
+    public RegisteredDyadRestTest() {
+        Arrays.fill(gray, (byte) 255);
+        for (int y = Y - 3 * GAP; y <= Y + GAP; y += GAP)
+            Arrays.fill(gray, y * W, (y + 1) * W, (byte) 0);
+        rest(gray, X, Y);
+        raw = gray.clone();
+    }
+
+    private void rest(byte[] plane, int x, int y) {
+        for (int j = y - 8; j < y; j++)
+            Arrays.fill(plane, j * W + x - 7, j * W + x + 3, (byte) 0);
+        for (int t = 1; t < GAP - 1; t++)
+            plane[(y + t) * W + x - Math.round(.66f * t)] = 0;
+    }
+
+    private ScoreRestEvent read() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("registeredDyadRest",
+                byte[].class, byte[].class, int.class, int.class, float.class, float.class,
+                float.class, float.class, float.class, float.class, int.class, MeasureRegion.class);
+        method.setAccessible(true);
+        return (ScoreRestEvent) method.invoke(null, gray, raw, W, H, (float) GAP,
+                24f, 108f, 16f, (float) Y - GAP - 3, 0f, 0, new MeasureRegion(0, 1, 0, 1));
+    }
+
+    @Test public void displacedUnlabelledBodyOnLocalRules() throws Exception {
+        var rest = read();
+        assertNotNull(rest);
+        assertEquals(X / (float) W, rest.positionInMeasure(), .02);
+        assertEquals(.5, rest.durationBeats(), 0);
+    }
+
+    @Test public void oneMissingRuleRejectsUnsupportedTail() throws Exception {
+        Arrays.fill(raw, (Y + GAP) * W, (Y + GAP + 1) * W, (byte) 255);
+        assertNull(read());
+    }
+
+    @Test public void matchingTailsWithoutStaffAreInsufficient() throws Exception {
+        for (int y = Y - 3 * GAP; y <= Y + GAP; y += GAP) {
+            Arrays.fill(raw, y * W, (y + 1) * W, (byte) 255);
+            Arrays.fill(gray, y * W, (y + 1) * W, (byte) 255);
+        }
+        assertNull(read());
+    }
+
+    @Test public void secondaryBulbMustNotBeLost() throws Exception {
+        rest(gray, X + 5, Y - GAP);
+        rest(raw, X + 5, Y - GAP);
+        assertNull(read());
+    }
+
+    @Test public void noChoiceBetweenTwoCandidates() throws Exception {
+        rest(raw, X + 28, Y);
+        rest(gray, X + 28, Y);
+        assertNull(read());
+    }
+
+    @Test public void rawAndPreparedMustAgree() throws Exception {
+        for (int y = Y + 1; y < Y + GAP; y++) Arrays.fill(raw, y * W, (y + 1) * W, (byte) 255);
+        assertNull(read());
+    }
+
+    private float registeredGap(float nominal) throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRuleGap", byte[].class, byte[].class,
+                int.class, int.class, float.class, float.class, float.class, float.class, float.class, int.class);
+        method.setAccessible(true);
+        return (Float) method.invoke(null, gray, raw, W, H, 17f, (float) Y + GAP, 117f, nominal, 0f, 0);
+    }
+
+    @Test public void localSpacingFollowsTheThreeRules() throws Exception {
+        assertEquals(GAP, registeredGap(14), .01);
+    }
+
+    @Test public void isolatedStreakAndMissingRuleCannotResetScale() throws Exception {
+        Arrays.fill(raw, Y * W, (Y + 1) * W, (byte) 255);
+        Arrays.fill(raw, Y * W + X, Y * W + X + 20, (byte) 0);
+        assertEquals(0, registeredGap(14), 0);
+    }
+
+    @Test public void differentRuleSpacingAcrossPlanesRejectsScale() throws Exception {
+        Arrays.fill(raw, (byte) 255);
+        for (int y = Y + GAP; y >= Y - 3 * GAP; y -= 15)
+            Arrays.fill(raw, y * W, (y + 1) * W, (byte) 0);
+        assertEquals(0, registeredGap(14), 0);
+    }
+
+    @Test public void shadedPaperRetainsBulbAndTail() throws Exception {
+        for (int k = 0; k < raw.length; k++) raw[k] = raw[k] == 0 ? (byte) 32 : (byte) 145;
+        assertFalse(OmrMeasurePostProcessor.isolatedEighthInk(raw, W, X, Y, GAP));
+        assertNotNull(read());
+    }
+
+    @Test public void shadowCannotSubstituteForRawStaffLines() throws Exception {
+        Arrays.fill(raw, (byte) 145);
+        rest(raw, X, Y);
+        assertEquals(0, registeredGap(14), 0);
+        assertNull(read());
+    }
+
+    @Test public void shadedPaperWithoutRawTailRemainsAmbiguous() throws Exception {
+        for (int k = 0; k < raw.length; k++) raw[k] = raw[k] == 0 ? (byte) 32 : (byte) 145;
+        for (int y = Y + 1; y < Y + GAP; y++) Arrays.fill(raw, y * W, (y + 1) * W, (byte) 145);
+        assertNull(read());
+    }
+
+    @Test public void fourthRuleCanTouchOnlyTheTopRowOfTheBlankProbe() throws Exception {
+        int top = Y - Math.round(GAP * 1.75f);
+        for (var p : List.of(raw, gray)) {
+            Arrays.fill(p, top * W, (top + 1) * W, (byte) 0);
+            assertFalse(OmrMeasurePostProcessor.isolatedEighthInk(p, W, X, Y, GAP));
+            assertTrue(OmrMeasurePostProcessor.isolatedEighthInk(p, W, X, Y, GAP, 1, 0));
+            Arrays.fill(p, (top + 1) * W, (top + 2) * W, (byte) 0);
+            assertFalse(OmrMeasurePostProcessor.isolatedEighthInk(p, W, X, Y, GAP, 1, 0));
+        }
+    }
+
+    @Test public void shortMarkAtProbeEdgeIsNotAStaffRule() {
+        int top = Y - Math.round(GAP * 1.75f);
+        Arrays.fill(gray, top * W + X - 6, top * W + X + 5, (byte) 0);
+        assertFalse(OmrMeasurePostProcessor.isolatedEighthInk(gray, W, X, Y, GAP, 1, 0));
+    }
+
+    private int registeredLabels(boolean labelled, boolean rules, boolean moving, int rise) throws Exception {
+        int width = 180, height = 140;
+        byte[] ink = new byte[width * height], labels = new byte[width * height];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 58; y <= 98; y += 10)
+            if (rules || y != 88) Arrays.fill(ink, y * width, (y + 1) * width, (byte) 0);
+        for (int x : new int[] {30, 90}) {
+            for (int y = 63; y <= 66; y++)
+                Arrays.fill(ink, y * width + x - 3, y * width + x + 5, (byte) 0);
+            for (int y = 74; y <= 77; y++)
+                Arrays.fill(ink, y * width + x - 5, y * width + x + 2, (byte) 0);
+            for (int t = 2; t <= 6; t++) {
+                int k = (80 + t) * width + x - Math.round(t * .7f);
+                ink[k] = 0;
+                if (labelled) labels[k] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+        }
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        var printed = new java.util.ArrayList<Object>();
+        var recovered = new java.util.ArrayList<ScoreRestEvent>();
+        for (int x : new int[] {60,120}) {
+            for (int y : new int[] {x == 120 ? 98 - rise : 98, 110}) {
+                int step = y == 110 ? -2 : x == 120 && moving ? 1 : 0;
+                var n = new ScoreNoteEvent(0, x / (float) width, step, 0, 1,
+                        y / (float) height, false, 0, 1, 2, 0, 1, 0, 0, 30).withStemDirection(1);
+                notes.add(n);
+                printed.add(IncomingTieGridScenes.make("DetectedNote", n,
+                        IncomingTieGridScenes.make("Component", 120, x - 7, x + 7, y - 4, y + 4, (float) x, (float) y),
+                        12f));
+            }
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPair",
+                List.class, List.class, int.class, int.class, MeasureRegion.class, List.class,
+                List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        method.invoke(null, printed, notes, 0, 4, new MeasureRegion(0, 1, 0, 1),
+                List.of(), recovered, labels, ink, ink.clone(), width, height);
+        return recovered.size();
+    }
+
+    @Test public void labelledTailBelowTextUsesMeasuredRules() throws Exception {
+        assertEquals(2, registeredLabels(true, true, false, 0));
+        assertEquals(0, registeredLabels(false, true, false, 0));
+        assertEquals(0, registeredLabels(true, false, false, 0));
+    }
+
+    @Test public void movingUpperNeedsBothDisplacementAndRegisteredRules() throws Exception {
+        assertEquals(2, registeredLabels(true, true, true, 6));
+        assertEquals(0, registeredLabels(true, true, true, 0));
+        assertEquals(0, registeredLabels(true, false, true, 6));
+    }
+
+    private int splitIndex(boolean broken, boolean twoConflicts) throws Exception {
+        int width = 180, height = 140;
+        byte[] ink = new byte[width * height];
+        Arrays.fill(ink, (byte) 255);
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        var printed = new java.util.ArrayList<Object>();
+        for (int x : new int[] {60, 120}) {
+            for (int y : new int[] {98, 110}) {
+                var note = new ScoreNoteEvent(0, x / (float) width, y == 98 ? 0 : -2, 0, 1,
+                        y / (float) height, false, 0, 1, 2, 0, 1, 0, 0, 30).withStemDirection(1);
+                if (y == 110 && (x == 60 || twoConflicts)) note = note.withBeamAndStem(0, 1, 1);
+                notes.add(note);
+                printed.add(IncomingTieGridScenes.make("DetectedNote", note,
+                        IncomingTieGridScenes.make("Component", 120, x - 7, x + 7, y - 4, y + 4, (float) x, (float) y),
+                        12f));
+            }
+            for (int y = 59; y <= 110; y++) ink[y * width + x + 4] = 0;
+        }
+        for (int y = 56; y <= 62; y++)
+            Arrays.fill(ink, y * width + 64, y * width + 125, (byte) 0);
+        byte[] raw = ink.clone();
+        if (broken) for (int y = 56; y <= 62; y++)
+            Arrays.fill(raw, y * width + 78, y * width + 109, (byte) 255);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("splitDyadLevel",
+                List.class, List.class, int.class, int.class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        return (int) method.invoke(null, printed, notes, 0, 4, ink, raw, width, height);
+    }
+
+    @Test public void sharedInsetStemsRequireContinuousRailAndOnlyOneConflict() throws Exception {
+        assertEquals(1, splitIndex(false, false));
+        assertEquals(-1, splitIndex(true, false));
+        assertEquals(-1, splitIndex(false, true));
+    }
+
+    private ScoreRestEvent bulb(int direction, int alteration, boolean single, boolean existing, boolean partner) throws Exception {
+        var notes = new java.util.ArrayList<Object>();
+        for (int x : new int[] {56, 82, 120}) {
+            int[] rows = x == 56 ? new int[] {68} : single && x == 120 ? new int[] {87} : new int[] {92, 110};
+            for (int y : rows) {
+                var n = new ScoreNoteEvent(0, x / (float) W, x == 56 ? 3 : y == 92 ? 1 : -2, 0, 1,
+                        y / (float) H, false, 0, 1, x == 56 ? alteration : ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                        0, 1, 0, 0, 30).withStemDirection(x == 56 ? direction : 1);
+                notes.add(IncomingTieGridScenes.make("DetectedNote", n,
+                        IncomingTieGridScenes.make("Component", 60, x - 5, x + 5, y - 4, y + 4, (float) x, (float) y),
+                        12f));
+            }
+        }
+        var rest = new ScoreRestEvent(0, X / (float) W, Y / (float) H, .13f, 0, 1, .5);
+        var m = OmrScoreInterpreter.class.getDeclaredMethod("dyadBulbRest", notes.get(0).getClass(),
+                List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class);
+        m.setAccessible(true);
+        if (partner) rest(gray, 106, Y);
+        if (partner) rest(raw, 106, Y);
+        var hits = (List<?>) m.invoke(null, notes.get(0), notes, List.of(new MeasureRegion(0, 1, 0, 1)),
+                existing ? List.of(rest) : List.of(), gray, raw, W, H);
+        if (hits == null) return null;
+        assertEquals(2, hits.size());
+        return (ScoreRestEvent) hits.get(0);
+    }
+
+    @Test public void stemlessBulbBesideDyadsCanBeARest() throws Exception {
+        var hit = bulb(0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, false, false, true);
+        assertNotNull(hit);
+        assertEquals(.5, hit.durationBeats(), 0);
+        assertEquals(X / (float) W, hit.positionInMeasure(), .02);
+    }
+
+    @Test public void preserveOwnedSignsStemsAndIncompleteVoices() throws Exception {
+        assertNull(bulb(1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, false, false, true));
+        assertNull(bulb(0, ScoreNoteEvent.ACCIDENTAL_SHARP, false, false, true));
+        assertNull(bulb(0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, true, false, true));
+        assertNull(bulb(0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, false, true, true));
+    }
+
+    @Test public void requireComplementaryRest() throws Exception {
+        assertNull(bulb(0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, false, false, false));
+    }
+
+    @Test public void bulbAloneCannotRemoveANote() throws Exception {
+        for (int y = Y + 1; y < Y + GAP; y++) Arrays.fill(raw, y * W, (y + 1) * W, (byte) 255);
+        assertNull(bulb(0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, false, false, true));
+    }
+
+    private ScorePageInterpretation beamedRest(double duration, boolean leading, int thickness, boolean broken) {
+        int width = 220, height = 170;
+        byte[] ink = new byte[width * height];
+        Arrays.fill(ink, (byte) 255);
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int x : new int[] {64, 134}) {
+            for (int y : new int[] {112, 80}) {
+                var n = new ScoreNoteEvent(0, x / (float) width, (112 - y) / 8, 0, 1, y / (float) height,
+                        false, 0, 1, 2, 0).withStemDirection(1);
+                if (x == 64) n = n.withFollowingRest(.5f).withLeadingRest(leading ? .5f : 0);
+                notes.add(n);
+                for (int j = y - 4; j <= y + 4; j++)
+                    Arrays.fill(ink, j * width + x - 8, j * width + x + 9, (byte) 0);
+            }
+            for (int j = 28; j <= 112; j++) ink[j * width + x + 8] = 0;
+        }
+        var rest = new ScoreRestEvent(0, .46f, .47f, .2f, 0, 1, duration);
+        var opening = new ScoreRestEvent(0, .12f, .47f, .2f, 0, 1, .5);
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withRests(leading ? List.of(opening, rest) : List.of(rest))
+                .withBeamSource(ScoreBeamSource.capture(0, notes.size(), List.of(), List.of()));
+        for (int j = 27; j < 27 + thickness; j++)
+            Arrays.fill(ink, j * width + 72, j * width + 143, (byte) 0);
+        var raw = ink.clone();
+        if (broken) for (int j = 27; j < 27 + thickness; j++)
+            Arrays.fill(raw, j * width + 89, j * width + 128, (byte) 255);
+        return PrintedBeamCompletion.apply(score, ink, raw, width, height,
+                List.of(new PlayingTechniqueDetector.Staff(48, 112, 16, 0, 1)));
+    }
+
+    @Test public void continuousEighthRailCanCrossLiteralRest() {
+        var score = beamedRest(.5, true, 9, false);
+        assertEquals(2, score.rests().size());
+        assertEquals(1, score.beamSource().groups().size());
+        assertEquals(List.of(1), score.beamSource().groups().get(0).bridges());
+    }
+
+    @Test public void brokenRailCannotCrossRest() {
+        assertTrue(beamedRest(.5, true, 9, true).beamSource().groups().isEmpty());
+    }
+
+    @Test public void thinRuleCannotCrossRest() {
+        assertTrue(beamedRest(.5, true, 1, false).beamSource().groups().isEmpty());
+    }
+
+    @Test public void differentRestValueOrMissingOpeningBlocksTransfer() {
+        assertTrue(beamedRest(.25, true, 9, false).beamSource().groups().isEmpty());
+        assertTrue(beamedRest(.5, false, 9, false).beamSource().groups().isEmpty());
+    }
+}

@@ -19,6 +19,76 @@ final class RepeatBarlineNoteAliases {
 
     private RepeatBarlineNoteAliases() {}
 
+    // Under perspective the staff frame can miss the closing rule by a
+    // full space. Anchor on the two isolated dots and test both vertical
+    // strokes along the same tilt before reclaiming a compact mask.
+    static boolean slopingRule(byte[] a, byte[] b, int w, int h, float gap,
+            int left, int right, int top, int bottom) {
+        if (!(gap >= 8 && gap <= 30) || right - left + 1 > gap * .85f
+                || bottom - top + 1 > gap * 1.1f || a == null || b == null
+                || a == b || a.length != (long) w * h || b.length != a.length) return false;
+        int x = (left + right) / 2, y = (top + bottom) / 2;
+        if (x < gap * 4 || x + gap * 4 >= w || y < gap * 5 || y + gap * 5 >= h) return false;
+        int half = Math.round(.16f * gap);
+        if (!both(a, b, y*w+x) || !both(a, b, y*w+x-half) && !both(a, b, y*w+x+half)) return false;
+        for (int sign : new int[]{-1, 1}) {
+            for (int shift = Math.round(1.24f * gap); shift <= 2.35f * gap; shift++) {
+                int dot = x + sign * shift;
+                for (int first = Math.round(y - gap * 2.2f); first <= y + gap * 1.2f; first++) {
+                    if (!isolated(a, b, w, dot, first, gap)) continue;
+                    for (int step = Math.round(.84f * gap); step <= gap * 1.17f; step++) {
+                        int last = first + step;
+                        for (int tilt = -2; tilt <= 2; tilt++) {
+                            if (!isolated(a, b, w, dot + tilt, last, gap)) continue;
+                            for (int drift = -3; drift <= 3; drift++) {
+                                float slope = drift * .055f;
+                                if (Math.abs(slope * step - tilt) > 2) continue;
+                                if (containsRule(a, b, w, gap, left, right, top, bottom,
+                                        sign, (first + last) / 2, slope)) return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean both(byte[] a, byte[] b, int i) {
+        return (a[i] & 255) < 132 && (b[i] & 255) < 143;
+    }
+
+    private static boolean isolated(byte[] a, byte[] b, int w, int x, int y, float gap) {
+        int i = y*w+x, radius = Math.max(1, Math.round(.11f * gap)), flank = Math.round(.48f * gap);
+        if (!both(a,b,i) || !both(a,b,i-radius) || !both(a,b,i+radius)
+                || !both(a,b,i-radius*w) || !both(a,b,i+radius*w)) return false;
+        return (a[i-flank]&255)>155 && (a[i+flank]&255)>155
+                && (b[i-flank]&255)>139 && (b[i+flank]&255)>139;
+    }
+
+    private static boolean containsRule(byte[] a, byte[] b, int w, float gap, int left, int right,
+            int top, int bottom, int sign, int mid, float slope) {
+        int x = Math.round((left+right)*.5f + slope*(mid-(top+bottom)*.5f) - .15f*gap);
+        int reach = Math.round(1.45f * gap), half = Math.round(.18f * gap);
+        int good = 0;
+        for (int dy = -reach; dy <= reach; dy++) {
+            int i = (mid+dy)*w+x+Math.round(dy*slope);
+            if (both(a,b,i) && both(a,b,i-half) && both(a,b,i+half)) good++;
+        }
+        if (good < .91f * (2*reach+1)) return false;
+        for (int d = Math.round(.58f * gap); d <= 1.12f * gap; d++) {
+            int thin = 0, paper = 0;
+            for (int dy = -reach; dy <= reach; dy++) {
+                int i = (mid+dy)*w+x+Math.round(dy*slope);
+                if (both(a,b,i+sign*d)) thin++;
+                int blank = i+sign*Math.round(.64f*d);
+                if ((a[blank]&255)>142 && (b[blank]&255)>120) paper++;
+            }
+            if (thin >= .86f*(2*reach+1) && paper >= .36f*(2*reach+1)) return true;
+        }
+        return false;
+    }
+
     /** An unclaimed mask component wholly inside a paired terminal rule is ink of
      * that rule. Test before assigning a head a pitch, stem or source owner. */
     static boolean terminalRuleHead(List<PlayingTechniqueDetector.Staff> staffs,

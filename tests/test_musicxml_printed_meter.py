@@ -39,3 +39,33 @@ class PrintedMeterMusicXmlTest(TestCase):
                     self.assertEqual(3, len(measures))
                     self.assertEqual(expected, [i for i, bar in enumerate(measures)
                                                 if bar.find("attributes/time") is not None])
+
+    def test_time_sign_requires_accepted_graphic_witness(self):
+        digest = 'a' * 64
+        context = unavailable(0, 1, 0)
+        context['origin'].update(width=160, height=120, rasterSha256=digest, labelsSha256=digest)
+        score = dict(measures=[dict(left=.1, top=.1, right=.9, bottom=.8)], clockContextSource=context)
+        page = dict(score=score, measureBeats=[4],
+                    events=[dict(startBeat=0, durationBeats=4, midi=60)])
+        with TemporaryDirectory() as scratch:
+            for n, glyph, symbol in [(2, '\U0001d135', 'cut'), (4, '\U0001d134', 'common')]:
+                witness = dict(ordinal=0, measure=0, text=glyph, numerator=n, denominator=n,
+                               bounds=dict(left=14, top=14, right=27, bottom=54), firstLine=14,
+                               gap=10, votes=2, sampledMembers=30, sampledSha256=digest,
+                               route='READER_BOUNDED', originalProducerAccepted=True, status='OBSERVATION')
+                digits = dict(witness, ordinal=1, text=f'{n}/{n}')
+                cases = [([witness], symbol), ([], None), ([digits], None),
+                         ([witness, digits], None), ([dict(witness, votes=1)], None),
+                         ([dict(witness, originalProducerAccepted=False)], None),
+                         ([dict(witness, status='CONTRARY')], None),
+                         ([dict(witness, sampledMembers=0)], None),
+                         ([dict(witness, text='\U0001d134' if n == 2 else '\U0001d135')], None)]
+                for rows, expected in cases:
+                    with self.subTest(n=n, rows=rows):
+                        score['meterChanges'] = [dict(measureIndex=0, numerator=n, denominator=n)]
+                        context['meters'] = rows
+                        path = Path(scratch) / 'sign.musicxml'
+                        write_musicxml(dict(pages=[page]), path)
+                        time = ElementTree.parse(path).find('part/measure/attributes/time')
+                        self.assertEqual((str(n), str(n)), (time.findtext('beats'), time.findtext('beat-type')))
+                        self.assertEqual(expected, time.get('symbol'))

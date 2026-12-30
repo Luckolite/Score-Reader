@@ -316,6 +316,8 @@ public final class Main {
                     if (grid.needsDetail()) {
                         result.put("measureGridUncertain", true);
                         result.put("structureReviewRequested", true);
+                        if (physicalPage >= 0 && reduced == 0 && base.gray() == gray)
+                            result.put("reviewFrameVersion", 1);
                     }
                     if (grid.needsDetail() || reduced > 0 || physicalPage > 0 || width == 2048
                             || !score.meterChanges().isEmpty()) result.put("deepReviewRequested", true);
@@ -813,10 +815,13 @@ public final class Main {
         return at == oldEvents.size() && newEvents.size() > at;
     }
 
-    private static CameraPerspective.Rasters readReviewRaster(Path packet, byte[] preview,
+    private record ReviewPacket(CameraPerspective.Rasters raster, ReviewFrameObservation.Pair observation) {}
+
+    private static ReviewPacket readReviewRaster(Path packet, byte[] preview, int page,
             int width, int height, int target) throws IOException, java.security.NoSuchAlgorithmException {
         try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(packet)))) {
-            if (!Arrays.equals(in.readNBytes(32), java.security.MessageDigest.getInstance("SHA-256").digest(preview)))
+            byte[] parent = java.security.MessageDigest.getInstance("SHA-256").digest(preview);
+            if (!Arrays.equals(in.readNBytes(32), parent))
                 throw new IOException("Review does not match page");
             int h = in.readInt();
             if (h <= 0 || (long) h * target > 20_000_000
@@ -826,8 +831,9 @@ public final class Main {
             in.readFully(raw);
             in.readFully(mask);
             in.readFully(corrected);
-            if (in.read() != -1) throw new IOException("Trailing review bytes");
-            return new CameraPerspective.Rasters(mask, raw, corrected, target, h);
+            var observed = ReviewFrameObservation.readOptional(in, parent, page, width, height,
+                    target, h, raw, mask, corrected);
+            return new ReviewPacket(new CameraPerspective.Rasters(mask, raw, corrected, target, h), observed);
         }
     }
 
@@ -837,7 +843,8 @@ public final class Main {
             RecognitionReview.ReviewRequest request, int reduced, ReadFrame base,
             MeasureGridReview.Evidence grid) throws Exception {
         int target = reduced > 0 ? reduced : RecognitionReview.retryWidth(width);
-        var raster = readReviewRaster(response, preview, width, height, target);
+        var packet = readReviewRaster(response, preview, physicalPage, width, height, target);
+        var raster = packet.raster();
         int h = raster.height();
         byte[] raw = raster.gray(), mask = raster.labels(), corrected = raster.corrected();
         if (!TablatureDecoder.detect(raw, target, h).isEmpty()) return null;
@@ -857,6 +864,11 @@ public final class Main {
                         && MeasureGridReview.comparable(sourceHeads(original, width, height),
                                 sourceHeads(candidate, target, h));
             if (improvesGrid) {
+                var support = packet.observation();
+                if (support != null && primary != null && base != null && base.gray() == preview
+                        && fresh.gray() == raw && reduced == 0
+                        && !GridFrameWitnesses.preserves(primary, support.before(), alternate, support.after()))
+                    return null;
                 candidate.put("reviewAccepted", true);
                 return candidate;
             }
@@ -1058,7 +1070,7 @@ public final class Main {
         int width = primaryRaster.width(), height = primaryRaster.height();
         int target = RecognitionReview.retryWidth(width);
         try {
-            var raster = readReviewRaster(packet, primaryRaster.gray(), width, height, target);
+            var raster = readReviewRaster(packet, primaryRaster.gray(), -1, width, height, target).raster();
             if (!TablatureDecoder.detect(raster.gray(), target, raster.height()).isEmpty()) return null;
             var result = decodePage(raster.labels(), raster.gray(), raster.corrected(), target, raster.height(),
                     annotations, physicalPage, meter, key, violin, true, rescue);
@@ -1151,14 +1163,17 @@ public final class Main {
             var paper = CameraPaperBoundary.detect(gray, width, height);
             if (paper != null) paper = paper.recoveryBoundary(decoded.score());
             if (paper != null) {
-                var clean = retryCameraPage(paper, decoded.score(), labels, gray, decoderGray,
-                        width, height, annotations, physicalPage, initialMeter, initialKey, standardViolin);
-                if (clean != null) {
-                    labels = clean.rasters().labels();
-                    gray = clean.rasters().gray();
-                    decoderGray = clean.rasters().companion();
-                    preparedTabs = clean.tabs();
-                    decoded = clean.decoded();
+                try (var meterRetry = SourceMeterCropExchange.cameraRetry(gray)) {
+                    var clean = retryCameraPage(paper, decoded.score(), labels, gray, decoderGray,
+                            width, height, annotations, physicalPage, initialMeter, initialKey, standardViolin);
+                    if (clean != null) {
+                        if (meterRetry != null) meterRetry.acceptRetry();
+                        labels = clean.rasters().labels();
+                        gray = clean.rasters().gray();
+                        decoderGray = clean.rasters().companion();
+                        preparedTabs = clean.tabs();
+                        decoded = clean.decoded();
+                    }
                 }
             }
         }

@@ -20,6 +20,34 @@ final class MeasureBoundaryColumns {
     static List<Integer> measureBoundaries(
             BitSet columns, int width, int[] seedRows, float gap, int left, int right,
             float slope, StaffPitchTrack track, PrintedQuarterRestBoundary restBoundaries, int minimumGap) {
+        return measureBoundaries(columns, width, seedRows, gap, left, right, slope, track,
+                restBoundaries, minimumGap, null);
+    }
+
+    /** The blank margin beyond a terminal stroke is not another measure. */
+    static List<Integer> outerBoundaries(
+            BitSet columns, int width, int[] seedRows, float gap, int left, int[] printed,
+            float slope, StaffPitchTrack track, PrintedQuarterRestBoundary restBoundaries) {
+        return measureBoundaries(columns, width, seedRows, gap, left, width - 1, slope, track,
+                restBoundaries, minimumMeasureGap(width, gap), printed);
+    }
+
+    private static boolean closesRules(int[] printed, int x, float gap) {
+        if (printed == null || gap < 5 || !Float.isFinite(gap)) return false;
+        int span = Math.round(gap);
+        if (x < span * 2 || x + span >= printed.length) return false;
+        // Require a full gap of independently visible rules before the stroke,
+        // and no continuation after its immediate footprint.
+        if (!StaffEndpointInk.continuousStaffExtension(printed, x - 2 * span, x - span)) return false;
+        for (int i = x + Math.max(2, span / 2); i < printed.length; i++)
+            if (printed[i] >= 3) return false;
+        return true;
+    }
+
+    private static List<Integer> measureBoundaries(
+            BitSet columns, int width, int[] seedRows, float gap, int left, int right,
+            float slope, StaffPitchTrack track, PrintedQuarterRestBoundary restBoundaries,
+            int minimumGap, int[] printed) {
         List<Integer> boundaries = new ArrayList<>();
         boundaries.add(left);
         // Clip each run before taking its midpoint, including a run crossing a shortened right edge.
@@ -30,7 +58,7 @@ final class MeasureBoundaryColumns {
             int candidate = (runStart + runEnd) / 2;
             next = columns.nextSetBit(end + 1);
             if (candidate - boundaries.get(boundaries.size() - 1) < minimumGap) continue;
-            if (right - candidate < minimumGap) continue;
+            if (right - candidate < minimumGap && !closesRules(printed, candidate, gap)) continue;
             if (restBoundaries != null) {
                 float[] local = track == null ? null : track.at(candidate);
                 float shift = slope * (candidate - width / 2f);

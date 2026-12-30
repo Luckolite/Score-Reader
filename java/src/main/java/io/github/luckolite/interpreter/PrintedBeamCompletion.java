@@ -1234,14 +1234,41 @@ final class PrintedBeamCompletion {
         return linked(score, p, a, b, false);
     }
 
+    // A single rail may continue over an eighth rest between two dyads.
+    // Keep requiring the same physical connection on each exposure.
+    private static boolean pairedEighthRest(ScorePageInterpretation score, Planes p, BeamStem a, BeamStem b) {
+        var left = a.note;
+        var right = b.note;
+        if (p.raw == p.prepared || !sameStaffBar(left, right) || !samePage(a.column, b.column)
+                || a.column.members().size() != 2 || b.column.members().size() != 2
+                || left.beamCount() != 1 || right.beamCount() != 1
+                || left.stemDirection() != 1 || right.stemDirection() != 1
+                || left.tupletDivisor() != 1 || right.tupletDivisor() != 1
+                || left.augmentationDots() != 0 || right.augmentationDots() != 0
+                || left.leadingRestBeats() != .5f || left.followingRestBeats() != .5f
+                || right.leadingRestBeats() != 0 || right.followingRestBeats() != 0) return false;
+        boolean before = false, between = false;
+        for (var r : score.rests()) {
+            if (r.measureIndex() != left.measureIndex()) continue;
+            if (r.staffCount() != 1 || r.durationBeats() != .5 || r.kind() != ScoreRestEvent.Kind.LITERAL)
+                return false;
+            if (!before && r.positionInMeasure() < left.positionInMeasure()) before = true;
+            else if (!between && r.positionInMeasure() > left.positionInMeasure()
+                    && r.positionInMeasure() < right.positionInMeasure()) between = true;
+            else return false;
+        }
+        return before && between;
+    }
+
     private static boolean linked(ScorePageInterpretation score, Planes p, BeamStem a, BeamStem b, boolean search) {
-        for (var r : score.rests())
+        boolean bridged = a.note.followingRestBeats() == .5f && pairedEighthRest(score, p, a, b);
+        if (!bridged) for (var r : score.rests())
             if (r.measureIndex() == a.note.measureIndex() && r.staffIndex() == a.note.staffIndex()
                     && r.positionInMeasure() > a.note.positionInMeasure()
                     && r.positionInMeasure() < b.note.positionInMeasure()) return false;
         if (a.note.staffCount() != b.note.staffCount() || a.note.tupletNormalNotes() != b.note.tupletNormalNotes()
                 || (!search && a.note.beamCount() != b.note.beamCount()) || a.note.tupletDivisor() != b.note.tupletDivisor()
-                || !samePage(a.column, b.column) || a.note.followingRestBeats() > 0 || b.note.leadingRestBeats() > 0)
+                || !samePage(a.column, b.column) || !bridged && a.note.followingRestBeats() > 0 || b.note.leadingRestBeats() > 0)
             return false;
         if (search) {
             int dir = a.note.stemDirection();

@@ -158,4 +158,31 @@ final class CaptionedRepeatEdge {
         Arrays.sort(samples);
         return (samples[samples.length / 2] + samples[(samples.length - 1) / 2]) * .5;
     }
+
+    // A camera blur can close the paper slit between the thin and heavy rails.
+    // Require a lighter valley between separate dark cores in several staff spaces.
+    static Witness closingAtRoof(byte[] ink, int width, int height, float anchor, float nominal, float gap) {
+        if (!(gap >= 8 && gap <= 30 && anchor >= 9 * gap && anchor < width - 5 * gap
+                && nominal >= 5 * gap && nominal < height - 5 * gap)) return null;
+        int center = staffCenter(ink, width, nominal, gap, Math.round(anchor - 8 * gap), Math.round(anchor - 4 * gap));
+        if (center < 0) return null;
+        var rails = uprightInk(ink, width, center, gap, Math.round(anchor - 1.8f * gap),
+                Math.round(anchor + 1.8f * gap));
+        if (rails.isEmpty() || rails.size() > 2) return null;
+        int first = rails.get(0).first(), last = rails.get(rails.size() - 1).last();
+        if (last - first < .9f * gap || last - first > 1.75f * gap) return null;
+        var dots = pairedDots(ink, width, center, gap, first, -1);
+        if (dots == null || Math.abs(dots.center() - center) > gap * .48f) return null;
+        int inset = Math.round(.25f * gap);
+        for (int slit = first + inset; slit < first + gap * .70f && slit + inset * 2 <= last; slit++) {
+            int clear = 0;
+            for (int y = Math.round(center - 1.6f * gap); y < center + 1.6f * gap; y++) {
+                int i = y * width + slit;
+                int core = Math.max(ink[i - inset] & 255, Math.max(ink[i + inset] & 255, ink[i + 2 * inset] & 255));
+                if (core < 116 && (ink[i] & 255) >= core + 38) clear++;
+            }
+            if (clear >= .73f * gap) return new Witness(slit / (float) width, center, dots);
+        }
+        return null;
+    }
 }

@@ -80,4 +80,26 @@ public final class IndependentShaftClockTest {
                 c.restCount(), c.partWords(), c.numbers(), c.meters(), c.printedValues(),
                 c.glyphLedgers(), c.restValues(), groups, c.syncAnchors(), c.missing()));
     }
+
+    @Test public void displacedClosingShaftKeepsTheWrittenEighthWhenRestAndChordsClose() {
+        var notes = List.of(
+                note(.20f, 0, 2).withLeadingRest(.25f), note(.21f, 4, 2).withLeadingRest(.25f),
+                note(.33f, 0, 1), note(.34f, 4, 1),
+                note(.52f, 1, 2), note(.53f, 4, 2),
+                note(.64f, 1, 2), note(.65f, 4, 2),
+                note(.77f, 1, 2), note(.78f, 4, 2),
+                note(.90f, 0, 2), note(.924f, 3, 2));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .2f, .8f)), notes);
+        var columns = List.of(List.of(0, 1), List.of(2, 3), List.of(4, 5),
+                List.of(6, 7), List.of(8, 9), List.of(10, 11));
+        var complete = withContacts(score, ScoreClockContextSource.Status.SOURCE_PREMISE, columns);
+        try (var session = ScoreNoteTiming.beginTimingSession(complete)) {
+            for (var note : notes.subList(2, 4))
+                assertEquals(.5, ScoreNoteTiming.resolvedWrittenDurationBeats(note, notes, 2), .0001);
+        }
+        var partial = withContacts(score, ScoreClockContextSource.Status.SOURCE_PREMISE, columns.subList(1, 6));
+        try (var session = ScoreNoteTiming.beginTimingSession(partial)) {
+            assertEquals(.25, ScoreNoteTiming.resolvedWrittenDurationBeats(notes.get(2), notes, 2), .0001);
+        }
+    }
 }

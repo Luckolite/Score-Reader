@@ -82,4 +82,35 @@ public final class HookPocketTest {
             page.labels[(TIP + x + 8) * W + X + x] = OmrMeasurePostProcessor.NOTEHEAD;
         assertFalse(page.owned(14.5f));
     }
+
+    private static Page offsetTriple(int shift) {
+        var page = new Page();
+        for (int x = 1; x <= 7; x++) {
+            for (int y = TIP; y <= Y; y++) {
+                page.labels[y * W + X + x] = 0;
+                page.ink[y * W + X + x] = (byte) 255;
+            }
+            for (int row : new int[] {1, 2, 7, 8, 15})
+                page.put(X + x, TIP + x + row + shift, OmrMeasurePostProcessor.SYMBOL);
+        }
+        page.raw = page.ink.clone();
+        return page;
+    }
+
+    @Test public void adjacentTipRowMustAgreeAcrossAllThreeReturns() throws Exception {
+        var page = offsetTriple(-2);
+        assertTrue(page.owned(14.5f));
+        assertTrue(offsetTriple(2).owned(14.5f));
+        page.raw = offsetTriple(2).ink;
+        assertFalse(page.owned(14.5f));
+        page.raw = page.ink.clone();
+        for (int x = 1; x <= 7; x++) page.raw[(TIP + x + 13) * W + X + x] = (byte) 255;
+        assertFalse(page.owned(14.5f));
+    }
+
+    @Test public void adjacentTipDoesNotEraseEvenWeakObservedHeadEvidence() throws Exception {
+        var page = offsetTriple(-2);
+        page.labels[(TIP + 9) * W + X + 3] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertFalse(page.owned(14.5f));
+    }
 }

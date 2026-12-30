@@ -373,6 +373,8 @@ final class ArtificialHarmonics {
                     pairedTouch = upper;
                     break;
                 }
+            if (pairedTouch != null && filledOpeningFourth(n, pairedTouch, notes, m, gray, original, w, h, gap))
+                continue;
             if (pairedTouch != null && sharedFilledStem(n, pairedTouch, notes, replacements,
                     m, x, gap, original, w, h)) continue;
             if (pairedTouch != null && ownsIndependentDot(n, pairedTouch, m, gray, original, w, h, gap))
@@ -2164,5 +2166,42 @@ final class ArtificialHarmonics {
 
     static boolean dark(byte[] g, int w, int h, int x, int y) {
         return x >= 0 && x < w && y >= 0 && y < h && (g[y * w + x] & 255) < 165;
+    }
+
+    // A displaced filled upper head can leave a white pocket directly
+    // above the lower one. Check the actual center before discarding a
+    // repeated beamed fourth as a harmonic touch.
+    static boolean filledOpeningFourth(ScoreNoteEvent low, ScoreNoteEvent high, List<ScoreNoteEvent> notes,
+            MeasureRegion bar, byte[] prepared, byte[] source, int w, int h, float gap) {
+        if (low.staffCount()!=1 || high.staffCount()!=1 || low.beamCount()!=2 || high.beamCount()!=2
+                || low.stemDirection()!=1 || high.stemDirection()!=1 || low.leadingRestBeats()!=.25
+                || high.leadingRestBeats()!=.25 || low.staffStep()+3!=high.staffStep() || high.measureIndex()!=low.measureIndex()
+                || low.crossStaffBeam() || high.crossStaffBeam() || prepared==source || source==null
+                || prepared==null || source.length!=(long)w*h || source.length!=prepared.length
+                || !(gap>=8 && gap<=28)) return false;
+        float span=(bar.right()-bar.left())*w;
+        float x=bar.left()*w+high.positionInMeasure()*span;
+        float y=high.pageY()*h;
+        if (!filledQuarterCore(prepared,w,h,x,y,gap) || !filledQuarterCore(source,w,h,x,y,gap)) return false;
+        for (var next : notes) {
+            if (next.measureIndex()!=low.measureIndex() || next.staffStep()!=high.staffStep()
+                    || next.beamCount()!=1 || next.stemDirection()!=1 || next.staffCount()!=1) continue;
+            float nx=bar.left()*w+next.positionInMeasure()*span;
+            float ny=next.pageY()*h;
+            if (nx-x<2*gap || nx-x>4*gap || Math.abs(ny-y)>.4f*gap
+                    || !filledQuarterCore(prepared,w,h,nx,ny,gap)
+                    || !filledQuarterCore(source,w,h,nx,ny,gap)) continue;
+            for (var base : notes) {
+                if (base.measureIndex()!=low.measureIndex() || base.staffCount()!=1 || base.stemDirection()!=1
+                        || base.beamCount()!=1 || base.staffStep()!=low.staffStep()
+                        || Math.abs(base.positionInMeasure()-next.positionInMeasure())*span>.4f*gap) continue;
+                float bx=bar.left()*w+base.positionInMeasure()*span;
+                float by=base.pageY()*h;
+                if (Math.abs((by-ny)-(low.pageY()*h-y))<.25f*gap
+                        && filledQuarterCore(prepared,w,h,bx,by,gap)
+                        && filledQuarterCore(source,w,h,bx,by,gap)) return true;
+            }
+        }
+        return false;
     }
 }

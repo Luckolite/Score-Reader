@@ -15,7 +15,7 @@ final class ScoreSystemGeometry {
     private static final float MIN_SYSTEM_HEADER_SHIFT = .035f;
     private static final float MAX_SYSTEM_HEADER_SHIFT = .30f;
 
-    static SystemProfile systemProfile(List<ScoreNoteEvent> sameStaff) {
+    static SystemProfile systemProfile(List<ScoreNoteEvent> sameStaff, List<ScoreNoteEvent> allNotes) {
         if (sameStaff.stream().anyMatch(note -> !Float.isFinite(note.pageY()))) {
             List<ScoreNoteEvent> finite = new ArrayList<>();
             for (ScoreNoteEvent note : sameStaff)
@@ -53,6 +53,8 @@ final class ScoreSystemGeometry {
         }
         if (systemFirstPositions.size() < 2 || ordinaryFirstPositions.isEmpty())
             return new SystemProfile(0, openingMeasures);
+        if (recurringPair(allNotes, sameStaff.get(0), openingMeasures))
+            systemFirstPositions.remove(0);
         float normalInset = lowerQuartile(ordinaryFirstPositions);
         float systemInset = lowerQuartile(systemFirstPositions);
         // systemInset = header + (1 - header) * normalInset. Solve for the
@@ -61,6 +63,40 @@ final class ScoreSystemGeometry {
         if (!Float.isFinite(shift) || shift < MIN_SYSTEM_HEADER_SHIFT) shift = 0;
         return new SystemProfile(Math.min(MAX_SYSTEM_HEADER_SHIFT, shift), openingMeasures);
     }
+
+    // A part entering after a solo system may start beside a repeat or a
+    // changed key. Only the later aligned openings measure the repeating
+    // header. Check both staves so a single displaced voice cannot set it.
+    private static boolean recurringPair(List<ScoreNoteEvent> notes, ScoreNoteEvent entry,
+            java.util.Set<Integer> openings) {
+        if (entry.staffCount() != 2 || entry.measureIndex() == 0 || openings.size() < 3) return false;
+        var first = new java.util.HashMap<Integer, float[]>();
+        boolean solo = false;
+        for (ScoreNoteEvent n : notes) {
+            if (n == null) continue;
+            int bar = n.measureIndex();
+            if (bar == entry.measureIndex() - 1) {
+                if (n.staffCount() != 1) return false;
+                solo = true;
+            }
+            if (bar <= entry.measureIndex() || !openings.contains(bar)) continue;
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1
+                    || !Float.isFinite(n.positionInMeasure())) return false;
+            var pair = first.computeIfAbsent(bar, ignored -> new float[]{1, 1});
+            pair[n.staffIndex()] = Math.min(pair[n.staffIndex()], n.positionInMeasure());
+        }
+        if (!solo || first.size() + 1 != openings.size()) return false;
+        float left = 1, right = 0;
+        for (float[] pair : first.values()) {
+            if (Math.abs(pair[0] - pair[1]) > ScoreNoteTiming.CROSS_STAFF_ONSET_POSITION) return false;
+            left = Math.min(left, Math.min(pair[0], pair[1]));
+            right = Math.max(right, Math.max(pair[0], pair[1]));
+        }
+        return left > ScoreNoteTiming.MAX_ORDINARY_MEASURE_INSET
+                && right <= ScoreNoteTiming.MAX_LEARNABLE_MEASURE_INSET
+                && right - left <= ScoreNoteTiming.LEARNED_INSET_TOLERANCE;
+    }
+
 
     static float correctedSystemPosition(float position, float headerShift) {
         float safe = Math.max(0, Math.min(1, position));

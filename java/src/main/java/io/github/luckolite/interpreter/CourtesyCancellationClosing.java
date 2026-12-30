@@ -301,7 +301,7 @@ final class CourtesyCancellationClosing {
         int top = Math.round(frame[0] - 4 * gap);
         if (top < gap * 3 || frame[0] >= height - gap * 3) return null;
         var closing = closedDoubleRule(normalized, source, width,
-                edge - Math.round(gap * .65f), edge + Math.round(gap * .65f), top, gap);
+                edge - Math.round(gap * .65f), edge + Math.round(gap * .65f), top, gap, tailEnd);
         if (closing == null || Math.abs(closing.center() - edge) > gap * .85f) return null;
         int end = tailEnd >= 0 ? tailEnd : Math.min(width - 2, closing.center() + Math.round(gap * 3));
         if (end >= width - 1 || end < closing.center() + gap * 1.65f) return null;
@@ -388,6 +388,11 @@ final class CourtesyCancellationClosing {
 
     private static ClosingRule closedDoubleRule(byte[] normalized, byte[] source, int width,
             int from, int to, int top, float gap) {
+        return closedDoubleRule(normalized, source, width, from, to, top, gap, -1);
+    }
+
+    private static ClosingRule closedDoubleRule(byte[] normalized, byte[] source, int width,
+            int from, int to, int top, float gap, int tailEnd) {
         var borders = new ArrayList<Integer>();
         int limit = Math.round(gap * .4f);
         for (int left = from; left <= to; left++) {
@@ -405,7 +410,19 @@ final class CourtesyCancellationClosing {
         if (borders.isEmpty()) return null;
         borders.sort(Integer::compareTo);
         int first = borders.get(0), last = borders.get(borders.size() - 1);
-        return last - first <= gap * .65f ? new ClosingRule(borders.get(borders.size() / 2), last) : null;
+        if (last - first <= gap * .65f) return new ClosingRule(borders.get(borders.size() / 2), last);
+        // A natural shaft can pair with the final barline. Accept a split vote
+        // only when every competing edge belongs to the same two-plane sign.
+        if (tailEnd <= last || tailEnd >= width - 1) return null;
+        int split = 1;
+        while (split < borders.size() && borders.get(split) - first <= gap * .65f) split++;
+        if (split < 3 || split * 2 <= borders.size()
+                || borders.get(split) - borders.get(split - 1) < gap * .55f) return null;
+        int center = borders.get(split / 2);
+        var sign = cancellation(normalized, source, width, center, tailEnd, top, gap, false);
+        if (sign == null || sign.left() <= borders.get(split - 1)
+                || borders.get(split) < sign.left() || last > sign.right()) return null;
+        return new ClosingRule(center, borders.get(split - 1));
     }
 
     private record Cancellation(int left, int right, int top, int bottom, float pitchY) {

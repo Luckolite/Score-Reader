@@ -31,6 +31,17 @@ public final class OpeningBraceFallbackTest {
         assertTrue(GrandStaffDynamics.hasBrace(gray, W, H, BEFORE_FIRST_ATTACK, TOP, BOTTOM, GAP));
     }
 
+    @Test public void registeredCuspCountsOnlyBlankRows() {
+        byte[] gray = page();
+        drawSplitBrace(gray);
+        Arrays.fill(gray, 150 * W, 150 * W + RULE - 6, (byte) 255);
+        assertTrue(GrandStaffDynamics.braceBesideOpeningRule(
+                gray, W, H, BEFORE_FIRST_ATTACK, TOP, BOTTOM, GAP, true));
+        Arrays.fill(gray, 149 * W, 149 * W + RULE - 6, (byte) 255);
+        assertFalse(GrandStaffDynamics.braceBesideOpeningRule(
+                gray, W, H, BEFORE_FIRST_ATTACK, TOP, BOTTOM, GAP, true));
+    }
+
     private static void drawSplitBrace(byte[] gray) {
         float[] positions = {0, .2f, .36f, .5f, .63f, .80f, 1};
         int[] columns = {109, 94, 102, 86, 102, 94, 109};

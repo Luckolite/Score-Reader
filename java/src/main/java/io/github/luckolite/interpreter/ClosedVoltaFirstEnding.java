@@ -210,8 +210,16 @@ final class ClosedVoltaFirstEnding {
 
     /** Find a stable isolated numeral over several thresholds between local ink and paper. */
     private static SelectorBox contrastTwo(byte[] ink, int width, int height, int close, int roof, float gap) {
-        int left = close + Math.round(.66f * gap), right = close + Math.round(2.9f * gap);
-        int top = roof + Math.max(2, Math.round(.12f * gap)), bottom = roof + Math.round(1.9f * gap);
+        return contrastDigit(ink, width, height, close, roof, gap, 2, false);
+    }
+
+    private static final float[] TURN_LEVELS = {.12f, .16f, .20f, .24f, .28f, .32f, .36f, .4f, .44f, .48f, .52f};
+
+    private static SelectorBox contrastDigit(byte[] ink, int width, int height, int close, int roof,
+            float gap, int value, boolean turned) {
+        int left = close + Math.round((!turned ? .66f : .23f) * gap), right = close + Math.round(2.9f * gap);
+        int top = roof + Math.max(2, Math.round((!turned ? .12f : .28f) * gap));
+        int bottom = roof + Math.round((!turned ? 1.9f : 2.2f) * gap);
         if (left < 0 || top < 0 || right >= width || bottom >= height) return null;
         int w = right - left + 1, h = bottom - top + 1;
         if ((long) w * h > 16_384) return null;
@@ -223,7 +231,7 @@ final class ClosedVoltaFirstEnding {
         byte[] mask = new byte[w * h];
         var boxes = new ArrayList<SelectorBox>();
         SelectorBox best = null;
-        for (float contrast : CONTRAST_LEVELS) {
+        for (float contrast : !turned ? CONTRAST_LEVELS : TURN_LEVELS) {
             int threshold = dark + Math.round((paper - dark) * contrast);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++)
@@ -235,18 +243,19 @@ final class ClosedVoltaFirstEnding {
                 int glyphWidth = component.right - component.left + 1;
                 int glyphHeight = component.bottom - component.top + 1;
                 if (component.left == 0 || component.top == 0 || component.right == w - 1
-                        || component.bottom == h - 1 || component.left > .92f * gap || component.top > .66f * gap
-                        || glyphWidth < .40f * gap || glyphWidth > 1.45f * gap
-                        || glyphHeight < .76f * gap || glyphHeight > 1.64f * gap) continue;
+                        || component.bottom == h - 1
+                        || component.left > (!turned ? .92f : 1.3f) * gap || component.top > (!turned ? .66f : .8f) * gap
+                        || glyphWidth < (value == 1 ? .28f : .40f) * gap || glyphWidth > 1.45f * gap
+                        || glyphHeight < .76f * gap || glyphHeight > (!turned ? 1.64f : 1.8f) * gap) continue;
                 var reading = JoinedDigitTemplates.inspect(mask, w, h, new BitSet(),
                         component.left, component.top, component.right, component.bottom, () -> {}, true);
                 if (reading == null) continue;
                 float margin = reading.best() - reading.runner();
-                if (reading.best() != reading.scores()[2]) {
+                if (reading.best() != reading.scores()[value]) {
                     if (reading.best() > .70f && margin > .11f) return null;
                     continue;
                 }
-                if (reading.best() < .59f || margin < .015f) continue;
+                if (reading.best() < (!turned ? .59f : .55f) || margin < .015f) continue;
                 if (candidate != null) return null;
                 candidate = new SelectorBox(left + component.left, top + component.top, margin);
             }
@@ -305,10 +314,15 @@ final class ClosedVoltaFirstEnding {
 
     private static Hook hook(byte[] ink, int width, int height, PlayingTechniqueDetector.Staff staff,
             int nominal, int armDirection, Hook left) {
+        return hook(ink, width, height, staff, nominal, armDirection, left, 2.12f);
+    }
+
+    private static Hook hook(byte[] ink, int width, int height, PlayingTechniqueDetector.Staff staff,
+            int nominal, int armDirection, Hook left, float clearance) {
         float gap = staff.gap();
         int xInset = Math.round(.9f * gap), arm = Math.round(2.9f * gap), depth = Math.round(1.55f * gap);
         int top = Math.max(2, Math.round(staff.top() - 7f * gap));
-        int bottom = Math.min(height - depth - 2, Math.round(staff.top() - 2.12f * gap));
+        int bottom = Math.min(height - depth - 2, Math.round(staff.top() - clearance * gap));
         Hook best = null;
         int most = -1;
         for (int x = nominal - xInset; x <= nominal + xInset; x++) {
@@ -455,6 +469,72 @@ final class ClosedVoltaFirstEnding {
             int inkRows = 0;
             for (int y = start + 1; y <= start + needed; y++) if (darkCenter(ink, width, x, y)) inkRows++;
             if (inkRows >= .83f * needed) return true;
+        }
+        return false;
+    }
+
+    // The first ending closes at a system break. The following open roof
+    // belongs to the new row and has its own printed selector and slope.
+    static EndingPair acrossBreak(List<MeasureRegion> bars, int boundary, PlayingTechniqueDetector.Staff high,
+            PlayingTechniqueDetector.Staff low, byte[] prepared, byte[] source, int w, int h) {
+        int left = Math.round(bars.get(boundary - 1).left() * w), right = Math.round(bars.get(boundary - 1).right() * w);
+        float gap = high.gap();
+        if (right - left < 8 * gap) return null;
+        var first = acrossHook(prepared, w, h, high, left);
+        var original = acrossHook(source, w, h, high, left);
+        if (first == null || original == null || !near(first, original, gap)
+                || !pairedDigit(first, original, prepared, source, w, h, gap, 1)) return null;
+        var close = hook(prepared, w, h, high, right, -1, first);
+        var closeRaw = hook(source, w, h, high, right, -1, original);
+        if (close == null || closeRaw == null || !near(close, closeRaw, gap)
+                || !roof(prepared, w, h, first, close, gap) || !roof(source, w, h, original, closeRaw, gap)) return null;
+        int start = Math.round(bars.get(boundary).left() * w);
+        var next = acrossHook(prepared, w, h, low, start);
+        var nextRaw = acrossHook(source, w, h, low, start);
+        if (next == null || nextRaw == null || !near(next, nextRaw, low.gap())
+                || !pairedDigit(next, nextRaw, prepared, source, w, h, low.gap(), 2)) return null;
+        int end = -1;
+        for (int i = boundary; i < bars.size(); i++) {
+            var bar = bars.get(i);
+            float mid = (low.top() + low.bottom()) / (2 * h);
+            if (mid < bar.top() || mid > bar.bottom()) break;
+            int edge = Math.round(bar.right() * w);
+            if (!openTail(prepared, w, h, next, edge, low.gap())
+                    || !openTail(source, w, h, nextRaw, edge, low.gap())) continue;
+            if (end >= 0) return null;
+            end = i + 1;
+        }
+        if (end < 0) return null;
+        return new EndingPair(
+                new PrintedEndingBrackets.Mark(boundary - 1, boundary, List.of(1), "1", first.x() / (float) w, 0, 1),
+                new PrintedEndingBrackets.Mark(boundary, end, List.of(2), "2", next.x() / (float) w, 0, 1, true, false));
+    }
+
+    private static Hook acrossHook(byte[] ink, int width, int height, PlayingTechniqueDetector.Staff staff, int x) {
+        return hook(ink, width, height, staff, x, 1, null, 1.55f);
+    }
+
+    private static boolean pairedDigit(Hook first, Hook second, byte[] prepared, byte[] source,
+            int w, int h, float gap, int value) {
+        var a = contrastDigit(prepared, w, h, first.x(), first.roofY(), gap, value, true);
+        var b = contrastDigit(source, w, h, second.x(), second.roofY(), gap, value, true);
+        return a != null && b != null && Math.abs(a.left() - b.left()) <= .24f * gap
+                && Math.abs(a.top() - b.top()) <= .24f * gap;
+    }
+
+    private static boolean openTail(byte[] ink, int w, int h, Hook start, int edge, float gap) {
+        int width = edge - start.x(), arm = Math.round(gap);
+        if (width < 6 * gap || edge + 2 * arm >= w) return false;
+        int extent = Math.round(.035f * width);
+        for (int y = start.roofY() - extent; y <= start.roofY() + extent; y++) {
+            if (y < 4 || y + 2 * gap >= h || !nearRoofInk(ink, w, edge - arm, y)
+                    || !roof(ink, w, h, start, new Hook(edge, y), gap)) continue;
+            int stop = edge + arm;
+            while (stop > edge - arm && !nearRoofInk(ink, w, stop, y)) stop--;
+            if (stop <= edge - arm || stop >= edge + arm) continue;
+            int below = 0;
+            for (int d = 3; d < gap; d++) if (darkCenter(ink, w, stop, y + d)) below++;
+            if (below < gap * .35f) return true;
         }
         return false;
     }

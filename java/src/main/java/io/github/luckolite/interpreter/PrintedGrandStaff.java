@@ -115,54 +115,8 @@ final class PrintedGrandStaff {
     /** Independently connected G/F rows recur at the same station in a larger ensemble. */
     static Pair ensemblePair(List<PlayingTechniqueDetector.Staff> rows, ScorePageInterpretation score,
             byte[] source, byte[] corrected, int width, int height) {
-        if (source == null || corrected == null || source == corrected || source.length != (long) width * height
-                || corrected.length != source.length || score.notes().isEmpty()) return null;
-        int count = score.notes().get(0).staffCount();
-        if (count < 3 || count > 16 || score.notes().stream().anyMatch(n -> n.staffCount() != count)
-                || score.rests().stream().anyMatch(rest -> rest.staffCount() != count)) return null;
-        if (!MixedStaffBrace.wideEnsembleProof(rows, score, source, corrected, width, height).isEmpty())
-            return new Pair(count - 2, count - 1, count);
-        int candidate = -1;
-        for (int staff = 0; staff + 1 < count; staff++) {
-            final int upper = staff;
-            var a = score.notes().stream().filter(n -> n.staffIndex() == upper).toList();
-            var b = score.notes().stream().filter(n -> n.staffIndex() == upper + 1).toList();
-            if (a.size() < 3 || b.size() < 3
-                    || a.stream().anyMatch(n -> n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_TREBLE)
-                    || b.stream().anyMatch(n -> n.clefBottomDiatonic() != ScoreNoteEvent.CLEF_BASS)) continue;
-            if (candidate >= 0) return null;
-            candidate = staff;
-        }
-        if (candidate < 0) return null;
-        var active = rows.stream().filter(row -> row.count() == count).toList();
-        if (active.size() < 2 * count || active.size() % count != 0) return null;
-        int totalRules = 0, joinedRules = 0;
-        for (int first = 0; first < active.size(); first += count) {
-            for (int i = 0; i < count; i++) if (active.get(first + i).index() != i) return null;
-            var firstRow = active.get(first);
-            var lastRow = active.get(first + count - 1);
-            int rules = 0, joined = 0;
-            for (var bar : score.measures()) {
-                if (bar.top() * height > firstRow.bottom() || bar.bottom() * height < lastRow.top()) continue;
-                rules++;
-                int x = Math.round(bar.right() * width);
-                for (int i = 0; i + 1 < count; i++) {
-                    var a = active.get(first+i);
-                    var b = active.get(first+i+1);
-                    float gap = .5f * (a.gap()+b.gap());
-                    boolean raw = crossingRule(source,width,height,x,a,b,gap);
-                    boolean clean = crossingRule(corrected,width,height,x,a,b,gap);
-                    if (i == candidate) {
-                        if (raw && clean) joined++;
-                    } else if (raw || clean) return null;
-                }
-            }
-            if (rules < 2 || joined < 2 || joined * 3 < rules * 2) return null;
-            totalRules += rules;
-            joinedRules += joined;
-        }
-        return joinedRules >= 4 && joinedRules * 3 >= totalRules * 2
-                ? new Pair(candidate,candidate+1,count) : null;
+        int upper = MixedStaffBrace.ensembleUpper(rows, score, source, corrected, width, height);
+        return upper < 0 ? null : new Pair(upper, upper + 1, score.notes().get(0).staffCount());
     }
 
     /** Cross-staff beaming with independently shared bar rules proves a single written part. */
@@ -181,7 +135,7 @@ final class PrintedGrandStaff {
             while (at < score.measures().size()) {
                 var bar = score.measures().get(at);
                 if (bar.top() * height > upper.bottom() || bar.bottom() * height < lower.top()) break;
-                if (crossingRule(gray, width, height, Math.round(bar.right() * width), upper, lower, gap))
+                if (MixedStaffBrace.crossingRule(gray, width, height, Math.round(bar.right() * width), upper, lower, gap))
                     connected++;
                 at++;
             }
@@ -206,26 +160,6 @@ final class PrintedGrandStaff {
                             && x.measureIndex() == y.measureIndex()) return true;
                 }
             }
-        }
-        return false;
-    }
-
-    private static boolean crossingRule(byte[] gray, int width, int height, int x,
-            PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower, float gap) {
-        int top = Math.max(0, Math.round(upper.bottom()) + 2);
-        int bottom = Math.min(height - 1, Math.round(lower.top()) - 2);
-        if (gap < 6 || gap > 36 || bottom - top < 2 * gap) return false;
-        int flank = Math.max(2, Math.round(.48f*gap));
-        for (int u = Math.max(flank, Math.round(x-gap)); u <= Math.min(width-1-flank, Math.round(x+1.5f*gap)); u++) {
-            int connected = 0, left = 0, right = 0;
-            for (int y = top; y <= bottom; y++) {
-                if ((gray[y*width+u-1]&255)<165 || (gray[y*width+u]&255)<165
-                        || (gray[y*width+u+1]&255)<165) connected++;
-                if ((gray[y*width+u-flank]&255)<165) left++;
-                if ((gray[y*width+u+flank]&255)<165) right++;
-            }
-            int span = bottom-top+1;
-            if (connected >= .9f*span && left < .4f*span && right < .4f*span) return true;
         }
         return false;
     }

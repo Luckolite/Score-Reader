@@ -317,6 +317,7 @@ final class PrintedRepeatNavigation {
         recoverAfterSecondEndings(score.measures(), staffs, gray, annotationGray, width, height,
                 repeats, endings, pendingEndings);
         recoverCoveredEndings(score.measures(), staffs, gray, annotationGray, width, height, repeats, endings);
+        recoverTurnedEndings(score.measures(), staffs, gray, annotationGray, width, height, repeats, endings, pendingEndings);
         var recovered = RepeatBarlineNoteAliases.recoverOutgoing(
                 score.measures(), staffs, repeats, gray, annotationGray, width, height);
         for (var closure : recovered) {
@@ -658,6 +659,95 @@ final class PrintedRepeatNavigation {
                         details.targetId(), details.codaTargetId(), details.repeatGroupId(),
                         count.plays(), details.passes(), details.end(), details.afterJumpRepeats(),
                         printedText, proofs));
+    }
+
+    /** An isolated pair of endings can turn onto a new line, where the second
+     * roof no longer shares a hook with the first. Prove the whole route before
+     * admitting any extra edge. An unpaired outgoing sign stays unresolved. */
+    static void recoverTurnedEndings(List<MeasureRegion> bars, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] prepared, byte[] source, int width, int height, List<PrintedRepeatGlyphs.Mark> repeats,
+            List<PrintedEndingBrackets.Mark> endings, List<PrintedRepeatGlyphs.Mark> pending) {
+        if (prepared == null || source == null || prepared == source || staffs == null || bars == null
+                || width <= 0 || height <= 0 || prepared.length != (long) width * height
+                || source.length != prepared.length) return;
+        for (int i = 2; i < bars.size(); i++) {
+            var last = bars.get(i - 1);
+            var next = bars.get(i);
+            if (!(next.left() < last.left() && next.top() > last.top())) continue;
+            var high = uniqueSolo(staffs, last, height);
+            var low = uniqueSolo(staffs, next, height);
+            if (high == null || low == null || !(low.top() > high.bottom())
+                    || Math.abs(low.gap() - high.gap()) > high.gap() * .15f) continue;
+            var close = turnedEdge(bars, i, high, prepared, source, width, height, true);
+            if (close == null) continue;
+            var pair = ClosedVoltaFirstEnding.acrossBreak(bars, i, high, low, prepared, source, width, height);
+            if (pair == null || endings.stream().anyMatch(e -> e.start() < pair.second().end()
+                    && e.end() > pair.first().start())) continue;
+            var open = uniqueOpening(bars, staffs, i, prepared, source, width, height);
+            if (open == null || pending.stream().anyMatch(q -> q.boundary() >= open.boundary()
+                    && q.boundary() <= pair.second().end())) continue;
+            boolean hasStart = false, hasEnd = false, conflict = false;
+            for (var mark : repeats) {
+                if (mark.boundary() < open.boundary() || mark.boundary() >= pair.second().end()) continue;
+                if (mark.staffCount() != 1 || mark.staffIndex() != 0) conflict = true;
+                else if (mark.boundary() == open.boundary() && !mark.outgoing()) hasStart = true;
+                else if (mark.boundary() == i && mark.outgoing()) hasEnd = true;
+                else conflict = true;
+            }
+            if (conflict) continue;
+            if (!hasStart) repeats.add(open);
+            if (!hasEnd) repeats.add(close);
+            endings.add(pair.first());
+            endings.add(pair.second());
+        }
+    }
+
+    private static PlayingTechniqueDetector.Staff uniqueSolo(List<PlayingTechniqueDetector.Staff> staffs,
+            MeasureRegion bar, int height) {
+        PlayingTechniqueDetector.Staff found = null;
+        for (var staff : staffs) {
+            float center = (staff.top() + staff.bottom()) / (2 * height);
+            if (center < bar.top() || center > bar.bottom()) continue;
+            if (found != null || staff.index() != 0 || staff.count() != 1
+                    || !(staff.gap() >= 8 && staff.gap() <= 30)) return null;
+            found = staff;
+        }
+        return found;
+    }
+
+    private static PrintedRepeatGlyphs.Mark uniqueOpening(List<MeasureRegion> bars,
+            List<PlayingTechniqueDetector.Staff> staffs, int end, byte[] prepared, byte[] source, int w, int h) {
+        PrintedRepeatGlyphs.Mark opening = null;
+        int turns = 0;
+        for (int i = end - 2; i >= 0; i--) {
+            var bar = bars.get(i);
+            if (bar.left() > bars.get(i + 1).left() && ++turns > 1) break;
+            var staff = uniqueSolo(staffs, bar, h);
+            if (staff == null) break;
+            var mark = turnedEdge(bars, i, staff, prepared, source, w, h, false);
+            if (mark == null) continue;
+            if (opening != null) return null;
+            opening = mark;
+        }
+        return opening;
+    }
+
+    private static PrintedRepeatGlyphs.Mark turnedEdge(List<MeasureRegion> bars, int boundary,
+            PlayingTechniqueDetector.Staff staff, byte[] prepared, byte[] source, int w, int h, boolean out) {
+        float center = (staff.top() + staff.bottom()) * .5f, gap = staff.gap();
+        float x = w * (out ? bars.get(boundary - 1).right() : bars.get(boundary).left());
+        var a = out ? CaptionedRepeatEdge.closingAtRoof(prepared, w, h, x, center, gap)
+                : CaptionedRepeatEdge.find(prepared, w, h, x, center, gap, false);
+        if (a == null) return null;
+        var b = out ? CaptionedRepeatEdge.closingAtRoof(source, w, h, x, center, gap)
+                : CaptionedRepeatEdge.find(source, w, h, x, center, gap, false);
+        if (b == null || Math.abs(a.x() - b.x()) * w > .25f * gap
+                || Math.abs(a.staffCenter() - b.staffCenter()) > .25f * gap
+                || Math.abs(a.dots().x() - b.dots().x()) > .25f * gap
+                || Math.abs(a.dots().upper() - b.dots().upper()) > .25f * gap
+                || Math.abs(a.dots().lower() - b.dots().lower()) > .25f * gap
+                || PrintedRepeatGlyphs.boundary(bars, staff, b.x() * w, out, w, h) != boundary) return null;
+        return new PrintedRepeatGlyphs.Mark(boundary, out, b.x(), 0, 1);
     }
 
     private static void recoverAfterSecondEndings(List<MeasureRegion> measures,

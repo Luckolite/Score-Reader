@@ -1831,6 +1831,52 @@ final class PairedTremoloInk {
 
 
     /** direction is the note's stem direction: +1 up, -1 down. */
+    // A staff rule can swallow both flag roots or extend the estimated tip.
+    // Require two descending arms with paper between them on both rasters,
+    // followed by the narrow return toward the head.
+    static boolean doubleFlagReturn(byte[] prepared, byte[] raw, int w, int h,
+            int x, int tip, float headX, float headY, float gap) {
+        if (raw == prepared || !valid(prepared, w, h, gap) || !valid(raw, w, h, gap)
+                || gap < 10 || gap > 24 || x < 0 || x + 1.5f * gap >= w || tip < gap
+                || headY >= h || headY - tip < 3.2f * gap || headY - tip > 4.85f * gap
+                || x - headX < .25f * gap || x - headX > .9f * gap) return false;
+        int first = Math.round(gap * .25f), last = Math.round(gap * .93f);
+        int clear = Math.round(gap * .43f), minimum = Math.round(gap * .48f);
+        int tail = Math.round(gap * .7f), far = Math.round(gap * 1.36f);
+        int limit = Math.round(headY - gap * .5f);
+        for (int y = tip + Math.round(.2f * gap); y <= tip + Math.round(gap); y++) {
+            for (int step = Math.round(gap * .7f); step <= Math.round(gap * 1.08f); step++) {
+                if (y + step + last + tail >= limit) break;
+                int hits = 0, run = 0, best = 0;
+                for (int c = first; c <= last && hits + last - c + 1 >= minimum; c++) {
+                    int at = (y + c) * w + x + c;
+                    if (separatedFlagArms(prepared, at, step, clear, w, 135, 80)
+                            && separatedFlagArms(raw, at, step, clear, w, 98, 50)) {
+                        hits++;
+                        best = Math.max(best, ++run);
+                    } else run = 0;
+                }
+                if (hits < minimum || best < gap * .28f) continue;
+                for (int c = last; c <= far; c++) {
+                    int dark = 0;
+                    int at = (y + step + last) * w + x + c;
+                    for (int r = 0; r < tail; r++, at += w)
+                        if ((prepared[at] & 255) < 135 && (raw[at] & 255) < 100) dark++;
+                    if (dark >= .8f * tail) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean separatedFlagArms(byte[] ink, int at, int step, int clear, int width,
+            int threshold, int contrast) {
+        int lightest = Math.max(ink[at] & 255, ink[at + step * width] & 255);
+        if (lightest >= threshold) return false;
+        int paper = Math.min(ink[at - clear * width] & 255, ink[at + (step / 2) * width] & 255);
+        return paper - lightest >= contrast;
+    }
+
     /** Verify two sloping ribbons separated by an open seam on one stem. */
     static boolean doubleHook(byte[] ink, int w, int h, Stem stem, float gap, int sign, double minimum) {
         return flagRibbons(ink, w, h, stem, gap, sign, minimum, false);
@@ -1897,11 +1943,18 @@ final class PairedTremoloInk {
         var b = stem(source, width, height, headX, headY, gap, 1);
         if (a == null || b == null || Math.abs(a.x() - b.x()) > gap * .22f
                 || Math.abs(a.endY() - b.endY()) > gap * .22f) return false;
-        for (int phase = -1; phase <= 1; phase++) {
+        return flagRibbons(prepared, width, height, a, gap, 1, 2, true)
+                        && flagRibbons(source, width, height, b, gap, 1, 2, true)
+                || adjacentThirdReturn(prepared, source, width, height, a, b, gap, 1, 2);
+    }
+
+    static boolean adjacentThirdReturn(byte[] prepared, byte[] source, int width, int height,
+            Stem a, Stem b, float gap, int sign, int minimum) {
+        for (int phase = -1; phase <= 1; phase += 2) {
             var first = new Stem(a.x(), a.headY(), a.endY() + phase);
             var second = new Stem(b.x(), b.headY(), b.endY() + phase);
-            if (flagRibbons(prepared, width, height, first, gap, 1, 2, true)
-                    && flagRibbons(source, width, height, second, gap, 1, 2, true)) return true;
+            if (flagRibbons(prepared, width, height, first, gap, sign, minimum, true)
+                    && flagRibbons(source, width, height, second, gap, sign, minimum, true)) return true;
         }
         return false;
     }

@@ -378,7 +378,22 @@ final class MeasureGridReview {
         return recovered;
     }
 
-    record Head(double x, double y) {}
+    record Head(double x, double y, ScoreNoteEvent witness) {
+        Head(double x, double y) { this(x, y, null); }
+
+        boolean compatible(Head other) {
+            double dx = x - other.x, dy = y - other.y;
+            if (!(dx * dx + dy * dy < RADIUS * RADIUS)) return false;
+            var a = witness;
+            var b = other.witness;
+            if (a == null || b == null) return a == b;
+            return a.kind() == b.kind() && a.staffCount() == b.staffCount() && a.staffIndex() == b.staffIndex()
+                    && a.clefBottomDiatonic() == b.clefBottomDiatonic() && a.staffStep() == b.staffStep()
+                    && a.writtenAccidental() == b.writtenAccidental() && a.octaveShift() == b.octaveShift();
+        }
+    }
+
+    private static final double RADIUS = .008;
 
     private static List<Head> heads(ScorePageInterpretation score) {
         return score.notes().stream().filter(note -> note.kind() == ScoreNoteEvent.Kind.PITCHED)
@@ -386,33 +401,60 @@ final class MeasureGridReview {
     }
 
     static boolean comparable(List<Head> first, List<Head> second) {
-        return retainsHeadCoverage(first, second) && retainsHeadCoverage(second, first);
+        int smaller = Math.min(first.size(), second.size());
+        int larger = Math.max(first.size(), second.size());
+        if (smaller < 12 || smaller * 10 < larger * 9) return false;
+        return matches(first, second, (larger * 9 + 9) / 10);
     }
 
-    private static boolean retainsHeadCoverage(List<Head> from, List<Head> target) {
-        var available = new boolean[target.size()];
-        int matched = 0;
-        for (var note : from) {
-            if (!Double.isFinite(note.x()) || !Double.isFinite(note.y())) continue;
-            int nearest = -1;
-            double distance = .008 * .008;
-            for (int i = 0; i < target.size(); i++) {
-                var other = target.get(i);
-                if (available[i]) continue;
-                double dx = other.x() - note.x();
-                double dy = other.y() - note.y();
-                double squared = dx * dx + dy * dy;
-                if (squared < distance) {
-                    distance = squared;
-                    nearest = i;
+    // A source head may have two plausible partners while its neighbor has
+    // only one. Follow alternating assignments until a free partner is found.
+    // The search is iterative so a dense run cannot exhaust the call stack.
+    static boolean matches(List<Head> from, List<Head> target, int required) {
+        if (required == 0) return true;
+        if (required > Math.min(from.size(), target.size())) return false;
+        var candidates = target.toArray(new Head[0]);
+        boolean sorted = candidates.length > 96;
+        if (sorted) java.util.Arrays.sort(candidates, java.util.Comparator.comparingDouble(Head::x));
+        int[] owner = new int[candidates.length], seen = new int[candidates.length];
+        int[] queue = new int[from.size()], parent = new int[from.size()], edge = new int[from.size()];
+        java.util.Arrays.fill(owner, -1);
+        int count = 0;
+        for (int root = 0; root < from.size(); root++) {
+            if (count + from.size() - root < required) return false;
+            int tail = 1;
+            queue[0] = root;
+            search: for (int k = 0; k < tail; k++) {
+                int row = queue[k];
+                var head = from.get(row);
+                if (!Double.isFinite(head.x) || !Double.isFinite(head.y)) continue;
+                int lo = 0, hi = candidates.length;
+                while (sorted && lo < hi) {
+                    int mid = (lo + hi) >>> 1;
+                    if (candidates[mid].x < head.x - RADIUS) lo = mid + 1;
+                    else hi = mid;
+                }
+                for (int i = lo; i < candidates.length && (!sorted || candidates[i].x <= head.x + RADIUS); i++) {
+                    if (seen[i] == root + 1 || !head.compatible(candidates[i])) continue;
+                    seen[i] = root + 1;
+                    int next = owner[i];
+                    if (next >= 0) {
+                        parent[next] = row;
+                        edge[next] = i;
+                        queue[tail++] = next;
+                        continue;
+                    }
+                    owner[i] = row;
+                    while (row != root) {
+                        owner[edge[row]] = parent[row];
+                        row = parent[row];
+                    }
+                    if (++count >= required) return true;
+                    break search;
                 }
             }
-            if (nearest >= 0) {
-                available[nearest] = true;
-                matched++;
-            }
         }
-        return from.size() >= 12 && matched * 10 >= from.size() * 9;
+        return false;
     }
 
     private static float sourceX(List<MeasureRegion> bars, ScoreNoteEvent note) {
