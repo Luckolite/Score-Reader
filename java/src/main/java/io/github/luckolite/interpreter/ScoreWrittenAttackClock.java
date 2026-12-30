@@ -97,11 +97,12 @@ final class ScoreWrittenAttackClock {
                 }
             }
         }
-        if (ScoreRhythmGeometry.completePrintedRestRhythm(groups, safeBeats)
+        double measuredLead = ScoreWrittenDurationRepair.measuredChordLead(groups, safeBeats);
+        if (measuredLead > 0 || ScoreRhythmGeometry.completePrintedRestRhythm(groups, safeBeats)
                 || ScoreWrittenVoiceClocks.sharedShortRestRhythm(target, notes, groups, safeBeats)
                 || isolatedTuplet(target, voice, groups, safeBeats)
                 || repeatedParallelChordClock(target, notes, groups, safeBeats)) {
-            double onset = ScoreRhythmGeometry.leadingRest(groups);
+            double onset = measuredLead > 0 ? measuredLead : ScoreRhythmGeometry.leadingRest(groups);
             for (RhythmGroup group : groups) {
                 if (group.contains(target)) return onset;
                 onset += group.writtenDuration() + ScoreRhythmGeometry.followingRest(group);

@@ -5,7 +5,7 @@ package io.github.luckolite.interpreter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Two repeated detached tremolos can share their first attack with a held voice. */
+/** Distinguish measured strokes on a shared chord stem from detached tremolo pairs. */
 final class TwinTremoloChords {
     private TwinTremoloChords() {}
 
@@ -13,6 +13,12 @@ final class TwinTremoloChords {
                        float x, float topY, FloatingTremoloStrokes.Mark mark) {}
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited,
+            byte[] labels, byte[] ink, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        var revised = measured(score, ink, w, h);
+        return detached(revised, inherited, labels, ink, w, h, staffs);
+    }
+
+    private static ScorePageInterpretation detached(ScorePageInterpretation score, ScoreMeterChange inherited,
             byte[] labels, byte[] ink, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
         if (staffs.size() != 2 || !score.tremoloSource().pairs().isEmpty()
                 || inherited != null && inherited.quarterBeats() != 4
@@ -308,5 +314,209 @@ final class TwinTremoloChords {
                 if ((ink[p] & 255) >= 155 && (ink[p - flank] & 255) < 145 && (ink[p + flank] & 255) < 145) hits++;
             }
         return hits;
+    }
+
+    // A line of four detached dots below a chord can declare four attacks.
+    // Require two independent, sloping strokes through its shared bare shaft.
+    private static ScorePageInterpretation measured(ScorePageInterpretation page, byte[] ink, int w, int h) {
+        var notes = page.notes();
+        if (notes.size() < 4 || w <= 0 || h <= 0 || ink == null || ink.length != (long) w * h
+                || !page.tremoloSource().pairs().isEmpty()) return page;
+        boolean tied = false;
+        for (var note : notes) if (note.staffCount() == 1 && note.tiedFromPrevious()) {
+            tied = true;
+            break;
+        }
+        if (!tied) return page;
+        var removed = new java.util.BitSet();
+        var revised = new java.util.HashMap<Integer, ScoreNoteEvent>();
+        for (int end = notes.size(); end >= 4;) {
+            int last = end;
+            int bar = notes.get(last - 1).measureIndex();
+            while (end > 0 && notes.get(end - 1).measureIndex() == bar) end--;
+            if (last - end < 4 || last - end > 20 || bar < 0 || bar >= page.measures().size()) continue;
+            var box = page.measures().get(bar);
+            float width = w * (box.right() - box.left());
+            // Look for two successive dyads with a common, tied ending.
+            for (int i = last - 2; i >= Math.max(end + 2, last - 4); i--) {
+                var a = notes.get(i);
+                var b = notes.get(i + 1);
+                if (!a.tiedFromPrevious() && !b.tiedFromPrevious()
+                        || !eligible(a) || !eligible(b) || a.stemDirection() < 0 || b.stemDirection() < 0) continue;
+                var upper = a.pageY() < b.pageY() ? a : b;
+                var lower = a == upper ? b : a;
+                int steps = upper.staffStep() - lower.staffStep();
+                if (steps < 2 || steps > 6) continue;
+                float gap = 2 * h * (lower.pageY() - upper.pageY()) / steps;
+                if (!(gap >= 9 && gap <= 40) || Math.abs(a.positionInMeasure() - b.positionInMeasure()) * width > gap * .24f
+                        || !paired(notes.get(i - 2), notes.get(i - 1), upper, lower, width, gap, h)) continue;
+                int x = Math.round(box.left() * w + upper.positionInMeasure() * width);
+                int top = Math.round(upper.pageY() * h), bottom = Math.round(lower.pageY() * h);
+                if (x < gap * 2 || x + gap * 3 >= w || top < gap * 5 || bottom + gap * 3 >= h
+                        || !fourDots(ink, w, x, bottom, gap)) continue;
+                int shaft = shaft(ink, w, x, top, bottom, gap);
+                if (shaft < 0) continue;
+                int valley = doubleStroke(ink, w, shaft, top, gap);
+                if (valley < 0) continue;
+                boolean clear = true;
+                for (int j = i; j < last; j++) {
+                    var note = notes.get(j);
+                    if (page.clockContextSource().ownsNote(j) || linked(page, j)
+                            || j > i + 1 && (!eligible(note) || note.tiedFromPrevious()
+                            || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                            || Math.abs(box.left() * w + note.positionInMeasure() * width - shaft) > .48f * gap
+                            || Math.abs(note.pageY() * h - valley) > .86f * gap
+                            || note.articulations() != 0 || slurEndpoint(page, j))) {
+                        clear = false;
+                        break;
+                    }
+                }
+                if (!clear) continue;
+                for (int j = i; j <= i + 1; j++) {
+                    var note = notes.get(j);
+                    if (note.beamCount() == 0 && note.unbeamedDurationBeats() == 1
+                            && NoteOrnament.tremoloBeams(note.articulations()) == 2) continue;
+                    revised.put(j, note.withBeamAndStem(0, 1, ScoreNoteEvent.DURATION_QUARTER)
+                            .withArticulations(NoteOrnament.withTremolo(note.articulations(), 2)));
+                }
+                removed.set(i + 2, last);
+                break;
+            }
+        }
+        if (removed.isEmpty() && revised.isEmpty()) return page;
+        var kept = new ArrayList<ScoreNoteEvent>();
+        var owners = new ArrayList<Integer>();
+        for (int i = 0; i < notes.size(); i++) if (!removed.get(i)) {
+            kept.add(revised.getOrDefault(i, notes.get(i)));
+            owners.add(i);
+        }
+        return page.withNotes(kept, owners).withClockContextSource(
+                page.clockContextSource().withoutNoteObservations(revised.keySet()).withoutUnownedNotes(removed));
+    }
+
+    private static boolean eligible(ScoreNoteEvent n) {
+        return n.staffCount() == 1 && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.tupletDivisor() == 1
+                && n.boundaryTies() == 0 && !n.crossStaffBeam() && n.augmentationDots() == 0
+                && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && n.harmonicSemitones() == 0 && n.unbeamedDurationBeats() <= 1;
+    }
+
+    private static boolean paired(ScoreNoteEvent a, ScoreNoteEvent b, ScoreNoteEvent upper,
+            ScoreNoteEvent lower, float width, float gap, int h) {
+        var high = a.pageY() < b.pageY() ? a : b;
+        var low = high == a ? b : a;
+        return high.staffCount() == 1 && low.staffCount() == 1
+                && high.staffStep() == upper.staffStep() && low.staffStep() == lower.staffStep()
+                && Math.abs(high.pageY() - upper.pageY()) * h < .32f * gap
+                && Math.abs(low.pageY() - lower.pageY()) * h < .32f * gap
+                && (upper.positionInMeasure() - high.positionInMeasure()) * width > gap * 1.4f
+                && Math.abs(a.positionInMeasure() - b.positionInMeasure()) * width < .28f * gap;
+    }
+
+    private static boolean slurEndpoint(ScorePageInterpretation page, int index) {
+        var source = page.slurSource();
+        var anchor = source.noteOrigins().get(index);
+        return anchor.isPresent() && (source.spans().stream().anyMatch(s ->
+                s.start().equals(anchor.get()) || s.end().equals(anchor.get()))
+                || source.candidates().stream().anyMatch(s ->
+                s.start().equals(anchor.get()) || s.end().equals(anchor.get())));
+    }
+
+    private static boolean linked(ScorePageInterpretation page, int index) {
+        var origins = page.beamSource().noteOrigins();
+        if (index >= origins.size() || origins.get(index).isEmpty()) return false;
+        var origin = origins.get(index).get();
+        for (var group : page.beamSource().groups())
+            for (var column : group.columns()) if (column.members().contains(origin)) return true;
+        return false;
+    }
+
+    private static boolean fourDots(byte[] ink, int w, int x, int y, float gap) {
+        int span = Math.round(1.6f * gap), rim = Math.round(.33f * gap);
+        for (int row = y + Math.round(.8f * gap); row <= y + gap * 2.1f; row++) {
+            int count = 0, start = -1, first = 0, prev = 0, min = span, max = 0;
+            for (int u = x - span; u <= x + span; u++) {
+                if ((ink[row * w + u] & 255) < 150) {
+                    if (start < 0) start = u;
+                } else if (start >= 0) {
+                    int mid = (u + start) / 2;
+                    if (u - start >= gap * .17f && u - start <= gap * .56f
+                            && (ink[(row - rim) * w + mid] & 255) > 160
+                            && (ink[(row + rim) * w + mid] & 255) > 160) {
+                        if (count == 0) first = mid;
+                        else {
+                            min = Math.min(min, mid - prev);
+                            max = Math.max(max, mid - prev);
+                        }
+                        prev = mid;
+                        count++;
+                    }
+                    start = -1;
+                }
+            }
+            if (count == 4 && min >= .38f * gap && max <= .85f * gap && max <= min * 1.6f
+                    && Math.abs(first + prev - 2 * x) < .8f * gap) return true;
+        }
+        return false;
+    }
+
+    private static int shaft(byte[] ink, int w, int x, int top, int bottom, float gap) {
+        int y = top - Math.round(gap * 2.5f), best = -1, left = -1, right = -1;
+        for (int u = x + Math.round(.3f * gap); u <= x + .86f * gap; u++) {
+            int hits = 0;
+            for (int v = y; v <= bottom; v++) if ((ink[v * w + u] & 255) < 165) hits++;
+            if (hits > .9f * (bottom - y) && hits > best) { best = hits; left = right = u; }
+            else if (hits == best) right = u;
+        }
+        return (left + right) / 2;
+    }
+
+    private static int doubleStroke(byte[] ink, int w, int x, int top, float gap) {
+        int near = Math.round(.18f * gap), far = Math.round(.50f * gap);
+        int separation = Math.round(.43f * gap);
+        int left = valley(ink, w, x, top, gap, near, far, separation, -1);
+        int right = valley(ink, w, x, top, gap, near, far, separation, 1);
+        if (right < 0 || left - right < .16f * gap || left - right > .84f * gap) return -1;
+        // A bridge to another shaft takes precedence over a tremolo.
+        for (int side = -1; side <= 1; side += 2) {
+            int depth = 0;
+            for (int y = top - Math.round(3.4f * gap); y < top - gap * .8f; y++) {
+                int dark = 0, span = Math.round(.50f * gap);
+                for (int u = 0; u < span; u++) {
+                    int xx = x + side * (Math.round(.92f * gap) + u);
+                    if ((ink[y * w + xx] & 255) < 155) dark++;
+                }
+                if (dark < span * .8f) depth = 0;
+                else if (++depth > .37f * gap) return -1;
+            }
+        }
+        return (left + right) / 2;
+    }
+
+    private static int valley(byte[] ink, int w, int x, int top, float gap,
+                              int near, int far, int separation, int side) {
+        // The light gap between the inclined strokes rises across the shaft.
+        int best = -1, bestContrast = 0;
+        for (int y = top - Math.round(1.2f * gap); y >= top - gap * 2.6f; y--) {
+            int contrast = 0, hits = 0, apertures = 0;
+            for (int u = near; u <= far; u++) {
+                int p = (y - Math.round(.5f * (u - near) * side)) * w + x + side * u;
+                int upper = ink[p - separation * w] & 255;
+                int lower = ink[p + separation * w] & 255;
+                if (upper > 155 || lower > 155) continue;
+                hits++;
+                int light = (ink[p] & 255) - Math.max(upper, lower);
+                if (light > 38) apertures++;
+                contrast += light;
+            }
+            int count = far - near + 1;
+            if (hits >= .75f * count && apertures >= .28f * count
+                    && contrast > count * 35 && contrast > bestContrast) {
+                bestContrast = contrast;
+                best = y - Math.round(.25f * (far - near) * side);
+            }
+        }
+        return best;
     }
 }

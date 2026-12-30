@@ -1,0 +1,76 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+
+import static org.junit.Assert.*;
+
+public final class MeasuredChordStrokesTest {
+    private static final int W = 320;
+    private final byte[] ink = new byte[W * W];
+
+    private ScoreNoteEvent head(int x, int y, boolean tied, int sign) {
+        return new ScoreNoteEvent(0, x / (float) W, (180 - y) / 10, 0, 1, y / (float) W,
+                tied, 0, 1, sign, 0).withStemDirection(1);
+    }
+
+    private ScorePageInterpretation page(boolean tied, int accidental) {
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)),
+                List.of(head(100, 180, false, 2), head(100, 220, false, 2),
+                        head(180, 180, tied, 2), head(180, 220, tied, 2),
+                        head(191, 140, false, accidental)));
+    }
+
+    private void draw(int dots, int slope, boolean bridge) {
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 105; y <= 220; y++) Arrays.fill(ink, W * y + 190, W * y + 193, (byte) 0);
+        for (int i = 0; i < dots; i++) {
+            int x = 162 + i * 12;
+            for (int y = 247; y <= 253; y++)
+                Arrays.fill(ink, W * y + x - 3, W * y + x + 4, (byte) 0);
+        }
+        for (int x = -12; x <= 12; x++)
+            for (int y = -4; y <= 4; y++)
+                for (int center : new int[] {132, 150})
+                    ink[W * (center + y - Math.round(slope * .5f * x)) + 191 + x] = 0;
+        if (bridge) for (int y = 128; y <= 137; y++)
+            Arrays.fill(ink, W * y + 100, W * y + 191, (byte) 0);
+    }
+
+    private ScorePageInterpretation read(ScorePageInterpretation page) {
+        return TwinTremoloChords.apply(page, null, null, ink, W, W, List.of());
+    }
+
+    @Test public void pairedStrokesAndFourDotsOwnBothTonesAndTheSpuriousSlashHead() {
+        draw(4, 1, false);
+        var before = page(true, ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+        var after = read(before);
+        assertEquals(4, after.notes().size());
+        assertEquals(before.notes().subList(0, 2), after.notes().subList(0, 2));
+        for (var n : after.notes().subList(2, 4)) {
+            assertEquals(0, n.beamCount());
+            assertEquals(1, n.unbeamedDurationBeats(), 0);
+            assertEquals(2, NoteOrnament.tremoloBeams(n.articulations()));
+            assertTrue(n.tiedFromPrevious());
+        }
+        assertSame(after, read(after));
+    }
+
+    @Test public void incompleteOrContradictoryWitnessesLeaveTheChordAlone() {
+        var original = page(true, ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+        draw(3, 1, false);
+        assertSame(original, read(original));
+        draw(4, 0, false);
+        assertSame(original, read(original));
+        draw(4, 1, true);
+        assertSame(original, read(original));
+        draw(4, 1, false);
+        var untied = page(false, ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+        assertSame(untied, read(untied));
+        var signed = page(true, 1);
+        assertSame(signed, read(signed));
+    }
+}

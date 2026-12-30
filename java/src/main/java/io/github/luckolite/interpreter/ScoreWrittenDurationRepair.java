@@ -9,6 +9,48 @@ import java.util.List;
 final class ScoreWrittenDurationRepair {
     private ScoreWrittenDurationRepair() {}
 
+    // A measured tremolo has its own subdivisions. Do not borrow the
+    // preceding flag when a single short opening slot exactly closes the
+    // tied phrase. Both margins and every member must agree on one clock.
+    static double measuredChordLead(List<RhythmGroup> groups, double beats) {
+        int last = groups.size() - 1;
+        if (last < 1 || !Double.isFinite(beats)) return 0;
+        var end = groups.get(last);
+        int size = end.notes.size();
+        if (size < 2 || end.position < .65f || groups.get(0).position < .16f
+                || NoteOrnament.tremoloBeams(end.notes.get(0).articulations()) != 2) return 0;
+        double remaining = beats;
+        double shortest = 1;
+        boolean tied = false;
+        for (int i = last; i >= 0; i--) {
+            var group = groups.get(i);
+            if (group.notes.size() != size || group.notes.get(0).stemDirection() == 0) return 0;
+            double length = group.writtenDuration();
+            for (var n : group.notes) {
+                if (n.staffCount() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.boundaryTies() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                        || n.stemDirection() != group.notes.get(0).stemDirection()
+                        || n.augmentationDots() != 0 || ScoreNoteTiming.writtenDurationBeats(n) != length) return 0;
+                if (i != last) {
+                    if (n.beamCount() == 0) return 0;
+                } else {
+                    if (n.beamCount() != 0 || length != 1 || NoteOrnament.tremoloBeams(n.articulations()) != 2)
+                        return 0;
+                    if (n.tiedFromPrevious()) {
+                        boolean matches = false;
+                        for (var prior : groups.get(i - 1).notes)
+                            if (prior.diatonicPitchIdentity() == n.diatonicPitchIdentity()) matches = true;
+                        if (!matches) return 0;
+                        tied = true;
+                    }
+                }
+            }
+            remaining -= length;
+            shortest = Math.min(shortest, length);
+        }
+        return tied && remaining == shortest ? remaining : 0;
+    }
+
     static double[] stabilizedDurations(List<RhythmGroup> groups) {
         return stabilizedDurations(groups, Double.NaN);
     }
@@ -18,7 +60,7 @@ final class ScoreWrittenDurationRepair {
         double[] result = new double[groups.size()];
         for (int index = 0; index < groups.size(); index++)
             raw[index] = result[index] = groups.get(index).writtenDuration();
-        if (groups.size() < 3) return result;
+        if (groups.size() < 3 || measuredChordLead(groups, beatsPerMeasure) > 0) return result;
         double written = 0;
         for (double value : raw) written += value;
         // Chord heads share one attack/rest slot. Known silence occupies bar time just as

@@ -1814,6 +1814,28 @@
     }
   },
   "files": {
+    "MeasuredReleaseTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Preserve the measured release and reserve a short entrance only when the tied chord phrase closes exactly.",
+      "reviewed_app_commit": "b2c047bb394e9d8e4b4d6c69f0d1111761bf352d",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasuredReleaseTest.java",
+      "source_sha256": "49a06e45097bfceb4e456301d7b960870f71eff2a4317dd3e1e4738cf7f58ec7",
+      "source_normalized_sha256": "49a06e45097bfceb4e456301d7b960870f71eff2a4317dd3e1e4738cf7f58ec7",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasuredReleaseTest.java",
+      "standalone_sha256": "bc63755e99f21b85c542778d99197c6eec0afcc0d166fe7a23c75d620d694708",
+      "standalone_normalized_sha256": "bc63755e99f21b85c542778d99197c6eec0afcc0d166fe7a23c75d620d694708"
+    },
+    "MeasuredChordStrokesTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Validate paired tremolo strokes on tied chord stems against the adjacent printed dots and reject spurious heads.",
+      "reviewed_app_commit": "b2c047bb394e9d8e4b4d6c69f0d1111761bf352d",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasuredChordStrokesTest.java",
+      "source_sha256": "53b6773fa44bdaa620339ad14b040893308f2b5c5584a76f3c034c38bc21e290",
+      "source_normalized_sha256": "53b6773fa44bdaa620339ad14b040893308f2b5c5584a76f3c034c38bc21e290",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasuredChordStrokesTest.java",
+      "standalone_sha256": "0910c7fed0471eaa58f12ffdce266b1dd9fd5075d75aea8c8f6c4970207f67e8",
+      "standalone_normalized_sha256": "0910c7fed0471eaa58f12ffdce266b1dd9fd5075d75aea8c8f6c4970207f67e8"
+    },
     "ContinuingRuleTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check local staff ruling across both tips before promoting retained noteheads into a sparse beam.",
@@ -21213,31 +21235,33 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenAttackClock.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreWrittenAttackClock.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a2a50eb9c03fb104a07cdc52085a8dd1d1d22955",
+      "reviewed_app_commit": "b2c047bb394e9d8e4b4d6c69f0d1111761bf352d",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared missing-slot timing and dense attack grouping, verified after package and line-ending normalization.",
-      "source_sha256": "9d8e1e9ca78ebcedaf70f7446a08d7d5f90183be60c8c862cc2a829859773c49",
-      "source_normalized_sha256": "9d8e1e9ca78ebcedaf70f7446a08d7d5f90183be60c8c862cc2a829859773c49",
-      "standalone_sha256": "2a17fd4e4071c665a890ec3970758ceee8d64dbb1d074f3bf84cbbf143e71858",
-      "standalone_normalized_sha256": "2a17fd4e4071c665a890ec3970758ceee8d64dbb1d074f3bf84cbbf143e71858",
+      "source_sha256": "2112232cbd82b476ceb4bd809a352aece8e7832bf6da4984bc39f0d6b1f9a56a",
+      "source_normalized_sha256": "2112232cbd82b476ceb4bd809a352aece8e7832bf6da4984bc39f0d6b1f9a56a",
+      "standalone_sha256": "39b75926902c2ac1bd05fae2a0aa35d251f02f51afa2b3524218b3ab2afd5fab",
+      "standalone_normalized_sha256": "39b75926902c2ac1bd05fae2a0aa35d251f02f51afa2b3524218b3ab2afd5fab",
       "review_note": "Paired timing checks full written coverage, plausible spacing, and consistent connected seconds before separating close rapid attacks.",
       "piano_voice_review": "Preserve ordered attacks before the barline on the same written subdivisions in both readers.",
       "release_integration_review": "App/worker additionally supports the 35:4 dense optical tuplet. A complete terminal run after an independently confirmed dotted-half opening gets a bounded exact attack clock; the rule requires all 35 encoded members and rejects ambiguous voice structure. Standalone ScoreNoteSourcePolicy disables extended printed tuplets and writer policy excludes divisor 35, so its corresponding clock retains existing supported-ratio behavior. App-only dense fixture passed 4/4.",
       "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback.",
       "scoped_reviewed_app_commit": "24ee5a30a6b126d594d4a5f839c1f344ed1f8532",
-      "physical_staff_beam_review": "Use source-certified shared stems when forming written attack groups while keeping runtime-specific timing repairs."
+      "physical_staff_beam_review": "Use source-certified shared stems when forming written attack groups while keeping runtime-specific timing repairs.",
+      "measured_chord_review": "Preserve the measured release and reserve a short entrance only when the tied chord phrase closes exactly."
     },
     "ScoreWrittenDurationRepair.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenDurationRepair.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreWrittenDurationRepair.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "f32f9e271c6f704e6065def17a44de27ed8fcf65",
+      "reviewed_app_commit": "b2c047bb394e9d8e4b4d6c69f0d1111761bf352d",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared duration stabilization and written rhythm group evidence.",
-      "source_sha256": "48e96ec17d162e58732cae6569bcfb4daeb8c6d3a5aaea96605f7324afcb9e34",
-      "source_normalized_sha256": "48e96ec17d162e58732cae6569bcfb4daeb8c6d3a5aaea96605f7324afcb9e34",
-      "standalone_sha256": "157007fb0c8a44ae4a4cfab2a1e93f9265ad5ed664f16d6e54dc751280b30c4e",
-      "standalone_normalized_sha256": "157007fb0c8a44ae4a4cfab2a1e93f9265ad5ed664f16d6e54dc751280b30c4e"
+      "source_sha256": "5c8a3fe75fabcaaad02538793a02cdb37f470a9e30c83a0a092cb01775d0d273",
+      "source_normalized_sha256": "5c8a3fe75fabcaaad02538793a02cdb37f470a9e30c83a0a092cb01775d0d273",
+      "standalone_sha256": "41ce98d061071161283354ddbcf66fb19f9d8a9987986f468e7e470766a80343",
+      "standalone_normalized_sha256": "41ce98d061071161283354ddbcf66fb19f9d8a9987986f468e7e470766a80343",
+      "measured_chord_review": "Preserve the measured release and reserve a short entrance only when the tied chord phrase closes exactly."
     },
     "ScoreWrittenClockPolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenClockPolicy.java",
@@ -27802,16 +27826,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TwinTremoloChords.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TwinTremoloChords.java",
       "license": "Apache-2.0",
-      "source_sha256": "6f797b7f7128db01fb7595f93de5089c9a16183650f1058128dbc42810039406",
-      "source_normalized_sha256": "6f797b7f7128db01fb7595f93de5089c9a16183650f1058128dbc42810039406",
-      "standalone_sha256": "0bddfdb7c5877989a92e544a468a3d9224ae7e9189d0d44bd432e08904519e1a",
-      "standalone_normalized_sha256": "0bddfdb7c5877989a92e544a468a3d9224ae7e9189d0d44bd432e08904519e1a",
-      "reviewed_app_commit": "9c4aeb4e1175707e9f2737d28e5e36af507b9571",
+      "source_sha256": "f0370101ab63f2d0649b2bb2f7e010c4226c8c7c9833bf2d6bfe1ca85e466019",
+      "source_normalized_sha256": "f0370101ab63f2d0649b2bb2f7e010c4226c8c7c9833bf2d6bfe1ca85e466019",
+      "standalone_sha256": "62b5c8290467bef7c43187ad9db40b696bbb2cdd45f60be628ff47b982ee0ed4",
+      "standalone_normalized_sha256": "62b5c8290467bef7c43187ad9db40b696bbb2cdd45f60be628ff47b982ee0ed4",
+      "reviewed_app_commit": "b2c047bb394e9d8e4b4d6c69f0d1111761bf352d",
       "reviewed_source_state": "committed-app-source",
       "sequence38_review": "Reviewed corresponding optical and timing changes in both implementations of TwinTremoloChords.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of TwinTremoloChords.",
       "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of TwinTremoloChords.",
-      "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of TwinTremoloChords."
+      "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of TwinTremoloChords.",
+      "measured_chord_review": "Validate paired tremolo strokes on tied chord stems against the adjacent printed dots and reject spurious heads."
     },
     "TwinTremoloChordsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TwinTremoloChordsTest.java",
