@@ -256,6 +256,15 @@ final class ClosedVoltaFirstEnding {
                 var reading = JoinedDigitTemplates.inspect(mask, w, h, new BitSet(),
                         component.left, component.top, component.right, component.bottom, () -> {}, true);
                 if (reading == null) continue;
+                // The tight box on a slender one can clip its serif when
+                // downsampled. Re-register on the preceding pixel only if the
+                // original winner agrees and the padded read is unambiguous.
+                if (turned && value == 1 && glyphWidth <= glyphHeight * .6f
+                        && reading.scores()[1] == reading.best() && reading.digit() < 0) {
+                    var padded = JoinedDigitTemplates.inspect(mask, w, h, new BitSet(),
+                            component.left - 1, component.top - 1, component.right, component.bottom, () -> {}, true);
+                    if (padded != null && padded.digit() == 1) reading = padded;
+                }
                 float margin = reading.best() - reading.runner();
                 if (reading.best() != reading.scores()[value]) {
                     if (reading.best() > .70f && margin > .11f) return null;
@@ -512,6 +521,11 @@ final class ClosedVoltaFirstEnding {
                     || hookStrength(source, w, close.x(), close.roofY(), -1,
                             Math.round(2.9f * gap), Math.round(1.55f * gap)) < 0) return null;
             closeRaw = close;
+        } else if (close == null && closeRaw == null) {
+            // A low roof must still have two matching hooks and complete
+            // ink on each plane. Use the opening corner's clearance.
+            close = hook(prepared, w, h, high, right, -1, first, 1.55f);
+            closeRaw = hook(source, w, h, high, right, -1, original, 1.55f);
         }
         if (close == null || closeRaw == null || !near(close, closeRaw, gap)
                 || !roof(prepared, w, h, first, close, gap) || !roof(source, w, h, original, closeRaw, gap)) return null;

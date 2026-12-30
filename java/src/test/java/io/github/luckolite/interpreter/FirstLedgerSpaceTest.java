@@ -84,4 +84,47 @@ public class FirstLedgerSpaceTest {
             assertEquals(-3, step(gap, false, Ink.LONG_RULE));
         }
     }
+
+    private static int crowded(boolean bottomRule, boolean ledger, boolean outer) throws Exception {
+        int gap = 16, rx = 12, ry = 9;
+        float bottom = Y - 29;
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 245);
+        for (int j = 0; j < 5; j++)
+            if (j != 0 || bottomRule)
+                Arrays.fill(gray, ((int) bottom - j * gap) * W + X - 60,
+                        ((int) bottom - j * gap) * W + X + 61, (byte) 20);
+        // Neighboring ink masks the rule just outside the segmented head.
+        for (int j = -6; j <= 6; j++) {
+            int row = ((int) bottom + j) * W;
+            Arrays.fill(gray, row + X - 23, row + X - 12, (byte) 20);
+        }
+        for (int dy = -7; dy <= 7; dy++)
+            for (int dx = -10; dx <= 10; dx++) {
+                double radius = dx * dx / 100.0 + dy * dy / 49.0;
+                if (radius <= 1 && radius > .25) gray[(Y + dy) * W + X + dx] = 20;
+            }
+        if (ledger) Arrays.fill(gray, (Y - 13) * W + X - 18, (Y - 13) * W + X + 19, (byte) 20);
+        if (outer) Arrays.fill(gray, (Y + 3) * W + X - 18, (Y + 3) * W + X + 19, (byte) 20);
+        Class<?> type = Arrays.stream(OmrScoreInterpreter.class.getDeclaredClasses())
+                .filter(c -> c.getSimpleName().equals("Component")).findFirst().orElseThrow();
+        Constructor<?> ctor = type.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        ctor.setAccessible(true);
+        Object head = ctor.newInstance((2 * rx + 1) * (2 * ry + 1) * 3 / 4,
+                X - rx, X + rx, Y - ry, Y + ry, (float)X, (float)Y);
+        var staff = new OmrScoreInterpreter.Staff(bottom - 4 * gap, bottom, gap);
+        Method m = OmrScoreInterpreter.class.getDeclaredMethod("staffLedgerStep",
+                OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class,
+                type, float.class, float.class);
+        m.setAccessible(true);
+        return (int)m.invoke(null, staff, gray, gray.clone(), W, H, head, bottom, (float)gap);
+    }
+
+    @Test public void crowdedBottomRuleStillLocatesSpaceBelowOneLedger() throws Exception {
+        assertEquals(-3, crowded(true, true, false));
+        assertEquals(-4, crowded(false, true, false));
+        assertEquals(-4, crowded(true, false, false));
+        assertEquals(-4, crowded(true, true, true));
+    }
 }

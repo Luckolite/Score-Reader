@@ -85,7 +85,7 @@ public class TurnedEndingTest {
         assertEquals(List.of(0, 1, 2, 3, 4, 5, 6), read(ink, erased));
     }
 
-    @Test public void slopingRoofRequiresTheSameCornerInBothImages() {
+    private static byte[] lowRoof() {
         var fixed = page();
         rect(fixed, 672, 70, 185, 47, 255);
         for (int x = 672; x <= 856; x++) rect(fixed, x, 85 + (x - 672) / 35, 1, 2, 20);
@@ -94,6 +94,31 @@ public class TurnedEndingTest {
         rect(fixed, 688, 95, 5, 23, 20);
         for (int i = 0; i < 9; i++) rect(fixed, 688 - i / 2, 95 + i, 5, 1, 20);
         rect(fixed, 684, 115, 13, 3, 20);
+        return fixed;
+    }
+
+    @Test public void slenderOneRequiresInkOnBothExposures() {
+        var ink = page();
+        rect(ink, 680, 78, 24, 26, 255);
+        rect(ink, 688, 80, 3, 20, 20);
+        rect(ink, 686, 80, 2, 3, 20);
+        rect(ink, 687, 98, 5, 2, 20);
+        assertEquals(List.of(0, 1, 2, 3, 1, 2, 4, 5, 6), read(ink, ink.clone()));
+        var absent = ink.clone();
+        rect(absent, 680, 78, 24, 26, 255);
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6), read(ink, absent));
+    }
+
+    @Test public void slopingRoofCanApproachTheTopStaffRule() {
+        var fixed = lowRoof();
+        var original = fixed.clone();
+        assertEquals(List.of(0, 1, 2, 3, 1, 2, 4, 5, 6), read(original, fixed));
+        rect(original, 854, 90, 3, 30, 255);
+        assertEquals(List.of(0, 1, 2, 3, 4, 5, 6), read(original, fixed));
+    }
+
+    @Test public void slopingRoofRequiresTheSameCornerInBothImages() {
+        var fixed = lowRoof();
         var original = fixed.clone();
         rect(original, 816, 85, 41, 2, 20);
         rect(original, 854, 85, 3, 5, 20);

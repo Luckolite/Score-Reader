@@ -169,13 +169,51 @@ final class RepeatBarlineNoteAliases {
             }
             run = 0;
         }
-        if (shared < .30f * gap) return false;
+        if (shared < .30f * gap)
+            return outgoingMask(prepared, original, w, h, owner, minX, maxX, x, y);
         var rule = new Rule(a,b);
         return rule.width() >= .46f*gap && rule.width() <= 1.5f*gap
                 && minX >= a - .18f*gap && maxX <= b + .18f*gap
                 && noHeadShoulder(prepared, w, owner, rule, y)
                 && noHeadShoulder(original, w, owner, rule, y);
     }
+
+    // An independent vocal staff breaks the bar through the lyrics. In that case
+    // require the complete outgoing sign on this staff, including both dots.
+    // The original photograph may have paper darker than the fixed ink cutoff.
+    private static boolean outgoingMask(byte[] image, byte[] raw, int w, int h,
+            PlayingTechniqueDetector.Staff owner, int left, int right, float x, float y) {
+        float gap = owner.gap();
+        int col = Math.round(x);
+        if (image == raw || right - left + 1 > gap || col < 4 * gap || col + 2 * gap >= w) return false;
+        var sign = outgoingRule(image, w, h, col, owner);
+        if (sign == null || left < sign.heavy().left() - .18f * gap
+                || right > sign.heavy().right() + .18f * gap
+                || !noHeadShoulder(image, w, owner, sign.heavy(), y)) return false;
+        int x0 = col - Math.round(3.8f * gap), y0 = Math.round(owner.top() - gap);
+        int width = Math.round(5.5f * gap), height = Math.round(6 * gap);
+        if (y0 < 0 || y0 + height > h || x0 < 0 || x0 + width > w) return false;
+        float[] pixels = new float[width * height];
+        int[] histogram = new int[256];
+        for (int row = 0; row < height; row++) {
+            int offset = (row + y0) * w + x0;
+            for (int i = 0; i < width; i++) {
+                int tone = raw[offset + i] & 255;
+                pixels[row * width + i] = tone;
+                histogram[tone]++;
+            }
+        }
+        GlyphInkContrast.maskInPlace(pixels, histogram);
+        byte[] local = new byte[pixels.length];
+        for (int i = 0; i < pixels.length; i++) local[i] = (byte) Math.round(255 * (1 - pixels[i]));
+        var staff = new PlayingTechniqueDetector.Staff(owner.top() - y0, owner.bottom() - y0,
+                gap, owner.index(), owner.count());
+        var check = outgoingRule(local, width, height, col - x0, staff);
+        return check != null && Math.abs(check.heavy().center() + x0 - sign.heavy().center()) <= .18f * gap
+                && Math.abs(check.thin().center() + x0 - sign.thin().center()) <= .18f * gap
+                && noHeadShoulder(local, width, staff, check.heavy(), y - y0);
+    }
+
 
     private static boolean terminalOwns(byte[] gray, int width, int height, int edge,
             PlayingTechniqueDetector.Staff owner, PlayingTechniqueDetector.Staff other,

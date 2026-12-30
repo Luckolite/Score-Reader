@@ -63673,6 +63673,15 @@ final class OmrScoreInterpreter {
                     }
                 }
             }
+            // The short ledger needs exposed wings. The staff rule above it
+            // can be measured inside the head's x span, away from nearby stems.
+            if (original == -4 && !Float.isFinite(outer) && Float.isFinite(first)
+                    && !Float.isFinite(second) && position >= -3.8f && head.minY > first
+                    && head.maxX - head.minX + 1 >= gap) {
+                int x = Math.round(head.centerX), inset = Math.round(.3f * gap);
+                second = ledgerLineInStaffFrame(gray, width, height, head.centerX,
+                        x - inset, x + inset, bottom, gap, false, 180, 0);
+            }
             int space = LedgerSpacePhase.resolve(position, head.centerY, gap, outer, first, second);
             if (space != original) return space;
         }
