@@ -5041,10 +5041,12 @@ final class OmrScoreInterpreter {
                 unbeamedDuration = ScoreNoteEvent.DURATION_QUARTER;
                 admissions.add("BARE_QUARTER_BESIDE_HALF_DYAD");
             }
-            if (!unpitched && staff.count == 2 && staff.index == 1 && (step == 7 || step == 8)
-                    && (beamCount == 1 || beamCount == 2) && augmentationDots == 0 && tremolo[0] == 0
+            if (!unpitched && staff.count == 2 && staff.index == 1
+                    && ((step == 7 || step == 8) && (beamCount == 1 || beamCount == 2)
+                            || step == 5 && beamCount == 1 && !recoveredSingleBeamHeads.contains(head))
+                    && augmentationDots == 0 && tremolo[0] == 0
                     && !flaggedTremolos.containsKey(head) && !detachedTremolos.containsKey(head)
-                    && lowerRuleStem(gray, annotationGray, width, height, head, localPitch[0], localGap)) {
+                    && lowerRuleStem(gray, annotationGray, width, height, head, localPitch[0], localGap, step == 5)) {
                 beamCount = 0;
                 unbeamedDuration = ScoreNoteEvent.DURATION_QUARTER;
                 admissions.add("BARE_LOWER_RULE_STEM");
@@ -82713,21 +82715,45 @@ final class OmrScoreInterpreter {
     // not a beam when both flanks contain only ordinary ruling and the
     // spaces where the flag would return are clear on both exposures.
     private static boolean lowerRuleStem(byte[] gray, byte[] raw, int w, int h,
-            Component head, float bottom, float gap) {
+            Component head, float bottom, float gap, boolean extendsBelow) {
         if (gray == raw || !sameRaster(gray, raw) || !(gap >= 10 && gap <= 24)
-                || !Float.isFinite(bottom) || Math.abs(head.centerY - bottom + 3.75f * gap) > .50f * gap)
+                || !Float.isFinite(bottom) || Math.abs(head.centerY - bottom
+                        + (extendsBelow ? 2.5f : 3.75f) * gap) > (extendsBelow ? .25f : .50f) * gap)
             return false;
         var shaft = attachedRawStem(gray, w, h, head, gap);
-        if (shaft == null || shaft[2] != 1 || Math.abs(shaft[1] - bottom) > .46f * gap
+        if (shaft == null || shaft[2] != 1 || !extendsBelow && Math.abs(shaft[1] - bottom) > .46f * gap
                 || head.centerX - shaft[0] < .30f * gap || head.centerX - shaft[0] > .96f * gap) return false;
         int x = shaft[0], tip = Math.round(bottom);
         int cut = BeamInkThreshold.at(raw, w, h, x, Math.round(head.centerY), tip, gap);
         var second = attachedRawStem(raw, w, h, head, gap, Math.max(1, Math.round(gap * .16f)), cut);
         if (second == null || second[2] != 1 || Math.abs(second[1] - shaft[1]) > .22f * gap
                 || Math.abs(second[0] - x) > .22f * gap) return false;
+        if (extendsBelow && (!exposedLowerTip(gray, w, h, x, shaft[1], bottom, gap, 145)
+                || !exposedLowerTip(raw, w, h, second[0], second[1], bottom, gap, cut))) return false;
         x = Math.max(x, second[0]);
         return thinRuleTip(gray, w, h, x, bottom, gap, 124)
                 && thinRuleTip(raw, w, h, x, bottom, gap, Math.round(.73f * cut));
+    }
+
+    // When the downstem crosses the bottom line, the bare extension
+    // must continue into white space with neither a beam nor a flag.
+    static boolean exposedLowerTip(byte[] ink, int w, int h, int x, int tip, float bottom, float gap, int cut) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 10 && gap <= 24)
+                || x < 2 * gap || x + 2 * gap >= w || !(bottom > gap)
+                || tip - bottom < .68f * gap || tip - bottom > 1.20f * gap
+                || tip + gap >= h) return false;
+        int inner = Math.round(.29f * gap), outer = Math.round(1.12f * gap);
+        int dark = 0;
+        for (int row = Math.round(bottom + .40f * gap); row <= tip + .32f * gap; row++) {
+            boolean shaft = false;
+            for (int dx = -outer; dx <= outer; dx++) {
+                if ((ink[row * w + x + dx] & 255) >= cut) continue;
+                if (Math.abs(dx) >= inner || row >= tip + .19f * gap) return false;
+                shaft = true;
+            }
+            if (shaft) dark++;
+        }
+        return dark >= .25f * gap;
     }
 
     static boolean thinRuleTip(byte[] ink, int w, int h, int x, float bottom, float gap, int cut) {

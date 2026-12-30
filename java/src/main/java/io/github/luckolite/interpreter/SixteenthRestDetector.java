@@ -4712,6 +4712,11 @@ final class SixteenthRestDetector {
                         duration *= dots.size() == 2 ? 1.75 : 1.5;
                     }
                 }
+                if (farRaised && staff.index() > 0 && eighth && duration == .5 && quarterBudget == null
+                        && printedStaffCenter * height - centerY * height > 5.5f * gap
+                        && RestShaftEvidence.textBelowStem(gray, width, height, left, right, minY, maxY, gap)
+                        && (ownershipGray == null || ownershipGray == gray || RestShaftEvidence.textBelowStem(
+                                ownershipGray, width, height, left, right, minY, maxY, gap))) return;
                 if (quarter && duration == 1 && quarterBudget == null && right - left >= .75f * gap
                         && right - left <= 1.7f * gap && RestShaftEvidence.ownsQuarter(
                                 gray, ownershipGray, width, height, Math.round(centerX * width),

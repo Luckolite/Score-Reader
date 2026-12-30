@@ -67,4 +67,19 @@ public class ThinRuleTipTest {
         assertFalse(OmrScoreInterpreter.thinRuleTip(paper, W, H, X, Float.NaN, GAP, 104));
         assertFalse(OmrScoreInterpreter.thinRuleTip(paper, W, H, 2, Y, GAP, 104));
     }
+
+    @Test public void exposedStemNeedsAFreeTipAndClearSides() {
+        byte[] ink = staff(176, .06f);
+        mark(ink, X - 1, X + 1, Y, Y + 14);
+        assertTrue(OmrScoreInterpreter.exposedLowerTip(ink, W, H, X, Y + 14, Y, GAP, 130));
+        assertFalse(OmrScoreInterpreter.exposedLowerTip(ink, W, H, X, Y + 8, Y, GAP, 130));
+        for (int side : new int[] {-1, 1}) {
+            byte[] flagged = ink.clone();
+            mark(flagged, X + side * 7, X + side * 7, Y + 7, Y + 12);
+            assertFalse(OmrScoreInterpreter.exposedLowerTip(flagged, W, H, X, Y + 14, Y, GAP, 130));
+        }
+        mark(ink, X, X, Y + 14, Y + 24);
+        assertFalse(OmrScoreInterpreter.exposedLowerTip(ink, W, H, X, Y + 14, Y, GAP, 130));
+        assertFalse(OmrScoreInterpreter.exposedLowerTip(staff(156, 0), W, H, X, Y + 14, Y, GAP, 130));
+    }
 }

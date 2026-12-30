@@ -9,6 +9,62 @@ import java.util.List;
 final class RestShaftEvidence {
     private RestShaftEvidence() {}
 
+    // A disconnected stem above two small, level letters can mimic a raised eighth.
+    static boolean textBelowStem(byte[] ink, int w, int h, int left, int right,
+            int top, int bottom, float gap) {
+        if (ink == null || ink.length != (long) w * h || gap < 8 || gap > 40 || right - left < .65f * gap || right - left > 1.25f * gap
+                || bottom - top < 1.55f * gap || bottom - top > 2.15f * gap
+                || left < 1.5f * gap || right >= w || top < .25f * gap || bottom >= h) return false;
+        int stem = 0;
+        for (int x = left - 1; x <= left + .3f * gap; x++) {
+            int y = top - Math.round(.25f * gap);
+            while (y <= top + .2f * gap && (ink[y * w + x] & 255) < 150) y++;
+            if (y > top + .2f * gap) stem++;
+        }
+        if (stem == 0 || stem > .32f * gap) return false;
+        int blank = 0, aligned = 0;
+        int start = left - Math.round(1.25f * gap);
+        for (int y = top + Math.round(.25f * gap); y <= bottom; y++) {
+            int a = 0, b = 0, bridge = 0;
+            for (int x = start; x <= right; x++) {
+                if ((ink[y * w + x] & 255) >= 150) continue;
+                if (x < left - 1) a++;
+                else if (x > left) b++;
+                else bridge++;
+            }
+            if (y < bottom - gap) {
+                if (a + b + bridge == 0) blank++;
+            } else if (bridge != 0) return false;
+            else if (a >= .25f * gap && b >= .25f * gap) aligned++;
+        }
+        return blank >= .2f * gap && aligned >= .83f * gap;
+    }
+
+    // A quarter-note shaft crossing three rules has no rest body between the rules.
+    private static boolean bareQuarter(byte[] ink, int w, int h, int x, int y, float g, int headY, float top) {
+        if (y - headY < 1.95f * g || y - headY > 2.35f * g || x < g || x + g >= w
+                || headY < 0 || y + 1.5f * g >= h) return false;
+        int side = Math.round(.30f * g);
+        int span = Math.round(.55f * g);
+        for (int shaft = x - Math.round(.42f * g); shaft <= x - .12f * g; shaft++) {
+            int rows = 0, solid = 0;
+            boolean wide = false;
+            for (int row = headY + Math.round(.65f * g); row < headY + 3.35f * g; row++) {
+                float phase = (row - top) / g;
+                if (Math.abs(phase - Math.round(phase)) < .26f) continue;
+                if (wide) break;
+                rows++;
+                int base = row * w;
+                if ((ink[base + shaft] & 255) < 155) solid++;
+                for (int col = x - span; col <= x + span; col++) {
+                    if (Math.abs(col - shaft) >= side && (ink[base + col] & 255) < 155) wide = true;
+                }
+            }
+            if (!wide && rows >= g && solid >= .90f * rows) return true;
+        }
+        return false;
+    }
+
     static boolean ownsQuarter(byte[] gray, byte[] source, int w, int h, int x, int y,
             SixteenthRestDetector.Staff staff, int measure, MeasureRegion region, List<ScoreNoteEvent> notes) {
         float gap = staff.gap();
@@ -28,11 +84,17 @@ final class RestShaftEvidence {
         if (notes == null) return false;
         for (var owner : notes) {
             if (owner.staffIndex() != staff.index() || owner.staffCount() != staff.count()
-                    || owner.measureIndex() != measure || owner.beamCount() != 1 || owner.stemDirection() > 0
-                    || owner.crossStaffBeam() || owner.unbeamedDurationBeats() > 0
+                    || owner.measureIndex() != measure || owner.stemDirection() > 0
+                    || owner.crossStaffBeam()
                     || owner.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(owner)) continue;
             float noteX = w * (region.left() + owner.positionInMeasure() * (region.right() - region.left()));
             int headY = Math.round(owner.pageY() * h);
+            if (owner.beamCount() == 0 && owner.unbeamedDurationBeats() == 1
+                    && noteX - x > .1f * gap && noteX - x < .39f * gap
+                    && bareQuarter(gray, w, h, x, y, gap, headY, staff.top())
+                    && (source == null || source == gray
+                            || bareQuarter(source, w, h, x, y, gap, headY, staff.top()))) return true;
+            if (owner.beamCount() != 1 || owner.unbeamedDurationBeats() > 0) continue;
             if (Math.abs(noteX - x) < .32f * gap && descendingFlag(gray, w, h, x, y, gap, headY)
                     && (source == null || source == gray || descendingFlag(source, w, h, x, y, gap, headY)))
                 return true;
