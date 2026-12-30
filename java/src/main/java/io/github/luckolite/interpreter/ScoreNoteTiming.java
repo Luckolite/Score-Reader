@@ -734,6 +734,20 @@ public final class ScoreNoteTiming {
     // voice it returns to. Optical x ordering can put the other voice first.
     static ScoreNoteEvent turnOwner(ScoreNoteEvent first, List<ScoreNoteEvent> prefix,
             List<ScoreNoteEvent> voice) {
+        // When the left hand crosses into the right staff, pitch sorting
+        // presents its low note first. Match a single grace to the beam
+        // with the same stem, leaving ambiguous same-stem chords alone.
+        if (prefix.size()==1 && first.staffCount()==2 && first.crossStaffBeam()
+                && first.stemDirection()*prefix.get(0).stemDirection()<0) {
+            ScoreNoteEvent principal=null;
+            for (var n:voice) {
+                if (grace(n) || n.stemDirection()!=prefix.get(0).stemDirection()
+                        || n.positionInMeasure()!=first.positionInMeasure()) continue;
+                if (principal!=null) return first;
+                principal=n;
+            }
+            if (principal!=null) return principal;
+        }
         if (prefix.size()!=2 || first.staffCount()!=2) return first;
         var a=prefix.get(0);
         var b=prefix.get(1);
@@ -756,7 +770,9 @@ public final class ScoreNoteTiming {
         var session=SESSION.get();
         if (session==null || session.metrical(notes)==notes) return 0;
         var context=gracePlayback(target,notes);
-        if (context == null || context.principal != target || !context.octaveTurn) return 0;
+        if (context == null || context.principal != target) return 0;
+        if (!context.octaveTurn && !(pulse.span() > 8 && context.count == 1 && !context.trailing
+                && target.staffIndex() == 0 && target.stemDirection() > 0 && target.beamCount() == 1)) return 0;
         return Math.min(.25,pulse.duration()*.25);
     }
 

@@ -168,14 +168,15 @@ final class AlignedStaffDurations {
             if (latest >= 0 && span == 4 && m >= 0 && m < score.measures().size()
                     && score.measures().get(m).cadenceQuarterBeats() == 0) {
                 var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
-                if (opposedMelody(entry.getValue().stream().map(notes::get).toList(),
-                        rests.getOrDefault(m, List.of()), plan)) {
+                var row = entry.getValue().stream().map(notes::get).toList();
+                var pauses = rests.getOrDefault(m, List.of());
+                if (opposedMelody(row, pauses, plan) || OffbeatChordPulse.simple(row, pauses, plan)) {
                     for (int i : entry.getValue()) {
                         var n = notes.get(i);
                         var duration = plan.get(n).duration();
                         if (ScoreNoteTiming.writtenDurationBeats(n) != duration)
                             changes.put(i, n.withBeamDotsAndStem(duration == .5 ? 1 : 0, 0, n.stemDirection(),
-                                    duration == .5 ? 0 : 1));
+                                    duration == .5 ? 0 : (float) duration));
                     }
                     continue;
                 }

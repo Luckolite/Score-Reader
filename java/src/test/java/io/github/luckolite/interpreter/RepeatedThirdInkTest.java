@@ -112,4 +112,33 @@ public class RepeatedThirdInkTest {
         box(35,187,19,15,2);
         assertSame(notes,FingeringAnnotationFilter.alignedFingeringInk(staffs,bar,notes,raw,raw.clone(),W,H));
     }
+
+    private void sharp(int x, int y) {
+        box(x - 5, y - 14, 3, 34, 3);
+        box(x + 3, y - 20, 3, 34, 3);
+        for (int dx = -7; dx <= 7; dx++) {
+            int cy = y - Math.round(.5f * dx);
+            box(x + dx, cy - 8, 1, 5, 3);
+            box(x + dx, cy + 4, 1, 5, 3);
+        }
+    }
+
+    @Test public void twoPrintedSharpsRemainIndependentOfEarlierCrosses() {
+        Arrays.fill(raw, (byte) 255);
+        int x = 85 + 70 * 5;
+        sharp(x - 39, 80);
+        sharp(x - 21, 64);
+        var notes = crosses(4, true);
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, notes.get(10).writtenAccidental());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, notes.get(11).writtenAccidental());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_FROM_KEY, notes.get(13).writtenAccidental());
+    }
+
+    @Test public void aSingleRailDoesNotCancelADoubleSharp() {
+        Arrays.fill(raw, (byte) 255);
+        int x = 85 + 70 * 5;
+        box(x - 39, 61, 3, 36, 3);
+        var notes = crosses(4, true);
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_FROM_KEY, notes.get(11).writtenAccidental());
+    }
 }

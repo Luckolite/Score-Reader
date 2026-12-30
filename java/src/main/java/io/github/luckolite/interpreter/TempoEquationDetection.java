@@ -523,6 +523,62 @@ final class TempoEquationDetection {
         return found;
     }
 
+    // With no OCR, a pair of touching numerals can still prove a metronome
+    // mark. Require the ordinary equals and beat checks before classifying
+    // the digits, and keep only one undisputed heading above the first bar.
+    private static MeasureNumberReconciler.NumberToken joinedOpeningTempo(
+            byte[] gray, int width, int height, List<MeasureRegion> measures) {
+        if (OpeningPartTempo.firstMeasure(measures) != 0) return null;
+        var bar = measures.get(0);
+        int bottom = Math.round(bar.top() * height);
+        int top = Math.max(0, bottom - 180);
+        int left = Math.round(bar.left() * width), right = Math.round(bar.right() * width);
+        if (bottom - top < 25 || right - left < 50 || right - left > 3200) return null;
+        MeasureNumberReconciler.NumberToken result = null;
+        var parts = PrintedTempoInk.scanCompleteComponents(gray, width, height, left, right, top, bottom);
+        if (parts.size() > 300) return null;
+        for (var c : parts) {
+            int h = c.height(), w = c.width();
+            if (h < 18 || h > 64 || w < 1.1f * h || w > 1.9f * h
+                    || c.area < .24f * w * h || c.area > .7f * w * h) continue;
+            int pad = Math.round(.08f * h);
+            var bounds = new MeasureNumberReconciler.NumberToken(0, (c.left - pad) / (float) width,
+                    (c.top - pad) / (float) height, (c.right + pad) / (float) width,
+                    (c.bottom + pad) / (float) height);
+            int equals = TempoEquationInk.equalsSignLeft(bounds, gray, width, height);
+            if (equals < 0 || !Double.isFinite(TempoEquationInk.printedBeatUnit(
+                    bounds, gray, width, height, equals))) continue;
+            int valley = -1, count = h;
+            for (int x = c.left + Math.round(.4f * w); x <= c.left + .6f * w; x++) {
+                int ink = 0;
+                for (int y = c.top; y <= c.bottom; y++)
+                    if ((gray[y * width + x] & 255) < 155) ink++;
+                if (ink < count) {
+                    valley = x;
+                    count = ink;
+                }
+            }
+            if (count > .24f * h || valley < 0) continue;
+            int rate = joinedRate(gray, width, height, c, valley, pad);
+            if (rate < MIN_HALF_NOTE_RATE
+                    || rate != joinedRate(gray, width, height, c, valley, pad + 1)) continue;
+            if (result != null) return null;
+            result = new MeasureNumberReconciler.NumberToken(rate, bounds.left(), bounds.top(),
+                    bounds.right(), bounds.bottom());
+        }
+        return result;
+    }
+
+    private static int joinedRate(byte[] gray, int width, int height, PrintedTempoInk c, int valley, int trim) {
+        var mask = new java.util.BitSet();
+        var a = JoinedDigitTemplates.inspect(gray, width, height, mask, c.left, c.top + trim,
+                valley, c.bottom, () -> {});
+        if (a.digit() <= 0 || a.best() < .65f) return -1;
+        var b = JoinedDigitTemplates.inspect(gray, width, height, mask, valley + 1, c.top + trim,
+                c.right, c.bottom, () -> {});
+        return b.digit() < 0 || b.best() < .65f ? -1 : a.digit() * 10 + b.digit();
+    }
+
     static List<ScoreTempoChange> detectWithWords(
             List<MeasureNumberReconciler.NumberToken> tokens,
             List<PlayingTechniqueDetector.Word> words,
@@ -536,6 +592,10 @@ final class TempoEquationDetection {
             return TempoChangeDetector.detect(tokens, gray, width, height, measures);
         var all = new ArrayList<MeasureNumberReconciler.NumberToken>();
         if (tokens != null) all.addAll(tokens);
+        if (all.isEmpty() && words.isEmpty()) {
+            var opening = joinedOpeningTempo(gray, width, height, measures);
+            if (opening != null) all.add(opening);
+        }
         var proved = new java.util.HashMap<MeasureNumberReconciler.NumberToken, Integer>();
         var decimalRates = new java.util.HashMap<MeasureNumberReconciler.NumberToken, Double>();
         java.util.HashSet<MeasureNumberReconciler.NumberToken> splitDecimal;

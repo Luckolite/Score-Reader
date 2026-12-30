@@ -65,6 +65,8 @@ final class RecognitionReview {
     }
 
     private static final class Conflicts {
+        private final ScorePageInterpretation score;
+        private Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> cropped;
         private final List<List<Attack>> bars;
         private final int[] pairs;
         private final Offset[] offsets;
@@ -75,6 +77,7 @@ final class RecognitionReview {
         private final java.util.function.IntToDoubleFunction span;
 
         Conflicts(ScorePageInterpretation score, java.util.function.IntToDoubleFunction span) {
+            this.score = score;
             this.notes = score.notes();
             this.span = span;
             int count = score.measures().size();
@@ -105,6 +108,14 @@ final class RecognitionReview {
                 boolean split = Math.abs(dx) <= .012 && Math.abs(dt) > .124;
                 boolean collapsed = Math.abs(dx) >= .10 && Math.abs(dt) < .002;
                 if (!backwards && !split && !collapsed) continue;
+                if (collapsed && dt == 0 && m == pairs.length - 1 && span.applyAsDouble(m) == 4) {
+                    // A displaced head can span a large fraction of a clipped bar.
+                    // Require both voices to prove this exact simultaneous attack.
+                    if (cropped == null) cropped = GrandStaffPulseClock.croppedAttacks(score);
+                    var a = cropped.get(note);
+                    var b = cropped.get(other.note());
+                    if (a != null && b != null && a.onset() == onset && b.onset() == onset) continue;
+                }
                 if (collapsed && onset == 0 && other.beat() == 0
                         && provedDisplacedOpening(note, other.note())) continue;
                 // One horizontal offset between simultaneous chords is one

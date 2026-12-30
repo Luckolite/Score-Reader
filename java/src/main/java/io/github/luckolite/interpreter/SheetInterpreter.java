@@ -1619,6 +1619,10 @@ public final class SheetInterpreter {
         if (physicalPage <= 0)
             complete = PairedStaffHeader.commonRestAliases(complete, labels, annotationGray, width, height);
         complete = FreeTimeCadenza.capture(complete, expressionWords, physicalPage, width, height);
+        complete = GrandStaffPulseClock.clippedPair(complete, labels, annotationGray, width, height, physicalStaffs);
+        complete = PairedCadenza.read(complete, physicalStaffs, labels, gray, width, height);
+        complete = ChromaticSigns.apply(complete, physicalStaffs, labels, gray, annotationGray,
+                width, height, provedDyadAccidentals::add);
         if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)
             complete = BeamVoiceMeterEvidence.apply(complete, physicalPage, width, height);
         if (inheritedMeter == null || inheritedMeter.quarterBeats() == 4)

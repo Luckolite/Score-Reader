@@ -24,6 +24,7 @@ final class PairedPrintedTriplets {
             byte[] labels, byte[] prepared, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         if (prepared == null || source == null || prepared.length != (long) width * height
                 || source.length != prepared.length || score.measures().isEmpty()) return score;
+        score = FusedSixteenths.apply(score, labels, source, width, height, staffs);
         var omitted = new java.util.BitSet();
         var added = new ArrayList<ScoreNoteEvent>();
         var parallel = ParallelOctavePulses.resolve(score.notes(), score.measures(), score.meterChanges(),
@@ -577,6 +578,7 @@ final class PairedPrintedTriplets {
                 float gap = octaveSpacing(columns, notes, h);
                 if (!(gap >= 4 && gap <= 56) || !completeBeams(columns, notes, region, raw, w, h, gap)) continue;
                 if (edited == null) edited = new ArrayList<>(notes);
+                int addedStart = added.size();
                 if (close.isEmpty())
                     heldPairs(notes, edited, columns, begin, end, region, labels, raw, w, h, gap, omitted, added);
                 else
@@ -622,8 +624,81 @@ final class PairedPrintedTriplets {
                     }
                 }
                 parallelSigns(edited, columns, region, labels, raw, w, h, gap);
+                counterSigns(edited, begin, end, added, addedStart, omitted, region, labels, raw, w, h, gap);
             }
             return edited == null ? notes : List.copyOf(edited);
+        }
+
+        // The countervoice may be assembled from one recovered half and one
+        // existing head. Read its signs only after both owners are known.
+        private static void counterSigns(List<ScoreNoteEvent> edited, int begin, int end,
+                List<ScoreNoteEvent> added, int start, java.util.BitSet omitted, MeasureRegion bar,
+                byte[] labels, byte[] raw, int w, int h, float g) {
+            if (labels == null || labels.length != raw.length || g < 10) return;
+            int limit = end + added.size() - start;
+            for (int i = begin; i < limit; i++) {
+                var a = i < end ? edited.get(i) : added.get(start + i - end);
+                if (a.staffIndex() != 0 || i < end && omitted.get(i)
+                        || a.stemDirection() != -1 || a.beamCount() != 0) continue;
+                for (int j = begin; j < limit; j++) {
+                    var b = j < end ? edited.get(j) : added.get(start + j - end);
+                    if (b.staffIndex() != 1 || j < end && omitted.get(j) || b.stemDirection() != -1
+                            || b.beamCount() != 0 || b.unbeamedDurationBeats() != a.unbeamedDurationBeats()
+                            || Math.abs(x(bar, a, w) - x(bar, b, w)) > .45f * g
+                            || a.clefBottomDiatonic() + a.staffStep()
+                                - b.clefBottomDiatonic() - b.staffStep() != 14) continue;
+                    int sign = counterSign(a, b, bar, labels, raw, w, h, g);
+                    if (sign == KEY) continue;
+                    if (i < end) edited.set(i, a.withWrittenAccidental(sign));
+                    else added.set(start + i - end, a.withWrittenAccidental(sign));
+                    if (j < end) edited.set(j, b.withWrittenAccidental(sign));
+                    else added.set(start + j - end, b.withWrittenAccidental(sign));
+                    break;
+                }
+            }
+        }
+
+        private static int counterSign(ScoreNoteEvent a, ScoreNoteEvent b, MeasureRegion bar,
+                byte[] labels, byte[] raw, int w, int h, float g) {
+            int first = a.writtenAccidental(), second = b.writtenAccidental();
+            if (first != KEY && second != KEY) return KEY;
+            var upper = mark(a, bar, labels, raw, w, h, g);
+            var lower = mark(b, bar, labels, raw, w, h, g);
+            for (var sign : new Mark[]{upper, lower})
+                if (sign.area < .65f * g * g || sign.top < g || sign.bottom < .6f * g) return KEY;
+            if (first != KEY || second != KEY) {
+                int sign = first == KEY ? second : first;
+                return sign == ScoreNoteEvent.ACCIDENTAL_SHARP || sign == ScoreNoteEvent.ACCIDENTAL_FLAT
+                        ? sign : KEY;
+            }
+            if (!upper.bands || !lower.bands) return KEY;
+            for (var n : new ScoreNoteEvent[]{a, b})
+                if (!staggeredArms(raw, w, h, Math.round(x(bar, n, w)), Math.round(n.pageY() * h), g))
+                    return KEY;
+            return ScoreNoteEvent.ACCIDENTAL_NATURAL;
+        }
+
+        // A staff rule through a natural closes its centre. Its two bands
+        // must still join the staggered upper-left and lower-right arms.
+        private static boolean staggeredArms(byte[] raw, int w, int h, int x, int y, float gap) {
+            if (x < 2.2f * gap || x >= w || y < 2 * gap || y + 2 * gap >= h) return false;
+            int r = Math.round(.27f * gap);
+            for (int cx = x - Math.round(1.8f * gap); cx < x - 1.05f * gap; cx++) {
+                int sides = 0;
+                for (int side = -1; side <= 1; side += 2) {
+                    int band = (y + side * Math.round(.4f * gap)) * w + cx;
+                    int dark = 0, arm = 0;
+                    for (int j = -r; j <= r; j++) if ((raw[band+j] & 255) < 148) dark++;
+                    if (dark < 1.6f * r) break;
+                    for (int dy = Math.round(.92f * gap); dy < 1.6f * gap; dy++) {
+                        int at = (y + side * dy) * w + cx;
+                        if ((raw[at+side*r] & 255) < 145 && (raw[at-side*r] & 255) > 165) arm++;
+                    }
+                    if (arm >= Math.max(3, .15f * gap)) sides++;
+                }
+                if (sides == 2) return true;
+            }
+            return false;
         }
 
         private static boolean cross(byte[] raw, int w, int h, float g, int x, int y) {
@@ -1158,4 +1233,340 @@ final class PairedPrintedTriplets {
                     && (raw[(y+r)*w+x] & 255) < 185;
         }
     }
+
+    /** Some old engravings fill the white channel between the two sixteenth beams.
+     * Require six physical shafts on each of two broad rails, repeated in the
+     * same system. A wide slur or a single black rule cannot establish meter. */
+    static final class FusedSixteenths {
+        private FusedSixteenths() {}
+
+        private record Rail(List<Integer> shafts, int start, int end) {}
+
+        private static List<Rail> rails(byte[] ink, int w, int h, MeasureRegion bar, float bottom, float g) {
+            int left = Math.max(0, Math.round(bar.left() * w));
+            int right = Math.min(w, Math.round(bar.right() * w));
+            int top = Math.max(0, Math.round(bottom + 1.15f * g));
+            int end = Math.min(h, Math.round(bottom + 6.4f * g));
+            var rails = new ArrayList<Rail>();
+            var shafts = new ArrayList<Integer>();
+            int from = -1, start = -1, previous = 0;
+            for (int x = left; x <= right; x++) {
+                int edge = -1;
+                if (x < right) {
+                    int run = 0;
+                    for (int y = top; y < end; y++) {
+                        if ((ink[y * w + x] & 255) < 160) run++;
+                        else run = 0;
+                        if (run >= 1.42f * g) edge = y;
+                    }
+                }
+                int length = 0;
+                while (edge >= length && length < 3 * g && (ink[(edge - length) * w + x] & 255) < 160)
+                    length++;
+                if (length >= 2.65f * g) {
+                    if (from < 0) from = x;
+                } else if (from >= 0) {
+                    int centre = (from + x) / 2;
+                    if (x - from >= .10f * g) {
+                        if (!shafts.isEmpty() && centre - shafts.get(shafts.size() - 1) < .78f * g)
+                            shafts.set(shafts.size() - 1, centre);
+                        else shafts.add(centre);
+                    }
+                    from = -1;
+                }
+                if (edge >= 0) {
+                    if (start < 0) start = x;
+                    previous = x;
+                } else if (start >= 0 && (x == right || x - previous > .15f * g)) {
+                    if (previous - start >= 8 * g && shafts.size() == 6
+                            && shafts.get(0) - start < g && previous - shafts.get(5) < g) {
+                        boolean even = true;
+                        for (int i = 1; i < shafts.size(); i++) {
+                            float d = (shafts.get(i) - shafts.get(i - 1)) / g;
+                            if (d < 1.55f || d > 5.5f) even = false;
+                        }
+                        if (even) rails.add(new Rail(List.copyOf(shafts), start, previous));
+                    }
+                    start = -1;
+                    shafts.clear();
+                }
+            }
+            return rails;
+        }
+
+        static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] labels, byte[] ink,
+                int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+            if (labels == null || labels.length != ink.length || score.notes().size() < 48
+                    || score.openingPickup() || score.measures().size() < 2 || !score.meterChanges().isEmpty()
+                    || score.firstMeasureNumber() != 0) return score;
+            var groups = new ArrayList<List<Rail>>();
+            float gap = 0;
+            var first = score.measures().get(0);
+            for (var staff : staffs) {
+                float center = (staff.top() + staff.bottom()) / (2 * h);
+                if (staff.index() != 0 || staff.count() != 2 || center <= first.top() || center >= first.bottom()
+                        || staff.gap() < 7 || staff.gap() > 45) continue;
+                gap = staff.gap();
+                for (var bar : score.measures()) {
+                    if (center <= bar.top() || center >= bar.bottom() || bar.cadenceQuarterBeats() != 0
+                            || (bar.right() - bar.left()) * w < 20 * gap) break;
+                    var rails = rails(ink, w, h, bar, staff.bottom(), gap);
+                    if (rails.size() != 2) break;
+                    groups.add(rails);
+                }
+                break;
+            }
+            if (groups.size() < 2) return score;
+            var changed = new ArrayList<>(score.notes());
+            var remove = new java.util.BitSet();
+            int start = 0;
+            for (int index = 0; index < groups.size(); index++) {
+                int end = start;
+                while (end < changed.size() && changed.get(end).measureIndex() == index) end++;
+                if (!assign(score.measures().get(index), groups.get(index), changed, start, end, remove,
+                        labels, ink, w, h, gap)) return score;
+                start = end;
+            }
+            var rests = new ArrayList<>(score.rests());
+            while (start < changed.size()) {
+                int index = changed.get(start).measureIndex(), end = start + 1;
+                while (end < changed.size() && changed.get(end).measureIndex() == index) end++;
+                if (index >= 0 && index < score.measures().size()
+                        && score.rests().stream().noneMatch(r -> r.measureIndex() == index))
+                    delayedEntrance(changed, start, end, score.measures().get(index), rests, remove,
+                            labels, ink, w, h, gap);
+                start = end;
+            }
+            var context = score.clockContextSource();
+            for (int i = remove.nextSetBit(0); i >= 0; i = remove.nextSetBit(i + 1))
+                if (context.ownsNote(i)) return score;
+            var ids = IntStream.range(0, changed.size()).filter(i -> !remove.get(i)).boxed().toList();
+            return score.withNotes(ids.stream().map(changed::get).toList(), ids)
+                    .withRests(rests)
+                    .withClockContextSource(context.withoutUnownedNotes(remove).withRestCount(rests.size()))
+                    .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
+        }
+
+        // On soft scans the tip of an opening quarter rest and the bowl of
+        // the following eighth rest can both acquire tiny head masks. Demand
+        // two independent rest silhouettes and the matching beamed entrance.
+        private static void delayedEntrance(List<ScoreNoteEvent> notes, int first, int end, MeasureRegion bar,
+                List<ScoreRestEvent> rests, java.util.BitSet remove, byte[] labels, byte[] ink,
+                int w, int h, float gap) {
+            if (end - first < 11 || end - first > 12) return;
+            var upper = new ArrayList<Integer>();
+            var bass = new ArrayList<Integer>();
+            int orphan = -1;
+            for (int i = first; i < end; i++) {
+                var n = notes.get(i);
+                if (n.staffCount() != 2 || n.tupletDivisor() != 1 || n.crossStaffBeam()
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(n)) return;
+                if (n.staffIndex() == 1) bass.add(i);
+                else if (n.stemDirection() == -1 && n.beamCount() == 1) upper.add(i);
+                else if (n.stemDirection() == 0 && n.beamCount() > 1 && orphan < 0) orphan = i;
+                else return;
+            }
+            if (upper.size() != 6 || bass.size() != 5) return;
+            for (int k = 0; k < 5; k++) {
+                var low = notes.get(bass.get(k));
+                var high = notes.get(upper.get(k == 0 ? 0 : k + 1));
+                if (Math.abs(x(bar, high, w) - x(bar, low, w)) > .55f * gap) return;
+                if (k >= 2 && low.stemDirection() != -1) return;
+            }
+            if (orphan >= 0) {
+                var n = notes.get(orphan);
+                var a = notes.get(upper.get(2));
+                var b = notes.get(upper.get(3));
+                if (n.staffStep() != a.staffStep() || n.positionInMeasure() <= a.positionInMeasure()
+                        || n.positionInMeasure() >= b.positionInMeasure()
+                        || Math.abs(n.staffStep() - b.staffStep()) != 1) return;
+            }
+            var firstRest = notes.get(bass.get(0));
+            var secondRest = notes.get(bass.get(1));
+            float y1 = firstRest.pageY() * h, y2 = secondRest.pageY() * h;
+            if (Math.abs((y1 - y2) / gap - 2) > .4f) return;
+            float mid = (y1 + y2) * .5f - gap * .25f;
+            for (int k = 0; k < 2; k++) {
+                var n = notes.get(bass.get(k));
+                float cx = x(bar, n, w);
+                if (area(labels, w, h, cx, n.pageY() * h, gap, OmrMeasurePostProcessor.NOTEHEAD)
+                        > .34f * gap * gap || !restShape(labels, ink, w, h, cx, mid, gap, k == 0)) return;
+            }
+            if (orphan >= 0) remove.set(orphan);
+            for (int k = 0; k < 2; k++) {
+                var n = notes.get(bass.get(k));
+                remove.set(bass.get(k));
+                rests.add(new ScoreRestEvent(n.measureIndex(), n.positionInMeasure(), mid / h,
+                        (k == 0 ? 2.5f : 2) * gap / h, 1, 2, k == 0 ? 1 : .5));
+            }
+            for (int k = 2; k < 5; k++) {
+                int i = bass.get(k);
+                notes.set(i, notes.get(i).withBeamDotsAndStem(1, 0, -1, 0));
+            }
+        }
+
+        private static boolean restShape(byte[] labels, byte[] ink, int w, int h, float cx, float mid,
+                float gap, boolean quarter) {
+            if (cx < gap || cx >= w - gap || mid < 2 * gap || mid >= h - 2 * gap) return false;
+            int rest = 0, top = 0, bottom = 0;
+            for (int j = Math.round(mid - 1.35f * gap); j <= mid + 1.5f * gap; j++) {
+                for (int i = Math.round(cx - .78f * gap); i <= cx + .78f * gap; i++) {
+                    if (labels[j * w + i] == OmrMeasurePostProcessor.STEM_OR_REST) rest++;
+                    if ((ink[j * w + i] & 255) >= 140) continue;
+                    if (j > mid - .75f * gap && j < mid - .30f * gap) top++;
+                    if (j > mid + 1.25f * gap) bottom++;
+                }
+            }
+            float unit = gap * gap;
+            return top > .2f * unit && rest > .45f * unit && (quarter ? bottom > .04f * unit : bottom < .03f * unit);
+        }
+
+        private static int area(byte[] labels, int w, int h, float x, float y, float gap, int label) {
+            int count = 0;
+            for (int j = Math.max(0, Math.round(y - .38f * gap)); j <= y + .4f * gap && j < h; j++)
+                for (int i = Math.max(0, Math.round(x - .50f * gap)); i <= x + .50f * gap && i < w; i++)
+                    if (labels[j * w + i] == label) count++;
+            return count;
+        }
+
+        // At the first ledger a sloping shaft can pull the measured center
+        // down a step. Require the actual horizontal line and an independent
+        // aligned octave before moving the lower member of an opposed pair.
+        static boolean ledgerOctave(ScoreNoteEvent low, ScoreNoteEvent high, byte[] ink,
+                int w, int h, int x, float g) {
+            if (high.staffStep() - low.staffStep() != 8 || low.staffStep() < -4 || low.staffStep() > -3
+                    || Math.abs((low.pageY() - high.pageY()) * h / g - 3.5f) > .4f
+                    || x < g || x + g >= w) return false;
+            int line = Math.round(high.pageY() * h + (.5f * high.staffStep() + 1) * g);
+            int radius = Math.round(.88f * g);
+            int sum = 0, count = 0;
+            for (int y = line - Math.round(.48f * g); y <= line + .48f * g; y++) {
+                if (y < 0 || y >= h) return false;
+                int black = 0;
+                for (int dx = -radius; dx <= radius; dx++)
+                    if ((ink[y * w + x + dx] & 255) < 155) black++;
+                if (black >= 1.5f * g) {
+                    sum += y;
+                    count++;
+                }
+            }
+            if (count < .15f * g) return false;
+            float center = (float) sum / count;
+            if (low.staffStep() == -4) {
+                // A second horizontal ledger would confirm the original
+                // ninth, even if the head center drifted above its line.
+                for (int y = Math.round(center + .8f * g); y <= center + 1.2f * g; y++) {
+                    if (y >= h) return false;
+                    int black = 0;
+                    for (int dx = -radius; dx <= radius; dx++)
+                        if ((ink[y * w + x + dx] & 255) < 155) black++;
+                    if (black >= 1.5f * g) return false;
+                }
+            }
+            float offset = (low.pageY() * h - center) / g;
+            return Math.abs(offset - (high.staffStep() == 5 ? 0 : .5f)) <= .27f;
+        }
+
+        private static boolean assign(MeasureRegion m, List<Rail> rails, List<ScoreNoteEvent> notes,
+                int from, int to, java.util.BitSet removed, byte[] labels, byte[] ink, int w, int h, float g) {
+            if (to - from < 26 || to - from > 56) return false;
+            var stems = new ArrayList<>(rails.get(0).shafts);
+            stems.addAll(rails.get(1).shafts);
+            int[] slots = new int[to - from];
+            int[] upper = new int[12], bass = new int[12], high = new int[12];
+            java.util.Arrays.fill(high, -1);
+            float unit = g * g;
+            for (int i = from; i < to; i++) {
+                var n = notes.get(i);
+                if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.tupletDivisor() != 1 || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) return false;
+                float cx = x(m, n, w), cy = n.pageY() * h;
+                int which = 0;
+                for (int j = 1; j < stems.size(); j++)
+                    if (Math.abs(cx - stems.get(j)) < Math.abs(cx - stems.get(which))) which = j;
+                float target = stems.get(which) + .55f * g;
+                float distance = (target - cx) / g;
+                // A tiny component at the left of a stronger head can be part of
+                // its accidental. Only reclaim it where the shaft owns real ink.
+                if (area(labels, w, h, cx, cy, g, OmrMeasurePostProcessor.NOTEHEAD) < .44f * unit) {
+                    int sign = area(labels, w, h, cx, cy, g, OmrMeasurePostProcessor.CLEF_OR_KEY);
+                    if (distance > .52f && distance < 1.75f
+                            && area(labels, w, h, target, cy, g, OmrMeasurePostProcessor.NOTEHEAD) >= .68f * unit) {
+                        boolean alias = false;
+                        for (int j = from; j < to; j++) {
+                            var other = notes.get(j);
+                            if (i != j && other.staffIndex() == n.staffIndex()
+                                    && Math.abs(x(m, other, w) - target) < .4f * g
+                                    && Math.abs(other.pageY() - n.pageY()) * h < .68f * g) alias = true;
+                        }
+                        if (alias) {
+                            removed.set(i);
+                            continue;
+                        }
+                        n = n.withPositionInMeasure((target / w - m.left()) / (m.right() - m.left()));
+                        notes.set(i, n);
+                    } else if (sign >= .04f * unit || Math.abs(distance) > 1 || n.stemDirection() == 0) {
+                        removed.set(i);
+                        continue;
+                    }
+                }
+                slots[i - from] = which;
+                if (n.staffIndex() == 1) bass[which]++;
+                else {
+                    upper[which]++;
+                    if (high[which] < 0 || notes.get(high[which]).pageY() > n.pageY()) high[which] = i;
+                }
+            }
+            int[] held = new int[2];
+            for (int k = 0; k < 12; k += 6) {
+                if (high[k] < 0 || bass[k] == 0) return false;
+                int melody = 0;
+                for (int j = k; j < k + 6; j++) {
+                    if (upper[j] == 0 || (bass[j] == 0 && j != k + 5)) return false;
+                    if (j % 2 != 0 || upper[j] < 2) continue;
+                    for (int i = from; i < to; i++)
+                        if (!removed.get(i) && slots[i - from] == j && notes.get(i).staffIndex() == 0
+                                && (notes.get(i).pageY() - notes.get(high[j]).pageY()) * h > 2.15f * g) {
+                            melody++;
+                            break;
+                        }
+                }
+                if (melody == 3) continue;
+                if (melody != 1 && melody != 0 || notes.get(high[k]).stemDirection() != 1) return false;
+                held[k / 6] = 1;
+            }
+            for (int i = from; i < to; i++) {
+                if (removed.get(i)) continue;
+                var n = notes.get(i);
+                int j = slots[i - from];
+                if (n.staffIndex() == 0 && i == high[j] && (held[j / 6] == 0 ? j % 2 == 0 : j % 6 == 0)) {
+                    n = held[j / 6] == 0 ? n.withBeamDotsAndStem(1, 0, 1, 0) : n.withBeamDotsAndStem(0, 1, 1, 1);
+                } else {
+                    if (n.staffIndex() == 0 && upper[j] == 2 && held[j / 6] == 0 && j % 2 == 0) {
+                        var melody = notes.get(high[j]);
+                        int center = Math.round(x(m, n, w));
+                        if (ledgerOctave(n, melody, ink, w, h, center, g)) {
+                            n = n.withStaffStep(melody.staffStep() - 7);
+                            if (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                                for (int k = i - 1; k >= from; k--) {
+                                    var prior = notes.get(k);
+                                    if (removed.get(k) || prior.staffIndex() != 0
+                                            || prior.staffStep() != n.staffStep()) continue;
+                                    if (prior.writtenAccidental() == melody.writtenAccidental())
+                                        n = n.withWrittenAccidental(prior.writtenAccidental());
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    boolean tail = n.staffIndex() == 1 && j % 6 == 4 && bass[j + 1] == 0;
+                    n = n.withBeamDotsAndStem(tail ? 1 : 2, 0, -1, 0);
+                }
+                notes.set(i, n.withoutCrossStaffBeam());
+            }
+            return true;
+        }
+    }
+
+
 }

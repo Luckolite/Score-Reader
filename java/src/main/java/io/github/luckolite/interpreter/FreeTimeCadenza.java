@@ -152,6 +152,7 @@ final class FreeTimeCadenza {
 
     static Map<Integer, Double> spans(ScorePageInterpretation score) {
         var spans = new HashMap<Integer, Double>(openingChords(score, false));
+        PairedCadenza.clocks(score, spans, null);
         for (var event : score.expressiveEvents()) {
             if (!event.eventId().startsWith(SOURCE) || event.start().isEmpty()
                     || event.evidence().stream().noneMatch(e -> e.sourceId().startsWith(SOURCE))) continue;

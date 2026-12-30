@@ -6649,4 +6649,19 @@ final class SixteenthRestDetector {
         return ink;
     }
 
+    // A rest may donate a compact, apparently solid fragment. Verify its
+    // entire profile again in each raster at the proposed rest position.
+    static boolean pairedHook(byte[] gray, int width, int height, float x, float y, float gap, boolean eighth) {
+        if (gray == null || gray.length != (long) width * height || !(gap >= 10 && gap <= 28)
+                || x < 1.4f * gap || x + 1.4f * gap >= width) return false;
+        int mid = Math.round(eighth ? y : y + .33f * gap);
+        for (int j = Math.round(mid - .56f * gap); j <= mid + .56f * gap; j++) {
+            if (j < 1.8f * gap || j + 1.35f * gap >= height - 1) continue;
+            for (int i = Math.round(x - .13f * gap); i <= x + .15f * gap; i++) {
+                if (softHook(gray, width, i, j, gap) == (eighth ? 8 : 4)
+                        || eighth && softHook(gray, width, i, j, gap, true) == 8) return true;
+            }
+        }
+        return false;
+    }
 }

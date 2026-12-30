@@ -108,7 +108,9 @@ final class CenteredWholeMeasureRest {
         if (source == null || gray == null || gray.length != (long) width * height
                 || source.length != gray.length) return new OwnedSilence(notes, rests);
 
-        notes = repeatedHeader(notes, measures, gray, source, width, height);
+        var synchronizedRests = pairedSilence(notes, rests, measures, staffs, gray, source, width, height);
+        rests = synchronizedRests.rests();
+        notes = repeatedHeader(synchronizedRests.notes(), measures, gray, source, width, height);
         ArrayList<ScoreNoteEvent> retained = null;
         ArrayList<ScoreRestEvent> restored = null;
         for (int i = 0; i < notes.size(); i++) {
@@ -826,4 +828,77 @@ final class CenteredWholeMeasureRest {
         return slope >= 5;
     }
 
+    private static OwnedSilence pairedSilence(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            List<MeasureRegion> bars, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] gray, byte[] raw, int width, int height) {
+        if (rests.size() < 2 || notes.size() < 8) return new OwnedSilence(notes, rests);
+        var rows = new java.util.HashMap<Integer, List<ScoreRestEvent>>();
+        for (var r : rests)
+            if (r.staffCount() == 2 && r.kind() == ScoreRestEvent.Kind.LITERAL)
+                rows.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>()).add(r);
+        var remove = new java.util.HashSet<ScoreNoteEvent>();
+        var extra = new ArrayList<ScoreRestEvent>();
+        for (var n : notes) {
+            var group = rows.get(n.measureIndex());
+            if (group == null || n.staffCount() != 2 || n.measureIndex() < 0 || n.measureIndex() >= bars.size()
+                    || n.augmentationDots() > 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.staffStep() < 1 || n.staffStep() > 8) continue;
+            var bar = bars.get(n.measureIndex());
+            float span = (bar.right() - bar.left()) * width;
+            var staff = staffs.stream().filter(s -> s.index() == n.staffIndex() && s.count() == 2
+                    && s.top() >= bar.top() * height && s.top() <= bar.bottom() * height).findFirst().orElse(null);
+            if (staff == null || staff.gap() < 10 || staff.gap() > 28) continue;
+            float g = staff.gap(), y = n.pageY() * height;
+            for (var r : group) {
+                if (Math.abs(r.positionInMeasure() - n.positionInMeasure()) * span > .48f * g) continue;
+                float x = bar.left() * width + span * r.positionInMeasure();
+                if (n.staffIndex() == 0 && n.staffStep() == 5 && n.beamCount() == 0 && n.stemDirection() == 0
+                        && r.staffIndex() == 1 && r.durationBeats() == 1 && r.positionInMeasure() > .35
+                        && group.stream().noneMatch(other -> other.staffIndex() == 0)
+                        && notes.stream().noneMatch(other -> other != n && other.measureIndex() == n.measureIndex()
+                                && other.staffIndex() == 0 && other.positionInMeasure() > n.positionInMeasure() - .03f)
+                        && filledPlate(gray, width, height, x, y, g) && filledPlate(raw, width, height, x, y, g)) {
+                    remove.add(n);
+                    extra.add(new ScoreRestEvent(n.measureIndex(), r.positionInMeasure(), n.pageY(), .65f*g/height,
+                            0, 2, 2));
+                    break;
+                }
+                if (r.staffIndex() != n.staffIndex() || Math.abs(r.pageY() * height - y) > 1.5f * g) continue;
+                boolean chordRest = r.staffIndex() == 1 && r.durationBeats() == .5 && group.size() == 4
+                        && group.stream().allMatch(a -> a.staffIndex() == 1 && a.durationBeats() == .5)
+                        && notes.stream().anyMatch(other -> other.measureIndex() == n.measureIndex()
+                                && other.staffIndex() == 0 && Math.abs(other.positionInMeasure() - r.positionInMeasure()) < .035f);
+                boolean paired = r.staffIndex() == 0 && r.durationBeats() == 1 && n.beamCount() == 1
+                        && group.stream().anyMatch(a -> a.staffIndex() == 1 && a.durationBeats() == 1
+                                && Math.abs(a.positionInMeasure() - r.positionInMeasure()) < .025f);
+                if ((paired || chordRest)
+                        && SixteenthRestDetector.pairedHook(gray,width,height,x,r.pageY()*height,g,chordRest)
+                        && SixteenthRestDetector.pairedHook(raw,width,height,x,r.pageY()*height,g,chordRest))
+                    remove.add(n);
+            }
+        }
+        if (remove.isEmpty()) return new OwnedSilence(notes, rests);
+        var combined = new ArrayList<>(rests);
+        combined.addAll(extra);
+        combined.sort(java.util.Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return new OwnedSilence(notes.stream().filter(n -> !remove.contains(n)).toList(), List.copyOf(combined));
+    }
+
+    private static boolean filledPlate(byte[] ink, int width, int height, float x, float y, float gap) {
+        int left = Math.round(x - .48f*gap), right = Math.round(x + .48f*gap);
+        int margin = Math.round(.38f*gap);
+        if (left < margin || right + margin >= width || y < gap || y + gap >= height) return false;
+        int run = 0;
+        for (int j = Math.round(y - .48f * gap); j <= y + .75f * gap; j++) {
+            int start = j * width;
+            boolean filled = (ink[start + left - margin] & 255) > 174
+                    && (ink[start + right + margin] & 255) > 174;
+            for (int k = left; k <= right && filled; k++) filled = (ink[start + k] & 255) < 135;
+            if (filled && ++run >= .48f * gap) return true;
+            if (!filled) run = 0;
+        }
+        return false;
+    }
 }

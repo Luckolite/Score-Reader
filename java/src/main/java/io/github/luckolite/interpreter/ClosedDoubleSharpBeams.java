@@ -97,6 +97,7 @@ final class ClosedDoubleSharpBeams {
     static void restoreSpacedCrosses(List<List<Head>> rows, byte[] gray, byte[] raw, int w, int h,
             List<ScoreNoteEvent> edited, List<ScoreNoteEvent> proved) {
         var candidates = new ArrayList<Head>();
+        var dyads = new ArrayList<Staggered>();
         for (var row : rows) {
             if (row.size() < 14 || row.size() > 80 || row.get(0).note().staffCount() != 2) continue;
             var top = row.stream().filter(a -> a.note().staffIndex()==0)
@@ -126,13 +127,24 @@ final class ClosedDoubleSharpBeams {
                     for(int x=Math.max(2*r, Math.round(left));x<Math.min(w-2*r,head.x()-.98f*g);x++) {
                         for(int y=Math.max(2*r, Math.round(head.y()-.23f*g));y<Math.min(h-2*r,head.y()+.23f*g);y++) {
                             int score = crossContrast(raw,w,x,y,r);
-                            if (score < 925 || score <= best) continue;
+                            if (score < 750 || score <= best) continue;
                             score=Math.min(score,crossContrast(gray,w,x,y,r));
                             best = Math.max(best, score);
                         }
                     }
                 }
-                if (best>=925) candidates.add(head);
+                if (best >= 925) candidates.add(head);
+                if (n.staffIndex() == 0 && n.beamCount() > 0 && head.x() - left >= 2.65f * g) {
+                    for (var mate : top) {
+                        if (Math.abs(mate.x() - head.x()) < .25f * g
+                                && mate.note().staffStep() == n.staffStep() + 2
+                                && Math.abs((head.y() - mate.y()) / g - 1) < .24f
+                                && mate.note().boundaryTies() == 0 && mate.note().beamCount() > 0) {
+                            dyads.add(new Staggered(head, mate, g, best));
+                            break;
+                        }
+                    }
+                }
             }
         }
         // Avoid inferring a new accidental style from one isolated mark or
@@ -148,6 +160,58 @@ final class ClosedDoubleSharpBeams {
             edited.set(head.owner(),n);
             proved.add(n);
         }
+        // The second mark of a staggered pair can sit on a staff rule.
+        // Admit a weaker cross only alongside a confirmed upper cross.
+        // In the same engraving, a printed sharp cancels a carried double sharp.
+        for (var field : dyads) {
+            var low = field.lower();
+            var high = field.upper();
+            float gap = field.gap();
+            int lowSign = edited.get(low.owner()).writtenAccidental();
+            int highSign = edited.get(high.owner()).writtenAccidental();
+            if (lowSign == ScoreNoteEvent.ACCIDENTAL_SHARP && highSign == ScoreNoteEvent.ACCIDENTAL_SHARP)
+                continue;
+            int left = sharpColumn(gray, raw, w, h, low, gap, 2.85f, 1.8f);
+            int right = sharpColumn(gray, raw, w, h, high, gap, 1.88f, 1.02f);
+            if (left >= 0 && (lowSign == ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP
+                    || right >= left + .40f * gap || highSign == ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP
+                    || highSign == ScoreNoteEvent.ACCIDENTAL_NATURAL)) {
+                var previous = edited.get(low.owner());
+                edited.set(low.owner(), edited.get(low.owner()).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP));
+                proved.removeIf(n -> n == previous);
+                if (right >= left + .40f * gap && highSign != ScoreNoteEvent.ACCIDENTAL_NATURAL) {
+                    var upperNote = edited.get(high.owner());
+                    proved.removeIf(n -> n == upperNote);
+                    edited.set(high.owner(), edited.get(high.owner()).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP));
+                }
+            } else if (left < 0 && highSign == ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP
+                    && lowSign == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && field.contrast() >= 750) {
+                var n = withExplicitCross(edited.get(low.owner()));
+                edited.set(low.owner(), n);
+                proved.add(n);
+            }
+        }
+    }
+
+    private record Staggered(Head lower, Head upper, float gap, int contrast) {}
+
+    private static int sharpColumn(byte[] gray, byte[] raw, int w, int h, Head head,
+            float gap, float far, float near) {
+        int best = 3, column = -1;
+        for (int x = Math.round(head.x() - far * gap); x < head.x() - near * gap; x++) {
+            int count = 0;
+            for (int y = Math.round(head.y() - .22f * gap); y <= head.y() + .22f * gap; y++) {
+                for (int g = Math.round(gap * .9f); g <= 1.13f * gap; g += 2) {
+                    if (SoftPrintedGlyph.sharp(raw, w, h, x, y, g)
+                            && SoftPrintedGlyph.sharp(gray, w, h, x, y, g)) count++;
+                }
+            }
+            if (count > best) {
+                best = count;
+                column = x;
+            }
+        }
+        return column;
     }
 
     private static int crossContrast(byte[] ink, int w, int x, int y, int r) {

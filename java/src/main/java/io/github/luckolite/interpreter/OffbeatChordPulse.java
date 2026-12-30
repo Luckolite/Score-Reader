@@ -129,4 +129,112 @@ final class OffbeatChordPulse {
             if (melody[i] != 1 || bass[i] == 0 || bass[i + 2] == 0 || inner[i + 2] < 2) return null;
         return dotted ? result : null;
     }
+    // When a full chord pulse agrees with the opposite hand's printed
+    // rests, a displaced second still occupies its chord's eighth slot.
+    static boolean simple(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, Placement> out) {
+        int count = rests.size();
+        if (count != 1 && count != 3 && count != 4 || row.size() < 10 || row.size() > 48) return false;
+        var upper = new ArrayList<ScoreNoteEvent>();
+        var lower = new ArrayList<ScoreNoteEvent>();
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                    || n.crossStaffBeam() || n.augmentationDots() != 0 || n.beamCount() > 2
+                    || n.tiedFromPrevious() || ScoreNoteTiming.grace(n)
+                    || n.leadingRestBeats() > .5 || n.followingRestBeats() > (count == 3 ? 1 : .5)) return false;
+            (n.staffIndex() == 0 ? upper : lower).add(n);
+        }
+        var top = grouped(upper);
+        var bass = grouped(lower);
+        if (count == 3) return closingPair(top, bass, rests, out);
+        if (top.size() != (count == 4 ? 4 : 2) || bass.size() + count != 8) return false;
+        var pauses = new ArrayList<>(rests);
+        pauses.sort(java.util.Comparator.comparingDouble(ScoreRestEvent::positionInMeasure));
+        for (var r : pauses)
+            if (r.staffCount() != 2 || r.staffIndex() != 1 || r.kind() != ScoreRestEvent.Kind.LITERAL
+                    || r.durationBeats() != .5) return false;
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        int duration = 4 / top.size(), proved = 0;
+        for (int i = 0; i < top.size(); i++) {
+            var chord = top.get(i);
+            if (chord.size() < 2 || chord.size() > 6
+                    || chord.stream().noneMatch(n -> n.stemDirection() < 0)) return false;
+            if (chord.stream().anyMatch(n -> ScoreNoteTiming.writtenDurationBeats(n) == duration)) proved++;
+            for (var n : chord) {
+                if (n.unbeamedDurationBeats() > duration || n.leadingRestBeats() != 0
+                        || n.followingRestBeats() != 0) return false;
+                plan.put(n, new Placement(i * duration, duration, 4));
+            }
+        }
+        if (proved * 2 < top.size()) return false;
+        float last = -1;
+        int sounded = 0, eighths = 0, chords = 0;
+        for (int i = 0; i < 8; i++) {
+            float x;
+            if (count == 4 ? i % 2 == 0 : i == 4) {
+                x = pauses.get(count == 4 ? i/2 : 0).positionInMeasure();
+            } else {
+                var group = bass.get(sounded++);
+                if (group.size() > 5 || group.stream().anyMatch(n -> n.unbeamedDurationBeats() > 1)) return false;
+                x = group.get(0).positionInMeasure();
+                if (group.size() > 1) chords++;
+                if (group.stream().anyMatch(n -> n.beamCount() == 1)) eighths++;
+                for (var n : group) plan.put(n, new Placement(i * .5, .5, 4));
+            }
+            if (i == 0 ? x > .18f : x - last < .061f || x - last > .22f) return false;
+            if (i % (2 * duration) == 0
+                    && Math.abs(top.get(i / (2 * duration)).get(0).positionInMeasure() - x) > (count == 4 && i == 0 ? .055f : .036f)) return false;
+            last = x;
+        }
+        if (last < .78f || eighths * 2 < sounded || chords * 2 < sounded) return false;
+        out.putAll(plan);
+        return true;
+    }
+
+    private static List<List<ScoreNoteEvent>> grouped(List<ScoreNoteEvent> notes) {
+        notes.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        var columns = new ArrayList<List<ScoreNoteEvent>>();
+        for (int i = 0; i < notes.size();) {
+            int start = i++;
+            while (i < notes.size() && notes.get(i).positionInMeasure()
+                    - notes.get(start).positionInMeasure() <= .039f) i++;
+            columns.add(notes.subList(start, i));
+        }
+        return columns;
+    }
+
+    // A silent beat in both hands precedes the final split quarter.
+    // The resting hand supplies its exact start and duration.
+    private static boolean closingPair(List<List<ScoreNoteEvent>> top, List<List<ScoreNoteEvent>> bass,
+            List<ScoreRestEvent> rests, Map<ScoreNoteEvent, Placement> out) {
+        if (top.size() != 4 || bass.size() != 2 || top.get(2).size() != 1 || top.get(3).size() != 1) return false;
+        var pauses = new ArrayList<>(rests);
+        pauses.sort(java.util.Comparator.comparingDouble(ScoreRestEvent::positionInMeasure));
+        for (var r : pauses)
+            if (r.staffCount() != 2 || r.kind() != ScoreRestEvent.Kind.LITERAL || r.durationBeats() != 1) return false;
+        float silent = pauses.get(0).positionInMeasure(), end = pauses.get(2).positionInMeasure();
+        var first = top.get(2).get(0);
+        var second = top.get(3).get(0);
+        if (pauses.get(0).staffIndex() == pauses.get(1).staffIndex() || pauses.get(2).staffIndex() != 1
+                || pauses.get(1).positionInMeasure() - silent > .03 || end - silent < .14
+                || Math.abs(first.positionInMeasure() - end) > .035 || second.positionInMeasure() < .78
+                || first.beamCount() != 1 || second.beamCount() > 1 || second.unbeamedDurationBeats() > 1
+                || second.stemDirection() < 0 || first.stemDirection() < 0) return false;
+        for (int i = 0; i < 2; i++) {
+            var a = top.get(i);
+            var b = bass.get(i);
+            if (a.size() < 2 || b.size() < 2 || Math.abs(a.get(0).positionInMeasure() - b.get(0).positionInMeasure()) > .03
+                    || silent - a.get(0).positionInMeasure() < (2 - i) * .13f
+                    || a.stream().anyMatch(n -> ScoreNoteTiming.writtenDurationBeats(n) != 1)
+                    || b.stream().anyMatch(n -> ScoreNoteTiming.writtenDurationBeats(n) != 1)) return false;
+        }
+        for (int i = 0; i < 2; i++) {
+            for (var n : top.get(i)) out.put(n, new Placement(i, 1, 4));
+            for (var n : bass.get(i)) out.put(n, new Placement(i, 1, 4));
+        }
+        out.put(first, new Placement(3, .5, 4));
+        out.put(second, new Placement(3.5, .5, 4));
+        return true;
+    }
 }

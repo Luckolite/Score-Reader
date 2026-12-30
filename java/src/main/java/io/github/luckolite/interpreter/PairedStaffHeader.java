@@ -2236,7 +2236,7 @@ final class PairedStaffHeader {
         return ink >= 105;
     }
 
-    private static boolean sectionCommon(byte[] labels, byte[] gray, int w, int h, MeasureRegion bar,
+    static boolean sectionCommon(byte[] labels, byte[] gray, int w, int h, MeasureRegion bar,
             PlayingTechniqueDetector.Staff a, PlayingTechniqueDetector.Staff b) {
         float g = a.gap();
         int edge = Math.round(bar.left() * w), top = Math.round(a.top()), bottom = Math.round(b.bottom());
