@@ -237,4 +237,55 @@ public class TurnedEndingTest {
         assertEquals(expected, slopedRoute(tilted(inlinePage()), tilted(inlinePage()),
                 List.of(new PlayingTechniqueDetector.Staff(120, 184, 16, 0, 2))));
     }
+
+    private static List<Integer> turnedRoute(byte[] page, byte[] original) {
+        var bars = new ArrayList<MeasureRegion>();
+        for (int i = 0; i < BARS.size(); i++) {
+            var bar = BARS.get(i);
+            float dy = i < 4 ? shift(Math.round((bar.left() + bar.right()) * W * .5f)) / (float) H : 0;
+            bars.add(new MeasureRegion(bar.left(), bar.right(), bar.top() + dy, bar.bottom() + dy));
+        }
+        var prepared = tilted(page);
+        var source = tilted(original);
+        System.arraycopy(page, W * 250, prepared, W * 250, W * (H - 250));
+        System.arraycopy(original, W * 250, source, W * 250, W * (H - 250));
+        var marks = new ArrayList<PrintedRepeatGlyphs.Mark>();
+        var endings = new ArrayList<PrintedEndingBrackets.Mark>();
+        PrintedRepeatNavigation.recoverCurvedEndings(bars, STAFFS, prepared, source, W, H, marks, endings, List.of());
+        return ScoreNavigationPlan.create(bars.size(),
+                PrintedRepeatNavigation.assemble(marks, endings, 0).directions()).sourceMeasures();
+    }
+
+    @Test public void tiltedFirstEndingAndLevelSecondEndingKeepIndependentFrames() {
+        assertEquals(List.of(0, 1, 2, 3, 1, 2, 4, 5, 6), turnedRoute(page(), page()));
+        for (int[] box : new int[][] {{683, 79, 16, 25}, {130, 277, 18, 22}, {832, 140, 8, 24},
+                {273, 140, 7, 25}, {730, 68, 32, 6}}) {
+            var erased = page();
+            rect(erased, box[0], box[1], box[2], box[3], 255);
+            var direct = List.of(0, 1, 2, 3, 4, 5, 6);
+            assertEquals(Arrays.toString(box), direct, turnedRoute(erased, page()));
+            assertEquals(Arrays.toString(box), direct, turnedRoute(page(), erased));
+        }
+    }
+
+    @Test public void localSlitStillRequiresBothDots() {
+        var raw = inlinePage();
+        rect(raw, 617, 120, 4, 65, 102);
+        assertEquals(List.of(0, 1, 2, 3, 1, 4, 5), inlineRead(inlinePage(), raw, false));
+        rect(raw, 595, 138, 9, 30, 255);
+        assertEquals(List.of(0, 1, 2, 3, 4, 5), inlineRead(inlinePage(), raw, false));
+    }
+
+    @Test public void shadedPaperKeepsTheOriginalInkRequirement() {
+        var raw = inlinePage();
+        for (int i = 0; i < raw.length; i++) if ((raw[i] & 255) == 255) raw[i] = (byte) 140;
+        var prepared = tilted(inlinePage());
+        assertEquals(List.of(0, 1, 2, 3, 1, 4, 5), slopedRoute(prepared, tilted(raw), STAFFS));
+        for (int[] missing : new int[][] {{245, 115, 40, 75}, {595, 138, 9, 30},
+                {449, 79, 20, 24}, {634, 77, 16, 25}, {845, 74, 6, 25}}) {
+            var cut = raw.clone();
+            rect(cut, missing[0], missing[1], missing[2], missing[3], 140);
+            assertEquals(Arrays.toString(missing), List.of(0, 1, 2, 3, 4, 5), slopedRoute(prepared, tilted(cut), STAFFS));
+        }
+    }
 }

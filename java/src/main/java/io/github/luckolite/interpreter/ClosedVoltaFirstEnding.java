@@ -217,9 +217,18 @@ final class ClosedVoltaFirstEnding {
 
     private static SelectorBox contrastDigit(byte[] ink, int width, int height, int close, int roof,
             float gap, int value, boolean turned) {
+        var tight = contrastDigit(ink, width, height, close, roof, gap, value, turned, false);
+        if (tight != null || !turned || value != 2) return tight;
+        // If the foot meets the window edge, retry below the original box.
+        // A curled two still has to win at several levels in both exposures.
+        return contrastDigit(ink, width, height, close, roof, gap, value, true, true);
+    }
+
+    private static SelectorBox contrastDigit(byte[] ink, int width, int height, int close, int roof,
+            float gap, int value, boolean turned, boolean extended) {
         int left = close + Math.round((!turned ? .66f : .23f) * gap), right = close + Math.round(2.9f * gap);
         int top = roof + Math.max(2, Math.round((!turned ? .12f : .28f) * gap));
-        int bottom = roof + Math.round((!turned ? 1.9f : 2.2f) * gap);
+        int bottom = roof + Math.round((!turned ? 1.9f : extended ? 2.4f : 2.2f) * gap);
         if (left < 0 || top < 0 || right >= width || bottom >= height) return null;
         int w = right - left + 1, h = bottom - top + 1;
         if ((long) w * h > 16_384) return null;
@@ -230,6 +239,7 @@ final class ClosedVoltaFirstEnding {
         if (paper - dark < 50) return null;
         byte[] mask = new byte[w * h];
         var boxes = new ArrayList<SelectorBox>();
+        var looped = extended ? new ArrayList<SelectorBox>() : null;
         SelectorBox best = null;
         float[] levels = turned ? TURN_LEVELS : CONTRAST_LEVELS;
         // A fine diagonal can join the foot of a two before the next
@@ -264,13 +274,22 @@ final class ClosedVoltaFirstEnding {
                     var padded = JoinedDigitTemplates.inspect(mask, w, h, new BitSet(),
                             component.left - 1, component.top - 1, component.right, component.bottom, () -> {}, true);
                     if (padded != null && padded.digit() == 1) reading = padded;
+                    else if (component.left >= 2 && glyphHeight >= 20) {
+                        var wide = JoinedDigitTemplates.inspect(mask, w, h, new BitSet(),
+                                component.left - 2, component.top - 1, component.right, component.bottom, () -> {}, true);
+                        if (wide != null && wide.digit() == 1) reading = wide;
+                    }
                 }
                 float margin = reading.best() - reading.runner();
                 if (reading.best() != reading.scores()[value]) {
                     if (reading.best() > .70f && margin > .11f) return null;
                     continue;
                 }
-                if (reading.best() < (!turned ? .59f : .55f) || margin < .015f) continue;
+                if (margin < .015f) continue;
+                if (reading.best() < (!turned ? .59f : .55f)) {
+                    if (!extended || reading.best() < .46f || !loopedTwo(component, w)) continue;
+                    looped.add(new SelectorBox(left + component.left, top + component.top, margin));
+                }
                 if (candidate != null) return null;
                 candidate = new SelectorBox(left + component.left, top + component.top, margin);
             }
@@ -278,13 +297,43 @@ final class ClosedVoltaFirstEnding {
             boxes.add(candidate);
             if (best == null || candidate.margin() > best.margin()) best = candidate;
         }
-        if (best == null || best.margin() < .04f) return null;
+        if (best == null || !extended && best.margin() < .04f) return null;
+        if (best.margin() < .04f) {
+            int votes = 0;
+            for (var box : looped) {
+                if (Math.abs(best.left() - box.left()) <= .19f * gap
+                        && Math.abs(best.top() - box.top()) <= .19f * gap) votes++;
+            }
+            if (votes < 2) return null;
+        }
         int matching = 0;
         for (var box : boxes) {
             if (Math.abs(best.left() - box.left()) <= .19f * gap
                     && Math.abs(best.top() - box.top()) <= .19f * gap) matching++;
         }
         return matching >= 2 ? best : null;
+    }
+
+    // Some engraving fonts draw a curled two. Its hollow upper bowl
+    // must turn down to the left before widening into a horizontal foot.
+    private static boolean loopedTwo(RawNumeralComponents.Component glyph, int stride) {
+        int width = glyph.right - glyph.left + 1, height = glyph.bottom - glyph.top + 1;
+        if (height < 12 || width < .55f * height || width > .9f * height) return false;
+        int[] rows = new int[height];
+        for (int i = 0; i < glyph.size(); i++) {
+            int pixel = glyph.pixel(i), y = pixel / stride - glyph.top, x = pixel % stride - glyph.left;
+            if (x < .30f * width) rows[y] |= 1;
+            if (x >= .35f * width && x < .54f * width) rows[y] |= 2;
+            if (x >= .56f * width && x < .78f * width) rows[y] |= 4;
+            if (x >= .78f * width) rows[y] |= 8;
+        }
+        int bowl = 0, neck = 0, foot = 0;
+        for (int i = 0; i < height; i++) {
+            if (i < .5f * height && (rows[i] & 7) == 5) bowl++;
+            if (i >= .5f * height && i < .76f * height && (rows[i] & 3) != 0 && (rows[i] & 4) == 0) neck++;
+            if (i >= .72f * height && rows[i] == 15) foot++;
+        }
+        return bowl >= 2 && neck >= 2 && foot >= 1;
     }
 
     private static int quantile(int[] histogram, int rank) {
@@ -503,6 +552,20 @@ final class ClosedVoltaFirstEnding {
     static EndingPair acrossBreak(List<MeasureRegion> bars, int boundary, PlayingTechniqueDetector.Staff high,
             PlayingTechniqueDetector.Staff low, byte[] prepared, byte[] source, int w, int h) {
         int left = Math.round(bars.get(boundary - 1).left() * w), right = Math.round(bars.get(boundary - 1).right() * w);
+        var first = closedHook(prepared, source, w, h, high, left, right);
+        return first == null ? null : nextEnding(bars, boundary, low, prepared, source, w, h, first.x());
+    }
+
+    static EndingPair projectedBreak(List<MeasureRegion> bars, int boundary, PlayingTechniqueDetector.Staff high,
+            PlayingTechniqueDetector.Staff low, byte[] prepared, byte[] source, int w, int h,
+            byte[] flat, byte[] originalFlat, int rows, int edge) {
+        int left = Math.round(bars.get(boundary - 1).left() * w);
+        var first = closedHook(flat, originalFlat, w, rows, high, left, edge);
+        return first == null ? null : nextEnding(bars, boundary, low, prepared, source, w, h, first.x());
+    }
+
+    private static Hook closedHook(byte[] prepared, byte[] source, int w, int h, PlayingTechniqueDetector.Staff high,
+            int left, int right) {
         float gap = high.gap();
         if (right - left < 8 * gap) return null;
         var first = acrossHook(prepared, w, h, high, left);
@@ -529,6 +592,11 @@ final class ClosedVoltaFirstEnding {
         }
         if (close == null || closeRaw == null || !near(close, closeRaw, gap)
                 || !roof(prepared, w, h, first, close, gap) || !roof(source, w, h, original, closeRaw, gap)) return null;
+        return first;
+    }
+
+    private static EndingPair nextEnding(List<MeasureRegion> bars, int boundary, PlayingTechniqueDetector.Staff low,
+            byte[] prepared, byte[] source, int w, int h, int firstX) {
         int start = Math.round(bars.get(boundary).left() * w);
         var next = acrossHook(prepared, w, h, low, start);
         var nextRaw = acrossHook(source, w, h, low, start);
@@ -547,7 +615,7 @@ final class ClosedVoltaFirstEnding {
         }
         if (end < 0) return null;
         return new EndingPair(
-                new PrintedEndingBrackets.Mark(boundary - 1, boundary, List.of(1), "1", first.x() / (float) w, 0, 1),
+                new PrintedEndingBrackets.Mark(boundary - 1, boundary, List.of(1), "1", firstX / (float) w, 0, 1),
                 new PrintedEndingBrackets.Mark(boundary, end, List.of(2), "2", next.x() / (float) w, 0, 1, true, false));
     }
 

@@ -728,6 +728,9 @@ final class PrintedRepeatNavigation {
             float center = (last.top() + last.bottom()) * .5f * height, gap = staff.gap();
             var local = new PlayingTechniqueDetector.Staff(center - 2 * gap, center + 2 * gap, gap, 0, 1);
             var close = inlineClosing(bars, i, local, prepared, source, width, height);
+            // A beam beside the repeat can shift the distant staff estimate.
+            // Recheck the paired slit and dots against the local closing rules.
+            if (close == null) close = turnedEdge(bars, i, local, prepared, source, width, height, true);
             if (close == null) continue;
             var pair = ClosedVoltaFirstEnding.inlinePair(bars, i, end, local, prepared, source, width, height);
             if (pair == null || endings.stream().anyMatch(e -> e.start() < pair.second().end()
@@ -1489,8 +1492,42 @@ final class PrintedRepeatNavigation {
         }
     }
 
+    private static byte interpolate(byte[] ink, int at, int width, float t, int paper) {
+        float value = (1 - t) * (ink[at] & 255) + t * (ink[at + width] & 255);
+        return (byte) Math.min(255, Math.round(value * 255 / paper));
+    }
+
+    // Above tilted staves, nearest-pixel translation can split thin strokes
+    // across rows. Retry only where the paper approaches the ink threshold.
+    private static int bracketPaper(Strip strip, float gap) {
+        int left = Math.round(strip.bars().get(0).left() * strip.width());
+        int right = Math.round(strip.bars().get(strip.bars().size() - 1).right() * strip.width());
+        if (left < 0 || right > strip.width() || right <= left) return 0;
+        int[] tones = new int[256];
+        int samples = 0;
+        for (int y = Math.round(2 * gap); y < 5 * gap; y += 2) {
+            for (int x = left; x < right; x += 2) {
+                tones[strip.source()[y * strip.width() + x] & 255]++;
+                samples++;
+            }
+        }
+        if (samples < 32) return 0;
+        int sum = 0, dark = -1;
+        for (int i = 0; i < 200; i++) {
+            sum += tones[i];
+            if (dark < 0 && sum >= Math.max(1, samples / 50)) dark = i;
+            if (sum >= 3 * samples / 4) return i - dark >= 50 ? i : 0;
+        }
+        return 0;
+    }
+
     private static Strip project(List<MeasureRegion> bars, int from, int to, Bend fit, float gap, byte[] p, byte[] s,
             int w, int h, boolean tangent) {
+        return project(bars, from, to, fit, gap, p, s, w, h, tangent, 0);
+    }
+
+    private static Strip project(List<MeasureRegion> bars, int from, int to, Bend fit, float gap, byte[] p, byte[] s,
+            int w, int h, boolean tangent, int paper) {
         int c = Math.round(8 * gap), rows = 2 * c;
         if (rows > h || (long) rows * w > 4_000_000) return null;
         byte[] prepared = new byte[rows * w], source = new byte[rows * w];
@@ -1499,12 +1536,22 @@ final class PrintedRepeatNavigation {
         int above = Math.round(7 * gap), below = Math.round(3 * gap);
         for (int x = lo; x < hi; x++) {
             double slope = tangent ? fit.slope(x) : 0;
-            int center = (int) Math.round(fit.y(x));
+            double middle = fit.y(x);
+            int center = (int) Math.round(middle);
+            int floor = paper > 0 ? (int) Math.floor(middle) : center;
+            float fraction = (float) (middle - floor);
             for (int dy = -above; dy <= below; dy++) {
                 int xx = tangent ? x - (int) Math.round(dy * slope) : x;
                 int y = (tangent ? (int) Math.round(fit.y(xx)) : center) + dy;
                 if (xx < 0 || xx >= w || y < 0 || y >= h) continue;
                 int pixel = y * w + xx, target = (c + dy) * w + x;
+                if (paper > 0) {
+                    int abovePixel = (floor + dy) * w + x;
+                    if (abovePixel < 0 || abovePixel + w >= p.length) continue;
+                    prepared[target] = interpolate(p, abovePixel, w, fraction, 255);
+                    source[target] = interpolate(s, abovePixel, w, fraction, paper);
+                    continue;
+                }
                 prepared[target] = p[pixel];
                 source[target] = s[pixel];
             }
@@ -1521,6 +1568,44 @@ final class PrintedRepeatNavigation {
     private static PrintedEndingBrackets.Mark shifted(PrintedEndingBrackets.Mark m, int offset) {
         return new PrintedEndingBrackets.Mark(m.start() + offset, m.end() + offset, m.passes(), m.text(),
                 m.x(), m.staffIndex(), m.staffCount(), m.openRight(), m.precedingRoof());
+    }
+
+    private static void projectedTurn(List<MeasureRegion> bars, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] prepared, byte[] source, int width, int height, int boundary, Strip strip,
+            PlayingTechniqueDetector.Staff high, List<PrintedRepeatGlyphs.Mark> repeats,
+            List<PrintedEndingBrackets.Mark> endings, List<PrintedRepeatGlyphs.Mark> pending) {
+        if (boundary >= bars.size() || endings.stream().anyMatch(e -> e.start() < boundary && e.end() >= boundary))
+            return;
+        var last = bars.get(boundary - 1);
+        var next = bars.get(boundary);
+        if (!(next.left() < last.left() && next.top() > last.top()) || uniqueSolo(staffs, last, height) != high) return;
+        var low = uniqueSolo(staffs, next, height);
+        float gap = high.gap();
+        if (low == null || low.top() <= high.bottom() || Math.abs(low.gap() - gap) > gap * .15f) return;
+        float anchor = last.right() * width;
+        float center = (strip.staff().top() + strip.staff().bottom()) * .5f;
+        // A perspective crop can end at the last note instead of the double
+        // rule. Still require both exposures to resolve the original bar.
+        for (float x : new float[]{anchor, anchor + gap * 1.6f}) {
+            var a = CaptionedRepeatEdge.closingAtRoof(strip.prepared(), width, strip.height(), x, center, gap);
+            if (a == null) continue;
+            var b = CaptionedRepeatEdge.closingAtRoof(strip.source(), width, strip.height(), x, center, gap);
+            var edge = matchedEdge(bars, boundary, high, a, b, width, height, true);
+            if (edge == null) continue;
+            int corner = Math.round(edge.x() * width + .7f * gap);
+            var pair = ClosedVoltaFirstEnding.projectedBreak(bars, boundary, strip.staff(), low, prepared, source,
+                    width, height, strip.prepared(), strip.source(), strip.height(), corner);
+            if (pair == null || endings.stream().anyMatch(e -> e.start() < pair.second().end()
+                    && e.end() > pair.first().start())) return;
+            var projected = new ArrayList<PrintedRepeatGlyphs.Mark>();
+            for (int i = 0; i < strip.bars().size() - 1; i++) {
+                var opening = strip.edge(i, false);
+                if (opening != null) projected.add(opening);
+            }
+            var start = uniqueOpening(bars, staffs, boundary, prepared, source, width, height, projected);
+            if (start != null) admitPair(repeats, endings, pending, start, edge, pair);
+            return;
+        }
     }
 
     static void recoverCurvedEndings(List<MeasureRegion> bars, List<PlayingTechniqueDetector.Staff> staffs,
@@ -1557,6 +1642,7 @@ final class PrintedRepeatNavigation {
             if (Math.abs(fit.y(fit.origin()) - (staff.top() + staff.bottom()) * .5) > 2 * g) continue;
             current = project(bars, a, b, fit, g, prepared, source, width, height, false);
             if (current == null) continue;
+            projectedTurn(bars, staffs, prepared, source, width, height, b, current, staff, repeats, endings, pending);
             for (int i = b - 2; i < b; i++) {
                 var close = current.edge(i - a, true);
                 if (close == null) continue;
@@ -1571,6 +1657,14 @@ final class PrintedRepeatNavigation {
                     if (confirmed == null || Math.abs(confirmed.x() - close.x()) * width > .35f * g) continue;
                     pair = ClosedVoltaFirstEnding.onStrip(tilted.bars(), i - a, b - a, tilted.staff(),
                             tilted.prepared(), tilted.source(), width, tilted.height());
+                }
+                if (pair == null) {
+                    int paper = bracketPaper(current, g);
+                    if (paper == 0) continue;
+                    var local = project(bars, a, b, fit, g, prepared, source, width, height, false, paper);
+                    if (local == null) continue;
+                    pair = ClosedVoltaFirstEnding.onStrip(local.bars(), i - a, b - a, local.staff(),
+                            local.prepared(), local.source(), width, local.height());
                 }
                 if (pair == null) continue;
                 var first = shifted(pair.first(), a);
