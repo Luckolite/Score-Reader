@@ -23,6 +23,7 @@ final class BeamSubdivisionConsensus {
         var changes = new HashMap<Integer, ScoreNoteEvent>();
         for (var group : source.groups()) {
             secondaryBridge(score, group, changes);
+            sharedStems(score, group, changes);
             if (!openingPage) continue;
             int size = group.columns().size();
             if (size > 8 || !group.source().hooks().isEmpty()
@@ -31,6 +32,123 @@ final class BeamSubdivisionConsensus {
         }
         if (openingPage) repeatedDyads(score, source.groups(), changes);
         return applyChanges(score, changes);
+    }
+
+    // A shared stem has one written value. Only repair a bare quarter fallback
+    // when a sibling and the actual bridges or hook agree on the subdivision.
+    private static void sharedStems(ScorePageInterpretation score, ScoreBeamSource.ResolvedGroup group,
+            Map<Integer, ScoreNoteEvent> changes) {
+        var columns = group.columns();
+        if (group.source().tupletMark() != null || columns.size() > 8) return;
+        for (int at = 0; at < columns.size(); at++) {
+            var c = columns.get(at);
+            if (!c.usable() || c.owners().size() < 2 || c.owners().size() != c.source().members().size()) continue;
+            var notes = score.notes();
+            var first = notes.get(c.owners().get(0));
+            if (first.stemDirection() == 0) continue;
+            boolean different = false;
+            for (int id : c.owners()) {
+                var member = notes.get(id);
+                if (member.beamCount() != first.beamCount()
+                        || member.leadingRestBeats() != first.leadingRestBeats()
+                        || member.followingRestBeats() != first.followingRestBeats()) {
+                    different = true;
+                    break;
+                }
+            }
+            if (!different) continue;
+            int left = at == 0 ? 0 : group.bridgeMask(at - 1);
+            int right = at + 1 == columns.size() ? 0 : group.bridgeMask(at);
+            if ((left | right) == 0) continue;
+            int mask = left | right;
+            for (var hook : group.source().hooks())
+                if (hook.columnIndex() == at) mask |= 1 << (hook.level() - 1);
+            if (mask != 1 && mask != 3) continue;
+            int beams = mask == 1 ? 1 : 2;
+            boolean missing = false, supported = false, valid = true;
+            float leading = 0, following = 0;
+            float low = first.positionInMeasure(), high = low;
+            for (int id : c.owners()) {
+                var n = notes.get(id);
+                if (n.measureIndex() != first.measureIndex() || n.staffIndex() != first.staffIndex()
+                        || n.staffCount() != first.staffCount() || n.stemDirection() != first.stemDirection()
+                        || n.tupletDivisor() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
+                        || n.crossStaffBeam() || n.tiedFromPrevious() || n.boundaryTies() != 0
+                        || n.augmentationDots() != first.augmentationDots()
+                        || NoteOrnament.tremoloBeams(n.articulations()) != 0 || changes.containsKey(id)) {
+                    valid = false;
+                    break;
+                }
+                leading = Math.max(leading, n.leadingRestBeats());
+                following = Math.max(following, n.followingRestBeats());
+                low = Math.min(low, n.positionInMeasure());
+                high = Math.max(high, n.positionInMeasure());
+                if (n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) missing = true;
+                else if (n.beamCount() == beams && n.unbeamedDurationBeats() == 0) supported = true;
+                else { valid = false; break; }
+            }
+            if (!valid || !supported || high - low > .035f) continue;
+            if (!missing) {
+                if (at == 0 && first.staffCount() == 1 && leading > 0 && following > 0
+                        && closedRestColumn(score, group, low, high, leading, following)) {
+                    for (int id : c.owners()) {
+                        var n = notes.get(id);
+                        changes.put(id, n.withLeadingRest(leading).withFollowingRest(following));
+                    }
+                }
+                continue;
+            }
+            if (leading != 0 || following != 0) continue;
+            for (int id : c.owners()) {
+                var n = notes.get(id);
+                if (n.beamCount() == 0) changes.put(id, n.withBeamAndStem(beams, n.stemDirection(), 0));
+            }
+        }
+    }
+
+
+    // The two rests can be attached to opposite ends of a tilted chord. Require
+    // both printed rests, no other attacks and agreement with any printed meter.
+    private static boolean closedRestColumn(ScorePageInterpretation score, ScoreBeamSource.ResolvedGroup group,
+            float low, float high, float leading, float following) {
+        if (group.columns().size() != 2 || group.bridgeMask(0) != 1 || !group.source().hooks().isEmpty())
+            return false;
+        var first = group.columns().get(0);
+        var second = group.columns().get(1);
+        if (!second.usable() || second.owners().size() != second.source().members().size()) return false;
+        var notes = score.notes();
+        int bar = notes.get(first.owners().get(0)).measureIndex();
+        float beats = 0;
+        for (var meter : score.meterChanges())
+            if (meter.measureIndex() <= bar) beats = meter.quarterBeats();
+        if (beats > 0 && beats != leading + 1 + following) return false;
+        for (int id : first.owners()) {
+            var n = notes.get(id);
+            if (n.augmentationDots() != 0 || n.beamCount() != 1
+                    || n.leadingRestBeats() != 0 && n.leadingRestBeats() != leading
+                    || n.followingRestBeats() != 0 && n.followingRestBeats() != following) return false;
+        }
+        float next = 1;
+        for (int id : second.owners()) {
+            var n = notes.get(id);
+            if (n.measureIndex() != bar || n.staffCount() != 1 || !ordinary(n)
+                    || n.tupletDivisor() != 1 || n.beamCount() != 1) return false;
+            next = Math.min(next, n.positionInMeasure());
+        }
+        int count = 0;
+        for (var n : notes) if (n.measureIndex() == bar) count++;
+        if (count != first.owners().size() + second.owners().size()) return false;
+        boolean before = false, between = false;
+        for (var rest : score.rests()) {
+            if (rest.measureIndex() != bar) continue;
+            if (rest.staffCount() != 1 || rest.kind() != ScoreRestEvent.Kind.LITERAL) return false;
+            float x = rest.positionInMeasure();
+            if (!before && x < low && rest.durationBeats() == leading) before = true;
+            else if (!between && x > high && x < next && rest.durationBeats() == following) between = true;
+            else return false;
+        }
+        return before && between;
     }
 
     static ScorePageInterpretation applyConfirmedSingles(ScorePageInterpretation score, List<Integer> owners) {
@@ -65,10 +183,10 @@ final class BeamSubdivisionConsensus {
             if (v.status() == ScoreClockContextSource.Status.SOURCE_PREMISE
                     && v.noteIndices().stream().anyMatch(changes::containsKey)) return score;
         var revised = new ArrayList<>(notes);
-        var owners = new ArrayList<Integer>(notes.size());
-        for (int i = 0; i < notes.size(); i++) owners.add(i);
         changes.forEach(revised::set);
-        return score.withNotes(revised, owners).withClockContextSource(clock.withoutNoteObservations(changes.keySet()));
+        // Same note order and geometry. Retain the registered sources without reindexing.
+        return score.withRestTiming(revised, score.rests())
+                .withClockContextSource(clock.withoutNoteObservations(changes.keySet()));
     }
 
     // A full primary beam can establish which half of an opposed opening

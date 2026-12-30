@@ -90,6 +90,35 @@ final class DetachedRisingSlur {
         return (gray[i] & 255) < darkness;
     }
 
+    // The prepared raster already proved a continuous arc. On shaded paper,
+    // follow its dark core independently before treating a one-raster hook as
+    // an alias. A real flag must have room to leave the arc beside the shaft.
+    static boolean shadedCrossing(byte[] gray, byte[] raw, int width, int height,
+            int x, int tip, float gap, int count) {
+        if (raw == null || gray == raw || raw.length != gray.length) return false;
+        int threshold = BeamInkThreshold.at(raw, width, height, x, tip, tip, gap);
+        if (threshold >= 165) return false;
+        int core = (threshold + 32) * 5 / 8;
+        return bowedAcrossTip(raw, width, height, x, tip, gap, count, core)
+                && singleStroke(gray, width, x, tip, gap, 160)
+                && singleStroke(raw, width, x, tip, gap, core);
+    }
+
+    private static boolean singleStroke(byte[] ink, int width, int x, int tip, float gap, int cut) {
+        int radius = Math.round(gap);
+        for (int d = Math.round(.36f * gap); d <= Math.round(.75f * gap); d++) {
+            int start = -1, end = -1;
+            for (int y = tip - radius; y <= tip + radius; y++) {
+                if (!dark(ink, y * width + x + d, cut)) continue;
+                if (start < 0) start = y;
+                else if (end + 1 != y) return false;
+                end = y;
+            }
+            if (start < 0 || end - start + 1 > .5f * gap) return false;
+        }
+        return true;
+    }
+
     // A broad phrase arc can graze a bare stem or pass over its true beam.
     // Follow the two arms together: the sum of the heights cancels local tilt.
     // Stop as soon as the bend is clear, before another symbol cuts the curve.

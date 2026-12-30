@@ -221,25 +221,43 @@ public record ScoreBeamSource(
     }
 
     public Resolution resolve() {
-        Map<Anchor, List<Integer>> owners = new HashMap<>();
+        if (groups.isEmpty() && detachedColumns.isEmpty()) return new Resolution(List.of(), List.of());
+        // A retained origin has one owner, no owner, or several indistinguishable
+        // owners. Never select an arbitrary note from the last category.
+        Map<Anchor, Integer> owners = new HashMap<>();
         for (int n = 0; n < noteOrigins.size(); n++) {
-            Optional<Anchor> origin = noteOrigins.get(n);
-            if (origin.isPresent()) owners.computeIfAbsent(origin.get(), k -> new ArrayList<>()).add(n);
+            var origin = noteOrigins.get(n).orElse(null);
+            if (origin != null) owners.merge(origin, n, (previous, current) -> -1);
         }
-        java.util.function.Function<Column, ResolvedColumn> resolve = column -> {
-            List<Integer> found = new ArrayList<>();
-            boolean ambiguous = false;
-            for (Anchor anchor : column.members) {
-                List<Integer> matches = owners.getOrDefault(anchor, List.of());
-                if (matches.size() > 1) ambiguous = true;
-                else found.addAll(matches);
-            }
-            return new ResolvedColumn(column, found, ambiguous);
-        };
-        return new Resolution(groups.stream().map(g -> new ResolvedGroup(g,
-                g.columns.stream().map(resolve).toList())).toList(),
-                detachedColumns.stream().map(resolve).toList());
+        var resolved = new ArrayList<ResolvedGroup>(groups.size());
+        for (var group : groups)
+            resolved.add(new ResolvedGroup(group, resolveColumns(group.columns, owners)));
+        return new Resolution(resolved, resolveColumns(detachedColumns, owners));
     }
+
+    private static List<ResolvedColumn> resolveColumns(List<Column> columns, Map<Anchor, Integer> owners) {
+        if (columns.isEmpty()) return List.of();
+        var result = new ArrayList<ResolvedColumn>(columns.size());
+        for (var column : columns) {
+            if (column.members.size() == 1) {
+                var id = owners.get(column.members.get(0));
+                result.add(new ResolvedColumn(column, id == null || id < 0 ? List.of() : List.of(id),
+                        id != null && id < 0));
+                continue;
+            }
+            var found = new ArrayList<Integer>(column.members.size());
+            boolean ambiguous = false;
+            for (var anchor : column.members) {
+                var id = owners.get(anchor);
+                if (id == null) continue;
+                if (id < 0) ambiguous = true;
+                else found.add(id);
+            }
+            result.add(new ResolvedColumn(column, found, ambiguous));
+        }
+        return result;
+    }
+
 
     /** Arrangement filtering uses an explicit owner map; omission never renumbers source columns. */
     public Resolution engravingColumns(List<Integer> sourceOwners) { return edited(sourceOwners).resolve(); }

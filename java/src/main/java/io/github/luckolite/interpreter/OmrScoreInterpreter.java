@@ -80464,11 +80464,15 @@ final class OmrScoreInterpreter {
         boolean up = shaft[2] < 0;
         if (staffCount >= 2 && (count == 1 || up) && gray != original && original != null
                 && length >= 2.55f * gap && length <= 4.6f * gap
-                && DetachedRisingSlur.bowedAcrossTip(gray, width, height, shaft[0], shaft[1], gap, count)
-                && DetachedRisingSlur.bowedAcrossTip(original, width, height, shaft[0], shaft[1], gap, count)
-                && !hasCurvedFlag(labels, gray, width, height, head, gap, shaft[0], shaft[1], up)
-                && !hasCurvedFlag(labels, original, width, height, head, gap, shaft[0], shaft[1], up))
-            return true;
+                && DetachedRisingSlur.bowedAcrossTip(gray, width, height, shaft[0], shaft[1], gap, count)) {
+            boolean originalBow = DetachedRisingSlur.bowedAcrossTip(
+                    original, width, height, shaft[0], shaft[1], gap, count);
+            boolean preparedFlag = hasCurvedFlag(labels, gray, width, height, head, gap, shaft[0], shaft[1], up);
+            boolean rawFlag = hasCurvedFlag(labels, original, width, height, head, gap, shaft[0], shaft[1], up);
+            if (originalBow && !preparedFlag && !rawFlag) return true;
+            if (!(preparedFlag && rawFlag) && DetachedRisingSlur.shadedCrossing(
+                    gray, original, width, height, shaft[0], shaft[1], gap, count)) return true;
+        }
         if (count != 1) return false;
         if (up && length >= gap * 2.8f && length <= gap * 4.5f
                 && head.maxX - head.minX + 1 >= gap * .95f
@@ -83067,6 +83071,52 @@ final class OmrScoreInterpreter {
 
 
 
+    // A slanted scan can leave a few dark pixels outside a semantic rule.
+    // Require three full bilateral rules and no intervening flag or beam shoulder.
+    static boolean bareRuledTip(byte[] ink, int w, int h, int x, int tip, float top, float gap) {
+        if (ink == null || !(gap >= 9 && gap <= 32)) return false;
+        float phase = (tip - top) / gap;
+        int line = Math.round(phase);
+        if (line < 2 || line > 4 || Math.abs(phase - line) > .35f) return false;
+        int inner = Math.round(gap * .4f), outer = Math.round(gap * 1.65f);
+        int lo = tip - Math.round(gap * 2.5f), hi = tip + Math.round(gap * .46f);
+        if (x - outer < 0 || x + outer >= w || lo < 0 || hi >= h) return false;
+        int width = outer - inner + 1;
+        int previous = -1, bands = 0, run = 0, excess = 0, pending = 0;
+        int leftInk = 0, rightInk = 0;
+        for (int y = lo; y <= hi; y++) {
+            int left = 0, right = 0;
+            for (int dx = inner; dx <= outer; dx++) {
+                if ((ink[y * w + x - dx] & 255) < 165) left++;
+                if ((ink[y * w + x + dx] & 255) < 165) right++;
+            }
+            if (Math.min(left, right) < width * .7f) {
+                // Forgive one fringe row on either edge of a proved rule.
+                excess += pending;
+                if (excess > width * .5f) return false;
+                pending = run == 0 ? left + right : 0;
+                // Include the fringes in each flank's thickness. A beam laid
+                // against a staff line can otherwise hide in the tolerated edge.
+                if (run != 0 && (Math.max(leftInk + left, rightInk + right) > gap * width * .38f
+                        || Math.abs(leftInk + left - rightInk - right) > gap * width * .12f)) return false;
+                leftInk = left;
+                rightInk = right;
+                run = 0;
+                continue;
+            }
+            leftInk += left;
+            rightInk += right;
+            pending = 0;
+            if (run++ == 0) {
+                if (previous >= 0 && Math.abs(y - previous - gap) > gap * .23f) return false;
+                previous = y;
+                bands++;
+            }
+            if (run > Math.ceil(gap * .31f)) return false;
+        }
+        return bands == 3 && run == 0 && Math.abs(previous - tip) <= gap * .36f;
+    }
+
     private static boolean bareRuleTerminatedStem(
             byte[] gray, int width, int height, Component head, Staff staff, List<Component> heads) {
         return bareRuleTerminatedStem(gray, width, height, head, staff, heads, width - 1);
@@ -83081,6 +83131,9 @@ final class OmrScoreInterpreter {
         if (stem == null) return false;
         int x = stem[0], tip = stem[1], direction = stem[2];
         float length = (tip - head.centerY) * direction;
+        if (direction == 1 && rightLimit == width - 1
+                && length >= gap * 3 && length <= gap * 6.5f
+                && bareRuledTip(gray, width, height, x, tip, staff.top, gap)) return true;
         if (length < gap * 3 || length > gap * 4.5f) return false;
         float phase = (tip - staff.top) / gap;
         int rule = Math.round(phase);

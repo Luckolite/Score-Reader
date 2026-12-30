@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "BareRuledTipTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence.",
+      "reviewed_app_commit": "bf97ac6630ff78c6df01db1a030a7302424f3da1",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BareRuledTipTest.java",
+      "source_sha256": "c739e99beab5ca09c61e3fa63ad967347a7ba14b3e26f32fc2e3eccab631d8b8",
+      "source_normalized_sha256": "c739e99beab5ca09c61e3fa63ad967347a7ba14b3e26f32fc2e3eccab631d8b8",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BareRuledTipTest.java",
+      "standalone_sha256": "330a0b2596ed55b235b75f89acde67025e90e30e4ff5e2c34825b36925125bfa",
+      "standalone_normalized_sha256": "330a0b2596ed55b235b75f89acde67025e90e30e4ff5e2c34825b36925125bfa"
+    },
     "FloatingDynamicPageTest.java": {
       "license": "Apache-2.0",
       "review_note": "Paired regression verifies joined silent-lane level evidence and self references.",
@@ -2574,13 +2585,14 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired slur curvature evidence and glyph controls with matching source after namespace normalization.",
-      "source_sha256": "3d30ba18e559ebb8a2922993a0e97d3e2d99e69174b71d0a974f9e62d06f5978",
-      "source_normalized_sha256": "3d30ba18e559ebb8a2922993a0e97d3e2d99e69174b71d0a974f9e62d06f5978",
-      "standalone_sha256": "cd82e51c86f60284439a3304a70dd30d1c52d3889ed8ae80bdb7b9d606ad200b",
-      "standalone_normalized_sha256": "cd82e51c86f60284439a3304a70dd30d1c52d3889ed8ae80bdb7b9d606ad200b",
-      "reviewed_app_commit": "a135d6390c888134d502d960f2492faf2422448a",
+      "source_sha256": "0f020e48bf760722876027eb790df0e214a9088fe2decfce8c1a7ff16a767642",
+      "source_normalized_sha256": "0f020e48bf760722876027eb790df0e214a9088fe2decfce8c1a7ff16a767642",
+      "standalone_sha256": "18229ea6445a6a60956d1664ddb0737b43bd6730564107cf2d926d4bf22af6aa",
+      "standalone_normalized_sha256": "18229ea6445a6a60956d1664ddb0737b43bd6730564107cf2d926d4bf22af6aa",
+      "reviewed_app_commit": "bf97ac6630ff78c6df01db1a030a7302424f3da1",
       "opposing_stem_review": "Protect independent opposing rhythms when an interior head has no clear stem and verify curved slur paths on both rasters before excluding a beam layer.",
-      "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm."
+      "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm.",
+      "beam_ownership_review": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence."
     },
     "DetachedRisingSlur.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DetachedRisingSlur.java",
@@ -2588,13 +2600,14 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired slur curvature evidence and glyph controls with matching source after namespace normalization.",
-      "source_sha256": "580aaa2072b379d1cbdb33d9fba88ca81a2a50569fc3272def99054110c2c0f4",
-      "source_normalized_sha256": "580aaa2072b379d1cbdb33d9fba88ca81a2a50569fc3272def99054110c2c0f4",
-      "standalone_sha256": "1a403e2488d3c7f68bc239548de325b43a44677ed019f58ec5c9bf5318a01760",
-      "standalone_normalized_sha256": "1a403e2488d3c7f68bc239548de325b43a44677ed019f58ec5c9bf5318a01760",
-      "reviewed_app_commit": "a135d6390c888134d502d960f2492faf2422448a",
+      "source_sha256": "180ac26a870adba456941a58f8084b3521d9de46da6012791ee2c4a3acccaaba",
+      "source_normalized_sha256": "180ac26a870adba456941a58f8084b3521d9de46da6012791ee2c4a3acccaaba",
+      "standalone_sha256": "e490e1753f4f23661de6f74990b31024a95f3bffd124d726439c4b0fd95b5511",
+      "standalone_normalized_sha256": "e490e1753f4f23661de6f74990b31024a95f3bffd124d726439c4b0fd95b5511",
+      "reviewed_app_commit": "bf97ac6630ff78c6df01db1a030a7302424f3da1",
       "opposing_stem_review": "Protect independent opposing rhythms when an interior head has no clear stem and verify curved slur paths on both rasters before excluding a beam layer.",
-      "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm."
+      "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm.",
+      "beam_ownership_review": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence."
     },
     "SplitNaturalPoleTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitNaturalPoleTest.java",
@@ -10463,15 +10476,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "767c1264d11a079462c2689a438916308d47cd7f91de06996d96c9e90d47ae72",
+      "source_sha256": "2b63a6af8c4c1739c1c035243814204a67dcd9c5e69624263ac4b7c38ce3ab29",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "767c1264d11a079462c2689a438916308d47cd7f91de06996d96c9e90d47ae72",
+      "source_normalized_sha256": "2b63a6af8c4c1739c1c035243814204a67dcd9c5e69624263ac4b7c38ce3ab29",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "994235589896018bde8e7f2d07b28870b097901af43c500dcce99c5fdff28e85",
+      "standalone_sha256": "8b229d69b628c14d0d5c3a130e69fd1c347fd1c7cba70a6c08d182916cbd5f10",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "b7dddb0782256ff23ddb67fd681d17382a8467d4",
+      "reviewed_app_commit": "bf97ac6630ff78c6df01db1a030a7302424f3da1",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10482,7 +10495,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "994235589896018bde8e7f2d07b28870b097901af43c500dcce99c5fdff28e85",
+      "standalone_normalized_sha256": "8b229d69b628c14d0d5c3a130e69fd1c347fd1c7cba70a6c08d182916cbd5f10",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10753,7 +10766,8 @@
       "interstaff_head_review": "Check adjacent staff and ledger evidence before rejecting remote heads, distinguish fused hollow thirds and assign paired staccatos before dot propagation. Require paired optical evidence for thick natural signs.",
       "opening_ink_review": "Check both exposures for nested curved fragments before assigning chord dots or independent attacks.",
       "sparse_cap_review": "Check sparse beam caps on the connected path before using them as rhythm evidence.",
-      "camera_divider_review": "Check exact label ties on unit-scale axes and exposed stems plus leaning barline ink at the original mask center."
+      "camera_divider_review": "Check exact label ties on unit-scale axes and exposed stems plus leaning barline ink at the original mask center.",
+      "beam_ownership_review": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13745,16 +13759,19 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreBeamSource.java",
       "license": "Apache-2.0",
       "review_note": "Reviewed global source-bound interpretation helper with namespace-equivalent standalone code and original procedural regressions. Unknown or conflicting evidence is retained; no score-specific rules, private fixtures or model changes.",
-      "source_sha256": "79ea81c56bd5d9be394473f8956b36222595c3ef6cb3571b374e02762a85f81b",
-      "source_normalized_sha256": "79ea81c56bd5d9be394473f8956b36222595c3ef6cb3571b374e02762a85f81b",
-      "standalone_sha256": "3dc3f3e2455e809a54f7b81480cd6c9355be36914bdc5aeb9e87b8d8ca2d582a",
-      "standalone_normalized_sha256": "b033c2b68dbf93fcf051b7b450bda7f47e1c3ec13af2a7d7e175bd66d35dbd97",
+      "source_sha256": "8ca7c873fce210b99a5696180b204687f382a8b6cc6836e054d5b80d78c4460f",
+      "source_normalized_sha256": "8ca7c873fce210b99a5696180b204687f382a8b6cc6836e054d5b80d78c4460f",
+      "standalone_sha256": "dbfa5dda31625e62eada8f0cd8a4c89648b1e3d4b34d92a2f3bd5b2e14acc851",
+      "standalone_normalized_sha256": "dbfa5dda31625e62eada8f0cd8a4c89648b1e3d4b34d92a2f3bd5b2e14acc851",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "shared_page_join_review": "Namespace-equivalent join repair coalesces only identical shared beam groups and detached columns across retained page views. Physical origins, ordering, unknown ownership and conflicting-evidence guards remain intact. Original synthetic page-view and ambiguity regressions; no private score data, model or wire-format change.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
         "scope": "Shared portable source evidence with namespace and source-wire adaptation."
-      }
+      },
+      "reviewed_app_commit": "bf97ac6630ff78c6df01db1a030a7302424f3da1",
+      "paired_review": "Previous standalone hash was stale. Verified every line of the starting and revised beam sources against the reviewed app implementation after namespace normalization.",
+      "beam_ownership_review": "Resolve column ownership with one slot per physical anchor while preserving missing heads and duplicate ownership."
     },
     "ScoreBeamSourceWire.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreBeamSourceWire.java",
@@ -26416,17 +26433,18 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamSubdivisionConsensus.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamSubdivisionConsensus.java",
       "license": "Apache-2.0",
-      "source_sha256": "c0619b553bbb7d04f4f3a140fa8a88a15c89ad170d04b6a51ed4f44021d99a06",
-      "source_normalized_sha256": "c0619b553bbb7d04f4f3a140fa8a88a15c89ad170d04b6a51ed4f44021d99a06",
-      "standalone_sha256": "723b3e8841ad92f8146b64ff7162529fb62d00707e19c22d2381ab5960a4de90",
-      "standalone_normalized_sha256": "723b3e8841ad92f8146b64ff7162529fb62d00707e19c22d2381ab5960a4de90",
-      "reviewed_app_commit": "62aa71739648e70bb0038c05cd410de6c5a33358",
+      "source_sha256": "9e2f4665a54162a7ffa72e396d21bf4d166633daef20d399d93872e395ecf53f",
+      "source_normalized_sha256": "9e2f4665a54162a7ffa72e396d21bf4d166633daef20d399d93872e395ecf53f",
+      "standalone_sha256": "a9a3e900eef72154292dff88b14a7e7a370b5cf5ab5ae370a093521107e96198",
+      "standalone_normalized_sha256": "a9a3e900eef72154292dff88b14a7e7a370b5cf5ab5ae370a093521107e96198",
+      "reviewed_app_commit": "bf97ac6630ff78c6df01db1a030a7302424f3da1",
       "reviewed_source_state": "committed-app-source",
       "sequence31_review": "Require uninterrupted primary beam ownership and independent rhythmic closure before changing conflicting durations.",
       "review_note": "Apply only the validated one-level reduction to the same retained owners, protecting previous clock premises and reusing the observation invalidation path.",
       "sequence38_review": "Reviewed corresponding optical and timing changes in both implementations of BeamSubdivisionConsensus.",
       "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of BeamSubdivisionConsensus.",
-      "local_integration_review": "Keep paired secondary-bridge and source-confirmed single-beam evidence, plus B108 repeated dyad correction on the opening page. Both production implementations are identical after package normalization."
+      "local_integration_review": "Keep paired secondary-bridge and source-confirmed single-beam evidence, plus B108 repeated dyad correction on the opening page. Both production implementations are identical after package normalization.",
+      "beam_ownership_review": "Reconcile bare quarter fallbacks and independently verified rests on shared stems before constructing the written clock."
     },
     "AlignedEighthVoice.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedEighthVoice.java",
@@ -26471,14 +26489,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamSubdivisionConsensusTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BeamSubdivisionConsensusTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "80a3bdbd9afe7a311d234458954e1e1c866bf48b52726ef156c52690643b3467",
-      "source_normalized_sha256": "80a3bdbd9afe7a311d234458954e1e1c866bf48b52726ef156c52690643b3467",
-      "standalone_sha256": "635638f0a1fdb08f84e4ce09acf6b31d53d520af51ce60c596305aaa8f50d15c",
-      "standalone_normalized_sha256": "635638f0a1fdb08f84e4ce09acf6b31d53d520af51ce60c596305aaa8f50d15c",
-      "reviewed_app_commit": "aff7e48a17b38a444972b601f748d92553221766",
+      "source_sha256": "48ae70cb668630664bc8a0241772e7ad7d7bd06b505ebb5c678ba8bbc330b52d",
+      "source_normalized_sha256": "48ae70cb668630664bc8a0241772e7ad7d7bd06b505ebb5c678ba8bbc330b52d",
+      "standalone_sha256": "93abb2dfedea9cd9cee222f5b1ade6d6a4aeb2c6db7156ffe5ada69d4ad8f4b3",
+      "standalone_normalized_sha256": "93abb2dfedea9cd9cee222f5b1ade6d6a4aeb2c6db7156ffe5ada69d4ad8f4b3",
+      "reviewed_app_commit": "bf97ac6630ff78c6df01db1a030a7302424f3da1",
       "reviewed_source_state": "committed-app-source",
       "sequence31_review": "Synthetic controls for BeamSubdivisionConsensus.",
-      "review_note": "Review shared synthetic controls for fully owned chords, conflicting stems, dotted attacks, falsely extended bridges and later-page completion."
+      "review_note": "Review shared synthetic controls for fully owned chords, conflicting stems, dotted attacks, falsely extended bridges and later-page completion.",
+      "beam_ownership_review": "Reconcile bare quarter fallbacks and independently verified rests on shared stems before constructing the written clock."
     },
     "AlignedEighthVoiceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedEighthVoiceTest.java",

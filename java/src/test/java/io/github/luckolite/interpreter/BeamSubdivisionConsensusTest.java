@@ -118,4 +118,43 @@ public class BeamSubdivisionConsensusTest {
         assertEquals(List.of(1, 2, 2), BeamSubdivisionConsensus.apply(end, false)
                 .notes().stream().map(ScoreNoteEvent::beamCount).toList());
     }
+
+    @Test public void sameStemQuarterRequiresMatchingBridgeOrHook() {
+        var bare = note(.22f, 3, 0).withBeamAndStem(0, 1, 1);
+        var high = note(.20f, 6, 2);
+        var tail = note(.50f, 4, 1);
+        var columns = List.of(List.of(0, 1), List.of(2));
+        var hook = List.of(new ScoreBeamSource.Hook(0, 2, ScoreBeamSource.Direction.FORWARD));
+        var plain = page(List.of(high, bare, tail), columns, List.of(1), List.of());
+        assertSame(plain, BeamSubdivisionConsensus.apply(plain));
+        var hooked = page(List.of(high, bare, tail), columns, List.of(1), hook);
+        var result = BeamSubdivisionConsensus.apply(hooked, false);
+        assertEquals(bare.withBeamAndStem(2, 1, 0), result.notes().get(1));
+        assertEquals(hooked.beamSource(), result.beamSource());
+        assertSame(result, BeamSubdivisionConsensus.apply(result));
+        var primary = page(List.of(bare, high.withBeamCount(1), tail), columns, List.of(1), List.of());
+        assertEquals(bare.withBeamAndStem(1, 1, 0), BeamSubdivisionConsensus.apply(primary).notes().get(0));
+        for (var other : List.of(bare.withStemDirection(-1), bare.withPositionInMeasure(.30f),
+                bare.withLeadingRest(.5f), bare.withTupletRatio(3, 2), bare.withBeamAndStem(0, 1, 2))) {
+            var conflict = page(List.of(high, other, tail), columns, List.of(1), hook);
+            assertSame(conflict, BeamSubdivisionConsensus.apply(conflict));
+        }
+    }
+    @Test public void twoPrintedRestsBelongToTheWholeTiltedChord() {
+        var left = note(.28f, 1, 1).withLeadingRest(.5f);
+        var right = note(.30f, 6, 1).withFollowingRest(.5f);
+        var bar = page(List.of(left, right, note(.8f, 2, 1)), List.of(List.of(0, 1), List.of(2)),
+                List.of(1), List.of()).withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+        var start = new ScoreRestEvent(0, .1f, .4f, .03f, 0, 1, .5);
+        var gap = new ScoreRestEvent(0, .6f, .4f, .03f, 0, 1, .5);
+        var printed = bar.withRests(List.of(start, gap));
+        var resolved = BeamSubdivisionConsensus.apply(printed);
+        assertEquals(left.withFollowingRest(.5f), resolved.notes().get(0));
+        assertEquals(right.withLeadingRest(.5f), resolved.notes().get(1));
+        assertEquals(printed.rests(), resolved.rests());
+        assertSame(resolved, BeamSubdivisionConsensus.apply(resolved));
+        for (var other : List.of(bar, bar.withRests(List.of(gap)),
+                printed.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)))))
+            assertSame(other, BeamSubdivisionConsensus.apply(other));
+    }
 }

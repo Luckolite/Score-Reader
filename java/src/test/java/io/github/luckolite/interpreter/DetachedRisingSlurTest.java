@@ -124,6 +124,21 @@ public class DetachedRisingSlurTest {
         assertFalse(DetachedRisingSlur.bowedAcrossTip(ink, W, H, X, TIP, GAP, 1));
     }
 
+    @Test public void shadedBowNeedsContinuousCoreAndNoIndependentFlagRoot() {
+        byte[] prepared = acrossTip(true);
+        byte[] shaded = prepared.clone();
+        for (int i = 0; i < shaded.length; i++) shaded[i] = (byte) ((shaded[i] & 255) / 2);
+        assertFalse(DetachedRisingSlur.bowedAcrossTip(shaded, W, H, X, TIP, GAP, 1));
+        assertTrue(DetachedRisingSlur.shadedCrossing(prepared, shaded, W, H, X, TIP, GAP, 1));
+        assertFalse(DetachedRisingSlur.shadedCrossing(prepared, prepared.clone(), W, H, X, TIP, GAP, 1));
+        var cut = shaded.clone();
+        for (int y = TIP - 10; y <= TIP + 10; y++) cut[y * W + X + 30] = 110;
+        assertFalse(DetachedRisingSlur.shadedCrossing(prepared, cut, W, H, X, TIP, GAP, 1));
+        var branch = prepared.clone();
+        for (int i = 5; i <= 13; i++) branch[(TIP + i) * W + X + i] = 25;
+        assertFalse(DetachedRisingSlur.shadedCrossing(branch, shaded, W, H, X, TIP, GAP, 1));
+    }
+
     @Test public void overlappingArcLeavesItsAttachedSingleBeamIntact() {
         byte[] ink = acrossTip(true);
         for (int y = TIP + 6; y <= TIP + 15; y++)
