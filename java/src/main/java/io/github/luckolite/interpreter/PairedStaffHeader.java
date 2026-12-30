@@ -478,6 +478,10 @@ final class PairedStaffHeader {
             if (n.staffCount() != 1) return prior;
             if (first == null || n.positionInMeasure() < first.positionInMeasure()) first = n;
         }
+        if (first != null) {
+            var barred = BarredTimeContour.capture(prior, measures.get(0), first, labels, gray, source, w, h);
+            if (barred != prior) return barred;
+        }
         if (first == null || first.stemDirection() != 0 || first.positionInMeasure() > .5f) return prior;
         var bar = measures.get(0);
         float start = bar.left() * w, span = (bar.right() - bar.left()) * w;

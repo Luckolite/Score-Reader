@@ -260,11 +260,11 @@ public class SharedShaftLedgerOriginalTest {
         assertFalse(seam(false));
     }
 
-    static OmrScoreInterpreter.Analysis pipeline(boolean unavailableCapture) throws Exception {
-        return (OmrScoreInterpreter.Analysis) pipelineWithQuota(unavailableCapture, -1)[0];
+    static OmrScoreInterpreter.Analysis pipeline(boolean checkerboard) throws Exception {
+        return (OmrScoreInterpreter.Analysis) pipelineWithQuota(checkerboard, -1)[0];
     }
 
-    static Object[] pipelineWithQuota(boolean unavailableCapture, long storage) throws Exception {
+    static Object[] pipelineWithQuota(boolean checkerboard, long storage) throws Exception {
         int w = 420, h = 600;
         byte[] g = new byte[w * h], l = new byte[w * h];
         Arrays.fill(g, (byte) 255);
@@ -288,15 +288,7 @@ public class SharedShaftLedgerOriginalTest {
             g[y * w + 70] = 0;
             if (l[y * w + 70] != 2) l[y * w + 70] = 1;
         }
-        // A single diagonally connected checkerboard has >11000 exact producer runs.
-        // Its bounded observer capture refuses; ordinary recognition must continue.
-        if (unavailableCapture)
-            for (int y = 360; y < 540; y++)
-                for (int x = 260; x < 392; x++)
-                    if ((x + y) % 2 == 0) {
-                        g[y * w + x] = 0;
-                        l[y * w + x] = 2;
-                    }
+        if (checkerboard) addCheckerboard(l, g, w);
         var measures = List.of(new MeasureRegion(.04f, .96f, .12f, .52f));
         if (storage < 0)
             return new Object[] {OmrScoreInterpreter.analyze(l, g, w, h, measures), null};
@@ -315,9 +307,52 @@ public class SharedShaftLedgerOriginalTest {
         assertTrue(a.notes().stream().anyMatch(n -> n.pageY() > .39f && n.pageY() < .44f));
     }
 
+    private static void addCheckerboard(byte[] l, byte[] g, int w) {
+        // 11,880 one-pixel runs form one component. Sorted overlap checks fit the normal budget.
+        for (int y = 360; y < 540; y++)
+            for (int x = 260; x < 392; x++)
+                if ((x + y) % 2 == 0) {
+                    g[y * w + x] = 0;
+                    l[y * w + x] = 2;
+                }
+    }
+
     @Test
-    public void exhaustedProducerAbstainsOnlyFromNewSharedBodyAdmission() throws Exception {
+    public void largeCheckerboardRetainsAuthenticatedSharedHead() throws Exception {
         var a = pipeline(true);
+        assertTrue(a.notes().stream().anyMatch(n -> n.pageY() < .23f));
+        assertTrue(a.notes().stream().anyMatch(n -> n.pageY() > .39f && n.pageY() < .44f));
+        assertTrue(a.notes().stream().anyMatch(n -> n.pageY() > .26f && n.pageY() < .31f));
+    }
+
+    @Test
+    public void exhaustedProducerCannotSealButReturnsOrdinaryComponents() throws Exception {
+        int w = 420, h = 600;
+        byte[] gray = new byte[w * h], labels = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        addCheckerboard(labels, gray, w);
+        var find = OmrScoreInterpreter.class.getDeclaredMethod("findComponents",
+                byte[].class, int.class, int.class, byte.class, byte[].class,
+                IdentityHashMap.class, ExactComponentMembers.Collector.class);
+        find.setAccessible(true);
+        for (long work : new long[]{64_000_000, 20_000}) {
+            var auth = new ExactComponentMembers.Budget(4L * labels.length, 8192);
+            var sparse = new ExactComponentMembers.Budget(work, 128L * 1024 * 1024);
+            var heads = new ExactComponentMembers.Collector(gray, labels, w, h, auth, sparse);
+            var components = (List<?>) find.invoke(null, labels, w, h, (byte) 2, gray, null, heads);
+            assertEquals(1, components.size());
+            assertEquals(work == 64_000_000, heads.seal(auth));
+        }
+    }
+
+    @Test
+    public void exhaustedLedgerStorageAbstainsOnlyFromNewSharedBodyAdmission() throws Exception {
+        // Pay for the maps but force refusal of their first entry.
+        var run = pipelineWithQuota(true, 4096);
+        var exhausted = B.getDeclaredField("exhausted");
+        exhausted.setAccessible(true);
+        assertTrue(exhausted.getBoolean(run[1]));
+        var a = (OmrScoreInterpreter.Analysis) run[0];
         assertFalse(a.notes().stream().anyMatch(n -> n.pageY() < .23f));
         assertTrue(a.notes().stream().anyMatch(n -> n.pageY() > .39f && n.pageY() < .44f));
         assertTrue(a.notes().stream().anyMatch(n -> n.pageY() > .26f && n.pageY() < .31f));

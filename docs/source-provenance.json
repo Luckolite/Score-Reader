@@ -1814,6 +1814,58 @@
     }
   },
   "files": {
+    "BarredTimeContourTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BarredTimeContourTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BarredTimeContourTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired registered ledger, displaced rest and cut-time sources with matching source after namespace normalization.",
+      "source_sha256": "f3f8db8b0905b18c5c1f0c34f8d693b89612faf318446dc75a4d0a4fb305ed81",
+      "source_normalized_sha256": "f3f8db8b0905b18c5c1f0c34f8d693b89612faf318446dc75a4d0a4fb305ed81",
+      "standalone_sha256": "38c60166cb3254fa143e0f8caa4ef2cb6662ef522e955a8ac8c77f6884f4ebe4",
+      "standalone_normalized_sha256": "38c60166cb3254fa143e0f8caa4ef2cb6662ef522e955a8ac8c77f6884f4ebe4",
+      "reviewed_app_commit": "39500abf70af61eddccbadf388b9ec75843d902d",
+      "opening_ink_review": "Verify cross-row rest ownership, measured short gaps between ledger columns and the optical cut sign on a single staff."
+    },
+    "BarredTimeContour.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/BarredTimeContour.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BarredTimeContour.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired registered ledger, displaced rest and cut-time sources with matching source after namespace normalization.",
+      "source_sha256": "17f1b64db22478cea8f42dba3df0744a870b04f99ae59a0f72330cf5d8c4261b",
+      "source_normalized_sha256": "17f1b64db22478cea8f42dba3df0744a870b04f99ae59a0f72330cf5d8c4261b",
+      "standalone_sha256": "ed0bdca6d9bbb61f325e98be975f7f6c03188b6f06f8115b35fce65da56133ca",
+      "standalone_normalized_sha256": "ed0bdca6d9bbb61f325e98be975f7f6c03188b6f06f8115b35fce65da56133ca",
+      "reviewed_app_commit": "39500abf70af61eddccbadf388b9ec75843d902d",
+      "opening_ink_review": "Verify cross-row rest ownership, measured short gaps between ledger columns and the optical cut sign on a single staff."
+    },
+    "RegisteredLedgerColumnTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredLedgerColumnTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredLedgerColumnTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired registered ledger, displaced rest and cut-time sources with matching source after namespace normalization.",
+      "source_sha256": "3e3523ea54175c46e66f6642ad3e5f83e577f393e03324b3658e6fcae5b72644",
+      "source_normalized_sha256": "3e3523ea54175c46e66f6642ad3e5f83e577f393e03324b3658e6fcae5b72644",
+      "standalone_sha256": "8bf94bc05be156320d02a18ed593874e12bdc1994ebd93c78f0464a97fe0ab7a",
+      "standalone_normalized_sha256": "8bf94bc05be156320d02a18ed593874e12bdc1994ebd93c78f0464a97fe0ab7a",
+      "reviewed_app_commit": "39500abf70af61eddccbadf388b9ec75843d902d",
+      "opening_ink_review": "Verify cross-row rest ownership, measured short gaps between ledger columns and the optical cut sign on a single staff."
+    },
+    "DisplacedRestPairTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedRestPairTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedRestPairTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired registered ledger, displaced rest and cut-time sources with matching source after namespace normalization.",
+      "source_sha256": "6786c607dda667f2282e02401ec9c4325eac2708324ee6018bc137e12bc72e54",
+      "source_normalized_sha256": "6786c607dda667f2282e02401ec9c4325eac2708324ee6018bc137e12bc72e54",
+      "standalone_sha256": "76383bca8d0493b837e87acd515569266509708ac9ce3570dfa09a7871f76bfc",
+      "standalone_normalized_sha256": "76383bca8d0493b837e87acd515569266509708ac9ce3570dfa09a7871f76bfc",
+      "reviewed_app_commit": "39500abf70af61eddccbadf388b9ec75843d902d",
+      "opening_ink_review": "Verify cross-row rest ownership, measured short gaps between ledger columns and the optical cut sign on a single staff."
+    },
     "StaffPitchTrackTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffPitchTrackTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffPitchTrackTest.java",
@@ -4199,13 +4251,13 @@
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "974a36384e7b7c90642c0a3f755293fb3d9a3af50569ac7af487b61b217719e8",
-      "source_normalized_sha256": "974a36384e7b7c90642c0a3f755293fb3d9a3af50569ac7af487b61b217719e8",
+      "source_sha256": "34b004948fbcabcff0a5df63961e3af4cc37773ca06f4ed1288015d7a0064c39",
+      "source_normalized_sha256": "34b004948fbcabcff0a5df63961e3af4cc37773ca06f4ed1288015d7a0064c39",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "6abbb30ae5b00a9d8711eb9da76939fc4ee7e878bd95f656df59a39423c61a1c",
-      "standalone_normalized_sha256": "6abbb30ae5b00a9d8711eb9da76939fc4ee7e878bd95f656df59a39423c61a1c",
+      "standalone_sha256": "08b977dc59f38cd6357cb57cf940769d293b5530232daf55f78a3f56afec3ab0",
+      "standalone_normalized_sha256": "08b977dc59f38cd6357cb57cf940769d293b5530232daf55f78a3f56afec3ab0",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
+      "reviewed_app_commit": "39500abf70af61eddccbadf388b9ec75843d902d",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers register the common and cut time signs against the paired opening staves and preserve claimed notes.",
       "review_note": "Recognize complete split treble silhouettes and ordered sharp signatures between original opening G and F clefs on isolated staffs.",
@@ -4231,7 +4283,7 @@
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
       "staff_registration_review": "Recover displaced paired opening headers only with a shared one-rule shift, independent clef and key evidence and corroborated common signs.",
-      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
+      "opening_ink_review": "Verify cross-row rest ownership, measured short gaps between ledger columns and the optical cut sign on a single staff."
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -10043,15 +10095,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "077869490100efa89f5f88e0be4a3ec8d8323623f9f2160b58e64193ccb0659e",
+      "source_sha256": "bcf0f4c1a952e80eb50d4fc9fd9148204c1c30c43ee8abfe0e8b9f3f67df0c1c",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "077869490100efa89f5f88e0be4a3ec8d8323623f9f2160b58e64193ccb0659e",
+      "source_normalized_sha256": "bcf0f4c1a952e80eb50d4fc9fd9148204c1c30c43ee8abfe0e8b9f3f67df0c1c",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "f21f8d0bedabe88e7df0fea26afa7d80d13259b8396734bf928455abc8094b09",
+      "standalone_sha256": "0c53b7df0b54b5e7540d12eb20644804437fe2a822d0c3a0465c4bbaa121a014",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
+      "reviewed_app_commit": "39500abf70af61eddccbadf388b9ec75843d902d",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10062,7 +10114,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "f21f8d0bedabe88e7df0fea26afa7d80d13259b8396734bf928455abc8094b09",
+      "standalone_normalized_sha256": "0c53b7df0b54b5e7540d12eb20644804437fe2a822d0c3a0465c4bbaa121a014",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10331,7 +10383,7 @@
       "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
       "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow.",
       "interstaff_head_review": "Check adjacent staff and ledger evidence before rejecting remote heads, distinguish fused hollow thirds and assign paired staccatos before dot propagation. Require paired optical evidence for thick natural signs.",
-      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters."
+      "opening_ink_review": "Verify cross-row rest ownership, measured short gaps between ledger columns and the optical cut sign on a single staff."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -18576,14 +18628,16 @@
     },
     "SharedShaftLedgerOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedShaftLedgerOriginalTest.java",
-      "source_sha256": "c7769257fa5231fd08bc3d7871b17aff7c827ca4b7ac682a168fdeb63484f179",
-      "source_normalized_sha256": "c7769257fa5231fd08bc3d7871b17aff7c827ca4b7ac682a168fdeb63484f179",
+      "source_sha256": "32648e4c3fde2b0576ff2e724d09862ee0c528151e3dee53c110dd4227fb5f16",
+      "source_normalized_sha256": "32648e4c3fde2b0576ff2e724d09862ee0c528151e3dee53c110dd4227fb5f16",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharedShaftLedgerOriginalTest.java",
-      "standalone_sha256": "4b1649e1712c273e3e4a75a7e0823ff250179a43e535810a38bcf9a51b2dfb5f",
-      "standalone_normalized_sha256": "69d33090e27ad72cb202836a03ff56aacf281c182756f475ae46974f3939e106",
+      "standalone_sha256": "db225d36cd6c01a57fff7b6ab83c8d77b150f9cbf306b1dc540990dbc9ada7a0",
+      "standalone_normalized_sha256": "db225d36cd6c01a57fff7b6ab83c8d77b150f9cbf306b1dc540990dbc9ada7a0",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "62654e4f332fec971239fdf752ac0452a21fb9f4",
-      "current_source_review": "Reviewed finite shared-ledger pairs and shared-shaft model-body recovery with exact collector-committed sibling identities, funded owner memoization and unchanged strict proofs. Existing quotas, sealed-source refusal and legacy courtesy availability preserved; original procedural regressions only, no private score data or model changes"
+      "reviewed_app_commit": "39500abf70af61eddccbadf388b9ec75843d902d",
+      "current_source_review": "Reviewed finite shared-ledger pairs and shared-shaft model-body recovery with exact collector-committed sibling identities, funded owner memoization and unchanged strict proofs. Existing quotas, sealed-source refusal and legacy courtesy availability preserved; original procedural regressions only, no private score data or model changes",
+      "reviewed_source_state": "committed-app-source",
+      "opening_ink_review": "Check authenticated traversal at normal cost and explicit work and memory quota exhaustion."
     },
     "SideProbeHeadPromotionOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SideProbeHeadPromotionOriginalTest.java",

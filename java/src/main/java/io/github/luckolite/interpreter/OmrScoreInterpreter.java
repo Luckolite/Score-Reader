@@ -5747,7 +5747,7 @@ final class OmrScoreInterpreter {
         retainSlurredLedgerLeads(joined, rawHeadComponents, measures, gray, annotationGray,
                 width, height, paleOpeningGraceHeads);
         var closingRests = ownClosedStaffRestTails(
-                joined, heads, staffs, measures, annotationGray, gray, width, height);
+                joined, heads, staffs, measures, labels, annotationGray, gray, width, height);
         logHeadCoverage(staffs, rawHeadComponents, headComponents, heads, demotedDotHeads, joined);
         List<ScoreNoteEvent> result = new ArrayList<>(joined.size());
         for (DetectedNote note : joined) result.add(note.event);
@@ -7261,7 +7261,7 @@ final class OmrScoreInterpreter {
 
     /** A locally proved original rest and its closing rule own their contours before timing. */
     private static List<ScoreRestEvent> ownClosedStaffRestTails(List<DetectedNote> joined,
-            List<Component> heads, List<Staff> staffs, List<MeasureRegion> measures,
+            List<Component> heads, List<Staff> staffs, List<MeasureRegion> measures, byte[] labels,
             byte[] source, byte[] prepared, int width, int height) {
         if (source == null || source == prepared || prepared == null || source.length != prepared.length)
             return List.of();
@@ -7300,10 +7300,76 @@ final class OmrScoreInterpreter {
             heads.remove(candidate.head);
             return true;
         });
+        ownDisplacedRestPairs(joined, heads, staffs, measures, labels, prepared, source, width, height, repairs);
         ownVerifiedContinuationQuarterRests(joined, heads, staffs, measures,
                 source, prepared, width, height, repairs);
         return repairs;
     }
+
+    static boolean displacedRestBar(SelectedMeasureOrigins.PhysicalMember row, MeasureRegion bar,
+            float x, float y, int w, int h) {
+        if (row == null || row.verifiedSuffix == null || row.track == null
+                || x >= row.continuationStart || !row.resolvedRegions.containsKey(bar)) return false;
+        var phase = row.verifiedSuffix.at(x);
+        if (phase == null) return false;
+        float gap = phase[1], left = bar.left() * w, right = bar.right() * w;
+        return phase[0] - y >= .75f * gap && phase[0] - y <= 1.5f * gap
+                && x - left >= 4 * gap && right - x >= gap && right - x <= 2.5f * gap
+                && y >= bar.top() * h && y <= bar.bottom() * h
+                && row.verifiedSuffix.at(left) != null && row.verifiedSuffix.at(right) != null;
+    }
+
+    // A nominal tangent can send the lower turn of a quarter rest to the row
+    // above. Require both literal rest contours on a single measured owner.
+    private static void ownDisplacedRestPairs(List<DetectedNote> joined, List<Component> heads,
+            List<Staff> staffs, List<MeasureRegion> measures, byte[] labels, byte[] prepared, byte[] source,
+            int w, int h, List<ScoreRestEvent> repairs) {
+        if (staffs.stream().noneMatch(s -> s.provedContinuation != null && s.verifiedSuffix != null)) return;
+        for (var it = joined.iterator(); it.hasNext();) {
+            var candidate = it.next();
+            var n = candidate.event;
+            var from = measures.get(n.measureIndex());
+            var head = candidate.head;
+            float x = head.centerX, y = head.centerY;
+            if (n.staffCount() != 1 || n.staffStep() > -4 || n.beamCount() != 1 || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || n.augmentationDots() != 0 || n.articulations() != 0
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || y < from.bottom() * h + 2 * candidate.staffGap) continue;
+            List<ScoreRestEvent> claim = null;
+            boolean ambiguous = false;
+            for (var staff : staffs) {
+                var row = staff.provedContinuation;
+                if (staff.count != 1 || row == null || row.verifiedSuffix == null) continue;
+                for (var bar : row.resolvedRegions.keySet()) {
+                    if (!displacedRestBar(row, bar, x, y, w, h)) continue;
+                    var phase = row.verifiedSuffix.at(x);
+                    float gap = phase[1], left = bar.left() * w, right = bar.right() * w;
+                    int index = measures.indexOf(bar);
+                    if (index <= n.measureIndex() || measures.get(index) != bar) continue;
+                    if (claim != null) { ambiguous = true; break; }
+                    var notes = joined.stream().map(e -> e.event).filter(e -> e.measureIndex() == index).toList();
+                    if (notes.isEmpty() || notes.stream().anyMatch(e -> e.positionInMeasure() > .35f)) continue;
+                    float slope = (row.track.at(x + gap)[0] - row.track.at(x - gap)[0]) / (2 * gap);
+                    var fit = projectedQuarterFrame(labels, prepared, source, w, h,
+                            Math.round(x), phase[0], gap, slope);
+                    if (fit == null || !continuationQuarterContour(prepared, w, h, row, x, gap)
+                            || !continuationQuarterContour(source, w, h, row, x, gap)) continue;
+                    var pair = new ArrayList<ScoreRestEvent>();
+                    addPrintedTailRests(pair, prepared, source, w, h, staff, row, bar, index, notes);
+                    if (pair.size() != 1 || x - left - pair.get(0).positionInMeasure() * (right - left) < 1.5f * gap)
+                        continue;
+                    pair.add(new ScoreRestEvent(index, (x - left) / (right - left), fit[0] / h, 3 * fit[1] / h, 0, 1, 1));
+                    claim = pair;
+                }
+            }
+            if (claim != null && !ambiguous) {
+                repairs.addAll(claim);
+                heads.remove(head);
+                it.remove();
+            }
+        }
+    }
+
 
     /** Resolve a split-ink note/rest conflict with the entire printed contour. */
     private static void ownVerifiedContinuationQuarterRests(List<DetectedNote> joined,
@@ -66788,8 +66854,68 @@ final class OmrScoreInterpreter {
         return null;
     }
 
+    // A failed sample can divide the same registered bar in two. Only use
+    // the bridge for a column with an independently visible ledger space.
+    static boolean shortRegisteredBreak(SelectedMeasureOrigins.RegisteredPitch pitch,
+            MeasureRegion bar, int width, float x) {
+        if (pitch == null || pitch.spans().size() < 2) return false;
+        var spans = pitch.spans();
+        for (int i = 1; i < spans.size(); i++) {
+            var left = spans.get(i - 1);
+            var right = spans.get(i);
+            int a = left.right(), b = right.left();
+            if (x < left.left() || x > right.right() || a < bar.left() * width || b > bar.right() * width
+                    || a >= b) continue;
+            float[] p = pitch.at(a), q = pitch.at(b);
+            float gap = Math.min(p[1], q[1]);
+            if (gap >= 9 && gap <= 26 && b - a <= 5.5f * gap
+                    && Math.abs(p[1] - q[1]) <= .1f * gap && Math.abs(p[0] - q[0]) <= .42f * (b - a)) return true;
+        }
+        return false;
+    }
+
+    private static RecoveredStaffHead registeredLedgerColumn(Staff staff, Component head, List<Component> heads,
+            byte[] prepared, byte[] raw, int w, int h) {
+        if (staff == null || staff.count != 1 || staff.registeredPitch == null || staff.producedRegions == null
+                || staff.pitchTrack == null || staff.registeredPitch.spans().size() < 2) return null;
+        var pitch = staff.registeredPitch;
+        float x = head.centerX;
+        var phase = pitch.track().at(x);
+        float gap = phase[1], step = 2 * (phase[0] - head.centerY) / gap;
+        boolean upper = Math.abs(step - 1) <= .4f;
+        if ((!upper && Math.abs(step + 3) > .6f) || head.area < .45f * gap * gap
+                || Math.abs(staff.pitchTrack.at(x)[0] - phase[0]) < 2 * gap) return null;
+        MeasureRegion owner = null;
+        for (var bar : staff.producedRegions.keySet()) {
+            if (x < bar.left() * w || x > bar.right() * w || head.centerY < bar.top() * h
+                    || head.centerY > bar.bottom() * h || !shortRegisteredBreak(pitch, bar, w, x)) continue;
+            if (owner != null) return null;
+            owner = bar;
+        }
+        if (owner == null) return null;
+        Component peer = null;
+        for (var other : heads) {
+            if (other == head || Math.abs(other.centerX - x) > .3f * gap
+                    || other.area < .45f * gap * gap
+                    || Math.abs((other.centerY - head.centerY) / gap - (upper ? 2 : -2)) > .25f) continue;
+            if (peer != null) return null;
+            peer = other;
+        }
+        if (peer == null) return null;
+        var high = upper ? head : peer;
+        var low = upper ? peer : head;
+        var top = pitch.track().at(high.centerX);
+        if (Math.abs(2 * (top[0] - high.centerY) / top[1] - 1) > .4f) return null;
+        var lower = closingLedgerSpace(raw, prepared, w, h, low, pitch.track().at(low.centerX), pitch.track());
+        return lower == null ? null : new RecoveredStaffHead(staff, owner, upper ? top : lower);
+    }
+
+
+
     private static RecoveredStaffHead recoveredStaffHead(List<Staff> candidates, Staff ordinary, Component head, List<Component> heads,
             byte[] labels, byte[] prepared, byte[] raw, int width, int height) {
+        var column = registeredLedgerColumn(ordinary, head, heads, prepared, raw, width, height);
+        if (column != null) return column;
         if (candidates.isEmpty() || raw == null || prepared == null || raw == prepared) return null;
         RecoveredStaffHead result = null;
         float x = head.centerX / width, y = head.centerY / height;
@@ -67017,6 +67143,16 @@ final class OmrScoreInterpreter {
     private static int countBeamsOnOwnedStaff(byte[] labels, byte[] gray, int width, int height,
             Component head, Staff nominal, List<Component> heads, int staffCount, byte[] raw,
             RecoveredStaffHead recovered) {
+        if (recovered != null && recovered.staff.registeredPitch != null
+                && shortRegisteredBreak(recovered.staff.registeredPitch, recovered.measure, width, head.centerX)) {
+            var pitch = recovered.staff.registeredPitch.track();
+            var frame = pitch.at(head.centerX);
+            if (Math.abs(frame[0] - recovered.phase[0]) < .3f * frame[1]
+                    && Math.abs(frame[1] - recovered.phase[1]) < .1f * frame[1]) {
+                nominal = new Staff(frame[0] - 4 * frame[1], frame[0], frame[1]);
+                nominal.pitchTrack = pitch;
+            }
+        }
         int count = detectBeamCount(labels, gray, width, height, head, nominal, heads, staffCount, raw);
         if (staffCount == 1 && count == 1
                 && sharedDownstem(gray, raw, width, height, head, heads, nominal.gap, true))
