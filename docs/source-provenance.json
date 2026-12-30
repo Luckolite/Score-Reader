@@ -2031,12 +2031,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Paired synthetic controls with the same source after namespace normalization.",
-      "source_sha256": "c9a5d64f2b86aa47f7668dc498f2ffde597c2912bf914145568041ad60e79375",
-      "source_normalized_sha256": "c9a5d64f2b86aa47f7668dc498f2ffde597c2912bf914145568041ad60e79375",
-      "standalone_sha256": "d77a3c468aaa5dab10ea3d21dfbfbb70f7faaf241028db5ac32254034a138d85",
-      "standalone_normalized_sha256": "d77a3c468aaa5dab10ea3d21dfbfbb70f7faaf241028db5ac32254034a138d85",
-      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
-      "printed_evidence_review": "Check paired numerals and periods against contradictory OCR and absent repeats."
+      "source_sha256": "1668a1eee1c2989604f94a46758cb106f3d0a88a96d590acac638b579d19831b",
+      "source_normalized_sha256": "1668a1eee1c2989604f94a46758cb106f3d0a88a96d590acac638b579d19831b",
+      "standalone_sha256": "7509dd9d21310292c1b5ed923d66a91be446aab7226770740d07db5fcf45f098",
+      "standalone_normalized_sha256": "7509dd9d21310292c1b5ed923d66a91be446aab7226770740d07db5fcf45f098",
+      "reviewed_app_commit": "9298f2364f9b196b10063c03b252f2875bf19dfe",
+      "printed_evidence_review": "Check paired numerals and periods against contradictory OCR and absent repeats.",
+      "ending_diagram_review": "Check separated plain digits beside chord diagrams only on paired brackets anchored to a back repeat with matching source and processed evidence."
     },
     "SecondEndingAliasTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SecondEndingAliasTest.java",
@@ -11163,12 +11164,12 @@
     },
     "PrintedEndingBrackets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedEndingBrackets.java",
-      "source_sha256": "84a6777648f52d6e29a0003508b77e9ae90142182aa7efa84d0df7ed9fbe6c99",
-      "source_normalized_sha256": "84a6777648f52d6e29a0003508b77e9ae90142182aa7efa84d0df7ed9fbe6c99",
-      "standalone_sha256": "e68b2b9bc7be2247ffabb5f93d9968abe1724f3ce62f5a831ac18d7f302edb31",
+      "source_sha256": "7617e27179bc048248d5d9be3330129fe5ea0babfcd1f0242f78cb97d03fd798",
+      "source_normalized_sha256": "7617e27179bc048248d5d9be3330129fe5ea0babfcd1f0242f78cb97d03fd798",
+      "standalone_sha256": "15641044c74ee247bd4ac4e5abbbae5851534fb1e7d77dd33373334394fb6ddd",
       "review_note": "Retains multi-pass bracket OCR only beside the proved hook or within a proved roof, and admits disjoint interior and terminal alternatives with complete pass coverage. Portable detection preserves its independently reviewed selector prefilter.",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
+      "reviewed_app_commit": "9298f2364f9b196b10063c03b252f2875bf19dfe",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedEndingBrackets.java",
       "plain_paired_ending_selector_review": {
         "reviewed_app_commit": "d162c3cd289a3152620fa0214e99786f349aff4c",
@@ -11188,8 +11189,9 @@
       },
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "paired_selector_review": "Compared complete sources modulo the Java namespace before and after the cropped selector edge correction.",
-      "standalone_normalized_sha256": "e68b2b9bc7be2247ffabb5f93d9968abe1724f3ce62f5a831ac18d7f302edb31",
-      "printed_evidence_review": "Admit inset ending selectors only with corroborated digit and period evidence and a repeat edge."
+      "standalone_normalized_sha256": "15641044c74ee247bd4ac4e5abbbae5851534fb1e7d77dd33373334394fb6ddd",
+      "printed_evidence_review": "Admit inset ending selectors only with corroborated digit and period evidence and a repeat edge.",
+      "ending_diagram_review": "Check separated plain digits beside chord diagrams only on paired brackets anchored to a back repeat with matching source and processed evidence."
     },
     "PrintedExpressionGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionGlyphs.java",

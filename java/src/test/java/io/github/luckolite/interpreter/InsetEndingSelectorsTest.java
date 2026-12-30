@@ -35,11 +35,7 @@ public final class InsetEndingSelectorsTest {
         rect(ink, 190, 68, 7, 26);
         rect(ink, 186, 70, 6, 4);
         rect(ink, 186, 91, 14, 3);
-        String[] digit = {"  ####  ", " ###### ", "##    ##", "##    ##", "      ##", "     ###",
-                "    ### ", "   ###  ", "  ###   ", " ###    ", "########", "########"};
-        for (int row = 0; row < digit.length; row++)
-            for (int col = 0; col < digit[row].length(); col++)
-                if (digit[row].charAt(col) == '#') rect(ink, 370 + 2 * col, 70 + 2 * row, 2, 2);
+        two(ink, 370, 70);
         return ink;
     }
 
@@ -72,5 +68,47 @@ public final class InsetEndingSelectorsTest {
         b = image(124);
         for (int i = 90; i < 95; i++) Arrays.fill(b, i * W + 391, i * W + 396, (byte) 124);
         assertTrue(PrintedEndingBrackets.detect(a, b, W, H, STAFF, BARS, List.of(), CLOSE).isEmpty());
+    }
+
+    private static void two(byte[] ink, int x, int y) {
+        String[] digit = {"  ####  ", " ###### ", "##    ##", "##    ##", "      ##", "     ###",
+                "    ### ", "   ###  ", "  ###   ", " ###    ", "########", "########"};
+        for (int row = 0; row < digit.length; row++)
+            for (int col = 0; col < digit[row].length(); col++)
+                if (digit[row].charAt(col) == '#') rect(ink, x + 2 * col, y + 2 * row, 2, 2);
+    }
+
+    private static byte[] diagrams() {
+        var ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int x : new int[]{158, 345}) {
+            rect(ink, x, 54, 178, 3);
+            rect(ink, x, 54, 3, 38);
+            rect(ink, x + 175, 54, 3, 38);
+            rect(ink, x + 35, 76, 20, 3);
+            rect(ink, x + 35, 76, 3, 25);
+        }
+        rect(ink, 172, 68, 4, 23);
+        rect(ink, 169, 70, 4, 3);
+        rect(ink, 169, 89, 9, 3);
+        two(ink, 356, 68);
+        return ink;
+    }
+
+    @Test public void adjacentDiagramsDoNotMaskPairedPlainDigits() {
+        var marks = PrintedEndingBrackets.detect(diagrams(), diagrams(), W, H, STAFF, BARS, List.of(), CLOSE);
+        assertEquals(2, marks.size());
+        assertEquals(List.of(1), marks.get(0).passes());
+        assertEquals(List.of(2), marks.get(1).passes());
+    }
+
+    @Test public void diagramsAloneCannotProveAnEnding() {
+        var missing = diagrams();
+        for (int y = 66; y < 94; y++) Arrays.fill(missing, y * W + 353, y * W + 375, (byte) 255);
+        assertTrue(PrintedEndingBrackets.detect(diagrams(), missing, W, H, STAFF, BARS, List.of(), CLOSE).isEmpty());
+        assertTrue(PrintedEndingBrackets.detect(diagrams(), diagrams(), W, H, STAFF, BARS, List.of(), List.of()).isEmpty());
+        var conflict = new PlayingTechniqueDetector.Word("3.", 356f / W, 68f / H, 372f / W, 92f / H);
+        assertTrue(PrintedEndingBrackets.detect(diagrams(), diagrams(), W, H, STAFF, BARS,
+                List.of(conflict), CLOSE).stream().noneMatch(m -> m.passes().equals(List.of(2))));
     }
 }
