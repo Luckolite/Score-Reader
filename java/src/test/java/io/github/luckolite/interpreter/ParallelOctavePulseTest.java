@@ -130,4 +130,45 @@ public class ParallelOctavePulseTest {
         for (int y = 0; y < H; y++) Arrays.fill(data, y * W, y * W + 145, (byte) 255);
         assertSame(line, read(line, data, CUT));
     }
+
+    private static List<ScoreNoteEvent> ending() {
+        var line = new ArrayList<>(notes().subList(0, 36));
+        for (int i = 0; i < 3; i++) {
+            for (int staff = 0; staff < 2; staff++) {
+                var high = line.get(i * 12 + staff * 2);
+                line.add(high.withStaffStep(3 - staff * 2)
+                        .withPositionInMeasure(high.positionInMeasure() - 10f / W)
+                        .withBeamDotsAndStem(1, 0, -1));
+            }
+        }
+        for (int staff = 0; staff < 2; staff++) {
+            for (int member : new int[]{0, 3, 7}) {
+                line.add(new ScoreNoteEvent(0, .80f, 6 - staff * 2 - member, staff, 2,
+                        (75 + staff * 130 + member * 5) / (float) H,
+                        false, 0, 1, 0, 0, 1, 0, 0, staff == 0 ? 30 : 18));
+            }
+        }
+        return line;
+    }
+
+    @Test public void octaveRunEndsWithAnUnbeamedChord() {
+        var result = read(ending(), ink(), CUT);
+        var score = new ScorePageInterpretation(BAR, result, 1, List.of(), List.of(), List.of(CUT),
+                List.of(), List.of(), List.of(), List.of(), List.of());
+        var plan = GrandStaffPulseClock.resolve(score);
+        for (int i = 0; i < result.size(); i++) {
+            var n = result.get(i);
+            assertEquals(i < 36 ? 3 : 1, n.tupletDivisor());
+            assertEquals(i < 36 ? (i / 4) / 3.0 : Math.min(3, (i - 36) / 2), plan.get(n).onset(), 1e-6);
+            assertEquals(i < 36 ? 1.0 / 3 : 1, plan.get(n).duration(), 1e-6);
+        }
+    }
+
+    @Test public void incompleteOrMismatchedClosingChordsDoNotProveATripletRun() {
+        var line = ending();
+        line.set(46, line.get(46).withStaffStep(2));
+        assertSame(line, read(line, ink(), CUT));
+        line.remove(46);
+        assertSame(line, read(line, ink(), CUT));
+    }
 }

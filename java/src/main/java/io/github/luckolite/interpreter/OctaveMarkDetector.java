@@ -215,7 +215,8 @@ final class OctaveMarkDetector {
         List<PlayingTechniqueDetector.Word> combined =
                 new ArrayList<>(words == null ? List.of() : words);
         var sloping = new ArrayList<SlopingOctave>();
-        var printed = printedWords(gray, width, height, staffs, true, sloping, normalized);
+        var dotted = new ArrayList<SlopingOctave>();
+        var printed = printedWords(gray, width, height, staffs, true, sloping, normalized, dotted);
         if (words != null && !words.isEmpty())
             printed.removeIf(mark -> OctaveMarkInkEvidence.proseOwned(mark, words, width, height));
         var wrappedLower = wrappedLowerOctaves(words, staffs, measures, gray, width, height);
@@ -568,6 +569,47 @@ final class OctaveMarkDetector {
                     || old.left < proved.left - margin || old.right > proved.right + margin)) continue;
             spans.removeAll(aliases);
             spans.add(proved);
+        }
+        // Fingerings crossing an ottava line can be mistaken for its start.
+        // A measured closed return can recover the omitted lead-in on both images.
+        for (int i = 0; i < spans.size(); i++) {
+            var span = spans.get(i);
+            if (span.isolated || !span.printedRange || span.shift != 1 || span.ribbon != null
+                    || span.staff.index() != 0 || span.unshiftedAttack != null) continue;
+            var recovered = closedLeadIn(annotation, normalized, width, height, span.staff, span.left, span.right);
+            if (recovered == null || spans.stream().anyMatch(other -> other != span && other.staff.equals(span.staff)
+                    && other.right >= recovered.left && other.left < span.left)) continue;
+            spans.set(i, new Span(span.staff, recovered.left, recovered.right, 1, false,
+                    new SystemRibbonEnd(recovered.right, false, true), true));
+        }
+        for (var mark : dotted) {
+            var staff = mark.staff;
+            float gap = staff.gap();
+            int start = mark.numeral.left;
+            float first = Float.POSITIVE_INFINITY, last = -1, edge = -1;
+            for (var note : notes) {
+                if (note.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || !OctaveNoteOwnership.onStaff(note, staff, staffs, measures, height)) continue;
+                float x = x(note, measures, width);
+                if (x < start || x > mark.end) continue;
+                first = Math.min(first, x);
+                last = Math.max(last, x);
+                edge = Math.max(edge, measures.get(note.measureIndex()).right() * width);
+            }
+            boolean open = mark.end - start > 30 * gap;
+            if (first - start > 4 * gap || mark.end - last > 4 * gap
+                    || open && Math.abs(edge - mark.end) > 4 * gap) continue;
+            // Only discard the competing direction when it came from this same
+            // printed eight, never a separately authored octave on the staff above.
+            if (!open && printed.stream().anyMatch(word -> shift(word.text()) == -1
+                    && Math.abs(word.left() * width - start) < .2f * gap
+                    && Math.abs(word.top() * height - mark.numeral.top) < .2f * gap))
+                spans.removeIf(old -> old.shift == -1 && old.printedRange && old.ribbon == null
+                        && old.staff.bottom() < mark.numeral.top && Math.abs(old.left - start) < gap);
+            if (spans.stream().anyMatch(old -> old.staff.equals(staff)
+                    && start < old.right && old.left < mark.end)) continue;
+            spans.add(new Span(staff, start, mark.end, 1, false,
+                    new SystemRibbonEnd(mark.end, open, !open), true));
         }
         if (spans.isEmpty()) return notes;
         var legacyRepeats = shortWrappedRepeats(gray, width, height, staffs, measures, notes, spans);
@@ -1710,7 +1752,7 @@ final class OctaveMarkDetector {
             int height,
             List<PlayingTechniqueDetector.Staff> staffs,
             boolean alreadyContrasted) {
-        return printedWords(gray, width, height, staffs, alreadyContrasted, null, null);
+        return printedWords(gray, width, height, staffs, alreadyContrasted, null, null, null);
     }
 
     private static List<PlayingTechniqueDetector.Word> printedWords(
@@ -1720,7 +1762,7 @@ final class OctaveMarkDetector {
             List<PlayingTechniqueDetector.Staff> staffs,
             boolean alreadyContrasted,
             List<SlopingOctave> sloping,
-            byte[] corroboratingGray) {
+            byte[] corroboratingGray, List<SlopingOctave> dotted) {
         List<PlayingTechniqueDetector.Word> words = new ArrayList<>();
         if (gray == null || gray.length != width * height) return words;
         if (!alreadyContrasted) gray = OctaveMarkInkEvidence.contrastedInk(gray, width, height);
@@ -1824,6 +1866,12 @@ final class OctaveMarkDetector {
                         if (end >= 0) sloping.add(new SlopingOctave(staff, box, end));
                     }
                     boolean closedEight = bareEightShape(gray, width, box, gap);
+                    if (dotted != null && !below && fromComponent && closedEight && staff.index() == 0
+                            && staff.count() == 2 && staff.top() - box.bottom > 1.5f * gap
+                            && staff.top() - box.bottom < 8 * gap) {
+                        float end = measuredDots(gray, corroboratingGray, width, height, box, gap);
+                        if (end > box.right) dotted.add(new SlopingOctave(staff, box, end));
+                    }
                     if (!below && !closedEight && box.right - box.left + 1 > gap * 1.6f) {
                         var clipped = new InkBox(box.left, box.top,
                                 box.left + Math.round(gap * 1.6f) - 1, box.bottom, 0);
@@ -3782,6 +3830,113 @@ final class OctaveMarkDetector {
     private record DottedRailTile(int row, float slope, int last, int regularSteps, int dots) {}
 
     /** Recognize a closed ottava whose numeral touches a piano barline and whose rail changes slope. */
+    // An octave numeral above the staff can have a short dotted return crossing
+    // a slur, or an uninterrupted line reaching the end of the system.
+    static float measuredDots(byte[] raw, byte[] prepared, int w, int h, InkBox box, float g) {
+        if (g < 9 || g > 26 || prepared == null || raw == null || prepared.length != (long) w*h
+                || raw.length != prepared.length || box.left < 0 || box.right >= w || box.top < 0
+                || box.bottom + 2*g >= h || !bareEightShape(raw, w, box, g)
+                || !bareEightShape(prepared, w, box, g)) return -1;
+        int first = dotEnd(raw, w, h, box, g);
+        if (first < 0) return -1;
+        int second = dotEnd(prepared, w, h, box, g);
+        return Math.abs(first - second) <= .4f * g ? (first + second) * .5f : -1;
+    }
+
+    private static boolean dotPixel(byte[] ink, int w, int x, int y) {
+        int p = y*w+x;
+        return (ink[p] & 255) < 165 || (ink[p-w] & 255) < 165 || (ink[p+w] & 255) < 165;
+    }
+
+    private static int dotEnd(byte[] ink, int w, int h, InkBox box, float g) {
+        int start = box.right + 1;
+        int longest = -1;
+        int mid = (box.top + box.bottom) / 2;
+        for (int y = mid - Math.round(.24f*g); y <= mid + .24f*g; y++) {
+            if (y < 1 || y + 2*g >= h) continue;
+            int last = start, dots = 0, regular = 0;
+            for (int x = start; x < w && x - last <= (dots >= 12 ? 4 : 3)*g;) {
+                if (!dotPixel(ink, w, x, y)) {
+                    x++;
+                    continue;
+                }
+                int left = x++;
+                while (x < w && dotPixel(ink, w, x, y)) x++;
+                if (x - left > .55f*g || x - left < 2) continue;
+                int center = (left+x-1)/2;
+                float delta = (center-last)/g;
+                if (dots == 0 && delta > 1.1f) break;
+                if (delta >= .36f && delta <= .86f) regular++;
+                last = center;
+                dots++;
+                if (dots >= 4 && dots <= 9 && regular >= dots-1 && center - start >= 2*g)
+                    for (int col = left; col < x-1; col++)
+                        if (OctaveDottedRibbonInk.dottedDownTurn(ink, w, h, col, y, g)) return x-1;
+            }
+            if (last-start >= 44*g && dots*g > (last-start)*1.15f && regular >= dots*.82f) longest = Math.max(longest, last);
+        }
+        return longest;
+    }
+
+
+
+
+    record LeadIn(float left, float right) {}
+
+    static LeadIn closedLeadIn(byte[] raw, byte[] prepared, int w, int h,
+            PlayingTechniqueDetector.Staff staff, float left, float right) {
+        float gap = staff.gap();
+        if (raw == null || prepared == null || raw.length != (long) w*h || prepared.length != raw.length
+                || gap < 10 || gap > 28 || right - left > gap * 12 || right < 15 * gap) return null;
+        var a = closedLeadIn(raw, w, h, staff, left, right);
+        if (a == null) return null;
+        var b = closedLeadIn(prepared, w, h, staff, left, right);
+        if (b == null || Math.abs(a.left - b.left) > .5f * gap || Math.abs(a.right - b.right) > .3f * gap)
+            return null;
+        return new LeadIn((a.left + b.left) * .5f, (a.right + b.right) * .5f);
+    }
+
+    private static LeadIn closedLeadIn(byte[] ink, int w, int h, PlayingTechniqueDetector.Staff staff,
+            float left, float right) {
+        float g = staff.gap();
+        int x0 = Math.max(0, Math.round(right - 60 * g)), x1 = Math.min(w - 1, Math.round(right + g));
+        int y0 = Math.max(0, Math.round(staff.top() - 7 * g)), y1 = Math.min(h - 1, Math.round(staff.top() - g));
+        if (x1 <= x0 || y1 <= y0 || 16384 / (y1-y0+1) <= Math.round(2.4f*g)) return null;
+        var dots = OctaveDottedRibbonInk.wideDottedComponents(ink, w, h, x0, y0, x1, y1, g);
+        for (int end = dots.size() - 1; end >= 0; end--) {
+            var hook = dots.get(end);
+            if (hook.right < right - g * 1.6f) break;
+            if (hook.left > right + g * .5f) continue;
+            boolean closed = false;
+            for (int x = hook.left; x < hook.right && !closed; x++)
+                closed = OctaveDottedRibbonInk.dottedDownTurn(ink, w, h, x, hook.top, g);
+            if (!closed) continue;
+            float y = OctaveDottedRibbonInk.dotY(hook), first = hook.left;
+            int count = 1;
+            for (int i = end - 1; i >= 0; i--) {
+                var dot = dots.get(i);
+                if (first - dot.right > 3.5f*g) break;
+                float row = OctaveDottedRibbonInk.dotY(dot);
+                if (dot.right >= first || dot.right - dot.left > .6f*g || Math.abs(row - y) > .3f*g
+                        || Math.abs(row - hook.top) > g) continue;
+                count++;
+                y = row;
+                first = dot.left;
+            }
+            if (first > left - 6*g || count < 18 || count*g < 1.1f*(hook.left-first) || first < 3*g
+                    || y < 2*g || y+2*g >= h) continue;
+            int rising = 0, falling = 0;
+            for (int x = Math.round(first - 2.4f*g); x < first - .2f*g; x++) {
+                if ((ink[Math.round(y+.7f*g)*w+x] & 255) < 155 && (ink[Math.round(y+.35f*g)*w+x] & 255) < 155)
+                    rising++;
+                if ((ink[Math.round(y-.4f*g)*w+x] & 255) < 155 && (ink[Math.round(y+.1f*g)*w+x] & 255) < 155)
+                    falling++;
+            }
+            if (rising >= .25f*g && falling >= .25f*g) return new LeadIn(first - 2.4f*g, hook.right);
+        }
+        return null;
+    }
+
     private static List<CrossedDyadOctaveRibbon.Ribbon> barlineOctaves(byte[] raw, byte[] prepared,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures) {
         if (raw == null || prepared == null || raw.length != (long) width * height

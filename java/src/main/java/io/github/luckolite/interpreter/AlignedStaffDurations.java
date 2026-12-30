@@ -40,6 +40,110 @@ final class AlignedStaffDurations {
         }
     }
 
+    // A quarter-note bass and a second, downward-stem line provide two
+    // independent copies of the beat. Read the opposing melody between them.
+    static boolean opposedMelody(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> result) {
+        if (row.size() < 10 || row.size() > 28 || !rests.isEmpty() && rests.size() != 2) return false;
+        boolean silent = !rests.isEmpty();
+        if (silent && (rests.get(0).staffIndex() == rests.get(1).staffIndex()
+                || rests.stream().anyMatch(r -> r.staffCount() != 2 || r.durationBeats() != 1
+                        || r.positionInMeasure() > .22f || r.kind() != ScoreRestEvent.Kind.LITERAL))) return false;
+        var order = new ArrayList<>(row);
+        order.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float[] x = new float[5];
+        int count = 0;
+        if (silent) x[count++] = rests.get(0).positionInMeasure();
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        for (var n : order) {
+            if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)
+                    || n.tupletDivisor() != 1 || n.followingRestBeats() != 0 || n.beamCount() > 2
+                    || n.leadingRestBeats() != 0 && (!silent || n.leadingRestBeats() != 1)) return false;
+            if (n.staffIndex() == 0) continue;
+            if (ScoreNoteTiming.writtenDurationBeats(n) != 1) return false;
+            if (count == 0 || n.positionInMeasure() - x[count - 1] > .022f) {
+                if (count == 4 || count > 0 && n.positionInMeasure() - x[count - 1] < .14f) return false;
+                x[count++] = n.positionInMeasure();
+            }
+            plan.put(n, new GrandStaffPulseClock.Placement(count - 1, 1, 4));
+        }
+        if (count != 4 || x[0] > .22f || x[3] < .64f) return false;
+        x[4] = 1;
+        var up = new ArrayList<List<ScoreNoteEvent>>();
+        var down = new ArrayList<List<ScoreNoteEvent>>();
+        for (int i = 0; i < 8; i++) up.add(new ArrayList<>());
+        for (int i = 0; i < 4; i++) down.add(new ArrayList<>());
+        for (var n : order) {
+            if (n.staffIndex() == 1) continue;
+            float p = n.positionInMeasure();
+            int beat = 0;
+            while (beat < 3 && x[beat + 1] <= p + .028f) beat++;
+            if (Math.abs(p - x[beat]) <= .028f) {
+                if (n.stemDirection() == 1) up.get(2 * beat).add(n);
+                else down.get(beat).add(n);
+            } else {
+                double phase = (p - x[beat]) / (x[beat + 1] - x[beat]);
+                if (phase < .25 || phase > .76 || n.stemDirection() != 1) return false;
+                up.get(2 * beat + 1).add(n);
+            }
+        }
+        // A unison at the end of the phrase may be engraved as a
+        // single chord. Require every member to lie on a bass pulse.
+        if (up.get(5).isEmpty() && up.get(7).isEmpty() && !up.get(3).isEmpty()
+                && down.get(2).size() >= 2 && down.get(3).size() >= 2
+                && up.get(4).size() == 1 && up.get(6).size() == 1
+                && down.get(3).stream().anyMatch(n -> n.stemDirection() == 0)) {
+            for (int i : new int[]{4, 6}) {
+                down.get(i / 2).addAll(up.get(i));
+                up.get(i).clear();
+            }
+        }
+        int anchors = 0, repairs = 0;
+        for (int beat = silent ? 1 : 0; beat < 4;) {
+            var col = down.get(beat);
+            if (col.isEmpty()) return false;
+            int length = 1;
+            if (beat < 3 && down.get(beat + 1).isEmpty()) length++;
+            for (var n : col) {
+                if (n.augmentationDots() != 0 || n.beamCount() > 1) return false;
+                if (ScoreNoteTiming.writtenDurationBeats(n) != length) {
+                    if (length != 1 || n.beamCount() != 1) return false;
+                    repairs++;
+                }
+                plan.put(n, new GrandStaffPulseClock.Placement(beat, length, 4));
+            }
+            if (col.stream().noneMatch(n -> n.stemDirection() == -1)) return false;
+            if (!up.get(beat * 2).isEmpty()) {
+                int top = col.stream().mapToInt(ScoreNoteEvent::staffStep).max().orElseThrow();
+                if (up.get(beat * 2).stream().anyMatch(n -> n.staffStep() < top + 2)) return false;
+                anchors++;
+            }
+            beat += length;
+        }
+        if (silent && !down.get(0).isEmpty() || anchors < 2 || up.get(0).isEmpty()) return false;
+        int offbeats = 0;
+        for (int i = 0; i < 8; i++) {
+            var line = up.get(i);
+            if (line.isEmpty()) continue;
+            if (line.size() != 1) return false;
+            if (i % 2 == 1) offbeats++;
+            int end = i + 1;
+            while (end < 8 && up.get(end).isEmpty()) end++;
+            if (end == 8 && i == 3 && down.get(2).size() >= 2 && down.get(3).size() >= 2) end = 4;
+            double value = (end - i) * .5;
+            var n = line.get(0);
+            if (ScoreNoteTiming.writtenDurationBeats(n) != value) {
+                if (value != .5 || n.beamCount() != 2 || n.augmentationDots() != 0) return false;
+                repairs++;
+            }
+            plan.put(n, new GrandStaffPulseClock.Placement(i * .5, value, 4));
+        }
+        if (offbeats == 0 || repairs > 2 || plan.size() != row.size()) return false;
+        result.putAll(plan);
+        return true;
+    }
+
     static ScorePageInterpretation apply(ScorePageInterpretation score) {
         var notes = score.notes();
         if (notes.size() < 6 || notes.stream().noneMatch(n -> n.staffCount() == 2)) return score;
@@ -60,6 +164,21 @@ final class AlignedStaffDurations {
             for (var meter : score.meterChanges()) if (meter.measureIndex() <= m && meter.measureIndex() > latest) {
                 latest = meter.measureIndex();
                 span = 4.0 * meter.numerator() / meter.denominator();
+            }
+            if (latest >= 0 && span == 4 && m >= 0 && m < score.measures().size()
+                    && score.measures().get(m).cadenceQuarterBeats() == 0) {
+                var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+                if (opposedMelody(entry.getValue().stream().map(notes::get).toList(),
+                        rests.getOrDefault(m, List.of()), plan)) {
+                    for (int i : entry.getValue()) {
+                        var n = notes.get(i);
+                        var duration = plan.get(n).duration();
+                        if (ScoreNoteTiming.writtenDurationBeats(n) != duration)
+                            changes.put(i, n.withBeamDotsAndStem(duration == .5 ? 1 : 0, 0, n.stemDirection(),
+                                    duration == .5 ? 0 : 1));
+                    }
+                    continue;
+                }
             }
             check(notes, entry.getValue(), rests.getOrDefault(m, List.of()), span, changes);
         }

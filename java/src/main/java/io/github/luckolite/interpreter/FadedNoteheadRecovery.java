@@ -226,6 +226,7 @@ final class FadedNoteheadRecovery {
             if (!(downFits && stem(labels, gray, width, left - 2, cy, stemStart, stemEnd, 1))
                     && !(upFits && stem(labels, gray, width, right + 2, cy, stemStart, stemEnd, -1)))
                 continue;
+            if (accidentalPocket(labels, width, height, left, right, cy, gap)) continue;
             if (flagPocketOnOwnedStem(labels, gray, width, height, left, upper, right, lower, gap))
                 continue;
             if (closingRule(gray, width, height, right + 2, cy, gap)) continue;
@@ -384,4 +385,20 @@ final class FadedNoteheadRecovery {
         }
         return false;
     }
+    // A signature or local accidental beside the next head's shaft can enclose
+    // a pale pocket. Its upper half belongs to the sign, not a separate oval.
+    static boolean accidentalPocket(byte[] labels, int width, int height, int left, int right,
+            int centerY, float gap) {
+        int top = centerY - Math.round(1.5f*gap), end = right + Math.round(1.1f*gap);
+        if (top < 0 || centerY >= height || left < 0 || end >= width) return false;
+        int key = 0, notes = 0;
+        for (int y=top; y<=centerY; y++) {
+            for (int x=left; x<=(left+right)/2; x++)
+                if (labels[y*width+x] == OmrMeasurePostProcessor.CLEF_OR_KEY) key++;
+            for (int x=right; x<=end; x++)
+                if (labels[y*width+x] == OmrMeasurePostProcessor.NOTEHEAD) notes++;
+        }
+        return key >= .36f*gap*gap && notes >= .23f*gap*gap;
+    }
+
 }

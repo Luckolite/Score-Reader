@@ -105,6 +105,126 @@ final class RecognizedMultiRestOrigins {
         return !registered;
     }
 
+    /** Some keyboard engravings center one count between two H-rests. The count has to
+     * belong to both physical bars before either lane can create logical measures. */
+    MeasureNumberReconciler.NumberToken sharedCount(
+            MultiMeasureRestDetector.RestBarCandidate candidate,
+            List<MeasureNumberReconciler.NumberToken> readings) {
+        int index = candidate.measureIndex();
+        if (incomplete || index < 0 || index >= rawOrder.size() || entries.size() >= 4096
+                || candidate.compoundOpening() || candidate.courtesyClef() != null) return null;
+        var parent = rawOrder.get(index);
+        if (entries.containsKey(parent) || !MultiRestCountPlacement.nearbyRestCounts(parent, readings).isEmpty())
+            return null;
+        var source = physical(parent);
+        if (source == null || source.members.size() != 2) return null;
+        int l = Math.round(parent.left() * w), r = Math.round(parent.right() * w);
+        int center = (l + r) / 2;
+        var a = source.members.get(0).physicalRows(center, w);
+        var b = source.members.get(1).physicalRows(center, w);
+        if (a == null || b == null || a[4] >= b[0]) return null;
+        float ga = (a[4] - a[0]) / 4, gb = (b[4] - b[0]) / 4;
+        float gap = (ga + gb) * .5f;
+        if (!(gap >= 6 && gap <= 64) || Math.abs(ga - gb) > .18f * gap || r - l < 6 * gap
+                || r - l > 24 * gap || b[0] - a[4] < 3 * gap || b[0] - a[4] > 12 * gap
+                || l < 0 || r >= w || a[0] < 0 || b[4] >= h - .5f || a[2] < ga || b[2] + gb >= h) return null;
+        for (int y = Math.round(a[0]); y <= Math.round(b[4]); y++)
+            for (int x = l; x <= r; x++)
+                if (labels[y * w + x] == 2) return null;
+        int upper = barCenter(gray, w, l, r, Math.round(a[2]), ga);
+        int lower = barCenter(gray, w, l, r, Math.round(b[2]), gb);
+        if (upper < 0 || lower < 0 || Math.abs(upper - lower) > gap * .42f) return null;
+        var count = betweenBars(gray, w, h, l, r, Math.round(a[4] + gap * .48f),
+                Math.round(b[0] - gap * .48f), gap);
+        if (count == null || Math.abs((count.left() + count.right()) * w - (upper + lower)) > gap * 1.2f)
+            return null;
+        entries.put(parent, new Admission(invocation, count, candidate, parent, index,
+                List.of(new RestLane(a[2] / h, ga / h), new RestLane(b[2] / h, gb / h))));
+        return count;
+    }
+
+    static int barCenter(byte[] gray, int w, int l, int r, int y, float gap) {
+        int half = Math.round(.37f * gap), first = -1, last = -1, solid = 0;
+        for (int x = l; x <= r; x++) {
+            int dark = 0;
+            for (int i = y - half; i <= y + half; i++)
+                if ((gray[i * w + x] & 255) <= 150) dark++;
+            if (dark < .45f * gap) continue;
+            if (first < 0) first = x;
+            last = x;
+            solid++;
+        }
+        int span = last - first + 1;
+        if (span < gap * 4 || solid < span * .91f || Math.abs(first + last - l - r) > gap * 1.3f
+                || first - l < .2f * gap || r - last < .2f * gap) return -1;
+        // Both end strokes extend above and below the bar, unlike a thick staff rule.
+        for (int end : new int[] {first, last}) {
+            boolean cap = false;
+            for (int x = Math.max(l, end - half); x <= Math.min(r, end + half); x++) {
+                int above = 0, below = 0;
+                for (int d = half + 1; d <= gap * .92f; d++) {
+                    if ((gray[(y - d) * w + x] & 255) < 185) above++;
+                    if ((gray[(y + d) * w + x] & 255) < 185) below++;
+                }
+                if (Math.min(above, below) >= .20f * gap) { cap = true; break; }
+            }
+            if (!cap) return -1;
+        }
+        return (first + last) / 2;
+    }
+
+    static MeasureNumberReconciler.NumberToken betweenBars(byte[] gray, int w, int h, int l, int r,
+            int top, int bottom, float gap) {
+        int first = -1, last = -1, up = bottom, down = top, value = 0;
+        for (int x = l; x <= r; x++) {
+            int t = bottom, b = top, start = x;
+            while (x <= r) {
+                int ink = 0, a = bottom, z = top;
+                for (int y = top; y <= bottom; y++)
+                    if ((gray[y * w + x] & 255) < 150) {
+                        ink++;
+                        a = Math.min(a, y);
+                        z = Math.max(z, y);
+                    }
+                if (ink < Math.max(2, .23f * gap)) break;
+                t = Math.min(t, a);
+                b = Math.max(b, z);
+                x++;
+            }
+            if (x == start) continue;
+            int height = b - t + 1;
+            if (height < 1.45f * gap || height > 2.8f * gap || x - start > height
+                    || Math.abs(t + b - top - bottom) > gap || value >= 10
+                    || last >= 0 && (start - last > 1.1f * gap || Math.abs(t - up) > .28f * gap
+                            || Math.abs(b - down) > .28f * gap)) return null;
+            int left = start;
+            // A slender one may retain only a pale projecting flag. A plain upright is insufficient.
+            if (x - start < height * .41f) {
+                int extent = 0;
+                for (int c = start - 1; c >= l && start - c <= height * .19f; c--) {
+                    int ink = 0, paper = gray[(t + height / 2) * w + c] & 255;
+                    for (int y = t; y < t + height * .43f; y++)
+                        if ((gray[y * w + c] & 255) < Math.min(210, paper - 24)) ink++;
+                    if (ink >= 2) extent = start - c;
+                }
+                if (extent < height * .08f) return null;
+                left -= extent;
+            }
+            var digit = JoinedDigitTemplates.inspect(gray, w, h, new BitSet(), left, t, x - 1, b,
+                    () -> {}, true);
+            if (digit == null || digit.digit() < 0 || digit.best() < .62f
+                    || digit.digit() == 0 && first < 0) return null;
+            value = 10 * value + digit.digit();
+            if (first < 0) first = left;
+            last = x - 1;
+            up = Math.min(up, t);
+            down = Math.max(down, b);
+        }
+        return value >= 2 && value <= 32 ? new MeasureNumberReconciler.NumberToken(value,
+                first / (float) w, up / (float) h, (last + 1f) / w, (down + 1f) / h) : null;
+    }
+
+
     /** Both physical staves must have their own count above their own printed rest. */
     private List<RestLane> pairedLanes(
             MeasureRegion parent, MeasureNumberReconciler.NumberToken count,

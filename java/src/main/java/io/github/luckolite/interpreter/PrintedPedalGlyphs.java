@@ -71,7 +71,8 @@ final class PrintedPedalGlyphs {
             int width, int height) {
         if (original == null || gray == null || gray.length != (long) width * height
                 || original.length != gray.length) return new HeadReconciliation(notes, List.of());
-        var detached = detachedPedalMarks(notes, measures, staffs, gray, original, width, height);
+        var detached = retainStaffContact(detachedPedalMarks(notes, measures, staffs, gray, original, width, height),
+                broadPedalType(notes, staffs, gray, original, width, height));
         List<ScoreNoteEvent> kept = null;
         List<OwnedMark> marks = new ArrayList<>(detached);
         for (int i = 0; i < notes.size(); i++) {
@@ -228,7 +229,7 @@ final class PrintedPedalGlyphs {
         for (var owned : marks) {
             var mark = owned.mark();
             if (owned.staff().index() == note.staffIndex() && owned.staff().count() == note.staffCount()
-                    && (mark.kind() != 1 || note.augmentationDots() == 1
+                    && (mark.kind() != 1 || owned.partner() != null || note.augmentationDots() == 1
                         && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE)
                     && x >= mark.left() && x < mark.right() && y >= mark.top() && y < mark.bottom()) return true;
         }
@@ -1316,4 +1317,100 @@ final class PrintedPedalGlyphs {
         return hits >= 6;
     }
 
+    // Large pedal type can occupy the full space below the bass. Establish
+    // release ownership from a complete eight-petal profile, then use the
+    // repeated script on that same baseline to disambiguate its small loops.
+    private List<OwnedMark> broadPedalType(List<ScoreNoteEvent> notes,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] gray, byte[] raw, int width, int height) {
+        if (width <= 0 || height <= 0 || gray == raw || staffs.size() > 512 || notes.size() < 4) return List.of();
+        var marks = new ArrayList<OwnedMark>();
+        var scanner = new PrintedInkComponents();
+        long budget = 4_000_000;
+        for (var staff : staffs) {
+            float g = staff.gap();
+            if (staff.count() != 2 || staff.index() != 1 || !(g >= 10 && g <= 30)) continue;
+            int top = Math.max(0, Math.round(staff.bottom()));
+            int bottom = Math.min(height, Math.round(staff.bottom() + 7.5f * g));
+            if (bottom <= top || notes.stream().noneMatch(n -> n.staffCount() == 2 && n.staffIndex() == 1
+                    && n.stemDirection() == 0 && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                    && n.pageY() * height >= top && n.pageY() * height < bottom)) continue;
+            budget -= (long) width * (bottom - top);
+            if (budget < 0) break;
+            var releases = new ArrayList<Mark>();
+            var words = new ArrayList<Part>();
+            scanner.scan(raw, width, 0, top, width, bottom, 165, (l,t,r,b,ink) -> {
+                int w = r - l, h = b - t;
+                if (h < 1.65f * g || h > 2.65f * g || w < 1.70f * g || w > 4.2f * g
+                        || ink < .29f * w * h || ink > .80f * w * h) return true;
+                if (Math.abs(w - h) <= .2f * h) {
+                    var box = new PortableNoteOrnaments.Bounds(l,t,r,b);
+                    var match = templates.templateMatch(raw, width, box);
+                    if (match.kind() != 2 || match.score() < .40f) return true;
+                    var other = templates.templateMatch(gray, width, box);
+                    if (other.kind() != 2 || other.score() < .40f
+                            || !radialRelease(raw, gray, width, l, t, r, b)) return true;
+                    releases.add(new Mark(2, l,t,r,b,match.score()));
+                } else if (w >= 1.34f * h && w <= 1.92f * h && t > top && b < bottom)
+                    words.add(new Part(l,t,r,b,ink));
+                return releases.size() < 64 && words.size() < 96;
+            });
+            for (var release : releases) marks.add(new OwnedMark(release, staff));
+            if (releases.size() < 2 || words.size() < 3) continue;
+            for (var word : words) {
+                Mark next = null;
+                for (var r : releases)
+                    if (r.left() >= word.r && r.left() - word.r < 5 * g
+                            && Math.abs(word.b - r.bottom()) < 1.25f * g
+                            && (next == null || next.left() > r.left())) next = r;
+                if (next == null) continue;
+                int copies = 0;
+                for (var peer : words)
+                    if (peer != word && Math.abs(peer.b - word.b) < 1.7f * g
+                            && similarScript(raw, width, word, peer) && similarScript(gray, width, word, peer)
+                            && ++copies == 2) break;
+                if (copies >= 2) marks.add(new OwnedMark(
+                        new Mark(1,word.l,word.t,word.r,word.b,.6f), staff, next));
+            }
+        }
+        return marks;
+    }
+
+    private static boolean similarScript(byte[] ink, int width, Part a, Part b) {
+        if (Math.abs((a.b - a.t) - (b.b - b.t)) > 3
+                || Math.abs((a.r - a.l) - (b.r - b.l)) > 9) return false;
+        int w = Math.min(a.r - a.l, b.r - b.l), h = Math.min(a.b - a.t, b.b - b.t);
+        int same = 0;
+        for (int i = 0; i < h; i++) for (int j = 0; j < w; j++) {
+            int first = ink[(a.t + i) * width + a.l + j] & 255;
+            int second = ink[(b.t + i) * width + b.l + j] & 255;
+            if (Math.abs(first - second) < 85) same++;
+        }
+        return same > w * h * .72f;
+    }
+
+    private static boolean radialRelease(byte[] a, byte[] b, int width, int left, int top, int right, int bottom) {
+        if (isPedalRosette(a, width, left, top, right, bottom)
+                && isPedalRosette(b, width, left, top, right, bottom)) return true;
+        int size = Math.min(right - left, bottom - top);
+        for (int r = Math.round(.35f * size); r <= Math.round(.44f * size); r++) {
+            for (int x = (left + right)/2 - 2; x <= (left + right)/2 + 2; x++)
+                for (int y = (top + bottom)/2 - 2; y <= (top + bottom)/2 + 2; y++) {
+                    if (x-r < left || x+r >= right || y-r < top || y+r >= bottom) continue;
+                    for (int phase = -1; phase <= 1; phase++) {
+                        int agree = 0;
+                        for (int j = 0; j < RosetteRays.COUNT; j += 6) {
+                            int k = Math.floorMod(j + phase, RosetteRays.COUNT);
+                            int px = x + Math.round(r * (right-left)/(float) size * RosetteRays.X[k]);
+                            int py = y + Math.round(r * (bottom-top)/(float) size * RosetteRays.Y[k]);
+                            if (px < left || px >= right || py < top || py >= bottom) continue;
+                            int pos = py * width + px;
+                            if (j % 12 == 0 ? (a[pos] & 255) < 158 && (b[pos] & 255) < 158
+                                    : (a[pos] & 255) > 175 && (b[pos] & 255) > 175) agree++;
+                        }
+                        if (agree >= 14) return true;
+                    }
+                }
+        }
+        return false;
+    }
 }

@@ -222,7 +222,7 @@ final class GrandStaffPulseClock {
                 if (span < 1.25 || span > 6 || span == Math.rint(span)) return score;
                 voted = true;
                 var other = lanes[i ^ 1];
-                if (corroborates(grid, other, unit, score.rests())) paired = true;
+                if (corroborates(grid, other, unit, score.rests()) || dividedRun(score, grid, other)) paired = true;
             }
             if (!voted) continue;
             if (first == null) first = bars.get(m);
@@ -234,6 +234,184 @@ final class GrandStaffPulseClock {
             return score;
         int denominator = span * 2 == Math.rint(span * 2) ? 8 : 16;
         return score.withMeterChanges(List.of(new ScoreMeterChange(0, (int) (span * denominator / 4), denominator)));
+    }
+
+    // A printed rest can bracket a run twice as fast as the recurring
+    // eighths. Validate the occupied slots against the other hand even
+    // when the inner rail breaks on some of the stems.
+    private static boolean dividedRun(ScorePageInterpretation score, Lane grid, Lane other) {
+        if (!other.valid || grid.attacks.get(0).length != .5 || other.attacks.size() < 4) return false;
+        int leading = 0, trailing = 0, count = 0, doubles = 0;
+        float first = -1;
+        for (var attack : other.attacks) {
+            if (attack.rest >= 0) {
+                var rest = score.rests().get(attack.rest);
+                if (rest.kind() != ScoreRestEvent.Kind.LITERAL || attack.length * 4 != Math.rint(attack.length * 4))
+                    return false;
+                if (first < 0) leading += (int) (4 * attack.length);
+                else trailing += (int) (4 * attack.length);
+            } else {
+                if (trailing != 0) return false;
+                if (first < 0) first = attack.x;
+                boolean two = false;
+                for (int owner : attack.owners) {
+                    var n = score.notes().get(owner);
+                    if (n.crossStaffBeam() || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n)
+                            || n.beamCount() < 1 || n.beamCount() > 2 || n.augmentationDots() != 0) return false;
+                    if (n.beamCount() == 2) two = true;
+                }
+                if (two) doubles++;
+                count++;
+            }
+        }
+        int slots = grid.attacks.size() * 2;
+        int start = slots - trailing - count;
+        if (leading == 0 || leading > start || count < 3 || doubles * 3 < count * 2
+                || start != leading && (start - leading) % 4 != 0) return false;
+        int slot = start;
+        for (var attack : other.attacks) {
+            if (attack.rest >= 0) continue;
+            float anchor = grid.attacks.get(slot / 2).x;
+            if ((slot & 1) != 0) anchor = (anchor + (slot + 1 == slots ? 1 : grid.attacks.get(slot / 2 + 1).x)) * .5f;
+            if (Math.abs(attack.x - anchor) * slots > 1.35f) return false;
+            slot++;
+        }
+        return true;
+    }
+
+    private static void oddEighthRuns(ScorePageInterpretation score, Map<Integer, List<ScoreNoteEvent>> rows,
+            Map<Integer, List<ScoreRestEvent>> rests, Map<ScoreNoteEvent, Placement> result) {
+        if (score.meterChanges().size() != 1 || score.clockContextSource().voiceGroups().stream()
+                .anyMatch(g -> g.kind() != ScoreClockContextSource.GroupKind.ATTACK_CHORD)
+                || !score.clockContextSource().syncAnchors().isEmpty() || score.openingPickup()) return;
+        var meter = score.meterChanges().get(0);
+        int beats = meter.numerator();
+        if (meter.measureIndex() != 0 || meter.denominator() != 8 || beats < 5 || beats > 11 || beats % 2 == 0) return;
+        // Require several complete and entirely beamed eighth-note bars.
+        // A lone grouping in a compound meter does not establish this pulse.
+        if (rows.size() < 4 || !score.tremoloSource().pairs().isEmpty()) return;
+        int regular = 0;
+        for (var row : rows.values()) {
+            var pulses = new Lane();
+            row.stream().filter(n -> n.staffIndex() == 1)
+                    .sorted(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure))
+                    .forEach(n -> pulses.add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), 0, -1));
+            if (pulses.valid && pulses.attacks.size() == beats && pulses.regular(.5)) regular++;
+        }
+        if (regular < 4 || regular * 3 < score.measures().size() * 2) return;
+        for (var entry : rows.entrySet()) {
+            int m = entry.getKey();
+            var notes = entry.getValue();
+            if (m < 0 || m >= score.measures().size() || score.measures().get(m).cadenceQuarterBeats() != 0
+                    || notes.size() > 80 || notes.size() < beats || notes.stream().anyMatch(n -> n.staffCount() != 2
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.beamCount() > 2 || result.containsKey(n)))
+                continue;
+            var row = new ArrayList<>(notes);
+            row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            var lower = new ArrayList<Attack>();
+            var upper = new ArrayList<Attack>();
+            for (int i = 0; i < row.size(); i++) {
+                var n = row.get(i);
+                var lane = n.staffIndex() == 0 ? upper : lower;
+                float x = n.positionInMeasure();
+                if (lane.isEmpty() || x - lane.get(lane.size() - 1).x > (n.staffIndex() == 0 ? .036f : .023f))
+                    lane.add(new Attack(x, 0));
+                var attack = lane.get(lane.size() - 1);
+                attack.length = Math.max(attack.length, n.beamCount());
+                attack.owners.add(i);
+            }
+            if (lower.size() < beats || lower.size() >= 2 * beats || lower.get(0).x > 1.5f / beats
+                    || lower.get(lower.size() - 1).x < 1 - 1.2f / beats
+                    || rests.getOrDefault(m, List.of()).stream().anyMatch(r -> r.staffIndex() == 1)) continue;
+            boolean[] divided = new boolean[lower.size()];
+            int pairs = 0;
+            for (int i = lower.size() - 1; i > 0; i--) {
+                if (lower.get(i).length != 2) continue;
+                divided[i] = divided[i - 1] = true;
+                pairs++;
+                i--;
+            }
+            // A parallel short pair may have lost its inner beam. Require
+            // matching spacing and an isolated second stem between chords.
+            if (pairs > 0 && pairs + beats + 1 == lower.size()) {
+                for (int i = 3; i < lower.size(); i++) {
+                    var a = lower.get(i);
+                    var b = lower.get(i - 1);
+                    if (!divided[i - 2] || !divided[i - 3] || divided[i] || divided[i - 1]
+                            || a.owners.size() != 1 || b.owners.size() < 2
+                            || row.get(a.owners.get(0)).stemDirection() != row.get(lower.get(i - 2).owners.get(0)).stemDirection()
+                            || Math.abs((a.x - b.x) - (lower.get(i - 2).x - lower.get(i - 3).x)) > .03f) continue;
+                    divided[i] = divided[i - 1] = true;
+                    pairs++;
+                    break;
+                }
+            }
+            if (pairs + beats != lower.size() || lower.get(0).length == 2 && !divided[0]) continue;
+            float span = beats * .5f;
+            double time = 0;
+            boolean valid = true;
+            for (int i = 0; i < lower.size(); i++) {
+                var attack = lower.get(i);
+                if (Math.abs(attack.x * span - time) > .68f || attack.length == 0 && !divided[i]) valid = false;
+                time += divided[i] ? .25 : .5;
+            }
+            if (!valid) continue;
+            time = 0;
+            for (int i = 0; i < lower.size(); i++) {
+                double length = divided[i] ? .25 : .5;
+                for (int owner : lower.get(i).owners) result.put(row.get(owner), new Placement(time, length, span));
+                time += length;
+            }
+            // A dotted upbeat followed by an undivided beat fixes the
+            // phase of a separate, rest-delimited closing run.
+            if (upper.size() >= 5 && upper.get(0).owners.size() == 1 && upper.get(1).owners.size() == 1
+                    && upper.get(0).length == 1 && upper.get(1).length == 0
+                    && upper.get(0).x * span > .15 && upper.get(0).x * span < .4
+                    && Math.abs(upper.get(1).x * span - 1) < .2) {
+                var upbeat = row.get(upper.get(0).owners.get(0));
+                var beat = row.get(upper.get(1).owners.get(0));
+                var pause = rests.getOrDefault(m, List.of());
+                double gap = span - (upper.size() - 2) * .25 - 2;
+                if (upbeat.augmentationDots() == 1 && beat.unbeamedDurationBeats() == 1
+                        && beat.augmentationDots() == 0 && gap >= .25 && pause.size() == 1
+                        && pause.get(0).kind() == ScoreRestEvent.Kind.LITERAL
+                        && Math.abs(pause.get(0).positionInMeasure() * span - 2) < .18
+                        && pause.get(0).positionInMeasure() < upper.get(2).x) {
+                    result.put(upbeat, new Placement(.25, .75, span));
+                    result.put(beat, new Placement(1, 1, span));
+                    upper.subList(0, 2).clear();
+                }
+            }
+            if (upper.size() < 2 || upper.stream().anyMatch(a -> a.length < 1)
+                    || upper.stream().filter(a -> a.length == 2).count() * 2 < upper.size()) continue;
+            double leading = 0, trailing = 0;
+            for (var rest : rests.getOrDefault(m, List.of())) {
+                if (rest.positionInMeasure() < upper.get(0).x) leading += rest.durationBeats();
+                else if (rest.positionInMeasure() > upper.get(upper.size() - 1).x) trailing += rest.durationBeats();
+                else valid = false;
+            }
+            double start = span - upper.size() * .25 - trailing;
+            if (upper.get(0).x < .12f && leading == 0) start = 0;
+            if (!valid || start < leading || start + upper.size() * .25 > span) continue;
+            time = start;
+            for (var a : upper) {
+                if (lower.size() == beats) {
+                    int index = (int) (time * 2);
+                    float anchor = lower.get(index).x;
+                    if (time * 2 != index)
+                        anchor = (anchor + (index + 1 == beats ? 1 : lower.get(index + 1).x)) * .5f;
+                    if (Math.abs(a.x - anchor) * span > .32f) valid = false;
+                } else if (Math.abs(a.x * span - time) > .44f) valid = false;
+                time += .25;
+            }
+            if (!valid) continue;
+            time = start;
+            for (var a : upper) {
+                for (int owner : a.owners) result.put(row.get(owner), new Placement(time, .25, span));
+                time += .25;
+            }
+        }
     }
 
     private static boolean corroborates(Lane grid, Lane other, double unit, List<ScoreRestEvent> rests) {
@@ -1699,7 +1877,48 @@ final class GrandStaffPulseClock {
             mask |= 1 << n.staffIndex();
             plan.put(n, new Placement((column - 1) / 3.0, 1.0 / 3, span));
         }
-        if (column != count || (paired ? size != 2 : mask != 3)) return false;
+        if (paired ? size != 2 : mask != 3) return false;
+        if (column == count - 3 && !paired) {
+            int[] members = new int[2];
+            float last = -1;
+            for (var n : row) {
+                if (n.positionInMeasure() <= first + .08f / span) continue;
+                if (last < 0) last = n.positionInMeasure();
+                if (Math.abs(n.positionInMeasure() - last) > .08f / span || n.beamCount() != 0
+                        || n.unbeamedDurationBeats() != 1 || n.tupletDivisor() != 1
+                        || result.containsKey(n)) return false;
+                members[n.staffIndex()]++;
+                plan.put(n, new Placement(span - 1, 1, span));
+            }
+            if (members[0] < 3 || members[1] < 3) return false;
+        } else if (column != count) return false;
+        if (!paired) {
+            for (var n : row) {
+                if (n.stemDirection() != -1 || n.tupletDivisor() != 1 || n.beamCount() != 0
+                        || n.unbeamedDurationBeats() != 1 && n.unbeamedDurationBeats() != 2
+                        || result.containsKey(n)) continue;
+                boolean mirrored = false;
+                for (var other : row) {
+                    if (other.staffIndex() != n.staffIndex() && other.stemDirection() == -1
+                            && other.tupletDivisor() == 1 && other.beamCount() == 0
+                            && other.unbeamedDurationBeats() == n.unbeamedDurationBeats()
+                            && Math.abs(other.positionInMeasure() - n.positionInMeasure()) < .08f / span) {
+                        mirrored = true;
+                        break;
+                    }
+                }
+                if (!mirrored) continue;
+                for (var onset : pulses) {
+                    var slot = plan.get(onset);
+                    float lead = (onset.positionInMeasure() - n.positionInMeasure()) * span;
+                    if (slot.onset() % 1 == 0 && lead > 0 && lead < .27f
+                            && slot.onset() + n.unbeamedDurationBeats() <= span) {
+                        plan.put(n, new Placement(slot.onset(), n.unbeamedDurationBeats(), span));
+                        break;
+                    }
+                }
+            }
+        }
         result.putAll(plan);
         return true;
     }
@@ -1803,6 +2022,97 @@ final class GrandStaffPulseClock {
         return anchored && doubled;
     }
 
+    /** The outer voices can supply an exact clock even when the inner stems cross.
+     * Match the written values first, then require a complete, aligned pair of
+     * inner voices with two well-separated spacing classes. */
+    private static boolean pairedOuterVoices(List<ScoreNoteEvent> row, Map<ScoreNoteEvent, Placement> out) {
+        if (row.size() < 20 || row.size() > 48 || row.size() % 2 != 0) return false;
+        var melody = new ArrayList<ScoreNoteEvent>();
+        var inner = new ArrayList<ScoreNoteEvent>();
+        var bass = new ArrayList<ScoreNoteEvent>();
+        int lowestMelody = Integer.MAX_VALUE, highestInner = Integer.MIN_VALUE, dotted = 0;
+        for (var note : row) {
+            if (note.staffCount() != 2 || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.tupletDivisor() != 1 || note.crossStaffBeam() || ScoreNoteTiming.grace(note)
+                    || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0) return false;
+            if (note.staffIndex() == 1) bass.add(note);
+            else if (note.stemDirection() > 0) {
+                melody.add(note);
+                if (note.augmentationDots() > 0) dotted++;
+                lowestMelody = Math.min(lowestMelody, note.staffStep());
+            } else {
+                inner.add(note);
+                highestInner = Math.max(highestInner, note.staffStep());
+            }
+        }
+        if (dotted < 2 || lowestMelody - highestInner < 2 || melody.size() < 4
+                || bass.size() != row.size() / 2 || inner.size() <= 8 || inner.size() >= 16) return false;
+        var order = Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure);
+        melody.sort(order);
+        inner.sort(order);
+        bass.sort(order);
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        double beat = 0;
+        for (var note : melody) {
+            double duration = ScoreNoteTiming.writtenDurationBeats(note);
+            if (duration < .25 || duration * 4 != Math.rint(duration * 4)) return false;
+            int matched = -1;
+            for (int i = 0; i < bass.size(); i++) {
+                var peer = bass.get(i);
+                if (Math.abs(note.positionInMeasure() - peer.positionInMeasure()) > .04f
+                        || ScoreNoteTiming.writtenDurationBeats(peer) != duration) continue;
+                if (matched >= 0) return false;
+                matched = i;
+            }
+            if (matched < 0) return false;
+            var placement = new Placement(beat, duration, 4);
+            plan.put(note, placement);
+            plan.put(bass.remove(matched), placement);
+            beat += duration;
+        }
+        if (beat != 4) return false;
+        int count = inner.size();
+        float[] positions = new float[count + 1];
+        positions[count] = 1;
+        for (int i = 0; i < count; i++) {
+            var upper = inner.get(i);
+            var lower = bass.get(i);
+            if (Math.abs(upper.positionInMeasure() - lower.positionInMeasure()) > .035f
+                    || upper.augmentationDots() != 0 || lower.augmentationDots() != 0
+                    || upper.beamCount() == 0 && lower.beamCount() == 0) return false;
+            positions[i] = (upper.positionInMeasure() + lower.positionInMeasure()) * .5f;
+        }
+        if (positions[0] > .07f) return false;
+        float[] widths = new float[count];
+        for (int i = 0; i < count; i++) widths[i] = positions[i + 1] - positions[i];
+        java.util.Arrays.sort(widths);
+        int shorts = count * 2 - 16;
+        float cutoff = widths[shorts - 1];
+        if (widths[0] < .025f || widths[shorts] < cutoff * 1.23f
+                || widths[count - 1] > widths[shorts] * 1.65f) return false;
+        beat = 0;
+        int confirmed = 0;
+        for (int i = 0; i < count; i++) {
+            double duration = positions[i + 1] - positions[i] <= cutoff ? .25 : .5;
+            for (var anchor : melody) {
+                double at = plan.get(anchor).onset();
+                float dx = anchor.positionInMeasure() - positions[i];
+                if (beat == at && Math.abs(dx) > .04f || beat < at && dx <= 0 || beat > at && dx >= 0)
+                    return false;
+            }
+            int beams = duration == .25 ? 2 : 1;
+            if (inner.get(i).beamCount() == beams || bass.get(i).beamCount() == beams) confirmed++;
+            var placement = new Placement(beat, duration, 4);
+            plan.put(inner.get(i), placement);
+            plan.put(bass.get(i), placement);
+            beat += duration;
+        }
+        if (confirmed < count * .7 || beat != 4) return false;
+        out.putAll(plan);
+        return true;
+    }
+
+
     static Map<ScoreNoteEvent, Placement> resolve(ScorePageInterpretation score) {
         if (score.notes().size() < 5) return Map.of();
         var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
@@ -1851,10 +2161,14 @@ final class GrandStaffPulseClock {
                     InkedTriplePhrases.place(entry.getValue(), rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            if (meter != null && span == 4 && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0
+                    && AlignedStaffDurations.opposedMelody(entry.getValue(), rests.getOrDefault(bar, List.of()), result)) continue;
             if ((meter == null || meter.numerator() == 4 && meter.denominator() == 4)
                     && !rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0
-                    && quarterLanding(entry.getValue(), result)) continue;
+                    && (pairedOuterVoices(entry.getValue(), result)
+                            || quarterLanding(entry.getValue(), result))) continue;
             if (span == 3 && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0
                     && pairedOverPedal(entry.getValue(), rests.getOrDefault(bar, List.of()), result)) continue;
@@ -1969,6 +2283,7 @@ final class GrandStaffPulseClock {
         CompoundEighthLanes.place(score, result);
         OpposedCompoundAttacks.place(score, result);
         anchoredDivisions(score, rows, rests, result);
+        oddEighthRuns(score, rows, rests, result);
         return result;
     }
 

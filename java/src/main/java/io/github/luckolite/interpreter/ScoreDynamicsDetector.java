@@ -737,6 +737,121 @@ final class ScoreDynamicsDetector {
         return ForteInkShape.matches(mask, w, 0, w - 1, 0, h - 1, Math.min(gap, w * .53f));
     }
 
+    /** Soft printing can merge the mezzo prefix or attach a word to a separate italic f.
+     * Require the same letter forms in both rasters, aligned with a braced part's first attack. */
+    private static void recoverSoftLevel(List<ScoreDynamicChange> changes,
+            List<PrintedHairpinArrival.Level> arrivals, List<PlayingTechniqueDetector.Word> words,
+            List<GrandStaffDynamics.Pair> pairs, List<MeasureRegion> bars, List<ScoreNoteEvent> notes,
+            byte[] ink, byte[] raw, int width, int height, int left, int top, int w, int h, int pixels) {
+        if (raw == null || raw == ink || raw.length != ink.length || w < 13 || h < 15
+                || w < h * .72f || w > h * 1.95f || pixels < w * h * .21f || pixels > w * h * .67f)
+            return;
+        var staff = GrandStaffDynamics.between(pairs, top, top + h - 1);
+        if (staff == null || staff.index() != 0 || staff.count() != 2) return;
+        float gap = staff.gap();
+        if (gap < 9 || h < 1.18f * gap || h > 2.48f * gap || top - staff.bottom() < .32f * gap
+                || top - staff.bottom() > 3 * gap || left < gap * 4 || left + w + gap >= width) return;
+        String mark = softLevel(ink, width, left, top, w, h);
+        if (mark == null || !mark.equals(softLevel(raw, width, left, top, w, h))) return;
+        boolean modified = mark.equals("f");
+        int start = modified ? left - Math.round(gap * 3) : left;
+        if (!modified && (!isolatedSign(ink, width, left, top, w, h)
+                || !isolatedSign(raw, width, left, top, w, h))) return;
+        if (modified && (!italicPrefix(ink, width, start, left, top, h)
+                || !italicPrefix(raw, width, start, left, top, h))) return;
+        var word = new PlayingTechniqueDetector.Word(mark, start / (float) width, top / (float) height,
+                (left + w) / (float) width, (top + h) / (float) height);
+        for (var old : words)
+            if (CompoundDynamicEvidence.overlaps(old, word) && Float.isFinite(level(old.text()))) return;
+        for (int i = 0; i < bars.size(); i++) {
+            var bar = bars.get(i);
+            if (bar.top() * height > staff.bottom() || bar.bottom() * height < top
+                    || start < bar.left() * width - .5f * gap || start > bar.left() * width + 2 * gap
+                    || left + w > bar.right() * width) continue;
+            float first = Float.POSITIVE_INFINITY;
+            for (var n : notes)
+                if (n.measureIndex() == i && n.staffCount() == 2 && n.kind() == ScoreNoteEvent.Kind.PITCHED
+                        && !n.tiedFromPrevious() && !ScoreNoteTiming.grace(n))
+                    first = Math.min(first, n.positionInMeasure());
+            float x = (bar.left() + first * (bar.right() - bar.left())) * width;
+            if (first > .22f || x < start || x > left + w + .42f * gap || modified && x >= left) return;
+            for (var old : changes)
+                if (old.measureIndex() == i && old.direction() == 0
+                        && old.positionInMeasure() <= first + .04f) return;
+            var at = new Slot(i, first);
+            if (addChange(changes, staff, at, at, level(mark), 0, true))
+                arrivals.add(new PrintedHairpinArrival.Level(word, staff, i, first, true));
+            return;
+        }
+    }
+
+    private static boolean isolatedSign(byte[] ink, int width, int left, int top, int w, int h) {
+        int margin = Math.max(2, h / 7);
+        for (int y = top + h / 5; y < top + h * 3 / 5; y++) {
+            for (int d = 0; d < margin; d++)
+                if ((ink[y * width + left - 1 - d] & 255) < 139
+                        || (ink[y * width + left + w + d] & 255) < 139) return false;
+        }
+        return true;
+    }
+
+    private static boolean italicPrefix(byte[] ink, int width, int start, int end, int top, int h) {
+        int rows = 0;
+        for (int y = top + h / 3; y < top + h * 3 / 4; y++) {
+            int groups = 0;
+            boolean last = false;
+            for (int x = start; x < end; x++) {
+                boolean dark = (ink[y * width + x] & 255) < 150;
+                if (dark && !last) groups++;
+                last = dark;
+            }
+            if (groups >= 3 && !last) rows++;
+        }
+        return rows >= h * .13f;
+    }
+
+    static String softLevel(byte[] ink, int width, int left, int top, int w, int h) {
+        // Test the dark body against adjacent paper instead of relying on closed counters
+        // that disappear at small type sizes. Coordinates are eighths of the complete sign.
+        var box = new SoftSign(ink, width, left, top, w, h);
+        if (w >= h * 1.48f) {
+            // Low mezzo shoulders, high closed bowl and a single left-leaning descender.
+            if (box.tone(0, 1, 3, 4) < 155 && box.tone(0, 5, 3, 8) > 200
+                    && box.tone(4, 5, 5, 7) < 105 && box.tone(6, 5, 8, 8) > 203
+                    && box.tone(5, 1, 6, 3) < 115 && box.tone(7, 1, 8, 3) < 115
+                    && box.tone(6, 1, 7, 3) > box.tone(5, 1, 6, 3) + 10) return "mp";
+        } else if (w > h * 1.05f) {
+            // The f rises above and descends below a short m on its left.
+            if (box.tone(0, 0, 4, 2) > 201 && box.tone(6, 0, 8, 2) < 134
+                    && box.tone(0, 2, 3, 5) < 153 && box.tone(0, 6, 2, 8) > 207
+                    && box.tone(6, 3, 8, 6) > 214 && box.tone(4, 4, 5, 6) < 124
+                    && box.tone(2, 6, 4, 7) < 148 && box.tone(5, 1, 6, 3) < 112) return "mf";
+        } else {
+            if (box.tone(0, 0, 3, 3) > 208 && box.tone(5, 0, 8, 2) < 150
+                    && box.tone(6, 3, 8, 8) > 218 && box.tone(4, 2, 5, 4) < 108
+                    && box.tone(3, 4, 4, 6) < 102 && box.tone(0, 6, 2, 8) < 160
+                    && box.tone(0, 3, 2, 5) > 210) return "f";
+            int shaft = box.tone(2, 2, 4, 4), bowl = box.tone(5, 2, 7, 4);
+            if (shaft < 111 && bowl < 103 && box.tone(4, 2, 5, 4) > Math.max(shaft, bowl) + 32
+                    && box.tone(3, 1, 6, 2) < 115 && box.tone(2, 4, 5, 5) < 123
+                    && box.tone(0, 5, 2, 7) < 128 && box.tone(4, 5, 7, 7) > 197
+                    && box.tone(0, 0, 1, 3) > 196) return "p";
+        }
+        return null;
+    }
+
+    private record SoftSign(byte[] ink, int width, int left, int top, int w, int h) {
+        int tone(int x0, int y0, int x1, int y1) {
+            int l = left + (w * x0 + 4) / 8, r = left + (w * x1 + 4) / 8;
+            int t = top + (h * y0 + 4) / 8, b = top + (h * y1 + 4) / 8;
+            int sum = 0;
+            for (int y = t; y < b; y++)
+                for (int x = l; x < r; x++) sum += ink[y * width + x] & 255;
+            return sum / ((r - l) * (b - t));
+        }
+    }
+
+
     /** A freestanding italic piano glyph needs an opening chord or adjacent wedge jaws. */
     private static void recoverOpeningPiano(
             List<ScoreDynamicChange> levels, List<PrintedHairpinArrival.Level> arrivals,
@@ -1539,6 +1654,10 @@ final class ScoreDynamicsDetector {
                 if (paperProposals && w < h * .6f)
                     recoverCurvedForte(result, arrivalLevels, words, staffs, measures, notes, gray, original,
                             width, height, left, right, top, bottom, n);
+                if (paperProposals && originalRaster && !shared.isEmpty() && h >= minimumGap
+                        && h <= maximumGap * 2.5f)
+                    recoverSoftLevel(result, arrivalLevels, words, shared, measures, notes, gray, original,
+                            width, height, left, top, w, h, n);
                 if (paperProposals && originalRaster && w < h)
                     recoverOpeningPiano(result, arrivalLevels, words, shared, measures, notes,
                             gray, original, width, height, left, right, top, bottom, n);

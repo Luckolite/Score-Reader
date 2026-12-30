@@ -135,6 +135,10 @@ final class SixteenthRestDetector {
                 notes,
                 classificationNotes,
                 FaintRecovery.open(gray, width, height, measures, staffs, notes));
+        if (found.rests().isEmpty()) {
+            var recovered = softContours(gray, width, height, measures, staffs, notes);
+            if (!recovered.isEmpty()) return new Detection(recovered, List.of());
+        }
         return resolveRepeatedInterstaffEighths(resolveRaisedOverlap(resolveDottedFoot(found, measures, width, height), notes),
                 gray, width, height, measures, staffs, notes);
     }
@@ -6491,4 +6495,158 @@ final class SixteenthRestDetector {
         }
         return false;
     }
+    // In a soft scan the staff rules can join every hook into one
+    // component. Read the silhouette only between the lines. A single
+    // ambiguous patch cannot establish this recovery for a whole page.
+    static List<ScoreRestEvent> softContours(byte[] gray, int width, int height,
+            List<MeasureRegion> measures, List<Staff> staffs, List<ScoreNoteEvent> notes) {
+        if (measures.size() < 3 || staffs.size() < 2 || notes.size() < 12
+                || gray == null || gray.length != (long) width * height) return List.of();
+        var hits = new ArrayList<ScoreRestEvent>();
+        var rows = new java.util.HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : notes) rows.computeIfAbsent(n.measureIndex(), ignored -> new ArrayList<>()).add(n);
+        int aligned = 0;
+        for (int m = 0; m < measures.size(); m++) {
+            var bar = measures.get(m);
+            var row = rows.getOrDefault(m, List.of());
+            if (row.isEmpty()) continue;
+            float left = bar.left() * width, right = bar.right() * width;
+            for (var staff : staffs) {
+                int first = hits.size();
+                float center = (staff.top() + staff.bottom()) * .5f / height;
+                if (staff.count() != 2 || center < bar.top() || center > bar.bottom()
+                        || staff.gap() < 11 || staff.gap() > 27) continue;
+                for (int x = Math.round(left + staff.gap() * .62f); x < right - staff.gap() * .62f; x++) {
+                    var frame = PrintedRestFrameEvidence.restFrame(staff, x);
+                    float g = frame[1], mid = frame[0] - 2 * g;
+                    if (g < 10 || g > 28 || x < g || x + g >= width || mid < g * 2.5f || mid + g * 1.35f >= height - 1)
+                        continue;
+                    boolean peer = false, occupied = false;
+                    for (var n : row) {
+                        if (Math.abs(left + (right - left) * n.positionInMeasure() - x) > .65f * g) continue;
+                        if (n.staffIndex() != staff.index()) peer = true;
+                        else if (Math.abs(n.pageY() * height - mid) < 1.7f * g && n.stemDirection() != 0
+                                && n.beamCount() == 0) occupied = true;
+                    }
+                    int shape = 0;
+                    for (int d = 0; !occupied && d <= Math.round(g * .51f); d++) {
+                        if (mid + d + g * 1.35f < height - 1) shape = softHook(gray, width, x, mid + d, g);
+                        if (shape == 0 && d > 0) shape = softHook(gray, width, x, mid - d, g);
+                        if (shape != 0) break;
+                    }
+                    if (shape == 0 && staff.index() == 0 && mid + g * 4.5f < height
+                            && (x - left < (right - left) * .23f && highHalf(row, left, right, x, mid, g, height)
+                                    || x - left > (right - left) * .68f && hasLateSilence(row, left, right, x, g))) {
+                        for (int d = Math.round(.85f * g); d <= 2.90f * g; d++) {
+                            if (softHook(gray, width, x, mid + d, g) != 4) continue;
+                            shape = 4;
+                            mid += d;
+                            break;
+                        }
+                    }
+                    if (shape == 0) continue;
+                    if (peer) aligned++;
+                    hits.add(new ScoreRestEvent(m, (x - left) / (right - left),
+                            (mid - (shape == 4 ? g * .33f : 0)) / height, (shape == 4 ? 3 : 2) * g / height,
+                            staff.index(), 2, shape == 4 ? 1 : .5));
+                    x += Math.round(1.82f * g);
+                }
+                // Adjacent flats can enter the outer edge of the silhouette. Only
+                // test the smaller window at a repeated, independently anchored pulse.
+                if (hits.size() - first == 3 && hits.subList(first, hits.size()).stream()
+                        .allMatch(r -> r.durationBeats() == .5)) {
+                    for (var n : row) {
+                        if (n.staffIndex() == staff.index()) continue;
+                        int at = Math.round(left + (right - left) * n.positionInMeasure());
+                        if (hits.subList(first, hits.size()).stream().anyMatch(r ->
+                                Math.abs(r.positionInMeasure() - n.positionInMeasure()) * (right - left) < staff.gap()))
+                            continue;
+                        float[] frame = PrintedRestFrameEvidence.restFrame(staff, at);
+                        float g = frame[1], mid = frame[0] - 2 * g;
+                        if (g < 10 || g > 28 || at < 2 * g || at + 2 * g >= width || mid < g * 2.5f
+                                || mid + g * 1.62f >= height - 1) continue;
+                        boolean found = false;
+                        for (int x = Math.round(at - .5f * g); x <= at + .5f * g && !found; x++)
+                            for (int d = Math.round(-g * .25f); d <= g * .25f; d++)
+                                if (softHook(gray, width, x, mid + d, g, true) == 8) {
+                                    hits.add(new ScoreRestEvent(m, (x - left) / (right - left),
+                                            mid / height, 2 * g / height, staff.index(), 2, .5));
+                                    found = true;
+                                    break;
+                                }
+                        if (found) break;
+                    }
+                }
+            }
+        }
+        if (hits.stream().filter(r -> r.durationBeats() == .5).count() < 4
+                || hits.stream().filter(r -> r.durationBeats() == 1).count() < 3) return List.of();
+        hits.removeIf(r -> r.durationBeats() == 1 && hits.stream().noneMatch(next ->
+                next != r && next.measureIndex() == r.measureIndex())
+                && rows.get(r.measureIndex()).stream().noneMatch(n -> n.staffIndex() != r.staffIndex()
+                        && Math.abs(n.positionInMeasure() - r.positionInMeasure()) < .035f));
+        if (aligned < 4 || hits.size() < 6 || hits.stream().map(ScoreRestEvent::measureIndex).distinct().count() < 3)
+            return List.of();
+        hits.sort(java.util.Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return hits;
+    }
+
+    private static int softHook(byte[] gray, int width, int x, float mid, float g) {
+        return softHook(gray, width, x, mid, g, false);
+    }
+
+    private static boolean hasLateSilence(List<ScoreNoteEvent> row, float left, float right, int x, float g) {
+        for (var n : row)
+            if (n.staffIndex() == 1 && left + (right - left) * n.positionInMeasure() > x - 1.6f * g)
+                return false;
+        return true;
+    }
+
+    private static boolean highHalf(List<ScoreNoteEvent> row, float left, float right,
+            int x, float mid, float g, int height) {
+        for (var n : row)
+            if (n.staffIndex() == 0 && n.unbeamedDurationBeats() == 2 && n.pageY() * height < mid - .7f * g
+                    && Math.abs(left + (right - left) * n.positionInMeasure() - x) < .6f * g) return true;
+        return false;
+    }
+
+    private static int softHook(byte[] gray, int width, int x, float mid, float g, boolean anchored) {
+        int radius = Math.round((anchored ? .69f : .84f) * g);
+        int base = Math.round(mid - .4f * g) * width + x;
+        if ((gray[base] & 255) >= 133) return 0;
+        int left = -radius, right = radius;
+        while (left < 0 && (gray[base + left] & 255) >= 133) left++;
+        while (right > 0 && (gray[base + right] & 255) >= 133) right--;
+        if (Math.abs(right + left) > 1 || right - left > 1.30f * g || right - left < .32f * g) return 0;
+        int throat = darkBand(gray, width, x, mid - .4f * g, radius);
+        int cap = darkBand(gray, width, x, mid - .65f * g, radius);
+        if (throat < .42f * g || throat > 1.30f * g || cap < .48f * g || cap > 1.30f * g
+                || darkBand(gray, width, x, mid + 1.35f * g, anchored ? Math.round(.48f * g) : radius) > .25f * g) return 0;
+        int crown = darkBand(gray, width, x, mid - 1.65f * g, radius);
+        int neck = darkBand(gray, width, x, mid - 1.40f * g, radius);
+        int lowerRadius = anchored ? Math.round(.48f * g) : radius;
+        int turn = darkBand(gray, width, x, mid + .35f * g, lowerRadius);
+        int foot = darkBand(gray, width, x, mid + .60f * g, lowerRadius);
+        if (crown >= .13f * g && crown < .5f * g && neck > .12f * g && neck < .60f * g
+                && turn > .50f * g && turn < 1.3f * g && foot > .38f * g && foot < 1.3f * g) return 4;
+        if (!anchored && (crown >= .18f * g || neck >= .18f * g) || throat < .72f * g
+                || turn < .13f * g || turn > .40f * g || foot < .13f * g || foot > .50f * g) return 0;
+        int a = Math.round(mid + .35f * g) * width + x, b = Math.round(mid + .60f * g) * width + x;
+        float first = 0, last = 0;
+        for (int dx = -lowerRadius; dx <= lowerRadius; dx++) {
+            if ((gray[a + dx] & 255) < 133) first += dx;
+            if ((gray[b + dx] & 255) < 133) last += dx;
+        }
+        first /= turn;
+        last /= foot;
+        return Math.abs(first) <= .30f * g && Math.abs(last) <= .33f * g && first - last >= .05f * g ? 8 : 0;
+    }
+
+    private static int darkBand(byte[] gray, int width, int x, float y, int radius) {
+        int ink = 0, offset = Math.round(y) * width + x;
+        for (int i = offset - radius; i <= offset + radius; i++) if ((gray[i] & 255) < 133) ink++;
+        return ink;
+    }
+
 }

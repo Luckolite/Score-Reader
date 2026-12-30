@@ -981,4 +981,29 @@ public class PairedStaffHeaderTest {
         assertFalse(OmrMeasurePostProcessor.straddlingHead(labels, gray, blank, W, H, 100, 50, 110, 15));
         assertFalse(OmrMeasurePostProcessor.straddlingHead(labels, gray, gray.clone(), W, H, 109, 50, 110, 15));
     }
+
+    @Test public void registeredMarginCopiesMustAgreeBeforeTheAttack() {
+        var crops = List.of(new MeterChangeDetector.Crop(86, 39, 107, 81, 40, 10),
+                new MeterChangeDetector.Crop(85, 139, 108, 181, 140, 10));
+        var notes = List.of(event(0, 0, .15f, 0), event(0, 1, .15f, 0));
+        var bars = List.of(bar(121));
+        header(false, false);
+        assertEquals(List.of(new ScoreMeterChange(0, 3, 4)),
+                PairedStaffHeader.pairedHeaders(List.of(), crops, labels, gray, W, H, bars, notes));
+        header(false, true);
+        assertTrue(PairedStaffHeader.pairedHeaders(List.of(), crops, labels, gray, W, H, bars, notes).isEmpty());
+        header(false, false);
+        Arrays.fill(labels, 120 * W, labels.length, (byte) 0);
+        assertTrue(PairedStaffHeader.pairedHeaders(List.of(), crops, labels, gray, W, H, bars, notes).isEmpty());
+    }
+
+    @Test public void pairedBassChangeNeedsBothBodiesAndLabels() {
+        header(false, false);
+        assertTrue(PairedStaffHeader.pairedBassEntry(labels, gray, gray.clone(), W, H, 40, 10, 140, 10, 129));
+        var raw = gray.clone();
+        Arrays.fill(raw, 120 * W, raw.length, (byte) 255);
+        assertFalse(PairedStaffHeader.pairedBassEntry(labels, gray, raw, W, H, 40, 10, 140, 10, 129));
+        Arrays.fill(labels, 120 * W, labels.length, (byte) 0);
+        assertFalse(PairedStaffHeader.pairedBassEntry(labels, gray, gray, W, H, 40, 10, 140, 10, 129));
+    }
 }

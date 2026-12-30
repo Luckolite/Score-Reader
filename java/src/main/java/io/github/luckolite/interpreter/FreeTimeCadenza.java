@@ -75,8 +75,83 @@ final class FreeTimeCadenza {
         return true;
     }
 
-    static Map<Integer, Double> spans(ScorePageInterpretation score) {
+    // A full-width double-beam study can precede the first printed meter.
+    // Require independent agreement in both hands at every attack, including
+    // any chord whose secondary rail was lost. Never divide by a nominal bar.
+    static ScorePageInterpretation alignOpeningChords(ScorePageInterpretation score) {
+        var spans = openingChords(score, true);
+        if (spans.isEmpty()) return score;
+        var notes = new ArrayList<>(score.notes());
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (spans.containsKey(n.measureIndex()) && n.beamCount() != 2)
+                notes.set(i, n.withBeamDotsAndStem(2, 0, n.stemDirection()));
+        }
+        if (notes.equals(score.notes())) return score;
+        return score.withNotes(notes, java.util.stream.IntStream.range(0, notes.size()).boxed().toList());
+    }
+
+    private static Map<Integer, Double> openingChords(ScorePageInterpretation score, boolean repair) {
+        if (score.openingPickup() || score.firstMeasureNumber() > 1 || score.meterChanges().isEmpty()
+                || score.notes().size() < 160) return Map.of();
+        int stop = score.meterChanges().stream().mapToInt(ScoreMeterChange::measureIndex).min().orElse(0);
+        var regions = score.measures();
+        if (stop < 2 || stop >= regions.size() || stop > score.notes().size() / 80
+                || score.rests().stream().anyMatch(r -> r.measureIndex() < stop)) return Map.of();
+        var rows = new ArrayList<List<ScoreNoteEvent>>();
+        for (int i = 0; i < stop; i++) rows.add(new ArrayList<>());
+        for (var note : score.notes())
+            if (note.measureIndex() >= 0 && note.measureIndex() < stop) rows.get(note.measureIndex()).add(note);
         var spans = new HashMap<Integer, Double>();
+        for (int i = 0; i < stop; i++) {
+            var bar = regions.get(i);
+            if (bar.cadenceQuarterBeats() != 0 || regions.get(i + 1).top() <= bar.bottom()
+                    || Math.abs(bar.left() - regions.get(0).left()) > .035
+                    || Math.abs(bar.right() - regions.get(0).right()) > .035) return Map.of();
+            int count = parallelColumns(rows.get(i), repair);
+            if (count < 20) return Map.of();
+            spans.put(i, count * .25);
+        }
+        return spans;
+    }
+
+    private static int parallelColumns(List<ScoreNoteEvent> notes, boolean repair) {
+        if (notes.size() < 80) return 0;
+        notes.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float previous = -1, min = 1, max = 0;
+        int count = 0, lost = 0;
+        for (int i = 0; i < notes.size();) {
+            float x = notes.get(i).positionInMeasure();
+            if (i == 0 && x > .10f) return 0;
+            if (i > 0) {
+                min = Math.min(min, x - previous);
+                max = Math.max(max, x - previous);
+                if (min < .016f || max > min * 2.1f) return 0;
+            }
+            int upper = 0, lower = 0, complete = 3;
+            while (i < notes.size() && notes.get(i).positionInMeasure() - x <= .007f) {
+                var n = notes.get(i++);
+                if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.staffCount() != 2
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                        || n.tupletDivisor() != 1 || n.unbeamedDurationBeats() != 0
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || (n.articulations() & NoteOrnament.GRACE) != 0) return 0;
+                if (n.staffIndex() == 0) upper++; else lower++;
+                if (n.beamCount() != 2 || n.augmentationDots() != 0) {
+                    if (!repair || n.beamCount() != 1 || n.augmentationDots() > 1) return 0;
+                    complete &= ~(1 << n.staffIndex());
+                }
+            }
+            if (upper < 2 || lower < 2 || upper > 4 || lower > 4 || complete == 0) return 0;
+            if (complete != 3) lost++;
+            previous = x;
+            count++;
+        }
+        return previous >= .90f && lost * 5 <= count ? count : 0;
+    }
+
+    static Map<Integer, Double> spans(ScorePageInterpretation score) {
+        var spans = new HashMap<Integer, Double>(openingChords(score, false));
         for (var event : score.expressiveEvents()) {
             if (!event.eventId().startsWith(SOURCE) || event.start().isEmpty()
                     || event.evidence().stream().noneMatch(e -> e.sourceId().startsWith(SOURCE))) continue;

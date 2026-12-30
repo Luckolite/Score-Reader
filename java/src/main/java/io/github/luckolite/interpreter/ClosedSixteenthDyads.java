@@ -96,6 +96,13 @@ final class ClosedSixteenthDyads {
             final int bar=m;
             int count = bars.get(m).size();
             var effective = active == null ? inheritedMeter : active;
+            if (effective != null && effective.denominator()==8 && effective.numerator()>=3
+                    && effective.numerator()<=8 && count>=effective.numerator()*5
+                    && regions.get(m).cadenceQuarterBeats()==0
+                    && closeAgainstRests(bars.get(m), score.rests().stream()
+                            .filter(r -> r.measureIndex()==bar).toList(), effective.numerator()*2,
+                            regions.get(m), ink, result)) continue;
+
             if (original != null && effective != null && effective.denominator() == 4
                     && (effective.numerator() == 3 || effective.numerator() == 6)
                     && count == effective.numerator() * 4
@@ -367,7 +374,7 @@ final class ClosedSixteenthDyads {
                 ? score : score.withNotes(result, IntStream.range(0, notes.size()).boxed().toList());
         if (printedBeams != score.beamSource()) corrected = corrected.withBeamSource(printedBeams);
         if (printedSlurs != score.slurSource()) corrected = corrected.withSlurSource(printedSlurs);
-        return corrected;
+        return physicalPage <= 0 ? FreeTimeCadenza.alignOpeningChords(corrected) : corrected;
     }
 
     /** The staggered flats on the closing third can intrude into both preceding dot apertures. */
@@ -6968,4 +6975,62 @@ final class ClosedSixteenthDyads {
         }
         return result;
     }
+    /** A continuous dyad line and its partner's literal rests can prove the same
+     * sixteenth grid even when a beam breaks or a nearby mark appears as a dot. */
+    static boolean closeAgainstRests(List<Head> heads, List<ScoreRestEvent> rests, int slots,
+            MeasureRegion bar, Ink ink, List<ScoreNoteEvent> notes) {
+        if (rests.isEmpty() || rests.size()*3 > slots || heads.size() < 4*slots - 2*rests.size() - 1
+                || heads.size() > 4*slots - 2*rests.size()) return false;
+        int broken = rests.get(0).staffIndex();
+        if (rests.stream().anyMatch(r -> r.staffCount()!=2 || r.staffIndex()!=broken
+                || r.kind()!=ScoreRestEvent.Kind.LITERAL || r.durationBeats()!=.25)) return false;
+        var times = new ArrayList<List<Float>>();
+        float gap = rests.get(0).pageHeight()*ink.height/2.5f;
+        if (!(gap >= 8 && gap <= 36)) return false;
+        int dots=0;
+        for (int part=0; part<2; part++) {
+            int voice = part;
+            List<Head> ordered = heads.stream().filter(h -> h.note.staffIndex()==voice)
+                    .sorted(Comparator.comparingDouble(Head::x)).toList();
+            var cells = new ArrayList<Float>();
+            int doubled=0, intact=0;
+            for (int i=0; i<ordered.size();) {
+                var a = ordered.get(i++);
+                var n = a.note;
+                boolean whole = n.beamCount()==2;
+                if (n.augmentationDots()>0) dots++;
+                if (i<ordered.size() && ordered.get(i).x-a.x <= .45f*gap) {
+                    var b = ordered.get(i++);
+                    float distance = Math.abs(b.y-a.y);
+                    int steps = Math.abs(b.note.staffStep()-n.staffStep());
+                    if (steps < 2 || steps>8 || Math.abs(distance-steps*.5f*gap) > .65f*gap) return false;
+                    whole &= b.note.beamCount()==2;
+                    if (n.augmentationDots()!=b.note.augmentationDots()) return false;
+                    doubled++;
+                }
+                if (whole) intact++;
+                cells.add(a.x);
+            }
+            if (doubled < cells.size()-1 || intact < cells.size() * (part==broken ? .66f : .8f)) return false;
+            if (part==broken) for (var r : rests)
+                cells.add((bar.left()+r.positionInMeasure()*(bar.right()-bar.left()))*ink.width);
+            if (cells.size()!=slots) return false;
+            cells.sort(Float::compare);
+            for (int i=1; i<slots; i++) if (cells.get(i)-cells.get(i-1) < 1.5f*gap) return false;
+            times.add(cells);
+        }
+        if (dots!=1) return false;
+        for (int i=0; i<slots; i++)
+            if (Math.abs(times.get(0).get(i)-times.get(1).get(i)) > .85f*gap) return false;
+        for (var h : heads) {
+            var n=h.note;
+            if (n.staffCount()!=2 || n.beamCount()<1 || n.beamCount()>3 || n.augmentationDots()>1
+                    || n.tupletDivisor()!=1 || n.crossStaffBeam() || n.leadingRestBeats()>0
+                    || n.kind()!=ScoreNoteEvent.Kind.PITCHED) return false;
+        }
+        for (var h : heads)
+            notes.set(h.owner,h.note.withBeamDotsAndStem(2,0,h.note.stemDirection(),0));
+        return true;
+    }
+
 }

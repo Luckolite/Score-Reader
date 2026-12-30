@@ -84,11 +84,92 @@ final class ClosedDoubleSharpBeams {
                         row.stream().filter(h -> h!=removal).toList());
             }
         }
+        restoreSpacedCrosses(rows, gray, raw, width, height, edited, proved);
         if (removed.isEmpty() && edited.equals(notes)) return new Capture(score,List.of());
         var retained=IntStream.range(0,notes.size()).filter(i->!removed.get(i)).boxed().toList();
         var updated=score.withBeamSource(beams).withNotes(retained.stream().map(edited::get).toList(),retained);
         return new Capture(updated,List.copyOf(proved));
     }
+
+    // The staff can fill the top and bottom notches of a cross. Measure its
+    // waist and all four arms independently on both images at the scale of
+    // nearby thirds, limiting evidence to the space before the attack.
+    static void restoreSpacedCrosses(List<List<Head>> rows, byte[] gray, byte[] raw, int w, int h,
+            List<ScoreNoteEvent> edited, List<ScoreNoteEvent> proved) {
+        var candidates = new ArrayList<Head>();
+        for (var row : rows) {
+            if (row.size() < 14 || row.size() > 80 || row.get(0).note().staffCount() != 2) continue;
+            var top = row.stream().filter(a -> a.note().staffIndex()==0)
+                    .sorted(Comparator.comparingDouble(Head::x)).toList();
+            var gaps = new ArrayList<Float>();
+            for (int i=1; i<top.size(); i++) {
+                var a=top.get(i-1);
+                var b=top.get(i);
+                if (b.x()-a.x() <= 4 && Math.abs(a.note().staffStep()-b.note().staffStep())==2
+                        && a.note().beamCount() > 0 && b.note().beamCount() > 0)
+                    gaps.add(Math.abs(a.y()-b.y()));
+            }
+            if (gaps.size() < 4 || gaps.size()*2 < top.size()*.8f) continue;
+            gaps.sort(null);
+            float g=gaps.get(gaps.size()/2);
+            if (g<12 || g>26) continue;
+            for (var head : row) {
+                var n=head.note();
+                if (n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL
+                        || n.boundaryTies() != 0 || n.staffCount()!=2) continue;
+                float left=head.x()-3.15f*g;
+                for (var prior:row)
+                    if (prior.note().staffIndex()==n.staffIndex() && prior.x()<head.x()-.5f*g)
+                        left=Math.max(left,prior.x()+.76f*g);
+                int best = 0;
+                for (int r=Math.round(.28f*g);r<=Math.ceil(.35f*g);r++) {
+                    for(int x=Math.max(2*r, Math.round(left));x<Math.min(w-2*r,head.x()-.98f*g);x++) {
+                        for(int y=Math.max(2*r, Math.round(head.y()-.23f*g));y<Math.min(h-2*r,head.y()+.23f*g);y++) {
+                            int score = crossContrast(raw,w,x,y,r);
+                            if (score < 925 || score <= best) continue;
+                            score=Math.min(score,crossContrast(gray,w,x,y,r));
+                            best = Math.max(best, score);
+                        }
+                    }
+                }
+                if (best>=925) candidates.add(head);
+            }
+        }
+        // Avoid inferring a new accidental style from one isolated mark or
+        // from the numerals of a fingering stack in a single chord.
+        if (candidates.size() < 3 || candidates.stream().filter(a -> a.note().staffIndex() == 0)
+                .map(a -> Math.round(a.x() / 10)).distinct().limit(3).count() < 3) return;
+        for (var head:candidates) {
+            var prior = edited.get(head.owner());
+            // A dark arm touching the preceding oval can be mistaken for a tie.
+            // Preserve ties that already carry the same accidental.
+            var n = prior.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP
+                    ? prior : withExplicitCross(prior);
+            edited.set(head.owner(),n);
+            proved.add(n);
+        }
+    }
+
+    private static int crossContrast(byte[] ink, int w, int x, int y, int r) {
+        int p=y*w+x;
+        int center=ink[p]&255;
+        if (center>105) return 0;
+        int arms=2*center, sides=0, ends=0;
+        int dx=Math.round(.85f*r), reach=Math.round(1.28f*r), height=Math.round(1.85f*r);
+        for (int sign=-1;sign<=1;sign+=2) {
+            int edge=p+sign*r*w;
+            arms+=(ink[edge-dx]&255)+(ink[edge+dx]&255);
+            int side=p+sign*reach;
+            sides+=(ink[side-w]&255)+(ink[side]&255)+(ink[side+w]&255);
+            int tip=p+sign*height*w;
+            ends+=(ink[tip-dx]&255)+(ink[tip]&255)+(ink[tip+dx]&255);
+        }
+        int notches=(ink[p-r*w]&255)+(ink[p+r*w]&255);
+        return (12*sides+5*ends+9*notches)/20-arms;
+    }
+
+
+
 
     private record CrossAlias(int slot, boolean borrowedDot, boolean borrowedTriplet) {}
 

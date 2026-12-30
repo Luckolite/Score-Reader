@@ -154,6 +154,12 @@ final class MultiMeasureRestDetector {
             result.add(accepted.token());
             if (origins != null) origins.admitted(accepted.token(), accepted.candidate(), entry.getKey(), readings);
         }
+        if (origins != null)
+            for (var bar : restBars)
+                if (!countsByMeasure.containsKey(bar.measureIndex())) {
+                    var count = origins.sharedCount(bar, readings);
+                    if (count != null) result.add(count);
+                }
         return List.copyOf(result);
     }
 

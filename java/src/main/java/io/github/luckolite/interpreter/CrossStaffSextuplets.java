@@ -17,7 +17,7 @@ final class CrossStaffSextuplets {
             List<ScoreMeterChange> meters, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] gray, int width, int height) {
         var literal = numberedGroups(notes, rests, measures, meters, staffs, gray, width, height);
-        return continueUpperSix(literal, measures, staffs, gray, width, height);
+        return pairedSixes(continueUpperSix(literal, measures, staffs, gray, width, height), measures, meters, staffs, gray, width, height);
     }
 
     private static TripletRhythmDetector.Rhythm numberedGroups(
@@ -742,5 +742,100 @@ final class CrossStaffSextuplets {
             return new ParallelTripletClock.Clock(List.of(), List.of(), SLOT, beats, attacks);
         }
         return null;
+    }
+    // A sextuplet label is often printed only on the first beam in each hand.
+    // Continue the scale only across a complete, aligned set of sixteenth attacks.
+    private static TripletRhythmDetector.Rhythm pairedSixes(TripletRhythmDetector.Rhythm rhythm,
+            List<MeasureRegion> measures, List<ScoreMeterChange> meters,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] gray, int width, int height) {
+        if (gray == null || gray.length != (long)width*height || rhythm.notes().size() < 24) return rhythm;
+        var notes = rhythm.notes();
+        for (var meter : meters) {
+            int m = meter.measureIndex(), beats = meter.numerator();
+            if (meter.denominator() != 4 || beats < 2 || beats > 6 || m < 0 || m >= measures.size()
+                    || rhythm.rests().stream().anyMatch(r -> r.measureIndex() == m)) continue;
+            var bar = measures.get(m);
+            int slots = beats*6;
+            var row = notes.stream().filter(n -> n.measureIndex() == m).toList();
+            if (row.size() < slots*3 || row.size() > slots*5
+                    || row.stream().anyMatch(n -> n.staffCount() != 2 || n.beamCount() < 1
+                            || n.tupletDivisor() != 1 || n.crossStaffBeam())) continue;
+            if (row.stream().filter(n -> n.augmentationDots() > 0).count() > row.size() / 10) continue;
+            var pair = staffs.stream().filter(s -> s.count() == 2 && s.top() > bar.top()*height - s.gap()
+                    && s.bottom() < bar.bottom()*height + s.gap()).toList();
+            if (pair.size() != 2) continue;
+            var high = pair.get(0);
+            var low = pair.get(1);
+            float gap = (high.gap()+low.gap())*.5f;
+            if (!(gap >= 9 && gap <= 32) || Math.abs(high.gap()-low.gap()) > .1f*gap) continue;
+            float span = (bar.right()-bar.left())*width;
+            var groups = new ArrayList<List<ScoreNoteEvent>>();
+            for (var note : row) {
+                int x = Math.round(bar.left()*width + span*note.positionInMeasure());
+                int y = Math.round(height*note.pageY());
+                int rx = Math.round(.4f*gap), ry = Math.round(.22f*gap);
+                int core = 0;
+                for (int j=-ry; j<=ry; j++) for (int i=-rx; i<=rx; i++)
+                    if (dark(gray, width, height, x+i, y+j)) core++;
+                if (core < .36f*(2*rx+1)*(2*ry+1)) continue;
+                if (groups.isEmpty() || (note.positionInMeasure() - groups.get(groups.size()-1).get(0)
+                        .positionInMeasure())*span > .7f*gap) groups.add(new ArrayList<>());
+                groups.get(groups.size()-1).add(note);
+            }
+            if (groups.size() != slots) continue;
+            int sixteenths = 0, dyads = 0;
+            boolean closed = true;
+            var scaled = new ArrayList<ScoreNoteEvent>();
+            for (int j=0; j<slots && closed; j++) {
+                var group = groups.get(j);
+                if (j > 0) {
+                    float step = (group.get(0).positionInMeasure()-groups.get(j-1).get(0).positionInMeasure())*span;
+                    if (step < gap*1.4f || step > gap*4.4f) closed = false;
+                }
+                for (int part=0; part<2; part++) {
+                    final int voice = part;
+                    var chord = group.stream().filter(n -> n.staffIndex() == voice).toList();
+                    if (chord.isEmpty()) {
+                        if (j != 1 || groups.get(0).stream().noneMatch(n -> n.staffIndex()==voice && n.beamCount()==1))
+                            closed = false;
+                        continue;
+                    }
+                    if (chord.size() > 2) closed = false;
+                    if (chord.size() == 2) dyads++;
+                    boolean eighth = j == 0 && groups.get(1).stream().noneMatch(n -> n.staffIndex()==voice);
+                    for (var note : chord) {
+                        if (note.beamCount() == 2) sixteenths++;
+                        scaled.add(note.withBeamDotsAndStem(eighth ? 1 : 2, 0, note.stemDirection(), 0).withTupletRatio(6, 4));
+                    }
+                }
+            }
+            if (!closed || dyads < slots*2-2 || sixteenths < scaled.size()*.8f
+                    || row.size()-scaled.size() > slots*.16f) continue;
+            float center = bar.left()*width + (groups.get(0).get(0).positionInMeasure()
+                    + groups.get(5).get(0).positionInMeasure())*.5f*span;
+            int y = Math.round((high.bottom()+low.top())*.5f);
+            if (!pairedNumeral(gray, width, height, center, gap, y-2.2f*gap, y-.95f*gap)
+                    || !pairedNumeral(gray, width, height, center, gap, y, y+.9f*gap)) continue;
+            var replacement = new ArrayList<>(notes);
+            replacement.removeIf(n -> n.measureIndex() == m);
+            scaled.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            replacement.addAll(notes.indexOf(row.get(0)),scaled);
+            notes = List.copyOf(replacement);
+        }
+        return notes == rhythm.notes() ? rhythm : new TripletRhythmDetector.Rhythm(notes,rhythm.rests());
+    }
+
+    private static boolean pairedNumeral(byte[] gray, int w, int h, float center, float gap,
+            float from, float to) {
+        int left = Math.round(center-1.5f*gap), right = Math.round(center-.2f*gap);
+        if (left < 0 || right+1.3f*gap >= w || from < 0 || to+1.6f*gap >= h) return false;
+        int votes = 0;
+        for (int y=Math.round(from); y<=to; y++)
+            for (int x=left; x<=right; x++)
+                for (int width=Math.round(.95f*gap); width<=1.18f*gap; width++)
+                    for (int height=Math.round(1.2f*gap); height<=1.55f*gap; height++)
+                        if ((TupletSixGlyph.crossedItalicSix(gray,w,x,y,width,height)
+                                || TupletSixGlyph.matches(gray,w,x,y,width,height)) && ++votes >= 3) return true;
+        return false;
     }
 }

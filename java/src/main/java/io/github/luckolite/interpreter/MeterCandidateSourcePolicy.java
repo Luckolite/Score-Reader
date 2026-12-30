@@ -38,6 +38,7 @@ final class MeterCandidateSourcePolicy {
             paired.add(0, new ScoreMeterChange(0, 6, 8));
             readings = List.copyOf(paired);
         }
+        readings = PairedStaffHeader.pairedHeaders(readings, retained, labels, gray, width, height, measures, notes);
         return new PageCandidates(readings, List.copyOf(retained), Set.copyOf(boundarySeeds));
     }
 

@@ -330,6 +330,114 @@ final class FingeringAnnotationFilter {
     }
 
     /** A curled fingering 3 crosses the bottom rule and its lower bowl can be labeled a whole head. */
+    // A numeral beside a beamed accompaniment can be assigned its own attack.
+    // Require a complete lower line aligned with every second dyad above it.
+    static List<ScoreNoteEvent> alignedFingeringInk(List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes, byte[] gray, byte[] raw, int w, int h) {
+        if (notes.size() < 30) return notes;
+        var rows = new HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var n : notes) if (n.staffCount() == 2)
+            rows.computeIfAbsent(n.measureIndex(), ignored -> new ArrayList<>()).add(n);
+        var rejected = Collections.newSetFromMap(new IdentityHashMap<ScoreNoteEvent, Boolean>());
+        for (var entry : rows.entrySet()) {
+            var row = entry.getValue();
+            if (entry.getKey() < 0 || entry.getKey() >= measures.size() || row.size() < 30 || row.size() > 64) continue;
+            var m = measures.get(entry.getKey());
+            var staff = staffs.stream().filter(s -> s.count() == 2 && s.index() == 1
+                    && s.top() >= m.top()*h && s.bottom() <= m.bottom()*h).findFirst().orElse(null);
+            if (staff == null || staff.gap() < 10 || staff.gap() > 28) continue;
+            float g = staff.gap(), span = (m.right()-m.left())*w;
+            row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            var upper = row.stream().filter(n -> n.staffIndex()==0).toList();
+            var lower = row.stream().filter(n -> n.staffIndex()==1).toList();
+            rejectDigitsBetweenChords(lower, rejected, m, raw, gray, w, h, g, span);
+            int count=upper.size()/4;
+            if (upper.size()%4 != 0 || count<6 || lower.size()<=count || lower.size()>count+2) continue;
+            var extra = new ArrayList<>(lower);
+            for(int i=0;i<upper.size();i+=2) {
+                var a=upper.get(i);
+                var b=upper.get(i+1);
+                if ((b.positionInMeasure()-a.positionInMeasure())*span > .3f*g
+                        || Math.abs(a.staffStep()-b.staffStep())!=2) {
+                    extra.clear();
+                    break;
+                }
+                if (i%4!=0) continue;
+                var owner=lower.stream().filter(n -> Math.abs(n.positionInMeasure()-a.positionInMeasure())*span < .4f*g
+                        && filledCenter(n,m,raw,w,h,g)>.86f && filledCenter(n,m,gray,w,h,g)>.86f).toList();
+                if(owner.size()!=1 || !extra.remove(owner.get(0))) {
+                    extra.clear();
+                    break;
+                }
+            }
+            for (var n : extra) {
+                float x=w*m.left()+span*n.positionInMeasure(), y=h*n.pageY();
+                if (n.tiedFromPrevious() || n.boundaryTies()!=0 || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL
+                        || Math.abs(y-staff.top())>1.4f*g || filledCenter(n,m,raw,w,h,g)>.75f
+                        || filledCenter(n,m,gray,w,h,g)>.8f) continue;
+                var budget = new PrintedBeamShafts.Budget(30000);
+                if (PrintedBeamShafts.at(raw,w,h,x,y,g,budget).isEmpty()
+                        && PrintedBeamShafts.at(gray,w,h,x,y,g,budget).isEmpty() && !budget.refused()) rejected.add(n);
+            }
+        }
+        return rejected.isEmpty() ? notes : notes.stream().filter(n -> !rejected.contains(n)).toList();
+    }
+
+    private static float filledCenter(ScoreNoteEvent n, MeasureRegion m, byte[] ink, int w, int h, float g) {
+        int x=Math.round(w*(m.left()+(m.right()-m.left())*n.positionInMeasure())), y=Math.round(n.pageY()*h);
+        int rx=Math.round(g*.42f), ry=Math.round(g*.3f);
+        if (x < rx || x+rx >= w || y < ry || y+ry >= h) return 1;
+        int count=0;
+        for (int j=y-ry;j<=y+ry;j++) for(int i=x-rx;i<=x+rx;i++) if((ink[j*w+i]&255)<96) count++;
+        return count/(float)((2*rx+1)*(2*ry+1));
+    }
+
+
+    private static void rejectDigitsBetweenChords(List<ScoreNoteEvent> lower, Set<ScoreNoteEvent> rejected,
+            MeasureRegion m, byte[] raw, byte[] gray, int w, int h, float g, float span) {
+        if (lower.size() < 14 || lower.size() % 3 != 2) return;
+        var groups = new ArrayList<List<ScoreNoteEvent>>();
+        for (int start = 0; start < lower.size();) {
+            int stop = start + 1;
+            while (stop < lower.size() && span * (lower.get(stop).positionInMeasure()
+                    - lower.get(start).positionInMeasure()) < .4f*g) stop++;
+            if (stop - start != 3 && stop - start != 2) return;
+            groups.add(lower.subList(start,stop));
+            start = stop;
+        }
+        if (groups.size()*3 != lower.size()+1) return;
+        for (int i=1;i+1<groups.size();i++) {
+            var digit = groups.get(i);
+            if (digit.size() != 2) continue;
+            var before = groups.get(i-1);
+            var after = groups.get(i+1);
+            float x = digit.get(0).positionInMeasure();
+            float to = (after.get(0).positionInMeasure()-x)*span/g;
+            float from = (x-before.get(0).positionInMeasure())*span/g;
+            if (to < 1.35f || to > 2.3f || from < 2.5f || from > 4.5f
+                    || Math.abs(digit.get(0).staffStep()-digit.get(1).staffStep()) < 2) continue;
+            if (!before.stream().map(ScoreNoteEvent::staffStep).sorted().toList()
+                    .equals(after.stream().map(ScoreNoteEvent::staffStep).sorted().toList())) continue;
+            if (digit.stream().anyMatch(n -> n.tiedFromPrevious() || n.boundaryTies()!=0
+                    || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || filledCenter(n,m,raw,w,h,g)>.86f
+                    || filledCenter(n,m,gray,w,h,g)>.90f)) continue;
+            float top = Math.min(digit.get(0).pageY(), digit.get(1).pageY()) * h;
+            float bottom = Math.max(digit.get(0).pageY(), digit.get(1).pageY()) * h;
+            var budget = new PrintedBeamShafts.Budget(50000);
+            for (var n : digit) {
+                float cx = w*m.left()+span*n.positionInMeasure(), cy = h*n.pageY();
+                // A vertical stroke wholly inside two numerals is not an independent stem.
+                for (byte[] plane : List.of(raw, gray)) {
+                    for (var shaft : PrintedBeamShafts.at(plane,w,h,cx,cy,g,budget))
+                        if (Math.min(shaft.startY(),shaft.endY()) < top-.6f*g
+                                || Math.max(shaft.startY(),shaft.endY()) > bottom+.6f*g) return;
+                    if (budget.refused()) return;
+                }
+            }
+            rejected.addAll(digit);
+        }
+    }
+
     static List<ScoreNoteEvent> removeWholeFingeringAliases(
             List<PlayingTechniqueDetector.Word> words,
             List<PlayingTechniqueDetector.Staff> staffs,
@@ -344,6 +452,7 @@ final class FingeringAnnotationFilter {
                 || raw.length != (long) width * height
                 || normalized.length != raw.length
                 || staffs.isEmpty()) return notes;
+        notes = alignedFingeringInk(staffs, measures, notes, normalized, raw, width, height);
         notes = removeRuleCrossingFingeringTwos(words, measures, notes, normalized, raw, width, height);
         notes = removeStemlessFingeringThrees(words, measures, notes, normalized, raw, width, height);
         notes = removeTerminalFingeringThree(words, measures, notes, normalized, raw, width, height);

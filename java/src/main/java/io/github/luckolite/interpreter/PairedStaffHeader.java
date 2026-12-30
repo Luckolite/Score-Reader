@@ -2127,6 +2127,120 @@ final class PairedStaffHeader {
 
     /** Common time can produce apparent silence on both staves. Require paired
      * glyphs, rests inside their bounds and two aligned attacks after the ink. */
+    /** Low-resolution numerals may occupy clef-sized crops. Require both staff copies
+     * to agree on both digits before using their shared left margin as a header. */
+    static List<ScoreMeterChange> pairedHeaders(List<ScoreMeterChange> readings,
+            List<MeterChangeDetector.Crop> crops, byte[] labels, byte[] gray, int w, int h,
+            List<MeasureRegion> bars, List<ScoreNoteEvent> notes) {
+        if (bars.isEmpty() || bars.size() > 512 || crops.size() < 2 || crops.size() > 384
+                || labels == null || gray == null || gray.length != (long) w * h
+                || labels.length != gray.length || notes.size() > 12000) return readings;
+        var changes = new ArrayList<>(readings);
+        int budget = 24;
+        boolean confirmed = false;
+        for (int i = 0; i < bars.size(); i++) {
+            var bar = bars.get(i);
+            if (i > 0 && bar.top() < bars.get(i - 1).bottom()) continue;
+            int lanes = 0;
+            for (var n : notes)
+                if (n.measureIndex() == i && n.staffCount() == 2) lanes |= 1 << n.staffIndex();
+            if (lanes != 3) continue;
+            int edge = Math.round(bar.left() * w);
+            for (var a : crops) {
+                float g = a.gap();
+                if (!(g >= 7 && g <= 36) || a.firstLine() < bar.top() * h
+                        || a.firstLine() > bar.top() * h + 3.5f * g
+                        || a.right() > edge || edge - a.right() > 3 * g
+                        || a.right() - a.left() < 1.3f * g || a.right() - a.left() > 3 * g) continue;
+                for (var b : crops) {
+                    if (Math.abs(g - b.gap()) > g * .2f || b.firstLine() - a.firstLine() < g * 6
+                            || b.firstLine() + 4 * b.gap() > bar.bottom() * h
+                            || bar.bottom() * h - b.firstLine() > 7.5f * g
+                            || b.right() > edge || Math.abs(a.right() - b.right()) > .65f * g
+                            || Math.abs(a.left() - b.left()) > .85f * g
+                            || b.right() - b.left() < 1.3f * g || b.right() - b.left() > 3 * g) continue;
+                    if (--budget < 0) return readings;
+                    int x = Math.max(a.left(), b.left());
+                    int n = quarterPair(labels, gray, w, h, a, b, x, 0);
+                    int inset = quarterPair(labels, gray, w, h, a, b, x, .16f);
+                    if (n == 0) n = inset;
+                    if (n == 0 || inset != 0 && n != inset) continue;
+                    var change = new ScoreMeterChange(i, n, 4);
+                    confirmed = true;
+                    if (!changes.contains(change)) changes.add(change);
+                }
+            }
+        }
+        if (!confirmed) return readings;
+        // A section can restart in common time after a heavy double rule. The C and
+        // its counter must be present and aligned on both staves of the new section.
+        var rows = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, bars);
+        for (int i = 1; i < bars.size(); i++) {
+            var bar = bars.get(i);
+            if (bar.left() <= bars.get(i - 1).right()) continue;
+            for (int j = 0; j + 1 < rows.size(); j++) {
+                var a = rows.get(j);
+                var b = rows.get(j + 1);
+                if (a.index() != 0 || b.index() != 1 || a.count() != 2 || b.count() != 2
+                        || a.top() < bar.top() * h || b.bottom() > bar.bottom() * h) continue;
+                if (sectionCommon(labels, gray, w, h, bar, a, b)) {
+                    var change = new ScoreMeterChange(i, 4, 4);
+                    if (!changes.contains(change)) changes.add(change);
+                }
+            }
+        }
+        return List.copyOf(changes);
+    }
+
+    // Thresholding thick rules displaces the top edge of a printed digit by up
+    // to half a rule. Keep only readings with two matching independent copies.
+    private static int quarterPair(byte[] labels, byte[] gray, int w, int h,
+            MeterChangeDetector.Crop a, MeterChangeDetector.Crop b, int x, float inset) {
+        int left = x + Math.round(a.gap() * .16f);
+        var upper = new Strip(labels, gray, w, h, left - Math.round(a.gap() * 3),
+                a.firstLine() + inset * a.gap(), a.gap());
+        var lower = new Strip(labels, gray, w, h, left - Math.round(b.gap() * 3),
+                b.firstLine() + inset * b.gap(), b.gap());
+        if (!digitBody(upper) || !digitBody(lower)) return 0;
+        int n = upper.digit(30, TOP + 10, false).agreed(lower.digit(30, TOP + 10, false));
+        if (n < 2 || n > 6) return 0;
+        return upper.digit(30, TOP + 30, true).agreed(lower.digit(30, TOP + 30, true)) == 4 ? n : 0;
+    }
+
+    private static boolean digitBody(Strip strip) {
+        int ink = 0;
+        for (int i = 27; i < 51; i++) ink += strip.density[i];
+        return ink >= 105;
+    }
+
+    private static boolean sectionCommon(byte[] labels, byte[] gray, int w, int h, MeasureRegion bar,
+            PlayingTechniqueDetector.Staff a, PlayingTechniqueDetector.Staff b) {
+        float g = a.gap();
+        int edge = Math.round(bar.left() * w), top = Math.round(a.top()), bottom = Math.round(b.bottom());
+        if (!(g >= 7 && g <= 36) || Math.abs(b.gap() - g) > .2f * g || edge < g
+                || edge + g * 4 > Math.min(w, bar.right() * w) || top < 0 || bottom >= h) return false;
+        int rules = 0;
+        for (int x = edge - Math.round(g); x <= edge; x++) {
+            int dark = 0;
+            for (int y = top; y <= bottom; y++) if ((gray[y * w + x] & 255) < 185) dark++;
+            if (dark >= (bottom - top) * .78f) rules++;
+        }
+        if (rules < .40f * g) return false;
+        int last = -1;
+        for (var staff : List.of(a, b)) {
+            float gap = staff.gap();
+            var strip = new Strip(labels, gray, w, h, edge, staff.top(), gap);
+            var c = match(strip.ink, COMMON, 10, TOP + 20, 5, 2, 14, 21, 1);
+            if (c.score < .65f || barred(strip, c.left, c.right)
+                    || last >= 0 && Math.abs(c.left - last) > 3) return false;
+            int marks = 0;
+            for (int x = c.left; x < c.right; x++) marks += strip.density[x];
+            if (marks < 48) return false;
+            last = c.left;
+        }
+        return true;
+    }
+
     static ScorePageInterpretation commonRestAliases(ScorePageInterpretation score, byte[] labels,
             byte[] gray, int w, int h) {
         score = delayedClef(score, labels, gray, w, h);
@@ -2751,4 +2865,132 @@ final class PairedStaffHeader {
         if (count < 2 || quality < 1.2f * count || edge-previous > 5*gap) return 0;
         return flat ? -count : count;
     }
+    /** A page of keyboard parts can start a new part with two matching F clefs.
+     * Corroborate fractured dots with both independent letter bodies and labels. */
+    static boolean pairedBassEntry(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            float topA, float gapA, float topB, float gapB, float attack) {
+        if (labels == null || gray == null || raw == null || gray.length != (long) w*h
+                || labels.length != gray.length || raw.length != gray.length || attack >= w
+                || !(gapA >= 8 && gapA <= 30 && Math.abs(gapA - gapB) < .18f * gapA)
+                || topB - topA < 6 * gapA || topB - topA > 18 * gapA) return false;
+        int a = fracturedBass(labels, gray, raw, w, h, topA, gapA, attack);
+        if (a < 0) return false;
+        int b = fracturedBass(labels, gray, raw, w, h, topB, gapB, attack);
+        return b >= 0 && Math.abs(a - b) <= .62f * gapA;
+    }
+
+    private static int fracturedBass(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            float top, float gap, float attack) {
+        int origin = Math.round(attack - 12 * gap);
+        var strip = new Strip(labels, gray, w, h, origin, top, gap);
+        var shape = match(strip.symbols, F, 50, TOP + 10, 45, 4, 23, 32, 1);
+        if (shape.score < .48f || shape.right > 118) return -1;
+        var ink = match(strip.ink, F, shape.left, TOP + 10, 4, 4, 23, 32, 1);
+        if (ink.score < .54f || match(strip.ink, G, shape.left, TOP + 30, 5, 4, 21, 31, 1).score
+                > ink.score - .09f) return -1;
+        var source = raw == gray ? strip : new Strip(labels, raw, w, h, origin, top, gap);
+        var proof = match(source.ink, F, ink.left, TOP + 10, 3, 4, 23, 32, 1);
+        return proof.score >= .56f ? Math.round(origin + ink.left * gap * .1f) : -1;
+    }
+
+    static ClefCopy splitTreble(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            float top, float gap, float x) {
+        int left = Math.max(0, Math.round(x - gap * 5)), right = Math.min(w - 1, Math.round(x + gap * 5));
+        for (var copy : cueClefs(gray, w, h, top, gap, left, right)) {
+            if (copy.clef != ScoreNoteEvent.CLEF_TREBLE || x < copy.left || x > copy.right) continue;
+            int crown = 0, tail = 0, body = 0;
+            for (int y = Math.round(top - gap); y < top + 5 * gap; y++)
+                for (int i = copy.left; i <= copy.right; i++) {
+                    if (labels[y * w + i] != OmrMeasurePostProcessor.CLEF_OR_KEY) continue;
+                    if (y < top) crown++;
+                    else if (y > top + 4 * gap) tail++;
+                    else body++;
+                }
+            if (crown < gap || tail < gap || body < .52f * gap * gap) continue;
+            for (var other : cueClefs(raw, w, h, top, gap, left, right))
+                if (other.clef == copy.clef && Math.abs(other.left - copy.left) <= .25f * gap
+                        && Math.abs(other.right - copy.right) <= .25f * gap) return copy;
+        }
+        return null;
+    }
+
+    record ClefCopy(int left, int right, int clef, float score) {}
+
+    /** Read complete cue clefs even when their curls and dots became note components.
+     * Only alternating pairs corroborate an otherwise unowned change. */
+    static List<ClefCopy> alternatingClefs(byte[] gray, int w, int h, float top, float gap,
+            int left, int right) {
+        var copies = cueClefs(gray, w, h, top, gap, left, right);
+        int changes=0;
+        for (int i=1; i<copies.size(); i++)
+            if (copies.get(i-1).clef != copies.get(i).clef) changes++;
+        return changes >= 2 ? copies : List.of();
+    }
+
+    private static List<ClefCopy> cueClefs(byte[] gray, int w, int h, float top, float gap,
+            int left, int right) {
+        if (gray == null || gray.length != (long) w*h || !(gap >= 9 && gap <= 32)
+                || !(top >= gap && top + 6*gap < h) || left < 0 || right >= w
+                || right-left < 9*gap) return List.of();
+        int stride = Math.max(1, Math.round(gap/9f));
+        int span = right-left+1;
+        int y0 = Math.round(top-gap), y1 = Math.round(top+6*gap);
+        int[][] ink = new int[span][y1-y0+1];
+        for (int y = y0; y <= y1; y++)
+            for (int x=span-1; x>=0; x--)
+                ink[x][y-y0] = ((x+stride < span ? ink[x+stride][y-y0] : 0) << 1)
+                        | ((gray[y*w+left+x]&255) < 110 ? 1 : 0);
+        var best = new ClefCopy[span];
+        for (var shape : new Shape[]{F, G}) {
+            boolean bass = shape == F;
+            for (int scale : bass ? new int[]{6, 7, 10} : new int[]{6, 7, 8}) {
+                int step = Math.round(gap * scale / 10f);
+                int height = Math.round(shape.rows.length * step / 10f);
+                int center = Math.round(top + (bass ? 1 : 3)*gap + shape.top*step/10f) - y0;
+                int margin = Math.round(gap*.32f);
+                for (int stretch : new int[] {9,10,11}) {
+                    int width = Math.min(32, Math.round(shape.width * step * stretch / (100f*stride)));
+                    int mask = width == 32 ? -1 : (1 << width) - 1;
+                    int[] pattern = new int[height];
+                    int area = 0;
+                    for (int i=0; i<height; i++) {
+                        int row = shape.rows[(2*i+1)*shape.rows.length / (2*height)];
+                        for (int j=0; j<width; j++)
+                            pattern[i] |= ((row >>> ((2*j+1)*shape.width / (2*width))) & 1) << j;
+                        area += Integer.bitCount(pattern[i]);
+                    }
+                    int n = width*height;
+                    // Pearson correlation of the packed binary silhouettes.
+                    for (int x=0; x+width*stride <= span; x++) {
+                        if (scale == 10 && x > 9*gap) break;
+                        int[] rows = ink[x];
+                        for (int y=Math.max(0,center-margin); y<=center+margin && y+height <= rows.length; y++) {
+                            int observed=0, overlap=0;
+                            for (int j=0; j<height; j++) {
+                                int bits = rows[y+j] & mask;
+                                observed += Integer.bitCount(bits);
+                                overlap += Integer.bitCount(bits & pattern[j]);
+                            }
+                            int covariance = n*overlap - area*observed;
+                            if (covariance <= 0) continue;
+                            double variance = (double)area*(n-area)*observed*(n-observed);
+                            if ((double)covariance * covariance < .19 * variance) continue;
+                            float score = (float)(covariance/Math.sqrt(variance));
+                            if (score < (bass ? .47f : .44f) || best[x] != null && best[x].score >= score) continue;
+                            best[x] = new ClefCopy(left+x,left+x+width*stride-1,
+                                    bass ? ScoreNoteEvent.CLEF_BASS : ScoreNoteEvent.CLEF_TREBLE,score);
+                        }
+                    }
+                }
+            }
+        }
+        var copies = new ArrayList<ClefCopy>();
+        for (var candidate : best) if (candidate != null) {
+            int i = copies.size()-1;
+            if (i < 0 || candidate.left > copies.get(i).right) copies.add(candidate);
+            else if (candidate.score > copies.get(i).score) copies.set(i,candidate);
+        }
+        return copies;
+    }
+
 }
