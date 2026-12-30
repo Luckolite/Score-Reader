@@ -491,7 +491,7 @@ public final class SheetInterpreter {
                 TripletRhythmDetector.withRests(
                         ownedSilence.notes(), writtenRests, measures, gray, annotationGray, width, height);
         var notes = rhythm.notes();
-        var staffs = ScoreDynamicsDetector.alignStaffs(physicalStaffs, notes, height);
+        var staffs = ScoreDynamicsDetector.alignStaffs(physicalStaffs, notes, height, measures);
         // Thin octave dashes can fade in the paper-corrected note raster.
         var printedOctaveSpans = new java.util.ArrayList<OctaveMarkDetector.StaffSpan>();
         notes = OctaveMarkDetector.apply(

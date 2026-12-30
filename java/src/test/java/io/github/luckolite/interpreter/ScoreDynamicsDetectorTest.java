@@ -630,4 +630,26 @@ public class ScoreDynamicsDetectorTest {
     }
 
 
+
+    @Test public void adjacentSystemLedgerVotesCannotEraseACorroboratedStaff() {
+        var physical = List.of(new PlayingTechniqueDetector.Staff(80, 120, 10, 0, 2),
+                new PlayingTechniqueDetector.Staff(200, 240, 10, 1, 2),
+                new PlayingTechniqueDetector.Staff(280, 320, 10, 0, 2),
+                new PlayingTechniqueDetector.Staff(380, 420, 10, 1, 2));
+        var bars = List.of(new MeasureRegion(0, 1, .07f, .24f), new MeasureRegion(0, 1, .26f, .43f));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(0,.1f,4,0,2,.10f,false));
+        notes.add(new ScoreNoteEvent(0,.2f,4,1,2,.22f,false));
+        notes.add(new ScoreNoteEvent(0,.3f,6,1,2,.21f,false));
+        for (int i = 0; i < 3; i++)
+            notes.add(new ScoreNoteEvent(1,.1f + .2f*i,14,0,2,.25f,false));
+        var duplicate = ScoreDynamicsDetector.alignStaffs(physical, notes, 1000);
+        assertEquals(0, duplicate.get(1).index());
+        assertEquals(physical, ScoreDynamicsDetector.alignStaffs(physical, notes, 1000, bars));
+        assertEquals(duplicate, ScoreDynamicsDetector.alignStaffs(physical, notes, 1000, List.of()));
+        assertEquals(duplicate, ScoreDynamicsDetector.alignStaffs(physical, notes, 1000,
+                List.of(bars.get(0), new MeasureRegion(0, 1, .07f, .43f))));
+        notes.add(new ScoreNoteEvent(0,.4f,5,0,2,.215f,false));
+        assertEquals(duplicate, ScoreDynamicsDetector.alignStaffs(physical, notes, 1000, bars));
+    }
 }

@@ -161,14 +161,14 @@ def _entry_source(page):
             or any((score.get(key) or {}).get(field) for key, field in (
                 ('slurSource', 'spans'), ('slurSource', 'candidates'), ('tremoloSource', 'pairs')))
             or any(not owns(mark) and mark.get('scope') != 'SCORE' for mark in score.get('expressiveEvents', ()))
-            or any(n.get('crossStaffBeam') or n.get('tiedFromPrevious') or n.get('boundaryTies')
+            or any(n.get('crossStaffBeam') or n.get('boundaryTies')
                    or n.get('kind', 'PITCHED') != 'PITCHED' for n in notes)
             or len(page['events']) != len(notes)):
         return False
-    seen = set()
+    by_note = {}
     for event in page['events']:
         index = event['sourceNoteIndex']
-        if type(index) is not int or index in seen or not 0 <= index < len(notes):
+        if type(index) is not int or index in by_note or not 0 <= index < len(notes):
             return False
         note = notes[index]
         if any(type(note[key]) is not int or type(event[key]) is not int or note[key] != event[key]
@@ -176,7 +176,42 @@ def _entry_source(page):
             return False
         if not 0 <= note['measureIndex'] < len(score['measures']):
             return False
-        seen.add(index)
+        if bool(event.get('tiedFromPrevious')) != bool(note.get('tiedFromPrevious')):
+            return False
+        by_note[index] = event
+    return _local_ties(notes, by_note)
+
+
+def _local_ties(notes, events):
+    # A tie inside a single printed row cannot cross the roster change.
+    def lane(n):
+        return n['measureIndex'], n['staffCount'], n['staffIndex']
+
+    rows = {lane(n): [] for n in notes if n.get('tiedFromPrevious')}
+    if not rows:
+        return True
+    for i, note in enumerate(notes):
+        if lane(note) in rows:
+            rows[lane(note)].append(i)
+    for row in rows.values():
+        row.sort(key=lambda i: notes[i]['positionInMeasure'])
+        for pos, i in enumerate(row):
+            note = notes[i]
+            if not note.get('tiedFromPrevious'):
+                continue
+            if not pos:
+                return False
+            j = row[pos - 1]
+            prev = notes[j]
+            if (not 0 <= prev['positionInMeasure'] < note['positionInMeasure'] <= 1
+                    or pos > 1 and notes[row[pos-2]]['positionInMeasure'] == prev['positionInMeasure']
+                    or pos+1 < len(row) and notes[row[pos+1]]['positionInMeasure'] == note['positionInMeasure']
+                    or prev.get('followingRestBeats') or note.get('leadingRestBeats')
+                    or any(note[k] != prev[k] for k in ('staffStep', 'clefBottomDiatonic',
+                                                         'octaveShift', 'writtenAccidental'))
+                    or events[i]['midi'] != events[j]['midi']
+                    or not abs(events[j]['startBeat'] + events[j]['durationBeats'] - events[i]['startBeat']) < 1e-5):
+                return False
     return True
 
 

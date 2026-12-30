@@ -11798,6 +11798,46 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+
+    // Test the visible end of the staff, which can precede the estimated crop edge.
+    // A double bar may have a light seam or widen at its intersections with the rules.
+    static boolean terminatedStaffRule(byte[] ink, int w, int h, int x, int y,
+            int left, int right, int top, int bottom, float gap) {
+        if (ink == null || ink.length != (long)w*h || !(gap >= 8 && gap <= 26)
+                || right-left+1 > .95f*gap || bottom-top+1 > 1.4f*gap
+                || x < 2*gap || x+2*gap >= w || y < gap || y+gap >= h) return false;
+        int radius = Math.round(.25f*gap);
+        if (grayInk(ink,w,x-radius,x+radius,y,y,145) <= radius) return false;
+        int roof=y, floor=y;
+        while (roof>0 && y-roof<5*gap
+                && grayInk(ink,w,x-radius,x+radius,roof-1,roof-1,145)>radius) roof--;
+        while (floor+1<h && floor-roof<5*gap
+                && grayInk(ink,w,x-radius,x+radius,floor+1,floor+1,145)>radius) floor++;
+        float pitch=(floor-roof)*.25f;
+        if (pitch < .82f*gap || pitch > 1.18f*gap || roof < gap || floor+gap >= h
+                || top < roof-.27f*pitch || bottom > floor+.27f*pitch) return false;
+        int beyond=x+Math.round(.71f*pitch), end=x+Math.round(1.26f*pitch);
+        if (grayInk(ink,w,beyond,end,roof,floor,150) > .01f*(floor-roof+1)*(end-beyond+1)) return false;
+        int start=x-Math.round(1.45f*pitch), stop=x-Math.round(.76f*pitch);
+        int half=Math.round(.34f*pitch), pad=Math.round(.18f*pitch);
+        for (int line=0; line<=4; line++) {
+            int at=Math.round(roof+line*pitch);
+            boolean connected=false;
+            for (int row=at-pad; row<=at+pad; row++) {
+                if (grayInk(ink,w,start,stop,row,row,150) >= .70f*(stop-start+1)) {
+                    connected=true;
+                    break;
+                }
+            }
+            if (!connected) return false;
+            if (line==4) break;
+            int mid=Math.round(roof+(line+.5f)*pitch);
+            if (grayInk(ink,w,start,stop,mid-1,mid+1,150) > .30f*(stop-start+1)
+                    || grayInk(ink,w,x-half,x+half,mid-1,mid+1,150) < 1.62f*(2*half+1)) return false;
+        }
+        return true;
+    }
+
     /** A small semantic oval can lie entirely inside a thick ending barline. */
     private static boolean isThickBarlineHead(
             byte[] gray, int width, int height, Component head, List<Staff> staffs) {
@@ -13879,6 +13919,11 @@ final class OmrScoreInterpreter {
             masks.removeIf(mask -> {
                 var staff = nearestHeadStaff(staffs, mask.centerY);
                 if (staff == null || staff.count != 1 || mask.maxX - mask.minX > 1.2f * staff.gap) return false;
+                int cx=Math.round(mask.centerX), cy=Math.round(mask.centerY);
+                if (terminatedStaffRule(prepared, width, height, cx, cy, mask.minX, mask.maxX,
+                            mask.minY, mask.maxY, staff.gap)
+                        && terminatedStaffRule(original, width, height, cx, cy, mask.minX, mask.maxX,
+                            mask.minY, mask.maxY, staff.gap)) return true;
                 for (var bar : bars) {
                     if (mask.minX <= bar.right()*width && mask.maxX >= bar.right()*width
                             && mask.centerY >= bar.top()*height && mask.centerY <= bar.bottom()*height) {

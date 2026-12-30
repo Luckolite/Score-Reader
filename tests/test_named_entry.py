@@ -153,6 +153,42 @@ class BoundRoleTest(unittest.TestCase):
         self.assertEqual(before, original)
         self.assertTrue(staff_layout.named_entry(dict(pages=bound_pages((4, 4, 3)))))
 
+    def test_local_tie_keeps_names_and_playback_lanes(self):
+        from sheet_music_recognition import staff_layout as layout
+        pages = bound_pages()
+        p = pages[1]
+        p['score']['notes'][1]['tiedFromPrevious'] = p['events'][1]['tiedFromPrevious'] = True
+        doc = layout.retain(dict(pages=pages))
+        self.assertEqual(4, len(layout.named_entry(doc)))
+        played, _ = layout.playback(doc)
+        self.assertEqual((4, 1), layout.sound_staff(played['pages'][0]['events'][0]))
+        self.assertEqual((4, 0), layout.sound_staff(played['pages'][1]['events'][1]))
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'entry.musicxml'
+            musicxml.write_musicxml(doc, path)
+            xml = ET.parse(path)
+        self.assertEqual(['Flute', 'Violin', 'Viola', 'Cello'], [e.text for e in xml.findall('.//part-name')])
+        self.assertEqual([['start', 'stop'], [], [], []],
+                         [[t.get('type') for t in part.findall('.//tie')] for part in xml.findall('part')])
+        for issue in ('different', 'seam', 'rest', 'clock', 'boundary', 'ambiguous'):
+            changed = deepcopy(pages)
+            page = changed[1]
+            note = page['score']['notes'][1]
+            if issue == 'different':
+                note['staffStep'] += 1
+            elif issue == 'seam':
+                page['score']['notes'][0]['tiedFromPrevious'] = True
+                page['events'][0]['tiedFromPrevious'] = True
+            elif issue == 'boundary':
+                note['boundaryTies'] = 1
+            elif issue == 'ambiguous':
+                page['score']['notes'][2]['positionInMeasure'] = note['positionInMeasure']
+            elif issue == 'rest':
+                note['leadingRestBeats'] = .5
+            else:
+                page['events'][1]['midi'] += 1
+            self.assertFalse(layout.named_entry(dict(pages=changed)), issue)
+
     def test_bound_neighbor_selections_keep_verified_roles_only(self):
         import json
         from sheet_music_recognition import staff_layout as layout, midi

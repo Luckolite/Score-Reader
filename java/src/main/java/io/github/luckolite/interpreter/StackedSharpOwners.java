@@ -15,7 +15,9 @@ final class StackedSharpOwners {
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] gray, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         if (gray == null || raw == null || gray.length != (long) width * height || raw.length != gray.length
-                || staffs.size() != 2 || width < 2L * height || score.notes().size() > 512) return score;
+                || score.notes().size() > 512) return score;
+        if (staffs.size() >= 3 && gray != raw) return chordPairs(score, gray, raw, width, height);
+        if (staffs.size() != 2 || width < 2L * height) return score;
         var notes = score.notes();
         var groups = new HashMap<Pitch, List<Integer>>();
         for (int i = 0; i < notes.size(); i++) {
@@ -42,6 +44,73 @@ final class StackedSharpOwners {
         if (edited == null) return score;
         return score.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // On ensemble pages the same accidental stack may be split between
+    // symbol components. Require two independent, well-separated signs.
+    private static ScorePageInterpretation chordPairs(ScorePageInterpretation score, byte[] gray,
+            byte[] raw, int width, int height) {
+        var notes = score.notes();
+        var bars = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var note = notes.get(i);
+            if (note.staffCount() >= 3)
+                bars.computeIfAbsent(note.measureIndex(), unused -> new ArrayList<>()).add(i);
+        }
+        ArrayList<ScoreNoteEvent> edited = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var first = notes.get(i);
+            if (!available(first) || first.measureIndex() < 0 || first.measureIndex() >= score.measures().size())
+                continue;
+            var bar = score.measures().get(first.measureIndex());
+            float span = width * (bar.right() - bar.left());
+            float x = first.positionInMeasure() * span;
+            float space = x;
+            int count = 0;
+            var indices = bars.get(first.measureIndex());
+            for (int index : indices) {
+                var other = notes.get(index);
+                if (other.staffIndex() != first.staffIndex() || other.staffCount() != first.staffCount()) continue;
+                float dx = x - other.positionInMeasure() * span;
+                if (Math.abs(dx) <= 5) count++;
+                else if (dx > 0) space = Math.min(space, dx);
+            }
+            if (count < 3 || space < 40) continue;
+            for (int j : indices) {
+                if (j <= i) continue;
+                var second = notes.get(j);
+                if (second.staffCount() != first.staffCount() || second.staffIndex() != first.staffIndex()
+                        || Math.abs(second.positionInMeasure() * span - x) > 5 || !available(second)) continue;
+                int steps = second.staffStep() - first.staffStep();
+                if (Math.abs(steps) < 5) continue;
+                int gap = Math.round(2 * height * (first.pageY() - second.pageY()) / steps);
+                if (gap < 11 || gap > 26 || space < 4.25f * gap) continue;
+                if (!sign(gray, raw, width, height, Math.round(bar.left()*width + x),
+                        (int) Math.round(first.pageY()*height), gap)
+                        || !sign(gray, raw, width, height, Math.round(bar.left()*width + second.positionInMeasure()*span),
+                                (int) Math.round(second.pageY()*height), gap)) continue;
+                if (edited == null) edited = new ArrayList<>(notes);
+                edited.set(i, first.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP));
+                edited.set(j, second.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP));
+            }
+        }
+        return edited == null ? score : score.withNotes(edited, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean available(ScoreNoteEvent n) {
+        return n.staffCount() >= 3 && n.kind() == ScoreNoteEvent.Kind.PITCHED && !n.tiedFromPrevious() && n.boundaryTies() == 0
+                && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && n.beamCount() > 0
+                && !n.crossStaffBeam() && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && !ScoreNoteTiming.grace(n);
+    }
+
+    private static boolean sign(byte[] gray, byte[] raw, int width, int height, int x, int y, int gap) {
+        for (int offset = 0; offset <= 1; offset++) {
+            int owner = x - offset * (gap / 2);
+            if (CrowdedSharp.printed(gray, width, height, owner, y, gap)
+                    && CrowdedSharp.printed(raw, width, height, owner, y, gap)) return true;
+        }
+        return false;
     }
 
     private static boolean borrowed(ScorePageInterpretation score, Pitch key, List<Integer> ids,

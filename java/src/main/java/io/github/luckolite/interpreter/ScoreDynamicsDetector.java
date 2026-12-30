@@ -19,6 +19,44 @@ final class ScoreDynamicsDetector {
                 && event.eventId().startsWith(HAIRPIN_CAPTION);
     }
 
+    // A ledger note from the next system can be physically nearer the preceding
+    // row. Only reconsider a vote that collapsed a complete pair onto one lane.
+    static List<PlayingTechniqueDetector.Staff> alignStaffs(List<PlayingTechniqueDetector.Staff> physical,
+            List<ScoreNoteEvent> notes, int height, List<MeasureRegion> measures) {
+        var aligned = alignStaffs(physical, notes, height);
+        for (int i = 1; i < physical.size(); i++) {
+            var upper = physical.get(i - 1);
+            var lower = physical.get(i);
+            if (upper.count() != 2 || lower.count() != 2 || upper.index() != 0 || lower.index() != 1
+                    || !(upper.bottom() < lower.top()) || aligned.get(i - 1).count() != 2
+                    || aligned.get(i).count() != 2 || aligned.get(i - 1).index() != aligned.get(i).index()) continue;
+            int owner = aligned.get(i).index() == 0 ? i : i - 1;
+            var staff = physical.get(owner);
+            float high = (upper.top() + upper.bottom()) * .5f, low = (lower.top() + lower.bottom()) * .5f;
+            float center = owner == i ? low : high;
+            int local = 0, displaced = 0;
+            for (var note : notes) {
+                float y = note.pageY() * height;
+                if (!(Math.abs(center - y) <= 5 * staff.gap())) continue;
+                if (note.measureIndex() < 0 || note.measureIndex() >= measures.size()) {
+                    local = 0;
+                    break;
+                }
+                var bar = measures.get(note.measureIndex());
+                if (bar.top() * height <= high && bar.bottom() * height >= low) {
+                    if (note.staffCount() != 2 || note.staffIndex() != staff.index()) {
+                        local = 0;
+                        break;
+                    }
+                    local++;
+                } else if (note.staffCount() == 2 && note.staffIndex() != staff.index()
+                        && (bar.top() * height > low || bar.bottom() * height < high)) displaced++;
+            }
+            if (local >= 2 && displaced > local) aligned.set(owner, staff);
+        }
+        return aligned;
+    }
+
     static List<PlayingTechniqueDetector.Staff> alignStaffs(
             List<PlayingTechniqueDetector.Staff> staffs, List<ScoreNoteEvent> notes, int height) {
         List<PlayingTechniqueDetector.Staff> result = new ArrayList<>();

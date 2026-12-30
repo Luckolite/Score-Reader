@@ -50,4 +50,30 @@ public class StackedSharpOwnersTest {
         sharp(ink, 150, 120);
         assertSame(score, StackedSharpOwners.apply(score, ink, ink, WIDTH, HEIGHT, STAFFS));
     }
+
+    @Test public void ensembleSignsRequireTwoDifferentOwnersAndBothImages() {
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(20, 100, 20, 0, 3),
+                new PlayingTechniqueDetector.Staff(140, 220, 20, 1, 3),
+                new PlayingTechniqueDetector.Staff(260, 340, 20, 2, 3));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int step : new int[]{0, 2, 5})
+            notes.add(new ScoreNoteEvent(0, .5f, step, 1, 3, (220 - 10 * step) / (float) HEIGHT,
+                    false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0));
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)), notes);
+        byte[] single = new byte[WIDTH * HEIGHT];
+        Arrays.fill(single, (byte) 255);
+        sharp(single, 445, 220);
+        var pair = single.clone();
+        sharp(pair, 425, 170);
+        assertSame(page, StackedSharpOwners.apply(page, single, single.clone(), WIDTH, HEIGHT, staffs));
+        assertSame(page, StackedSharpOwners.apply(page, pair, single, WIDTH, HEIGHT, staffs));
+        assertSame(page, StackedSharpOwners.apply(page, single, pair, WIDTH, HEIGHT, staffs));
+        var changed = StackedSharpOwners.apply(page, pair, pair.clone(), WIDTH, HEIGHT, staffs);
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, changed.notes().get(0).writtenAccidental());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_FROM_KEY, changed.notes().get(1).writtenAccidental());
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, changed.notes().get(2).writtenAccidental());
+        notes.set(0, notes.get(0).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_NATURAL));
+        var natural = new ScorePageInterpretation(page.measures(), notes);
+        assertSame(natural, StackedSharpOwners.apply(natural, pair, pair.clone(), WIDTH, HEIGHT, staffs));
+    }
 }
