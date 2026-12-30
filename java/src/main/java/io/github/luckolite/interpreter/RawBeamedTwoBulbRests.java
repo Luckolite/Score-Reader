@@ -587,13 +587,14 @@ final class RawBeamedTwoBulbRests {
             // shaft can own a head mask. Keep it until all ink checks pass.
             ScoreNoteEvent alias = null;
             if (release != null && repaired != null && !proposals.containsKey(i)
-                    && v.size()>=9 && v.size()%2==1) {
+                    && v.size()>=7 && v.size()%2==1) {
                 var prefix = maskedPrefix(v, bars.get(i), labels, prepared, original, width, height, release);
                 if (prefix != null) {
                     if (result == null) result = new ArrayList<>(rests);
                     result.add(prefix);
                     continue;
                 }
+                if (v.size()<9) continue;
                 int slot = v.get(0).staffStep()>v.get(1).staffStep()+2
                         && v.get(0).staffStep()>v.get(2).staffStep()+2 ? 0 : 2;
                 var n=v.get(slot);
@@ -1734,6 +1735,7 @@ final class RawBeamedTwoBulbRests {
                 || mask.tiedFromPrevious() || mask.augmentationDots() != 0
                 || mask.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return null;
         var run = notes.subList(1, notes.size());
+        boolean strokes = run.size() == 6;
         var a = run.get(0);
         var b = run.get(1);
         int delta = b.staffStep() - a.staffStep();
@@ -1749,6 +1751,20 @@ final class RawBeamedTwoBulbRests {
             var n = run.get(j);
             var m = run.get(j + 1);
             if (Math.abs(Math.abs(n.pageY() - m.pageY()) * h - separation) > .3f * gap) return null;
+            // A measured tremolo shaft can close the group in place of
+            // the second double beam. Require both heads to own the cuts.
+            if (strokes && j == 4) {
+                float dx = (n.positionInMeasure()-run.get(2).positionInMeasure())*span;
+                if (dx < 1.35f*gap || dx > 4*gap
+                        || (m.positionInMeasure()-n.positionInMeasure())*span > .28f*gap) return null;
+                for (var q : List.of(n,m)) {
+                    if (q.beamCount() != 0 || q.stemDirection() != 1 || q.augmentationDots() != 0
+                            || NoteOrnament.tremoloBeams(q.articulations()) != 2
+                            || ScoreNoteTiming.writtenDurationBeats(q) != 1) return null;
+                }
+                beats += 1;
+                continue;
+            }
             for (var q : List.of(n, m))
                 if (q.beamCount() != (j == 2 ? 1 : 2) || q.stemDirection() < 0 || q.augmentationDots() != 0
                         || j < 4 && q.tiedFromPrevious() || NoteOrnament.tremoloBeams(q.articulations()) != 0)
@@ -1766,7 +1782,7 @@ final class RawBeamedTwoBulbRests {
                     && !openingHook(labels, prepared, original, w, h, x, next, top, local)) continue;
             var glyph = dyadPrefixInk(labels, prepared, original, w, h, left, start,
                     a.pageY() * h + a.staffStep() * local * .5f, local, true, true, true);
-            if (glyph == null || !doubleRun(run, prepared, original, w, h, left, span, local)) continue;
+            if (glyph == null || !strokes && !doubleRun(run, prepared, original, w, h, left, span, local)) continue;
             float dx = (mx - glyph.upper().x()) / local;
             float dy = (my - glyph.upper().y()) / local;
             if (!(Math.hypot(dx, dy) < .3 || Math.hypot(dx + .5, dy - 1) < .3

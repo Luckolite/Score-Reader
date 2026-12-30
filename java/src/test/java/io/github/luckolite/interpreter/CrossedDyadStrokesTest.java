@@ -133,6 +133,14 @@ public final class CrossedDyadStrokesTest {
                 note,note,byte[].class,byte[].class,int.class,int.class);
         method.setAccessible(true);
         assertEquals(-5,method.invoke(null,a,b,ink,raw,WIDTH,HEIGHT));
+        var narrow=detect.newInstance(new ScoreNoteEvent(0,.3f,0,0,1,.5f,false,0,0),
+                create.newInstance(220,56,75,83,97,65f,90f),14f);
+        var clipped=raw.clone();
+        for (int line=30; line<=90; line+=15) Arrays.fill(clipped,line*WIDTH+43,line*WIDTH+88,(byte)230);
+        assertNull(PrintedDirectionStaff.printedRules(clipped,WIDTH,HEIGHT,65,90,14));
+        assertEquals(-5,method.invoke(null,narrow,b,ink,clipped,WIDTH,HEIGHT));
+        Arrays.fill(clipped,120*WIDTH,121*WIDTH,(byte)230);
+        assertEquals(0,method.invoke(null,narrow,b,ink,clipped,WIDTH,HEIGHT));
         Arrays.fill(raw,120*WIDTH,121*WIDTH,(byte)230);
         assertEquals(0,method.invoke(null,a,b,ink,raw,WIDTH,HEIGHT));
     }

@@ -259,4 +259,30 @@ public class RuledOpeningHookTest {
         box(106, 148, 77, 87);
         assertTrue(exchange((n, gap) -> { fail(); return false; }).isEmpty());
     }
+
+    private void endingWithStrokes(boolean both) {
+        draw(true,true,false,false);
+        notes.subList(6,notes.size()).clear();
+        for (int j=0; j<6; j++) {
+            var n = notes.get(j);
+            if (j<4) n=n.withBeamAndStem(j<2 ? 2:1,1,0);
+            else {
+                n=n.withBeamAndStem(0,1,1);
+                if (j==4 || both) n=n.withArticulations(NoteOrnament.withTremolo(0,2));
+            }
+            notes.set(j,n);
+        }
+        mask(61,100,2);
+    }
+
+    @Test public void strokePairClosesTheHookedRun() {
+        endingWithStrokes(true);
+        assertEquals(1,exchange((q,g)->q==notes.get(6)).size());
+        assertTrue(repaired.isEmpty());
+    }
+
+    @Test public void incompleteStrokePairCannotReleaseAMask() {
+        endingWithStrokes(false);
+        assertTrue(exchange((q,g)->{ fail(); return false; }).isEmpty());
+    }
 }

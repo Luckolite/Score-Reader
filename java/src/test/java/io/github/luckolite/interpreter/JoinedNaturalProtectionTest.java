@@ -103,4 +103,31 @@ public class JoinedNaturalProtectionTest {
     public void missingPrintedConnectorCannotProtectAUnion() throws Exception {
         assertFalse(printedProtection(false));
     }
+
+    @Test
+    public void aStaffExtensionMustNotGiveTheNextAttackTheSameNatural() throws Exception {
+        var f = new OverlappingAccidentalBoxesTest();
+        f.natural(60, 30);
+        Object sign = f.original();
+        int w = f.W, h = f.H;
+        byte[] ink = new byte[w*h];
+        for (int i = 0; i < ink.length; i++) ink[i] = (byte)(f.labels[i] == 0 ? 250 : 12);
+        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var box = type.getDeclaredConstructors()[0];
+        box.setAccessible(true);
+        var joined = box.newInstance(270, 60, 82, 30, 73, 67f, 52f);
+        var earlier = box.newInstance(220, 76, 94, 44, 60, 85f, 52f);
+        var later = box.newInstance(220, 104, 122, 36, 52, 113f, 44f);
+        var close = box.newInstance(220, 92, 110, 36, 52, 101f, 44f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("previousHeadOwnsJoinedNatural",
+                byte[].class, byte[].class, int.class, int.class, List.class,
+                List.class, type, type, float.class);
+        method.setAccessible(true);
+        var heads = List.of(earlier, later);
+        assertEquals(true, method.invoke(null, f.labels, ink, w, h, List.of(sign), heads, later, joined, 15f));
+        assertEquals(false, method.invoke(null, f.labels, ink, w, h, List.of(sign), List.of(later), later, joined, 15f));
+        assertEquals(false, method.invoke(null, f.labels, ink, w, h, List.of(sign), List.of(earlier, close), close, joined, 15f));
+        java.util.Arrays.fill(ink, (byte)250);
+        assertEquals(false, method.invoke(null, f.labels, ink, w, h, List.of(sign), heads, later, joined, 15f));
+    }
 }

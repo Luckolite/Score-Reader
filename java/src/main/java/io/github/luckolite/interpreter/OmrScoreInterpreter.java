@@ -60785,6 +60785,11 @@ final class OmrScoreInterpreter {
                     accidental = ScoreNoteEvent.ACCIDENTAL_NATURAL;
                 }
             }
+            if (candidate.label == 0 && horizontal >= gap && heads != null
+                    && (accidental == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                            || accidental == ScoreNoteEvent.ACCIDENTAL_SHARP)
+                    && previousHeadOwnsJoinedNatural(labels, gray, width, height, candidates,
+                            heads, head, glyph, gap)) continue;
             if (accidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
             if (accidental == ScoreNoteEvent.ACCIDENTAL_SHARP
                     && candidate.label == 0
@@ -64813,6 +64818,29 @@ final class OmrScoreInterpreter {
             }
         }
         return foundHead && foundStaff;
+    }
+
+    // Joining a staff fragment to a natural can move its right edge
+    // inside the earlier head. Use the intact sign to test ownership.
+    private static boolean previousHeadOwnsJoinedNatural(byte[] labels, byte[] gray, int width, int height,
+            List<AccidentalCandidate> candidates, List<Component> heads, Component head,
+            Component joined, float gap) {
+        if (gray == null || Math.abs(head.centerY - joined.centerY) < .35f * gap) return false;
+        for (var other : heads) {
+            if (other.minX > joined.maxX || other.centerX <= joined.maxX
+                    || head.centerX - other.centerX < 1.55f * gap
+                    || Math.abs(other.centerY - joined.centerY) > .20f * gap) continue;
+            for (var candidate : candidates) {
+                var sign = candidate.component;
+                if (candidate.label != OmrMeasurePostProcessor.CLEF_OR_KEY
+                        || sign.minX != joined.minX || sign.minY != joined.minY || sign.maxY != joined.maxY
+                        || sign.maxX >= other.minX || other.minX - sign.maxX > .65f * gap
+                        || Math.abs(sign.centerY - other.centerY) > .20f * gap) continue;
+                if (isNaturalGlyph(labels, width, height, candidate, gap)
+                        && naturalInOriginalInk(labels, gray, width, candidate, gap)) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean naturalInOriginalInk(
@@ -86490,10 +86518,28 @@ final class OmrScoreInterpreter {
         var a=PrintedDirectionStaff.printedRules(ink,w,h,top.head.centerX,hint,gap);
         if (a == null || Math.abs(a[0]-hint) > .3f*gap) return 0;
         var b=PrintedDirectionStaff.printedRules(raw,w,h,top.head.centerX,hint,gap);
+        // A perspective-compressed row can clip the raw bottom rule. Seed a
+        // second search from the shaft interval, but still require both sets
+        // of measured rules and the ledger wings on both images.
+        boolean clipped = b == null;
+        if (clipped) {
+            float rise = lower.head.centerY - top.head.centerY;
+            int interval = Math.round(2 * rise / a[1]);
+            if (interval < 3 || interval > 6) return 0;
+            float local = 2 * rise / interval;
+            if (Math.abs(local-gap) > .15f*gap) return 0;
+            b = PrintedDirectionStaff.printedRules(raw,w,h,top.head.centerX,hint,local);
+        }
         if (b == null || Math.abs(a[0]-b[0]) > .18f*gap || Math.abs(a[1]-b[1]) > .06f*gap) return 0;
         float floor=(a[0]+b[0])*.5f, space=(a[1]+b[1])*.5f;
         float slot=2*(floor-lower.head.centerY)/space;
         int pitch=Math.round(slot);
+        float relative = step + 2*(top.head.centerY-lower.head.centerY)/space;
+        if (clipped && Math.abs(relative-Math.round(relative)) < .38f && Math.abs(slot-Math.round(relative)) <= .62f
+                && Math.abs(slot-pitch) > .4f) {
+            pitch = Math.round(relative);
+            slot = relative;
+        }
         if (pitch < -5 || pitch > -3 || Math.abs(slot-pitch) > .45f
                 || !provedMeasuredLedgerStep(raw,ink,w,h,lower.head,floor,space,pitch)) return 0;
         return pitch;
