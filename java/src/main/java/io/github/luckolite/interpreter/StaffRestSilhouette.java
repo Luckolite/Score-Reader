@@ -249,6 +249,7 @@ final class StaffRestSilhouette {
         var claims = new ArrayList<Claim>();
         for (var n : notes) {
             if (!bulbCandidate(n) || n.staffStep() < 2 || n.staffStep() > 6
+                    || n.beamCount() == 2 && !flankedByChords(notes, n)
                     || n.measureIndex() < 0 || n.measureIndex() >= measures.size()) continue;
             var bar = measures.get(n.measureIndex());
             float span = (bar.right() - bar.left()) * w;
@@ -326,8 +327,33 @@ final class StaffRestSilhouette {
         return left == 2 && right == 2;
     }
 
+    // A stemless two-beam prediction can borrow the preceding chord's
+    // rails. Require separate beamed chords on either side of the hook.
+    private static boolean flankedByChords(List<ScoreNoteEvent> notes, ScoreNoteEvent n) {
+        float x = n.positionInMeasure();
+        float left = -1, right = 2;
+        for (var other : notes) {
+            if (other.measureIndex() != n.measureIndex()) continue;
+            float p = other.positionInMeasure();
+            if (p < x && p > left) left = p;
+            if (p > x && p < right) right = p;
+        }
+        int before = 0, after = 0;
+        for (var other : notes) {
+            if (other.measureIndex() != n.measureIndex() || other == n) continue;
+            float p = other.positionInMeasure();
+            boolean earlier = p < x;
+            if (Math.abs(p - (earlier ? left : right)) > ScoreNoteTiming.SAME_ONSET_POSITION) continue;
+            if (other.staffCount() != 1 || other.stemDirection() < 0 || other.crossStaffBeam()
+                    || other.beamCount() != (earlier ? 2 : 1)) return false;
+            if (earlier) before++;
+            else after++;
+        }
+        return before >= 2 && after >= 2;
+    }
+
     private static boolean bulbCandidate(ScoreNoteEvent n) {
-        return n.staffCount() == 1 && n.staffIndex() == 0 && n.beamCount() <= 1
+        return n.staffCount() == 1 && n.staffIndex() == 0 && n.beamCount() <= 2
                 && n.stemDirection() == 0 && n.tupletDivisor() == 1 && !n.crossStaffBeam()
                 && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && n.augmentationDots() == 0 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY

@@ -1605,6 +1605,13 @@ public final class PrintedBeamSource {
                                     work.take(heads.size() + 16L);
                                     var first = byId.get(a.id());
                                     var last = byId.get(b.id());
+                                    if (a.staffCount() == 1 && first.binding.lane() == last.binding.lane()
+                                            && Math.abs(a.cap() - b.cap()) <= first.binding.gap() * .3f
+                                            && first.binding.lane().track() != null
+                                            && first.binding.lane().track().verifiedAt((a.right() + b.left()) / 2)) {
+                                        if (exposedStaffRule(labels, gray, width, height, a.right(), b.left(),
+                                                a.cap(), b.cap(), first.binding.bottom(), first.binding.gap(), work)) return false;
+                                    }
                                     // A proved shaft in another direction is distinct voice
                                     // context.
                                     // An authenticated same-lane head with no unique owned shaft is
@@ -2994,6 +3001,53 @@ public final class PrintedBeamSource {
             byte[] raw, int w, int h, int x, int y, double gap, Work work) {
         return (raw[y * w + x] & 255) < 165
                 || PrintedBeamRawContrast.faint(raw, w, h, x, y, gap, false, work::take);
+    }
+
+    // A thin staff rule may connect two stem caps after paper correction.
+    // Require the same narrow strip outside the pair, with staff ownership
+    // throughout the gap. Any independent beam core keeps the normal path.
+    static boolean exposedStaffRule(byte[] labels, byte[] gray, int width, int height,
+            int left, int right, int capA, int capB, float bottom, float gap, Work work) {
+        if (!(gap >= 10 && gap <= 32) || right - left < 1.6f * gap
+                || right - left > 6 * gap || Math.abs(capA - capB) > .3f * gap) return false;
+        int rule = Math.round((bottom - (capA + capB) * .5f) / gap);
+        if (rule < 0 || rule > 4) return false;
+        int y = Math.round(bottom - rule * gap);
+        int radius = Math.round(.36f * gap), inset = Math.round(.55f * gap);
+        if (y < radius || y >= height - radius || left < 0 || right >= width
+                || Math.abs(capA - y) > radius || Math.abs(capB - y) > radius) return false;
+        int mid = (left + right) / 2;
+        work.take(2L * radius + 1);
+        int band = ruleBand(labels, gray, width, mid, y, radius, gap);
+        if (band < 0) return false;
+        int outside = Math.round(1.45f * gap);
+        work.take((right - left + 2L * outside + 3) * (2 * radius + 1));
+        for (int x = left + inset; x <= right - inset; x++)
+            if (x != mid && ruleBand(labels, gray, width, x, y, radius, gap) != band) return false;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int start = sign < 0 ? left : right;
+            int end = start + sign * outside;
+            if (end < 0 || end >= width) continue;
+            int run = 0;
+            for (int d = inset; d <= outside; d++) {
+                if (ruleBand(labels, gray, width, start + sign * d, y, radius, gap) != band) run = 0;
+                else if (++run >= .35f * gap) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int ruleBand(byte[] labels, byte[] gray, int width, int x, int y, int radius, float gap) {
+        int start = -1, end = -1;
+        for (int i = 0; i <= 2 * radius; i++) {
+            int at = (y + i - radius) * width + x;
+            if ((gray[at] & 255) >= 165) continue;
+            if (labels[at] != OmrMeasurePostProcessor.STAFF || i == 0 || i == 2 * radius) return -1;
+            if (start < 0) start = i;
+            else if (end != i - 1) return -1;
+            end = i;
+        }
+        return start < 0 || end - start + 1 > .31f * gap ? -1 : start * 32 + end;
     }
 
     private static int carrier(

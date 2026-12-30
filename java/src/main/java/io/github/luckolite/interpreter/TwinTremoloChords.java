@@ -329,6 +329,7 @@ final class TwinTremoloChords {
             break;
         }
         if (!tied) return page;
+        List<ScoreRestEvent> rests = null;
         var removed = new java.util.BitSet();
         var revised = new java.util.HashMap<Integer, ScoreNoteEvent>();
         for (int end = notes.size(); end >= 4;) {
@@ -359,6 +360,11 @@ final class TwinTremoloChords {
                 if (shaft < 0) continue;
                 int valley = doubleStroke(ink, w, shaft, top, gap);
                 if (valley < 0) continue;
+                ScoreRestEvent opening = null;
+                if (last == i + 3 && i == end + 2 && notes.get(i + 2).articulations() == NoteArticulation.STACCATO
+                        && notes.get(end).beamCount() == 1 && notes.get(end + 1).beamCount() == 1
+                        && !page.clockContextSource().ownsNote(end) && !page.clockContextSource().ownsNote(end + 1))
+                    opening = openingEighth(ink, w, h, box, notes.get(end), top, upper.staffStep(), gap);
                 boolean clear = true;
                 for (int j = i; j < last; j++) {
                     var note = notes.get(j);
@@ -369,8 +375,8 @@ final class TwinTremoloChords {
                             || Math.abs(note.pageY() * h - valley) > .86f * gap
                             || slurEndpoint(page, j)
                             || note.articulations() != 0 && (last != i + 3
-                            || Math.abs(note.pageY() * h - valley) > .42f * gap
-                            || !sharedDots(page, inherited, end, i, width, gap)))) {
+                            || Math.abs(note.pageY() * h - valley) > .42f * gap + .5f
+                            || !sharedDots(page, inherited, end, i, width, gap, opening != null)))) {
                         clear = false;
                         break;
                     }
@@ -383,6 +389,11 @@ final class TwinTremoloChords {
                     revised.put(j, note.withBeamAndStem(0, 1, ScoreNoteEvent.DURATION_QUARTER)
                             .withArticulations(NoteOrnament.withTremolo(note.articulations(), 2)));
                 }
+                if (opening != null) {
+                    if (rests == null) rests = new ArrayList<>(page.rests());
+                    rests.add(opening);
+                    for (int j = end; j < i; j++) revised.put(j, notes.get(j).withLeadingRest(.5f));
+                }
                 removed.set(i + 2, last);
                 break;
             }
@@ -394,14 +405,39 @@ final class TwinTremoloChords {
             kept.add(revised.getOrDefault(i, notes.get(i)));
             owners.add(i);
         }
-        return page.withNotes(kept, owners).withClockContextSource(
-                page.clockContextSource().withoutNoteObservations(revised.keySet()).withoutUnownedNotes(removed));
+        var result = page.withNotes(kept, owners);
+        if (rests != null) result = result.withRests(rests);
+        var clock = page.clockContextSource().withoutNoteObservations(revised.keySet()).withoutUnownedNotes(removed);
+        return result.withClockContextSource(rests == null ? clock : clock.withRestCount(rests.size()));
+    }
+
+    // The preceding dyad may follow an unclaimed eighth rest. Accept only
+    // one compact cluster of complete glyphs on the middle staff line.
+    private static ScoreRestEvent openingEighth(byte[] ink, int w, int h, MeasureRegion box,
+            ScoreNoteEvent first, int top, int step, float gap) {
+        float left = box.left() * w, width = (box.right() - box.left()) * w;
+        float onset = width * first.positionInMeasure();
+        if (onset < 2.5f * gap || onset > 5 * gap || left + onset >= w) return null;
+        int mid = Math.round(top + (step - 4) * .5f * gap);
+        if (mid < 3 * gap || mid + 2 * gap >= h) return null;
+        int start = -1, end = -1, row = 0;
+        int limit = Math.max(Math.round(left + .8f * gap), (int) gap + 2);
+        for (int x = limit; x < left + onset - gap; x++) {
+            for (int y = mid - 2; y <= mid + 2; y++) {
+                if (!OmrMeasurePostProcessor.isolatedEighthInk(ink, w, x, y, gap)) continue;
+                if (start < 0) { start = x; row = y; }
+                end = x;
+            }
+        }
+        if (end <= start || end - start > .5f * gap) return null;
+        return new ScoreRestEvent(first.measureIndex(), ((start + end) * .5f - left) / width,
+                (float) row / h, 1.8f * gap / h, 0, 1, .5);
     }
 
     // The four dots can also mark the slash candidate as staccato. Require
     // unanimous ownership and a complete, independent count of dyad attacks.
     private static boolean sharedDots(ScorePageInterpretation page, ScoreMeterChange inherited,
-            int first, int chord, float width, float gap) {
+            int first, int chord, float width, float gap, boolean opening) {
         var notes = page.notes();
         int bar = notes.get(chord).measureIndex();
         if ((chord - first) % 2 != 0 || bar == 0 && page.openingPickup()
@@ -412,7 +448,7 @@ final class TwinTremoloChords {
         var meter = inherited;
         for (var change : page.meterChanges()) if (change.measureIndex() <= bar) meter = change;
         if (meter == null) return false;
-        double beats = 1;
+        double beats = opening ? 1.5 : 1;
         for (int i = first; i < chord; i += 2) {
             var a = notes.get(i);
             var b = notes.get(i + 1);
@@ -508,6 +544,12 @@ final class TwinTremoloChords {
         int separation = Math.round(.43f * gap);
         int left = valley(ink, w, x, top, gap, near, far, separation, -1);
         int right = valley(ink, w, x, top, gap, near, far, separation, 1);
+        if (right >= 0 && left >= 0 && left < right && separation > 2) {
+            // A staff line can win over the true valley on one side.
+            // Recheck both sides at the same adjacent pixel spacing.
+            left = valley(ink, w, x, top, gap, near, far, separation - 1, -1);
+            right = valley(ink, w, x, top, gap, near, far, separation - 1, 1);
+        }
         if (right < 0 || left - right < .16f * gap || left - right > .84f * gap) return -1;
         // A bridge to another shaft takes precedence over a tremolo.
         for (int side = -1; side <= 1; side += 2) {

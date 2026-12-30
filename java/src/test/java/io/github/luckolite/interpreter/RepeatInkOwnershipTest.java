@@ -46,4 +46,19 @@ public class RepeatInkOwnershipTest {
         assertFalse(PrintedRepeatNavigation.provesImplicitBeginning(score, List.of(), img, W, H, 1));
         assertFalse(PrintedRepeatNavigation.provesImplicitBeginning(score, List.of(), paper(), W, H, 0));
     }
+
+    @Test public void blurredClosingRuleMustStillHaveTwoDistinctCores() {
+        var ink = paper();
+        for (int y = 80; y <= 144; y += 16) Arrays.fill(ink, y * W + 100, y * W + 255, (byte) 0);
+        for (int y : new int[]{104, 120}) for (int dy = -2; dy <= 2; dy++)
+            Arrays.fill(ink, (y + dy) * W + 218, (y + dy) * W + 223, (byte) 0);
+        for (int y = 80; y <= 144; y++)
+            Arrays.fill(ink, y * W + 235, y * W + 254, (byte) 0);
+        assertFalse(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 220, 120, 16));
+        for (int y = 80; y <= 144; y++)
+            Arrays.fill(ink, y * W + 239, y * W + 242, (byte) 155);
+        assertTrue(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 220, 120, 16));
+        assertTrue(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 220, 104, 16));
+        assertFalse(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 199, 120, 16));
+    }
 }

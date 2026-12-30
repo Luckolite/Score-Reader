@@ -29,9 +29,16 @@ final class StemOwnedBeamlet {
                     x + side * Math.round(gap * 1.05f), tip, direction, gap);
             float[] opposite = bands(gray, width, height,
                     x - side * Math.round(gap * .58f), tip, direction, gap);
-            if (continuation.length != 1 || opposite.length != 1
-                    || Math.abs(continuation[0] - last[0]) > gap * .28f
-                    || Math.abs(opposite[0] - first[0]) > gap * .48f) continue;
+            if (continuation.length != 1
+                    || Math.abs(continuation[0] - last[0]) > gap * .28f) continue;
+            if (opposite.length == 0) {
+                // At a group end the primary ends on this shaft too. Check for
+                // clear paper beyond it and an uninterrupted rail into the group.
+                if (!terminal(gray, width, height, x, tip, direction, side, gap,
+                        first[0], continuation[0])) continue;
+            } else if (opposite.length != 1 || Math.abs(opposite[0] - first[0]) > gap * .48f) {
+                continue;
+            }
 
             // The inside core must meet this shaft. Reject a white break or a neighboring flag.
             float root = first[1] - (last[1] - first[1]) * (.24f / .34f);
@@ -48,6 +55,22 @@ final class StemOwnedBeamlet {
             if (attached) return true;
         }
         return false;
+    }
+
+    private static boolean terminal(byte[] gray, int width, int height, int x, int tip,
+            int direction, int side, float gap, float first, float continuation) {
+        int end = Math.round(gap * 1.3f);
+        float[] far = bands(gray, width, height, x + side * end, tip, direction, gap);
+        if (far.length != 1 || Math.abs(far[0] - continuation) > gap * .16f) return false;
+        for (int dx = 0; dx <= end; dx++) {
+            float center = first + (far[0] - first) * (dx / gap - .24f) / 1.06f;
+            if (!ink(gray, width, height, x + side * dx, tip - direction * Math.round(center)))
+                return false;
+            if (dx >= gap * .40f && dx <= gap * .72f
+                    && ink(gray, width, height, x - side * dx, tip - direction * Math.round(first)))
+                return false;
+        }
+        return true;
     }
 
     private static float[] bands(

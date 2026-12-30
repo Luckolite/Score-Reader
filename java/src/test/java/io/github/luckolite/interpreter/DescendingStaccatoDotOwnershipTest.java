@@ -133,10 +133,18 @@ public class DescendingStaccatoDotOwnershipTest {
         assertEquals(1, returningStep(true, false, true, false));
         assertEquals(1, returningStep(true, true, false, false));
         assertEquals(1, returningStep(true, true, true, true));
+        assertEquals(0, returningStep(true, true, true, false, true));
+        assertEquals(1, returningStep(true, true, false, false, true));
+        assertEquals(1, returningStep(true, true, true, true, true));
     }
 
     private static int returningStep(boolean firstMark, boolean lastMark, boolean complete, boolean augmentation)
             throws Exception {
+        return returningStep(firstMark, lastMark, complete, augmentation, false);
+    }
+
+    private static int returningStep(boolean firstMark, boolean lastMark, boolean complete, boolean augmentation,
+            boolean offset) throws Exception {
         var gray = new byte[WIDTH * HEIGHT];
         Arrays.fill(gray, (byte) 255);
         var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
@@ -149,7 +157,10 @@ public class DescendingStaccatoDotOwnershipTest {
             rectangle(gray, x - 11, y, x - 9, 128);
             neighbors.add(ctor.newInstance(280, x - 11, x + 11, y - 8, y + 8, (float) x, (float) y));
         }
-        twoRails(gray, 30, complete ? 98 : 65, 128);
+        if (offset) {
+            rectangle(gray, 30, 120, complete ? 98 : 65, 128);
+            rectangle(gray, 30, 104, complete ? 98 : 65, 112);
+        } else twoRails(gray, 30, complete ? 98 : 65, 128);
         if (firstMark) oval(gray, 41, 46, 3, 3);
         if (lastMark) oval(gray, 109, 46, 3, 3);
         oval(gray, augmentation ? 61 : 74, 55, 3, 3);

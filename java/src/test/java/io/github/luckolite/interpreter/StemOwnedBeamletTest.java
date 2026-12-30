@@ -42,6 +42,24 @@ public class StemOwnedBeamletTest {
     }
 
     @Test
+    public void terminalHookNeedsClearPaperAndContinuousPrimary() {
+        for (int direction : new int[] {-1, 1}) {
+            for (int side : new int[] {-1, 1}) {
+                int[] shaft = {X, TIP, direction};
+                byte[] gray = drawing(side, direction, Math.min(0, side * 12), Math.max(0, side * 12));
+                for (int y = 0; y < HEIGHT; y++)
+                    for (int dx = 1; dx <= 32; dx++) gray[y * WIDTH + X - side * dx] = (byte) 255;
+                assertTrue(StemOwnedBeamlet.proves(gray, WIDTH, HEIGHT, shaft, GAP));
+                paint(gray, X - side * 8, 6, direction);
+                assertFalse(StemOwnedBeamlet.proves(gray, WIDTH, HEIGHT, shaft, GAP));
+                gray[(TIP - direction * 6) * WIDTH + X - side * 8] = (byte) 255;
+                for (int y = 0; y < HEIGHT; y++) gray[y * WIDTH + X + side * 14] = (byte) 255;
+                assertFalse(StemOwnedBeamlet.proves(gray, WIDTH, HEIGHT, shaft, GAP));
+            }
+        }
+    }
+
+    @Test
     public void refusesDetachedInkAndAThinStaffRule() {
         var shaft = new int[] {X, TIP, 1};
         assertFalse(StemOwnedBeamlet.proves(drawing(1, 1, -12, -3), WIDTH, HEIGHT, shaft, GAP));

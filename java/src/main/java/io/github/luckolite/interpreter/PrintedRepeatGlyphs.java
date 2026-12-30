@@ -1057,7 +1057,13 @@ final class PrintedRepeatGlyphs {
             if ((ink[at] & 255) >= 140 || (ink[at - flank] & 255) < 170 || (ink[at + flank] & 255) < 170)
                 continue;
             float middle = (y + other) * .5f;
-            var inner = repeatInner(bars(ink, w, h, x, middle, gap, gap, 1), x, gap);
+            var pair = bars(ink, w, h, x, middle, gap, gap, 1);
+            // Blur can fill the narrow slit. Only retry a single broad stroke
+            // and still require separate thin and heavy cores plus staff lines.
+            if (pair.size() == 1 && pair.get(0).width() >= gap * 1.1f
+                    && pair.get(0).width() <= gap * 1.9f)
+                pair = bars(ink, w, h, x, middle, gap, gap, 1, 140);
+            var inner = repeatInner(pair, x, gap);
             if (inner != null && inner.center() - x < gap * 1.1f
                     && (staffRails(ink, w, h, x, middle, gap, 1)
                         || staffRails(ink, w, h, x, middle, gap, 1,

@@ -91,4 +91,20 @@ public final class LineCrossingRestTest {
         for (int y = 87; y <= 98; y++) Arrays.fill(missing, y * W + 75, y * W + 96, (byte) 255);
         assertEquals(1, find(List.of(opening, a, b, interior, c, d), ink, missing).size());
     }
+
+    @Test public void aStemlessDoubleBeamNeedsBothNeighboringChordsAndBothTails() {
+        var left = new ScoreNoteEvent(0, .25f, 0, 0, 1, .72f, false, 0, 2);
+        var lower = new ScoreNoteEvent(0, .25f, -2, 0, 1, .81f, false, 0, 2);
+        var right = new ScoreNoteEvent(0, .75f, 0, 0, 1, .72f, false, 0, 1);
+        var bass = new ScoreNoteEvent(0, .75f, -2, 0, 1, .81f, false, 0, 1);
+        var hook = cap.withBeamAndStem(2, 0, 0);
+        var group = List.of(left, lower, hook, right, bass);
+        var prepared = figure(true, 255);
+        var raw = figure(true, 169);
+        assertEquals(1, find(group, prepared, raw).size());
+        assertTrue(find(group, prepared, figure(false, 169)).isEmpty());
+        assertTrue(find(group.subList(1, 5), prepared, raw).isEmpty());
+        assertTrue(find(group.subList(0, 4), prepared, raw).isEmpty());
+        assertTrue(find(List.of(left, lower, hook.withStemDirection(1), right, bass), prepared, raw).isEmpty());
+    }
 }

@@ -108,4 +108,26 @@ public final class MeasuredChordStrokesTest {
                 marked(dot, dot, dot, 140, 3), marked(dot, dot, dot, 140, 1)))
             assertSame(original, read(original));
     }
+    @Test public void openingEighthMustBeVisibleBeforeAStaccatoStrokeCanCompleteTheBar() {
+        draw(4, 1, false);
+        int dot = NoteArticulation.STACCATO;
+        var original = marked(dot, dot, dot, 140, 2);
+        var two = new ScorePageInterpretation(original.measures(), original.notes().subList(2, 7))
+                .withMeterChanges(original.meterChanges());
+        assertSame(two, read(two));
+        for (int y = 127; y <= 137; y++) Arrays.fill(ink, y * W + 38, y * W + 55, (byte) 0);
+        assertSame(two, read(two));
+        for (int y = 138; y <= 156; y++) {
+            int x = 50 - Math.round(.66f * (y - 140));
+            Arrays.fill(ink, y * W + x - 3, y * W + x + 4, (byte) 0);
+        }
+        var after = read(two);
+        assertEquals(4, after.notes().size());
+        assertEquals(1, after.rests().size());
+        assertEquals(.5, after.rests().get(0).durationBeats(), 0);
+        assertEquals(.5, after.notes().get(0).leadingRestBeats(), 0);
+        assertEquals(.5, after.notes().get(1).leadingRestBeats(), 0);
+        assertEquals(2, NoteOrnament.tremoloBeams(after.notes().get(2).articulations()));
+        assertSame(after, read(after));
+    }
 }

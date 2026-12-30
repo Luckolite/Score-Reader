@@ -35,4 +35,20 @@ public final class OpeningRuleOwnershipTest {
         assertFalse(CaptionedRepeatEdge.heavyOpening(ink, ink, 400, 240, 111, 120, 16, 98, 108, 90, 110));
         assertFalse(CaptionedRepeatEdge.heavyOpening(ink, raster(false), 400, 240, 111, 120, 16, 98, 108, 90, 110));
     }
+
+    @Test public void shiftedClosingRuleOwnsOnlyItsHeavyInkOnBothPlanes() {
+        var ink = mirrored(true);
+        var source = ink.clone();
+        assertTrue(CaptionedRepeatEdge.heavyOpening(ink, source, 400, 240, 273, 120, 16, 292, 302, 93, 107));
+        assertTrue(CaptionedRepeatEdge.heavyOpening(ink, source, 400, 240, 273, 120, 16, 292, 303, 119, 145));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(ink, mirrored(false), 400, 240, 273, 120, 16, 292, 302, 93, 107));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(ink, source, 400, 240, 273, 120, 16, 291, 308, 119, 145));
+    }
+
+    private static byte[] mirrored(boolean dots) {
+        var input = raster(dots);
+        var output = new byte[input.length];
+        for (int i = 0; i < input.length; i++) output[i] = input[i + 399 - 2 * (i % 400)];
+        return output;
+    }
 }

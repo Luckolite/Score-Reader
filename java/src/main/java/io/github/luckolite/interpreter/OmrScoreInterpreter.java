@@ -13403,7 +13403,7 @@ final class OmrScoreInterpreter {
                 var staff = nearestHeadStaff(staffs, mask.centerY);
                 if (staff == null || staff.count != 1 || mask.maxX - mask.minX > 1.2f * staff.gap) return false;
                 for (var bar : bars) {
-                    if (Math.abs(mask.centerX - bar.left() * width) > 1.4f * staff.gap
+                    if (Math.abs(mask.centerX - bar.left() * width) > 1.75f * staff.gap
                             || mask.centerY < bar.top() * height || mask.centerY > bar.bottom() * height) continue;
                     var lane = headerPrintedFrame(staff, mask.centerX);
                     if (CaptionedRepeatEdge.heavyOpening(prepared, original, width, height,
@@ -70695,7 +70695,7 @@ final class OmrScoreInterpreter {
     // head's own upstem. A detached mark or a competing stroke stays separate.
     private static boolean returningFlagTip(byte[] labels, byte[] gray, byte[] raw, int width, int height,
             Component head, Component dot, float gap) {
-        if (!(gap >= 5 && gap <= 12) || dot.area > .10f * gap * gap
+        if (!(gap >= 5 && gap <= 24) || dot.area > .10f * gap * gap
                 || dot.maxX - dot.minX > .35f * gap || dot.maxY - dot.minY > .35f * gap
                 || dot.centerY > head.centerY - .2f * gap || dot.centerY < head.centerY - .8f * gap
                 || dot.centerX < head.maxX + .35f * gap || dot.centerX > head.maxX + 1.2f * gap
@@ -70704,12 +70704,18 @@ final class OmrScoreInterpreter {
         int top = Math.round(head.centerY - 3 * gap);
         int edge = Math.round(head.centerY - .65f * gap);
         if (top < 0 || head.maxX < 2 || dot.maxY >= height || dot.maxX + 1 >= width) return false;
-        int trace = Math.round(dot.centerX);
+        // At higher resolution a staff stripe can divide the returning
+        // arc into several symbol runs. Require the full outward bow,
+        // continuous ink in both planes and a separate supporting shaft.
+        boolean wide = gap > 12;
+        int trace = Math.round(dot.centerX), outer = trace, rules = 0;
+        int limit = Math.min(width - 1, dot.maxX + (wide ? Math.round(.5f * gap) : 1));
         for (int y = dot.maxY; y >= top; y--) {
-            int best = -1, tone = 120;
-            for (int x = Math.max(head.maxX - 1, trace - 1); x <= Math.min(dot.maxX + 1, trace + 1); x++) {
+            int best = -1, tone = wide ? 145 : 120;
+            for (int x = Math.max(head.maxX - 1, trace - 1); x <= Math.min(limit, trace + 1); x++) {
                 int at = y * width + x;
-                if (labels[at] != OmrMeasurePostProcessor.SYMBOL) continue;
+                if (labels[at] != OmrMeasurePostProcessor.SYMBOL
+                        && !(wide && labels[at] == OmrMeasurePostProcessor.STAFF)) continue;
                 int shade = Math.max(gray[at] & 255, raw[at] & 255);
                 if (shade < tone) {
                     best = x;
@@ -70717,8 +70723,11 @@ final class OmrScoreInterpreter {
                 }
             }
             if (best < 0 || y >= dot.minY && (best < dot.minX || best > dot.maxX)) return false;
+            if (wide && labels[y * width + best] == OmrMeasurePostProcessor.STAFF) rules++;
+            outer = Math.max(outer, best);
             trace = best;
         }
+        if (wide && (outer < dot.centerX + .25f * gap || rules > .55f * gap)) return false;
         if (Math.abs(trace - head.maxX) > .25f * gap) return false;
         for (int x = trace - 1; x <= trace + 1; x++) {
             int shaft = 0;
@@ -72147,10 +72156,10 @@ final class OmrScoreInterpreter {
         int[] b = attachedRawStem(gray, width, height, following, gap);
         int[] c = attachedRawStem(gray, width, height, third, gap);
         if (a == null || b == null || c == null || a[2] != 1 || b[2] != 1 || c[2] != 1) return false;
-        // At a turn, allow half a pixel of quantization in the rail sampling.
-        // Both adjacent spans must resolve at the same scale.
-        for (int i = 0; i <= (turn ? 2 : 0); i++) {
-            float scale = gap + (i == 0 ? 0 : i == 1 ? -.5f : .5f);
+        // Separately rounded stem tips and inner rails can be a pixel apart.
+        // At a turn both spans must still resolve at the same scale.
+        for (int i = 0; i <= (turn ? 3 : 0); i++) {
+            float scale = gap + (i == 0 ? 0 : i == 1 ? -.5f : i == 2 ? .5f : 1f);
             if (twoSharedBeamRails(gray, width, height, a, b, scale, 1.72f)
                     && twoSharedBeamRails(gray, width, height, b, c, scale, 1.72f)) return true;
         }

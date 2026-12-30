@@ -201,4 +201,28 @@ public class FlagStemDotOwnershipTest {
         assertFalse(ownsReturn(true, false, true, false));
         assertFalse(ownsReturn(true, false, false, true));
     }
+
+    @Test public void staffCrossingsPreserveTheReturnOnlyWithAContinuousBow() throws Exception {
+        byte[] labels = new byte[W * H], ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 60; y <= 98; y++) {
+            labels[y * W + X - 1] = OmrMeasurePostProcessor.STEM_OR_REST;
+            ink[y * W + X - 1] = 110;
+            int x = X - 1 + Math.min(14, Math.min(y - 60, 7 + (98 - y) / 2));
+            int at = y * W + x;
+            labels[at] = y == 82 || y == 98 ? OmrMeasurePostProcessor.STAFF : OmrMeasurePostProcessor.SYMBOL;
+            ink[at] = 90;
+        }
+        Object head = IncomingTieGridScenes.make("Component", 200, X - 20, X, 97, 119, X - 10f, 108f);
+        Object dot = IncomingTieGridScenes.make("Component", 13, X + 6, X + 9, 95, 98, X + 7f, 96f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("returningFlagTip", byte[].class,
+                byte[].class, byte[].class, int.class, int.class, head.getClass(), dot.getClass(), float.class);
+        method.setAccessible(true);
+        byte[] raw = ink.clone();
+        assertEquals(true, method.invoke(null, labels, ink, raw, W, H, head, dot, G));
+        raw[91 * W + X + 9] = (byte) 255;
+        assertEquals(false, method.invoke(null, labels, ink, raw, W, H, head, dot, G));
+        for (int y = 60; y < 95; y++) labels[y * W + X - 1] = 0;
+        assertEquals(false, method.invoke(null, labels, ink, ink.clone(), W, H, head, dot, G));
+    }
 }

@@ -29,7 +29,7 @@ final class CaptionedRepeatEdge {
         if (prepared == source || source == null || gap < 8 || gap > 32
                 || left > right || top > bottom || right - left > 1.2f * gap
                 || top < mid - 2.2f * gap || bottom > mid + 2.2f * gap
-                || right < edge - gap || left > edge + gap) return false;
+                || right < edge - gap || left > edge + 1.5f * gap) return false;
         // The center of a covered mask has to lie on a broad vertical
         // stroke. Skip the staff fit for isolated noteheads and thin stems.
         if (prepared == null || prepared.length != (long) w * h
@@ -41,9 +41,13 @@ final class CaptionedRepeatEdge {
                     || (prepared[at + offset] & 255) < 158)) hits++;
         }
         if (hits < 3) return false;
-        var a = find(prepared, w, h, edge, mid, gap, false);
+        // A closing repeat can extend into the next box when the divider
+        // lands on the dots. Search from the mask for the reversed rail pair.
+        var a = left > edge + gap ? null : find(prepared, w, h, edge, mid, gap, false);
+        boolean closing = !covers(a, left, right, gap) && x > edge + gap;
+        if (closing) a = find(prepared, w, h, x, mid, gap, true);
         if (!covers(a, left, right, gap)) return false;
-        var b = find(source, w, h, edge, mid, gap, false);
+        var b = find(source, w, h, closing ? x : edge, mid, gap, closing);
         return covers(b, left, right, gap) && Math.abs(a.x - b.x) * w <= .16f * gap
                 && Math.abs(a.staffCenter - b.staffCenter) <= .25f * gap
                 && Math.abs(a.dots.x - b.dots.x) <= .18f * gap;
