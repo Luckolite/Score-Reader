@@ -43,4 +43,16 @@ public class DetachedWordHeadTest {
         for (int y = 84; y < 100; y++) Arrays.fill(merged, y * 240 + 92, y * 240 + 96, (byte) 40);
         assertFalse(OmrScoreInterpreter.joinedWordCore(merged, 240, 160, 78, 92, 54, 16));
     }
+
+    @Test public void onlyCorrectedInkMayRetryAWeakBridge() {
+        byte[] clear = word(true, false), bridged = clear.clone();
+        for (int y = 84; y < 100; y++) Arrays.fill(bridged, y * 240 + 92, y * 240 + 96, (byte) 92);
+        assertFalse(OmrScoreInterpreter.joinedWordCore(bridged, 240, 160, 78, 92, 54, 16));
+        assertTrue(OmrScoreInterpreter.joinedWordPair(clear, bridged, 240, 160, 78, 92, 54, 16));
+        assertFalse(OmrScoreInterpreter.joinedWordPair(bridged, clear, 240, 160, 78, 92, 54, 16));
+        assertFalse(OmrScoreInterpreter.joinedWordPair(clear, word(true, true), 240, 160, 78, 92, 54, 16));
+        assertFalse(OmrScoreInterpreter.joinedWordPair(clear, word(false, false), 240, 160, 78, 92, 54, 16));
+        for (int y = 84; y < 100; y++) Arrays.fill(bridged, y * 240 + 92, y * 240 + 96, (byte) 60);
+        assertFalse(OmrScoreInterpreter.joinedWordPair(clear, bridged, 240, 160, 78, 92, 54, 16));
+    }
 }

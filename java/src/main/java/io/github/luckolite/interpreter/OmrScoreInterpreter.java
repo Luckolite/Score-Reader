@@ -10158,14 +10158,27 @@ final class OmrScoreInterpreter {
         if (detachedWordInk(source, width, height, x, y, bottom, gap)) return true;
         return gray != source && y >= bottom + 1.5f * gap
                 && attachedRawStem(source, width, height, head, gap) == null
-                && joinedWordCore(source, width, height, x, y, bottom, gap)
-                && joinedWordCore(gray, width, height, x, y, bottom, gap);
+                && joinedWordPair(source, gray, width, height, x, y, bottom, gap);
+    }
+
+    static boolean joinedWordPair(byte[] source, byte[] gray, int width, int height,
+            int x, int y, float bottom, float gap) {
+        // Page-level whitening can darken a narrow bridge between letters.
+        // Retry only the corrected plane after independent original-ink proof.
+        return joinedWordCore(source, width, height, x, y, bottom, gap)
+                && (joinedWordCore(gray, width, height, x, y, bottom, gap)
+                    || joinedWordCore(gray, width, height, x, y, bottom, gap, 85));
     }
 
     // Blur can join a lyric into one wide shape. Only split the dark
     // interior of a complete, detached shape, preserving any stem or
     // ledger that would otherwise disappear at the lower threshold.
     static boolean joinedWordCore(byte[] ink, int w, int h, int x, int y, float bottom, float gap) {
+        return joinedWordCore(ink, w, h, x, y, bottom, gap, 95);
+    }
+
+    private static boolean joinedWordCore(byte[] ink, int w, int h, int x, int y, float bottom,
+            float gap, int cutoff) {
         var shapes = PrintedTempoInk.scanCompleteComponents(ink, w, h,
                 Math.round(x - 7 * gap), Math.round(x + 7 * gap),
                 Math.round(bottom), Math.round(bottom + 4.5f * gap));
@@ -10180,7 +10193,7 @@ final class OmrScoreInterpreter {
             for (int row = 1; row < height - 1; row++) {
                 int base = (shape.top + row - 1) * w + shape.left - 1;
                 for (int col = 1; col < width - 1; col++)
-                    if ((ink[base + col] & 255) < 95) core[row * width + col] = 0;
+                    if ((ink[base + col] & 255) < cutoff) core[row * width + col] = 0;
             }
             var groups = PrintedTempoInk.scanCompleteComponents(core, width, height, 0, width - 1, 0, height - 1);
             groups.removeIf(c -> c.area < .18f * gap * gap);
@@ -80411,6 +80424,7 @@ final class OmrScoreInterpreter {
         int[] clipped = beforeTail != attached && attached[2] == 1
                 && beforeTail[1] - head.centerY <= 7 * gap
                 && (gray[(attached[1] + 1) * width + attached[0]] & 255) < 205 ? attached : null;
+        attached = flagBeforeLettering(labels, gray, width, height, head, staff, attached);
         attached = stemToReturningFlag(labels, gray, width, height, head, gap, attached);
         if (voiceStem == null && faintStem == null && !smallHead)
             attached =
@@ -82047,6 +82061,40 @@ final class OmrScoreInterpreter {
             if (count == 2) return true;
         }
         return false;
+    }
+
+    // A printed letter below a down flag can continue its shaft through a
+    // blurred gap. Only shorten the trace when the earlier tip owns two hooks.
+    private static int[] flagBeforeLettering(byte[] labels, byte[] gray, int width, int height,
+            Component head, Staff staff, int[] stem) {
+        float gap = staff.gap;
+        if (stem == null || stem[2] != 1 || gap < 9 || gray == null || labels == null
+                || stem[1] - head.centerY < gap * 4.5f || stem[1] - head.centerY > gap * 7
+                || stem[0] < 1 || stem[0] + gap * 2 >= width
+                || Math.abs(stem[0] - head.minX) > gap * .28f) return stem;
+        int x = stem[0], tail = stem[1];
+        int tip = StemStrokeEvidence.findStemEnd(labels, width, x, false,
+                Math.round(head.centerY + gap * 2), tail);
+        if (tip - head.centerY < gap * 2.75f || tip - head.centerY > gap * 4.25f
+                || tail - tip < gap * 1.15f) return stem;
+        int symbols = 0;
+        for (int y = tip + 1; y <= tail; y++)
+            if (labels[y * width + x] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+        if (symbols < (tail - tip) * .8f) return stem;
+        int drift = Math.round(gap * .2f);
+        for (int y = tip - drift; y <= tip + drift; y++) {
+            int at = y * width + x;
+            if ((gray[at] & 255) < 150 || (gray[at - 1] & 255) < 150
+                    || (gray[at + 1] & 255) < 150) continue;
+            int end = y - 1;
+            while (end >= tip - drift && (gray[end * width + x] & 255) >= 145) end--;
+            if (end < tip - drift || !hasCurvedFlag(labels, gray, width, height, head, gap, x, end, false))
+                continue;
+            if (adjacentFlagRoots(gray, labels, width, height, x,
+                    Math.max(0, end - Math.round(gap * 2.1f)), end + drift, staff, true))
+                return new int[] {x, end, 1};
+        }
+        return stem;
     }
 
     private static int[] stemBeforePaperTail(

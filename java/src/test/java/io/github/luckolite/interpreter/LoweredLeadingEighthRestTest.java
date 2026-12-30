@@ -62,4 +62,29 @@ public class LoweredLeadingEighthRestTest {
         assertNull(read(ink(false, true, true)));
         assertNull(read(ink(true, true, false)));
     }
+
+    @Test public void croppedUprightNeedsAThickStrokeAndAWideFoot() {
+        byte[] page = new byte[W * H];
+        Arrays.fill(page, (byte) 245);
+        for (int y = 245; y <= 278; y++)
+            Arrays.fill(page, y * W + 301, y * W + 307, (byte) 15);
+        assertFalse(RestShaftEvidence.uprightLetter(page, W, H, 295, 313, 245, 275, 20));
+        for (int y = 276; y <= 278; y++)
+            Arrays.fill(page, y * W + 295, y * W + 314, (byte) 15);
+        assertTrue(RestShaftEvidence.uprightLetter(page, W, H, 295, 313, 245, 275, 20));
+        for (int y = 245; y <= 275; y++)
+            Arrays.fill(page, y * W + 303, y * W + 307, (byte) 245);
+        assertFalse(RestShaftEvidence.uprightLetter(page, W, H, 295, 313, 245, 275, 20));
+    }
+
+    @Test public void inclinedEighthTailDoesNotOwnAnAdjacentBaseline() {
+        byte[] page = new byte[W * H];
+        Arrays.fill(page, (byte) 245);
+        for (int y = 245; y <= 275; y++) {
+            int x = 308 - (y - 245) / 3;
+            Arrays.fill(page, y * W + x, y * W + x + 5, (byte) 15);
+        }
+        Arrays.fill(page, 277 * W + 295, 277 * W + 315, (byte) 15);
+        assertFalse(RestShaftEvidence.uprightLetter(page, W, H, 295, 313, 245, 275, 20));
+    }
 }

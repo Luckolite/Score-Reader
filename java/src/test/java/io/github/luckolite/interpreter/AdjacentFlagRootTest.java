@@ -152,4 +152,39 @@ public class AdjacentFlagRootTest {
         assertArrayEquals(before, gray);
         assertArrayEquals(beforeLabels, labels);
     }
+
+    private int endBeforeType(boolean inner, boolean gap, boolean letter) throws Exception {
+        // A soft one-row neck can join a serif directly below the down flag.
+        band(99, 101, 30, 110);
+        if (gap) Arrays.fill(gray, 82 * W + 99, 82 * W + 102, (byte) 162);
+        for (int y = 30; y <= 110; y++) {
+            for (int x = 99; x <= 101; x++)
+                labels[y * W + x] = y > 82 && letter
+                        ? OmrMeasurePostProcessor.SYMBOL : OmrMeasurePostProcessor.STEM_OR_REST;
+        }
+        for (int tip : inner ? new int[]{73, 59} : new int[]{73}) {
+            band(101, 106, tip - 3, tip + 3);
+            for (int n = 0; n <= 16; n++) {
+                int x = 105 + Math.round(9 * (float) Math.sin(n * .10));
+                band(x, x + 2, tip - n - 2, tip - n + 1);
+            }
+        }
+        var frame = staff();
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = type.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var head = ctor.newInstance(240, 99, 119, 22, 38, 109f, 30f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("flagBeforeLettering", byte[].class,
+                byte[].class, int.class, int.class, type, frame.getClass(), int[].class);
+        method.setAccessible(true);
+        return ((int[]) method.invoke(null, labels, gray, W, H, head, frame,
+                new int[] {100, 110, 1}))[1];
+    }
+
+    @Test public void clipsOnlyAtAProvenDoubleFlagAboveSeparateType() throws Exception {
+        assertEquals(81, endBeforeType(true, true, true));
+        assertEquals(110, new AdjacentFlagRootTest().endBeforeType(false, true, true));
+        assertEquals(110, new AdjacentFlagRootTest().endBeforeType(true, false, true));
+        assertEquals(110, new AdjacentFlagRootTest().endBeforeType(true, true, false));
+    }
 }

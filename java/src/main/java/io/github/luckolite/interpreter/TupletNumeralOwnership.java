@@ -54,17 +54,24 @@ final class TupletNumeralOwnership {
                 if (Math.abs(end.left() - glyph.left()) <= .15f * h
                         && Math.abs(end.right() - glyph.right() - 1) <= .15f * h) return true;
         }
-        int start = 0, last = 0, count = 0, shortLetters = 0;
+        int start = 0, last = 0, count = 0, shortLetters = 0, ascenders = 0;
         boolean includes = false;
         for (var body : bodies) {
             if (body.joined()) continue;
+            boolean digit = Math.abs(body.left() - glyph.left()) <= .15f * h
+                    && Math.abs(body.right() - glyph.right() - 1) <= .15f * h && body.height() >= .84f * h;
             if (count == 0 || body.left() - last > .32f * h) {
-                count = shortLetters = 0;
+                // A number after a word may share its baseline across a word space.
+                // Require both lower-case bodies and an ascender before bridging it.
+                if (digit && count >= 3 && shortLetters >= 1
+                        && ascenders > 0 && count - ascenders >= 2
+                        && last - start >= 1.7f * h && body.left() - last <= 1.25f * h) return true;
+                count = shortLetters = ascenders = 0;
                 includes = false;
                 start = body.left();
             }
-            includes |= Math.abs(body.left() - glyph.left()) <= .15f * h
-                    && Math.abs(body.right() - glyph.right() - 1) <= .15f * h && body.height() >= .84f * h;
+            includes |= digit;
+            if (body.height() >= .9f * h) ascenders++;
             last = body.right();
             count++;
             if (body.height() <= .83f * h) shortLetters++;

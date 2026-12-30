@@ -4722,6 +4722,12 @@ final class SixteenthRestDetector {
                     if (duration == .25 && !eighth && RestShaftEvidence.ledgerStem(ownershipGray,
                             width, height, left, right, minY, maxY, center, staff, m, region, notes)) return;
                 }
+                if (!ordinary && staff.count() > 1 && eighth && duration == .5 && quarterBudget == null
+                        && (centerY - printedStaffCenter) * height > gap * 3.5f
+                        && RestShaftEvidence.uprightLetter(gray, width, height, left, right, minY, maxY, gap)
+                        && (ownershipGray == null || ownershipGray == gray
+                                || RestShaftEvidence.uprightLetter(
+                                        ownershipGray, width, height, left, right, minY, maxY, gap))) return;
                 if (farRaised && staff.index() > 0 && eighth && duration == .5 && quarterBudget == null
                         && printedStaffCenter * height - centerY * height > 5.5f * gap
                         && RestShaftEvidence.textBelowStem(gray, width, height, left, right, minY, maxY, gap)

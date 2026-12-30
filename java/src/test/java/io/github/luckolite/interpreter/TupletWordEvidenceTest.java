@@ -61,4 +61,22 @@ public final class TupletWordEvidenceTest {
         for (int y = 20; y < 40; y++) Arrays.fill(ink, y * W + 122, y * W + 130, (byte) 0);
         assertFalse(word());
     }
+
+    @Test public void wordSpaceRequiresACompleteMixedHeightWord() {
+        Arrays.fill(ink, (byte) 255);
+        loop(92, 20, 14, 20);
+        loop(59, 26, 11, 14);
+        loop(46, 20, 11, 20);
+        assertFalse(word());
+        loop(33, 26, 11, 14);
+        assertTrue(word());
+        for (int offset : new int[]{0, -7}) {
+            Arrays.fill(ink, (byte) 255);
+            loop(92, 20, 14, 20);
+            for (int x : new int[]{33, 46, 59}) loop(x + offset, 26, 11, 14);
+            assertFalse(word());
+            loop(46 + offset, 20, 11, 20);
+            assertTrue(word() == (offset == 0));
+        }
+    }
 }

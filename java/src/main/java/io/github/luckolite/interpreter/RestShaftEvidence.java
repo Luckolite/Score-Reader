@@ -9,6 +9,41 @@ import java.util.List;
 final class RestShaftEvidence {
     private RestShaftEvidence() {}
 
+    // A lowered search window can cut a capital into a hook-sized fragment.
+    // Require a heavy upright shank continuing into a broad foot below it.
+    static boolean uprightLetter(byte[] ink, int w, int h, int left, int right,
+            int top, int bottom, float gap) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 9 && gap <= 32)
+                || left < 0 || right >= w || top < 0 || bottom >= h
+                || right - left + 1 < gap * .7f || right - left + 1 > gap * 1.65f
+                || bottom - top + 1 < Math.round(gap * 1.45f) || bottom - top + 1 > gap * 1.95f) return false;
+        int start = top + Math.round(.36f * gap), end = bottom - Math.round(.05f * gap);
+        int thick = Math.max(3, Math.round(.2f * gap)), run = 0;
+        for (int x = left; x <= right; x++) {
+            int y = start;
+            while (y <= end && (ink[y * w + x] & 255) < 145) y++;
+            run = y > end ? run + 1 : 0;
+            if (run < thick) continue;
+            int base = x - thick / 2;
+            int span = Math.round(gap * .8f);
+            for (y = bottom - Math.round(.2f * gap); y <= bottom + Math.round(.36f * gap) && y < h; y++) {
+                int reach = Math.round(gap * .28f);
+                int low = Math.max(0, base - reach);
+                int high = Math.min(w - 1, base + reach);
+                for (int col = low; col <= high; col++) {
+                    if ((ink[y * w + col] & 255) >= 145) continue;
+                    int a = col, b = col;
+                    while (a > 0 && col - a < span && (ink[y * w + a - 1] & 255) < 145) a--;
+                    while (b + 1 < w && b - col < span && (ink[y * w + b + 1] & 255) < 145) b++;
+                    if (b - a + 1 >= span) return true;
+                    col = b;
+                }
+            }
+        }
+        return false;
+    }
+
+
     // A disconnected stem above two small, level letters can mimic a raised eighth.
     static boolean textBelowStem(byte[] ink, int w, int h, int left, int right,
             int top, int bottom, float gap) {
