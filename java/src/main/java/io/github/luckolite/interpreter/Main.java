@@ -245,7 +245,7 @@ public final class Main {
                 var raw = readFrame(labels, gray, decoderGray, width, height, annotations,
                         physicalPage, initialMeter, initialKey, standardViolin, false, meterProof);
                 if (!TablatureDecoder.hasPrintedAuthority(raw.tabs().recognized())
-                        && MeasureGridReview.stronger(grid, measureGrid(raw, width, height), raw.decoded().score().measures())) {
+                        && MeasureGridReview.strongerAcrossFrames(grid, measureGrid(raw, width, height), raw.decoded().score())) {
                     var candidate = finishPage(raw, width, height, annotations, physicalPage,
                             initialMeter, initialKey, standardViolin, null, raw.decoded().score());
                     if (MeasureGridReview.comparable(sourceHeads(result, width, height),
@@ -858,9 +858,7 @@ public final class Main {
             var evidence = measureGrid(fresh, target, h);
             boolean improvesGrid = primary != null
                     ? MeasureGridReview.prefers(primary, grid, alternate, evidence)
-                    : !alternate.measures().isEmpty() && alternate.notes().size() >= 12
-                        && alternate.multiRestGroups().isEmpty()
-                        && MeasureGridReview.stronger(grid, evidence, alternate.measures())
+                    : MeasureGridReview.strongerAcrossFrames(grid, evidence, alternate)
                         && MeasureGridReview.comparable(sourceHeads(original, width, height),
                                 sourceHeads(candidate, target, h));
             if (improvesGrid) {

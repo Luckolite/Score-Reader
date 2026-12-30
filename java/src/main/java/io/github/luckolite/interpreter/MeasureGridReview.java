@@ -10,7 +10,10 @@ import java.util.Set;
 final class MeasureGridReview {
     private MeasureGridReview() {}
 
-    record Evidence(int supported, int unsupported, int empty, List<Head> omittedRules) {
+    record Evidence(int supported, int unsupported, int empty, List<Head> omittedRules, boolean hasMultiRest) {
+        Evidence(int supported, int unsupported, int empty, List<Head> omittedRules) {
+            this(supported, unsupported, empty, omittedRules, false);
+        }
         Evidence(int supported, int unsupported) { this(supported, unsupported, 0); }
         Evidence(int supported, int unsupported, int empty) { this(supported, unsupported, empty, List.of()); }
         int omitted() { return omittedRules.size(); }
@@ -97,7 +100,8 @@ final class MeasureGridReview {
             }
         }
         return new Evidence(supported, unsupported, empty,
-                omittedRules(score, staffs, ink, source, width, height, disputedRows, internalRestBoundaries));
+                omittedRules(score, staffs, ink, source, width, height, disputedRows, internalRestBoundaries),
+                !score.multiRestGroups().isEmpty());
     }
 
     /** Search only inside written measure regions and use the original raster. */
@@ -342,8 +346,31 @@ final class MeasureGridReview {
     static boolean prefers(ScorePageInterpretation primary, Evidence original,
             ScorePageInterpretation candidate, Evidence alternate) {
         return stronger(original, alternate, candidate.measures()) && !candidate.measures().isEmpty()
-                && candidate.notes().size() >= 12 && candidate.multiRestGroups().isEmpty()
+                && candidate.notes().size() >= 12 && preservesMultiRests(primary, candidate)
                 && comparable(heads(primary), heads(candidate));
+    }
+
+    // Matching note heads cannot protect silent measures. Only compare printed rest
+    // positions in the same frame, and keep their staff and logical span intact.
+    private static boolean preservesMultiRests(ScorePageInterpretation primary, ScorePageInterpretation candidate) {
+        if (!primary.multiRestGroups().equals(candidate.multiRestGroups())) return false;
+        for (var group : primary.multiRestGroups()) {
+            int end = group.firstMeasureIndex() + group.measureCount();
+            for (int i = group.firstMeasureIndex(); i < end; i++) {
+                var a = primary.measures().get(i);
+                var b = candidate.measures().get(i);
+                if (Math.abs(a.left() - b.left()) > RADIUS || Math.abs(a.right() - b.right()) > RADIUS
+                        || Math.abs(a.top() - b.top()) > RADIUS || Math.abs(a.bottom() - b.bottom()) > RADIUS)
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    static boolean strongerAcrossFrames(Evidence original, Evidence alternate, ScorePageInterpretation candidate) {
+        return !original.hasMultiRest() && candidate.multiRestGroups().isEmpty()
+                && !candidate.measures().isEmpty() && candidate.notes().size() >= 12
+                && stronger(original, alternate, candidate.measures());
     }
 
     static boolean stronger(Evidence original, Evidence alternate, List<MeasureRegion> candidate) {

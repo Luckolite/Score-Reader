@@ -30,6 +30,26 @@ public final class MeasureGridReviewTest {
         assertEquals(0, evidence.empty());
         assertEquals(1, evidence.omitted());
         assertEquals(.6, evidence.omittedRules().get(0).x(), .01);
+        var split = new ArrayList<ScoreNoteEvent>();
+        for (int x = 140; x <= 330; x += 16)
+            split.add(new ScoreNoteEvent(x < 240 ? 1 : 2, (x - (x < 240 ? 120 : 240)) / 120f,
+                    4, 0, 1, .5f, false, 0));
+        var shortened = new ScorePageInterpretation(List.of(collapsed,
+                new MeasureRegion(.3f, .6f, .29f, .7f), new MeasureRegion(.6f, .9f, .29f, .7f)), split)
+                .withRests(List.of(ScoreRestEvent.fullMeasure(0, .5f, .5f, .05f, 0, 1)));
+        var alternate = MeasureGridReview.inspect(shortened, STAFFS, raster, WIDTH, HEIGHT);
+        assertFalse(MeasureGridReview.prefers(page, evidence, shortened, alternate));
+        assertFalse(MeasureGridReview.strongerAcrossFrames(evidence, alternate, shortened));
+        var retained = new ArrayList<ScoreNoteEvent>();
+        for (int x = 140; x <= 330; x += 16)
+            retained.add(new ScoreNoteEvent(x < 240 ? 2 : 3, (x - (x < 240 ? 120 : 240)) / 120f,
+                    4, 0, 1, .5f, false, 0));
+        var repaired = new ScorePageInterpretation(List.of(collapsed, collapsed,
+                shortened.measures().get(1), shortened.measures().get(2)), retained)
+                .withRests(page.rests()).withMultiRestGroups(page.multiRestGroups());
+        var corrected = MeasureGridReview.inspect(repaired, STAFFS, raster, WIDTH, HEIGHT);
+        assertTrue(MeasureGridReview.prefers(page, evidence, repaired, corrected));
+        assertFalse(MeasureGridReview.strongerAcrossFrames(evidence, corrected, repaired));
         assertTrue(evidence.needsDetail());
     }
 
