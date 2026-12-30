@@ -532,4 +532,123 @@ public class RetainedStackLobeOriginalTest {
         Arrays.fill(clipped, 132 * s.w, 145 * s.w, (byte) 255);
         assertFalse((boolean) test.invoke(null, s.gray, clipped, s.w, s.h, fragment, 16f, bars));
     }
+    @Test public void detachedDotNeedsWhiteShouldersInBothImages() {
+        for (int gap : new int[]{8, 10, 16, 22}) {
+            int x = 48, y = 32, w = 96;
+            byte[] ink = new byte[w*w];
+            Arrays.fill(ink, (byte) 255);
+            for (int j = y + gap; j <= y + gap + gap / 4; j++)
+                Arrays.fill(ink, j*w+x-1, j*w+x+2, (byte) 90);
+            byte[] raw = ink.clone();
+            assertTrue(OmrScoreInterpreter.detachedSpaceDot(ink, raw, w, w, x, y, gap));
+            for (int j = y + gap; j <= y + gap + gap / 4; j++)
+                Arrays.fill(raw, j*w+x, j*w+x+gap, (byte) 90);
+            assertFalse(OmrScoreInterpreter.detachedSpaceDot(ink, raw, w, w, x, y, gap));
+            assertFalse(OmrScoreInterpreter.detachedSpaceDot(raw, ink, w, w, x, y, gap));
+        }
+    }
+    @Test public void dotLikeEndsOfAnArcRemainTied() {
+        byte[] a = new byte[10000];
+        Arrays.fill(a, (byte) 255);
+        var b = a.clone();
+        assertTrue(OmrScoreInterpreter.clearDotInterval(a,b,100,30,22,60,22,15));
+        for (int x = 39; x <= 51; x++) b[40*100+x] = 45;
+        assertFalse(OmrScoreInterpreter.clearDotInterval(a,b,100,30,22,60,22,15));
+        assertFalse(OmrScoreInterpreter.clearDotInterval(b,a,100,30,22,60,22,15));
+    }
+
+
+    @Test public void requireTheRuleCurveStemAndHeadBeforeRejectingAPalePocket() {
+        int w = 120, h = 120, x = 54, y = 52;
+        byte[] labels = new byte[w * h], ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 245);
+        for (int dx = -6; dx <= 2; dx++) {
+            int rule = (y - 4) * w + x + dx;
+            int curve = (y + Math.round(2.5f + dx * .42f)) * w + x + dx;
+            labels[rule] = OmrMeasurePostProcessor.STAFF;
+            labels[curve] = OmrMeasurePostProcessor.SYMBOL;
+            ink[rule] = ink[curve] = 20;
+        }
+        for (int dy = -2; dy <= 6; dy++) {
+            labels[(y + dy) * w + x + 6] = OmrMeasurePostProcessor.STEM_OR_REST;
+            labels[(y + dy + 13) * w + x] = OmrMeasurePostProcessor.NOTEHEAD;
+        }
+        assertTrue(OmrScoreInterpreter.tiePocket(labels, ink, ink.clone(), w, h, x, y, 10));
+        byte[] dark = ink.clone();
+        Arrays.fill(dark, y * w + x - 2, y * w + x + 3, (byte) 70);
+        assertFalse(OmrScoreInterpreter.tiePocket(labels, ink, dark, w, h, x, y, 10));
+        Arrays.fill(labels, (y - 4) * w, (y - 3) * w, (byte) 0);
+        assertFalse(OmrScoreInterpreter.tiePocket(labels, ink, ink.clone(), w, h, x, y, 10));
+    }
+
+    @Test public void interiorSymbolNeedsBothChordsBothRailsAndAContinuousStem() throws Exception {
+        Scene scene = new Scene(0, false);
+        Arrays.fill(scene.labels, (byte) 0);
+        Arrays.fill(scene.gray, (byte) 255);
+        for (int y = 112; y <= 143; y++)
+            Arrays.fill(scene.labels, y * scene.w + 171, y * scene.w + 190, (byte) 2);
+        var mark = scene.head();
+        for (int y = 112; y <= 143; y++) {
+            Arrays.fill(scene.labels, y * scene.w + 171, y * scene.w + 190, OmrMeasurePostProcessor.SYMBOL);
+            Arrays.fill(scene.gray, y * scene.w + 171, y * scene.w + 190, (byte) 20);
+        }
+        for (int y = 65; y <= 138; y++) scene.gray[y * scene.w + 188] = 20;
+        for (int y = 65; y <= 87; y++) if (y <= 73 || y >= 79)
+            Arrays.fill(scene.gray, y * scene.w + 140, y * scene.w + 230, (byte) 20);
+        List<Object> heads = new ArrayList<>();
+        var ctor = mark.getClass().getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        for (int x : new int[]{140, 220}) for (int y : new int[]{120, 136})
+            heads.add(ctor.newInstance(200, x-9, x+9, y-7, y+7, (float) x, (float) y));
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverInteriorDyad", mark.getClass(),
+                List.class, float.class, byte[].class, byte[].class, byte[].class, int.class, int.class, List.class);
+        method.setAccessible(true);
+        var filled = new ArrayList<>();
+        byte[] broken = scene.gray.clone();
+        Arrays.fill(broken, 79 * scene.w, 88 * scene.w, (byte) 255);
+        method.invoke(null, mark, heads, 16f, scene.labels, scene.gray, broken, scene.w, scene.h, filled);
+        assertTrue(filled.isEmpty());
+        byte[] empty = scene.gray.clone();
+        for (int y = 114; y <= 124; y++)
+            Arrays.fill(empty, y * scene.w + 174, y * scene.w + 187, (byte) 255);
+        method.invoke(null, mark, heads, 16f, scene.labels, scene.gray, empty, scene.w, scene.h, filled);
+        assertTrue(filled.isEmpty());
+        method.invoke(null, mark, heads.subList(0, 3), 16f, scene.labels, scene.gray, scene.gray.clone(),
+                scene.w, scene.h, filled);
+        assertTrue(filled.isEmpty());
+        method.invoke(null, mark, heads, 16f, scene.labels, scene.gray, scene.gray.clone(), scene.w, scene.h, filled);
+        assertEquals(2, filled.size());
+        method.invoke(null, mark, heads, 16f, scene.labels, scene.gray, scene.gray.clone(), scene.w, scene.h, filled);
+        assertEquals(2, filled.size());
+    }
+    @Test public void aDarkRuleCannotShiftABalancedDyadToAnEdgeSlice() throws Exception {
+        for (float spacing : new float[]{9.25f, 9.75f, 10.5f}) {
+            var scene = new Scene() {
+                @Override Object staff() {
+                    return new OmrScoreInterpreter.Staff(110 - 2 * spacing, 110 + 2 * spacing, spacing);
+                }
+            };
+            Arrays.fill(scene.gray, (byte)255);
+            Arrays.fill(scene.labels, (byte)0);
+            for (int row = 0; row < 19; row++) {
+                int start = (101 + row) * scene.w + 150;
+                int upper = 13 - Math.abs(row - 5);
+                int lower = 12 - Math.max(0, Math.abs(row - 12) - 1);
+                int size = row == 8 ? 11 : Math.max(upper, lower);
+                int x = start + (13 - size)/2;
+                Arrays.fill(scene.labels, x, x + size, (byte)2);
+                boolean rule = row == 0 || row == 9 || row == 18;
+                Arrays.fill(scene.gray, start, start + 13, (byte)140);
+                int dark = rule ? 13 : row == 13 ? 10 : 11;
+                Arrays.fill(scene.gray, start + (13-dark)/2, start + (13-dark)/2 + dark, (byte)50);
+            }
+            List<?> pair = scene.split();
+            assertEquals(2, pair.size());
+            var edge = pair.get(0).getClass().getDeclaredMethod("maxY");
+            edge.setAccessible(true);
+            assertEquals(110, edge.invoke(pair.get(0)));
+        }
+    }
+
+
 }

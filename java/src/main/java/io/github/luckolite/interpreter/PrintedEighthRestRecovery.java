@@ -24,6 +24,7 @@ final class PrintedEighthRestRecovery {
                     && r.positionInMeasure() < .27f && r.measureIndex() >= 0 && r.measureIndex() < measures.size())
                 rows.computeIfAbsent(r.measureIndex(), ignored -> new ArrayList<>());
         var found = new ArrayList<Exchange>();
+        closingEighths(found, notes, rests, measures, gray, raw, w, h);
         displacedRests(found, notes, rests, measures, staffs, gray, raw, w, h);
         if (rows.isEmpty()) return found;
         var silence = new java.util.HashMap<Integer, List<ScoreRestEvent>>();
@@ -98,6 +99,56 @@ final class PrintedEighthRestRecovery {
             }
         }
         return found;
+    }
+
+    // A flagged chord can hide the next rest from a broad symbol window.
+    // Search only the gap before a literal quarter, never the flag itself.
+    private static void closingEighths(List<Exchange> found, List<ScoreNoteEvent> notes,
+            List<ScoreRestEvent> rests, List<MeasureRegion> measures, byte[] gray, byte[] raw, int w, int h) {
+        var candidates = new java.util.HashMap<Integer, List<ScoreNoteEvent>>();
+        for (var r : rests) {
+            int m = r.measureIndex();
+            if (r.staffCount() == 1 && r.durationBeats() == 1 && m >= 0 && m < measures.size()
+                    && r.positionInMeasure() >= .55f) candidates.put(m, new ArrayList<>());
+        }
+        if (candidates.isEmpty()) return;
+        var seen = new java.util.HashSet<Integer>();
+        for (var r : rests) {
+            int m = r.measureIndex();
+            if (candidates.containsKey(m) && !seen.add(m)) candidates.remove(m);
+        }
+        for (var n : notes) {
+            var group = candidates.get(n.measureIndex());
+            if (group != null) group.add(n);
+        }
+        for (var quarter : rests) {
+            int m = quarter.measureIndex();
+            var group = candidates.remove(m);
+            if (group == null || group.size() < 2) continue;
+            var bar = measures.get(m);
+            float gap = quarter.pageHeight() * h / 3, span = (bar.right() - bar.left()) * w;
+            if (!(gap >= 8 && gap <= 36 && span >= 5 * gap && span <= 10 * gap)) continue;
+            float first = group.get(0).positionInMeasure();
+            if (group.stream().anyMatch(n -> n.staffCount() != 1 || n.positionInMeasure() > .22f
+                    || n.beamCount() != 1 || n.stemDirection() < 0 || n.augmentationDots() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1
+                    || Math.abs(n.positionInMeasure() - first) > ScoreNoteTiming.SAME_ONSET_POSITION)) continue;
+            float left = bar.left() * w, qx = left + quarter.positionInMeasure() * span;
+            float cy = quarter.pageY() * h;
+            int start = Math.round(Math.max(left + first * span + 2.5f * gap, qx - 2.25f * gap));
+            int end = Math.round(qx - 1.4f * gap);
+            if (start < 2 * gap || end + 2 * gap >= w || cy < 3 * gap || cy + 3 * gap >= h) continue;
+            search: for (int x = start; x <= end; x++) {
+                for (int y = Math.round(cy - .35f * gap); y <= cy + .18f * gap; y++) {
+                    if (exchangeInk(gray, w, x, y, gap) && exchangeInk(raw, w, x, y, gap)) {
+                        found.add(new Exchange(new ScoreRestEvent(m, (x-left)/span, (float)y/h,
+                                1.7f * gap / h, 0, 1, .5), null));
+                        break search;
+                    }
+                }
+            }
+        }
     }
 
     // A second voice's opening eighth rest may sit to the left of a sustained

@@ -158,4 +158,41 @@ final class StemOwnedBeamlet {
     private static boolean ink(byte[] gray, int w, int h, int x, int y) {
         return x >= 0 && x < w && y >= 0 && y < h && (gray[y * w + x] & 255) < 155;
     }
+
+    // A primary rail over three shafts can have a short inward hook at
+    // each end. The thin seam may stay below a fixed black/white cut.
+    static boolean oppositeHooks(byte[] ink, int w, int h, int[] left, int[] middle, int[] right, float gap) {
+        if (ink == null || ink.length != (long) w*h || !(gap >= 8 && gap <= 22)
+                || left == null || middle == null || right == null
+                || left[2] != -1 || middle[2] != -1 || right[2] != -1) return false;
+        int x0 = left[0], x1 = right[0], y0 = left[1], y1 = right[1];
+        if (x0 < gap || x1 + gap >= w || Math.min(y0,y1) < gap || Math.max(y0,y1)+2*gap >= h
+                || middle[0]-x0 < 1.8f*gap || x1-middle[0] < 1.8f*gap || x1-x0 > 8*gap
+                || Math.abs(y1-y0) > .12f*(x1-x0)) return false;
+        float slope = (y1-y0)/(float)(x1-x0);
+        if (Math.abs(middle[1]-y0-(middle[0]-x0)*slope) > .25f*gap) return false;
+        for (int x = x0; x <= x1; x++) {
+            int core = Math.round(y0 + slope*(x-x0) + .4f*gap);
+            if ((ink[core*w+x]&255) > 105) return false;
+        }
+        return inwardHook(ink,w,x0,y0,1,gap) && inwardHook(ink,w,x1,y1,-1,gap);
+    }
+
+    private static boolean inwardHook(byte[] ink, int w, int x, int y, int side, float gap) {
+        int core = Math.round(.4f*gap), inner = Math.round(1.12f*gap), base = Math.round(1.34f*gap);
+        int paper = ink[(y+core)*w+x-side*Math.round(.55f*gap)] & 255;
+        int extension = ink[(y+inner)*w+x+side*Math.round(1.16f*gap)] & 255;
+        int clearance = Math.min(paper, extension);
+        for (int dx = 0; dx <= Math.round(.45f*gap); dx++) {
+            int p = y*w+x+side*dx;
+            int dark = Math.max(ink[p+core*w]&255, Math.max(ink[p+inner*w]&255, ink[p+base*w]&255));
+            if (dark > 105 || clearance-dark < 55) return false;
+            if (dx < .24f*gap) continue;
+            int seam = 0;
+            for (int dy = Math.round(.7f*gap); dy <= gap; dy++)
+                seam = Math.max(seam, ink[p+dy*w]&255);
+            if (seam-dark < 42) return false;
+        }
+        return true;
+    }
 }

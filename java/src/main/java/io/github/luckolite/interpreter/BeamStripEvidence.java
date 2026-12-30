@@ -49,6 +49,67 @@ final class BeamStripEvidence {
         return false;
     }
 
+    // A narrow seam between two rails can vanish in a photo. Follow the
+    // dense band past the mask and require two shafts on its same edge.
+    private static boolean fusedRails(byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {
+        if (gap < 8 || gap > 30 || y < 4 * gap || y + 4 * gap >= h) return false;
+        int radius = Math.round(.68f * gap), span = Math.round(5 * gap);
+        if (bandInk(gray, raw, w, y * w + x, radius) < radius * 1.38f) return false;
+        int reach = Math.round(1.45f * gap), probe = Math.round(gap * 1.15f);
+        boolean before = bandInk(gray, raw, w, y * w + x - reach, probe) >= gap * .85f;
+        boolean after = bandInk(gray, raw, w, y * w + x + reach, probe) >= gap * .85f;
+        if (!before && !after) return false;
+        for (int side = -1; side <= 1; side++) {
+            if (side <= 0 && !before || side >= 0 && !after) continue;
+            int left = side < 0 ? x - span : side == 0 ? x - span / 2 : x;
+            if (left < 1 || left + span >= w - 1) continue;
+            for (int tilt = -6; tilt <= 6; tilt++) {
+                float slope = tilt * .05f;
+                int total = 0, clear = 0, step = Math.max(2, Math.round(.22f * gap)), count = 0;
+                int margin = Math.round(1.1f * gap) * w;
+                for (int col = left; col <= left + span; col += step) {
+                    int p = (y + Math.round((col - x) * slope)) * w + col;
+                    int ink = bandInk(gray, raw, w, p, radius);
+                    if (ink < .61f * (2 * radius + 1)) {
+                        total = 0;
+                        break;
+                    }
+                    total += ink;
+                    if ((gray[p - margin] & 255) > 165 && (gray[p + margin] & 255) > 165) clear++;
+                    count++;
+                }
+                if (total < .84f * count * (2 * radius + 1) || clear < .28f * count || count == 0) continue;
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    int first = -1;
+                    for (int col = left; col <= left + span; col++) {
+                        int p = (y + Math.round((col - x) * slope)) * w + col;
+                        int depth = Math.round(1.82f * gap);
+                        int i = radius;
+                        for (; i <= depth; i++) {
+                            int at = p + sign * w * i;
+                            if ((gray[at] & 255) > 150 || (raw[at] & 255) > 130) break;
+                        }
+                        if (i <= depth) continue;
+                        int tip = p + sign * depth * w, flank = Math.round(.33f * gap);
+                        if (col < flank || col + flank >= w || (gray[tip - flank] & 255) < 150
+                                && (gray[tip + flank] & 255) < 150) continue;
+                        if (first < 0) first = col;
+                        else if (col - first >= 1.55f * gap) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static int bandInk(byte[] gray, byte[] raw, int w, int p, int radius) {
+        int ink = 0;
+        for (int at = p - radius * w; at <= p + radius * w; at += w) {
+            if ((gray[at] & 255) < 140 && (raw[at] & 255) < 118) ink++;
+        }
+        return ink;
+    }
+
     // A single raster cannot corroborate a strip. Require two terminal shafts
     // on the same side and white space along both edges of a level beam.
     private static boolean betweenStems(byte[] ink, int w, int h, int x, int y, float gap) {
@@ -237,11 +298,13 @@ final class BeamStripEvidence {
     }
 
     static int rails(byte[] gray, byte[] raw, int width, int height, float cx, float cy, float gap) {
-        if (!(gap >= 12) || raw == null || gray == null || raw == gray || raw.length != gray.length
+        if (!(gap >= 8) || raw == null || gray == null || raw == gray || raw.length != gray.length
                 || gray.length != (long) width * height) return 0;
         int x = Math.round(cx), y = Math.round(cy);
-        return x >= 3 * gap && x + 3 * gap < width && y >= 3.5f * gap && y + 3.5f * gap < height
-                ? broadStrip(gray, raw, width, x, y, gap) : 0;
+        if (x < 3 * gap || x + 3 * gap >= width || y < 3.5f * gap || y + 3.5f * gap >= height) return 0;
+        int count = gap >= 12 ? broadStrip(gray, raw, width, x, y, gap) : 0;
+        if (count != 0) return count;
+        return fusedRails(gray, raw, width, height, x, y, gap) ? 2 : 0;
     }
 
     // Adjacent rails sometimes merge into one thick band. Look for

@@ -706,6 +706,153 @@ final class StaffLocalRules {
         return new CurvedPhase(fit.bottom(),fit.gap(),fit.slope());
     }
 
+    /** Across a bowed measure, beams can obscure different rules at each head.
+     * Fit the complete ruling first, then follow its curvature in thirds. */
+    static final class Bend {
+        private record Axis(float middle, float gap, float slope) {}
+        private final Axis seed;
+        private final float[] centers = new float[3], gaps = new float[3];
+        private final float center, span;
+        private Bend original;
+
+        private Bend(Axis seed, int left, int right) {
+            this.seed = seed;
+            center = (left + right) * .5f;
+            span = right - left;
+        }
+
+        static Bend confirmed(byte[] prepared, byte[] source, int w, int h,
+                MeasureRegion bar, float spacing, float trackSlope) {
+            int left = Math.round(bar.left() * w), right = Math.round(bar.right() * w);
+            float mid = (Math.round(bar.top() * h) + Math.round(bar.bottom() * h)) * .5f;
+            int length = right - left;
+            if (spacing < 9 || spacing > 24 || length < 14 * spacing || length > 26 * spacing
+                    || left < 0 || right > w || mid < 6.5f * spacing || h - mid < 6.5f * spacing
+                    || source == null || source == prepared || prepared == null
+                    || prepared.length < w * h || source.length < w * h) return null;
+            Bend a = fit(prepared, w, left, right, mid, spacing, trackSlope);
+            if (a == null) return null;
+            Bend b = fit(source, w, left, right, mid, spacing, trackSlope);
+            if (b == null || Math.abs(a.seed.slope - b.seed.slope) > .025f) return null;
+            for (int i = 0; i <= 4; i++) {
+                float x = left + length * i * .25f;
+                var p = a.at(x);
+                var q = b.at(x);
+                if (Math.abs(p.bottom - q.bottom) > .16f * spacing
+                        || Math.abs(p.bottom - q.bottom - 4 * (p.gap - q.gap)) > .16f * spacing) return null;
+            }
+            a.original = b;
+            return a;
+        }
+
+        CurvedPhase pitch(float x, float y) {
+            if (Math.abs(x - center) > .5f * span) return null;
+            var a = at(x);
+            var b = original.at(x);
+            float step = (a.bottom - y) * 2 / a.gap;
+            int rounded = Math.round(step);
+            if (rounded < -1 || rounded > 9 || Math.abs(step - rounded) > .33f
+                    || Math.abs((b.bottom - y) * 2 / b.gap - rounded) > .33f) return null;
+            return a;
+        }
+
+        private CurvedPhase at(float x) {
+            float t = 3 * (x - center) / span;
+            float gap = seed.gap + interpolate(gaps, t);
+            float middle = seed.middle + seed.slope * (x - center) + interpolate(centers, t);
+            return new CurvedPhase(middle + 2 * gap, gap, seed.slope);
+        }
+
+        private static float interpolate(float[] y, float t) {
+            return y[1] + .5f * t * (y[2] - y[0] + t * (y[2] + y[0] - 2 * y[1]));
+        }
+
+        private static boolean ridge(byte[] ink, int index, int flank) {
+            int threshold = (ink[index] & 255) + 30;
+            return threshold < (ink[index - flank] & 255) && threshold < (ink[index + flank] & 255);
+        }
+
+        private static Bend fit(byte[] ink, int w, int left, int right, float mid,
+                float spacing, float trackSlope) {
+            int radius = (int)Math.ceil(3.4f * spacing), search = (int)(.87f * spacing);
+            int[] counts = new int[2 * radius + 1];
+            int flank = Math.round(.29f * spacing) * w;
+            float center = .5f * (left + right);
+            Axis best = null;
+            float score = 0;
+            for (int tilt = -8; tilt <= 8; tilt++) {
+                float slope = tilt * .02f;
+                java.util.Arrays.fill(counts, 0);
+                int columns = 0;
+                for (int x = left + 3; x < right - 2; x += 3) {
+                    int y = Math.round(mid + (x - center) * slope) - radius;
+                    for (int i = 0, p = y * w + x; i < counts.length; i++, p += w) {
+                        if (ridge(ink, p, flank)) counts[i]++;
+                    }
+                    columns++;
+                }
+                for (float gap = .9f * spacing; gap < 1.17f * spacing; gap += .4f) {
+                    for (int shift = -search; shift <= search; shift++) {
+                        int sum = 0, weakest = columns;
+                        for (int k = -2; k <= 2; k++) {
+                            int hits = counts[radius + shift + Math.round(k * gap)];
+                            sum += hits;
+                            weakest = Math.min(weakest, hits);
+                        }
+                        float support = (.11f * sum + .45f * weakest) / columns;
+                        if (support > score && weakest >= .2f * columns) {
+                            score = support;
+                            best = new Axis(mid + shift, gap, slope);
+                        }
+                    }
+                }
+            }
+            if (best == null || score < .34f || Math.abs(best.slope) * (right - left) < spacing
+                    || Math.abs(best.slope - trackSlope) < .05f) return null;
+            var bend = new Bend(best, left, right);
+            for (int i = 0; i < 3; i++) {
+                if (!bend.refine(ink, w, left + i * (right - left) / 3,
+                        left + (i + 1) * (right - left) / 3, i)) return null;
+            }
+            return bend;
+        }
+
+        private boolean refine(byte[] ink, int w, int start, int end, int part) {
+            int flank = Math.round(.29f * seed.gap) * w, limit = Math.round(.34f * seed.gap);
+            int rules = 0, sumK = 0, squares = 0;
+            float sum = 0, weighted = 0;
+            for (int k = -2; k <= 2; k++) {
+                int columns = 0;
+                float total = 0;
+                for (int x = start + 1; x < end; x += 2) {
+                    float target = seed.middle + k * seed.gap + seed.slope * (x - center);
+                    int y = Math.round(target);
+                    int hits = 0, rows = 0;
+                    for (int row = y - limit; row <= y + limit; row++) {
+                        if (ridge(ink, row * w + x, flank)) {
+                            hits++;
+                            rows += row;
+                        }
+                    }
+                    if (hits > 0) {
+                        total += (float) rows / hits - target;
+                        columns++;
+                    }
+                }
+                if (columns < .08f * (end - start)) continue;
+                rules++;
+                sumK += k;
+                squares += k * k;
+                sum += total / columns;
+                weighted += k * total / columns;
+            }
+            if (rules < (part == 1 ? 5 : 4)) return false;
+            gaps[part] = (rules * weighted - sumK * sum) / (rules * squares - sumK * sumK);
+            centers[part] = (sum - sumK * gaps[part]) / rules;
+            return Math.abs(gaps[part]) <= .12f * seed.gap;
+        }
+    }
+
     // Follow a continuous five-line bundle away from a known page-center frame.
     // The edge of a bowed page can leave the entire extrapolated staff behind.
     static final class Curl {

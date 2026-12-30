@@ -241,4 +241,21 @@ public class MeasuredTailEdgeTest {
                 assertEquals(before.get(j).withBeamAndStem(j < 2 && hook ? 1 : 2, 1, 0), events.get(j));
         }
     }
+
+    @Test public void emptySpaceBelowRuleRejectsOnlyHeadsWithoutLowerRims() {
+        for (int size : new int[]{8, 12, 20}) {
+            int x = 100, y = 80;
+            var ink = white();
+            assertFalse(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+            Arrays.fill(ink, y*W+x, y*W+x+size, (byte)100);
+            assertFalse(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+            Arrays.fill(ink, (y+size)*W+x, (y+size)*W+x+size, (byte)105);
+            assertTrue(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+            // A faint pencil rim is sufficient to preserve a hollow head.
+            Arrays.fill(ink, (y+size-2)*W+x, (y+size-2)*W+x+size, (byte)190);
+            assertFalse(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+            Arrays.fill(ink, (y+size-2)*W+x, (y+size-2)*W+x+size, (byte)42);
+            assertFalse(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+        }
+    }
 }

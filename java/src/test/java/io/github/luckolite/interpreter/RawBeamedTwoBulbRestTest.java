@@ -415,4 +415,45 @@ public class RawBeamedTwoBulbRestTest {
         assertSame(rests, RawBeamedTwoBulbRests.confirmRepeatedSixteenths(
                 rests, bars, staffs, labels, gray, raw, w, h));
     }
+
+    @Test public void completeRepeatedRestInkRequiresAnIndependentPairAndLeadingMark() {
+        int w = 320, h = 160;
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[]{80, 120, 212}) {
+            notes.add(new ScoreNoteEvent(0, (x - 32f) / 256, 0, 0, 1, 92f / h, false, 0, 2));
+            notes.add(new ScoreNoteEvent(0, (x - 32f) / 256, -2, 0, 1, 108f / h, false, 0, 2));
+        }
+        byte[] ready = new byte[w*h], labels = new byte[w*h];
+        Arrays.fill(ready, (byte) 245);
+        Arrays.fill(labels, OmrMeasurePostProcessor.STEM_OR_REST);
+        var bars = List.of(new MeasureRegion(32f / w, 288f / w, 8f / h, 140f / h));
+        var prior = List.of(new ScoreRestEvent(0, 120f / 256, 60f / h, 2f / h, 0, 1, 4));
+        for (int x : new int[]{152, 181, 52}) {
+            for (int dy = 0; dy <= 35; dy++) {
+                int at = (44 + dy) * w + x + Math.round(14 - .58f * dy);
+                Arrays.fill(ready, at - 1, at + 2, (byte) 25);
+            }
+            for (int center : new int[]{44 * w + x, 60 * w + x - 8})
+                for (int dy = -4; dy <= 4; dy++)
+                    Arrays.fill(ready, center + dy*w - 4, center + dy*w + 5, (byte) 25);
+            if (x != 52) assertSame(prior, RawBeamedTwoBulbRests.recoverCompactBeamRests(
+                    prior, notes, bars, List.of(), labels, ready, ready.clone(), w, h));
+        }
+        var found = RawBeamedTwoBulbRests.recoverCompactBeamRests(
+                prior, notes, bars, List.of(), labels, ready, ready.clone(), w, h);
+        assertEquals(3, found.size());
+        for (var r : found) assertEquals(.25, r.durationBeats(), 0);
+        for (var protectedRest : List.of(
+                new ScoreRestEvent(0, 120f / 256, 60f / h, 2f / h, 0, 1, 4, ScoreRestEvent.Kind.FULL_MEASURE),
+                new ScoreRestEvent(0, 120f / 256, 60f / h, 14f / h, 0, 1, 4),
+                new ScoreRestEvent(0, 80f / 256, 60f / h, 14f / h, 0, 1, .5))) {
+            var keep = List.of(protectedRest);
+            assertSame(keep, RawBeamedTwoBulbRests.recoverCompactBeamRests(
+                    keep, notes, bars, List.of(), labels, ready, ready.clone(), w, h));
+        }
+        byte[] missing = ready.clone();
+        for (int y = 0; y < h; y++) Arrays.fill(missing, y*w + 168, y*w + 200, (byte) 245);
+        assertSame(prior, RawBeamedTwoBulbRests.recoverCompactBeamRests(
+                prior, notes, bars, List.of(), labels, ready, missing, w, h));
+    }
 }

@@ -383,4 +383,10 @@ public final class OpeningEighthMarginTest {
         assertEquals(0, splitSlots(true, false, false, true, false));
         assertEquals(0, splitSlots(false, false, false, true, true));
     }
+
+    @Test public void anIsolatedBulbMayBrushTheHeadSearchEdge() {
+        glyph(63,60);
+        assertTrue(protect(66,68)<56);
+        assertEquals(66,protect(66,62));
+    }
 }

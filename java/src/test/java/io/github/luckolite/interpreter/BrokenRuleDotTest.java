@@ -97,4 +97,26 @@ public class BrokenRuleDotTest {
         for (int y = 78; y <= 94; y++) Arrays.fill(ink, y * W + 103, y * W + 116, (byte) 15);
         assertEquals(false, method.invoke(null, ink, ink.clone(), W, H, mark, staff, List.of(mark, peer)));
     }
+
+    @Test public void interiorBarlineCrossingsNeedAllFiveRulesAndACompleteShaft() throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var box = component.getDeclaredConstructors()[0];
+        box.setAccessible(true);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("dotOnPrintedRuleEnd",
+                byte[].class, int.class, int.class, component, float.class, List.class);
+        method.setAccessible(true);
+        for (int y : new int[]{55, 65, 75}) {
+            var dot = box.newInstance(17, 97, 102, y-3, y+2, 100f, (float)y);
+            for (int mode = 0; mode <= 3; mode++) {
+                byte[] gray = new byte[W*H];
+                Arrays.fill(gray, (byte)245);
+                for (int line = 45; line <= 85; line += 10)
+                    if (mode != 1 || line != 65) Arrays.fill(gray, W*line+90, W*line+111, (byte)36);
+                for (int row = 45; row <= 85; row++)
+                    if (mode != 2 || Math.abs(row-y) < 3) gray[W*row+100] = 28;
+                var owners = mode == 3 ? List.of(dot) : List.of();
+                assertEquals(mode == 0, method.invoke(null, gray,W,H,dot,10f,owners));
+            }
+        }
+    }
 }

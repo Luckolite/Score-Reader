@@ -316,4 +316,27 @@ public final class BeamStripEvidenceTest {
         assertEquals(185, floor(165, 100, 18, 185), .01f);
         assertEquals(136, floor(165, 100, 145, 136), .01f);
     }
+
+    @Test public void mergedRailsMustHaveTwoShaftsOnTheSameEdge() {
+        for (int sign : new int[] {-1, 1}) {
+            byte[] ink = new byte[240 * 180];
+            Arrays.fill(ink, (byte) 255);
+            for (int x = 50; x <= 190; x++) {
+                int y = 90 + Math.round(.15f * (x - 120));
+                for (int j = -11; j <= 11; j++) if (j != 0) ink[(y + j) * 240 + x] = 0;
+            }
+            for (int shaft : new int[] {90, 132, 171}) {
+                int y = 90 + Math.round(.15f * (shaft - 120));
+                for (int j = 0; j <= 42; j++) ink[(y + sign * j) * 240 + shaft] = 0;
+                if (shaft == 90) assertEquals(0, BeamStripEvidence.rails(ink, ink.clone(), 240, 180, 120, 90, 16));
+            }
+            byte[] blank = new byte[ink.length];
+            Arrays.fill(blank, (byte) 255);
+            assertEquals(2, BeamStripEvidence.rails(ink, ink.clone(), 240, 180, 120, 90, 16));
+            assertEquals(2, BeamStripEvidence.rails(ink, ink.clone(), 240, 180, 61, 81, 16));
+            assertEquals(0, BeamStripEvidence.rails(ink, blank, 240, 180, 120, 90, 16));
+            assertEquals(0, BeamStripEvidence.rails(ink, ink, 240, 180, 120, 90, 16));
+        }
+    }
+
 }

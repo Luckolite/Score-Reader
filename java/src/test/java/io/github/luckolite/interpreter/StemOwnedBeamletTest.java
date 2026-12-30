@@ -131,4 +131,22 @@ public class StemOwnedBeamletTest {
         for (int y = 65; y <= 72; y++) Arrays.fill(gray, y * WIDTH + 30, y * WIDTH + 69, (byte) 22);
         assertFalse((boolean) test.invoke(null, gray, WIDTH, HEIGHT, 30, 68, 81, 16f, 45));
     }
+
+    @Test public void opposedHooksNeedTwoSeparatedCoresAndAnOpenMiddle() {
+        int[] left = {20, 50, -1}, mid = {50, 50, -1}, right = {80, 50, -1};
+        for (int mode = 0; mode < 5; mode++) {
+            byte[] ink = new byte[WIDTH*HEIGHT];
+            Arrays.fill(ink, (byte)171);
+            for (int y = 51; y <= 57; y++) Arrays.fill(ink, y*WIDTH+20, y*WIDTH+81, (byte)38);
+            for (int y = 60; y <= 67; y++) {
+                if (mode != 1) Arrays.fill(ink, y*WIDTH+20, y*WIDTH+29, (byte)38);
+                if (mode != 2) Arrays.fill(ink, y*WIDTH+72, y*WIDTH+81, (byte)38);
+                if (mode == 3) Arrays.fill(ink, y*WIDTH+20, y*WIDTH+81, (byte)38);
+            }
+            for (int y = 58; y <= 59; y++) Arrays.fill(ink, y*WIDTH+72, y*WIDTH+81, (byte)(mode == 4 ? 42 : 118));
+            boolean proved = StemOwnedBeamlet.oppositeHooks(ink,WIDTH,HEIGHT,left,mid,right,12);
+            if (mode == 0) assertTrue(proved);
+            else assertFalse(proved);
+        }
+    }
 }

@@ -10866,7 +10866,12 @@ final class OmrMeasurePostProcessor {
         if (!(gap >= 8 && gap <= 24) || !Float.isFinite(bottom)) return playableLeft;
         int left = Math.round(Math.max(rawLeft + 2.9f * gap, playableLeft - 3.2f * gap));
         int right = Math.round(playableLeft + .75f * gap);
-        if (firstHead >= 0) right = Math.min(right, Math.round(firstHead - .5f * gap));
+        if (firstHead >= 0) {
+            // A clipped rest can brush a header mask. Retain the full
+            // isolated-ink test and never search through the first attack.
+            float inset = firstHead >= playableLeft && firstHead-playableLeft <= .25f*gap ? .25f : .5f;
+            right = Math.min(right, Math.round(firstHead - inset * gap));
+        }
         int first = -1, last = -1, bestY = -1;
         for (int x = left; x < right; x++) {
             if (x < gap + 2 || x + gap >= w) continue;

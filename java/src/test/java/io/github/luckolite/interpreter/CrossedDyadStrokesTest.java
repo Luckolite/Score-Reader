@@ -164,4 +164,35 @@ public final class CrossedDyadStrokesTest {
         assertEquals(owned ? 2 : 0,owners.size());
         return owned;
     }
+
+
+    @Test public void tiltedOctaveRequiresBothLedgerWingsAndContinuousShaft() throws Exception {
+        Arrays.fill(ink,(byte)230);
+        for (int y=38; y<=94; y+=14) Arrays.fill(ink,y*WIDTH,(y+1)*WIDTH,(byte)20);
+        for (int y : new int[]{108,122}) Arrays.fill(ink,y*WIDTH+55,y*WIDTH+87,(byte)20);
+        for (int y=40; y<=129; y++) {
+            int x=73+Math.round((y-80)*.1f);
+            Arrays.fill(ink,y*WIDTH+x-1,y*WIDTH+x+2,(byte)20);
+        }
+        for (int j=-6; j<=6; j++) {
+            Arrays.fill(ink,(80+j)*WIDTH+58,(80+j)*WIDTH+75,(byte)20);
+            Arrays.fill(ink,(129+j)*WIDTH+63,(129+j)*WIDTH+80,(byte)20);
+        }
+        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var create=component.getDeclaredConstructors()[0];
+        create.setAccessible(true);
+        var upper=create.newInstance(221,58,74,74,86,66f,80f);
+        var lower=create.newInstance(221,63,79,123,135,71f,129f);
+        var method=OmrScoreInterpreter.class.getDeclaredMethod("inclinedLedgerOctave",
+                byte[].class,byte[].class,int.class,int.class,component,java.util.List.class,float.class);
+        method.setAccessible(true);
+        var heads=java.util.List.of(upper,lower);
+        assertSame(upper,method.invoke(null,ink,ink.clone(),WIDTH,HEIGHT,lower,heads,14f));
+        var raw=ink.clone();
+        Arrays.fill(raw,108*WIDTH,109*WIDTH,(byte)230);
+        assertNull(method.invoke(null,ink,raw,WIDTH,HEIGHT,lower,heads,14f));
+        raw=ink.clone();
+        Arrays.fill(raw,54*WIDTH,63*WIDTH,(byte)230);
+        assertNull(method.invoke(null,ink,raw,WIDTH,HEIGHT,lower,heads,14f));
+    }
 }

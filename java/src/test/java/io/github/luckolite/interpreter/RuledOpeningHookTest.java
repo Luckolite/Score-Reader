@@ -285,4 +285,27 @@ public class RuledOpeningHookTest {
         endingWithStrokes(false);
         assertTrue(exchange((q,g)->{ fail(); return false; }).isEmpty());
     }
+
+    @Test public void mixedClosingRailNeedsBothGroupsOfInk() {
+        draw(true,true,false,true);
+        var row = new MeasureRegion(50f/W,370f/W,.1f,1);
+        var bars = List.of(new MeasureRegion(.5f,.9f,0,.1f),row);
+        for (int j=0;j<notes.size();j++) {
+            var n=notes.get(j);
+            notes.set(j,new ScoreNoteEvent(1,n.positionInMeasure(),n.staffStep(),0,1,n.pageY(),false,0,
+                    j==2 || j==3 ? 1:2));
+        }
+        notes.set(5,notes.get(5).withBeamAndStem(1,1,0));
+        var eighth = new ScoreRestEvent(1,19f/320,100f/H,26f/H,0,1,.5);
+        var fixed=RawBeamedTwoBulbRests.recoverOpeningDyadRests(List.of(eighth),notes,bars,
+                labels,page,page.clone(),W,H,repaired);
+        assertEquals(1,fixed.size());
+        assertEquals(.25,fixed.get(0).durationBeats(),0);
+        assertEquals(2,repaired.get(notes.get(5)).beamCount());
+        repaired.clear();
+        for (int y=77;y<=87;y++) Arrays.fill(page,y*W+190,y*W+317,(byte)240);
+        assertEquals(List.of(eighth),RawBeamedTwoBulbRests.recoverOpeningDyadRests(List.of(eighth),notes,bars,
+                labels,page,page.clone(),W,H,repaired));
+    }
+
 }

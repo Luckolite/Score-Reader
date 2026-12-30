@@ -85,4 +85,35 @@ public class SustainedIntervalTest {
         ns.set(4, note(2, .43f, 4, 1, 1));
         assertNull(placement(ns, 7, List.of()));
     }
+
+    @Test public void recoveryBeforeQuarterNeedsDetachedBulbAndTailInBothPlanes() {
+        var upper = new ScoreNoteEvent(0, .09f, 3, 0, 1, 106f/H, false, 0, 1, 2, 0).withStemDirection(1);
+        var lower = new ScoreNoteEvent(0, .09f, 1, 0, 1, 118f/H, false, 0, 1, 2, 0).withStemDirection(1);
+        var chord = List.of(upper, lower);
+        var bars = List.of(new MeasureRegion(110f/W, 206f/W, 52f/H, 148f/H));
+        var quarter = new ScoreRestEvent(0, 60f/96, 100f/H, 36f/H, 0, 1, 1);
+        var staff = List.of(new SixteenthRestDetector.Staff(76, 124, 12, 0, 1));
+        var page = new byte[W*H];
+        Arrays.fill(page, (byte)255);
+        for (int y = 93; y <= 97; y++) Arrays.fill(page, y*W+144, y*W+154, (byte)25);
+        var broken = page.clone();
+        for (int y = 98; y <= 109; y++) {
+            int x = 150 + Math.round(2.64f - .35f * (y-100));
+            Arrays.fill(page, y*W+x-1, y*W+x+2, (byte)25);
+        }
+        var recovered = PrintedEighthRestRecovery.exchanges(chord, List.of(quarter), bars, staff,
+                page, page.clone(), W, H);
+        assertEquals(1, recovered.size());
+        var rest = recovered.get(0).rest();
+        assertEquals(.5, rest.durationBeats(), 0);
+        assertEquals(40f/96, rest.positionInMeasure(), .025);
+        assertTrue(PrintedEighthRestRecovery.exchanges(chord, List.of(quarter, rest), bars, staff,
+                page, page.clone(), W, H).isEmpty());
+        assertTrue(PrintedEighthRestRecovery.exchanges(chord, List.of(quarter), bars, staff,
+                page, broken, W, H).isEmpty());
+        assertTrue(PrintedEighthRestRecovery.exchanges(chord, List.of(quarter), bars, staff,
+                broken, page, W, H).isEmpty());
+        assertTrue(PrintedEighthRestRecovery.exchanges(List.of(upper), List.of(quarter), bars, staff,
+                page, page.clone(), W, H).isEmpty());
+    }
 }
