@@ -32648,8 +32648,11 @@ final class OmrScoreInterpreter {
             if(staff==proposed)break;
             earlier=staff;
         }
-        if(earlier==null || earlier.count!=1 || earlier.provedContinuation==null
-                || !earlier.provedContinuation.continuationOwnsStaff) return proposed;
+        if (earlier == null || earlier.count != 1) return proposed;
+        if (earlier.provedContinuation == null)
+            return sharedSoloLedgerChord(labels, prepared, source, width, height, head,
+                    earlier, proposed, staffs, heads) ? earlier : proposed;
+        if (!earlier.provedContinuation.continuationOwnsStaff) return proposed;
         float[] phase=verifiedContinuationPhase(earlier,head.centerX,width);
         if(phase==null)return proposed;
         float gap=phase[1];
@@ -32667,6 +32670,35 @@ final class OmrScoreInterpreter {
                     || joinedContinuationChord(prepared,source,width,height,peer,head,gap)) return earlier;
         }
         return proposed;
+    }
+
+    // A short line between solo systems can match the following system's
+    // ledger phase even though this head shares an upstem into the nearer row.
+    private static boolean sharedSoloLedgerChord(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, Component head, Staff upper, Staff lower,
+            List<Staff> staffs, List<Component> heads) {
+        float gap = upper.gap, depth = head.centerY - upper.bottom;
+        if (gap < 7 || depth < gap * 1.65f || depth > gap * 3.5f
+                || lower.top - head.centerY < depth || Math.abs(gap - lower.gap) > gap * .18f
+                || head.area < gap * gap * .5f || !plausibleHead(head, gap)
+                || attachedStemReach(labels, width, height, head, gap, true) < gap * .75f
+                || attachedStemReach(labels, width, height, head, gap, false) >= gap * .45f
+                || labeledLedgerOwner(labels, prepared, width, height, staffs, head) != null) return false;
+        Component partner = null;
+        for (var peer : heads) {
+            float span = head.centerY - peer.centerY;
+            if (span < gap || span > gap * 3.5f || Math.abs(peer.centerX - head.centerX) > gap * .3f
+                    || peer.area < gap * gap * .5f || !plausibleHead(peer, gap)) continue;
+            if (partner != null) return false;
+            partner = peer;
+        }
+        if (partner == null) return false;
+        float[] local = ownedHeadPitch(labels, prepared, width, height, upper, partner);
+        if (partner.centerY > local[0] + local[1] * .75f || partner.centerY < local[0] - local[1] * 4
+                || staffForHead(labels, prepared, width, height, staffs, partner) != upper) return false;
+        boolean a = provedSharedUpstem(prepared, width, height, partner, head, gap);
+        boolean b = provedSharedUpstem(source, width, height, partner, head, gap);
+        return a && b || (a || b) && joinedContinuationChord(prepared, source, width, height, partner, head, gap);
     }
 
     private static boolean joinedContinuationChord(byte[] prepared,byte[] source,int width,int height,
