@@ -34573,10 +34573,13 @@ final class OmrScoreInterpreter {
                 staff.pitchTrack = staff.pitchTrack.extendOpening(gray, raw, width, height);
         }
         for (var staff : staffs) {
-            boolean projected = staff.count == 1 && staff.printedPhase && staff.pitchTrack == null
-                    && staff.clipped == null && staff.provedContinuation == null
+            boolean shifted = staff.printedPhase && staff.pitchTrack == null
                     && Math.abs(staff.pitchBottom - staff.bottom) >= .3f * staff.gap
                     && Math.abs(staff.pitchBottom - staff.bottom) <= .65f * staff.gap;
+            boolean straight = staff.printedSlope && !staff.printedPhase && staff.pitchTrack != null
+                    && !staff.pitchTrack.verified();
+            boolean projected = staff.count == 1 && staff.clipped == null && staff.provedContinuation == null
+                    && (shifted || straight);
             if (!projected && (staff.count < 3 || !staff.printedSlope || staff.printedPhase || staff.clipped != null
                     || staff.pitchTrack == null || staff.pitchTrack.verified())) continue;
             float mid = (staff.top + staff.bottom) * .5f / height;
@@ -34584,8 +34587,9 @@ final class OmrScoreInterpreter {
             for (var bar : measures)
                 if (bar.top() < mid && bar.bottom() > mid) end = Math.max(end, Math.round(bar.right() * width));
             if (projected) {
-                staff.pitchTrack = CurvedStaffTrack.projectedTail(gray, raw, width, height, end,
-                        staff.pitchBottom, staff.pitchGap, staff.pitchSlope);
+                var tail = CurvedStaffTrack.projectedTail(gray, raw, width, height, end,
+                        staff.pitchBottom, staff.pitchGap, staff.pitchSlope, staff.pitchTrack);
+                if (tail != null) staff.pitchTrack = tail;
                 continue;
             }
             staff.pitchTrack = CurvedStaffTrack.ensembleTail(gray, raw, width, height, end, staff.gap, staff.pitchTrack);

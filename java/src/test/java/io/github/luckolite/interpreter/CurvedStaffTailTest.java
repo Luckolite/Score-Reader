@@ -191,11 +191,18 @@ public class CurvedStaffTailTest {
                 ink[(y+1)*W+x] = 40;
             }
         }
-        var track = CurvedStaffTrack.projectedTail(ink, ink.clone(), W, H, END, 150, 12, .04f);
+        var track = CurvedStaffTrack.projectedTail(ink, ink.clone(), W, H, END, 150, 12, .04f, null);
         assertNotNull(track);
         assertEquals(150, track.at(END)[0], 2);
         assertEquals(142, track.at(200)[0], .1);
-        assertNull(CurvedStaffTrack.projectedTail(ink, new byte[W*H], W, H, END, 150, 12, .04f));
-        assertNull(CurvedStaffTrack.projectedTail(ink, ink.clone(), W, H, END, 150, 12, 0));
+        assertNull(CurvedStaffTrack.projectedTail(ink, new byte[W*H], W, H, END, 150, 12, .04f, null));
+        assertNull(CurvedStaffTrack.projectedTail(ink, ink.clone(), W, H, END, 150, 12, 0, null));
+        var straight = StaffPitchTrack.linear(W, 150, 12, .04f);
+        var joined = CurvedStaffTrack.projectedTail(ink, ink.clone(), W, H, END, 150, 12, .04f, straight);
+        assertNotNull(joined);
+        assertEquals(150, joined.at(END)[0], 2);
+        var verified = StaffPitchTrack.fromVerifiedSamples(java.util.List.of(
+                new float[]{400,150,12}, new float[]{730,163,12}));
+        assertNull(CurvedStaffTrack.projectedTail(ink, ink.clone(), W, H, END, 150, 12, .04f, verified));
     }
 }

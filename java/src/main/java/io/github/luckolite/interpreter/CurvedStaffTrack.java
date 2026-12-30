@@ -95,13 +95,14 @@ final class CurvedStaffTrack {
     // single staff. Preserve that fit unless both images contradict it
     // and support the continuous five-line path up to the closing bar.
     static StaffPitchTrack projectedTail(byte[] gray, byte[] raw, int width, int height,
-            int right, float bottom, float gap, float slope) {
+            int right, float bottom, float gap, float slope, StaffPitchTrack existing) {
         int center = width / 2;
         if (gap < 9 || gap > 24 || right > width - 3 || right - center < 22 * gap
                 || right - center > 85 * gap || Math.abs(slope) * width < gap
                 || gray == null || raw == null || gray == raw || gray.length != (long) width * height
                 || raw.length != gray.length) return null;
-        var prior = StaffPitchTrack.linear(width, bottom, gap, slope);
+        if (existing != null && (existing.verified() || Math.abs(slope) * (right-center) < .72f * gap)) return null;
+        var prior = existing != null ? existing : StaffPitchTrack.linear(width, bottom, gap, slope);
         int from = right - Math.round(18 * gap);
         if (agrees(gray, width, height, from, right, gap, prior, .48f)
                 || agrees(raw, width, height, from, right, gap, prior, .48f)) return null;
@@ -116,6 +117,7 @@ final class CurvedStaffTrack {
         for (int i = 1; i <= 8; i++) {
             int x = center + (end - center) * i / 8;
             var at = dense.at(x);
+            if (existing != null) centerRules(at, x, gray, raw, width, height);
             if (Math.abs(at[1] - gap) > gap * .10f) return null;
             samples.add(new float[]{x, at[0], at[1]});
         }
@@ -127,6 +129,47 @@ final class CurvedStaffTrack {
         }
         var joined = prior.continuePrintedTail(fitted, center, end, null);
         return joined == prior ? null : joined;
+    }
+
+    // The path search tolerates a one-pixel displacement. Center each rule
+    // before using the spacing to distinguish ledger lines from spaces.
+    private static void centerRules(float[] at, int x, byte[] gray, byte[] raw, int width, int height) {
+        float gap = at[1];
+        int reach = Math.round(gap * 2), band = Math.round(gap * .28f), flank = Math.round(gap * .35f);
+        int count = 0, lines = 0, squares = 0;
+        float sum = 0, weighted = 0;
+        for (int line = 0; line < 5; line++) {
+            int row = Math.round(at[0] - line * gap), hits = 0, total = 0;
+            if (row < band + flank || row + band + flank >= height) return;
+            for (int u = Math.max(0, x-reach); u <= Math.min(width-1, x+reach); u++) {
+                for (int y = row-band; y <= row+band; y++) {
+                    int i = y*width+u;
+                    if (thin(gray,i,flank*width) && thin(raw,i,flank*width)) {
+                        hits++;
+                        total += y;
+                    }
+                }
+            }
+            if (hits < reach) continue;
+            float observed = total / (float)hits;
+            count++;
+            lines += line;
+            squares += line * line;
+            sum += observed;
+            weighted += line*observed;
+        }
+        if (count < 4) return;
+        float spacing = (sum*lines - weighted*count) / (count*squares - lines*lines);
+        float bottom = (sum + lines*spacing) / count;
+        if (Math.abs(spacing-gap) <= gap*.09f && Math.abs(bottom-at[0]) <= gap*.26f) {
+            at[0] = bottom;
+            at[1] = spacing;
+        }
+    }
+
+    private static boolean thin(byte[] plane, int pixel, int step) {
+        int cut = (plane[pixel]&255)+14;
+        return (plane[pixel-step]&255) >= cut && (plane[pixel+step]&255) >= cut;
     }
 
     private static boolean agrees(byte[] source, int width, int height, int left, int right,
