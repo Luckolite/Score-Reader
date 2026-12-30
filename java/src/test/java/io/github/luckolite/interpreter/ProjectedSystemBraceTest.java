@@ -38,6 +38,27 @@ public final class ProjectedSystemBraceTest {
         return result;
     }
 
+    @Test public void projectingOmittedRulesPreservesTheMultiRestVeto() throws Exception {
+        var score = new ScorePageInterpretation(BARS, List.of());
+        var point = new MeasureGridReview.Head(.25, .25);
+        for (boolean protectedRest : new boolean[]{false, true}) {
+            var result = new LinkedHashMap<String, Object>();
+            result.put("events", List.of());
+            result.put("measureGridCandidate",
+                    new MeasureGridReview.Evidence(4, 2, 1, List.of(point), protectedRest));
+            CameraSourceProjection.restore(result, score, CROP, 1000, 1200, 800, 900);
+            var grid = (MeasureGridReview.Evidence) result.get("measureGridCandidate");
+            assertEquals(protectedRest, grid.hasMultiRest());
+            assertEquals(4, grid.supported());
+            assertEquals(2, grid.unsupported());
+            assertEquals(1, grid.empty());
+            assertEquals(1, grid.omitted());
+            var mapped = CROP.source(point.x(), point.y());
+            assertEquals(mapped.x(), grid.omittedRules().get(0).x(), 1e-6);
+            assertEquals(mapped.y(), grid.omittedRules().get(0).y(), 1e-6);
+        }
+    }
+
     @Test public void cropKeepsSystemOwnersAndOriginalAnalysisEvidence() throws Exception {
         var page = restore(CROP, BRACES);
         var boxes = (List<?>) ((Map<?, ?>) page.get("score")).get("measures");

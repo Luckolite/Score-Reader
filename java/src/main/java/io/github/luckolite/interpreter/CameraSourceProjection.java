@@ -62,7 +62,7 @@ final class CameraSourceProjection {
                 return new MeasureGridReview.Head(unit(source.x()), unit(source.y()));
             }).toList();
             result.put("measureGridCandidate",
-                    new MeasureGridReview.Evidence(grid.supported(), grid.unsupported(), grid.empty(), omitted));
+                    new MeasureGridReview.Evidence(grid.supported(), grid.unsupported(), grid.empty(), omitted, grid.hasMultiRest()));
         }
         var scoreData = fields(score);
         var projected = score.measures().stream().map(projectRegion).toList();
