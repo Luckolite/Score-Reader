@@ -1814,6 +1814,39 @@
     }
   },
   "files": {
+    "NativeNavigationBandReader.java": {
+      "source_path": "tools/native-worker/NativeNavigationBandReader.java",
+      "license": "Apache-2.0",
+      "review_note": "Windows service provider calls the local OCR runtime through the Reader navigation interface. No additional recognition rules or models.",
+      "source_sha256": "4c69d452720dfa50a226af70a541eadb153b27a11afe283b1100ee9cfa989bed",
+      "source_normalized_sha256": "4c69d452720dfa50a226af70a541eadb153b27a11afe283b1100ee9cfa989bed",
+      "reviewed_app_commit": "da375ee77322b96048b57a6da0002f513b9207b1",
+      "reviewed_source_state": "committed-app-source",
+      "navigation_band_review": "Windows service provider calls the local OCR runtime through the Reader navigation interface. No additional recognition rules or models."
+    },
+    "NavigationBandConfidenceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/NavigationBandConfidenceTest.java",
+      "license": "Apache-2.0",
+      "review_note": "Paired synthetic OCR confidence and disagreement checks with identical source after namespace normalization.",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/NavigationBandConfidenceTest.java",
+      "source_sha256": "e27bceb8aef9cf16418dfe7f380a3ba457868a59b17483e30cfb0ddd1e21ebe6",
+      "source_normalized_sha256": "e27bceb8aef9cf16418dfe7f380a3ba457868a59b17483e30cfb0ddd1e21ebe6",
+      "standalone_sha256": "c4eb8e38f76016a73fc220ee9945ea7bbe9bdb3795737c6b877d62082daf04e3",
+      "standalone_normalized_sha256": "c4eb8e38f76016a73fc220ee9945ea7bbe9bdb3795737c6b877d62082daf04e3",
+      "reviewed_app_commit": "da375ee77322b96048b57a6da0002f513b9207b1",
+      "reviewed_source_state": "committed-app-source",
+      "navigation_band_review": "Paired synthetic OCR confidence and disagreement checks with identical source after namespace normalization."
+    },
+    "PortablePageOcr.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PortablePageOcr.java",
+      "license": "Apache-2.0",
+      "review_note": "Android uses its existing cancellable inference queue to read a bounded navigation crop.",
+      "source_sha256": "c716247693542371d27de462e411ea1a0f59b91ed7c7113d5bdca55ed3967de2",
+      "source_normalized_sha256": "c716247693542371d27de462e411ea1a0f59b91ed7c7113d5bdca55ed3967de2",
+      "reviewed_app_commit": "da375ee77322b96048b57a6da0002f513b9207b1",
+      "reviewed_source_state": "committed-app-source",
+      "navigation_band_review": "Android uses its existing cancellable inference queue to read a bounded navigation crop."
+    },
     "CodaGlyphInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CodaGlyphInkTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CodaGlyphInkTest.java",
@@ -2415,14 +2448,15 @@
       "license": "Apache-2.0",
       "source_sha256": "c36e45a22cad45f34f11163a6b92819daefe7a9d6d223cb2b953208343551d07",
       "source_normalized_sha256": "c36e45a22cad45f34f11163a6b92819daefe7a9d6d223cb2b953208343551d07",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "review_note": "The platform guide performs its original-plane supplemental meter read after normal header binding. Standalone obtains the same bounded reading through its page-owned OCR exchange before clock inference.",
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
       "reviewed_source_state": "committed-app-source",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "SelectedMeterWindows.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SelectedMeterWindows.java",
@@ -3501,8 +3535,8 @@
       "source_sha256": "2288c5921ca64a52b6611c9a947ba8f0f945bcde2d7ff0118a5670a1754f7616",
       "source_normalized_sha256": "2288c5921ca64a52b6611c9a947ba8f0f945bcde2d7ff0118a5670a1754f7616",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "license": "Apache-2.0",
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
       "reviewed_source_state": "committed-app-source",
@@ -3514,7 +3548,8 @@
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
@@ -10239,14 +10274,14 @@
     },
     "PortableOcr.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PortableOcr.java",
-      "source_sha256": "b91f6fd769e4bd2ff3f7b14d69e20cb9ce62544033c2a38c37530c8ed944b001",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
-      "source_normalized_sha256": "b91f6fd769e4bd2ff3f7b14d69e20cb9ce62544033c2a38c37530c8ed944b001",
-      "reviewed_source_state": "working-tree",
+      "source_sha256": "5b62c8fe1b62cd63069380eebbec5a617ed6356a2a8e4023b7c4ea7f733184ef",
+      "reviewed_app_commit": "da375ee77322b96048b57a6da0002f513b9207b1",
+      "source_normalized_sha256": "5b62c8fe1b62cd63069380eebbec5a617ed6356a2a8e4023b7c4ea7f733184ef",
+      "reviewed_source_state": "committed-app-source",
       "review_note": "Upper-ledger fallback requires a complete filled or hollow body, a finite complete ledger chain and no overlap with another admitted local staff core. English character directions require actual grouped full-page context, a unique current written owner, independent strict dynamic-glyph or indexed two-scale literal proof and a local prose veto. Cache only raw OCR and failures, revalidate all current ordinary competitors and geometry; legacy flat records remain unclassified. Original generated geometry/text and existing licensed templates only; no private score fixtures, models, dependencies or record-layout changes.",
-      "standalone_sha256": "95e956af9180321a120781cd3cf5a4a101093f0a5c5ff6a7fd1848a501c55998",
+      "standalone_sha256": "aac19abac5380a745ab0686dc5956b014fd0d4dfdfa815316e05e338f982de75",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PortableOcr.java",
-      "standalone_normalized_sha256": "95e956af9180321a120781cd3cf5a4a101093f0a5c5ff6a7fd1848a501c55998",
+      "standalone_normalized_sha256": "aac19abac5380a745ab0686dc5956b014fd0d4dfdfa815316e05e338f982de75",
       "zero_copy_gray_ocr_review": {
         "prior_review": {
           "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
@@ -10280,7 +10315,8 @@
         "normalized_scope_sha256": "17a4ab26df602b817de5ae5656c7e7788222c7e1719d1fda6d2e3a01c55ef9da",
         "scope": "The same in-place nearest-neighbor row expansion prepares the output for opaque-gray transport and native ARGB crops."
       },
-      "paired_source_review": "Both readers reuse bounded exact detector input storage. The app retains its preexisting flat-raster and preferred-detector adapters and synchronous lifetime, while standalone keeps its separate optional adapter interfaces."
+      "paired_source_review": "Both readers reuse bounded exact detector input storage. The app retains its preexisting flat-raster and preferred-detector adapters and synchronous lifetime, while standalone keeps its separate optional adapter interfaces.",
+      "navigation_band_review": "Preserve ordinary recognition. In a navigation crop alone, confirm the identical literal return above the confidence floor while retaining its full symbol box."
     },
     "PortableOcrProbe.java": {
       "source_path": "tools/native-worker/PortableOcrProbe.java",
@@ -14527,7 +14563,7 @@
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
       "source_sha256": "440344f1772c65ec0387aaba917207247a599038a7dfb29e5a02f2ad2a851030",
       "source_normalized_sha256": "440344f1772c65ec0387aaba917207247a599038a7dfb29e5a02f2ad2a851030",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "license": "Apache-2.0",
       "review_note": "Both no-OCR callers use the shared opening quarter evidence after their existing optical routes. Earlier geometry and caller-owned signatures keep precedence.",
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
@@ -14542,7 +14578,7 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "recognition127_clock_adapter_review": "Reviewed equivalent final lifecycle change: bind existing full clock context before PrintedBeamSource.apply; native and standalone inference/word/port adapters remain separate. No full-wrapper token-parity claim, generic clock weakening, models or layouts change.",
@@ -14789,7 +14825,8 @@
       "physical_staff_beam_review": "Build the bound physical systems once and reuse them for note and beam ownership, as the standalone decoder does.",
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
@@ -21740,8 +21777,8 @@
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
       "source_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
       "source_normalized_sha256": "c4501e58783a0c585e73cc8377f54c5ba4612b8136690bc156c07dc81b1fab6e",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "historical_piano_voice_review": "The generated Android and Windows guide callers and standalone use the same low ledger half-rest call after pedal-alias removal and before triplet handling.",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "The same header reader and meter ownership run between multi-rest projection and whole-meter handling in the two templates and inline standalone.",
@@ -21757,7 +21794,8 @@
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "BeamedNaturalRestOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamedNaturalRestOwnership.java",
@@ -23611,8 +23649,8 @@
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
       "source_sha256": "325ab53b867c59fc9e584d57241d5415602d1f60b3b9588c9d4942d003a16bb8",
       "source_normalized_sha256": "325ab53b867c59fc9e584d57241d5415602d1f60b3b9588c9d4942d003a16bb8",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "layout_sync_review": "The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "integrated_source_review": "Android and Windows generate the alias filters from this fragment. SheetInterpreter invokes the whole and paired filters and delegates harmonic and staff cleanup to FingeringAnnotationFilter. The six fingering filter calls match the standalone source in order, owners and both raster arguments. The app uses generated OCR words and aligned staves. Standalone additionally retains octave export metadata and uses the shared-shaft pass through SixteenthBeamRailAlias.remove.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -23620,7 +23658,8 @@
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "OctaveFloodFillTraversalParityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OctaveFloodFillTraversalParityTest.java",
@@ -23811,8 +23850,8 @@
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
       "source_sha256": "225a5789cf9fda43fcc040f0e37ca14321a171f7ab6ce27ab773283d323fd82e",
       "source_normalized_sha256": "225a5789cf9fda43fcc040f0e37ca14321a171f7ab6ce27ab773283d323fd82e",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "layout_sync_review": "Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "integrated_source_review": "Both run the shared printed beam recovery with raw and prepared images. The app uses a generated phase and standalone calls the decoder directly. Both capture source beams after closing dyads and tertiary beamlets, then check unclaimed dense pages and paired slurs. Standalone also resolves closed dotted hooks and captures harmonic ownership first.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -23822,7 +23861,8 @@
       "physical_staff_beam_review": "Generated Android and Windows guides collect independent shaft contacts alongside primary beam source capture.",
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "prepare-expression.java.inc": {
       "source_path": "tools/guide-sources/fragments/prepare-expression.java.inc",
@@ -23832,8 +23872,8 @@
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
       "source_sha256": "fef836d4453fce8fddd7d91663d91bec1876be4450b5f1ed23a0ace03abbf86c",
       "source_normalized_sha256": "fef836d4453fce8fddd7d91663d91bec1876be4450b5f1ed23a0ace03abbf86c",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "layout_sync_review": "The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "integrated_source_review": "The generated guide prepares expression inputs for the app page model. The standalone page pipeline builds the corresponding observations inline and exports them through Main. The guides provide generated dynamic, direction and text adapters. Standalone uses its annotation lists and the same opening pickup, fermata and navigation readers.",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -23844,7 +23884,8 @@
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
       "printed_evidence_review": "Pass both page images to the navigation resolver in the shared guide fragment and standalone.",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "measure-boundaries.java.inc": {
       "source_path": "tools/guide-sources/fragments/measure-boundaries.java.inc",
@@ -23854,8 +23895,8 @@
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
       "source_sha256": "1d73e8ed33cbfc7fc9be56c26e5f7943032fac99a12b75af79a14ad9e2282cb1",
       "source_normalized_sha256": "1d73e8ed33cbfc7fc9be56c26e5f7943032fac99a12b75af79a14ad9e2282cb1",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "layout_sync_review": "Both restore clipped openings and closings and recover interrupted header meters. Standalone performs its ledger and overlapping-row checks before evaluating interrupted openings. The guides provide a boundary reader.",
       "integrated_source_review": "Both call PairedBeamDivider and ContinuousBeamDivider before assigning the remaining boundaries. The generated fragment serves Android and the Windows worker. Standalone inlines these calls in SheetInterpreter.",
       "sequence48_review": "HeaderMeterBoundary runs after FingeringGuideBarlines in both the shared fragment and standalone recognition path.",
@@ -23867,7 +23908,8 @@
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "PenultimateHarmonicQuarterClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClockTest.java",
@@ -27260,12 +27302,12 @@
     },
     "process_page.py": {
       "source_path": "tools/native-worker/process_page.py",
-      "source_sha256": "0c8dd9f2beddbd7fd9dc2d73f751998592d4208273023616d0aa60c070b28d3b",
-      "source_normalized_sha256": "94e6c9d004278467102dc2c98a25653c7eb4ddfdd7b4311a93840d18685a168e",
+      "source_sha256": "3485eadf3c20b94d12d504bdd3a6f36458f31fd60ca75a4ca8ea6faeac4f6bec",
+      "source_normalized_sha256": "3485eadf3c20b94d12d504bdd3a6f36458f31fd60ca75a4ca8ea6faeac4f6bec",
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "standalone_sha256": "f259e286f062611442d8bb6cbb92da1fbc7cd93ac102711a36aeb44e53792184",
       "standalone_normalized_sha256": "f259e286f062611442d8bb6cbb92da1fbc7cd93ac102711a36aeb44e53792184",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "reviewed_app_commit": "da375ee77322b96048b57a6da0002f513b9207b1",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
@@ -27277,10 +27319,11 @@
       "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score. Detached document retry validates the worker recognition epoch and keeps the previously published layout-323 contract available through its qualified renderer.",
       "auto_contrast_roster_review": "On both V4 host routes, a failed pair of light-ink system crops can request one bounded contrast recheck. Both attempts retain original crop pixels and use the same merge proof.",
       "curled_roster_transport_review": "Windows negotiates the current product guide version; standalone passes equivalent source evidence to its nested meter-proof score and retains page-level grid warnings.",
-      "reviewed_source_state": "isolated-curled-roster-integration",
+      "reviewed_source_state": "committed-app-source",
       "scoped_reviewed_app_commit": "9f8071cbc321e90ff61fc542ca6d3b5409dcdde6",
       "upstream_ownership_review": "The existing worker invokes printed_page.py. Reader validates observed support and restores registered short-strip predictions in the original page coordinates.",
-      "photo_meter_review": "Reader verifies the selected camera crop and its meter response. Android and Windows read those selected cells directly via OriginalMeterCells."
+      "photo_meter_review": "Reader verifies the selected camera crop and its meter response. Android and Windows read those selected cells directly via OriginalMeterCells.",
+      "navigation_band_review": "Forward existing decoder and OCR asset paths for Windows printed pages and previews."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -32812,8 +32855,8 @@
       "license": "Apache-2.0",
       "source_sha256": "7db504f10921da91c05e74037bb6c5d74fd6a42e66a78214de75a2068cae4166",
       "source_normalized_sha256": "7db504f10921da91c05e74037bb6c5d74fd6a42e66a78214de75a2068cae4166",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -32821,7 +32864,8 @@
       "extended_opening_meter_review": "Repair a clipped 6/8 only when original staff-aligned counters and repeated complete written lanes agree. Exclude a pair of note aliases per staff only when both hollow glyph slots are inside the verified aperture.",
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "AlignedAugmentations.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AlignedAugmentations.java",
@@ -34063,8 +34107,8 @@
       "license": "Apache-2.0",
       "source_sha256": "0984cec7e910be22230010d09c0836e63310a7504d90b38766d4a8c4d5c44605",
       "source_normalized_sha256": "0984cec7e910be22230010d09c0836e63310a7504d90b38766d4a8c4d5c44605",
-      "standalone_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
-      "standalone_normalized_sha256": "f1bafd31c8d32b202290c888cd6c80f403bb6142e7758e1e49e65f1cfb002c76",
+      "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
+      "standalone_normalized_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reader binds the same frame from prefetched or synchronous geometry used by the matching generated Android and Windows fragment.",
@@ -34077,7 +34121,8 @@
       "physical_staff_beam_review": "Generated Android and Windows guides retain contacts against the final written note roster after resolving braces and cross-staff beam evidence.",
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests."
+      "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
     },
     "CompoundEighthLanesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundEighthLanesTest.java",
@@ -36273,24 +36318,26 @@
     "document_preview.py": {
       "source_path": "tools/native-worker/document_preview.py",
       "license": "Apache-2.0",
-      "reviewed_source_state": "isolated-curled-roster-integration",
-      "source_sha256": "9264e8f9c80f797aa9efc6085e878017bd7fbbb7066b01e3682baeec132a75c2",
-      "source_normalized_sha256": "c9308fef174ef31520f9bf623557a237979958b56b639917cfae2391e1319b66",
+      "reviewed_source_state": "committed-app-source",
+      "source_sha256": "ac8f477ac5132a273d599c05c84f473d559ff9c3475a52f76a1d7aae1a6be27d",
+      "source_normalized_sha256": "ac8f477ac5132a273d599c05c84f473d559ff9c3475a52f76a1d7aae1a6be27d",
       "review_note": "Windows exposes a negotiated document-only decode, with both input guide hashes and no page cache destination. The same preview transport validates the current Music Sheets recognition epoch 242.",
-      "reviewed_app_commit": "7e736d5d1b0295bd967d3236be1d0c36a9b5bac9",
-      "curled_roster_transport_review": "The desktop worker binds preview to the exact current guide bytes, including an optional brace witness."
+      "reviewed_app_commit": "da375ee77322b96048b57a6da0002f513b9207b1",
+      "curled_roster_transport_review": "The desktop worker binds preview to the exact current guide bytes, including an optional brace witness.",
+      "navigation_band_review": "Attach the optional local navigation OCR service to the existing document preview decoder."
     },
     "printed_page.py": {
       "source_path": "tools/native-worker/printed_page.py",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "188fb11cd4cedf51aa388b0e1aa9b009acf347c87a1f6a4e1c1b88e11bfcf8e9",
-      "source_normalized_sha256": "188fb11cd4cedf51aa388b0e1aa9b009acf347c87a1f6a4e1c1b88e11bfcf8e9",
+      "source_sha256": "b75b430293ed7b8fdf397763add77ca96f2b18c06e5df48ce1cb1fb27775b401",
+      "source_normalized_sha256": "b75b430293ed7b8fdf397763add77ca96f2b18c06e5df48ce1cb1fb27775b401",
       "review_note": "Both app hosts share the V4 advisory note, rhythm and tempo extraction outside guide bytes. The standalone publishes the original diagnostic bars in its JSON page.",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "reviewed_app_commit": "da375ee77322b96048b57a6da0002f513b9207b1",
       "curled_roster_transport_review": "Android and desktop guide ingress retain the page-level source brace witness. Standalone retains the same witness in its JSON page.",
       "runtime_validation_review": "Reviewed app V4 tile and paper-field transport checks. Paper output is validated by the same standalone helper on both app hosts.",
-      "upstream_ownership_review": "Android and Windows keep unknown page identity through registration before applying their existing page defaults. Both use the shared Reader V4 strip preparation and observed-support transport."
+      "upstream_ownership_review": "Android and Windows keep unknown page identity through registration before applying their existing page defaults. Both use the shared Reader V4 strip preparation and observed-support transport.",
+      "navigation_band_review": "Use the Reader core first in the Java classpath and attach the local OCR provider for Windows printed pages."
     },
     "GenerateGuideSources.java": {
       "source_path": "tools/guide-sources/GenerateGuideSources.java",

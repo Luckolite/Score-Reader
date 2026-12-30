@@ -973,6 +973,10 @@ public final class SheetInterpreter {
                 expressionWords, finalScore, staffs, gray, annotationGray, width, height);
         expressionWords = PrintedTempoExpressionEvidence.supportedTempoWords(
                 expressionWords, finalScore, staffs, gray, annotationGray, width, height);
+        var navigationSigns = NavigationSignGlyphs.detect(gray, annotationGray, width, height, staffs);
+        var navigationWords = NavigationCommandBand.supplement(
+                ScoreNavigationDetector.withPdfDestinations(words, tabWords), navigationSigns,
+                finalScore.measures(), annotationGray, width, height);
         var withExpressions =
                 ScoreExpressionDetector.apply(
                         ScoreFermataDetector.withFermatasFromSource(
@@ -983,9 +987,7 @@ public final class SheetInterpreter {
                                                         : dynamicDetection.events())
                                         .withPlaybackDirections(
                                                 ScoreNavigationDetector.detect(
-                                                        ScoreNavigationDetector.withPdfDestinations(words, tabWords),
-                                                        NavigationSignGlyphs.detect(
-                                                                gray, annotationGray, width, height, staffs),
+                                                        navigationWords, navigationSigns,
                                                         staffs,
                                                         finalScore.measures(),
                                                         width,

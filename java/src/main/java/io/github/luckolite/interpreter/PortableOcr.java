@@ -102,7 +102,22 @@ public final class PortableOcr extends OcrRasterPacking {
         return readRaster(argb, gray == null ? null : new GrayView(gray, width, 0, 1), width, height);
     }
 
+    /** Navigation retries keep full command bounds, but exclude adjacent clef ink
+     * from the destination text by using its word box. */
+    List<NavigationBandReader.Line> navigationLines(byte[] gray, int width, int height) throws Exception {
+        if (width < 1 || height < 1 || (long) width * height > 1_000_000
+                || gray.length != width * height) throw new IllegalArgumentException("Invalid navigation band");
+        var result = new ArrayList<NavigationBandReader.Line>();
+        readRaster(null, new GrayView(gray, width, 0, 2), width * 2, height * 2, result);
+        return result;
+    }
+
     private OcrText readRaster(int[] argb, GrayView gray, int width, int height) throws Exception {
+        return readRaster(argb, gray, width, height, null);
+    }
+
+    private OcrText readRaster(int[] argb, GrayView gray, int width, int height,
+            List<NavigationBandReader.Line> navigation) throws Exception {
         double scale = Math.min(1, 2048.0 / Math.max(width, height));
         int dw = Math.max(32, (int) Math.round(width * scale / 32) * 32);
         int dh = Math.max(32, (int) Math.round(height * scale / 32) * 32);
@@ -114,6 +129,7 @@ public final class PortableOcr extends OcrRasterPacking {
         var boxes = new ArrayList<OcrText.Box>(regions.size());
         for (var region : regions) boxes.addAll(splitStackedRows(width, region, isInk));
         var lines = new ArrayList<OcrText.Line>();
+        boolean retriedPrefix = false;
         for (var box : boxes) {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
             int contentWidth = Math.max(1, (int) Math.ceil(48.0 * box.width() / box.height()));
@@ -149,9 +165,40 @@ public final class PortableOcr extends OcrRasterPacking {
             var decoded = OcrCtcDecoder.decode(probabilities, inference.dictionary(), 0);
             if (decoded.confidence() < .5f || decoded.text().isBlank()) continue;
             var words = DecodedOcrWords.words(decoded, box, probabilities.length, rw, contentWidth, width, isInk);
+            if (navigation != null) {
+                var bounds = words.size() == 1 && decoded.text().strip().equalsIgnoreCase("Coda")
+                        ? words.get(0).getBoundingBox() : box;
+                float confidence = decoded.confidence();
+                if (!retriedPrefix && confidence < .80f && box.width() >= 60
+                        && box.height() >= 24 && box.width() >= box.height()
+                        && (decoded.text().equalsIgnoreCase("D.S.al") || decoded.text().equalsIgnoreCase("D.C.al"))) {
+                    retriedPrefix = true;
+                    confidence = corroboratedPrefix(gray, box, decoded);
+                }
+                navigation.add(new NavigationBandReader.Line(decoded.text(),
+                        bounds.left * .5f, bounds.top * .5f, bounds.right * .5f, bounds.bottom * .5f,
+                        confidence));
+                continue;
+            }
             if (!words.isEmpty()) lines.add(new OcrText.Line(decoded.text(), box, words));
         }
         return OcrDetectedRegions.groupLines(lines);
+    }
+
+    // A fused ring can dilute the literal prefix. Keep the full detector box for
+    // optical verification and confirm the exact same reading without the sign.
+    private float corroboratedPrefix(GrayView gray, OcrText.Box box, OcrCtcDecoder.Result first)
+            throws Exception {
+        int right = box.left + (int) Math.round(.77 * box.width());
+        int inset = (int) Math.round(.15 * box.height());
+        int top = box.top + inset, bottom = box.bottom - inset;
+        int content = (int) Math.ceil(48.0 * (right - box.left) / (bottom - top));
+        if (content > 4096) return first.confidence();
+        int padded = Math.max(320, content);
+        var input = normalizeGrayView(gray, box.left, top, right, bottom, content, 48, padded, false);
+        var second = OcrCtcDecoder.decode(inference.recognize(input, padded, 48), inference.dictionary(), 0);
+        return first.text().equals(second.text()) && second.confidence() >= .80f
+                ? second.confidence() : first.confidence();
     }
 
     private float[][] detectOrdinary(int[] argb, GrayView gray, int width, int height,
