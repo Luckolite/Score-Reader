@@ -2736,13 +2736,14 @@
       "standalone_path": "tests/test_mixed_staff_layout.py",
       "license": "Apache-2.0",
       "origin": "Original entrance caption display and logical staff regression coverage.",
-      "standalone_sha256": "61acc117a5475aa7357d2e0d4b105c29ecceada4d685a95d1056fbb7b56d2621",
-      "standalone_normalized_sha256": "61acc117a5475aa7357d2e0d4b105c29ecceada4d685a95d1056fbb7b56d2621",
+      "standalone_sha256": "d84fd7397ad182998db9d070cdb79895593b15a0e58530586d2333a5c128702e",
+      "standalone_normalized_sha256": "d84fd7397ad182998db9d070cdb79895593b15a0e58530586d2333a5c128702e",
       "reviewed_app_commit": "8ddbd37a68a43f6c49f744ceae2e036c5177957d",
       "entrance_caption_review": "Use an evidence-bound printed voice caption for display only on verified piano to vocal roster expansion.",
       "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff.",
       "spread_brace_review": "Keep verified piano braces and staff roles across a restored spread. Guide 327 identifies the second leaf explicitly while standalone uses the page layout.",
-      "spread_caption_review": "Validate flat stacked scan coordinates against the physical entrance before naming a singer. Android can use source-space words only because its guide does not retain analysis boxes."
+      "spread_caption_review": "Validate flat stacked scan coordinates against the physical entrance before naming a singer. Android can use source-space words only because its guide does not retain analysis boxes.",
+      "bound_selection_review": "Keep verified logical staff ownership for a single mixed-system selection when its page evidence matches the retained work. App stores per-measure piano roster proof in ScoreBoundaryClock."
     },
     "tests/test_boundary_signature_context.py": {
       "standalone_path": "tests/test_boundary_signature_context.py",
@@ -2759,11 +2760,12 @@
       "standalone_path": "src/sheet_music_recognition/staff_layout.py",
       "license": "Apache-2.0",
       "origin": "Original signature continuity and logical staff regression coverage.",
-      "standalone_sha256": "f13b4381fcaa29296fd540c2290b767ce2c0598e3a40f028dd822d73640b47d8",
-      "standalone_normalized_sha256": "f13b4381fcaa29296fd540c2290b767ce2c0598e3a40f028dd822d73640b47d8",
+      "standalone_sha256": "9451b00ae40477d57b0ede32fb83ff23ce74fe8a103c04160849a2a70388b1b9",
+      "standalone_normalized_sha256": "9451b00ae40477d57b0ede32fb83ff23ce74fe8a103c04160849a2a70388b1b9",
       "reviewed_app_commit": "89bf85562f33cf178f054a7a958131a6a3dfebe2",
       "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
-      "spread_brace_review": "Keep verified piano braces and staff roles across a restored spread. Guide 327 identifies the second leaf explicitly while standalone uses the page layout."
+      "spread_brace_review": "Keep verified piano braces and staff roles across a restored spread. Guide 327 identifies the second leaf explicitly while standalone uses the page layout.",
+      "bound_selection_review": "Keep verified logical staff ownership for a single mixed-system selection when its page evidence matches the retained work. App stores per-measure piano roster proof in ScoreBoundaryClock."
     },
     "src/sheet_music_recognition/signature_context.py": {
       "standalone_path": "src/sheet_music_recognition/signature_context.py",

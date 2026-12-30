@@ -295,6 +295,32 @@ class MultiPageRosterTests(unittest.TestCase):
                          [[len(bar.findall('note[pitch]')) for bar in part.findall('measure')]
                           for part in root.findall('part')])
 
+    def test_single_mixed_page_keeps_only_its_bound_accompaniment(self):
+        from sheet_music_recognition import staff_layout as layout
+        for start, stop in ((0, 4), (0, 3), (2, 4)):
+            with self.subTest(start=start, stop=stop):
+                full = layout.retain(dict(pages=multipage()['pages'][start:stop]))
+                page = full['pages'][2-start]
+                selected = dict(full, pages=[page])
+                self.assertFalse(layout.has_accompaniment(dict(pages=[page])))
+                played, eligible = layout.playback(selected)
+                self.assertEqual({0}, eligible)
+                for event in played['pages'][0]['events']:
+                    self.assertEqual((3, 3-event['staffCount']+event['staffIndex']),
+                                     layout.sound_staff(event))
+                self.assertEqual([[0, 3], [3, 3], [3, 3]],
+                                 [[len(m.findall('note[pitch]')) for m in p.findall('measure')]
+                                  for p in self.render(selected).findall('part')])
+                for field in ('rasterSha256', 'documentSha256'):
+                    edited = copy.deepcopy(selected)
+                    edited['pages'][0]['score']['clockContextSource']['origin'][field] = 'f'*64
+                    self.assertFalse(layout.has_accompaniment(edited))
+                edited = copy.deepcopy(selected)
+                edited['pages'][0]['score']['notes'][0]['staffIndex'] = 1
+                self.assertFalse(layout.has_accompaniment(edited))
+                uniform = full["pages"][-1 if stop == 4 else 0]
+                self.assertFalse(layout.has_accompaniment(dict(full, pages=[uniform])))
+
     def test_selected_expanded_opening_needs_verified_neighbor_ownership(self):
         from sheet_music_recognition import staff_layout as layout
         full = layout.retain(multipage())

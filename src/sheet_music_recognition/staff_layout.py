@@ -180,7 +180,7 @@ def _selection_key(proof, keys):
 def _selected(proof, pages):
     """A shorter contiguous selection must match the proved physical pages exactly."""
     keys = proof.get('pageKeys')
-    if (len(pages) < 2 or not isinstance(keys, list) or len(keys) <= len(pages)
+    if (not pages or not isinstance(keys, list) or len(keys) <= len(pages)
             or not all(_digest(k) for k in keys)
             or proof.get('selectionSha256') != _selection_key(proof, keys)):
         return False
@@ -196,7 +196,7 @@ def _selected(proof, pages):
 
 def _retain_proof(document, pages, proof):
     # Only one uninterrupted, bound work can certify shorter page selections.
-    if len(pages) > 2 and all(_bound_source_adjacent(left, right)
+    if len(pages) > 1 and all(_bound_source_adjacent(left, right)
                               and not _independent_arrangement(left, right)
                               for left, right in zip(pages, pages[1:])):
         keys = [_page_key(page, proof.get('names')) for page in pages]
