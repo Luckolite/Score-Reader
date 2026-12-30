@@ -1814,6 +1814,32 @@
     }
   },
   "files": {
+    "SplitQuarterTurnTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitQuarterTurnTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SplitQuarterTurnTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired beam and split rest controls with matching source after namespace normalization.",
+      "source_sha256": "4dc0002c339a20c02c564420fa60ca36cec9fd124825cea1c6a087d43f2eb50e",
+      "source_normalized_sha256": "4dc0002c339a20c02c564420fa60ca36cec9fd124825cea1c6a087d43f2eb50e",
+      "standalone_sha256": "86266f236ab9b8f442e4b6c39177874da6678549d6fdf78d5db29f2d31e2f75b",
+      "standalone_normalized_sha256": "86266f236ab9b8f442e4b6c39177874da6678549d6fdf78d5db29f2d31e2f75b",
+      "reviewed_app_commit": "5fbc0343ecfd90526a91a5fab8188f5ec1ede1ba",
+      "opening_ink_review": "Read opposed double beams and split quarter rest contours on both raster planes."
+    },
+    "SplitAttackTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitAttackTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SplitAttackTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired beam and split rest controls with matching source after namespace normalization.",
+      "source_sha256": "711233353fdc784c0520526deee31620dc905b457913475a43f7e9733a15487b",
+      "source_normalized_sha256": "711233353fdc784c0520526deee31620dc905b457913475a43f7e9733a15487b",
+      "standalone_sha256": "dd27c71ed15c61e110bfaf10c839d50eff888d2ed53f9fbc67fee64bedf5934a",
+      "standalone_normalized_sha256": "dd27c71ed15c61e110bfaf10c839d50eff888d2ed53f9fbc67fee64bedf5934a",
+      "reviewed_app_commit": "5fbc0343ecfd90526a91a5fab8188f5ec1ede1ba",
+      "opening_ink_review": "Read opposed double beams and split quarter rest contours on both raster planes."
+    },
     "RepeatedFlatCornersTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatedFlatCornersTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatedFlatCornersTest.java",
@@ -9871,15 +9897,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "7d1db10376ebb2081c39649664bdbc9d720e452b6bc7bcfb64554baddae950a6",
+      "source_sha256": "aa76e68fa258a07b3ba85754b17fa425d66f1c48bc4bc47dd5e1e315344aa27b",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "7d1db10376ebb2081c39649664bdbc9d720e452b6bc7bcfb64554baddae950a6",
+      "source_normalized_sha256": "aa76e68fa258a07b3ba85754b17fa425d66f1c48bc4bc47dd5e1e315344aa27b",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "430617231563e1d5cd046544e4fb11f646d4d7d8eacd1ce277f82607e3882ef5",
+      "standalone_sha256": "bb651c52af5838e8c21db720c83259cc2398851a82ebfd5e679ea9211ff03f2e",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "5f8fb64978d2b3428b4da55ec682eda730ba60d4",
+      "reviewed_app_commit": "5fbc0343ecfd90526a91a5fab8188f5ec1ede1ba",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9890,7 +9916,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "430617231563e1d5cd046544e4fb11f646d4d7d8eacd1ce277f82607e3882ef5",
+      "standalone_normalized_sha256": "bb651c52af5838e8c21db720c83259cc2398851a82ebfd5e679ea9211ff03f2e",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10159,7 +10185,7 @@
       "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
       "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow.",
       "interstaff_head_review": "Check adjacent staff and ledger evidence before rejecting remote heads, distinguish fused hollow thirds and assign paired staccatos before dot propagation. Require paired optical evidence for thick natural signs.",
-      "opening_ink_review": "Check disjoint packed runs without changing traversal order and resolve inherited flat ownership from paired corner evidence."
+      "opening_ink_review": "Read opposed double beams and split quarter rest contours on both raster planes."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -10838,13 +10864,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "662ab44900192ead98d27b67fecf59741f7a71caa01b4406ebe311cc2d9f4890",
-      "source_normalized_sha256": "662ab44900192ead98d27b67fecf59741f7a71caa01b4406ebe311cc2d9f4890",
+      "source_sha256": "81e04cb07eaad7828c9432ef60b6054382a083535ffda0287ce380b7a26379ab",
+      "source_normalized_sha256": "81e04cb07eaad7828c9432ef60b6054382a083535ffda0287ce380b7a26379ab",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "773cbb6a1d7f9bb90cb13420c5be396ad53d75e907a9b907cca5340256df8d3e",
+      "standalone_sha256": "993a33b896dfd6c3f6b4cc6e19ae46acf91a60ef80eb7c4e7a58c1872ffb0a71",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
-      "standalone_normalized_sha256": "773cbb6a1d7f9bb90cb13420c5be396ad53d75e907a9b907cca5340256df8d3e",
+      "reviewed_app_commit": "5fbc0343ecfd90526a91a5fab8188f5ec1ede1ba",
+      "standalone_normalized_sha256": "993a33b896dfd6c3f6b4cc6e19ae46acf91a60ef80eb7c4e7a58c1872ffb0a71",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -10860,7 +10886,8 @@
       "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence.",
-      "photo_geometry_review": "Both implementations retain optically connected dyads across corroborated literal rests."
+      "photo_geometry_review": "Both implementations retain optically connected dyads across corroborated literal rests.",
+      "opening_ink_review": "Read opposed double beams and split quarter rest contours on both raster planes."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",

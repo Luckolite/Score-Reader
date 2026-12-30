@@ -459,8 +459,76 @@ final class PrintedBeamCompletion {
 
     // Keep every anchor, column and detached owner. Only a proved second rail
     // between fully resolved stems may change the bridge mask.
+    // The shorter voice can lose its stem at a simultaneous attack. Do not
+    // let the longer voice absorb it when the two shafts and the complete
+    // lower double beam survive independently in both images.
+    private static ScorePageInterpretation splitAttack(ScorePageInterpretation score, Planes p,
+            List<PlayingTechniqueDetector.Staff> staffs) {
+        var notes = score.notes();
+        var origins = score.beamSource().noteOrigins();
+        if (staffs == null || p.raw == p.prepared || p.raw == null || p.prepared == null
+                || p.raw.length != (long) p.width * p.height || p.raw.length != p.prepared.length
+                || notes.size() > 1024 || origins.size() != notes.size()) return score;
+        List<ScoreNoteEvent> changed = null;
+        for (int i = 0; i < notes.size(); i++) {
+            var low = notes.get(i);
+            if (low.stemDirection() != 0 || low.beamCount() != 1 || !plainAttack(low)
+                    || low.measureIndex() < 0 || low.measureIndex() >= score.measures().size()
+                    || origins.get(i).isEmpty()) continue;
+            var bar = score.measures().get(low.measureIndex());
+            float gap = 0;
+            for (var staff : staffs) {
+                if (staff.index() != low.staffIndex() || staff.count() != low.staffCount()
+                        || Math.abs(staff.bottom() - low.staffStep() * .5f * staff.gap()
+                        - low.pageY() * p.height) > .5f * staff.gap()) continue;
+                if (gap != 0) { gap = 0; break; }
+                gap = staff.gap();
+            }
+            if (!(gap >= 9 && gap <= 26)) continue;
+            float span = (bar.right() - bar.left()) * p.width;
+            ScoreNoteEvent high = null, tail = null;
+            for (var n : notes) {
+                if (n == low || n.measureIndex() != low.measureIndex() || n.staffIndex() != low.staffIndex()) continue;
+                float dx = (n.positionInMeasure() - low.positionInMeasure()) * span / gap;
+                if (dx < -.65f || dx > 7) continue;
+                if (Math.abs(dx) <= .32f && high == null && n.stemDirection() == 1 && n.beamCount() == 1
+                        && n.staffStep() > low.staffStep() && n.pageY() < low.pageY()) high = n;
+                else if (dx >= 2.75f && tail == null && n.stemDirection() == -1 && n.beamCount() == 2) tail = n;
+                else { high = null; break; }
+            }
+            if (high == null || tail == null || !plainAttack(high) || !plainAttack(tail)) continue;
+            if (!lowerPair(p.raw, p, gap, bar, high, low, tail)
+                    || !lowerPair(p.prepared, p, gap, bar, high, low, tail)) continue;
+            var key = origins.get(i).get();
+            if (Collections.frequency(origins, origins.get(i)) != 1
+                    || score.beamSource().groups().stream().flatMap(g -> g.columns().stream())
+                    .anyMatch(c -> c.members().contains(key))
+                    || score.beamSource().detachedColumns().stream().anyMatch(c -> c.members().contains(key))) continue;
+            if (changed == null) changed = new ArrayList<>(notes);
+            changed.set(i, low.withBeamAndStem(2, -1));
+        }
+        return changed == null ? score : score.withRestTiming(changed, score.rests());
+    }
+
+    private static boolean plainAttack(ScoreNoteEvent n) {
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !n.crossStaffBeam() && !grace(n) && n.tupletDivisor() == 1 && n.augmentationDots() == 0
+                && n.followingRestBeats() == 0 && NoteOrnament.tremoloBeams(n.articulations()) == 0;
+    }
+
+    private static boolean lowerPair(byte[] ink, Planes p, float gap, MeasureRegion bar,
+            ScoreNoteEvent high, ScoreNoteEvent low, ScoreNoteEvent tail) {
+        var a = OpposedSixteenthVoice.sourceStem(low, bar, ink, p.width, p.height, gap, -1);
+        var b = OpposedSixteenthVoice.sourceStem(tail, bar, ink, p.width, p.height, gap, -1);
+        return a != null && b != null
+                && OpposedSixteenthVoice.sourceStem(high, bar, ink, p.width, p.height, gap, 1) != null
+                && OpposedSixteenthVoice.doubleRails(ink, p.width, p.height, gap, -1,
+                        new PairedTremoloInk.Stem[]{a, b}, 0, 1, 2.5f, .4f, 140);
+    }
+
     static ScorePageInterpretation secondary(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        score = splitAttack(score, new Planes(prepared, raw, width, height), staffs);
         score = EnsembleBeamThickness.completeSingleRun(score,prepared,raw,width,height,staffs);
         if (staffs == null || staffs.size() != 2 && (prepared == raw || !alignedEnsemble(staffs))
                 || score.notes().size() > 1024 || score.rests().size() > 1024

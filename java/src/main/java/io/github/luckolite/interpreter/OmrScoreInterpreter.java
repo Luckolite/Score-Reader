@@ -2495,6 +2495,8 @@ final class OmrScoreInterpreter {
         retainFlatSeeds(labels, gray, annotationGray, width, height, accidentalCandidates, localAccidentals, staffs);
         localAccidentals.removeIf(candidate -> headerAccidentals.stream()
                 .anyMatch(header -> headerContainsAccidental(header, candidate.component)));
+        var splitQuarters = splitQuarterTurns(localAccidentals, heads, staffs, measures,
+                labels, gray, annotationGray, width, height);
         localAccidentals.removeIf(
                 candidate -> {
                     Component c = candidate.component;
@@ -6172,6 +6174,7 @@ final class OmrScoreInterpreter {
             markClosedGraceTriples(labels, gray, annotationGray, width, height, joined, flags);
             return flags;
         }, labels, gray, annotationGray, width, height);
+        rests = addSplitQuarters(rests, splitQuarters);
         rests = alignedPickupRest(rests, result, measures, restStaffs, labels, gray, annotationGray, width, height);
         rests = recoverOpeningQuarterRest(annotationGray == null ? gray : annotationGray, width, height,
                 measures, restStaffs, result, rests);
@@ -80318,6 +80321,121 @@ final class OmrScoreInterpreter {
                 || cx[2] - cx[4] < .04f * g || cx[4] < .57f * g) return Float.NaN;
         return (min + max) * .5f;
     }
+
+    // A quarter rest can be split into a flat-like upper stroke and a separate
+    // lower hook. Settle ownership before the two pieces can vote as signs.
+    private static List<ScoreRestEvent> splitQuarterTurns(List<AccidentalCandidate> candidates,
+            List<Component> heads, List<Staff> staffs, List<MeasureRegion> measures,
+            byte[] labels, byte[] prepared, byte[] original, int width, int height) {
+        List<ScoreRestEvent> found = new ArrayList<>();
+        for (var candidate : candidates) {
+            if (candidate.label != OmrMeasurePostProcessor.CLEF_OR_KEY) continue;
+            var c = candidate.component;
+            var staff = nearestHeadStaff(staffs, c.centerY);
+            if (staff == null || staff.count != 1) continue;
+            float gap = staff.pitchGap;
+            int w = c.maxX - c.minX + 1, h = c.maxY - c.minY + 1;
+            if (!(gap >= 8 && gap <= 26 && w >= .65f * gap && w <= 1.3f * gap
+                    && h >= 1.7f * gap && h <= 3.15f * gap && c.area > .65f * gap * gap)) continue;
+            int x = Math.round(c.centerX);
+            float middle = c.minY + 1.5f * gap;
+            int index = containingMeasureForStaff(measures, (float) x / width, middle / height, staff, height);
+            if (index < 0) continue;
+            var bar = measures.get(index);
+            float start = bar.left() * width, span = (bar.right() - bar.left()) * width;
+            if (!(x - start >= .8f * gap && x - start < 2 * gap && x - start < .3f * span)
+                    || !splitQuarterInk(labels, prepared, original, width, height, x, c.minY, gap)) continue;
+            int count = 0;
+            for (var head : heads) {
+                if (Math.abs(head.centerY - middle) > 2.2f * gap || head.centerX < start) continue;
+                float dx = head.centerX - x;
+                if (dx < 1.4f * gap) { count = 0; break; }
+                if (dx <= 2.7f * gap && head.centerX < start + span) count++;
+            }
+            if (count >= 2)
+                found.add(new ScoreRestEvent(index, (x - start) / span, middle / height,
+                        3 * gap / height, 0, 1, 1));
+        }
+        if (!found.isEmpty()) candidates.removeIf(candidate -> {
+            var c = candidate.component;
+            for (var rest : found) {
+                var bar = measures.get(rest.measureIndex());
+                float x = (bar.left() + (bar.right() - bar.left()) * rest.positionInMeasure()) * width;
+                float gap = rest.pageHeight() * height / 3;
+                if (c.minX >= x - .85f * gap && c.maxX <= x + .85f * gap
+                        && c.minY >= rest.pageY() * height - 1.65f * gap
+                        && c.maxY <= rest.pageY() * height + 1.65f * gap) return true;
+            }
+            return false;
+        });
+        return found;
+    }
+
+    private static List<ScoreRestEvent> addSplitQuarters(List<ScoreRestEvent> rests,
+            List<ScoreRestEvent> turns) {
+        if (turns.isEmpty()) return rests;
+        var result = new ArrayList<>(rests);
+        for (var turn : turns)
+            if (result.stream().noneMatch(r -> r.measureIndex() == turn.measureIndex()
+                    && r.positionInMeasure() < .32f)) result.add(turn);
+        result.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return result;
+    }
+
+    static boolean splitQuarterInk(byte[] labels, byte[] prepared, byte[] original,
+            int width, int height, int x, int y, float gap) {
+        if (prepared == null || original == null || prepared == original || labels == null
+                || labels.length != (long) width * height || original.length != labels.length
+                || prepared.length != labels.length || !(gap >= 8 && gap <= 26)
+                || x < gap || x + gap >= width || y < gap || y + 3.3f * gap >= height) return false;
+        int upper = 0, lower = 0;
+        for (int row = 0; row < 2.65f * gap; row++) {
+            boolean ink = false;
+            for (int i = -Math.round(.55f * gap); i <= Math.round(.55f * gap); i++) {
+                int at = (y + row) * width + x + i;
+                if ((prepared[at] & 255) >= 135 || (original[at] & 255) >= 135) continue;
+                ink = true;
+                if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+                if (row < 1.45f * gap && labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY) upper++;
+                if (row > 1.9f * gap && row < 2.45f * gap && (labels[at] == OmrMeasurePostProcessor.SYMBOL
+                        || labels[at] == OmrMeasurePostProcessor.STEM_OR_REST)) lower++;
+            }
+            if (!ink && row >= .12f * gap) return false;
+        }
+        if (upper < .32f * gap * gap || lower < .12f * gap * gap) return false;
+        // A fractional staff estimate can place a sample on a rule. Both
+        // views must support the same local scale within roughly six percent.
+        int radius = Math.round(.24f * gap);
+        for (int shift = -radius; shift <= radius; shift++) {
+            float local = (Math.round(4 * gap) + shift) * .25f;
+            if (quarterTurns(prepared, width, x, y, local)
+                    && quarterTurns(original, width, x, y, local)) return true;
+        }
+        return false;
+    }
+
+    private static boolean quarterTurns(byte[] image, int width, int x, int y, float gap) {
+        // Read between the staff lines. Follow both reversals, the pinched
+        // waist, the broad hook and its thin return to the left.
+        float[] sample = {.15f, .75f, 1.17f, 1.78f, 2.2f, 2.75f};
+        float[] center = new float[sample.length], size = new float[sample.length];
+        int radius = Math.round(.78f * gap);
+        for (int j = 0; j < sample.length; j++) {
+            int row = (y + Math.round(sample[j] * gap)) * width + x;
+            int left = -radius, right = radius;
+            while (left <= right && (image[row + left] & 255) >= 133) left++;
+            while (right >= left && (image[row + right] & 255) >= 133) right--;
+            if (left > right || left == -radius || right == radius) return false;
+            for (int i = left + 1; i < right; i++) if ((image[row + i] & 255) >= 160) return false;
+            center[j] = (left + right) * .5f / gap;
+            size[j] = (right - left + 1) / gap;
+        }
+        return size[0] <= .53f && center[1] - center[0] >= .12f && center[1] - center[2] >= .12f
+                && center[3] > center[2] && size[3] < .72f && size[4] > .7f
+                && size[4] - size[3] >= .2f && size[5] < .55f && center[5] < center[4] - .06f;
+    }
+
 
     private static List<ScoreRestEvent> recoverOpeningQuarterRest(
             byte[] gray, int width, int height, List<MeasureRegion> measures,
