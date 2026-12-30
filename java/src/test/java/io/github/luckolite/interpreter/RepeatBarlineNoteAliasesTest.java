@@ -351,4 +351,32 @@ public final class RepeatBarlineNoteAliasesTest {
         org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
                 STAVES, bar, ink, note, W, H, 309, 318, 314, 70, EDGE));
     }
+    @Test public void displacedEnsembleFrameRequiresAnIntactLocalRepeat() {
+        var lines = List.of(new PlayingTechniqueDetector.Staff(10, 58, 12, 0, 3),
+                new PlayingTechniqueDetector.Staff(112, 160, 12, 1, 3),
+                new PlayingTechniqueDetector.Staff(202, 250, 12, 2, 3));
+        var bar = new MeasureRegion(.5f, .95f, 0, 1);
+        byte[] g = new byte[W * H];
+        Arrays.fill(g, (byte) 255);
+        for (int y = 100; y <= 148; y++) {
+            if ((y - 100) % 12 == 0) Arrays.fill(g, y * W, (y + 1) * W, (byte) 30);
+            Arrays.fill(g, y * W + 170, y * W + 173, (byte) 30);
+            Arrays.fill(g, y * W + 176, y * W + 184, (byte) 30);
+        }
+        dot(g, 162, 118, 30);
+        dot(g, 162, 130, 30);
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, g.clone(), W, H, 177, 182, 180, 124, 180));
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, g.clone(), W, H, 177, 182, 180, 106, 180));
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                lines, bar, g, g.clone(), W, H, 177, 182, 180, 153, 180));
+        var missing = g.clone();
+        dot(missing, 162, 118, 255);
+        var filled = g.clone();
+        for (int y = 120; y <= 128; y++) Arrays.fill(filled, y * W + 171, y * W + 191, (byte) 30);
+        for (var conflict : List.of(missing, filled))
+            org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                    lines, bar, g, conflict, W, H, 177, 182, 180, 124, 180));
+    }
 }

@@ -233,4 +233,22 @@ public final class DyadPrefixRestTest {
         assertSame(unrelated, RawBeamedTwoBulbRests.recoverOpeningDyadRests(
                 unrelated, entrance(1), bars, labels, ink, ink.clone(), W, H));
     }
+
+    @Test public void thePrintedHookCanResolvePendingStemsButNeverContradictKnownOnes() {
+        var pending = entrance(1).stream().map(n -> n.withStemDirection(0)).toList();
+        raised(true, true, true, true);
+        var found = RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                List.of(), pending, bars, labels, ink, ink.clone(), W, H);
+        assertEquals(1, found.size());
+        assertEquals(.25, found.get(0).durationBeats(), 0);
+        for (int i = 0; i < 2; i++) {
+            var opposed = new java.util.ArrayList<>(pending);
+            opposed.set(i, opposed.get(i).withStemDirection(-1));
+            assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                    List.of(), opposed, bars, labels, ink, ink.clone(), W, H).isEmpty());
+        }
+        raised(true, true, true, false);
+        assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                List.of(), pending, bars, labels, ink, ink.clone(), W, H).isEmpty());
+    }
 }

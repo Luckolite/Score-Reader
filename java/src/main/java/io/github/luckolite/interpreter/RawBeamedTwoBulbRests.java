@@ -760,7 +760,8 @@ final class RawBeamedTwoBulbRests {
         var b = v.get(1);
         float attack = a.positionInMeasure() * span;
         if (!(gap >= 9 && gap <= 26 && attack >= 2 * gap && attack <= 4 * gap)
-                || a.stemDirection() <= 0 || b.stemDirection() <= 0 || a.tiedFromPrevious() || b.tiedFromPrevious()
+                // Stem assignment can still be pending. The ruled hook below proves its direction.
+                || a.stemDirection() < 0 || b.stemDirection() < 0 || a.tiedFromPrevious() || b.tiedFromPrevious()
                 || a.augmentationDots() != 0 || b.augmentationDots() != 0
                 || v.get(2).augmentationDots() != 0 || v.get(3).augmentationDots() != 0
                 || (b.positionInMeasure() - a.positionInMeasure()) * span > .22f * gap

@@ -270,7 +270,8 @@ final class RepeatBarlineNoteAliases {
     // whitespace between them owns the compact masks wholly inside its width.
     private static boolean ensembleRule(List<PlayingTechniqueDetector.Staff> staffs, MeasureRegion region,
             byte[] prepared, byte[] original, int w, int h, int minX, int maxX, float x, float y, int edge) {
-        PlayingTechniqueDetector.Staff owner = null;
+        PlayingTechniqueDetector.Staff owner = null, adjacent = null;
+        boolean ambiguous = false;
         int from = h, to = -1, lines = 0;
         for (var s : staffs) {
             if (s.count() < 3 || !(s.gap() >= 8 && s.gap() <= 36)
@@ -280,12 +281,37 @@ final class RepeatBarlineNoteAliases {
             to = Math.max(to, Math.round(s.bottom()));
             lines++;
             if (y >= s.top() && y <= s.bottom()) owner = s;
+            else if (y >= s.top() - s.gap() && y <= s.bottom() + s.gap()) {
+                ambiguous |= adjacent != null;
+                adjacent = s;
+            }
         }
+        // A stale frame can also put a fragment just outside its staff.
+        // Only the locally re-registered repeat can claim such a fragment.
+        boolean inStaff = owner != null;
+        if (!inStaff && !ambiguous) owner = adjacent;
         if (owner == null || lines < 3 || from < 0 || to >= h) return false;
         float gap = owner.gap();
         if (Math.abs(x - edge) > gap || minX < 2*gap || maxX + 2*gap >= w
                 || maxX - minX > 1.45f*gap || to - from < 14*gap) return false;
-        return continuousRule(prepared, original, w, h, owner, minX, maxX, x, y, from, to, false);
+        if (inStaff && continuousRule(prepared, original, w, h, owner, minX, maxX, x, y, from, to, false))
+            return true;
+        // The page-edge frame can drift by a line at an interior repeat. Only
+        // re-register a narrow mask already on a sustained vertical stroke.
+        if (prepared == original || maxX - minX + 1 > gap
+                || !ruleColumn(prepared, w, Math.round(x), Math.round(owner.top() + gap),
+                        Math.round(owner.bottom() - gap))) return false;
+        for (int shift = 0; shift <= 2; shift++) {
+            float hint = owner.bottom() + (shift == 0 ? 0 : shift == 1 ? -gap : gap);
+            var local = PrintedDirectionStaff.printedRules(prepared, w, h, x, hint, gap);
+            if (local == null || Math.abs(local[1] - gap) > .10f * gap
+                    || Math.abs(local[0] - owner.bottom()) > 1.2f * gap) continue;
+            var corrected = new PlayingTechniqueDetector.Staff(local[0] - 4 * local[1],
+                    local[0], local[1], owner.index(), owner.count());
+            if (y >= corrected.top() && y <= corrected.bottom()
+                    && outgoingMask(prepared, original, w, h, corrected, minX, maxX, x, y)) return true;
+        }
+        return false;
     }
 
     private static boolean continuousRule(byte[] prepared, byte[] original, int w, int h,
@@ -352,7 +378,7 @@ final class RepeatBarlineNoteAliases {
         var sign = outgoingRule(image, w, h, col, owner);
         if (sign == null || left < sign.heavy().left() - .18f * gap
                 || right > sign.heavy().right() + .18f * gap
-                || !noHeadShoulder(image, w, owner, sign.heavy(), y)) return false;
+                || !clearRepeatMask(image, w, owner, sign, y)) return false;
         int x0 = col - Math.round(3.8f * gap), y0 = Math.round(owner.top() - gap);
         int width = Math.round(5.5f * gap), height = Math.round(6 * gap);
         if (y0 < 0 || y0 + height > h || x0 < 0 || x0 + width > w) return false;
@@ -362,7 +388,28 @@ final class RepeatBarlineNoteAliases {
         var check = outgoingRule(local, width, height, col - x0, staff);
         return check != null && Math.abs(check.heavy().center() + x0 - sign.heavy().center()) <= .18f * gap
                 && Math.abs(check.thin().center() + x0 - sign.thin().center()) <= .18f * gap
-                && noHeadShoulder(local, width, staff, check.heavy(), y - y0);
+                && clearRepeatMask(local, width, staff, check, y - y0);
+    }
+
+
+    // Two close rules can meet at the edges of a staff line. In the space
+    // between lines require a clear central channel and no outer shoulders.
+    private static boolean clearRepeatMask(byte[] ink, int w, PlayingTechniqueDetector.Staff staff,
+            Closing sign, float y) {
+        if (noHeadShoulder(ink, w, staff, sign.heavy(), y)) return true;
+        float gap = staff.gap();
+        float step = (y - staff.top()) / gap;
+        if (Math.abs(step - Math.round(step)) < .36f
+                || !noHeadShoulder(ink, w, staff, new Rule(sign.thin().left(), sign.heavy().right()), y))
+            return false;
+        int radius = Math.round(.22f * gap);
+        int blocked = 0;
+        for (int row = Math.round(y) - radius; row <= Math.round(y) + radius; row++) {
+            int x = sign.thin().right() + 1;
+            while (x < sign.heavy().left() && (ink[row * w + x] & 255) < 151) x++;
+            if (x == sign.heavy().left() && ++blocked > .14f * gap) return false;
+        }
+        return true;
     }
 
 
@@ -896,6 +943,14 @@ final class RepeatBarlineNoteAliases {
         for (int distance = 1; distance <= extent; distance++)
             if ((gray[row + x + distance * side] & 255) >= 151) return false;
         return true;
+    }
+
+    static boolean lowerRepeatWingAtEdge(byte[] ink, byte[] raw, int w, int h,
+            MeasureRegion bar, float gap, float hx, float hy) {
+        float middle = (bar.top() + bar.bottom()) * h * .5f;
+        // A divider can be assigned to the following bar on a tilted system.
+        return lowerRepeatWing(ink, raw, w, h, bar.right() * w, middle, gap, hx, hy)
+                || lowerRepeatWing(ink, raw, w, h, bar.left() * w, middle, gap, hx, hy);
     }
 
     // Some closing repeats have two short oblique stripes above the staff and

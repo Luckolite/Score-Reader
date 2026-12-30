@@ -323,6 +323,9 @@ public class TurnedEndingTest {
             }
         }
         assertEquals(true, lowerWing(ink, ink.clone(), 837));
+        var following = new MeasureRegion(837f / W, 970f / W, 90f / H, 214f / H);
+        assertEquals(true, RepeatBarlineNoteAliases.lowerRepeatWingAtEdge(
+                ink, ink.clone(), W, H, following, 16, 837, 202));
         assertEquals(false, lowerWing(ink, ink.clone(), 814));
         assertEquals(false, lowerWing(ink, null, 837));
         assertEquals(false, lowerWing(ink, ink, 837));

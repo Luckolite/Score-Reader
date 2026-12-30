@@ -68198,9 +68198,8 @@ final class OmrScoreInterpreter {
         // can look like a hollow notehead, but every logical bar in that span is silent.
         if ((index > 0 && measure.equals(measures.get(index - 1)))
                 || (index + 1 < measures.size() && measure.equals(measures.get(index + 1)))) return true;
-        return staff.count == 1 && RepeatBarlineNoteAliases.lowerRepeatWing(
-                gray, annotationGray, width, height, measure.right() * width,
-                (measure.top() + measure.bottom()) * height * .5f, staff.gap,
+        return staff.count == 1 && RepeatBarlineNoteAliases.lowerRepeatWingAtEdge(
+                gray, annotationGray, width, height, measure, staff.gap,
                 head.centerX(), head.centerY());
     }
 
