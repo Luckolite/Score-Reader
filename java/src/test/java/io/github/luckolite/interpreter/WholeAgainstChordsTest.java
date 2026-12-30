@@ -111,4 +111,41 @@ public final class WholeAgainstChordsTest {
         notes.set(0, note(.01f, 4, 0, 0));
         refuse(notes);
     }
+
+    private static List<ScoreNoteEvent> delayedChords(int stem) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(3, .07f, 7, 0, 2, .3f, false,
+                0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 2f).withStemDirection(-stem));
+        float[] positions = {.28f, .48f, .64f, .80f};
+        for (int i = 0; i < positions.length; i++) {
+            int beams = i == 1 || i == 2 ? 2 : 1;
+            for (int k = 0; k < 2; k++)
+                notes.add(note(positions[i] + .001f * k, 4 + k * 2, stem, beams)
+                        .withLeadingRest(i == 0 ? .5f : 0));
+        }
+        return notes;
+    }
+
+    @Test public void theMovingVoiceOwnsItsRestOnceAndRetainsItsPrintedValues() {
+        for (int stem : new int[]{-1, 1}) {
+            var notes = delayedChords(stem);
+            double[] times = {.5, 1, 1.25, 1.5};
+            for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                double expected = i == 0 ? 0 : times[(i - 1) / 2];
+                assertEquals(expected, ScoreWrittenVoiceClocks.onsetBesideFullBarHold(n, notes, 2), .0001);
+                assertEquals(expected, ScoreNoteTiming.beatInMeasure(n, notes, 2), .0001);
+                assertEquals(ScoreNoteTiming.writtenDurationBeats(n),
+                        ScoreNoteTiming.resolvedWrittenDurationBeats(n, notes, 2), .0001);
+            }
+        }
+    }
+
+    @Test public void aMissingOrConflictingRestCannotCloseTheMovingVoice() {
+        for (int index : new int[]{1, 2, 4, 8}) {
+            var notes = delayedChords(-1);
+            notes.set(index, notes.get(index).withLeadingRest(.25f));
+            assertTrue(Double.isNaN(ScoreWrittenVoiceClocks.onsetBesideFullBarHold(notes.get(3), notes, 2)));
+        }
+    }
 }

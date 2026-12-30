@@ -293,11 +293,23 @@ final class ScoreWrittenVoiceClocks {
             }
             if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.stemDirection() != stem
                     || note.tupletDivisor() != 1 || note.crossStaffBeam() || ScoreNoteTiming.grace(note)
-                    || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0)
+                    || note.followingRestBeats() != 0)
                 return Double.NaN;
             moving.add(note);
         }
         var attacks = ScoreWrittenAttackClock.buildRhythmGroups(moving);
+        if (attacks.isEmpty()) return Double.NaN;
+        // A rest assigned to the moving voice advances it once, independently
+        // of the sustained chord. Demand agreement within every attack.
+        double lead = moving.get(0).leadingRestBeats();
+        if (lead != 0 && (whole || shortTail || !(lead > 0 && lead < beats))) return Double.NaN;
+        for (int i = 0; i < attacks.size(); i++) {
+            var attack = attacks.get(i);
+            if (lead > 0 && (attack.notes.size() < 2 || attack.notes.get(0).beamCount() == 0))
+                return Double.NaN;
+            for (var member : attack.notes)
+                if (member.leadingRestBeats() != (i == 0 ? lead : 0)) return Double.NaN;
+        }
         if (whole && quarterLine) {
             // One complete line of equally spaced quarters can move over a
             // stemless whole. A missing member of a mixed chord run cannot.
@@ -333,7 +345,7 @@ final class ScoreWrittenVoiceClocks {
                 || attacks.stream().filter(a -> a.notes.get(0).beamCount() > 0).count() < 3)
             return Double.NaN;
         double onset = targetHeld ? 0 : Double.NaN;
-        double time = 0, weights = 0;
+        double time = lead, weights = 0;
         double[] steps = new double[attacks.size() - 1];
         for (int i = 0; i < attacks.size(); i++) {
             var attack = attacks.get(i);
@@ -354,7 +366,11 @@ final class ScoreWrittenVoiceClocks {
         double pulse = (last - first) / weights;
         double typical = (last - first) / steps.length;
         double tailWeight = Math.sqrt(uniformLiteralDuration(attacks.get(attacks.size() - 1)));
-        if (!(pulse > 0) || Math.abs(first - held.positionInMeasure()) > typical * (whole ? .72 : .68)
+        double opening = first - held.positionInMeasure();
+        double expectedLead = pulse * Math.sqrt(lead);
+        if (!(pulse > 0) || (lead == 0
+                ? Math.abs(opening) > typical * (whole ? .72 : .68)
+                : !(opening >= expectedLead * .6 && opening <= expectedLead * 1.6))
                 || 1 - last > Math.max(typical, pulse * tailWeight) * 1.5) return Double.NaN;
         int wideGaps = 0;
         for (int i = 0; i < steps.length; i++) {

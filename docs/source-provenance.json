@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "WholeAgainstChordsTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Require complete written time, agreeing chord members and printed spacing before counting the delayed entrance once.",
+      "reviewed_app_commit": "109382e44564bba405d1af2e7d068c6cc2615a31",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/WholeAgainstChordsTest.java",
+      "source_sha256": "1c08dbc48c192e82555d0928502013ff3c00e325561d670d2025cae55905ff4a",
+      "source_normalized_sha256": "1c08dbc48c192e82555d0928502013ff3c00e325561d670d2025cae55905ff4a",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/WholeAgainstChordsTest.java",
+      "standalone_sha256": "02c521807931f3830697615639e52561e1f965ff82d56dd721635b3b67c91a91",
+      "standalone_normalized_sha256": "02c521807931f3830697615639e52561e1f965ff82d56dd721635b3b67c91a91"
+    },
     "QuantizedFlagRootTest.java": {
       "license": "Apache-2.0",
       "review_note": "Share the bounded early-exit flank search from Reader and preserve both 85 percent coverage requirements. Exclude curved rule fringes only when the faded hook lacks independent support.",
@@ -21466,19 +21477,20 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenVoiceClocks.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreWrittenVoiceClocks.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a135d6390c888134d502d960f2492faf2422448a",
+      "reviewed_app_commit": "109382e44564bba405d1af2e7d068c6cc2615a31",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared opening bass, duple and common-time proof while retaining original timing-session order and nested result record owners.",
-      "source_sha256": "fa35466b3571a38c6baded65cdfb2d0581a5bdb21f42189b0aa538a6e1d0c200",
-      "source_normalized_sha256": "fa35466b3571a38c6baded65cdfb2d0581a5bdb21f42189b0aa538a6e1d0c200",
-      "standalone_sha256": "9ba3d19ac59ecdc65ed7980c872829526f10e085a6c774bcb88d90aeeb58ac44",
-      "standalone_normalized_sha256": "9ba3d19ac59ecdc65ed7980c872829526f10e085a6c774bcb88d90aeeb58ac44",
+      "source_sha256": "13ff7d3f95bafe541a529945a04a3ddf067c4badeedd348fb7181154327c77ff",
+      "source_normalized_sha256": "13ff7d3f95bafe541a529945a04a3ddf067c4badeedd348fb7181154327c77ff",
+      "standalone_sha256": "b4ca16eae75500753676ad1690da07a27e437c42f27b298a0fbce56a35faaed6",
+      "standalone_normalized_sha256": "b4ca16eae75500753676ad1690da07a27e437c42f27b298a0fbce56a35faaed6",
       "historical_piano_voice_review": "Exact source after Java namespace and newline normalization.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScoreWrittenVoiceClocks.",
       "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreWrittenVoiceClocks.",
       "accuracy_review": "Resample parallel rails at matched staff spacing, preserve ambiguous rest ownership, and verify a local downbeat against an independently complete adjacent part.",
       "notation_review": "Time delayed held chords independently and retain literal rest evidence for later bass attacks.",
-      "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm."
+      "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm.",
+      "delayed_voice_review": "Require complete written time, agreeing chord members and printed spacing before counting the delayed entrance once."
     },
     "ScoreCrossStaffAttackClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreCrossStaffAttackClock.java",
