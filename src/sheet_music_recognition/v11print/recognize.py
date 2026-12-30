@@ -8,9 +8,9 @@ import tempfile
 import cv2
 import numpy as np
 from sheet_music_recognition import reader as R, write_musicxml
-from sheet_music_recognition.whitening import PaperBackgroundWhitening, raster_sha256
+from sheet_music_recognition.whitening import PaperBackgroundWhitening
 from .onnx_backend import Backend, MODEL_SHA256
-from .tone import prepare_path
+from .tone import prepare_with_context
 from .tone_guard import ambiguous
 
 
@@ -30,18 +30,21 @@ class Paper(PaperBackgroundWhitening):
                     out = result.decoder_gray.copy()
                     for x, y, z, w in gaps:
                         out[y:z, x - 1 : x + 2] = 0
-                    return self._result(gray, out, raster_sha256(gray))
+                    return self._result(gray, out, result.raw_sha256)
             return result
         finally:
             self.labels = None
 
     def _inference(self, features):
         height, width = features.shape[1:]
-        labels = cv2.resize(
-            self.labels, (width, height), interpolation=cv2.INTER_NEAREST_EXACT
-        )
-        classes = np.zeros((1, 6, height, width), dtype=np.float32)
-        if not getattr(self, "uncertain_context", False):
+        shape = (1, 6, height, width)
+        if getattr(self, "uncertain_context", False):
+            classes = np.zeros(shape, dtype=np.float32)
+        else:
+            labels = cv2.resize(
+                self.labels, (width, height), interpolation=cv2.INTER_NEAREST_EXACT
+            )
+            classes = np.empty(shape, dtype=np.float32)
             for i in range(6):
                 classes[0, i] = labels == i
         paper, contrast = self.net.shading(features[None], classes)
@@ -124,37 +127,65 @@ class Reader(R.Interpreter):
         def axis(n):
             return [slice(i, i + min(n, 320)) for i in R.tile_starts(n)]
 
-        windows = list(R._tile_windows(h, w, self.edge, axis(h), axis(w)))
+        rows, columns = axis(h), axis(w)
+        windows = list(R._tile_windows(h, w, self.edge, rows, columns))
+        # Both pinned V4 hosts consume bytes and run each tile independently.
+        # Keep the documented float32 batch contract for all other backends.
+        byte_tiles = getattr(self.runtime, "independent_byte_tiles", False) is True
+        independent = byte_tiles or type(self.runtime) is Backend
+        repeats = (R._repeated_tile_plan(gray, rows, columns)
+                   if independent and len(windows) > 1 else None)
+        cache = {}
         labels = np.zeros_like(gray)
         for start in range(0, len(windows), 8):
             chunk = windows[start : start + 8]
-            a = np.full((len(chunk), 1, 320, 320), 255, "uint8")
-            for n, (region, _) in enumerate(chunk):
-                a[n, 0, :h, :w] = gray[region]
-            masks = self.runtime.segment(a.astype(np.float32))
-            if masks.shape != (len(chunk), 320, 320) or masks.dtype != np.uint8:
-                raise ValueError("Expected a batch of uint8 segmentation labels")
-            for (region, wins), mask in zip(chunk, masks):
+            unique, sources = [], []
+            for region, _ in chunk:
+                key, keep = next(repeats) if repeats is not None else (None, False)
+                previous = cache.pop(key, None)
+                # A sample hash or CRC match alone never certifies a repeated tile.
+                if previous is not None and np.array_equal(gray[region], gray[previous[0]]):
+                    source = previous[1]
+                else:
+                    source = len(unique)
+                    unique.append(region)
+                sources.append(source)
+                if keep:
+                    cache[key] = region, source
+
+            if unique:
+                batch = np.empty((len(unique), 1, 320, 320), dtype=np.uint8)
+                if h < 320 or w < 320:
+                    batch.fill(255)
+                for n, region in enumerate(unique):
+                    batch[n, 0, :h, :w] = gray[region]
+                masks = self.runtime.segment(batch if byte_tiles else batch.astype(np.float32))
+                if masks.shape != (len(unique), 320, 320) or masks.dtype != np.uint8:
+                    raise ValueError("Expected a batch of uint8 segmentation labels")
+                # Own just the masks selected by the bounded next-use plan.
+                for key, (region, source) in cache.items():
+                    if isinstance(source, int):
+                        cache[key] = region, masks[source].copy()
+            # Apply even ties in traversal order, regardless of inference order.
+            for (region, wins), source in zip(chunk, sources):
+                mask = masks[source] if isinstance(source, int) else source
                 np.copyto(labels[region], mask[:h, :w], where=wins)
         return labels
 
     def read(self, src, dst):
         with tempfile.TemporaryDirectory() as d:
-            path = prepare_path(Path(src), Path(d) / "tone.png")
+            path, uncertain = prepare_with_context(Path(src), Path(d) / "tone.png")
             # Avoid magnifying interpolated edges on small continuous-tone recoveries.
             width = None
-            if path != Path(src):
-                from PIL import Image
-
-                with Image.open(path) as scan:
-                    if scan.width < 1024 and scan.getcolors(2) is None:
-                        width = max(768, ((scan.width + 127) // 128) * 128)
             # The page head learned on crops at least 160 pixels tall.
             from PIL import Image
 
             with Image.open(path) as scan:
+                if path != Path(src) and scan.width < 1024 and scan.getcolors(2) is None:
+                    width = max(768, ((scan.width + 127) // 128) * 128)
                 self.paper_whitening.uncertain_context = (
-                    scan.height * 960 < scan.width * 160 or ambiguous(Path(src), path)
+                    scan.height * 960 < scan.width * 160
+                    or (ambiguous(Path(src), path) if uncertain is None else uncertain)
                 )
             doc = self.interpret_document(path, width=width)
             write_musicxml(doc, Path(dst))

@@ -106,6 +106,10 @@ public class MergedPartialBeamMaskTest {
         }
 
         boolean consumer(int count, boolean raw) throws Exception {
+            return consumer(count, raw, false);
+        }
+
+        boolean consumer(int count, boolean raw, boolean distractors) throws Exception {
             var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
             var ctor =
                     component.getDeclaredConstructor(
@@ -128,6 +132,16 @@ public class MergedPartialBeamMaskTest {
             var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
             var sc = staff.getDeclaredConstructor(float.class, float.class, float.class);
             sc.setAccessible(true);
+            var staffs = new java.util.ArrayList<Object>();
+            staffs.add(sc.newInstance(80f, 136f, gap));
+            if (distractors) {
+                staffs.add(sc.newInstance(3f, 59f, gap));
+                // A plausible neighbor belongs to the other staff. Off-column
+                // heads cannot provide either of the two required shafts.
+                heads.add(0, ctor.newInstance(237, 88, 110, 46, 60, 99f, 53f));
+                for (int x = 203; x < 309; x += 12)
+                    heads.add(0, ctor.newInstance(237, x - 11, x + 11, 83, 97, (float) x, 90f));
+            }
             var method =
                     OmrScoreInterpreter.class.getDeclaredMethod(
                             "mergedPartialBeamMaskHeads",
@@ -144,9 +158,15 @@ public class MergedPartialBeamMaskTest {
                                     w,
                                     h,
                                     heads,
-                                    java.util.List.of(sc.newInstance(80f, 136f, gap))))
+                                    staffs))
                     .contains(target);
         }
+    }
+
+    @Test
+    public void distantAndForeignHeadsCannotChangeBeamOwnership() throws Exception {
+        assertTrue(normal().consumer(2, true, true));
+        assertFalse(normal().consumer(1, true, true));
     }
 
     private Figure normal() {

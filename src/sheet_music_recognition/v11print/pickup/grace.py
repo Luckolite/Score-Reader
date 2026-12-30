@@ -13,7 +13,7 @@ from sheet_music_recognition import write_musicxml
 
 
 def possible(xml):
-    a = ET.parse(xml)
+    a = xml if isinstance(xml, ET.ElementTree) else ET.parse(xml)
     return (
         len(a.findall("part")) == 1
         and len(a.findall(".//measure")) >= 2

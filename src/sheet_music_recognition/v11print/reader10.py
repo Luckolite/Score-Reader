@@ -3,6 +3,7 @@
 """Single V9 reader, then disjoint score corrections validated against source ink."""
 
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from .printed import PrintedReader, write_musicxml
@@ -14,7 +15,8 @@ rules = (("align", align), ("beams", beams), ("stem", stem))
 
 
 def eligible(xml):
-    return [(label, rule) for label, rule in rules if rule.possible(xml)]
+    tree = ET.parse(xml)
+    return [(label, rule) for label, rule in rules if rule.possible(tree)]
 
 
 def apply(doc, src, xml):

@@ -180,7 +180,7 @@ final class MeterNumeralWholeNoteAlias {
                     opening[firstAlias ? 0 : 1]);
         }
 
-        var staffs = RawStaffLineDetector.detect(gray, width, height);
+        var staffs = RawStaffLineDetector.detectPrepared(gray, width, height);
         float center = (printedX(opening[0], measure, width) + printedX(opening[1], measure, width)) * .5f;
         var crops = new MeterChangeDetector.Crop[2];
         String reading = null;

@@ -7,7 +7,7 @@ from collections import Counter
 
 
 def possible(xml):
-    root = ET.parse(xml)
+    root = xml if isinstance(xml, ET.ElementTree) else ET.parse(xml)
     if len(root.findall("part")) != 1 or len(root.findall(".//clef/sign")) != 2:
         return False
     bars = root.findall("part/measure")

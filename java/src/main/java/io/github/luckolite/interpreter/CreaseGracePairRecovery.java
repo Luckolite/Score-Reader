@@ -13,6 +13,18 @@ final class CreaseGracePairRecovery {
 
     private CreaseGracePairRecovery() {}
 
+    // These bounds also let the page search discard unrelated heads before boxing them.
+    static boolean firstFits(Box first, float gap, float staffTop, float staffBottom) {
+        float fw = first.right - first.left + 1, fh = first.bottom - first.top + 1;
+        return fw >= gap * .6f && fw <= gap * 1.05f
+                && fh >= gap * .45f && fh <= gap * .9f
+                && first.y >= staffTop + gap * .4f && first.y <= staffBottom - gap * .4f;
+    }
+
+    static boolean principalFits(float dx, float dy, int width, float gap) {
+        return width >= gap * 1.2f && dx >= gap * 3 && dx <= gap * 5 && Math.abs(dy) <= gap;
+    }
+
     static Pair find(
             byte[] gray,
             int w,
@@ -35,21 +47,12 @@ final class CreaseGracePairRecovery {
                 || staffTop >= staffBottom
                 || !valid(first, w, h)
                 || !valid(principal, w, h)) return null;
-        float fw = first.right - first.left + 1,
-                fh = first.bottom - first.top + 1,
-                pw = principal.right - principal.left + 1;
-        if (fw < gap * .6f
-                || fw > gap * 1.05f
-                || fh < gap * .45f
-                || fh > gap * .9f
-                || pw < gap * 1.2f
-                || principal.x - first.x < gap * 3
-                || principal.x - first.x > gap * 5
-                || Math.abs(principal.y - first.y) > gap
-                || first.y < staffTop + gap * .4f
-                || first.y > staffBottom - gap * .4f
+        if (!firstFits(first, gap, staffTop, staffBottom)
+                || !principalFits(principal.x - first.x, principal.y - first.y,
+                        principal.right - principal.left + 1, gap)
                 || !filledHead(gray, w, first)
                 || !filledHead(gray, w, principal)) return null;
+        float fw = first.right - first.left + 1, fh = first.bottom - first.top + 1;
         int[] a = paleStem(gray, w, h, first, gap);
         if (a == null) return null;
         int creaseLeft = -1, creaseRight = -1;

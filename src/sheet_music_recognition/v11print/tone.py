@@ -160,7 +160,10 @@ def prepare(gray):
         raise ValueError("Expected uint8 grayscale")
     if min(gray.shape) < 128 or gray.size > 24000000:
         return gray
-    info, cumulative = _statistics(gray)
+    return _prepare(gray, *_statistics(gray))
+
+
+def _prepare(gray, info, cumulative):
     if not route(info):
         cutoff = faded_cutoff(info, cumulative)
         lo, hi, dark = info
@@ -189,10 +192,15 @@ def prepare(gray):
 
 
 def prepare_path(source, destination):
+    return prepare_with_context(source, destination)[0]
+
+
+def prepare_with_context(source, destination):
+    """Return the prepared path and its ambiguity, or None for unexamined sources."""
     src = Path(source)
     dst = Path(destination)
     if src.suffix.lower() not in (".png", ".jpeg", ".jpg"):
-        return src
+        return src, False
     from PIL import Image
 
     # Let the original reader handle transparency, animation and orientation.
@@ -205,15 +213,18 @@ def prepare_path(source, destination):
             or "transparency" in metadata.info
             or getattr(metadata, "n_frames", 1) != 1
         ):
-            return src
+            return src, None
     gray = cv2.imdecode(
         np.frombuffer(src.read_bytes(), dtype=np.uint8), cv2.IMREAD_GRAYSCALE
     )
     if gray is None:
         raise ValueError("Image unreadable")
-    out = prepare(gray)
+    if min(gray.shape) < 128 or gray.size > 24000000:
+        return src, False
+    info, cumulative = _statistics(gray)
+    out = _prepare(gray, info, cumulative)
     if out is gray:
-        return src
+        return src, route(info)
     if dst.suffix.lower() != ".png":
         raise ValueError("Use lossless PNG")
     (ok, payload) = cv2.imencode(".png", out)
@@ -221,4 +232,4 @@ def prepare_path(source, destination):
         raise ValueError("Could not encode image")
     with dst.open("xb") as stream:
         stream.write(payload.tobytes())
-    return dst
+    return dst, False

@@ -902,6 +902,121 @@ final class OmrScoreInterpreter {
         }
     }
 
+    private static Map<Component, Integer> recoverDetachedArticulations(
+            byte[] gray, int width, int height, List<Component> heads, List<Staff> staffs) {
+        List<Component> bowMarks = new ArrayList<>();
+        for (Component candidate : heads) {
+            Staff staff = nearestHeadStaff(staffs, candidate.centerY);
+            if (staff == null || candidate.area > staff.gap * staff.gap * 1.1f) continue;
+            for (Component other : heads) {
+                float dy = other.centerY - candidate.centerY;
+                if (other == candidate
+                        || other.area < candidate.area * 1.35f
+                        || other.maxX - other.minX + 1 < staff.gap * .9f
+                        || Math.abs(other.centerX - candidate.centerX) > staff.gap * .7f
+                        || dy < staff.gap * 1.2f
+                        || dy > staff.gap * 4f
+                        || nearestHeadStaff(staffs, other.centerY) != staff) continue;
+                if (NoteArticulationDetector.upBowAtHead(
+                                gray,
+                                width,
+                                height,
+                                candidate.minX,
+                                candidate.minY,
+                                candidate.maxX,
+                                candidate.maxY,
+                                staff.gap)
+                        || DetachedAnnotationInk.downBow(
+                                gray,
+                                width,
+                                height,
+                                candidate.minX,
+                                candidate.minY,
+                                candidate.maxX,
+                                candidate.maxY,
+                                staff.gap)) {
+                    bowMarks.add(candidate);
+                }
+                break; // Ink depends only on the candidate, not which note qualified it.
+            }
+        }
+        // Bow direction changes technique, not the pitch or accent of the following note.
+        heads.removeAll(bowMarks);
+        Map<Component, Integer> recoveredArticulations = new HashMap<>();
+        List<Component> angularMarks = new ArrayList<>();
+        for (Component candidate : heads) {
+            Staff staff = nearestHeadStaff(staffs, candidate.centerY);
+            if (staff == null || candidate.area > staff.gap * staff.gap * .65f) continue;
+            Component owner = null;
+            float distance = Float.MAX_VALUE;
+            // A chord may supply several owners, but only two orientations of the same mark.
+            int tested = 0, matched = 0;
+            for (Component other : heads) {
+                float dy = Math.abs(other.centerY - candidate.centerY);
+                if (other == candidate
+                        || other.area < candidate.area * 2
+                        || other.maxX - other.minX + 1 < staff.gap * .9f
+                        || Math.abs(other.centerX - candidate.centerX) > staff.gap * .7f
+                        || dy < staff.gap * 1.2f
+                        || dy > staff.gap * 6f
+                        || dy >= distance) continue;
+                boolean above = candidate.centerY < other.centerY;
+                int orientation = above ? 1 : 2;
+                if ((tested & orientation) == 0) {
+                    tested |= orientation;
+                    if (NoteArticulationDetector.marcatoAtHead(
+                            gray, width, height, candidate.minX, candidate.minY,
+                            candidate.maxX, candidate.maxY, staff.gap, above)) matched |= orientation;
+                }
+                if ((matched & orientation) != 0) {
+                    owner = other;
+                    distance = dy;
+                }
+            }
+            if (owner != null) {
+                angularMarks.add(candidate);
+                Staff ownerStaff = nearestHeadStaff(staffs, owner.centerY);
+                for (Component chord : heads)
+                    if (Math.abs(chord.centerX - owner.centerX) < staff.gap * .45f
+                            && nearestHeadStaff(staffs, chord.centerY) == ownerStaff)
+                        recoveredArticulations.merge(
+                                chord, NoteArticulation.MARCATO, (a, b) -> a | b);
+            }
+        }
+        heads.removeAll(angularMarks);
+        List<Component> accentMarks = new ArrayList<>();
+        for (Component candidate : heads) {
+            Staff staff = nearestHeadStaff(staffs, candidate.centerY);
+            if (staff == null
+                    || candidate.area > staff.gap * staff.gap * .65f
+                    || attachedRawStem(gray, width, height, candidate, staff.gap * .65f) != null)
+                continue;
+            Component owner = null;
+            float distance = Float.MAX_VALUE;
+            for (Component main : heads) {
+                float dy = Math.abs(main.centerY - candidate.centerY);
+                if (main == candidate
+                        || main.area < candidate.area * 2
+                        || main.maxX - main.minX + 1 < staff.gap * .9f
+                        || Math.abs(main.centerX - candidate.centerX) > staff.gap * .7f
+                        || dy < staff.gap * 1.2f
+                        || dy > staff.gap * 6f
+                        || dy >= distance) continue;
+                if (owner == null && !DetachedAnnotationInk.accent(
+                        gray, width, height, candidate.minX, candidate.minY,
+                        candidate.maxX, candidate.maxY, staff.gap)) break;
+                owner = main;
+                distance = dy;
+            }
+            if (owner != null) {
+                accentMarks.add(candidate);
+                recoveredArticulations.merge(owner, NoteArticulation.ACCENT, (a, b) -> a | b);
+            }
+        }
+        heads.removeAll(accentMarks);
+        return recoveredArticulations;
+    }
+
     private static Analysis analyzeDetectedStaffs(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures,
             byte[] annotationGray, RawCourtesyBudget rawCourtesy, List<MeasureRegion> rejectedLedgerRows,
@@ -1212,9 +1327,14 @@ final class OmrScoreInterpreter {
         List<Component> originalHeads = List.copyOf(rawHeadComponents);
         for (Component first : originalHeads) {
             Staff owner = nearestHeadStaff(staffs, first.centerY);
-            if (owner == null) continue;
+            if (owner == null || gray == null || owner.gap < 8 || recoveredCreaseGraces.containsKey(first)) continue;
+            var firstBox = new CreaseGracePairRecovery.Box(
+                    first.minX, first.minY, first.maxX, first.maxY, first.centerX, first.centerY);
+            if (!CreaseGracePairRecovery.firstFits(firstBox, owner.gap, owner.top, owner.bottom)) continue;
             for (Component principal : originalHeads) {
-                if (first == principal || recoveredCreaseGraces.containsKey(first)) continue;
+                if (first == principal || !CreaseGracePairRecovery.principalFits(
+                        principal.centerX - first.centerX, principal.centerY - first.centerY,
+                        principal.maxX - principal.minX + 1, owner.gap)) continue;
                 CreaseGracePairRecovery.Pair pair =
                         CreaseGracePairRecovery.find(
                                 gray,
@@ -1223,13 +1343,7 @@ final class OmrScoreInterpreter {
                                 owner.gap,
                                 owner.top,
                                 owner.bottom,
-                                new CreaseGracePairRecovery.Box(
-                                        first.minX,
-                                        first.minY,
-                                        first.maxX,
-                                        first.maxY,
-                                        first.centerX,
-                                        first.centerY),
+                                firstBox,
                                 new CreaseGracePairRecovery.Box(
                                         principal.minX,
                                         principal.minY,
@@ -1272,6 +1386,7 @@ final class OmrScoreInterpreter {
                             && cap.centerY >= pair.firstEnd() - owner.gap * .2f
                             && cap.centerY <= pair.firstEnd() + owner.gap)
                         recoveredGraceCaps.add(cap);
+                break; // The first accepted pair claims this head for the rest of the search.
             }
         }
         var compactGraceRails = recoverAttachedGracePairs(gray, annotationGray, width, height, staffs,
@@ -1287,6 +1402,8 @@ final class OmrScoreInterpreter {
             if (owner == null) continue;
             for (int second = first + 1; second < rawHeadComponents.size(); second++) {
                 Component b = rawHeadComponents.get(second);
+                if (ClosedHeadFragmentJoiner.tooFar(
+                        a.centerX - b.centerX, a.centerY - b.centerY, owner.gap)) continue;
                 ClosedHeadFragmentJoiner.Box joined =
                         ClosedHeadFragmentJoiner.join(
                                 gray,
@@ -2613,122 +2730,8 @@ final class OmrScoreInterpreter {
         var dotAccidentalSource = new DotAccidentalSource(labels, annotationGray, localAccidentals);
         List<Component> roundedLedgerGraces =
                 roundedLedgerGraceHeads(labels, gray, width, height, heads, staffs);
-        List<Component> bowMarks = new ArrayList<>();
-        for (Component candidate : heads) {
-            Staff staff = nearestHeadStaff(staffs, candidate.centerY);
-            if (staff == null || candidate.area > staff.gap * staff.gap * 1.1f) continue;
-            for (Component other : heads) {
-                float dy = other.centerY - candidate.centerY;
-                if (other == candidate
-                        || other.area < candidate.area * 1.35f
-                        || other.maxX - other.minX + 1 < staff.gap * .9f
-                        || nearestHeadStaff(staffs, other.centerY) != staff
-                        || Math.abs(other.centerX - candidate.centerX) > staff.gap * .7f
-                        || dy < staff.gap * 1.2f
-                        || dy > staff.gap * 4f) continue;
-                if (NoteArticulationDetector.upBowAtHead(
-                                gray,
-                                width,
-                                height,
-                                candidate.minX,
-                                candidate.minY,
-                                candidate.maxX,
-                                candidate.maxY,
-                                staff.gap)
-                        || DetachedAnnotationInk.downBow(
-                                gray,
-                                width,
-                                height,
-                                candidate.minX,
-                                candidate.minY,
-                                candidate.maxX,
-                                candidate.maxY,
-                                staff.gap)) {
-                    bowMarks.add(candidate);
-                    break;
-                }
-            }
-        }
-        // Bow direction changes technique, not the pitch or accent of the following note.
-        heads.removeAll(bowMarks);
-        Map<Component, Integer> recoveredArticulations = new HashMap<>();
-        List<Component> angularMarks = new ArrayList<>();
-        for (Component candidate : heads) {
-            Staff staff = nearestHeadStaff(staffs, candidate.centerY);
-            if (staff == null || candidate.area > staff.gap * staff.gap * .65f) continue;
-            Component owner = null;
-            float distance = Float.MAX_VALUE;
-            for (Component other : heads) {
-                float dy = Math.abs(other.centerY - candidate.centerY);
-                if (other == candidate
-                        || other.area < candidate.area * 2
-                        || other.maxX - other.minX + 1 < staff.gap * .9f
-                        || Math.abs(other.centerX - candidate.centerX) > staff.gap * .7f
-                        || dy < staff.gap * 1.2f
-                        || dy > staff.gap * 6f
-                        || dy >= distance) continue;
-                if (NoteArticulationDetector.marcatoAtHead(
-                        gray,
-                        width,
-                        height,
-                        candidate.minX,
-                        candidate.minY,
-                        candidate.maxX,
-                        candidate.maxY,
-                        staff.gap,
-                        candidate.centerY < other.centerY)) {
-                    owner = other;
-                    distance = dy;
-                }
-            }
-            if (owner != null) {
-                angularMarks.add(candidate);
-                Staff ownerStaff = nearestHeadStaff(staffs, owner.centerY);
-                for (Component chord : heads)
-                    if (Math.abs(chord.centerX - owner.centerX) < staff.gap * .45f
-                            && nearestHeadStaff(staffs, chord.centerY) == ownerStaff)
-                        recoveredArticulations.merge(
-                                chord, NoteArticulation.MARCATO, (a, b) -> a | b);
-            }
-        }
-        heads.removeAll(angularMarks);
-        List<Component> accentMarks = new ArrayList<>();
-        for (Component candidate : heads) {
-            Staff staff = nearestHeadStaff(staffs, candidate.centerY);
-            if (staff == null
-                    || candidate.area > staff.gap * staff.gap * .65f
-                    || attachedRawStem(gray, width, height, candidate, staff.gap * .65f) != null)
-                continue;
-            Component owner = null;
-            float distance = Float.MAX_VALUE;
-            for (Component main : heads) {
-                float dy = Math.abs(main.centerY - candidate.centerY);
-                if (main == candidate
-                        || main.area < candidate.area * 2
-                        || main.maxX - main.minX + 1 < staff.gap * .9f
-                        || Math.abs(main.centerX - candidate.centerX) > staff.gap * .7f
-                        || dy < staff.gap * 1.2f
-                        || dy > staff.gap * 6f
-                        || dy >= distance) continue;
-                if (DetachedAnnotationInk.accent(
-                        gray,
-                        width,
-                        height,
-                        candidate.minX,
-                        candidate.minY,
-                        candidate.maxX,
-                        candidate.maxY,
-                        staff.gap)) {
-                    owner = main;
-                    distance = dy;
-                }
-            }
-            if (owner != null) {
-                accentMarks.add(candidate);
-                recoveredArticulations.merge(owner, NoteArticulation.ACCENT, (a, b) -> a | b);
-            }
-        }
-        heads.removeAll(accentMarks);
+        Map<Component, Integer> recoveredArticulations =
+                recoverDetachedArticulations(gray, width, height, heads, staffs);
         recoverMixedMaskLowerThirds(labels, gray, annotationGray, width, height, staffs, heads,
                 recoveredFilledFragmentHeads);
         recoverEnsembleInk(staffs, heads, recoveredFilledFragmentHeads, measures, labels, gray, annotationGray, width, height);
@@ -7637,9 +7640,9 @@ final class OmrScoreInterpreter {
                         int[] pale = paleStemEndpoint(labels, gray, width, height, fitted, owner);
                         if (pale != null) {
                             for (Component first : heads) {
-                                if (proved
+                                if (proved) break;
+                                if (Math.abs(first.centerX - fitted.centerX) > owner.gap * 10
                                         || nearestHeadStaff(staffs, first.centerY) != owner
-                                        || Math.abs(first.centerX - fitted.centerX) > owner.gap * 10
                                         || !FilledSparseBeamHead.matches(
                                                 gray,
                                                 width,
@@ -7659,9 +7662,9 @@ final class OmrScoreInterpreter {
                                 if (firstStem == null) continue;
                                 for (Component second : heads) {
                                     if (first == second
-                                            || nearestHeadStaff(staffs, second.centerY) != owner
                                             || Math.abs(second.centerX - fitted.centerX)
                                                     > owner.gap * 10
+                                            || nearestHeadStaff(staffs, second.centerY) != owner
                                             || !FilledSparseBeamHead.matches(
                                                     gray,
                                                     width,
@@ -33523,8 +33526,7 @@ final class OmrScoreInterpreter {
     private static List<Staff> findStaffs(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures) {
         int[] projection = new int[height];
-        for (int y = 0, row = 0; y < height; y++, row += width)
-            projection[y] = StaffLabelProjection.countStaffLabels(labels, row, row + width);
+        StaffLabelProjection.projectStaffLabels(labels, 0, width, height, 0f, projection);
         int threshold = Math.max(8, Math.round(width * 0.055f));
         List<Staff> staffs = new ArrayList<>();
         for (RawStaffLineDetector.StaffLines semantic :
@@ -44097,10 +44099,11 @@ final class OmrScoreInterpreter {
             Component previous = first;
             for (int j = i + 1; j < ordered.size(); j++) {
                 Component next = ordered.get(j);
-                if (nearestHeadStaff(staffs, next.centerY) != staff) continue;
                 float dx = next.centerX - previous.centerX;
+                // Later heads cannot be closer once this x-sorted prefix is out of reach.
+                if (dx > staff.pitchGap * 2.8f) break;
+                if (nearestHeadStaff(staffs, next.centerY) != staff) continue;
                 if (dx < staff.pitchGap * .65f
-                        || dx > staff.pitchGap * 2.8f
                         || Math.abs(next.centerY - previous.centerY) > staff.pitchGap * 2.5f) break;
                 if (roundedRawGraceHead(labels, gray, width, height, next, staff)
                         && graceStemsShareBeam(
@@ -45397,7 +45400,6 @@ final class OmrScoreInterpreter {
             boolean left = false, right = false;
             for (Component other : heads) {
                 if (other == head
-                        || nearestHeadStaff(staffs, other.centerY) != staff
                         || other.area < gap * gap * .9f
                         || other.maxX - other.minX + 1 < gap) continue;
                 float dx = other.centerX - head.centerX, dy = head.centerY - other.centerY;
@@ -45405,10 +45407,12 @@ final class OmrScoreInterpreter {
                         || Math.abs(dx) > gap * 3
                         || dy < gap * .35f
                         || dy > gap * 2.2f
+                        || nearestHeadStaff(staffs, other.centerY) != staff
                         || attachedRawStem(gray, width, height, other, gap * .65f) == null)
                     continue;
                 if (dx < 0) left = true;
                 else right = true;
+                if (left && right) break;
             }
             if (!left || !right) continue;
             int threshold = slurInkThreshold(gray, width, height, head, gap);
@@ -45657,10 +45661,10 @@ final class OmrScoreInterpreter {
                 float verticalClearance = Math.max(head.minY - main.maxY, main.minY - head.maxY);
                 if (main == head
                         || main.area < Math.max(gap * gap * .9f, head.area * 1.25f)
-                        || nearestHeadStaff(staffs, main.centerY) != staff
                         || Math.abs(main.centerX - head.centerX) > gap * 6
                         || verticalClearance < gap * .45f
-                        || Math.abs(main.centerY - head.centerY) > gap * 7) continue;
+                        || Math.abs(main.centerY - head.centerY) > gap * 7
+                        || nearestHeadStaff(staffs, main.centerY) != staff) continue;
                 int[] stem = attachedRawStem(gray, width, height, main, gap);
                 if (stem != null
                         && (head.centerY - main.centerY) * stem[2] > 0
@@ -45716,10 +45720,10 @@ final class OmrScoreInterpreter {
                 float verticalClearance = Math.max(head.minY - main.maxY, main.minY - head.maxY);
                 if (main == head
                         || main.area < gap * gap * .9f
-                        || nearestHeadStaff(staffs, main.centerY) != staff
                         || Math.abs(main.centerX - head.centerX) > gap * 6
                         || verticalClearance < gap * .45f
-                        || Math.abs(main.centerY - head.centerY) > gap * 7) continue;
+                        || Math.abs(main.centerY - head.centerY) > gap * 7
+                        || nearestHeadStaff(staffs, main.centerY) != staff) continue;
                 int[] stem = attachedRawStem(gray, width, height, main, gap);
                 if (stem != null
                         && (head.centerY - main.centerY) * stem[2] > 0
@@ -45915,10 +45919,10 @@ final class OmrScoreInterpreter {
             for (Component main : heads) {
                 if (main == head
                         || main.area < Math.max(gap * gap, head.area * 2f)
-                        || nearestHeadStaff(staffs, main.centerY) != staff
                         || Math.abs(main.centerX - head.centerX) > gap * 6
                         || Math.abs(main.centerY - head.centerY) < gap * 2
-                        || Math.abs(main.centerY - head.centerY) > gap * 6) continue;
+                        || Math.abs(main.centerY - head.centerY) > gap * 6
+                        || nearestHeadStaff(staffs, main.centerY) != staff) continue;
                 int[] stem = attachedRawStem(gray, width, height, main, gap);
                 if (stem != null && Math.abs(stem[1] - head.centerY) < gap * 1.8f) owners.add(stem);
             }
@@ -45996,10 +46000,10 @@ final class OmrScoreInterpreter {
                                 && main.area >= Math.max(gap * gap, head.area * 2.5f);
                 if (main == head
                         || !originalMainSize && !reducedPairSize
-                        || nearestHeadStaff(staffs, main.centerY) != staff
                         || Math.abs(main.centerX - head.centerX) > gap * 1.5f
                         || Math.abs(main.centerY - head.centerY) < gap * 2
-                        || Math.abs(main.centerY - head.centerY) > gap * 6) continue;
+                        || Math.abs(main.centerY - head.centerY) > gap * 6
+                        || nearestHeadStaff(staffs, main.centerY) != staff) continue;
                 int stemInk =
                         BeamInkThreshold.at(
                                 gray,
@@ -46022,7 +46026,8 @@ final class OmrScoreInterpreter {
                                 gap,
                                 Math.max(1, Math.round(gap * .16f)),
                                 Math.min(170, stemInk));
-                if (stem == null) stem = attachedRawStem(gray, width, height, main, gap);
+                // The default probe uses the same blank allowance and threshold 170.
+                if (stem == null && stemInk < 170) stem = attachedRawStem(gray, width, height, main, gap);
                 if (stem == null)
                     stem =
                             attachedRawStem(
@@ -46048,9 +46053,9 @@ final class OmrScoreInterpreter {
                                                     ? gap * gap * .8f
                                                     : head.area * (reducedPairSize ? 2.5f : 3f),
                                             gap * gap)
-                            || nearestHeadStaff(staffs, other.centerY) != staff
                             || Math.abs(other.centerX - main.centerX)
-                                    > gap * (pairedCorner ? 16 : 6)) continue;
+                                    > gap * (pairedCorner ? 16 : 6)
+                            || nearestHeadStaff(staffs, other.centerY) != staff) continue;
                     int[] partner =
                             attachedRawStem(
                                     gray,
@@ -46060,7 +46065,8 @@ final class OmrScoreInterpreter {
                                     gap,
                                     Math.max(1, Math.round(gap * .16f)),
                                     Math.min(170, stemInk));
-                    if (partner == null) partner = attachedRawStem(gray, width, height, other, gap);
+                    if (partner == null && stemInk < 170)
+                        partner = attachedRawStem(gray, width, height, other, gap);
                     if (originalMainSize
                             && (mergedStrip || pairedCorner)
                             && StemOwnedBeamTip.mergedCorner(
@@ -80031,12 +80037,12 @@ final class OmrScoreInterpreter {
             var shafts = new ArrayList<int[]>();
             for (var head : heads) {
                 if (head == fragment
-                        || nearestHeadStaff(staffs, head.centerY) != staff
                         || head.centerX < fragment.centerX - gap * 5.5f
                         || head.centerX > fragment.centerX + gap * 1.75f
                         || head.centerY - fragment.centerY < gap * 2.0f
                         || head.centerY - fragment.centerY > gap * 3.5f
                         || head.area < gap * gap * 1.03f
+                        || nearestHeadStaff(staffs, head.centerY) != staff
                         || hasOpenCenter(labels, gray, width, height, head, gap)) continue;
                 var shaft = attachedRawStem(gray, width, height, head, gap, 2, 170);
                 if (shaft != null
@@ -80052,11 +80058,11 @@ final class OmrScoreInterpreter {
             var last = shafts.get(2);
             int endpointCores = 0;
             for (var head : heads) {
-                if (nearestHeadStaff(staffs, head.centerY) != staff
-                        || head.centerY - fragment.centerY < gap * 2
+                if (head.centerY - fragment.centerY < gap * 2
                         || head.centerY - fragment.centerY > gap * 3.5f
                         || !(Math.abs(head.centerX - (first[0] - gap * .53f)) < gap * .31f
-                                || Math.abs(head.centerX - (last[0] - gap * .53f)) < gap * .31f))
+                                || Math.abs(head.centerX - (last[0] - gap * .53f)) < gap * .31f)
+                        || nearestHeadStaff(staffs, head.centerY) != staff)
                     continue;
                 if (filledBeamEndpointCore(gray, width, height, head, gap)
                         && filledBeamEndpointCore(source, width, height, head, gap))

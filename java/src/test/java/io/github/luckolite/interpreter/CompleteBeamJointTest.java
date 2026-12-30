@@ -28,6 +28,33 @@ public final class CompleteBeamJointTest {
                 115,139+shift,118,141+shift,-8f/56,new LiteralStaffCompleteBeamJoint.Budget(allowance),
                 new LiteralStaffCompleteBeamJoint.Ownership(in.labels(),in.members(),146+shift,138+shift,1));
     }
+    @org.junit.Test public void counterAppearsExactlyAfterTheClosingTone() {
+        // A four-pixel passage leads to the paper. At the next threshold it
+        // closes, leaving one enclosed sample inside the semantic mask.
+        for (int tone : new int[]{0, 1, 85, 127, 253}) {
+            Input in = field(0);
+            for (int y = 136; y < 140; y++) in.gray()[y * W + 116] = (byte) tone;
+            in.gray()[140 * W + 116] = (byte) (tone + 1);
+            var result = observe(in, 0, 32_000_000);
+            require(!result.complete() && ("RAW_COUNTER_" + (tone + 1)).equals(result.refusal()),
+                    "counter threshold: " + result);
+            require(result.workRemaining() == 26_128_261, "logical budget differs: " + result);
+        }
+    }
+
+    @org.junit.Test public void contrastGrowthRetainsTheFirstFailingLevel() {
+        Input in = field(0);
+        for (int x = 113; x <= 165; x++) {
+            int bottom = 146 - Math.round((x - 110) * 8f / 56);
+            for (int y = bottom - 9; y <= bottom; y++)
+                if ((y - 100) % 16 != 0) in.gray()[y * W + x] = (byte) ((x * 71 + y * 43) % 8);
+        }
+        var result = observe(in, 0, 32_000_000);
+        require(!result.complete() && "EXTRA_CONTRAST_GROWTH_254".equals(result.refusal()),
+                "contrast threshold: " + result);
+        require(result.median() == 10 && result.maximum() == 10, "base extent differs: " + result);
+    }
+
     private static void require(boolean ok,String text){if(!ok)throw new AssertionError(text);}
     static void originals() throws Exception {
 

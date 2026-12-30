@@ -8,7 +8,7 @@ import math
 import struct
 import subprocess
 import tempfile
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from functools import partial
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -277,7 +277,7 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
             import pypdfium2 as pdfium
         except ImportError as error:
             raise ValueError("PDF input needs the pdf extra: pip install 'score-reader[pdf]'") from error
-        from .pdf_annotations import direction_words, tab_words, tuning_header
+        from .pdf_annotations import page_words, tuning_header
 
         pdf = pdfium.PdfDocument(source_bytes)
         try:
@@ -290,9 +290,9 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                 raise ValueError("Choose unique PDF pages in increasing reading order")
             selected_count = len(selected)
             check_annotations(selected_count)
-            # When only page one is selected, read tuning alongside its native words.
+            # Read tuning with the first render unless page one was omitted.
             header = None
-            if annotations is None and (selected[0] != 1 or selected_count > 1):
+            if annotations is None and selected[0] != 1:
                 first = pdf[0]
                 try:
                     header = tuning_header(first)
@@ -315,47 +315,53 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                         page.close()
 
             def render(number, index, consume):
-                with pdf_lock:
-                    return render_locked(number, index, consume)
-
-            def render_locked(number, index, consume):
-                page = pdf[number - 1]
+                nonlocal header
+                # Keep the bitmap alive for PIL, but let an earlier decoder request
+                # PDF detail while this page is doing OCR and inference.
+                resources = ExitStack()
                 try:
-                    page_width, page_height = page.get_size()
-                    if not (math.isfinite(page_width) and math.isfinite(page_height)
-                            and page_width > 0 and page_height > 0):
-                        raise ValueError("Invalid PDF page dimensions")
-                    analysis_width = 2048 if width is None else width
-                    if not 64 <= analysis_width <= 4096:
-                        raise ValueError("Analysis width must be 64..4096")
-                    aspect = page_height / page_width
-                    if analysis_width * max(1, round(analysis_width * aspect)) > 20_000_000:
-                        raise ValueError("Analysis image exceeds 20 million pixels")
-                    # Keep the normal 2400-pixel preview while bounding its
-                    # allocation for unusually tall pages requested at low widths.
-                    preview_width = min(2400, math.sqrt(28_000_000 / aspect))
-                    bitmap = page.render(scale=preview_width / page_width)
-                    try:
-                        with bitmap.to_pil() as image:
-                            if annotations is None:
-                                native_words = tab_words(page, header)
-                                literal = direction_words(page)
-                                supplied = {"tabWords": native_words} if native_words or literal else None
-                                if literal:
-                                    supplied["_nativeDirections"] = literal
-                            else:
-                                # Omitted pages have no caller annotations. Keep OCR disabled
-                                # and never reuse the selected page's directions or meter.
-                                supplied = {} if index is None else annotations[index]
-                            options = {}
-                            if (getattr(engine.interpret, "__func__", None) is Interpreter.interpret
-                                    and getattr(engine._prepare_page, "__func__", None) is Interpreter._prepare_page):
-                                options["_pdf_detail"] = partial(detail, number)
-                            return consume(image, supplied, **options)
-                    finally:
-                        bitmap.close()
+                    with pdf_lock:
+                        page = pdf[number - 1]
+                        resources.callback(page.close)
+                        page_width, page_height = page.get_size()
+                        if not (math.isfinite(page_width) and math.isfinite(page_height)
+                                and page_width > 0 and page_height > 0):
+                            raise ValueError("Invalid PDF page dimensions")
+                        analysis_width = 2048 if width is None else width
+                        if not 64 <= analysis_width <= 4096:
+                            raise ValueError("Analysis width must be 64..4096")
+                        aspect = page_height / page_width
+                        if analysis_width * max(1, round(analysis_width * aspect)) > 20_000_000:
+                            raise ValueError("Analysis image exceeds 20 million pixels")
+                        # Keep the normal 2400-pixel preview while bounding its
+                        # allocation for unusually tall pages requested at low widths.
+                        preview_width = min(2400, math.sqrt(28_000_000 / aspect))
+                        bitmap = page.render(scale=preview_width / page_width)
+                        resources.callback(bitmap.close)
+                        image = resources.enter_context(bitmap.to_pil())
+                        if annotations is None:
+                            native_words, literal, header = page_words(page, header)
+                            supplied = {"tabWords": native_words} if native_words or literal else None
+                            if literal:
+                                supplied["_nativeDirections"] = literal
+                        else:
+                            # Omitted pages must not inherit the selected page's annotations.
+                            supplied = {} if index is None else annotations[index]
+                    options = {}
+                    if (getattr(engine.interpret, "__func__", None) is Interpreter.interpret
+                            and getattr(engine._prepare_page, "__func__", None) is Interpreter._prepare_page):
+                        options["_pdf_detail"] = partial(detail, number)
+                        # The preview, retained crop and review scales all use the
+                        # same luminance. Release PDFium's color buffer before OCR.
+                        if image.mode == "RGB" and "transparency" not in image.info:
+                            with image.convert("L") as gray:
+                                with pdf_lock:
+                                    resources.close()
+                                return consume(gray, supplied, **options)
+                    return consume(image, supplied, **options)
                 finally:
-                    page.close()
+                    with pdf_lock:
+                        resources.close()
 
             native = getattr(engine.interpret, "__func__", None) is Interpreter.interpret
             can_read_context = (native and (allow_key or allow_meter)

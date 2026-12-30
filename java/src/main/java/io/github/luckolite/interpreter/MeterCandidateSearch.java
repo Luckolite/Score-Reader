@@ -31,7 +31,7 @@ final class MeterCandidateSearch {
                 || labels.length != width * height
                 || gray.length != width * height) return result;
         if (selectedWindows == null && staffs == null)
-            staffs = MeterSignatureGeometry.signatureStaffs(labels, gray, width, height, RawStaffLineDetector.detect(gray, width, height));
+            staffs = MeterSignatureGeometry.signatureStaffs(labels, gray, width, height, RawStaffLineDetector.detectPrepared(gray, width, height));
         var windows = selectedWindows == null ? MeterSignatureGeometry.localWindows(gray, width, height, staffs) : selectedWindows;
         for (var window : windows) {
             var geometry = window.geometry();

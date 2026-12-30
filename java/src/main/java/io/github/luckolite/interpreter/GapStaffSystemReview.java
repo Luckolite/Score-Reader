@@ -86,17 +86,8 @@ final class GapStaffSystemReview {
     private static StaffRosterReview.Evidence tiltedSource(byte[] labels, byte[] gray, int width, int height) {
         float slope = StaffLabelProjection.estimateCroppedRoll(labels, width, height);
         if (Math.abs(slope) < .008f || Math.abs(slope) > .025f) return null;
-        var levelLabels = new byte[labels.length];
-        var levelGray = new byte[gray.length];
-        Arrays.fill(levelGray, (byte) 255);
-        for (int x = 0; x < width; x++) {
-            int dy = Math.round(slope * (x - width * .5f));
-            for (int y = Math.max(0, -dy); y < Math.min(height, height - dy); y++) {
-                int at = y * width + x, from = (y + dy) * width + x;
-                levelLabels[at] = labels[from];
-                levelGray[at] = gray[from];
-            }
-        }
+        var levelLabels = StaffLabelProjection.deskewPlane(labels, width, height, slope, (byte) 0);
+        var levelGray = StaffLabelProjection.deskewGray(gray, width, height, slope);
         var source = StaffRosterReview.find(levelLabels, levelGray, width, height);
         if (source == null || Math.abs(slope) * (source.right() - source.left())
                 > Math.min(source.upper().gap(), source.lower().gap())) return null;

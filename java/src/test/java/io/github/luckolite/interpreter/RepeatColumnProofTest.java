@@ -10,6 +10,46 @@ import static org.junit.Assert.*;
 public class RepeatColumnProofTest {
     static final int W = 600, H = 240;
 
+    @Test public void tiltedCoverageMatchesScalarAtBothPageEdgesAndAcrossWindows() {
+        Random random = new Random(8132);
+        for (int width : new int[] {7, 8, 31, 63, 64, 65, 124, 129, 130, 335}) {
+            int height = 95;
+            byte[] labels = new byte[width * height];
+            for (int i = 0; i < labels.length; i++) labels[i] = (byte) random.nextInt(16);
+            int[] seed = {14, 25, 36, 47, 58};
+            for (float slope : new float[] {0f, .018f, -.081f, .125f, -.27f}) {
+                for (boolean curve : new boolean[] {false, true}) {
+                    var track = curve ? StaffPitchTrack.linear(width, 58.25f, 10.85f, slope) : null;
+                    var scan = new OmrMeasurePostProcessor.BarlineWindow(curve);
+                    for (int start = 1; start < width; start += scan.SIZE) {
+                        scan.read(labels, width, height, seed, 11, start, width - 1, slope, track);
+                        for (int i = 0; i < scan.SIZE && start + i < width; i++) {
+                            int x = start + i;
+                            float shift = slope * (x - width * .5f);
+                            int[] rows = seed;
+                            if (track != null) {
+                                float[] at = track.at(x);
+                                rows = new int[5];
+                                for (int k = 0; k < 5; k++) rows[k] = Math.round(at[0] - (4 - k) * at[1] - shift);
+                                assertArrayEquals(rows, scan.frames[i]);
+                            }
+                            int top = Math.max(0, Math.round(rows[0] + shift - 2.75f));
+                            int bottom = Math.min(height - 1, Math.round(rows[4] + shift + 2.75f));
+                            int count = 0;
+                            for (int y = top; y <= bottom; y++)
+                                for (int j = x - 1; j <= Math.min(width - 1, x + 1); j++)
+                                    if (OmrMeasurePostProcessor.isVerticalInk(labels[y * width + j])) {
+                                        count++;
+                                        break;
+                                    }
+                            assertEquals(count, scan.coverage[i]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private void rect(byte[] g, int x, int y, int w, int h, int tone) {
         for (int yy = y; yy < y + h; yy++)
             for (int xx = x; xx < x + w; xx++) g[yy * W + xx] = (byte) tone;

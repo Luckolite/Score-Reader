@@ -9,7 +9,7 @@ from .reader7 import PrintReader, write_musicxml, Image
 from .tone import prepare_path
 
 
-def eligible(src):
+def _eligible_width(src):
     if src.suffix.lower() not in (".png", ".jpg", ".jpeg"):
         return False
     with Image.open(src) as im:
@@ -18,7 +18,11 @@ def eligible(src):
             and im.height >= im.width * 0.30
             and im.getexif().get(274, 1) == 1
             and getattr(im, "n_frames", 1) == 1
-        )
+        ) and im.width
+
+
+def eligible(src):
+    return bool(_eligible_width(src))
 
 
 def staff(p):
@@ -49,17 +53,15 @@ class ScaleReader(PrintReader):
         src, dst = Path(src), Path(dst)
         doc = super().read(src, dst)
         self.scale = "original"
-        if not eligible(src) or len(doc["pages"]) != 1:
+        width = _eligible_width(src)
+        if not width or len(doc["pages"]) != 1:
             return doc
         p = doc["pages"][0]
-        if not p.get("timingReviewMeasures") or len(staff(p)) < 3:
+        # Tone preparation never resizes. Reject native-scale retries before decoding.
+        if not p.get("timingReviewMeasures") or len(staff(p)) < 3 or p["width"] <= width:
             return doc
         with tempfile.TemporaryDirectory() as d:
             path = prepare_path(src, Path(d) / "prepared.png")
-            with Image.open(path) as im:
-                width = im.width
-            if p["width"] <= width:
-                return doc
             self.scale = "rejected"
             other = self.interpret_document(path, width=width)
             if len(other["pages"]) == 1 and coherent(p, other["pages"][0]):

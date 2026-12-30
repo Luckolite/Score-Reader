@@ -248,7 +248,8 @@ def possible(xml):
     """Look for the exported split of a short flag from longer chord members."""
     import xml.etree.ElementTree as ET
 
-    root = ET.parse(xml).getroot()
+    tree = xml if isinstance(xml, ET.ElementTree) else ET.parse(xml)
+    root = tree.getroot()
     parts = root.findall("part")
     if len(parts) != 2:
         return False

@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 
 from .recognize import Reader, write_musicxml
-from .tone import stats, prepare
+from .tone import _statistics, _prepare
 import cv2
 import numpy as np
 from PIL import Image
@@ -28,10 +28,11 @@ def candidate(src):
     g = cv2.imdecode(np.frombuffer(src.read_bytes(), np.uint8), 0)
     if g.min() == g.max():
         return None
-    lo, hi, dark = stats(g)
+    info, cumulative = _statistics(g)
+    lo, hi, dark = info
     if not (hi - lo >= 30 or dark >= 115 and hi - dark < 120):
         return None
-    if prepare(g) is not g:
+    if _prepare(g, info, cumulative) is not g:
         return None
     return g
 

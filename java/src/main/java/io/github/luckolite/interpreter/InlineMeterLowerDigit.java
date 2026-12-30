@@ -93,7 +93,7 @@ final class InlineMeterLowerDigit {
                 bars.set(bar);
         }
         if (bars.isEmpty()) return null;
-        var staffs = RawStaffLineDetector.detect(gray, width, height);
+        var staffs = RawStaffLineDetector.detectPrepared(gray, width, height);
         var changes = new java.util.ArrayList<>(existing);
         var removed = new java.util.HashSet<ScoreNoteEvent>();
         for (int bar = bars.nextSetBit(0); bar >= 0; bar = bars.nextSetBit(bar + 1)) {

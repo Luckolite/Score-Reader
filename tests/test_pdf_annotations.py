@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 from sheet_music_recognition.pdf_annotations import (
-    _navigation_words, direction_words, prefer_direction_words, tab_words, tuning_header,
+    _navigation_words, direction_words, page_words, prefer_direction_words, tab_words, tuning_header,
 )
 
 
@@ -27,6 +27,27 @@ def fixture(stream=None):
 
 @unittest.skipUnless(importlib.util.find_spec('pypdfium2'), 'optional PDF dependency')
 class PdfTextTest(unittest.TestCase):
+    def test_shared_layer_keeps_tuning_and_raw_direction_indices(self):
+        import pypdfium2 as pdfium
+        data = fixture(b'BT /F1 12 Tf 30 370 Td (Tuning : D A D G B E) Tj ET\n'
+                       b'BT /F1 12 Tf 30 240 Td (mf 12 mp arco) Tj ET')
+        with closing(pdfium.PdfDocument(bytes(data))) as doc, closing(doc[0]) as page:
+            expected = tab_words(page, None), direction_words(page), tuning_header(page)
+            self.assertTrue(expected[1])
+            self.assertTrue(expected[2])
+            with patch.object(page, 'get_textpage', wraps=page.get_textpage) as opened:
+                self.assertEqual(expected, page_words(page, None))
+                opened.assert_called_once_with()
+            self.assertEqual('Tuning : E A D G B E', page_words(page, 'Tuning : E A D G B E')[2])
+
+    def test_shared_layer_closes_once_on_error(self):
+        page = MagicMock()
+        layer = page.get_textpage.return_value
+        layer.get_text_range.side_effect = ValueError('bad layer')
+        with self.assertRaisesRegex(ValueError, 'bad layer'):
+            page_words(page, None)
+        layer.close.assert_called_once_with()
+
     def test_vertical_chord_digits_never_form_a_tall_compound_fret(self):
         import pypdfium2 as pdfium
         stream=b'BT /F1 12 Tf 96 256 Td (5) Tj ET\nBT /F1 12 Tf 96 156 Td (5) Tj ET'

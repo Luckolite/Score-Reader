@@ -6572,19 +6572,11 @@ final class OmrMeasurePostProcessor {
         var restBoundaries = PrintedQuarterRestBoundary.forRaster(gray, width, height);
         float slope = StaffLabelProjection.estimateStaffSlope(labels, width, height);
         int[] rowStrength = new int[height];
-        float centerX = width / 2f;
         int staffPixelCount = StaffLabelProjection.projectStaffLabels(labels, 0, width, height, slope, rowStrength);
         int minimumStrength = Math.max(10, width / 80);
         byte[] semanticGray = gray;
         if (gray != null && slope != 0f) {
-            semanticGray = new byte[gray.length];
-            Arrays.fill(semanticGray, (byte) 255);
-            for (int y = 0; y < height; y++)
-                for (int x = 0; x < width; x++) {
-                    int originalY = y + Math.round(slope * (x - width * .5f));
-                    if (originalY >= 0 && originalY < height)
-                        semanticGray[y * width + x] = gray[originalY * width + x];
-                }
+            semanticGray = StaffLabelProjection.deskewGray(gray, width, height, slope);
         }
         List<RawStaffLineDetector.StaffLines> semanticStaffs =
                 slope == 0f
@@ -6592,25 +6584,6 @@ final class OmrMeasurePostProcessor {
                                 rowStrength, minimumStrength, height, gray, width)
                         : RawStaffLineDetector.detectValidatedFromStrength(
                                 rowStrength, minimumStrength, height, semanticGray, width);
-
-        // Reuse only sparse immutable staff evidence across at least three staff ranges.
-        // The row-major order and exact original deskew expression stay unchanged.
-        int[] staffXs = null, staffYs = null;
-        if (semanticStaffs.size() >= 3
-                && width > 0
-                && height > 0
-                && (long) width * height == labels.length
-                && staffPixelCount <= labels.length / 4) {
-            staffXs = new int[staffPixelCount];
-            staffYs = new int[staffPixelCount];
-            int staffIndex = 0;
-            for (int y = 0; y < height; y++)
-                for (int x = 0; x < width; x++)
-                    if (labels[y * width + x] == STAFF) {
-                        staffXs[staffIndex] = x;
-                        staffYs[staffIndex++] = Math.round(y - slope * (x - centerX));
-                    }
-        }
 
         List<StaffRun> result = new ArrayList<>();
         List<StaffRun> shortCandidates = new ArrayList<>();
@@ -6621,19 +6594,7 @@ final class OmrMeasurePostProcessor {
                     StaffPitchTrack.detectForMeasures(gray, width, height, rows[0], rows[4], gap);
             int top = Math.max(0, Math.round(rows[0] - gap * 0.65f));
             int bottom = Math.min(height - 1, Math.round(rows[4] + gap * 0.65f));
-            int[] columns = new int[width];
-            if (staffXs != null) {
-                for (int index = 0; index < staffXs.length; index++)
-                    if (staffYs[index] >= top && staffYs[index] <= bottom)
-                        columns[staffXs[index]]++;
-            } else {
-                for (int y = 0; y < height; y++)
-                    for (int x = 0; x < width; x++)
-                        if (labels[y * width + x] == STAFF) {
-                            int deskewedY = Math.round(y - slope * (x - centerX));
-                            if (deskewedY >= top && deskewedY <= bottom) columns[x]++;
-                        }
-            }
+            int[] columns = StaffLabelProjection.staffColumns(labels, width, height, slope, top, bottom);
             int total = Arrays.stream(columns).sum();
             int left = StaffEndpointInk.percentileColumn(columns, total, 0.012f);
             int right = StaffEndpointInk.percentileColumn(columns, total, 0.988f);
@@ -6792,6 +6753,12 @@ final class OmrMeasurePostProcessor {
         }
         for (int index = 0; index < result.size(); index++) {
             var staff = result.get(index);
+            PrintedStaffExtent.Rule extentRule = (line, x) -> {
+                if (staff.track == null)
+                    return staff.top + line * staff.gap + staff.slope * (x - width * .5f);
+                float[] at = staff.track.at(x);
+                return at[0] - (4 - line) * at[1];
+            };
             int printedLeft =
                     PrintedStaffExtent.left(
                             gray,
@@ -6802,13 +6769,7 @@ final class OmrMeasurePostProcessor {
                             staff.right,
                             staff.boundaries.get(1),
                             staff.gap,
-                            (line, x) ->
-                                    staff.track == null
-                                            ? staff.top
-                                                    + line * staff.gap
-                                                    + staff.slope * (x - width * .5f)
-                                            : staff.track.at(x)[0]
-                                                    - (4 - line) * staff.track.at(x)[1]);
+                            extentRule);
             int printedRight =
                     PrintedStaffExtent.right(
                             gray,
@@ -6817,13 +6778,7 @@ final class OmrMeasurePostProcessor {
                             staff.left,
                             staff.right,
                             staff.gap,
-                            (line, x) ->
-                                    staff.track == null
-                                            ? staff.top
-                                                    + line * staff.gap
-                                                    + staff.slope * (x - width * .5f)
-                                            : staff.track.at(x)[0]
-                                                    - (4 - line) * staff.track.at(x)[1]);
+                            extentRule);
             if (printedRight < staff.right) {
                 int[] ruleRows = new int[5];
                 for (int line = 0; line < 5; line++)
@@ -7796,22 +7751,30 @@ final class OmrMeasurePostProcessor {
         int[] flatCoverage = track == null && slope == 0f && right > left && left >= 0 && right < width
                 ? flatBarlineCoverage(labels, width, height, seedRows, gap, left, right)
                 : null;
+        var window = flatCoverage == null && right > left && left >= 0 && right < width
+                ? new BarlineWindow(track != null) : null;
         PaperWindow paperWindow = gray == null ? null : new PaperWindow();
         float semanticMinimum = Math.max(gap * 1.65f, span * .36f);
         for (int x = left + 1; x <= right; x++) {
             float shift = slope * (x - centerX);
+            int slot = (x - left - 1) % BarlineWindow.SIZE;
             int[] rows = seedRows;
-            if (track != null) {
+            if (window != null) {
+                if (slot == 0) window.read(labels, width, height, seedRows, gap, x, right, slope, track);
+                if (track != null) rows = window.frames[slot];
+            } else if (track != null) {
                 float[] physical = track.at(x);
                 rows = new int[5];
                 for (int line = 0; line < 5; line++)
                     rows[line] = Math.round(physical[0] - (4 - line) * physical[1] - shift);
             }
-            int top = Math.max(0, Math.round(rows[0] + shift - gap * 0.25f));
-            int bottom = Math.min(height - 1, Math.round(rows[4] + shift + gap * 0.25f));
+            int top = window == null ? Math.max(0, Math.round(rows[0] + shift - gap * .25f)) : window.top[slot];
+            int bottom = window == null ? Math.min(height - 1, Math.round(rows[4] + shift + gap * .25f)) : window.bottom[slot];
             int covered = 0;
             if (flatCoverage != null) {
                 covered = flatCoverage[x - left];
+            } else if (window != null) {
+                covered = window.coverage[slot];
             } else {
                 for (int y = top; y <= bottom; y++) {
                     boolean ink = false;
@@ -8075,6 +8038,66 @@ final class OmrMeasurePostProcessor {
         return zeroLabelBytes((long) LABEL_WORDS.get(labels, at) ^ (STAFF * 0x0101010101010101L));
     }
 
+    private static long verticalInkBits(byte[] labels, int row, int x) {
+        // Stem/rest (1) and symbol (5) differ only in bit 2.
+        long labels8 = (long) LABEL_WORDS.get(labels, row + x);
+        return zeroLabelBytes((labels8 & 0xfbfbfbfbfbfbfbfbL) ^ 0x0101010101010101L);
+    }
+
+    /** Keep a small row-major window for the non-horizontal case. Each center
+     * still owns its own rounded vertical interval, even at block seams. */
+    static final class BarlineWindow {
+        static final int SIZE = 64;
+        final int[] top = new int[SIZE], bottom = new int[SIZE], coverage = new int[SIZE];
+        final int[][] frames;
+
+        BarlineWindow(boolean curved) {
+            frames = curved ? new int[SIZE][5] : null;
+        }
+
+        void read(byte[] labels, int width, int height, int[] seedRows, float gap, int start,
+                int last, float slope, StaffPitchTrack track) {
+            int firstRow = height, lastRow = -1;
+            int count = Math.min(SIZE, last - start + 1);
+            for (int i = 0; i < count; i++) {
+                int x = start + i;
+                float shift = slope * (x - width * .5f);
+                int[] rows = seedRows;
+                if (track != null) {
+                    float[] physical = track.at(x);
+                    rows = frames[i];
+                    for (int line = 0; line < 5; line++)
+                        rows[line] = Math.round(physical[0] - (4 - line) * physical[1] - shift);
+                }
+                top[i] = Math.max(0, Math.round(rows[0] + shift - gap * .25f));
+                bottom[i] = Math.min(height - 1, Math.round(rows[4] + shift + gap * .25f));
+                firstRow = Math.min(firstRow, top[i]);
+                lastRow = Math.max(lastRow, bottom[i]);
+                coverage[i] = 0;
+            }
+            int scanRight = Math.min(width - 1, start + count);
+            for (int y = firstRow; y <= lastRow; y++) {
+                int row = y * width, next = 0, x = start - 1;
+                for (; x <= scanRight - Long.BYTES + 1; x += Long.BYTES) {
+                    for (long hits = verticalInkBits(labels, row, x); hits != 0; hits &= hits - 1) {
+                        int hit = x + Long.numberOfTrailingZeros(hits) / Byte.SIZE;
+                        next = cover(next, hit - start, count, y);
+                    }
+                }
+                for (; x <= scanRight; x++) {
+                    if (isVerticalInk(labels[row + x])) next = cover(next, x - start, count, y);
+                }
+            }
+        }
+
+        private int cover(int next, int hit, int count, int y) {
+            int end = Math.min(count, hit + 2);
+            for (int i = Math.max(next, hit - 1); i < end; i++)
+                if (y >= top[i] && y <= bottom[i]) coverage[i]++;
+            return end;
+        }
+    }
+
     private static int[] flatBarlineCoverage(
             byte[] labels, int width, int height, int[] rows, float gap, int left, int right) {
         int[] covered = new int[right - left + 1];
@@ -8086,10 +8109,7 @@ final class OmrMeasurePostProcessor {
             int lastCovered = left;
             int x = left;
             for (; x <= scanRight - 7; x += 8) {
-                long labels8 = (long) LABEL_WORDS.get(labels, row + x);
-                // Stem/rest (1) and symbol (5) differ only in bit 2.
-                long mismatch = (labels8 & 0xfbfbfbfbfbfbfbfbL) ^ 0x0101010101010101L;
-                long hits = zeroLabelBytes(mismatch);
+                long hits = verticalInkBits(labels, row, x);
                 while (hits != 0) {
                     int pos = x + (Long.numberOfTrailingZeros(hits) >>> 3);
                     lastCovered = coverBarlineNeighbors(covered, left, right, lastCovered, pos);

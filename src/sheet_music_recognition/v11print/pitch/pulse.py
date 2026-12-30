@@ -13,7 +13,7 @@ from .common import clean, columns, cv2, errors, grouped, heads, mask, np, page
 
 
 def possible(xml):
-    tree = ET.parse(xml)
+    tree = xml if isinstance(xml, ET.ElementTree) else ET.parse(xml)
     if len(tree.findall("part")) != 1 or {
         (t.findtext("beats"), t.findtext("beat-type")) for t in tree.findall(".//time")
     } != {("4", "4")}:

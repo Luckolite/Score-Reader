@@ -45,34 +45,56 @@ final class StaffRosterReview {
     }
 
     static Evidence find(byte[] labels, byte[] gray, int width, int height) {
-        if (width < 1024 || height < 32 || (long) width * height != labels.length
+        if ((long) width * height != labels.length || labels.length != gray.length) return null;
+        return findBand(labels, gray, width, 0, height);
+    }
+
+    /** Return local geometry while reading the source band without copying either plane. */
+    static Evidence findBand(byte[] labels, byte[] gray, int width, int start, int after) {
+        int height = after - start;
+        if (width < 1024 || height < 32 || start < 0 || after <= start || (long) width * after > labels.length
                 || labels.length != gray.length) return null;
-        int[] columnRules = new int[width];
-        for (int row = 0; row < labels.length; row += width) {
-            for (int x = 0; x < width; x++) {
-                int at = row + x;
-                if (labels[at] == OmrMeasurePostProcessor.STAFF && (gray[at] & 255) < 215)
-                    columnRules[x]++;
+        int offset = start * width;
+        byte[] columnRules = new byte[width];
+        // Both percentiles discard at most ceil(width / 100) columns. Once the
+        // surviving columns alone must span 80% of the page, no detail crop is possible.
+        int trim = (int) ((width + 99L) / 100);
+        int supported = 0;
+        for (int row = offset; row < after * width; row += width) {
+            int x = 0;
+            for (; x <= width - Long.BYTES; x += Long.BYTES) {
+                long bits = OmrMeasurePostProcessor.staffLabelBits(labels, row + x);
+                for (; bits != 0; bits &= bits - 1) {
+                    int col = x + Long.numberOfTrailingZeros(bits) / Byte.SIZE;
+                    if (columnRules[col] < 3 && (gray[row + col] & 255) < 215
+                            && ++columnRules[col] == 3) supported++;
+                }
             }
+            for (; x < width; x++) {
+                if (labels[row + x] == OmrMeasurePostProcessor.STAFF
+                        && columnRules[x] < 3 && (gray[row + x] & 255) < 215
+                        && ++columnRules[x] == 3) supported++;
+            }
+            if (supported - 1 - 2 * trim >= .8 * width) return null;
         }
-        int[] support = new int[width];
+        if (supported < 96) return null;
+        int[] support = new int[supported];
         int count = 0;
         for (int x = 0; x < width; x++) if (columnRules[x] >= 3) support[count++] = x;
-        if (count < 96) return null;
         int left = support[(int) Math.round(.01 * (count - 1))];
         int right = support[(int) Math.round(.99 * (count - 1))];
         if (right - left >= .8 * width) return null;
 
         int split = (left + right) / 2;
-        List<Rail> first = rails(gray, width, height, left, split);
-        List<Rail> second = rails(gray, width, height, split, right);
+        List<Rail> first = rails(gray, offset, width, height, left, split);
+        List<Rail> second = rails(gray, offset, width, height, split, right);
         var registered = new ArrayList<Rail>();
         for (var rail : first) {
             for (var other : second) {
                 float tolerance = Math.max(2, .25f * rail.gap());
                 if (Math.abs(rail.top() - other.top()) <= tolerance
                         && Math.abs(rail.bottom() - other.bottom()) <= tolerance
-                        && hasHeads(labels, gray, width, height, left, right, rail)) {
+                        && hasHeads(labels, gray, offset, width, height, left, right, rail)) {
                     registered.add(rail);
                     break;
                 }
@@ -87,7 +109,7 @@ final class StaffRosterReview {
                 int separation = b.top() - a.bottom();
                 if (separation < 1.8f * a.gap() || separation > 12 * a.gap()
                         || Math.abs(a.gap() - b.gap()) > .2f * a.gap()
-                        || !headerConnector(gray, width, left, a, b)) continue;
+                        || !headerConnector(gray, offset, width, left, a, b)) continue;
                 if (upper != null) return null;
                 upper = a;
                 lower = b;
@@ -100,12 +122,12 @@ final class StaffRosterReview {
                 Math.min(width, support[(int) (.998 * (count - 1))] + margin));
     }
 
-    private static List<Rail> rails(byte[] gray, int width, int height, int from, int to) {
+    private static List<Rail> rails(byte[] gray, int offset, int width, int height, int from, int to) {
         int span = to - from;
         float[] ink = new float[height];
         for (int y = 0; y < height; y++) {
             int dark = 0;
-            for (int x = from; x < to; x++) if ((gray[y * width + x] & 255) < 198) dark++;
+            for (int x = from; x < to; x++) if ((gray[offset + y * width + x] & 255) < 198) dark++;
             ink[y] = dark / (float) span;
         }
         var peaks = new ArrayList<Integer>();
@@ -138,31 +160,34 @@ final class StaffRosterReview {
         return rails;
     }
 
-    private static boolean hasHeads(byte[] labels, byte[] raw, int width, int height,
+    private static boolean hasHeads(byte[] labels, byte[] raw, int offset, int width, int height,
             int left, int right, Rail rail) {
         int top = Math.max(0, Math.round(rail.top() - 1.8f * rail.gap()));
         int bottom = Math.min(height, Math.round(rail.bottom() + 1.8f * rail.gap()));
-        var columns = new BitSet();
+        int previous = -1, distinct = 0;
         for (int x = left; x < right; x++) {
             int matches = 0;
             for (int y = top; y < bottom && matches < 2; y++) {
-                int at = y * width + x;
+                int at = offset + y * width + x;
                 if (labels[at] == OmrMeasurePostProcessor.NOTEHEAD && (raw[at] & 255) < 160) matches++;
             }
-            if (matches == 2) columns.set((int) ((x - left) / (1.8f * rail.gap())));
-            if (columns.cardinality() >= 5) return true;
+            if (matches < 2) continue;
+            // Ordered x coordinates visit each quantized head column consecutively.
+            int column = (int) ((x - left) / (1.8f * rail.gap()));
+            if (column != previous && ++distinct == 5) return true;
+            previous = column;
         }
         return false;
     }
 
-    private static boolean headerConnector(byte[] raw, int width, int left, Rail upper, Rail lower) {
+    private static boolean headerConnector(byte[] raw, int offset, int width, int left, Rail upper, Rail lower) {
         int start = upper.bottom() + 1, end = lower.top();
         int from = Math.max(1, Math.round(left - 2.5f * upper.gap()));
         int to = Math.min(width - 2, Math.round(left + 2.5f * upper.gap()));
         for (int x = from; x <= to; x++) {
             int dark = 0;
             for (int y = start; y < end; y++) {
-                int at = y * width + x;
+                int at = offset + y * width + x;
                 if ((raw[at - 1] & 255) < 150 || (raw[at] & 255) < 150 || (raw[at + 1] & 255) < 150)
                     dark++;
             }

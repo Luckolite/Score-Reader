@@ -44,8 +44,7 @@ final class SystemStaffRosterReview {
                     : Math.round(systems.get(i + 1).top() * height) - 12;
             if (top + 32 > bottom || bottom > height
                     || i > 0 && top < Math.round(systems.get(i - 1).bottom() * height)) continue;
-            var proof = StaffRosterReview.find(Arrays.copyOfRange(labels, top * width, bottom * width),
-                    Arrays.copyOfRange(raw, top * width, bottom * width), width, bottom - top);
+            var proof = StaffRosterReview.findBand(labels, raw, width, top, bottom);
             if (proof == null) continue;
             var evidence = new StaffRosterReview.Evidence(shift(proof.upper(), top), shift(proof.lower(), top),
                     proof.left(), proof.right());

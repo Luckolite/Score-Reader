@@ -179,7 +179,7 @@ public final class MeterChangeDetector {
         var bar = measures.get(0);
         int matches = 0;
         float last = -1, first = 0;
-        for (var staff : RawStaffLineDetector.detect(gray, width, height)) {
+        for (var staff : RawStaffLineDetector.detectPrepared(gray, width, height)) {
             float gap = staff.gap();
             if (staff.center() < bar.top() * height || staff.center() > bar.bottom() * height
                     || gap < 11 || gap > 32 || (matches > 0 && staff.center() - last < 5 * gap)) continue;
@@ -324,7 +324,7 @@ public final class MeterChangeDetector {
         if (silence.size() != 1) return unchanged;
         float restX = left + silence.get(0).positionInMeasure() * span;
         var music = hasAlias ? notes.stream().filter(n -> n != openingHead).toList() : notes;
-        var rawStaffs = RawStaffLineDetector.detect(gray, width, height);
+        var rawStaffs = RawStaffLineDetector.detectPrepared(gray, width, height);
         for (var geometry : MeterSignatureGeometry.signatureStaffs(labels, gray, width, height, rawStaffs)) {
             var staff = geometry.lines();
             float center = staff.center() / height, gap = staff.gap();
@@ -394,7 +394,7 @@ public final class MeterChangeDetector {
         float edge = measure.left() * width;
         float headX = edge + alias.positionInMeasure() * span, headY = alias.pageY() * height;
         float restX = edge + Math.min(a.positionInMeasure(), b.positionInMeasure()) * span;
-        var staffs = RawStaffLineDetector.detect(gray, width, height);
+        var staffs = RawStaffLineDetector.detectPrepared(gray, width, height);
         var music = notes.stream().filter(note -> note != alias).toList();
         for (var seed : candidates(labels, gray, width, height)) {
             float gap = seed.gap(), center = (seed.left() + seed.right()) * .5f;
@@ -1538,7 +1538,7 @@ public final class MeterChangeDetector {
             Set<Crop> boundarySeeds) {
         if (labels == null || gray == null
                 || labels.length != width * height || gray.length != width * height) return new ArrayList<>();
-        if (rawStaffs == null) rawStaffs = RawStaffLineDetector.detect(gray, width, height);
+        if (rawStaffs == null) rawStaffs = RawStaffLineDetector.detectPrepared(gray, width, height);
         if (staffs == null) staffs = MeterSignatureGeometry.signatureStaffs(labels, gray, width, height, rawStaffs);
         java.util.function.Predicate<Crop> eligible = crop -> {
             int measure = followingMeasure(crop, width, height, measures);

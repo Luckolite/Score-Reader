@@ -9,7 +9,7 @@ from PIL import Image
 
 
 def possible(xml):
-    score = ET.parse(xml)
+    score = xml if isinstance(xml, ET.ElementTree) else ET.parse(xml)
     if len(score.findall("part")) != 1 or [
         c.text for c in score.findall(".//clef/sign")
     ] != ["G", "F"]:

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import io
 import unittest
+from threading import Event
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -84,14 +85,26 @@ class PdfDetailTest(unittest.TestCase):
         from sheet_music_recognition.reader import Interpreter
 
         engine = Interpreter.__new__(Interpreter)
-        engine._predict_prepared_page = np.zeros_like
         engine.paper_whitening = SimpleNamespace(correct=lambda *args: None)
         engine._validate_decode_context = lambda *args: None
+
         samples = []
+        next_prediction = Event()
+        detail_finished = Event()
+
+        def predict(gray):
+            if gray.min() == 255:
+                next_prediction.set()
+                self.assertTrue(detail_finished.wait(10), "Previous-page detail blocked by prediction")
+            return np.zeros_like(gray)
+
+        engine._predict_prepared_page = predict
 
         def decode(prepared, meter, key, index, instrument):
             if index == 0:
+                self.assertTrue(next_prediction.wait(10))
                 samples.append(prepared.original())
+                detail_finished.set()
             return {"events": [], "score": {"notes": [], "measures": [], "keyChanges": [], "meterChanges": []}}
 
         engine._decode_page = decode

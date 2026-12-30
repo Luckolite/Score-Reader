@@ -41,7 +41,10 @@ def _scores(mask):
 def frets(gray, labels, boxes):
     height, width = gray.shape
     # Restrict the search to six long rules with clear space on either side.
-    rows = np.flatnonzero(np.count_nonzero(gray < 155, axis=1) > width * 0.42)
+    mask = (cv2.threshold(gray, 154, 1, cv2.THRESH_BINARY_INV)[1]
+            if gray.dtype == np.uint8 else (gray < 155).astype("uint8"))
+    rows = np.flatnonzero(cv2.reduce(mask, 1, cv2.REDUCE_SUM, dtype=cv2.CV_32S) > width * 0.42)
+    del mask
     if len(rows) < 6:
         return []
     lines = np.array(

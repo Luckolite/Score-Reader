@@ -3,11 +3,12 @@
 """Single-checkpoint print reader. Retry only corroborated anomalies."""
 
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from .reader10 import Reader10, write_musicxml
 from .tone_guard import ambiguous
-from .tone import prepare_path
+from .tone import prepare_with_context
 from .pitch import pulse, repair
 from .flags import selector
 from .pickup import grace
@@ -16,6 +17,7 @@ from PIL import Image
 
 
 def routes(path):
+    tree = ET.parse(path)
     return {
         k
         for k, r in [
@@ -25,7 +27,7 @@ def routes(path):
             ("grace", grace),
             ("clock", clock),
         ]
-        if r.possible(path)
+        if r.possible(tree)
     }
 
 
@@ -97,11 +99,11 @@ class Reader11(Reader10):
         with tempfile.TemporaryDirectory() as d:
 
             def fetch(mode):
-                prepared = prepare_path(src, Path(d) / "tone.png")
+                prepared, uncertain = prepare_with_context(src, Path(d) / "tone.png")
                 if mode == "raw" and prepared == src:
                     return None
-                self.paper_whitening.uncertain_context = mode == "raw" or ambiguous(
-                    src, prepared
+                self.paper_whitening.uncertain_context = mode == "raw" or (
+                    ambiguous(src, prepared) if uncertain is None else uncertain
                 )
                 try:
                     if mode == "raw":

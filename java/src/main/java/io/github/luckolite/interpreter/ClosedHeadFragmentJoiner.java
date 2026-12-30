@@ -12,10 +12,13 @@ final class ClosedHeadFragmentJoiner {
         }
     }
 
+    static boolean tooFar(float dx, float dy, float gap) {
+        return Math.abs(dx) > gap * 1.55f || Math.abs(dy) > gap * .7f;
+    }
+
     static Box join(byte[] gray, byte[] original, int width, int height, float gap, Box a, Box b) {
-        float distance = Math.abs(a.x - b.x);
-        if (distance > gap * 1.55f || Math.abs(a.y - b.y) > gap * .7f) return null;
-        return nearby(gray, original, width, height, gap, a, b, distance);
+        if (tooFar(a.x - b.x, a.y - b.y, gap)) return null;
+        return nearby(gray, original, width, height, gap, a, b, Math.abs(a.x - b.x));
     }
 
     private static Box nearby(byte[] gray, byte[] original, int width, int height,

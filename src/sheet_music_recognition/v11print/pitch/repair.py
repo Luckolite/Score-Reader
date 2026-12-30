@@ -9,7 +9,7 @@ from .common import columns, clean, mask, heads, page, errors, grouped
 
 
 def possible(xml):
-    root = ET.parse(xml)
+    root = xml if isinstance(xml, ET.ElementTree) else ET.parse(xml)
     if len(root.findall("part")) != 1:
         return False
     if any(

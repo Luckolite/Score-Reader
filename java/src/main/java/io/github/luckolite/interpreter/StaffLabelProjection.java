@@ -12,7 +12,11 @@ final class StaffLabelProjection {
     private StaffLabelProjection() {}
 
     static float estimateStaffSlope(byte[] labels, int width, int height) {
-        return estimateStaffSlope(labels, 0, width, height);
+        var memo = RegionalStaffSeeds.boundLabels(labels, width, height);
+        if (memo == null) return estimateStaffSlope(labels, 0, width, height);
+        if (Float.isNaN(memo.staffSlope))
+            memo.staffSlope = estimateStaffSlope(labels, 0, width, height);
+        return memo.staffSlope;
     }
 
     static float estimateStaffSlope(byte[] labels, int offset, int width, int height) {
@@ -277,6 +281,23 @@ final class StaffLabelProjection {
     /** Project a crop in local y coordinates, counting even the staff pixels projected outside it. */
     static int projectStaffLabels(byte[] labels, int offset, int width, int height,
             float slope, int[] projection) {
+        // Only the normal full-page estimate owns a cache slot. Regional and camera
+        // searches may project other slopes or crop origins on the same backing plane.
+        var memo = offset == 0 ? RegionalStaffSeeds.boundLabels(labels, width, height) : null;
+        if (memo != null && slope == memo.staffSlope) {
+            if (memo.staffRows == null) {
+                int[] rows = new int[height];
+                memo.staffPixelCount = projectRows(labels, offset, width, height, slope, rows);
+                memo.staffRows = rows;
+            }
+            for (int y = 0; y < height; y++) projection[y] += memo.staffRows[y];
+            return memo.staffPixelCount;
+        }
+        return projectRows(labels, offset, width, height, slope, projection);
+    }
+
+    private static int projectRows(byte[] labels, int offset, int width, int height,
+            float slope, int[] projection) {
         int total = 0;
         float centerX = width * .5f;
         boolean horizontal = slope == 0 && height <= (1 << 24);
@@ -306,6 +327,67 @@ final class StaffLabelProjection {
             }
         }
         return total;
+    }
+
+    /** Copy contiguous runs with the same rounded source row. */
+    static byte[] deskewGray(byte[] gray, int width, int height, float slope) {
+        return deskewPlane(gray, width, height, slope, (byte) 255);
+    }
+
+    static byte[] deskewPlane(byte[] gray, int width, int height, float slope, byte paper) {
+        byte[] result = new byte[gray.length];
+        int[] shifts = new int[width], ends = new int[width];
+        int runs = 0;
+        for (int x = 0; x < width; x++) {
+            int shift = Math.round(slope * (x - width * .5f));
+            if (runs == 0 || shifts[runs - 1] != shift) shifts[runs++] = shift;
+            ends[runs - 1] = x + 1;
+        }
+        for (int y = 0, row = 0; y < height; y++, row += width) {
+            int left = 0;
+            for (int i = 0; i < runs; i++) {
+                int source = y + shifts[i], end = ends[i];
+                if (source >= 0 && source < height)
+                    System.arraycopy(gray, source * width + left, result, row + left, end - left);
+                else if (paper != 0) Arrays.fill(result, row + left, row + end, paper);
+                left = end;
+            }
+        }
+        if (paper != 0) Arrays.fill(result, width * height, result.length, paper);
+        return result;
+    }
+
+    /** Only source rows within the maximum shear can contribute to this staff.
+     * Keep the original rounded projection at the edges, including half-pixel ties. */
+    static int[] staffColumns(byte[] labels, int width, int height, float slope, int top, int bottom) {
+        int[] columns = new int[width];
+        float center = width * .5f;
+        int margin = (int) Math.ceil(Math.abs(slope) * center);
+        int first = Math.max(0, top - margin), last = Math.min(height - 1, bottom + margin);
+        if (height > (1 << 24)) {
+            first = 0;
+            last = height - 1;
+        }
+        for (int y = first, row = first * width; y <= last; y++, row += width) {
+            boolean inside = y >= top + margin && y <= bottom - margin && height <= (1 << 24);
+            int x = 0;
+            for (; x <= width - Long.BYTES; x += Long.BYTES) {
+                for (long bits = staffLabelBits(labels, row + x); bits != 0; bits &= bits - 1) {
+                    int col = x + Long.numberOfTrailingZeros(bits) / Byte.SIZE;
+                    if (!inside) {
+                        int projected = Math.round(y - slope * (col - center));
+                        if (projected < top || projected > bottom) continue;
+                    }
+                    columns[col]++;
+                }
+            }
+            for (; x < width; x++) {
+                if (labels[row + x] != STAFF) continue;
+                int projected = Math.round(y - slope * (x - center));
+                if (projected >= top && projected <= bottom) columns[x]++;
+            }
+        }
+        return columns;
     }
 
     static int[] projectPrintedRows(byte[] gray, int width, int height, float slope) {

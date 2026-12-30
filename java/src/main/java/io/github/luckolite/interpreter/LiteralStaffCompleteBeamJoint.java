@@ -182,6 +182,9 @@ final class LiteralStaffCompleteBeamJoint {
             return no("LEVEL_BUDGET", budget);
         int[][] contrasts = new int[columns][2 * radius + 1];
         int[] centers = new int[columns];
+        // The mask at level k changes only if some value was k-1. Keep the
+        // first level of every distinct mask and the original work charges.
+        boolean[] present = new boolean[256];
         for (int x = lo; x <= hi; x++) {
             int center = Math.round(cy + slope * (x - cx));
             centers[x - lo] = center;
@@ -192,11 +195,13 @@ final class LiteralStaffCompleteBeamJoint {
                 int observed = gray[y * width + x] & 255;
                 if (observed > reference) return no("LITERAL_REFERENCE_CONTRADICTION", budget);
                 contrasts[x - lo][dy + radius] = reference - observed;
+                present[reference - observed] = true;
             }
         }
         int baseMedian = 0, baseMaximum = 0;
+        int[] spans = new int[columns], sorted = new int[columns];
         for (int level = 1; level <= 255; level++) {
-            int[] spans = new int[columns];
+            if (level != 1 && !present[level - 1]) continue;
             for (int x = 0; x < columns; x++) {
                 int first = -1, last = -1;
                 for (int y = 0; y < 2 * radius + 1; y++)
@@ -206,7 +211,7 @@ final class LiteralStaffCompleteBeamJoint {
                     }
                 spans[x] = first < 0 ? 0 : last - first + 1;
             }
-            int[] sorted = spans.clone();
+            System.arraycopy(spans, 0, sorted, 0, columns);
             Arrays.sort(sorted);
             int median = sorted[columns / 2], limit = median + Math.max(1, Math.round(gap * .12f));
             int count = 0, runLength = 0, longest = 0;
@@ -294,9 +299,13 @@ final class LiteralStaffCompleteBeamJoint {
         if (l < 0 || r >= width || t < 0 || b >= height) return no("COUNTER_SCOPE", budget);
         int rw = r - l + 1, rh = b - t + 1, n = rw * rh;
         if (!budget.take(255L * n * 12 + 4096)) return no("COUNTER_BUDGET", budget);
+        Arrays.fill(present, false);
+        for (int y = t; y <= b; y++)
+            for (int x = l; x <= r; x++) present[gray[y * width + x] & 255] = true;
         boolean[] seen = new boolean[n];
         int[] queue = new int[n];
         for (int level = 1; level <= 255; level++) {
+            if (level != 1 && !present[level - 1]) continue;
             Arrays.fill(seen, false);
             for (int seed = 0; seed < n; seed++) {
                 if (seen[seed] || (gray[(t + seed / rw) * width + l + seed % rw] & 255) < level)

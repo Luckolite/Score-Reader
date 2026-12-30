@@ -239,21 +239,12 @@ final class MeterSignatureGeometry {
         float slope = StaffLabelProjection.estimateStaffSlope(labels, width, height);
         int[] strength = new int[height];
         float halfWidth = width * .5f;
-        float[] offsets = new float[width];
         int[] shifts = slope == 0 ? null : new int[width];
         if (shifts != null) {
-            for (int x = 0; x < width; x++) {
-                offsets[x] = slope * (x - halfWidth);
-                shifts[x] = Math.round(offsets[x]);
-            }
+            for (int x = 0; x < width; x++)
+                shifts[x] = Math.round(slope * (x - halfWidth));
         }
-        for (int y = 0, pageRow = 0; y < height; y++, pageRow += width) {
-            for (int x = 0; x < width; x++) {
-                if (labels[pageRow + x] != OmrMeasurePostProcessor.STAFF) continue;
-                int row = Math.round(y - offsets[x]);
-                if (row >= 0 && row < height) strength[row]++;
-            }
-        }
+        StaffLabelProjection.projectStaffLabels(labels, 0, width, height, slope, strength);
         for (var candidate :
                 RawStaffLineDetector.detectFromStrength(
                         strength, Math.max(10, width / 80), height)) {
@@ -555,7 +546,7 @@ final class MeterSignatureGeometry {
                     || Math.abs(bar.top() - prior.top()) * height > barHeight * .12f) continue;
             float attack = left + note.positionInMeasure() * (bar.right() * width - left);
             if (attack - left < barHeight * .30f || attack - left > barHeight * .80f) continue;
-            if (staffs == null) staffs = RawStaffLineDetector.detect(gray, width, height);
+            if (staffs == null) staffs = RawStaffLineDetector.detectPrepared(gray, width, height);
             float boundary = (left + right) * .5f;
             for (var track : staffs) {
                 float gap = track.gap();

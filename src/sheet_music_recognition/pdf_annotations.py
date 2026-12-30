@@ -3,6 +3,7 @@
 """Positioned native PDF text for annotations that the decoder checks against the page."""
 import ctypes
 import re
+from contextlib import closing, nullcontext
 from functools import lru_cache
 
 _TOKEN = re.compile(r"-(?:[12]|(?i:full))|(?i:full|whammy|w/bar|bar|upstroke|downstroke|strum up|strum down)|-?(?:1 1/2|1/4|1/2|3/4|1\u00bd|[\u00bc\u00bd\u00be])|[\uE846\uE847]|<[0-9]{1,2}>|\([0-9]{1,2}\)|(?<![0-9])[0-9]{1,2}[bB][0-9]{1,2}(?:[rR][0-9]{1,2})?~*|(?<![0-9])(?:[0-9]{1,2}|[xX])(?:[/\\hHpP][0-9]{1,2})+~*|(?<![0-9])[0-9]{1,3}(?![0-9])~*|[xXHPT=]|[\uE1E7\uE241\uE243\uE245\uE4E3-\uE4E8\uE4A2\uEAB2\uE080-\uE089\uECA3-\uECA8\uECB7]")
@@ -73,12 +74,26 @@ _DIRECTION_TOKENS = re.compile(
     r"|(?P<plain>jeté|slap|port\.|pizz\.?|arco))(?!\w)", re.IGNORECASE)
 
 
-def direction_words(page):
+def _borrow_text(page, existing):
+    return closing(page.get_textpage()) if existing is None else nullcontext(existing)
+
+
+def page_words(page, header):
+    """Parse the PDF text layer once. Direction indices still use raw glyph order."""
+    with closing(page.get_textpage()) as textpage:
+        text = textpage.get_text_range()
+        if header is None:
+            header = _tuning_header(text)
+        tabs = tab_words(page, header, _textpage=textpage, _text=text)
+        directions = direction_words(page, _textpage=textpage)
+        return tabs, directions, header
+
+
+def direction_words(page, *, _textpage=None):
     """Get separate literal bounds for adjacent captions and mezzo dynamics."""
     from pypdfium2 import raw
 
-    textpage = page.get_textpage()
-    try:
+    with _borrow_text(page, _textpage) as textpage:
         width, height = page.get_width(), page.get_height()
         # Keep glyph indices even when PDFium drops a character from its text stream.
         text = "".join(chr(value) if 0 < value <= 0x10ffff else "\ufffd"
@@ -108,8 +123,6 @@ def direction_words(page):
             result.append(dict(text=text[start:end].lower(), left=left / width, top=1 - top / height,
                                right=right / width, bottom=1 - bottom / height))
         return result
-    finally:
-        textpage.close()
 
 
 def prefer_direction_words(optical, literal):
@@ -131,13 +144,12 @@ def prefer_direction_words(optical, literal):
     return literal + [word for word in optical if not any(same_ink(exact, word) for exact in replaceable)]
 
 
-def tab_words(page, header=""):
+def tab_words(page, header="", *, _textpage=None, _text=None):
     """Extract native annotations. A None header reads tuning from this page."""
-    textpage = page.get_textpage()
     words = []
-    try:
+    with _borrow_text(page, _textpage) as textpage:
         width, height = page.get_width(), page.get_height()
-        text = textpage.get_text_range()
+        text = textpage.get_text_range() if _text is None else _text
         if header is None:
             header = _tuning_header(text)
         words.extend(_navigation_words(textpage, text, width, height))
@@ -172,7 +184,5 @@ def tab_words(page, header=""):
                         words.append(dict(text=token, left=left, top=top, right=right, bottom=bottom))
             finally:
                 search.close()
-    finally:
-        textpage.close()
     words.extend(tuning_words(header))
     return words

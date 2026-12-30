@@ -27,6 +27,12 @@ final class RegionalStaffSeeds {
         if (memo != null) memo.bind(labels, gray, width, height);
     }
 
+    static PageMemo boundLabels(byte[] labels, int width, int height) {
+        var memo = ACTIVE_PAGE.get();
+        return memo != null && labels != null && memo.labels == labels
+                && memo.width == width && memo.height == height ? memo : null;
+    }
+
     static PageMemo boundGray(byte[] gray, int width, int height) {
         var memo = ACTIVE_PAGE.get();
         return memo != null && gray != null && memo.gray == gray
@@ -63,6 +69,9 @@ final class RegionalStaffSeeds {
         private final PageMemo previous;
         final Map<StaffPitchTrack.Query, Optional<StaffPitchTrack>> pitchTracks = new HashMap<>();
         List<RawStaffLineDetector.StaffLines> rawStaffLines;
+        float staffSlope = Float.NaN;
+        int[] staffRows;
+        int staffPixelCount;
         final Set<RepeatedTupletNumeral.Miss> repeatedNumeralMisses = new HashSet<>();
         private final Map<Seed, Optional<StaffPitchTrack>> regionalTracks = new HashMap<>();
         private List<Evidence> evidence;
@@ -85,6 +94,8 @@ final class RegionalStaffSeeds {
                 rawStaffLines = null;
             }
             if (newGray || this.labels != labels) {
+                staffSlope = Float.NaN;
+                staffRows = null;
                 regionalTracks.clear();
                 evidence = null;
                 compactSource = null;

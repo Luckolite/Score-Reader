@@ -69,6 +69,22 @@ public final class StaffRosterReviewTest {
                 f.labels, f.gray, WIDTH, HEIGHT, 0, METER));
     }
 
+    @Test public void insetBandUsesLocalCoordinatesEvenWithInkOutsideBothEdges() {
+        var page = new Fixture();
+        int first = 37;
+        byte[] labels = new byte[(HEIGHT + 80) * WIDTH], gray = new byte[labels.length];
+        Arrays.fill(labels, OmrMeasurePostProcessor.STAFF);
+        System.arraycopy(page.labels, 0, labels, WIDTH * first, page.labels.length);
+        System.arraycopy(page.gray, 0, gray, WIDTH * first, page.gray.length);
+        var reference = StaffRosterReview.find(page.labels, page.gray, WIDTH, HEIGHT);
+        assertNotNull(reference);
+        assertEquals(reference, StaffRosterReview.findBand(labels, gray, WIDTH, first, first + HEIGHT));
+        Arrays.fill(labels, OmrMeasurePostProcessor.STAFF);
+        Arrays.fill(gray, (byte) 42);
+        assertNull(StaffRosterReview.findBand(labels, gray, WIDTH, first, first + HEIGHT));
+        assertNull(StaffRosterReview.findBand(labels, gray, WIDTH, first, first + HEIGHT + 100));
+    }
+
     private static final class Fixture {
         final byte[] labels = new byte[WIDTH * HEIGHT], gray = new byte[labels.length];
 

@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 
 def possible(xml):
-    tree = ET.parse(xml)
+    tree = xml if isinstance(xml, ET.ElementTree) else ET.parse(xml)
     return any(
         len(m.findall("note/chord")) >= 12
         and not m.findall("note/time-modification")

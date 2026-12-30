@@ -144,7 +144,7 @@ def write_page(path, labels, gray, annotations=None):
         raise ValueError("Each page's annotations must be an object")
     # The decoder reads this temporary file once. Favor fast compression.
     # Buffer the small annotation records so they reach gzip in batches.
-    with gzip.open(path, "wb", compresslevel=3) as compressed, io.BufferedWriter(compressed) as stream:
+    with gzip.open(path, "wb", compresslevel=1) as compressed, io.BufferedWriter(compressed) as stream:
         stream.write(struct.pack(">III", 0x52535031, width, height))
         stream.write(memoryview(np.ascontiguousarray(labels)))
         stream.write(memoryview(np.ascontiguousarray(gray)))

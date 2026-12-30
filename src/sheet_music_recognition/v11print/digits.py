@@ -3,19 +3,34 @@
 """Conservative shape cues for repeated slanted tuplet numerals."""
 
 import cv2
+import numpy as np
+
+
+def _tuplet_components(boxes):
+    # OpenCV can report millions of specks. Filter in bounded strips while
+    # keeping the component IDs needed to isolate each glyph in the mask.
+    for offset in range(0, len(boxes), 16384):
+        block = boxes[offset:offset + 16384]
+        w, h, area = block[:, 2:].T
+        candidates = (
+            (h >= 10) & (h <= 54)
+            & (w > 0.56 * h) & (w < 1.12 * h)
+            & (area > 0.19 * w * h) & (area < 0.50 * w * h)
+        )
+        for index in np.flatnonzero(candidates):
+            yield offset + int(index), block[index]
 
 
 def numerals(gray):
     height, width = gray.shape
-    _, labels, boxes, _ = cv2.connectedComponentsWithStats((gray < 110).astype("uint8"))
+    # OpenCV treats some tiny one-column arrays as scalars in compare.
+    mask = (cv2.compare(gray, 110, cv2.CMP_LT)
+            if gray.dtype == np.uint8 and min(gray.shape) > 4
+            else (gray < 110).astype("uint8"))
+    _, labels, boxes, _ = cv2.connectedComponentsWithStats(mask)
+    del mask
     candidates = []
-    for i, (x, y, w, h, area) in enumerate(boxes):
-        if not (
-            10 <= h <= 54
-            and 0.56 * h <= w <= 1.12 * h
-            and 0.19 * w * h < area < 0.50 * w * h
-        ):
-            continue
+    for i, (x, y, w, h, _) in _tuplet_components(boxes):
         # Five horizontal bands: top, shoulder, waist, bowl, foot.
         shape = cv2.resize(
             (labels[y : y + h, x : x + w] == i).astype("f"),
