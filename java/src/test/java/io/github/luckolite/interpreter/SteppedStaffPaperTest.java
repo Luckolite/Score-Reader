@@ -51,4 +51,23 @@ public class SteppedStaffPaperTest {
         assertSame(sparse, PrintedPageEvidence.rejectStafflessPage(sparse, photo, printed, W, H, false));
         assertSame(sparse, PrintedPageEvidence.rejectStafflessPage(sparse, printed, photo, W, H, false));
     }
+
+    @Test public void texturedSingleSystemUsesFiveSteppedRulesAcrossItsBars() {
+        int w = 1080, h = 120;
+        var paper = new byte[w*h];
+        var noise = new java.util.Random(57);
+        for (int i = 0; i < paper.length; i++) paper[i] = (byte) (176 + noise.nextInt(43));
+        var ink = paper.clone();
+        for (int i = 0; i < 5; i++) for (int x = 60; x < w-60; x++)
+            ink[(36 + 11*i + (x/12)%2)*w+x] = 0;
+        var bars = List.of(new MeasureRegion(.1f,.35f,.1f,.9f), new MeasureRegion(.35f,.6f,.1f,.9f),
+                new MeasureRegion(.6f,.9f,.1f,.9f));
+        var strip = new ScorePageInterpretation(bars, score().notes());
+        assertTrue(RawStaffLineDetector.detect(ink,w,h).isEmpty());
+        assertTrue(PrintedPageEvidence.deskewedStrip(bars,ink,ink.clone(),w,h));
+        assertSame(strip, PrintedPageEvidence.rejectStafflessPage(strip,ink.clone(),ink,w,h,false));
+        assertFalse(PrintedPageEvidence.deskewedStrip(bars,ink,paper,w,h));
+        assertFalse(PrintedPageEvidence.deskewedStrip(bars,paper,ink,w,h));
+        assertFalse(PrintedPageEvidence.deskewedStrip(bars.subList(0,2),ink,ink,w,h));
+    }
 }

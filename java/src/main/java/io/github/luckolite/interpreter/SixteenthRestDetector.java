@@ -4265,6 +4265,15 @@ final class SixteenthRestDetector {
                 maxY = end;
             }
         }
+        if (quarter && !sixteenth && !eighth && !thirtySecond && ordinary && !lowered
+                && !quarterOnly && !noteDotRemoved && quarterBudget == null && staff.count() == 1
+                && FlaggedRestContourEvidence.raisedDoubleFlag(
+                        gray, width, left, right, minY, maxY, staff.top(), gap)
+                && (gray == ownershipGray || ownershipGray != null && FlaggedRestContourEvidence.raisedDoubleFlag(
+                        ownershipGray, width, left, right, minY, maxY, staff.top(), gap))) {
+            sixteenth = true;
+            completeSixteenth = true;
+        }
         if (completeSixteenth) quarter = false;
 
         // The new full-depth bulb-only view is restricted to a complete two-bulb

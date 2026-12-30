@@ -38,6 +38,60 @@ final class FlaggedRestContourEvidence {
         return true;
     }
 
+    // Some printed sixteenths sit half a space higher. Require two separate
+    // bulbs offset along the same diagonal, followed by a narrow descending foot.
+    static boolean raisedDoubleFlag(byte[] gray, int width, int left, int right,
+            int first, int last, float top, float gap) {
+        int span = right - left + 1;
+        if (top < 0 || !(gap >= 10 && gap <= 32) || span < gap || span > 1.75f * gap
+                || first < top + .16f * gap || first > top + .8f * gap
+                || last < top + 3.12f * gap || last > top + 3.64f * gap
+                || last - first < 2.45f * gap || last - first > 3.45f * gap
+                || left < gap || right + gap >= width || first < 0 || last >= gray.length / width)
+            return false;
+        int pad = Math.round(.37f * gap);
+        float upper = flagPost(gray, width, left - pad, right + pad, top, gap);
+        if (upper < 0) return false;
+        float lower = flagPost(gray, width, left - pad, right + pad, top + gap, gap);
+        if (lower < 0 || upper - lower < .22f * gap || upper - lower > .66f * gap) return false;
+        // A staff rule may connect unrelated marks. Between the bulbs the
+        // post must carry through every row on its own diagonal.
+        int radius = Math.round(.23f * gap);
+        for (int y = Math.round(top + .86f * gap); y < Math.round(top + 1.55f * gap); y++) {
+            int x = Math.round(upper + (lower - upper) * ((y - top) / gap - .76f));
+            int col = x - radius;
+            while (col <= x + radius && (gray[y * width + col] & 255) >= 145) col++;
+            if (col > x + radius) return false;
+        }
+        int narrow = 0;
+        for (int y = Math.round(top + 2.3f * gap); y <= Math.round(top + 2.75f * gap); y++) {
+            int row = y * width, a = left - pad, b = right + pad;
+            while (a <= b && (gray[row + a] & 255) >= 145) a++;
+            while (b >= a && (gray[row + b] & 255) >= 145) b--;
+            float dx = lower - (a + b) * .5f;
+            if (b - a + 1 >= gap * .14f && b - a + 1 <= gap * .49f
+                    && dx >= gap * .15f && dx <= gap * .72f) narrow++;
+        }
+        return narrow >= .29f * gap;
+    }
+
+    private static float flagPost(byte[] gray, int width, int lo, int hi, float top, float gap) {
+        for (int y = Math.round(top + .85f * gap); y >= Math.round(top + .54f * gap); y--) {
+            int row = y * width, x = lo;
+            while (x <= hi && (gray[row + x] & 255) >= 145) x++;
+            int bulb = x;
+            while (x <= hi && (gray[row + x] & 255) < 145) x++;
+            if (x - bulb < .37f * gap || x - bulb > .86f * gap) continue;
+            int end = x;
+            while (x <= hi && (gray[row + x] & 255) >= 145) x++;
+            if (x - end < .13f * gap || x - end > .64f * gap) continue;
+            int shaft = x;
+            while (x <= hi && (gray[row + x] & 255) < 145) x++;
+            if (x - shaft >= .13f * gap && x - shaft <= .46f * gap) return (shaft + x - 1) * .5f;
+        }
+        return -1;
+    }
+
     // Broad stacked bulbs can finish above the bottom rule. The first bulb,
     // lower bulb and short narrow tail must all be visible on untrimmed ink.
     static boolean shortDoubleBulb(byte[] gray, int width, int left, int right, int first, int last,

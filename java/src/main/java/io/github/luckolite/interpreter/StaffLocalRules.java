@@ -788,6 +788,18 @@ final class StaffLocalRules {
             return at(x, y, oldFloor, oldGap, true);
         }
 
+        // Require a long span of paired rule observations and a sustained bend
+        // before changing which staff receives a component. Never extrapolate.
+        float[] displaced(float x, float floor, float gap, float slope) {
+            if (size < 18 || x < start + 10*stride || x >= start + (size-2)*stride) return null;
+            float expected = floor + slope*(x-start);
+            var here = shifted(x, expected, gap);
+            if (here == null || Math.abs(here[0]-expected) < 1.45f*gap) return null;
+            float left = x - 4*stride, before = expected - 4*stride*slope;
+            var previous = shifted(left, before, gap);
+            return previous != null && (here[0]-expected)*(previous[0]-before) > 0 ? here : null;
+        }
+
         // A separately proved open ledger head carries its own line/space evidence.
         float[] shifted(float x, float oldFloor, float oldGap) {
             return at(x, 0, oldFloor, oldGap, false);

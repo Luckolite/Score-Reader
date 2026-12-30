@@ -58,4 +58,45 @@ public class CurvedTailPitchTest {
         byte[] flat = page(0, 5, W);
         assertNull(trace(flat, flat.clone()).at(X, FLOOR, FLOOR + 2 * GAP, GAP));
     }
+
+    @Test public void sustainedBendSupportsOwnershipOnlyInsideObservedColumns() {
+        for (int sign : new int[]{-1, 1}) {
+            byte[] a = page(sign, 5, W);
+            var curve = trace(a, a.clone());
+            var local = curve.displaced(X, FLOOR, GAP, 0);
+            assertNotNull(local);
+            assertEquals(FLOOR + sign * 45, local[0], 2);
+            assertNull(curve.displaced(W / 2 + 80, FLOOR, GAP, 0));
+            assertNull(trace(a, page(sign, 4, W)).displaced(X, FLOOR, GAP, 0));
+            assertNull(trace(a, page(sign, 5, X - 12)).displaced(X, FLOOR, GAP, 0));
+        }
+    }
+
+    @Test public void bentChordBandNeedsOneThickRailOnBothPlanes() {
+        byte[] a = new byte[W * H];
+        Arrays.fill(a, (byte) 240);
+        byte[] empty = a.clone();
+        rail(a, 42, 2);
+        assertFalse(band(a, a.clone()));
+        rail(a, 42, 7);
+        assertTrue(band(a, a.clone()));
+        assertFalse(band(a, empty));
+        rail(empty, 36, 7);
+        assertFalse(band(a, empty));
+        byte[] single = a.clone();
+        rail(a, 32, 6);
+        assertFalse(band(a, single));
+        assertFalse(band(a, a.clone()));
+    }
+
+    private static void rail(byte[] page, int rise, int depth) {
+        for (int x = X; x <= X + 32; x++) {
+            int y = FLOOR + Math.round(4f * (x - X) / 32) - rise;
+            for (int i = 0; i < depth; i++) page[(y+i-depth/2)*W+x] = 10;
+        }
+    }
+
+    private static boolean band(byte[] a, byte[] b) {
+        return OmrScoreInterpreter.singleCurvedBand(a, b, W, H, X, X + 32, FLOOR, FLOOR + 4, GAP);
+    }
 }

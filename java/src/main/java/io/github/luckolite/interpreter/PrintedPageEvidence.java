@@ -31,6 +31,7 @@ final class PrintedPageEvidence {
                             && RawStaffLineDetector.detect(sourceGray, width, height).isEmpty()
                             && (letterboxed || sourceGray == gray
                                     || RawStaffLineDetector.detect(gray, width, height).isEmpty())
+                            && (letterboxed || !deskewedStrip(score.measures(), sourceGray, gray, width, height))
                             && (letterboxed || !IsolatedStaffFrame.confirmsRow(
                                     score.measures(), sourceGray, width, height))))
                 return new ScorePageInterpretation(List.of(), List.of());
@@ -50,6 +51,27 @@ final class PrintedPageEvidence {
         return score.notes().isEmpty() && RawStaffLineDetector.detect(gray, width, height).isEmpty()
                 ? new ScorePageInterpretation(List.of(), List.of())
                 : score;
+    }
+
+    // A tightly cropped score can fill every texture sample. Before rejecting
+    // it, check for stepped rules through the decoded bars on both planes.
+    static boolean deskewedStrip(List<MeasureRegion> bars, byte[] raw, byte[] gray, int width, int height) {
+        if (width < 6L * height || bars.size() < 3) return false;
+        var source = RawStaffLineDetector.detectDeskewed(raw, width, height);
+        if (source.size() != 1) return false;
+        var frame = source.get(0);
+        if (raw != gray) {
+            var prepared = RawStaffLineDetector.detectDeskewed(gray, width, height);
+            if (prepared.size() != 1 || Math.abs(frame.center() - prepared.get(0).center()) > frame.gap())
+                return false;
+        }
+        float y = frame.center() / height;
+        float last = -1;
+        for (var bar : bars) {
+            if (bar.top() >= y || bar.bottom() <= y || bar.left() < last) return false;
+            last = bar.right();
+        }
+        return last - bars.get(0).left() >= .3f;
     }
 
     private static boolean hasStaff(byte[] raster, int width, int height) {

@@ -270,4 +270,32 @@ public class StemSlashOwnershipTest {
         for (int y = 35; y <= 50; y++) Arrays.fill(plane, y * WIDTH + 67, y * WIDTH + 80, (byte) 21);
         assertFalse((boolean) method.invoke(null, plane, WIDTH, HEIGHT, top, 66, 12f));
     }
+
+    @Test
+    public void aDownstemPairNeedsTwoSlantedBreaksAndAFilledHead() throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        constructor.setAccessible(true);
+        Object head = constructor.newInstance(235, 89, 107, 32, 48, 98f, 40f);
+        Object stroke = constructor.newInstance(207, 81, 99, 64, 84, 90f, 74f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("descendingStemSlashes",
+                byte[].class, byte[].class, int.class, int.class, component, component, float.class);
+        method.setAccessible(true);
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 246);
+        for (int y = 32; y <= 48; y++) Arrays.fill(ink, y * WIDTH + 89, y * WIDTH + 108, (byte) 22);
+        for (int y = 40; y <= 98; y++) ink[y * WIDTH + 90] = ink[y * WIDTH + 91] = 22;
+        for (int dx = -10; dx <= 10; dx++)
+            for (int center : new int[]{63, 77})
+                for (int dy = -3; dy <= 3; dy++)
+                    ink[(center + dy - Math.round(.6f * dx)) * WIDTH + 90 + dx] = 22;
+        byte[] source = ink.clone();
+        assertTrue((boolean) method.invoke(null, ink, source, WIDTH, HEIGHT, stroke, head, 16f));
+        assertFalse((boolean) method.invoke(null, ink, ink, WIDTH, HEIGHT, stroke, head, 16f));
+        for (int y = 55; y <= 86; y++) Arrays.fill(source, y * WIDTH + 80, y * WIDTH + 101, (byte) 20);
+        assertFalse((boolean) method.invoke(null, ink, source, WIDTH, HEIGHT, stroke, head, 16f));
+        for (int y = 36; y <= 44; y++) Arrays.fill(ink, y * WIDTH + 94, y * WIDTH + 103, (byte) 255);
+        assertFalse((boolean) method.invoke(null, ink, ink.clone(), WIDTH, HEIGHT, stroke, head, 16f));
+    }
 }
