@@ -1814,6 +1814,19 @@
     }
   },
   "files": {
+    "BowedStaffPairTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BowedStaffPairTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BowedStaffPairTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired curved staff and rest controls with matching source after namespace normalization.",
+      "source_sha256": "aa5ab3fba6c754f5cd4bc7a572b504cf802d87f24fb605581570171b0ca4c8ec",
+      "source_normalized_sha256": "aa5ab3fba6c754f5cd4bc7a572b504cf802d87f24fb605581570171b0ca4c8ec",
+      "standalone_sha256": "f474009f15eba13817e9839f222f716152d822ac81cfd2d07785939a8f5fcd52",
+      "standalone_normalized_sha256": "f474009f15eba13817e9839f222f716152d822ac81cfd2d07785939a8f5fcd52",
+      "reviewed_app_commit": "d969a7fd18beea3bf6b3f5652dea8f6027da5e27",
+      "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow."
+    },
     "MeasuredTailEdgeTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasuredTailEdgeTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasuredTailEdgeTest.java",
@@ -9747,15 +9760,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "035e75d07175a100e1d1f9d46c0e522569199d5878c25578c4840dc338d9f4ad",
+      "source_sha256": "c3086b9cf4414f66bdc0528798f9fb4460081ac90389855e0476cded3478ca98",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "035e75d07175a100e1d1f9d46c0e522569199d5878c25578c4840dc338d9f4ad",
+      "source_normalized_sha256": "c3086b9cf4414f66bdc0528798f9fb4460081ac90389855e0476cded3478ca98",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "2cd17a1b667e1a18efb4b4f22f055d1810202b97616a8c68c55405c1d4325eee",
+      "standalone_sha256": "8cbb8bff65116398e480f706dd1bfaace37fd1f01263cf6bb68ad2ac7299d913",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "bc466c0f8b03f965a0d54f4c1d1cf1d075180cfe",
+      "reviewed_app_commit": "d969a7fd18beea3bf6b3f5652dea8f6027da5e27",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9766,7 +9779,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "2cd17a1b667e1a18efb4b4f22f055d1810202b97616a8c68c55405c1d4325eee",
+      "standalone_normalized_sha256": "8cbb8bff65116398e480f706dd1bfaace37fd1f01263cf6bb68ad2ac7299d913",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10032,7 +10045,8 @@
       "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads.",
       "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support.",
       "opposed_shaft_and_axis_review": "Verify opposing shafts through an aligned third chord member. Require short ledger rules on both planes before using their axes for pitch and dot placement.",
-      "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership."
+      "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
+      "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",

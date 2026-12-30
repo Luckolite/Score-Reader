@@ -857,6 +857,7 @@ final class OmrScoreInterpreter {
                     ScoreTremoloSource.empty(0),
                     ScoreClockProducerSource.unavailable(0),
                     ScoreClockContextSource.unavailable(0, measures.size(), 0));
+        followCurvedPairs(staffs, gray, annotationGray, width, height);
         var restHeadOrigins =
                 new java.util.IdentityHashMap<Component, RestFigureOrigins.HeadOrigin>();
         var memberCollector = tremoloMemberCollector(gray, labels, width, height);
@@ -885,6 +886,7 @@ final class OmrScoreInterpreter {
                     && q.maxX <= repeat.right() + gap * .25f && q.centerY > repeat.top() - 2 * gap
                     && q.centerY < repeat.bottom() + 2 * gap);
         }
+        removeCurvedRestTips(rawHeadComponents, staffs, gray, annotationGray, width, height);
         removeRepeatRuleFragments(rawHeadComponents, measures, staffs, gray, annotationGray, width, height);
         if (preview != null) preview.noteheadsScanned();
         List<Component> wholeColumnEnds = new ArrayList<>();
@@ -2952,7 +2954,7 @@ final class OmrScoreInterpreter {
                     physicalStaff = staff;
             }
             if (physicalStaff == null) {
-                physicalStaff = nearestHeadStaff(staffs, head.centerY);
+                physicalStaff = curvedPairAt(staff, head.centerX) ? staff : nearestHeadStaff(staffs, head.centerY);
                 if (!unpitched && supportedDistantOwner(labels, gray, annotationGray, width, height,
                         head, staff, physicalStaff)) physicalStaff = staff;
             }
@@ -3159,6 +3161,7 @@ final class OmrScoreInterpreter {
                     && !(sharedLedgerBodies != null && sharedLedgerBodies.containsKey(head))
                     && !(sharedUpperLedgerRails != null && sharedUpperLedgerRails.containsKey(head))
                     && !wideLedgerThirdHeads.contains(head)
+                    && !curvedLedgerChain(gray, annotationGray, width, height, head, staff, physicalStaff)
                     && !(hasHeadLedgerSupport(
                             labels,
                             gray,
@@ -8754,6 +8757,7 @@ final class OmrScoreInterpreter {
         for (var rest : detected) recovered.add(RepeatedQuarterRestTurns.printedDuration(
                 rest, measures, restStaffs, prepared, source, width, height));
         for (var staff : staffs) {
+            addCurvedQuarters(recovered, staff, measures, width, height);
             var frame = staff.provedContinuation;
             if (staff.count != 1 || frame == null || !frame.continuationSuffixOnly || frame.verifiedSuffix == null)
                 continue;
@@ -32993,6 +32997,277 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // Keep the physical roster and bar grid fixed. Linear regional seeds can miss
+    // both staves by several spaces near a curled page edge.
+    private static void followCurvedPairs(List<Staff> staffs, byte[] gray, byte[] raw, int width, int height) {
+        if (gray == raw || !sameRaster(gray, raw) || gray.length != (long) width * height) return;
+        for (int i = 1; i < staffs.size(); i++) {
+            Staff upper = staffs.get(i - 1), lower = staffs.get(i);
+            if (!linearPairMember(upper, 0) || !linearPairMember(lower, 1)) continue;
+            StaffPitchTrack a = followPrintedRows(upper, gray, width, height);
+            if (a == null) continue;
+            StaffPitchTrack b = followPrintedRows(lower, gray, width, height);
+            if (b == null) continue;
+            for (float x : new float[]{width * .8125f, width * .1875f}) {
+                if (!a.verifiedAt(x) || !b.verifiedAt(x)) continue;
+                float[] u = a.at(x), v = b.at(x);
+                float du = u[0] - upper.bottom, dv = v[0] - lower.bottom;
+                if (du * dv <= 0 || Math.abs(du) < upper.gap * 1.5f || Math.abs(dv) < lower.gap * 1.5f
+                        || Math.abs(du - dv) > 3 * Math.max(u[1], v[1])
+                        || v[0] - u[0] < 6 * v[1]) continue;
+                float inner = x < width * .5f ? width * .25f : width * .75f;
+                if (!confirmsPairEdge(raw, width, height, inner, a.at(inner))
+                        || !confirmsPairEdge(raw, width, height, inner, b.at(inner))
+                        || !confirmsPairEdge(raw, width, height, x, u)
+                        || !confirmsPairEdge(raw, width, height, x, v)) continue;
+                upper.bowedPair = a;
+                lower.bowedPair = b;
+                break;
+            }
+        }
+    }
+
+    private static boolean linearPairMember(Staff staff, int index) {
+        return staff.count == 2 && staff.index == index && staff.printedSlope && !staff.printedPhase
+                && staff.clipped == null && staff.gap >= 9 && staff.gap <= 32
+                && staff.pitchTrack != null && !staff.pitchTrack.verified();
+    }
+
+    private static boolean confirmsPairEdge(byte[] raw, int width, int height, float x, float[] local) {
+        float[] check = PrintedDirectionStaff.printedRules(raw, width, height, x, local[0], local[1]);
+        return check != null && Math.abs(check[0] - local[0]) <= local[1] * .25f
+                && Math.abs(check[1] - local[1]) <= local[1] * .08f;
+    }
+
+    private static StaffPitchTrack followPrintedRows(Staff staff, byte[] gray, int width, int height) {
+        float gap = staff.gap, center = width * .5f;
+        if (width < 60 * gap) return null;
+        float[] anchor = null;
+        for (int k = 0; k <= 10; k++) {
+            int offset = (k + 1) / 2 * (k % 2 == 0 ? 1 : -1);
+            float[] r = PrintedDirectionStaff.printedRules(gray, width, height, center,
+                    staff.bottom + offset * gap * .36f, gap);
+            if (r == null || Math.abs(r[1] - gap) > .1f * gap || Math.abs(r[0] - staff.bottom) > 1.8f * gap)
+                continue;
+            if (anchor != null && Math.abs(r[0] - anchor[0]) > .32f * gap) return null;
+            anchor = r;
+        }
+        if (anchor == null) return null;
+        var points = new ArrayList<float[]>();
+        points.add(new float[]{center, anchor[0], anchor[1]});
+        for (int direction : new int[]{-1, 1}) {
+            float lastX = center, bottom = anchor[0], spacing = anchor[1], slope = 0;
+            int count = 0;
+            // If the outer station falls in the margin, try half a window inward.
+            for (int station = 1; station <= 7; station++) {
+                if (station == 7 && Math.abs(lastX - center) >= width * .375f) break;
+                float x = center + direction * (station == 7 ? 5.5f : station) * width / 16;
+                float prediction = bottom + slope * (x - lastX);
+                for (int k = 0; k <= 10; k++) {
+                    int offset = (k + 1) / 2 * (k % 2 == 0 ? 1 : -1);
+                    float[] local = PrintedDirectionStaff.printedRules(gray, width, height, x,
+                            prediction + offset * spacing * .34f, spacing);
+                    if (local == null || Math.abs(local[1] - spacing) > .075f * spacing
+                            || Math.abs(local[1] - gap) > .15f * gap) continue;
+                    float incline = (local[0] - bottom) / (x - lastX);
+                    if (Math.abs(incline) > .18f || count > 0 && Math.abs(incline - slope) > .075f) continue;
+                    slope = incline;
+                    lastX = x;
+                    bottom = local[0];
+                    spacing = local[1];
+                    points.add(new float[]{x, bottom, spacing});
+                    count++;
+                    break;
+                }
+            }
+            if (count < 3) return null;
+        }
+        if (points.size() < 8) return null;
+        points.sort(Comparator.comparingDouble(p -> p[0]));
+        return StaffPitchTrack.fromVerifiedSamples(points);
+    }
+
+    // Each local fit uses both sides of its center. Stay inside its sampled ink.
+    private static boolean curvedPairAt(Staff staff, float x) {
+        var track = staff.bowedPair;
+        return track != null && (track.verifiedAt(x) || track.verifiedAt(x - 1.5f * staff.gap)
+                || track.verifiedAt(x + 1.5f * staff.gap));
+    }
+
+    // A sloping short rule can disappear from a horizontal run test. On dark
+    // paper check contrast on either side of the stroke and beyond both ends.
+    private static boolean curvedLedgerChain(byte[] prepared, byte[] raw, int width, int height,
+            Component head, Staff owner, Staff local) {
+        if (!curvedPairAt(owner, head.centerX) || prepared == raw || !sameRaster(prepared, raw)) return false;
+        float gap = local.gap, x = head.centerX;
+        float distance = (local.top - head.centerY) / gap;
+        if (distance < 1.8f || distance > 4.22f || x < 2 * gap || x + 2 * gap >= width
+                || head.centerY < gap || local.top >= height) return false;
+        int depth = (int) Math.floor(distance + .65f);
+        if (depth < 3 && (attachedRawStem(prepared, width, height, head, gap, 1, 170, 3, null, 1.2f) == null
+                || attachedRawStem(raw, width, height, head, gap, 1, 170, 3, null, 1.2f) == null)) return false;
+        float slope = localIncline(owner.bowedPair, x, gap);
+        for (int k = 1; k < depth; k++) {
+            float expected = local.top - gap * k;
+            boolean adjacent = depth >= 3 && k == depth - 1;
+            if (!inclinedRule(prepared, width, Math.round(x), expected, gap, slope, adjacent)
+                    || !inclinedRule(raw, width, Math.round(x), expected, gap, slope, adjacent)) return false;
+        }
+        return true;
+    }
+
+    private static float localIncline(StaffPitchTrack track, float x, float gap) {
+        return (track.at(x + gap)[0] - track.at(x - gap)[0]) / (2 * gap);
+    }
+
+    private static boolean inclinedRule(byte[] ink, int width, int x, float expected,
+            float gap, float slope, boolean adjacent) {
+        int flank = Math.round(.48f * gap), radius = Math.round(.61f * gap);
+        for (int y = Math.round(expected - .3f * gap); y <= Math.round(expected + .3f * gap); y++) {
+            int count = 0, contrast = 0, sum = 0;
+            for (int dx = -radius; dx <= radius; dx++) {
+                int p = (y + Math.round(slope * dx)) * width + x + dx;
+                int tone = ink[p] & 255;
+                if (tone >= 175) continue;
+                count++;
+                sum += tone;
+                // The head can cover the upper flank of the nearest ledger.
+                if ((adjacent || (ink[p - flank * width] & 255) > tone + 34)
+                        && (ink[p + flank * width] & 255) > tone + 34) contrast++;
+            }
+            if (count < radius * 1.8f || contrast < radius) continue;
+            int ends = 0;
+            for (int dir : new int[]{-1, 1}) {
+                for (int dx = radius + 1; dx <= Math.round(gap * 1.45f); dx++) {
+                    int p = (y + Math.round(slope * dx * dir)) * width + x + dx * dir;
+                    if ((ink[p] & 255) > sum / count + 40) {
+                        ends++;
+                        break;
+                    }
+                }
+            }
+            if (ends == 2) return true;
+        }
+        return false;
+    }
+
+    // Distinguish a first ledger through the oval from one just below it.
+    private static int firstShortRail(Staff staff, byte[] ink, int width, int height,
+            Component head, float gap) {
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        if (gap < 8 || gap > 36 || x < gap * 2 || x + gap * 2 >= width
+                || y < 2 * gap || y + gap * 2 >= height) return 0;
+        float slope = localIncline(staff.bowedPair, x, gap);
+        int radius = Math.round(.88f * gap), flank = Math.round(.42f * gap);
+        int lo = height, hi = -1;
+        for (int dy = -Math.round(.37f * gap); dy <= Math.round(.86f * gap); dy++) {
+            int count = 0, dark = 0;
+            for (int dx = -radius; dx <= radius; dx++) {
+                int at = (y + dy + Math.round(slope * dx)) * width + x + dx;
+                int tone = ink[at] & 255;
+                if (tone >= 120) continue;
+                dark++;
+                if (Math.abs(dx) >= radius - 2 && (ink[at - flank * width] & 255) > tone + 30
+                        && (ink[at + flank * width] & 255) > tone + 30) count++;
+            }
+            if (count < 4 || dark < radius * 1.85f) continue;
+            if (hi >= 0 && dy - hi > 2) return 0;
+            lo = Math.min(lo, dy);
+            hi = dy;
+        }
+        if (hi <= lo || hi - lo > .5f * gap) return 0;
+        float offset = (hi + lo) * .5f / gap;
+        return Math.abs(offset) < .16f ? 10 : Math.abs(offset - .5f) < .18f ? 11 : 0;
+    }
+
+    // On a curled staff, both tips of one quarter rest can be labelled as separate
+    // ovals. Check the entire turn before chord splitting or stem association.
+    private static void removeCurvedRestTips(List<Component> heads, List<Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h) {
+        for (Staff owner : staffs) {
+            if (owner.bowedPair == null) continue;
+            var rejected = new java.util.HashSet<Component>();
+            for (Component a : heads) {
+                if (!curvedPairAt(owner, a.centerX)) continue;
+                float[] fit = owner.bowedPair.at(a.centerX);
+                float gap = fit[1], middle = fit[0] - 2 * gap;
+                if (middle - a.centerY < .36f * gap || middle - a.centerY > .94f * gap
+                        || !restTipSize(a, gap)) continue;
+                for (Component b : heads) {
+                    if (Math.abs(a.centerX - b.centerX) > .36f * gap
+                            || b.centerY - middle < .46f * gap || b.centerY - middle > 1.1f * gap
+                            || !restTipSize(b, gap)) continue;
+                    if (printedQuarterTurn(gray, raw, w, h, Math.round((a.centerX + b.centerX) / 2),
+                            Math.round(middle), gap)) {
+                        rejected.add(a);
+                        rejected.add(b);
+                        if (owner.curvedQuarters == null) owner.curvedQuarters = new ArrayList<>();
+                        owner.curvedQuarters.add(new float[]{(a.centerX + b.centerX) / 2, middle, gap});
+                        break;
+                    }
+                }
+            }
+            if (!rejected.isEmpty()) heads.removeAll(rejected);
+        }
+    }
+
+    private static boolean restTipSize(Component c, float gap) {
+        return c.maxX - c.minX + 1 <= 1.18f * gap && c.maxY - c.minY + 1 >= .95f * gap && c.maxY - c.minY + 1 <= 1.6f * gap
+                && c.area >= .35f * gap * gap && c.area <= .86f * gap * gap;
+    }
+
+    private static boolean printedQuarterTurn(byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {
+        int r = (int) Math.ceil(2.6f * gap), size = 2 * r + 1;
+        if (x < r || x + r >= w || y < r || y + r >= h) return false;
+        byte[] patch = null;
+        for (int dy = -Math.round(.24f * gap); dy <= .24f * gap; dy++) {
+            for (float scale : new float[]{1f, .95f, .9f}) {
+                float spacing = scale * gap;
+                int found = RepeatedQuarterRests.find(gray, w, h, x, y + dy, spacing);
+                if (found < 0) continue;
+                if (patch == null) {
+                    // Estimate the paper locally so shadow cannot fill the counters.
+                    int paper = 0;
+                    for (int i = -r; i <= r; i++)
+                        paper = Math.max(paper, raw[(y + i) * w + x - r] & 255);
+                    if (paper < 95) return false;
+                    patch = new byte[size * size];
+                    for (int j = 0; j < size; j++)
+                        for (int i = 0; i < size; i++) {
+                            int value = raw[(y - r + j) * w + x - r + i] & 255;
+                            patch[j * size + i] = (byte) Math.min(255, value * 255 / paper);
+                        }
+                }
+                int other = RepeatedQuarterRests.find(patch, size, size, r, r + dy, spacing);
+                if (other >= 0 && Math.abs(other - r - (found - x)) <= .12f * gap) return true;
+            }
+        }
+        return false;
+    }
+
+
+    private static void addCurvedQuarters(List<ScoreRestEvent> rests, Staff staff,
+            List<MeasureRegion> measures, int width, int height) {
+        if (staff.curvedQuarters == null) return;
+        for (var turn : staff.curvedQuarters) {
+            float x = turn[0] / width, y = turn[1] / height;
+            for (int i = 0; i < measures.size(); i++) {
+                var bar = measures.get(i);
+                if (x < bar.left() || x >= bar.right() || y < bar.top() || y > bar.bottom()) continue;
+                float pos = (x - bar.left()) / (bar.right() - bar.left());
+                boolean occupied = false;
+                for (var rest : rests)
+                    if (rest.measureIndex() == i && rest.staffIndex() == staff.index
+                            && Math.abs(rest.positionInMeasure() - pos) * (bar.right() - bar.left()) * width < turn[2]) {
+                        occupied = true;
+                        break;
+                    }
+                if (!occupied) rests.add(new ScoreRestEvent(i, pos, y, 3 * turn[2] / height, staff.index, staff.count, 1));
+                break;
+            }
+        }
+    }
+
     private static Staff ownershipFrame(Staff staff, byte[] gray, int width, int height, Component head) {
         float x = head.centerX;
         var inside = displacedInterior(staff, head);
@@ -33015,6 +33290,13 @@ final class OmrScoreInterpreter {
             owned.index=staff.index;
             owned.count=staff.count;
             return owned;
+        }
+        if (curvedPairAt(staff, x)) {
+            var fit = staff.bowedPair.at(x);
+            var local = new Staff(fit[0] - 4 * fit[1], fit[0], fit[1]);
+            local.index = staff.index;
+            local.count = staff.count;
+            return local;
         }
         if (staff.clipped != null || staff.pitchTrack == null || !staff.pitchTrack.verifiedAt(x))
             return staff;
@@ -64991,6 +65273,11 @@ final class OmrScoreInterpreter {
     private static int staffLedgerStep(Staff staff, byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, raw, width, height, head, bottom, gap);
+        if ((step == 11 || step == 12) && curvedPairAt(staff, head.centerX)
+                && raw != gray && sameRaster(raw, gray)) {
+            int proof = firstShortRail(staff, gray, width, height, head, gap);
+            if (proof == step - 1 && proof == firstShortRail(staff, raw, width, height, head, gap)) return proof;
+        }
         if (step == -5 && secondLedgerAxis(gray, raw, width, height, head, bottom, gap)) return -4;
         if (step == -8 && raw != gray && (head.centerY - bottom) <= 3.95f * gap
                 && head.maxX - head.minX + 1 <= 1.65f * gap && head.maxY - head.minY + 1 <= 1.5f * gap
@@ -67192,6 +67479,7 @@ final class OmrScoreInterpreter {
                 referenceBottom =
                         staff.pitchBottom + staff.pitchSlope * (head.centerX - width * .5f);
         if (staff.clipped != null) return new float[]{staff.clipped.localBottom(gray, width, height, head.centerX), gap};
+        if (curvedPairAt(staff, head.centerX)) return staff.bowedPair.at(head.centerX);
         boolean curved = staff.pitchTrack != null && staff.pitchTrack.activeAt(head.centerX);
         if (curved) {
             float[] local = staff.pitchTrack.at(head.centerX);
@@ -89449,6 +89737,8 @@ final class OmrScoreInterpreter {
         final float top, bottom, gap;
         float pitchBottom, pitchGap, pitchSlope;
         boolean printedPhase, printedSlope;
+        StaffPitchTrack bowedPair;
+        List<float[]> curvedQuarters;
         StaffPitchTrack pitchTrack;
         StaffLocalRules.Curl curl;
         SelectedMeasureOrigins.PhysicalMember provedContinuation;
