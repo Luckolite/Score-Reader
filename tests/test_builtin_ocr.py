@@ -23,6 +23,32 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class BuiltinOcrTests(unittest.TestCase):
+    def test_coda_retry_maps_only_an_unambiguous_prefix_back_to_the_page(self):
+        gray = np.full((1000, 1000), 230, np.uint8)
+        caption = [[100, 700], [180, 720]]
+        command = [[540, 40], [740, 120]]
+        ocr = LocalOcr.__new__(LocalOcr)
+
+        def result(boxes, texts, scores):
+            return SimpleNamespace(boxes=np.asarray(boxes), txts=texts, scores=scores)
+
+        page = result([caption], ["Coda"], [.98])
+        retry = result([command], ["D.S. al"], [.84])
+        ocr.engine = Mock(side_effect=[page, retry])
+        words = ocr.words(gray)
+        self.assertEqual((280, 1040), ocr.engine.call_args.args[0].shape)
+        self.assertEqual(dict(text="D.S. al", left=.75, top=.62, right=.85, bottom=.66), words[-1])
+        for rejected in (result([command], ["D.S.al"], [.79]),
+                         result([command], ["D.S.al Fine"], [.99]),
+                         result([command, command], ["D.S.al", "D.C.al"], [.98, .92]),
+                         result([[[540, 200], [740, 240]]], ["D.S.al"], [.92])):
+            ocr.engine = Mock(side_effect=[page, rejected])
+            self.assertEqual(words[:1], ocr.words(gray))
+        for text in ("Coda", "D.S.al", "D.C. al Fine", "D.S.", "Da Capo", "Dal Segno al Fine"):
+            ocr.engine = Mock(return_value=result([caption, command], ["Coda", text], [.9, .9]))
+            self.assertEqual(2, len(ocr.words(gray)))
+            self.assertEqual(1, ocr.engine.call_count)
+
     def test_retained_tempo_crop_sharpens_only_compatible_readings(self):
         from sheet_music_recognition.ocr import _refine_opening_tempo
         gray = np.full((144, 1280), 255, np.uint8)

@@ -266,4 +266,47 @@ class LocalOcr:
                 words.append(dict(text=value, left=left, top=top, right=right, bottom=bottom))
                 if len(words) == 10000:
                     break
+        if len(words) < 10000:
+            self._return_instruction(gray, words)
         return words
+
+    def _return_instruction(self, gray, words):
+        """Retry a small, higher resolution band above an isolated Coda caption."""
+        captions = [w for w in words if w["text"].casefold() == "coda"]
+        if len(captions) != 1 or captions[0]["right"] > .45:
+            return
+        jump = re.compile(r"(?:d[.\s]*[sc](?:[.\s]|al|$)|da\s*capo|dal\s*segno)", re.I)
+        if any(jump.match(w["text"]) for w in words):
+            return
+        height, width = gray.shape
+        top = round(captions[0]["top"] * height)
+        bottom = round(captions[0]["bottom"] * height)
+        unit = bottom - top
+        x, y = int(width * .48), max(0, top - 5 * unit)
+        end = min(height, bottom + unit)
+        if not 8 <= unit <= height * .04 or (end - y) * (width - x) > 1_000_000:
+            return
+        import cv2
+
+        result = self.engine(cv2.resize(gray[y:end, x:], None, fx=2, fy=2))
+        if result.boxes is None or result.txts is None or result.scores is None:
+            return
+        candidate = None
+        for box, text, score in zip(result.boxes, result.txts, result.scores):
+            if not jump.match(text.strip()):
+                continue
+            if not re.fullmatch(r"D\.\s*[SC]\.\s*al", text.strip(), re.I):
+                return
+            if candidate is not None or not score >= .8:
+                return
+            left, upper = box.min(axis=0) / 2
+            right, lower = box.max(axis=0) / 2
+            if not (0 <= left < right <= width - x and 0 <= upper < lower <= top - y):
+                return
+            # Keep the fused box. The decoder must independently see the
+            # printed sign inside it before interpreting a return to Coda.
+            candidate = dict(text=text.strip(), left=(x + float(left)) / width,
+                             top=(y + float(upper)) / height, right=(x + float(right)) / width,
+                             bottom=(y + float(lower)) / height)
+        if candidate:
+            words.append(candidate)
