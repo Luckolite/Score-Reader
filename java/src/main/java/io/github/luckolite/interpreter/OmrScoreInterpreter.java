@@ -21026,8 +21026,10 @@ final class OmrScoreInterpreter {
                         localFlats = pair;
                     }
                 }
-                if (measureIndex == 0 && firstInRow && staff.count >= 2 && signatureHeader
-                        && doubleBar && flats == 1 && run.size() == 1
+                // A cut-time fragment before the repeat may be farther from
+                // the clef than a key signature. Check it at its printed position.
+                if (measureIndex == 0 && firstInRow && staff.count >= 2 && clef != null
+                        && doubleBar && flats == 1 && run.size() == 1 && run.get(0).x < boundary
                         && repeatedCutAtFlat(gray, repeatedSharpSource, width, height, measure,
                                 staffs, staff, run.get(0).x)) continue;
                 LocalFlatColumn attackFlats = null;
