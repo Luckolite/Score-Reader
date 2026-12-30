@@ -51,4 +51,13 @@ public class OpeningStaffCurveTest {
         for (int y = 90; y <= 110; y++) Arrays.fill(a, y*W+108, y*W+115, (byte) 0);
         assertFalse(OmrScoreInterpreter.flatSpineAndBowl(a, a, W, H, 20, 100, 100));
     }
+
+    @Test public void requireSpaceBeyondThirdFlatOnBothPlanes() {
+        byte[] a = rules(0, 5), b = a.clone();
+        assertTrue(OmrScoreInterpreter.completeFlatRun(a, b, W, H, 150, 160, 20));
+        for (int y = 67; y <= 103; y++) b[y*W+174] = 0;
+        assertFalse(OmrScoreInterpreter.completeFlatRun(a, b, W, H, 150, 160, 20));
+        assertFalse(OmrScoreInterpreter.completeFlatRun(b, a, W, H, 150, 160, 20));
+        assertFalse(OmrScoreInterpreter.completeFlatRun(a, a, W, H, W-20, 160, 20));
+    }
 }

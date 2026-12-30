@@ -1750,31 +1750,9 @@ final class OmrScoreInterpreter {
         List<Component> headerGlyphs = clefOrKeyComponents;
         removeMeterFragments(notationHeads, staffs, measures, headerGlyphs, physicalSplitCache,
                 labels, gray, annotationGray, width, height);
-        notationHeads.removeIf(head -> isTempoUnitHead(gray, width, height, head, staffs));
-        notationHeads.removeIf(
-                head ->
-                        uprightTextBowlBounds(gray, width, height, head, staffs) != null
-                                || staffTextBounds(gray, width, height, head, staffs) != null);
-        discardBarAndHeaderFragments(notationHeads, rawHeadComponents, headerGlyphs, staffs,
-                labels, gray, width, height);
-        notationHeads.removeIf(head -> denseFlatHeaderOwnsHead(labels, gray, annotationGray,
-                width, height, head, staffs, measures, headerGlyphs, rawHeadComponents));
-        List<Component> headerAccidentals = reserveSplitHeaderFlats(notationHeads, headerGlyphs, staffs, measures,
-                gray, annotationGray, width, height);
-        notationHeads.removeIf(
-                head ->
-                        isOwnedHeaderCrossbar(
-                                labels,
-                                gray,
-                                width,
-                                height,
-                                head,
-                                staffs,
-                                rawHeadComponents,
-                                headerGlyphs,
-                                symbolComponents));
-        notationHeads.removeIf(
-                head -> isForteHookHead(gray, width, height, head, staffs, symbolComponents));
+        var splitHeader = reservePrintedHeaders(notationHeads, rawHeadComponents, headerGlyphs,
+                symbolComponents, staffs, measures, labels, gray, annotationGray, width, height);
+        List<Component> headerAccidentals = splitHeader.signs;
         notationHeads.removeIf(
                 head -> {
                     Staff owner = nearestHeadStaff(staffs, head.centerY);
@@ -5570,6 +5548,8 @@ final class OmrScoreInterpreter {
         recoverScriptNaturals(detected, gray, annotationGray, width, height);
         int historicFifths = reviewSingleStaffOpening(detected, staffs, measures, labels, gray,
                 annotationGray, width, height);
+        historicFifths = croppedFifths(historicFifths, initialKeys, splitHeader, staffs, detected,
+                gray, annotationGray, width, height);
         if (staffs.stream().anyMatch(staff -> staff.ledgerStepOffset != 0))
             for (int i = 0; i < detected.size(); i++) {
                 var note = detected.get(i);
@@ -10599,22 +10579,109 @@ final class OmrScoreInterpreter {
                                 rawHeadComponents));
     }
 
-    private static List<Component> reserveSplitHeaderFlats(List<Component> heads, List<Component> glyphs,
+    private static SplitHeader reservePrintedHeaders(List<Component> notationHeads,
+            List<Component> rawHeadComponents, List<Component> headerGlyphs, List<Component> symbolComponents,
+            List<Staff> staffs, List<MeasureRegion> measures, byte[] labels, byte[] gray,
+            byte[] annotationGray, int width, int height) {
+        notationHeads.removeIf(head -> isTempoUnitHead(gray, width, height, head, staffs));
+        notationHeads.removeIf(
+                head ->
+                        uprightTextBowlBounds(gray, width, height, head, staffs) != null
+                                || staffTextBounds(gray, width, height, head, staffs) != null);
+        discardBarAndHeaderFragments(notationHeads, rawHeadComponents, headerGlyphs, staffs,
+                labels, gray, width, height);
+        notationHeads.removeIf(head -> denseFlatHeaderOwnsHead(labels, gray, annotationGray,
+                width, height, head, staffs, measures, headerGlyphs, rawHeadComponents));
+        var splitHeader = reserveSplitHeaderFlats(notationHeads, headerGlyphs, staffs, measures,
+                gray, annotationGray, width, height);
+        notationHeads.removeIf(
+                head ->
+                        isOwnedHeaderCrossbar(
+                                labels,
+                                gray,
+                                width,
+                                height,
+                                head,
+                                staffs,
+                                rawHeadComponents,
+                                headerGlyphs,
+                                symbolComponents));
+        notationHeads.removeIf(
+                head -> isForteHookHead(gray, width, height, head, staffs, symbolComponents));
+        return splitHeader;
+    }
+
+    private record SplitHeader(List<Component> signs, Component terminalFlat) {}
+
+    private static SplitHeader reserveSplitHeaderFlats(List<Component> heads, List<Component> glyphs,
             List<Staff> staffs, List<MeasureRegion> measures, byte[] prepared, byte[] source, int w, int h) {
         if (prepared == source || !sameRaster(prepared, source) || source.length != (long) w * h)
-            return new ArrayList<>();
+            return new SplitHeader(new ArrayList<>(), null);
         var owned = new ArrayList<Component>();
+        var runs = new ArrayList<Component>();
         heads.removeIf(head -> {
             if (head.centerX > w * .34f) return false;
             Staff staff = nearestHeadStaff(staffs, head.centerY);
             if (staff == null) return false;
             Component sign = splitThirdHeaderFlat(prepared, source, w, h, head, staff, measures, glyphs);
-            if (sign == null) sign = fragmentedFlatRun(prepared, source, w, h, head, staff, measures, glyphs);
+            if (sign == null) {
+                sign = fragmentedFlatRun(prepared, source, w, h, head, staff, measures, glyphs);
+                if (sign != null && staffs.size() == 1) runs.add(sign);
+            }
             if (sign == null) return false;
             owned.add(sign);
             return true;
         });
-        return owned;
+        Component last = runs.size() == 1 ? runs.get(0) : null;
+        if (last != null) {
+            Staff st = staffs.get(0);
+            if (st.pitchTrack == null) {
+                var track = followPrintedRows(st, prepared, w, h);
+                if (track != null && confirmsPairEdge(source, w, h, last.centerX, track.at(last.centerX))
+                        && confirmsPairEdge(source, w, h, w*.5f, track.at(w*.5f))
+                        && confirmsPairEdge(source, w, h, w*.75f, track.at(w*.75f)))
+                    st.pitchTrack = track;
+            }
+            if (st.pitchTrack != null)
+                heads.removeIf(c -> c.maxX < last.minX && bottomRuleChip(c, last, st.pitchTrack.at(c.centerX)));
+        }
+        return new SplitHeader(owned, last);
+    }
+
+    private static boolean bottomRuleChip(Component c, Component sign, float[] fit) {
+        float g = fit[1];
+        return c.centerX > sign.minX - 2.2f*g
+                && Math.abs(c.centerY - fit[0]) < .18f*g
+                && c.maxX-c.minX+1 <= .55f*g && c.maxY-c.minY+1 <= .75f*g;
+    }
+
+    private static int croppedFifths(int historicFifths, List<ScoreKeyChange> initialKeys,
+            SplitHeader splitHeader, List<Staff> staffs, List<DetectedNote> detected,
+            byte[] gray, byte[] annotationGray, int width, int height) {
+        if (historicFifths == 0 && initialKeys.isEmpty() && splitHeader.terminalFlat != null
+                && !detected.isEmpty() && staffs.get(0).pitchTrack != null) {
+            Component sign = splitHeader.terminalFlat;
+            var frame = headerPrintedFrame(staffs.get(0), sign.centerX);
+            if (detected.stream().allMatch(n -> n.head.centerX > sign.maxX + 2.3f*frame.gap)
+                    && detected.get(0).event.clefBottomDiatonic() == ScoreNoteEvent.CLEF_UNKNOWN
+                    && completeFlatRun(gray, annotationGray, width, height, sign.centerX, frame.bottom, frame.gap))
+                historicFifths = -3;
+        }
+        return historicFifths;
+    }
+
+    static boolean completeFlatRun(byte[] a, byte[] b, int w, int h, float x, float bottom, float g) {
+        if (!(g >= 9 && g <= 32 && x > 0 && x + 2.4f*g < w && bottom >= 5*g && bottom < h)) return false;
+        // A fourth flat has a tall spine on the upper staff. Require paper
+        // beyond the third sign so a longer signature cannot be truncated.
+        for (int col = Math.round(x+.7f*g); col <= x+2.3f*g; col++) {
+            int count = 0;
+            for (int y = Math.round(bottom-4.8f*g); y < bottom-2.3f*g; y++)
+                if (Math.min(a[y*w+col]&255,b[y*w+col]&255) < 165
+                        || Math.min(a[y*w+col+1]&255,b[y*w+col+1]&255) < 165) count++;
+            if (count > .95f*g) return false;
+        }
+        return true;
     }
 
     // Fragmented clef and flat spines can leave only the last bowl classified
