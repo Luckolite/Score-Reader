@@ -1814,6 +1814,71 @@
     }
   },
   "files": {
+    "StaffPitchTrackTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffPitchTrackTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffPitchTrackTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Same terminal staff and flag regressions added to existing platform-specific test suites.",
+      "source_sha256": "cf7b6199c8e679b70114ff676379e25f483e2cf83a86cd19a1ab367f048372b3",
+      "source_normalized_sha256": "cf7b6199c8e679b70114ff676379e25f483e2cf83a86cd19a1ab367f048372b3",
+      "standalone_sha256": "9e05fe82453ed81ddbd58255c21503f9af7f6bc9c0fb46e439e07c161927037e",
+      "standalone_normalized_sha256": "9e05fe82453ed81ddbd58255c21503f9af7f6bc9c0fb46e439e07c161927037e",
+      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
+      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters."
+    },
+    "ProjectedFirstLedgerTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ProjectedFirstLedgerTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ProjectedFirstLedgerTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed the paired test additions for curved staff, rule fragment and ledger recognition.",
+      "source_sha256": "118e5211e3f535c4828ceb22b29ca75e4a7c979d50f687a929682307e69bbb70",
+      "source_normalized_sha256": "118e5211e3f535c4828ceb22b29ca75e4a7c979d50f687a929682307e69bbb70",
+      "standalone_sha256": "cd9abeb54fd594a315e64c162d1a04efe2438a20fe1fc710956bb1c3eb560e14",
+      "standalone_normalized_sha256": "cd9abeb54fd594a315e64c162d1a04efe2438a20fe1fc710956bb1c3eb560e14",
+      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
+      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters."
+    },
+    "BrokenRuleDotTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BrokenRuleDotTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BrokenRuleDotTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed the paired test additions for curved staff, rule fragment and ledger recognition.",
+      "source_sha256": "d9b465788ae02bff39761fb861f2990327db528317e59ed0028f8602efb1b69b",
+      "source_normalized_sha256": "d9b465788ae02bff39761fb861f2990327db528317e59ed0028f8602efb1b69b",
+      "standalone_sha256": "981f251801a397509a11835349ea416cc2902bdf9cb7f74e40feb1cb49b62868",
+      "standalone_normalized_sha256": "981f251801a397509a11835349ea416cc2902bdf9cb7f74e40feb1cb49b62868",
+      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
+      "opening_ink_review": "Same artificial rule fragment and true dot controls. Reflection supplies one extra null for the app overload of countAugmentationDots."
+    },
+    "ProjectedBeamFrameTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ProjectedBeamFrameTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ProjectedBeamFrameTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed the paired test additions for curved staff, rule fragment and ledger recognition.",
+      "source_sha256": "bdb2805f1fa18631f96f6e887bd5638475fa1265666fba277e24a8500b45ea17",
+      "source_normalized_sha256": "bdb2805f1fa18631f96f6e887bd5638475fa1265666fba277e24a8500b45ea17",
+      "standalone_sha256": "4fd566bc15d20795da01c1d8091deb7870c2eecbdf1bd305b82291e756d8ef79",
+      "standalone_normalized_sha256": "4fd566bc15d20795da01c1d8091deb7870c2eecbdf1bd305b82291e756d8ef79",
+      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
+      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters."
+    },
+    "CurvedPrefixPitchTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CurvedPrefixPitchTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CurvedPrefixPitchTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed the paired test additions for curved staff, rule fragment and ledger recognition.",
+      "source_sha256": "ee861c202e999756a6eb604dedbcafac05963791f788f423bf66590367f337b2",
+      "source_normalized_sha256": "ee861c202e999756a6eb604dedbcafac05963791f788f423bf66590367f337b2",
+      "standalone_sha256": "85a0bce5eac41ef68bbb4d1089a038f57af2d7e9c5559a659af706b72ee886f1",
+      "standalone_normalized_sha256": "85a0bce5eac41ef68bbb4d1089a038f57af2d7e9c5559a659af706b72ee886f1",
+      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
+      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters."
+    },
     "InclinedFilledChordTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/InclinedFilledChordTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InclinedFilledChordTest.java",
@@ -6757,18 +6822,20 @@
     },
     "DownFlagBranchOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DownFlagBranchOwnership.java",
-      "source_sha256": "8c958486f253b1482ee11442ab86f3e4340ccf946ef3b8fac7b24f4e8db3c7cb",
-      "source_normalized_sha256": "8c958486f253b1482ee11442ab86f3e4340ccf946ef3b8fac7b24f4e8db3c7cb",
+      "source_sha256": "7dc86bed095c57d1c9612fa4a9db88a666dcba39af4468588769b786b6f72d23",
+      "source_normalized_sha256": "7dc86bed095c57d1c9612fa4a9db88a666dcba39af4468588769b786b6f72d23",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DownFlagBranchOwnership.java",
-      "standalone_sha256": "497606c4fb591986cbdee0034b86810c32de2428be21fa89f635bb97655d5d74",
+      "standalone_sha256": "4afb65310f49a1994056519a63362561c2571dd4d89d374ac1c5e0f43ac342f3",
       "license": "Apache-2.0",
       "review_note": "Restore a single returning flag on the sole upper dyad after verified rests.",
-      "reviewed_app_commit": "e53296d8c1e0afa897776418e1af2a8003a3e100",
-      "standalone_normalized_sha256": "497606c4fb591986cbdee0034b86810c32de2428be21fa89f635bb97655d5d74",
+      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
+      "standalone_normalized_sha256": "4afb65310f49a1994056519a63362561c2571dd4d89d374ac1c5e0f43ac342f3",
       "historical_piano_meter_and_beam_review": "Uses the same paired returning-flag proof for the opposed bass eighth.",
       "shared_downward_flag_profile_app_commit": "90a3923ae2cc1aa5c3959ee8ddb0047381a5c19e",
       "shared_downward_flag_profile_review_note": "Shares the identical downward flag profile scan across flag and scoop ownership.",
-      "returning_flag_fragment_review": "Both ports use the same ownership trace and preserve independent noteheads."
+      "returning_flag_fragment_review": "Both ports use the same ownership trace and preserve independent noteheads.",
+      "reviewed_source_state": "committed-app-source",
+      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters."
     },
     "DynamicBarlineCrop.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DynamicBarlineCrop.java",
@@ -9976,15 +10043,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "1ba07bdcb6921f65974c72bebcc0cf5f6d0c2c7a446207e1baa8fddbb4c50222",
+      "source_sha256": "077869490100efa89f5f88e0be4a3ec8d8323623f9f2160b58e64193ccb0659e",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "1ba07bdcb6921f65974c72bebcc0cf5f6d0c2c7a446207e1baa8fddbb4c50222",
+      "source_normalized_sha256": "077869490100efa89f5f88e0be4a3ec8d8323623f9f2160b58e64193ccb0659e",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "bb67fbae6d9c14a269b6f4382000c8b75327f91f66514d42e612d733bcfe1540",
+      "standalone_sha256": "f21f8d0bedabe88e7df0fea26afa7d80d13259b8396734bf928455abc8094b09",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "fd0d1083335f77f793648a3010bdb3de19903005",
+      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9995,7 +10062,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "bb67fbae6d9c14a269b6f4382000c8b75327f91f66514d42e612d733bcfe1540",
+      "standalone_normalized_sha256": "f21f8d0bedabe88e7df0fea26afa7d80d13259b8396734bf928455abc8094b09",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10264,7 +10331,7 @@
       "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
       "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow.",
       "interstaff_head_review": "Check adjacent staff and ledger evidence before rejecting remote heads, distinguish fused hollow thirds and assign paired staccatos before dot propagation. Require paired optical evidence for thick natural signs.",
-      "opening_ink_review": "Verify projected staff ownership, inclined chord beams and bare ledger stems in paired rasters."
+      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -15734,14 +15801,14 @@
     },
     "StaffPitchTrack.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffPitchTrack.java",
-      "source_sha256": "0182662c3bd21946c03a9106fbe6ae307755cf23fa9e6e57a9011005907ab9a8",
-      "source_normalized_sha256": "0182662c3bd21946c03a9106fbe6ae307755cf23fa9e6e57a9011005907ab9a8",
+      "source_sha256": "08d915cac710681999d319fa7ad41a3969a77f5edc9d6c07482202cd50c2218d",
+      "source_normalized_sha256": "ef8ace15e5b1491f2be5d4cd7d0332a66af70c3a827e68f0096523437d5d3027",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "review_note": "Bound verified sampled staff authority to its observed horizontal range; retain existing local rule recovery outside it. Original generated rule regressions, no source-score pixels.",
-      "reviewed_source_state": "committed",
+      "reviewed_source_state": "committed-app-source",
       "source_state": "Reviewed preparatory app working-tree source; final functional adoption commit pending",
-      "standalone_sha256": "c0af153e0b6c29a74bb824b698b43b7e30bfdbea411e33e01c8d901e5c7395ed",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
+      "standalone_sha256": "bc7699660bc355cc76aa9dd74395935d85946f1624923d7a5af6753f7f2b804f",
+      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
       "scoped_reviewed_app_commit": "6c4dabfcdb0108e8d4dcede82b09550f5b839c3f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffPitchTrack.java",
       "literal_faint_quarter_review": {
@@ -15763,7 +15830,7 @@
         "app_commit": "fefff1f322489713f99d5d8eed1af6f745f9d6cb"
       },
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "c0af153e0b6c29a74bb824b698b43b7e30bfdbea411e33e01c8d901e5c7395ed",
+      "standalone_normalized_sha256": "bc7699660bc355cc76aa9dd74395935d85946f1624923d7a5af6753f7f2b804f",
       "whole_staff_slur_review": "Slur-only supplemental capture after complete legacy capture uses unique raw whole-width five-rule/no-sixth proof on failed staff slots. Source-sealed, independently bounded, atomic refusal and valid larger-page legacy preservation. Default frame consumers and existing source IDs remain unchanged; existing broad head-row tolerance confers no new pitch/clock authority.",
       "app_optimization_port_review": "Uses the portable packed contrast mask and preserves source thresholds, staff phase and edge checks.",
       "shared_rail_row_support_review": {
@@ -15776,7 +15843,8 @@
         "scope": "The broadStraightPitch overloads match across the app and standalone. Other methods remain tracked as drift.",
         "normalized_sha256": "4dea4768aa64865740a5d2189313822f46debad24f03ffdd3346c1d60b6d3c87"
       },
-      "paired_source_review": "The app adds reuse of physical row projections to the same existing deskew retry sequence. Standalone already has its own cached projection, including its existing packed helper implementation."
+      "paired_source_review": "The app adds reuse of physical row projections to the same existing deskew retry sequence. Standalone already has its own cached projection, including its existing packed helper implementation.",
+      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters."
     },
     "StemEndBranchOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StemEndBranchOwnership.java",

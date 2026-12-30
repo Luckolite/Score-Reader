@@ -234,4 +234,62 @@ public class StaffPitchTrackTest {
         }
         assertArrayEquals(original, gray);
     }
+
+    @Test public void joinBendsOnlyBeyondOriginalSupport() {
+        var slope = StaffPitchTrack.linear(1000, 300, 12, -.01f);
+        var measured = StaffPitchTrack.fromVerifiedSamples(java.util.List.of(
+                new float[]{500,300,12}, new float[]{600,303,12},
+                new float[]{700,310,12}, new float[]{800,319,12}));
+        var next = slope.continuePrintedTail(measured, 500, 800, null);
+        assertArrayEquals(slope.at(250), next.at(250), .001f);
+        assertEquals(310, next.at(700)[0], .001f);
+        assertFalse(next.verifiedAt(250));
+        var early = StaffPitchTrack.fromVerifiedSamples(java.util.List.of(
+                new float[]{200,295,12}, new float[]{500,300,12}, new float[]{600,303,12}));
+        var later = early.continuePrintedTail(measured, 500, 800, null);
+        assertTrue(later.verifiedAt(800));
+        assertArrayEquals(early.at(570), later.at(570), .001f);
+        assertSame(measured, measured.continuePrintedTail(early, 500, 800, null));
+        var wrong = StaffPitchTrack.linear(1000, 316, 12, -.01f);
+        assertSame(wrong, wrong.continuePrintedTail(measured, 500, 800, null));
+        assertSame(slope, slope.continuePrintedTail(measured, 500, 900, null));
+    }
+
+    @Test public void terminalReturnNeedsFlagAndIndependentSilence() {
+        byte[] flag = new byte[320*200];
+        Arrays.fill(flag, (byte) 228);
+        for (int y=0; y<=42; y++) {
+            int p = (90+y)*320+180;
+            if (y<5) Arrays.fill(flag, p-8, p+5, (byte) 34);
+            if (y<22 || y>29) Arrays.fill(flag, p-9, p-6, (byte) 34);
+            if (y<22) Arrays.fill(flag, p+4, p+7, (byte) 34);
+            if (y>=22 && y<=33) {
+                int x = p+5-Math.round((y-22)*1.16f);
+                Arrays.fill(flag, x-1, x+2, (byte) 34);
+            }
+        }
+        var rests = java.util.List.of(new ScoreRestEvent(0, .75f, .5f, .1f, 2, 3, .5));
+        var notes = java.util.List.of(
+                new ScoreNoteEvent(0,.375f,4,2,3,.51f,false,0,1,0,0),
+                new ScoreNoteEvent(0,.5625f,6,2,3,.45f,false,0,0,0,1));
+        var bars = java.util.List.of(new MeasureRegion(0,1,0,1));
+        var rows = java.util.List.of(new SixteenthRestDetector.Staff(78,126,12,2,3));
+        var yes = OmrScoreInterpreter.terminalBassReturns(notes, rests, bars, rows, flag, flag.clone(), 320, 200);
+        assertEquals(1, yes.notes().get(1).beamCount());
+        assertEquals(.5, yes.notes().get(1).followingRestBeats(), .001);
+        assertSame(rests, yes.rests());
+        byte[] plain = flag.clone();
+        for (int y=6; y<22; y++) {
+            int p=(90+y)*320+180;
+            Arrays.fill(plain,p+4,p+7,(byte)228);
+        }
+        assertSame(notes, OmrScoreInterpreter.terminalBassReturns(notes, rests, bars, rows,
+                flag, plain, 320, 200).notes());
+        assertSame(notes, OmrScoreInterpreter.terminalBassReturns(notes, java.util.List.of(), bars, rows,
+                flag, flag.clone(), 320, 200).notes());
+        var chord = new java.util.ArrayList<>(notes);
+        chord.add(new ScoreNoteEvent(0,.5625f,8,2,3,.39f,false,0,0,0,1));
+        assertSame(chord, OmrScoreInterpreter.terminalBassReturns(chord, rests, bars, rows,
+                flag, flag.clone(), 320, 200).notes());
+    }
 }

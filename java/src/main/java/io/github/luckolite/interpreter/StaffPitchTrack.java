@@ -229,6 +229,34 @@ final class StaffPitchTrack {
                         new float[] {width - 1, bottom + slope * (width - 1 - width * .5f), gap}));
     }
 
+    // A regional fit can end before the final bend of a photographed staff.
+    // Preserve every established sample. A straight fallback has no measured
+    // stations, so join it at the center only after both views agree there.
+    StaffPitchTrack continuePrintedTail(StaffPitchTrack measured, float center, float limit, float[] edge) {
+        if (measured == null || !measured.verifiedAt(limit) || verifiedAt(limit)
+                || Float.isFinite(tailStart) || !verified && points.length != 2) return this;
+        float seam = verified ? points[points.length - 1][0] : center;
+        if (seam + center * .18f > limit || !measured.verifiedAt(seam)) return this;
+        float[] seed = at(seam), start = measured.at(seam);
+        if (Math.abs(seed[0] - start[0]) > .26f * seed[1]
+                || Math.abs(seed[1] - start[1]) > .08f * seed[1]) return this;
+        List<float[]> joined = new ArrayList<>();
+        for (float[] p : points) if (p[0] <= seam) joined.add(p);
+        if (!verified) joined.add(new float[]{seam, seed[0], seed[1]});
+        int count = 0;
+        for (float[] p : measured.points) {
+            if (p[0] <= seam + seed[1] || p[0] > limit) continue;
+            float[] prior = joined.get(joined.size() - 1);
+            if (p[0] - prior[0] > center * .27f
+                    || Math.abs(p[1] - prior[1]) > .14f * (p[0] - prior[0])) return this;
+            joined.add(p);
+            count++;
+        }
+        if (count < 2 || joined.get(joined.size() - 1)[0] != limit) return this;
+        if (edge != null) joined.add(edge);
+        return new StaffPitchTrack(joined, verified);
+    }
+
     static StaffPitchTrack detect(
             byte[] gray, int width, int height, float top, float bottom, float gap) {
         return detect(gray, width, height, top, bottom, gap, false);

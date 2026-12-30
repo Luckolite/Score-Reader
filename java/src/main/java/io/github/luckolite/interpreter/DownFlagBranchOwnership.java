@@ -340,4 +340,42 @@ final class DownFlagBranchOwnership {
                 && bulge >= Math.max(3, Math.round(gap * .3f))
                 && exterior <= Math.max(1, Math.round(rows * .15f));
     }
+
+    // Check a complete down-flag return where the narrow left shaft can
+    // disappear between two printed rules. Never infer a flag from space.
+    static boolean singleDownFlag(byte[] ink, int w, int h, int x, int y, float g) {
+        if (ink == null || ink.length != (long) w * h || !(g >= 9 && g <= 25)
+                || x < 2*g || x+2*g >= w || y < g || y+4*g >= h) return false;
+        int lo = 255, hi = 0;
+        for (int row=y; row<y+3*g; row++) {
+            int at = row*w+x;
+            lo = Math.min(lo, ink[at] & 255);
+            hi = Math.max(hi, ink[at + Math.round(g)] & 255);
+        }
+        if (hi-lo < 60) return false;
+        int cut = lo + (hi-lo)*3/5;
+        int open=0, slant=0, tail=0, head=0;
+        for (int dy = 0; dy<=Math.round(g*3.7f); dy++) {
+            int at = (y+dy)*w+x;
+            float down = dy/g;
+            if (down < .4f) {
+                if (hasInk(ink,at,g,-.42f,cut) && hasInk(ink,at,g,.18f,cut)) head++;
+            } else if (down < 1.8f) {
+                if (!hasInk(ink,at,g,0,cut)
+                        && (hasInk(ink,at,g,-.76f,cut)||hasInk(ink,at,g,-.95f,cut))
+                        && (hasInk(ink,at,g,.33f,cut)||hasInk(ink,at,g,.53f,cut))
+                        && !hasInk(ink,at,g,.98f,cut)) open++;
+            } else if (down >= 2.12f && down <= 2.72f) {
+                if (hasInk(ink,at,g,.16f-(down-2.12f)*1.24f,cut)
+                        && !hasInk(ink,at,g,.69f,cut) && !hasInk(ink,at,g,-1.44f,cut)) slant++;
+            } else if (down > 3.1f && !hasInk(ink,at,g,0,cut)
+                    && (hasInk(ink,at,g,-.62f,cut)||hasInk(ink,at,g,-.89f,cut))) tail++;
+        }
+        return head>=.25f*g && open>=.35f*g && slant>=.25f*g && tail>=.17f*g;
+    }
+
+    private static boolean hasInk(byte[] ink,int at,float g,float offset,int cut) {
+        int i=at+Math.round(g*offset);
+        return (ink[i-1]&255)<cut || (ink[i]&255)<cut || (ink[i+1]&255)<cut;
+    }
 }
