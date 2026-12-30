@@ -83,7 +83,7 @@ public class ShortDyadBeamTest {
         assertEquals(.316f, notes.get(1).positionInMeasure(), .0001f);
         for (int i = 2; i < 4; i++) assertEquals(.8095f, notes.get(i).positionInMeasure(), .0001f);
     }
-    private static boolean splitColumns(boolean moving, boolean broken, boolean leading) throws Exception {
+    private static boolean splitColumns(boolean moving, boolean broken, boolean leading, boolean fresh) throws Exception {
         var ink = scene(false, broken);
         var printed = new ArrayList<Object>();
         var notes = new ArrayList<ScoreNoteEvent>();
@@ -97,7 +97,7 @@ public class ShortDyadBeamTest {
                 int cx = step < 0 ? x + 3 : x, y = 90 - step * 6;
                 var n = new ScoreNoteEvent(0, (float) cx / W, step, 0, 1,
                         (float) y / H, false, 0, 1, 2, 0f).withStemDirection(1);
-                if (x == 40 && step < 0) n = n.withFollowingRest(.5f);
+                if (!fresh && x == 40 && step < 0) n = n.withFollowingRest(.5f);
                 notes.add(n);
                 printed.add(IncomingTieGridScenes.make("DetectedNote", n,
                         IncomingTieGridScenes.make("Component", 120, cx - 7, cx + 7, y - 4, y + 4,
@@ -107,6 +107,15 @@ public class ShortDyadBeamTest {
         var rests = new ArrayList<ScoreRestEvent>();
         if (leading) rests.add(new ScoreRestEvent(0, .1f, .5f, .12f, 0, 1, .5));
         rests.add(new ScoreRestEvent(0, .4f, .5f, .12f, 0, 1, .5));
+        if (fresh) {
+            rests.clear();
+            for (int x : new int[]{18, 67}) {
+                for (int y = 70; y < 78; y++)
+                    Arrays.fill(ink, y * W + x - 7, y * W + x + 3, (byte) 0);
+                for (int y = 1; y < 11; y++)
+                    ink[(78 + y) * W + x - Math.round(.66f * y)] = 0;
+            }
+        }
         var recovered = new ArrayList<ScoreRestEvent>();
         var original = List.copyOf(notes);
         var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPairs", List.class, List.class,
@@ -115,8 +124,12 @@ public class ShortDyadBeamTest {
         method.setAccessible(true);
         method.invoke(null, printed, notes, List.of(new MeasureRegion(0, 1, 0, 1)), rests, recovered,
                 new byte[ink.length], ink, ink.clone(), W, H, new IdentityHashMap<>());
-        assertTrue(recovered.isEmpty());
-        if (notes.equals(original)) return false;
+        assertEquals(fresh ? 2 : 0, recovered.size());
+        if (broken || !leading && !fresh) {
+            for (int i = 0; i < 4; i++)
+                assertEquals(original.get(i).positionInMeasure(), notes.get(i).positionInMeasure(), 0);
+            return false;
+        }
         for (int i = 0; i < 4; i++) {
             assertEquals(original.get(i).staffStep(), notes.get(i).staffStep());
             assertEquals(i < 2 ? .5 : 1.5, ScoreNoteTiming.beatInMeasure(notes.get(i), notes, 2), 1e-6);
@@ -124,10 +137,15 @@ public class ShortDyadBeamTest {
         return true;
     }
 
+    @Test public void newlyRecoveredRestsAlsoPreserveTiltedChords() throws Exception {
+        assertTrue(splitColumns(false, false, false, true));
+        assertFalse(splitColumns(false, true, false, true));
+    }
+
     @Test public void tiltedChordsRequireBothStemsAndBothRestSlots() throws Exception {
-        assertTrue(splitColumns(false, false, true));
-        assertTrue(splitColumns(true, false, true));
-        assertFalse(splitColumns(true, true, true));
-        assertFalse(splitColumns(true, false, false));
+        assertTrue(splitColumns(false, false, true, false));
+        assertTrue(splitColumns(true, false, true, false));
+        assertFalse(splitColumns(true, true, true, false));
+        assertFalse(splitColumns(true, false, false, false));
     }
 }

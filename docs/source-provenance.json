@@ -2186,13 +2186,14 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired beam and ledger controls with matching source after namespace normalization.",
-      "source_sha256": "67e3cf158669e82c68e5447055527b36275222e3f8d4130a8648fcfc599dd3d4",
-      "source_normalized_sha256": "67e3cf158669e82c68e5447055527b36275222e3f8d4130a8648fcfc599dd3d4",
-      "standalone_sha256": "2400325c0129313c45615956e270f5ffbf64cdabc2c3949895191771b4c50fb5",
-      "standalone_normalized_sha256": "2400325c0129313c45615956e270f5ffbf64cdabc2c3949895191771b4c50fb5",
-      "reviewed_app_commit": "4e722fa114833a898c40770619ee725a0b8260c5",
+      "source_sha256": "1adbe527e1cd23a0b233b59b57dc0834f334bec6355e260a9d44221f99a2e789",
+      "source_normalized_sha256": "1adbe527e1cd23a0b233b59b57dc0834f334bec6355e260a9d44221f99a2e789",
+      "standalone_sha256": "245eb63282013ef211199220c88411742c7c4116453cf2c5ee57c233f78a76fe",
+      "standalone_normalized_sha256": "245eb63282013ef211199220c88411742c7c4116453cf2c5ee57c233f78a76fe",
+      "reviewed_app_commit": "c6f4f0f5b8b964598db066c1c60c8631c80f3fe0",
       "opening_ink_review": "Require two raster witnesses for short beams and hollow ledger heads. Check literal rests interrupt a single voice.",
-      "tilted_dyad_review": "Use matching inclined stems and printed rests to keep all members of an eighth chord together."
+      "tilted_dyad_review": "Use matching inclined stems and printed rests to keep all members of an eighth chord together.",
+      "early_rule_review": "Keep tilted chords aligned after recovering both literal rests in one pass."
     },
     "BowedOpeningTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BowedOpeningTest.java",
@@ -10537,15 +10538,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "f9b584de8cc8bf50731b9b502014aeb3b07be33b24e979df19bb0b9eb04c91ca",
+      "source_sha256": "5430fadfbf95a08ce12ae76e1a839779442df8179c60f35f07351efa0ba2508d",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "f9b584de8cc8bf50731b9b502014aeb3b07be33b24e979df19bb0b9eb04c91ca",
+      "source_normalized_sha256": "5430fadfbf95a08ce12ae76e1a839779442df8179c60f35f07351efa0ba2508d",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "087ef352539d902f46279c0fd0fd7a68834ad95b16ddca39b36f3fa90ada9098",
+      "standalone_sha256": "77683d09cab2ecab099f0a42f89745a812658f38d9835eecbfc638dbfa1eed14",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "156ac7ef2b1d53b25d1afb5693ecb0e7c1563081",
+      "reviewed_app_commit": "c6f4f0f5b8b964598db066c1c60c8631c80f3fe0",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10556,7 +10557,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "087ef352539d902f46279c0fd0fd7a68834ad95b16ddca39b36f3fa90ada9098",
+      "standalone_normalized_sha256": "77683d09cab2ecab099f0a42f89745a812658f38d9835eecbfc638dbfa1eed14",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10831,7 +10832,8 @@
       "beam_ownership_review": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence.",
       "stroke_review": "Check local staff ruling across both tips before promoting retained noteheads into a sparse beam.",
       "tilted_dyad_review": "Use matching inclined stems and printed rests to keep all members of an eighth chord together.",
-      "glyph_ownership_review": "Remove masks owned by repeat rules before head splitting and resolve bowed grace slurs using stem evidence."
+      "glyph_ownership_review": "Remove masks owned by repeat rules before head splitting and resolve bowed grace slurs using stem evidence.",
+      "early_rule_review": "Keep tilted chords aligned after recovering both literal rests in one pass."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -20927,19 +20929,20 @@
     },
     "CaptionedRepeatEdge.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatEdge.java",
-      "source_sha256": "49379107a50bf3bdef68a788ddf54b707f8de84bbc548c5d452a290232772a22",
-      "source_normalized_sha256": "49379107a50bf3bdef68a788ddf54b707f8de84bbc548c5d452a290232772a22",
+      "source_sha256": "08a0cc91a0c05560e2203b72e6e19ed805352b63da16a2b755ff8676bd2e9e9b",
+      "source_normalized_sha256": "08a0cc91a0c05560e2203b72e6e19ed805352b63da16a2b755ff8676bd2e9e9b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CaptionedRepeatEdge.java",
-      "standalone_sha256": "2546eacb29c302eaf6ca71d4a2b626cbff3049a359b379152388c9d6b17ed869",
-      "reviewed_app_commit": "156ac7ef2b1d53b25d1afb5693ecb0e7c1563081",
+      "standalone_sha256": "480dc24fd5628b09442cec3e9da309073dcfe54514dbfb488e76d03ece2f35d6",
+      "reviewed_app_commit": "c6f4f0f5b8b964598db066c1c60c8631c80f3fe0",
       "license": "Apache-2.0",
       "review_note": "Shared repeat evidence and playback helper. The committed source matches after line ending and namespace normalization.",
-      "standalone_normalized_sha256": "2546eacb29c302eaf6ca71d4a2b626cbff3049a359b379152388c9d6b17ed869",
+      "standalone_normalized_sha256": "480dc24fd5628b09442cec3e9da309073dcfe54514dbfb488e76d03ece2f35d6",
       "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves.",
       "notation_review": "Confirm repeat edge strokes against the gutter and dots on both rasters.",
       "reviewed_source_state": "committed-app-source",
       "printed_evidence_review": "Require independent local rule evidence beside the sign before retrying a displaced repeat edge.",
-      "glyph_ownership_review": "Require full containment within the heavy repeat bar and agreement on both rasters before rejecting a note mask."
+      "glyph_ownership_review": "Require full containment within the heavy repeat bar and agreement on both rasters before rejecting a note mask.",
+      "early_rule_review": "Reject isolated heads and thin stems before the two-layer repeat bar fit."
     },
     "CaptionedRepeatOpeningMeter.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatOpeningMeter.java",

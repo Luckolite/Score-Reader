@@ -14743,18 +14743,25 @@ final class OmrScoreInterpreter {
                     || notes.get(start).staffCount() != 1) continue;
             int previous = recovered.size();
             dyadRestPair(printed, notes, start, end, bars.get(m), existing, recovered, labels, gray, raw, w, h);
-            if (previous != recovered.size()) continue;
             if (end - start == 6) {
+                if (previous != recovered.size()) continue;
                 splitDyadSlots(printed.subList(start, end), notes.subList(start, end), bars.get(m),
                         existing, recovered, gray, raw, w, h, repaired);
                 continue;
             }
             var pair = printed.subList(start, end);
             var attacks = notes.subList(start, end);
-            int slots = dyadRestSlots(attacks, existing);
-            boolean anchored = slots == 2;
             boolean eighths = attacks.get(0).beamCount() == 1 && attacks.get(1).beamCount() == 1
                     && attacks.get(2).beamCount() == 1 && attacks.get(3).beamCount() == 1;
+            // Freshly recovered slots already own both rests. Verify the common
+            // shafts here too, without reattaching or duplicating the glyphs.
+            if (previous != recovered.size()) {
+                if (eighths && singleDyadRail(pair, attacks, gray, raw, w, h, true))
+                    alignDyadColumns(attacks);
+                continue;
+            }
+            int slots = dyadRestSlots(attacks, existing);
+            boolean anchored = slots == 2;
             if (eighths && slots == 0) continue;
             if (!singleDyadRail(pair, attacks, gray, raw, w, h, anchored)) continue;
             // Correct apparent extra flags only after verifying both rest slots.

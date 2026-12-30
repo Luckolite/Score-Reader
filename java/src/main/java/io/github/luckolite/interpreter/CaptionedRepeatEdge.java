@@ -30,6 +30,17 @@ final class CaptionedRepeatEdge {
                 || left > right || top > bottom || right - left > 1.2f * gap
                 || top < mid - 2.2f * gap || bottom > mid + 2.2f * gap
                 || right < edge - gap || left > edge + gap) return false;
+        // The center of a covered mask has to lie on a broad vertical
+        // stroke. Skip the staff fit for isolated noteheads and thin stems.
+        if (prepared == null || prepared.length != (long) w * h
+                || left < gap || right >= w - gap || mid < 2 * gap || mid >= h - 2 * gap) return false;
+        int x = (left + right) / 2, offset = Math.round(.18f * gap), hits = 0;
+        for (int line = -3; line <= 3; line += 2) {
+            int at = Math.round(mid + line * .5f * gap) * w + x;
+            if ((prepared[at] & 255) < 158 && ((prepared[at - offset] & 255) < 158
+                    || (prepared[at + offset] & 255) < 158)) hits++;
+        }
+        if (hits < 3) return false;
         var a = find(prepared, w, h, edge, mid, gap, false);
         if (!covers(a, left, right, gap)) return false;
         var b = find(source, w, h, edge, mid, gap, false);
