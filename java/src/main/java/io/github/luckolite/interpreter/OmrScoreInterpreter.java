@@ -9894,6 +9894,11 @@ final class OmrScoreInterpreter {
             var staff = nearestHeadStaff(staffs, lower.centerY);
             if (staff == null || staff.count != 2 || staff.index != 1) continue;
             float gap = staff.pitchGap;
+            if (symbolStackFoot(lower, heads, staffs, staff, labels, gray, raw, w, h)) {
+                heads.add(lower);
+                filled.add(lower);
+                continue;
+            }
             if (gap < 10 || gap > 26 || lower.area < .68f*gap*gap || lower.area > 1.45f*gap*gap
                     || lower.maxX-lower.minX < .95f*gap || lower.maxX-lower.minX > 1.55f*gap
                     || lower.maxY-lower.minY < .74f*gap || lower.maxY-lower.minY > 1.45f*gap
@@ -9915,6 +9920,75 @@ final class OmrScoreInterpreter {
             heads.add(lower);
             filled.add(lower);
         }
+    }
+
+    // In tightly written bass chords the lowest bulb can be absorbed by the
+    // symbol mask. Require three independently spaced partners on this staff
+    // and a narrow, labelled downstem continuing below the suspected head.
+    private static boolean symbolStackFoot(Component mark, List<Component> heads, List<Staff> staffs,
+            Staff staff, byte[] labels, byte[] ink, byte[] raw, int w, int h) {
+        float gap = staff.pitchGap;
+        int width = mark.maxX - mark.minX + 1, height = mark.maxY - mark.minY + 1;
+        if (gap < 10 || gap > 26 || raw == ink || mark.area < .4f * gap * gap
+                || mark.area > 1.05f * gap * gap || width < .68f * gap || width > 1.6f * gap
+                || height < .78f * gap || height > 1.5f * gap
+                || mark.centerY < staff.bottom - 1.3f * gap || mark.centerY > staff.bottom + .3f * gap)
+            return false;
+        if (!stackFootInk(labels, ink, raw, w, h, Math.round(mark.centerX), Math.round(mark.centerY), gap))
+            return false;
+        Component low = null, middle = null, high = null;
+        for (var head : heads) {
+            if (Math.abs(head.centerX - mark.centerX) > .4f * gap) continue;
+            float distance = (mark.centerY - head.centerY) / gap;
+            if (Math.abs(distance) < .7f) return false;
+            if (distance < .75f || distance > 4.2f || nearestHeadStaff(staffs, head.centerY) != staff)
+                continue;
+            if (low == null || head.centerY > low.centerY) {
+                high = middle;
+                middle = low;
+                low = head;
+            } else if (middle == null || head.centerY > middle.centerY) {
+                high = middle;
+                middle = head;
+            } else if (high == null || head.centerY > high.centerY) high = head;
+        }
+        if (high == null || mark.centerY - low.centerY > 1.28f * gap) return false;
+        float a = low.centerY - middle.centerY, b = middle.centerY - high.centerY;
+        return a >= .7f * gap && a <= 1.65f * gap && b >= .7f * gap && b <= 1.65f * gap;
+    }
+
+    static boolean stackFootInk(byte[] labels, byte[] ink, byte[] raw, int w, int h,
+            int x, int y, float gap) {
+        if (ink == null || raw == ink || raw == null || labels == null || w <= 0 || h <= 0
+                || (long) w * h != labels.length || raw.length != labels.length || ink.length != labels.length
+                || !(gap >= 10 && gap <= 26) || x < gap || x >= w - gap || y < gap || y >= h - 2 * gap)
+            return false;
+        int rx = Math.round(.35f * gap), ry = Math.round(.28f * gap);
+        int area = (2 * rx + 1) * (2 * ry + 1), dark = 0, glyph = 0;
+        for (int v = y - ry; v <= y + ry; v++) {
+            for (int u = x - rx; u <= x + rx; u++) {
+                int p = v * w + u;
+                if ((ink[p] & 255) >= 175 || (raw[p] & 255) >= 190) continue;
+                dark++;
+                if (labels[p] == OmrMeasurePostProcessor.SYMBOL) glyph++;
+            }
+        }
+        if (dark < .8f * area || glyph < .68f * area) return false;
+        int start = y + ry, end = y + Math.round(1.5f * gap);
+        for (int u = x - rx; u < x; u++) {
+            int shaft = 0, clear = 0, solid = 0;
+            for (int v = start; v < end; v++) {
+                int p = v * w + u;
+                if ((ink[p] & 255) >= 175 || (raw[p] & 255) >= 190) continue;
+                solid++;
+                if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST) shaft++;
+                if ((ink[p - rx] & 255) > 180 && (raw[p - rx] & 255) > 170
+                        && (ink[p + rx] & 255) > 180 && (raw[p + rx] & 255) > 170) clear++;
+            }
+            if (solid >= .74f * (end - start) && shaft >= .4f * (end - start)
+                    && clear >= .46f * (end - start)) return true;
+        }
+        return false;
     }
 
     static boolean dyadShaft(byte[] labels, byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {
