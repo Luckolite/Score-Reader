@@ -2654,32 +2654,34 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "aa82b51463970e30f3ad1f4eba9ca107ccbe1da89d0f29be2a0c0ffadc1d5c2b",
-      "standalone_sha256": "35ad1c70cdfa0f94dc0a3ad202c24cefa3297ffab9cf937888989a9eb5c799a9",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "source_sha256": "52d4a223555fed932333b6af748ed36a6fc41544c339944d115d24025d61a327",
+      "standalone_sha256": "ca18c726489439b4fa20935fecccb4fcc11405a3fe4ac02edd854339ec008f50",
+      "reviewed_app_commit": "d1827384c94e25709bfd3cf9ac8e7e1d3ad197cb",
       "review_note": "The paired grid review fits every selected staff along a connected original-ink divider and checks staff spacing, shaft continuity and head ownership before proposing a missing cut.",
       "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "registered_route_review": "Local rail revalidation and source-backed recovery of a missing divider even when a wrong divider keeps the count unchanged.",
-      "source_normalized_sha256": "aa82b51463970e30f3ad1f4eba9ca107ccbe1da89d0f29be2a0c0ffadc1d5c2b",
-      "standalone_normalized_sha256": "35ad1c70cdfa0f94dc0a3ad202c24cefa3297ffab9cf937888989a9eb5c799a9",
+      "source_normalized_sha256": "52d4a223555fed932333b6af748ed36a6fc41544c339944d115d24025d61a327",
+      "standalone_normalized_sha256": "ca18c726489439b4fa20935fecccb4fcc11405a3fe4ac02edd854339ec008f50",
       "registered_staff_grid_review": "Structural review continues using the same finite-end rule through the shared evidence helper.",
       "localized_multirest_review": "Only logical boundaries inside an identical printed rest box are exempt from structural review.",
-      "photo_geometry_review": "Compare head coverage using one-to-one assignments independent of order, preserving typed witnesses on registered standalone frame retries."
+      "photo_geometry_review": "Compare head coverage using one-to-one assignments independent of order, preserving typed witnesses on registered standalone frame retries.",
+      "layout_grid_review": "Compare source-registered row and staff ownership across grid candidates and reject concentrated note losses with intact local anchors."
     },
     "MeasureGridReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasureGridReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasureGridReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "a4d3957e5c8a3bd63c592c04c90d088f7008a9ace7f9e247a4ac29d2198dd39d",
-      "standalone_sha256": "028e17216946d6d5a1c07e1aa37e2d5c7022ac38708af21ae00a15d478618df9",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "source_sha256": "93fc88f6af27c93495590da044e6585e61f424ed86340b1d2175b642405bdecb",
+      "standalone_sha256": "7fe2859a8bbb3e315343977409d0aefd80b733ae8de88a2c8b79e9acabe8b28e",
+      "reviewed_app_commit": "d1827384c94e25709bfd3cf9ac8e7e1d3ad197cb",
       "review_note": "Paired controls cover true missing single, paired and ensemble dividers, including failed source connection, unregistered middle staff and off-axis branch.",
       "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "registered_route_review": "Original angled, locally displaced staff proof and same-count boundary swap with prepared-only and crease counterexamples.",
-      "source_normalized_sha256": "a4d3957e5c8a3bd63c592c04c90d088f7008a9ace7f9e247a4ac29d2198dd39d",
-      "standalone_normalized_sha256": "028e17216946d6d5a1c07e1aa37e2d5c7022ac38708af21ae00a15d478618df9",
+      "source_normalized_sha256": "93fc88f6af27c93495590da044e6585e61f424ed86340b1d2175b642405bdecb",
+      "standalone_normalized_sha256": "7fe2859a8bbb3e315343977409d0aefd80b733ae8de88a2c8b79e9acabe8b28e",
       "localized_multirest_review": "The paired fixture checks that an actual collapsed rest does not hide a missing divider elsewhere.",
-      "photo_geometry_review": "Paired synthetic regression for MeasureGridReviewTest."
+      "photo_geometry_review": "Paired synthetic regression for MeasureGridReviewTest.",
+      "layout_grid_review": "Compare source-registered row and staff ownership across grid candidates and reject concentrated note losses with intact local anchors."
     },
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",
@@ -16278,10 +16280,10 @@
       "reviewed_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "240bf22a7729767346988cd7db14089fdc478556ff886247f5faa71bcc3c71f0",
+      "standalone_sha256": "850eb987e96c074d789e6761ef2f8cd269ce0d9e9314d574b0451617a7065b95",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "reviewed_app_commit": "d1827384c94e25709bfd3cf9ac8e7e1d3ad197cb",
       "reviewed_app_state": "Reviewed recognition99 source committed; cumulative matched rollout deferred during active goal.",
       "tablature_platform_owner_review": {
         "baseline_sha256": "12075e4c958c8fc3a8a1552f8e538912a915a3bfb33f01964dfd96cbe8d0c1aa",
@@ -16293,7 +16295,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "240bf22a7729767346988cd7db14089fdc478556ff886247f5faa71bcc3c71f0",
+      "standalone_normalized_sha256": "850eb987e96c074d789e6761ef2f8cd269ce0d9e9314d574b0451617a7065b95",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -16309,7 +16311,8 @@
       "source_normalized_sha256": null,
       "resident_source_meter_review": "Source-meter responses bypass the standalone resident preview cache and the pipe admits the same optional argument pairs as the page entry point.",
       "frame_support_review": "The written-span adapter is unchanged. Reader Main separately validates the observed review frame and matches typed noteheads before accepting a revised grid.",
-      "photo_meter_review": "Scope source meter requests to the accepted camera frame and retain the original input fingerprint. The guide writer stays unchanged."
+      "photo_meter_review": "Scope source meter requests to the accepted camera frame and retain the original input fingerprint. The guide writer stays unchanged.",
+      "layout_grid_review": "Reader reviews uncertain layout rasters in the same reading order before projecting positions and checks local runs in camera comparisons. App uses ScoreLayoutReader for its cut, orientation and projection."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -23987,11 +23990,11 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "reviewed_app_commit": "d1827384c94e25709bfd3cf9ac8e7e1d3ad197cb",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "240bf22a7729767346988cd7db14089fdc478556ff886247f5faa71bcc3c71f0",
-      "standalone_normalized_sha256": "240bf22a7729767346988cd7db14089fdc478556ff886247f5faa71bcc3c71f0",
+      "standalone_sha256": "850eb987e96c074d789e6761ef2f8cd269ce0d9e9314d574b0451617a7065b95",
+      "standalone_normalized_sha256": "850eb987e96c074d789e6761ef2f8cd269ce0d9e9314d574b0451617a7065b95",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
@@ -24008,7 +24011,8 @@
       "scoped_reviewed_app_commit": "2f192f0f8b4c02e86845f2953c279db1e37108ae",
       "distribution_review": "The generated app guide performs written-span repair in its existing adapter. Standalone Main now also binds source-meter crop identity before its independent written-span assembly.",
       "upstream_ownership_review": "The written-span adapter is unchanged. Reader Main separately validates the observed review frame and matches typed noteheads before accepting a revised grid.",
-      "photo_meter_review": "Scope source meter requests to the accepted camera frame and retain the original input fingerprint. The guide writer stays unchanged."
+      "photo_meter_review": "Scope source meter requests to the accepted camera frame and retain the original input fingerprint. The guide writer stays unchanged.",
+      "layout_grid_review": "Reader reviews uncertain layout rasters in the same reading order before projecting positions and checks local runs in camera comparisons. App uses ScoreLayoutReader for its cut, orientation and projection."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",

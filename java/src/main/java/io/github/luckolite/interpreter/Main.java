@@ -227,7 +227,7 @@ public final class Main {
                 ? tryCameraPage(proposal, labels, gray, decoderGray, width, height, annotations, physicalPage,
                         initialMeter, initialKey, standardViolin, cropRequest, cropResponse, source, rescue, autoMeter, cropReview)
                 : tryLayout(regions, gray, width, height, annotations, physicalPage, initialMeter, initialKey,
-                        standardViolin, cropRequest, cropResponse, source);
+                        standardViolin, cropRequest, cropResponse, source, cropReview);
         if (result == null) {
             result = tryCurvedCameraPage(labels, gray, decoderGray, width, height, annotations,
                     physicalPage, initialMeter, initialKey, standardViolin);
@@ -980,7 +980,7 @@ public final class Main {
     private static Map<String,Object> tryLayout(List<ScoreImageLayout.Region> regions, byte[] gray,
             int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange meter, int key, boolean violin, Path request, Path response,
-            DistantSheet.Original source) throws Exception {
+            DistantSheet.Original source, Path cropReview) throws Exception {
         // Lines from adjacent pages can look like an empty six-string staff.
         // Protect real frets and recheck the entire separated image below.
         var tabs = TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords());
@@ -1000,6 +1000,28 @@ public final class Main {
             var score = (ScorePageInterpretation) result.get("score");
             if (!CameraPaperBoundary.acceptsRectified(score) || !layout.supports(score)
                     || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
+            // Compare in reading order, before projecting either side of a spread.
+            // A retry on the original image would mix rotated or side-by-side systems.
+            if (page.width() >= 1024 && result.get("measureGridCandidate") instanceof MeasureGridReview.Evidence grid
+                    && grid.needsDetail()) {
+                if (cropReview == null) {
+                    result.put("reviewRequest", true);
+                    result.put("structureReviewRequested", true);
+                    result.put("cropStructureReviewRequested", true);
+                } else {
+                    var selected = reviewCrop(cropReview, page, score, grid, layout.rectify(annotations),
+                            physicalPage, meter, key, violin, null);
+                    if (selected != null) {
+                        var candidate = (ScorePageInterpretation) selected.result().get("score");
+                        if (layout.supports(candidate)) {
+                            layout = layout.reviewed(selected.raster());
+                            score = candidate;
+                            result = selected.result();
+                            result.put("cropReviewAccepted", true);
+                        }
+                    }
+                }
+            }
             CameraSourceProjection.restoreLayout(result, score, layout, width, height);
             result.put("cropAccepted", true);
             return result;
@@ -1126,11 +1148,20 @@ public final class Main {
 
     private static List<MeasureGridReview.Head> sourceHeads(Map<String, Object> read, int width, int height) {
         if (!(read.get("events") instanceof List<?> events)) return List.of();
+        Object score = read.get("score");
+        List<?> bars = score instanceof ScorePageInterpretation page ? page.measures()
+                : score instanceof Map<?, ?> data && data.get("measures") instanceof List<?> boxes ? boxes : List.of();
+        int[] rows = MeasureGridReview.rows(bars);
         var heads = new ArrayList<MeasureGridReview.Head>(events.size());
-        for (Object event : events)
-            if (event instanceof Map<?, ?> map && map.get("midi") instanceof Number
-                    && map.get("x") instanceof Number x && map.get("y") instanceof Number y)
-                heads.add(new MeasureGridReview.Head(x.doubleValue() / width, y.doubleValue() / height));
+        for (Object event : events) {
+            if (!(event instanceof Map<?, ?> map && map.get("midi") instanceof Number
+                    && map.get("x") instanceof Number x && map.get("y") instanceof Number y)) continue;
+            double px = x.doubleValue() / width, py = y.doubleValue() / height;
+            if (map.get("measureIndex") instanceof Number bar && map.get("staffIndex") instanceof Number staff
+                    && map.get("staffCount") instanceof Number count)
+                heads.add(MeasureGridReview.located(px, py, rows, bar.intValue(), staff.intValue(), count.intValue()));
+            else heads.add(new MeasureGridReview.Head(px, py));
+        }
         return heads;
     }
 

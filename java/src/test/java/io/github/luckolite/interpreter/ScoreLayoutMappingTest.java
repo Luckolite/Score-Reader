@@ -73,4 +73,21 @@ public class ScoreLayoutMappingTest {
         assertNull(ScoreLayoutRaster.crop(r, new byte[2048], 2048, 1, 2048));
         assertNull(ScoreLayoutRaster.crop(r, new byte[4], 2, 3, 2));
     }
+
+    @Test public void reviewedPixelsStayInTheSameLogicalHalfAndOrientation() {
+        for (var mode : List.of("rotate-left", "rotate-180", "spread")) {
+            byte[] gray = new byte[1024 * 512];
+            var regions = ScoreLayoutMapping.regions(mode, gray, 1024, 512);
+            var layout = ScoreLayoutMapping.prepare(regions, gray, 1024, 512, null);
+            int w = RecognitionReview.retryWidth(layout.raster.width());
+            int h = (int) Math.round((double) layout.raster.height() * w / layout.raster.width());
+            var retry = layout.reviewed(new CameraPerspective.Rasters(null, null, null, w, h));
+            assertEquals(w, retry.raster.width());
+            assertEquals(h, retry.raster.height());
+            assertEquals(layout.source(.2, .3), retry.source(.2, .3));
+            assertEquals(layout.source(.8, .7), retry.source(.8, .7));
+            assertThrows(IllegalArgumentException.class, () -> layout.reviewed(
+                    new CameraPerspective.Rasters(null, null, null, w, h / 2)));
+        }
+    }
 }

@@ -66,6 +66,15 @@ final class ScoreLayoutMapping {
                 new Rasters(null, joined, joined, target, total));
     }
 
+    // The review transport authenticates the full rectified raster. Keep its
+    // normalized regions and division, but scale event pixels by the new dimensions.
+    ScoreLayoutMapping reviewed(Rasters review) {
+        if (review.width() != RecognitionReview.retryWidth(raster.width()) || review.height() <= 0
+                || Math.abs((double) review.height() * raster.width() / review.width() - raster.height()) > 1.6)
+            throw new IllegalArgumentException("Unexpected layout review dimensions");
+        return new ScoreLayoutMapping(regions, boundary, review);
+    }
+
     boolean supports(ScorePageInterpretation score) {
         if (regions.size() == 1) return true;
         int above = 0, below = 0;

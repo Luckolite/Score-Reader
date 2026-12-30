@@ -285,4 +285,39 @@ public final class MeasureGridReviewTest {
         assertFalse(MeasureGridReview.matches(a, b, 100));
         assertTrue(MeasureGridReview.matches(a, b, 99));
     }
+
+    private static List<MeasureGridReview.Head> twoRows(int secondRow, int count) {
+        var out = new ArrayList<MeasureGridReview.Head>();
+        for (int i = 0; i < 54; i++)
+            out.add(MeasureGridReview.located(.08 + .015 * i, .15, new int[]{0}, 0, 0, 1));
+        for (int i = 0; i < count; i++)
+            out.add(MeasureGridReview.located(.20 + .03 * i, .75, new int[]{secondRow}, 0, 0, 1));
+        return out;
+    }
+
+    @Test public void protectsBothEndsAndInteriorOfANonOrdinalMatchingRow() {
+        var original = twoRows(1, 12);
+        for (int first : new int[]{0, 4, 8}) {
+            var next = twoRows(2, 12);
+            next.subList(54 + first, 54 + first + 4).clear();
+            java.util.Collections.reverse(next);
+            assertTrue(MeasureGridReview.matches(original, next, 60));
+            assertFalse(MeasureGridReview.comparable(original, next));
+            assertTrue(MeasureGridReview.comparable(next, original));
+        }
+    }
+
+    @Test public void allowsDiscardingPhantomOrUnconfirmedStaffAndScatteredLoss() {
+        var original = twoRows(1, 6);
+        assertTrue(MeasureGridReview.comparable(original, twoRows(2, 0)));
+        assertTrue(MeasureGridReview.comparable(original, twoRows(2, 2)));
+        var next = twoRows(2, 12);
+        for (int at : new int[]{11, 8, 6, 1}) next.remove(54 + at);
+        assertTrue(MeasureGridReview.comparable(twoRows(1, 12), next));
+        // A single chord is a single column even if it spans four pitches.
+        var chord = twoRows(1, 4);
+        for (int i = 0; i < 4; i++)
+            chord.add(MeasureGridReview.located(.36, .74 + i * .004, new int[]{1}, 0, 0, 1));
+        assertTrue(MeasureGridReview.comparable(chord, twoRows(2, 4)));
+    }
 }

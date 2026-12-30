@@ -378,7 +378,31 @@ final class MeasureGridReview {
         return recovered;
     }
 
-    record Head(double x, double y, ScoreNoteEvent witness) {
+    // A retry may renumber systems. Use local row ownership only within one
+    // read, and establish correspondence across reads with neighboring heads.
+    record Lane(int row, int staff, int count) {}
+
+    static int[] rows(List<?> bars) {
+        int[] rows = new int[bars.size()];
+        MeasureRegion previous = null;
+        int row = 0;
+        for (int i = 0; i < rows.length; i++) {
+            if (!(bars.get(i) instanceof MeasureRegion bar)) return new int[0];
+            if (previous != null && (bar.left() < previous.left() || bar.top() >= previous.bottom())) row++;
+            rows[i] = row;
+            previous = bar;
+        }
+        return rows;
+    }
+
+    static Head located(double x, double y, int[] rows, int measure, int staff, int count) {
+        Lane lane = measure >= 0 && measure < rows.length && staff >= 0 && staff < count
+                && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? new Lane(rows[measure], staff, count) : null;
+        return new Head(x, y, null, lane);
+    }
+
+    record Head(double x, double y, ScoreNoteEvent witness, Lane lane) {
+        Head(double x, double y, ScoreNoteEvent witness) { this(x, y, witness, null); }
         Head(double x, double y) { this(x, y, null); }
 
         boolean compatible(Head other) {
@@ -396,21 +420,108 @@ final class MeasureGridReview {
     private static final double RADIUS = .008;
 
     private static List<Head> heads(ScorePageInterpretation score) {
+        int[] owners = rows(score.measures());
         return score.notes().stream().filter(note -> note.kind() == ScoreNoteEvent.Kind.PITCHED)
-                .map(note -> new Head(sourceX(score.measures(), note), note.pageY())).toList();
+                .map(note -> located(sourceX(score.measures(), note), note.pageY(), owners,
+                        note.measureIndex(), note.staffIndex(), note.staffCount())).toList();
     }
 
     static boolean comparable(List<Head> first, List<Head> second) {
         int smaller = Math.min(first.size(), second.size());
         int larger = Math.max(first.size(), second.size());
         if (smaller < 12 || smaller * 10 < larger * 9) return false;
-        return matches(first, second, (larger * 9 + 9) / 10);
+        return matches(first, second, (larger * 9 + 9) / 10, true);
+    }
+
+    // Guard against a whole run disappearing within the global ten-percent
+    // tolerance. A wholly unmatched staff could be spurious. Require three
+    // surviving columns on one corresponding lane next to four missing ones.
+    private static boolean losesRun(List<Head> primary, Head[] candidates, boolean sorted) {
+        var lanes = new java.util.HashMap<Lane, java.util.ArrayList<Head>>();
+        for (var head : primary)
+            if (head.lane != null) lanes.computeIfAbsent(head.lane, k -> new java.util.ArrayList<>()).add(head);
+        for (var row : lanes.values()) {
+            if (row.size() < 7) continue;
+            row.sort(java.util.Comparator.comparingDouble(Head::x));
+            var support = new Lane[row.size()];
+            for (int i = 0; i < row.size(); i++) support[i] = neighbor(row.get(i), candidates, sorted);
+            if (brokenRun(row, support, 1) || brokenRun(row, support, -1)) return true;
+        }
+        return false;
+    }
+
+    private static int lowerBound(Head[] candidates, double x) {
+        int lo = 0, hi = candidates.length;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (candidates[mid].x < x) lo = mid + 1;
+            else hi = mid;
+        }
+        return lo;
+    }
+
+    private static final Lane UNCERTAIN = new Lane(-1, -1, 0);
+
+    // A nearby mark on a different staff, or slightly outside the pairing
+    // radius, is ambiguous rather than proof that the column has disappeared.
+    private static Lane neighbor(Head head, Head[] candidates, boolean sorted) {
+        double limit = RADIUS * 1.5;
+        int lo = sorted ? lowerBound(candidates, head.x - limit) : 0;
+        Lane found = null;
+        for (int i = lo; i < candidates.length; i++) {
+            var candidate = candidates[i];
+            double dx = candidate.x - head.x, dy = candidate.y - head.y;
+            if (sorted && dx > limit) break;
+            double d = dx * dx + dy * dy;
+            if (!(d < limit * limit)) continue;
+            var other = candidate.lane;
+            if (d < RADIUS * RADIUS && other != null && head.lane.staff == other.staff
+                    && head.lane.count == other.count) return other;
+            found = UNCERTAIN;
+        }
+        return found;
+    }
+
+    private static boolean brokenRun(List<Head> row, Lane[] support, int direction) {
+        int anchors = 0, missing = 0;
+        double column = 0;
+        Lane owner = null;
+        Head last = null;
+        for (int i = direction > 0 ? 0 : row.size() - 1; i >= 0 && i < row.size(); i += direction) {
+            Head head = row.get(i);
+            Lane lane = support[i];
+            if (last != null && (Math.abs(head.x - last.x) > 10 * RADIUS
+                    || Math.abs(head.y - last.y) > 3 * RADIUS)) anchors = missing = 0;
+            last = head;
+            if (lane == UNCERTAIN) {
+                anchors = missing = 0;
+            } else if (lane != null) {
+                if (missing != 0 || !lane.equals(owner)) anchors = 0;
+                owner = lane;
+                missing = 0;
+                // Disjoint match windows prevent one candidate from proving two anchors.
+                if (anchors == 0 || Math.abs(head.x - column) > 2 * RADIUS) {
+                    anchors++;
+                    column = head.x;
+                }
+            } else if (anchors < 3) {
+                anchors = 0;
+            } else if (missing == 0 || Math.abs(head.x - column) > RADIUS) {
+                column = head.x;
+                if (++missing >= 4) return true;
+            }
+        }
+        return false;
     }
 
     // A source head may have two plausible partners while its neighbor has
     // only one. Follow alternating assignments until a free partner is found.
     // The search is iterative so a dense run cannot exhaust the call stack.
     static boolean matches(List<Head> from, List<Head> target, int required) {
+        return matches(from, target, required, false);
+    }
+
+    private static boolean matches(List<Head> from, List<Head> target, int required, boolean checkRows) {
         if (required == 0) return true;
         if (required > Math.min(from.size(), target.size())) return false;
         var candidates = target.toArray(new Head[0]);
@@ -428,12 +539,7 @@ final class MeasureGridReview {
                 int row = queue[k];
                 var head = from.get(row);
                 if (!Double.isFinite(head.x) || !Double.isFinite(head.y)) continue;
-                int lo = 0, hi = candidates.length;
-                while (sorted && lo < hi) {
-                    int mid = (lo + hi) >>> 1;
-                    if (candidates[mid].x < head.x - RADIUS) lo = mid + 1;
-                    else hi = mid;
-                }
+                int lo = sorted ? lowerBound(candidates, head.x - RADIUS) : 0;
                 for (int i = lo; i < candidates.length && (!sorted || candidates[i].x <= head.x + RADIUS); i++) {
                     if (seen[i] == root + 1 || !head.compatible(candidates[i])) continue;
                     seen[i] = root + 1;
@@ -449,7 +555,7 @@ final class MeasureGridReview {
                         owner[edge[row]] = parent[row];
                         row = parent[row];
                     }
-                    if (++count >= required) return true;
+                    if (++count >= required) return !checkRows || !losesRun(from, candidates, sorted);
                     break search;
                 }
             }
