@@ -65,6 +65,30 @@ public class PrintedChordGridsTest {
         }
     }
 
+    @Test public void fingerDotsAbuttingRulesStillNeedBothAxesAndOpenCells() {
+        for (int gap : new int[]{10, 14, 20}) {
+            for (boolean transpose : new boolean[]{false, true}) {
+                for (int lines : new int[]{3, 4}) {
+                    var page = new Page(gap);
+                    page.grid(10, 4, transpose ? lines : 4, transpose ? 4 : lines);
+                    int start = page.index(10, 4);
+                    // Two finger marks touch a thin rule, merging their projected ink.
+                    for (int i = gap; i <= gap * 1.65; i++) {
+                        for (int j = 0; j <= 3 * gap; j++) {
+                            if (Math.min(Math.abs(j - gap), Math.abs(j - 2 * gap)) <= .45 * gap)
+                                page.source[start + (transpose ? j * page.width + i : i * page.width + j)] = 20;
+                        }
+                    }
+                    page.label(11, 5, OmrMeasurePostProcessor.NOTEHEAD);
+                    byte[] result = page.suppress();
+                    assertEquals(gap + " rotated " + transpose + " lines " + lines,
+                            lines == 4 ? 0 : OmrMeasurePostProcessor.NOTEHEAD, result[page.index(11, 5)]);
+                }
+            }
+        }
+    }
+
+
     private static final class Page {
         final int gap, width, height;
         final byte[] source, labels;

@@ -99,4 +99,41 @@ public class CurvedWholeRestsTest {
         Arrays.fill(ink,322*720,336*720,(byte)238);
         assertEquals(1,apply(s).notes().size());
     }
+
+    private ScorePageInterpretation partlyRead(boolean duplicate, boolean mixed) {
+        var page = score();
+        var notes = new ArrayList<>(page.notes().subList(2, 5));
+        if (mixed) notes.add(page.notes().get(0));
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int m : new int[]{1, 0})
+            rests.add(ScoreRestEvent.fullMeasure(m, .5f, 100f / 450, .013f, 0, 3));
+        if (duplicate) rests.add(rests.get(0));
+        var ctx = new ScoreClockContextSource(ScoreClockContextSource.Origin.unavailable(), notes.size(),
+                3, rests.size(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of());
+        return new ScorePageInterpretation(page.measures(), notes).withRests(rests).withClockContextSource(ctx);
+    }
+
+    @Test public void twoPriorDashesCompleteTheSameRunWithoutDuplication() {
+        var page = partlyRead(false, false);
+        var result = apply(page);
+        assertTrue(result.notes().isEmpty());
+        assertEquals(5, result.rests().size());
+        assertEquals(page.rests(), result.rests().subList(0, 2));
+        assertEquals(5, result.clockContextSource().restCount());
+        assertEquals(0, result.clockContextSource().noteCount());
+    }
+
+    @Test public void priorRestNeedsItsOwnVisibleDashAndSilentLane() {
+        var page = partlyRead(false, false);
+        Arrays.fill(ink, 96 * 720, 105 * 720, (byte) 235);
+        assertSame(page, apply(page));
+        page = partlyRead(false, false);
+        for (int y = 79; y < 102; y++) ink[y * 720 + 120] = (byte) 141;
+        assertSame(page, apply(page));
+        page = partlyRead(true, false);
+        assertSame(page, apply(page));
+        page = partlyRead(false, true);
+        assertSame(page, apply(page));
+    }
 }

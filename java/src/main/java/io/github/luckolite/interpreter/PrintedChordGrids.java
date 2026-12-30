@@ -123,6 +123,12 @@ final class PrintedChordGrids {
             }
             int[] vertical = regularLines(xInk, spanY, gap, .62f);
             int[] horizontal = regularLines(yInk, spanX, gap, .60f);
+            // Finger dots can join a rule into a band too wide for the line
+            // detector. Use only its long core when the other axis is proved.
+            if (vertical != null && horizontal == null)
+                horizontal = regularLines(yInk, spanX, gap, .76f);
+            else if (horizontal != null && vertical == null)
+                vertical = regularLines(xInk, spanY, gap, .76f);
             if (vertical != null && horizontal != null
                     && closedCells(source, width, limits, box, vertical, horizontal, gap)) result.add(box);
         }

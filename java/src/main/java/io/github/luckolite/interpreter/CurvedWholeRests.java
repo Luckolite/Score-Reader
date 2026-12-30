@@ -22,7 +22,10 @@ final class CurvedWholeRests {
                 || ns.size()<3 || ns.size()>2048 || ns.stream().noneMatch(n->n.staffCount()>=3)) return score;
         var counts=new HashMap<Lane,Integer>();
         for (var n:ns) counts.merge(new Lane(n.measureIndex(),n.staffIndex(),n.staffCount()),1,Integer::sum);
-        for (var r:score.rests()) counts.remove(new Lane(r.measureIndex(),r.staffIndex(),r.staffCount()));
+        // Zero marks a single rest on an otherwise silent lane. A mixed or
+        // duplicated lane can neither supply an alias nor corroborate one.
+        for (var r:score.rests())
+            counts.merge(new Lane(r.measureIndex(),r.staffIndex(),r.staffCount()), 0, (a,b) -> -1);
         var removed=new BitSet();
         var strokes=new BitSet();
         var occupied=new HashMap<Integer,BitSet>();
@@ -66,7 +69,10 @@ final class CurvedWholeRests {
                 break;
             }
         }
-        if (occupied.size()<2 || removed.cardinality()<4 || occupied.values().stream().noneMatch(CurvedWholeRests::repeated)) {
+        // Three consecutive marks on one row and an independent candidate
+        // on a second row guarantee at least four distinct observations.
+        if (occupied.size() < 2 || (occupied.values().stream().noneMatch(CurvedWholeRests::repeated)
+                && !corroborate(score, counts, occupied, staffs, scan, ink, w, h))) {
             removed.clear();
             rests.clear();
             rests.addAll(score.rests());
@@ -108,6 +114,45 @@ final class CurvedWholeRests {
         return Math.abs(prev-y)<.53f*gap && first-prev>.85f*gap && first-prev<1.8f*gap;
     }
 
+    // Earlier stages may already have claimed one end of a run. Count
+    // only adjacent dashes re-read from the same staff and original ink.
+    private static boolean corroborate(ScorePageInterpretation score, HashMap<Lane,Integer> counts,
+            HashMap<Integer,BitSet> occupied, List<PlayingTechniqueDetector.Staff> staffs,
+            PrintedInkComponents scan, byte[] ink, int w, int h) {
+        var supported = new HashMap<Integer,BitSet>();
+        for (int i = 0; i < score.rests().size(); i++) {
+            var rest = score.rests().get(i);
+            int m = rest.measureIndex();
+            if (!rest.isFullMeasure() || m < 0 || m >= score.measures().size()
+                    || rest.staffCount() < 3 || rest.positionInMeasure() < .22f || rest.positionInMeasure() > .72f
+                    || counts.getOrDefault(new Lane(m, rest.staffIndex(), rest.staffCount()), -1) != 0
+                    || score.clockContextSource().ownsRest(i, m)) continue;
+            var bar = score.measures().get(m);
+            int y = Math.round(rest.pageY() * h);
+            for (var entry : occupied.entrySet()) {
+                var row = staffs.get(entry.getKey());
+                float gap = row.gap();
+                if (row.index() != rest.staffIndex() || row.count() != rest.staffCount()
+                        || row.top() < bar.top() * h - gap || row.bottom() > bar.bottom() * h + gap
+                        || Math.abs(y - row.top() - gap) > .85f * gap) continue;
+                var bars = entry.getValue();
+                int near = bars.nextSetBit(Math.max(0, m - 2));
+                if (near < 0 || near > m + 2 || bars.get(m)) continue;
+                if (dash(scan, rest.positionInMeasure(), bar, ink, w, h, y, gap) == null) break;
+                var all = supported.computeIfAbsent(entry.getKey(), ignored -> (BitSet) bars.clone());
+                all.set(m);
+                // A previously silent passage alone cannot authorize a transfer.
+                for (int first = Math.max(0, m - 2); first <= m; first++) {
+                    int candidate = bars.nextSetBit(first);
+                    if (candidate >= 0 && candidate <= first + 2 && all.nextClearBit(first) > first + 2)
+                        return true;
+                }
+                break;
+            }
+        }
+        return false;
+    }
+
     private static boolean repeated(BitSet bars) {
         for (int m=bars.nextSetBit(0);m>=0;m=bars.nextSetBit(m+1))
             if (bars.get(m+1) && bars.get(m+2)) return true;
@@ -128,7 +173,16 @@ final class CurvedWholeRests {
     private static ScoreRestEvent read(PrintedInkComponents scan,ScoreNoteEvent n,MeasureRegion bar,
             byte[] ink,int w,int h,int y,float g) {
         float left=bar.left()*w,span=(bar.right()-bar.left())*w;
-        int x=Math.round(left+span*n.positionInMeasure());
+        var box = dash(scan, n.positionInMeasure(), bar, ink, w, h, y, g);
+        if (box == null) return null;
+        return ScoreRestEvent.fullMeasure(n.measureIndex(),((box[0]+box[2])*.5f-left)/span,
+                (box[1]+box[3])*.5f/h,(box[3]-box[1])/(float)h,n.staffIndex(),n.staffCount());
+    }
+
+    private static int[] dash(PrintedInkComponents scan, float position, MeasureRegion bar,
+            byte[] ink, int w, int h, int y, float g) {
+        float left=bar.left()*w,span=(bar.right()-bar.left())*w;
+        int x=Math.round(left+span*position);
         int pad=Math.round(3*g), dy=Math.round(2.2f*g);
         if (x-pad<left || x+pad>=left+span || x-pad<0 || x+pad+1>=w || y-dy<0 || y+dy>=h) return null;
         int[] box=new int[5];
@@ -149,7 +203,6 @@ final class CurvedWholeRests {
                 if ((ink[v*w+u]&255)<166 || (ink[v*w+u+1]&255)<166) hits++;
             if (hits>1.72f*g) return null;
         }
-        return ScoreRestEvent.fullMeasure(n.measureIndex(),((box[0]+box[2])*.5f-left)/span,
-                (box[1]+box[3])*.5f/h,height/(float)h,n.staffIndex(),n.staffCount());
+        return box;
     }
 }
