@@ -1040,4 +1040,41 @@ public class PairedStaffHeaderTest {
         Arrays.fill(gray, 160 * W, 161 * W, (byte) 255);
         assertNull(PairedStaffHeader.opening(score, bars, labels, gray, W, H));
     }
+
+    @Test public void recoverPairedCommonTimeBeforePickupAcrossMultipleSystems() {
+        common(false, false);
+        var aliases = List.of(event(0, 0, .04f, 0).withStemDirection(0),
+                event(0, 1, .04f, 0).withStemDirection(0), event(0, 0, .48f, 1).withStemDirection(1));
+        var score = new OmrScoreInterpreter.Analysis(aliases, List.of(), List.of());
+        var opening = bar(82);
+        var rows = List.of(opening, new MeasureRegion(.2f, .9f, .91f, .99f));
+        var proof = PairedStaffHeader.opening(score, rows, labels, gray, gray.clone(), W, H);
+        assertNotNull(proof);
+        var initial = new MeterChangeDetector.OpeningMeterOwnership(aliases, null);
+        var result = PairedStaffHeader.own(initial, proof, opening, W);
+        assertEquals(List.of(aliases.get(2)), result.notes());
+        assertEquals(new ScoreMeterChange(0, 4, 4), result.meter());
+        var digest = ScoreClockContextCapture.digest(gray);
+        var origin = new ScoreClockContextSource.Origin("", -1, 0, W, H, digest,
+                ScoreClockContextCapture.digest(labels));
+        var context = new ScoreClockContextSource(origin, 1, 1, 0, List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        var page = new ScorePageInterpretation(List.of(opening), result.notes(), 1,
+                List.of(), List.of(), List.of(result.meter()), List.of()).withClockContextSource(context);
+        var captured = PairedStaffHeader.retainTimeSign(page, proof, result, gray, W, H);
+        assertTrue(PairedStaffHeader.ownsOpeningCenter(captured, labels, gray, W, H, 94, 60));
+        assertTrue(PairedStaffHeader.ownsOpeningCenter(captured, labels, gray, W, H, 94, 160));
+        assertFalse(PairedStaffHeader.ownsOpeningCenter(captured, labels, gray, W, H, 94, 115));
+        assertFalse(PairedStaffHeader.ownsOpeningCenter(captured, labels, gray, W, H, 183, 60));
+        assertFalse(PairedStaffHeader.ownsOpeningCenter(page, labels, gray, W, H, 94, 60));
+        byte[] blank = gray.clone();
+        Arrays.fill(blank, 125 * W, blank.length, (byte) 255);
+        assertFalse(PairedStaffHeader.ownsOpeningCenter(captured, labels, blank, W, H, 94, 160));
+        assertNull(PairedStaffHeader.opening(score, rows, labels, gray, blank, W, H));
+        assertNull(PairedStaffHeader.opening(score, rows, labels, gray, gray, W, H));
+        for (int y = 30; y <= 72; y++) gray[W * y + 87] = 0;
+        assertNull(PairedStaffHeader.opening(score, rows, labels, gray, gray.clone(), W, H));
+        common(true, true);
+        assertNull(PairedStaffHeader.opening(score, rows, labels, gray, gray.clone(), W, H));
+    }
 }

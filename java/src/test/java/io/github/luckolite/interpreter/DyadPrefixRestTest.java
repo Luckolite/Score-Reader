@@ -129,4 +129,60 @@ public final class DyadPrefixRestTest {
             }
         }
     }
+
+    private List<ScoreNoteEvent> repeatedDyads() {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 5; i++) {
+            float position = .25f + i * .17f;
+            notes.add(head(position, 0, 2 - i % 2, 0));
+            notes.add(head(position, -2, 2 - i % 2, 0));
+        }
+        return notes;
+    }
+
+    private List<ScoreRestEvent> tryRepeated(List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes) {
+        return RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                rests, notes, bars, labels, ink, ink.clone(), W, H);
+    }
+
+    @Test public void repeatedChordsRecheckOnlyTheOverlappingPrintedRest() {
+        shape(true, true, true);
+        var notes = repeatedDyads();
+        for (double duration : new double[]{.5, 1}) {
+            var prior = List.of(new ScoreRestEvent(0, .14f, (Y + G) / (float) H, .14f, 0, 1, duration));
+            var fixed = tryRepeated(prior, notes);
+            assertEquals(1, fixed.size());
+            assertEquals(.25, fixed.get(0).durationBeats(), 0);
+            assertSame(fixed, tryRepeated(fixed, notes));
+        }
+        var away = List.of(new ScoreRestEvent(0, .03f, (Y + G) / (float) H, .14f, 0, 1, 1));
+        assertSame(away, tryRepeated(away, notes));
+    }
+
+    @Test public void keyMaskCanCoverABulbButNeverAHead() {
+        shape(true, true, true);
+        var notes = repeatedDyads();
+        for (int i = 0; i < labels.length; i++)
+            if (i / W <= Y + 5 && labels[i] != 0) labels[i] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+        assertEquals(1, tryRepeated(List.of(), notes).size());
+        for (int i = 0; i < labels.length; i++)
+            if (labels[i] == OmrMeasurePostProcessor.CLEF_OR_KEY) labels[i] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertTrue(tryRepeated(List.of(), notes).isEmpty());
+    }
+
+    @Test public void rejectSingleFlagMissingShaftAndInconsistentChords() {
+        var prior = List.of(new ScoreRestEvent(0, .14f, (Y + G) / (float) H, .14f, 0, 1, .5));
+        var notes = repeatedDyads();
+        shape(true, false, true);
+        assertSame(prior, tryRepeated(prior, notes));
+        shape(true, true, false);
+        assertSame(prior, tryRepeated(prior, notes));
+        shape(true, true, true);
+        notes.set(9, head(.93f, -3, 2, 0));
+        assertSame(prior, tryRepeated(prior, notes));
+        notes.set(9, head(.93f, -2, 1, 0));
+        assertSame(prior, tryRepeated(prior, notes));
+        notes.set(8, head(.93f, 0, 1, 0));
+        assertSame(prior, tryRepeated(prior, notes));
+    }
 }

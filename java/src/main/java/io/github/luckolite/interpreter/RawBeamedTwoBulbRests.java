@@ -591,20 +591,26 @@ final class RawBeamedTwoBulbRests {
             var a = v.get(0);
             var b = v.get(1);
             var priorRest = proposals.get(i);
-            boolean hook = priorRest != null && priorRest.durationBeats() == 1;
+            int delta = b.staffStep() - a.staffStep();
+            if (Math.abs(delta) < 2 || Math.abs(delta) > 6) continue;
+            float gap = 2 * (a.pageY() - b.pageY()) * height / delta;
+            var bar = bars.get(i);
+            float left = bar.left() * width, span = (bar.right() - bar.left()) * width;
+            boolean rowStart = i > 0 && bar.left() < bars.get(i - 1).left() && bar.top() > bars.get(i - 1).top();
+            boolean repeated = alias == null && repeatedColumns(v, span, gap)
+                    && (priorRest == null || priorRest.kind() == ScoreRestEvent.Kind.LITERAL
+                    && priorRest.positionInMeasure() < a.positionInMeasure());
+            boolean hook = !repeated && priorRest != null && priorRest.durationBeats() == 1;
             boolean split = priorRest == null && repaired != null && splitOpeningPair(v, alias != null);
             if (alias != null && !split) continue;
             if (hook && (repaired == null || a.beamCount() != 1 || b.beamCount() != 1 || a.stemDirection() < 0
                     || b.stemDirection() < 0 || NoteOrnament.tremoloBeams(a.articulations()) != 2
                     || NoteOrnament.tremoloBeams(b.articulations()) != 2 || v.get(2).beamCount() != 1
                     || v.get(2).stemDirection() < 0)) continue;
-            int delta = b.staffStep() - a.staffStep();
-            if (Math.abs(delta) < 2 || Math.abs(delta) > 6 || a.tiedFromPrevious() || b.tiedFromPrevious()
+
+            if (a.tiedFromPrevious() || b.tiedFromPrevious()
                     || !hook && !split && (a.beamCount() != 2 || b.beamCount() != 2) || a.augmentationDots() != 0
                     || b.augmentationDots() != 0) continue;
-            float gap = 2 * (a.pageY() - b.pageY()) * height / delta;
-            var bar = bars.get(i);
-            float left = bar.left() * width, span = (bar.right() - bar.left()) * width;
             float start = a.positionInMeasure() * span;
             if (alias != null) {
                 if (!(gap >= 9 && gap <= 26)) continue;
@@ -629,8 +635,14 @@ final class RawBeamedTwoBulbRests {
                 }
                 gap = local;
             }
-            if (!(gap >= 8 && gap <= 28 && start >= 2 * gap && start <= 4 * gap)
-                    || (b.positionInMeasure() - a.positionInMeasure()) * span > (split ? .37f : .22f) * gap
+            // A new system's estimated clef margin can bisect the opening rest.
+            // Only extend past it when the first short hook is visible too.
+            boolean atMargin = rowStart && repeated && priorRest == null && start < 2 * gap
+                    && start >= 1.45f * gap && ruledOpeningHook(prepared, original, width, height,
+                    left + span * (a.pageY() < b.pageY() ? a : b).positionInMeasure(),
+                    left + span * v.get(2).positionInMeasure(), Math.min(a.pageY(), b.pageY()) * height, gap);
+            if (!(gap >= 8 && gap <= 28 && (atMargin || start >= 2 * gap) && start <= 4 * gap)
+                    || (b.positionInMeasure() - a.positionInMeasure()) * span > (split || repeated ? .37f : .22f) * gap
                     || (v.get(2).positionInMeasure() - a.positionInMeasure()) * span < gap) continue;
             // The proposed rest must complete a whole number of beats with
             // one consistent duration per column. Do not guess across voices.
@@ -640,7 +652,7 @@ final class RawBeamedTwoBulbRests {
             for (var n : v) {
                 double duration = (hook || split) && (n == a || n == b) ? .25
                         : split ? (n == v.get(2) || n == v.get(3) ? .5 : .25) : ScoreNoteTiming.writtenDurationBeats(n);
-                if ((n.positionInMeasure() - last) * span <= (split ? .37f : .25f) * gap) {
+                if ((n.positionInMeasure() - last) * span <= (split || repeated ? .37f : .25f) * gap) {
                     if (duration != prior) { beats = Double.NaN; break; }
                 } else {
                     beats += duration;
@@ -649,18 +661,33 @@ final class RawBeamedTwoBulbRests {
                 }
             }
             if (!Double.isFinite(beats) || beats != Math.rint(beats)) continue;
+            if (repeated && rowStart && priorRest != null && priorRest.durationBeats() == .5)
+                repeated = openingHook(labels, prepared, original, width, height,
+                        left + span * (a.pageY() < b.pageY() ? a : b).positionInMeasure(),
+                        left + span * v.get(2).positionInMeasure(), Math.min(a.pageY(), b.pageY()) * height, gap);
             boolean clipped = priorRest != null && priorRest.durationBeats()==.5
                     && priorRest.kind()==ScoreRestEvent.Kind.LITERAL && priorRest.positionInMeasure()<a.positionInMeasure()
-                    && i>0 && bar.left()<bars.get(i-1).left() && bar.top()>bars.get(i-1).top()
+                    && rowStart
                     && v.size()>=8 && a.beamCount()==2 && b.beamCount()==2
                     && v.get(2).beamCount()==1 && v.get(3).beamCount()==1
                     && ruledOpeningHook(prepared,original,width,height,
                             left + span*(a.pageY() < b.pageY() ? a:b).positionInMeasure(),
                             left + span*v.get(2).positionInMeasure(),Math.min(a.pageY(),b.pageY())*height,gap);
-            if (!clipped && priorRest != null && (priorRest.positionInMeasure() >= a.positionInMeasure()
+            if (!repeated && !clipped && priorRest != null && (priorRest.positionInMeasure() >= a.positionInMeasure()
                     || v.stream().skip(2).noneMatch(n -> NoteOrnament.tremoloBeams(n.articulations()) == 2))) continue;
             float floor = a.pageY() * height + a.staffStep() * gap * .5f;
-            var glyph = dyadPrefixInk(labels, prepared, original, width, height, left, start, floor, gap, priorRest != null, alias != null && alias.beamCount()==0);
+            float margin = atMargin ? gap : 0;
+            var glyph = dyadPrefixInk(labels, prepared, original, width, height, left - margin, start + margin,
+                    floor, gap, priorRest != null, alias != null && alias.beamCount()==0);
+            if (glyph == null && repeated && !atMargin) {
+                // A flat-like bulb can share the key mask. Require both bulbs,
+                // the descending stroke and clear paper in both rasters.
+                for (int attempt = 0; attempt < 3 && glyph == null; attempt++) {
+                    float local = gap * (attempt == 0 ? 1 : attempt == 1 ? .95f : 1.05f);
+                    glyph = dyadPrefixInk(labels, prepared, original, width, height, left, start,
+                            a.pageY() * height + a.staffStep() * local * .5f, local, true, false, true);
+                }
+            }
             if (glyph == null) continue;
             if (priorRest != null) {
                 float previousX = left + priorRest.positionInMeasure() * span;
@@ -698,7 +725,7 @@ final class RawBeamedTwoBulbRests {
             }
             if (result == null) result = new ArrayList<>(rests);
             if (priorRest != null) result.remove(priorRest);
-            result.add(new ScoreRestEvent(i, ((glyph.left() + glyph.right()) * .5f - left) / span,
+            result.add(new ScoreRestEvent(i, Math.max(0, (glyph.left() + glyph.right()) * .5f - left) / span,
                     (glyph.top() + glyph.bottom()) * .5f / height,
                     (glyph.bottom() - glyph.top() + 1f) / height, 0, 1, .25));
         }
@@ -753,6 +780,13 @@ final class RawBeamedTwoBulbRests {
 
     private static Glyph dyadPrefixInk(byte[] labels, byte[] prepared, byte[] original, int width,
             int height, float left, float start, float floor, float gap, boolean recheck, boolean lowerMask) {
+        return dyadPrefixInk(labels, prepared, original, width, height, left, start,
+                floor, gap, recheck, lowerMask, false);
+    }
+
+    private static Glyph dyadPrefixInk(byte[] labels, byte[] prepared, byte[] original, int width,
+            int height, float left, float start, float floor, float gap, boolean recheck,
+            boolean lowerMask, boolean upperKeyMask) {
         if (left < gap || left + start + gap >= width || floor - gap * 4 < 0 || floor >= height)
             return null;
         int radius = Math.round(.16f * gap), flank = Math.round(.5f * gap);
@@ -760,7 +794,7 @@ final class RawBeamedTwoBulbRests {
         int best = 0, bx = -1, by = -1;
         for (int x = low; x < high; x++) {
             for (int y = Math.round(floor - 3.45f * gap); y <= Math.round(floor - 2.48f * gap); y++) {
-                int a = pairedBulb(labels, prepared, original, width, x, y, radius, false, false);
+                int a = pairedBulb(labels, prepared, original, width, x, y, radius, upperKeyMask, false);
                 if (a == 0) continue;
                 int b = pairedBulb(labels, prepared, original, width, x - flank, y + Math.round(gap), radius, recheck, lowerMask);
                 if (b == 0) continue;
@@ -1616,6 +1650,28 @@ final class RawBeamedTwoBulbRests {
             }
         }
         return false;
+    }
+
+    // Repeated, equally beamed dyads give an independent written clock.
+    // Use it only to reopen the rest glyph, never to change notes or beams.
+    private static boolean repeatedColumns(List<ScoreNoteEvent> notes, float span, float gap) {
+        if (notes.size() < 8 || notes.size() % 2 != 0 || notes.get(0).beamCount() != 2
+                || notes.get(2).beamCount() != 1) return false;
+        int a = notes.get(0).staffStep(), b = notes.get(1).staffStep();
+        for (int i = 0; i < notes.size(); i += 2) {
+            var n = notes.get(i);
+            var m = notes.get(i + 1);
+            if ((m.positionInMeasure() - n.positionInMeasure()) * span > .37f * gap
+                    || i > 0 && (n.positionInMeasure() - notes.get(i - 2).positionInMeasure()) * span < 1.2f * gap
+                    || Math.min(n.staffStep(), m.staffStep()) != Math.min(a, b)
+                    || Math.max(n.staffStep(), m.staffStep()) != Math.max(a, b)
+                    || n.beamCount() != m.beamCount() || n.beamCount() < 1 || n.beamCount() > 2
+                    || n.stemDirection() < 0 || m.stemDirection() < 0
+                    || n.augmentationDots() != 0 || m.augmentationDots() != 0
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || NoteOrnament.tremoloBeams(m.articulations()) != 0) return false;
+        }
+        return true;
     }
 
     // A model can assign two different flags to heads on one shaft.

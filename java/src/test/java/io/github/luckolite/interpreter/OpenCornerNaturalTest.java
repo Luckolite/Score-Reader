@@ -1,0 +1,60 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.*;
+import java.util.Arrays;
+import org.junit.Test;
+
+public class OpenCornerNaturalTest {
+    private static final int WIDTH = 24;
+    private final byte[] labels = new byte[WIDTH * 40];
+    private final byte[] pixels = new byte[labels.length];
+
+    private void mark(int x, int y, int label) {
+        labels[y * WIDTH + x] = (byte) label;
+        pixels[y * WIDTH + x] = 0;
+    }
+
+    private void draw() {
+        Arrays.fill(pixels, (byte) 255);
+        for (int y = 4; y <= 28; y++) mark(8, y, y < 10 ? 5 : 3);
+        for (int y = 10; y <= 34; y++) mark(14, y, 3);
+        for (int y = 10; y <= 28; y++)
+            if (y <= 15 || y >= 23)
+                for (int x = 8; x <= 14; x++) mark(x, y, 3);
+    }
+
+    private boolean accepted() {
+        return OmrScoreInterpreter.naturalCorners(labels, pixels, WIDTH, 4, 11, 18, 2, 36, 95) != null;
+    }
+
+    @Test public void requiresInkForTheSplitUpperTip() {
+        draw();
+        assertTrue(accepted());
+        for (int y = 4; y < 10; y++) pixels[y * WIDTH + 8] = (byte) 255;
+        assertFalse(accepted());
+    }
+
+    @Test public void rejectsUprightAndInclinedSharpsEvenWithLostLabels() {
+        for (int shift = 0; shift <= 2; shift++) {
+            draw();
+            for (int y = 4; y < 10; y++) mark(14 + shift, y, 0);
+            assertFalse(accepted());
+            draw();
+            for (int y = 29; y <= 34; y++) mark(8 - shift, y, 0);
+            assertFalse(accepted());
+        }
+    }
+
+    @Test public void requiresTwoSeparateBridges() {
+        draw();
+        for (int y = 16; y < 23; y++)
+            for (int x = 8; x <= 14; x++) mark(x, y, 3);
+        assertFalse(accepted());
+        draw();
+        for (int y = 10; y <= 15; y++)
+            for (int x = 9; x < 14; x++) pixels[y * WIDTH + x] = (byte) 255;
+        assertFalse(accepted());
+    }
+}

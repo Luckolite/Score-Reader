@@ -185,4 +185,27 @@ public class RuledOpeningHookTest {
         for (int y=Y-2;y<=Y+2;y++) Arrays.fill(raw,y*W+X-3,y*W+X+4,(byte)240);
         assertFalse(ArtificialHarmonics.filledOpeningFourth(low,high,chord,region,page,raw,W,H,G));
     }
+
+    @Test public void onlyASystemMarginCanClipTheRestBeforeAProvenHook() {
+        draw(true, true, false, true);
+        var bar = new MeasureRegion(71f/W, 370f/W, .2f, 1);
+        var previous = new MeasureRegion(.5f, .9f, 0, .1f);
+        var sameRow = new MeasureRegion(.05f, .15f, .2f, 1);
+        for (int j = 0; j < notes.size(); j++) {
+            var n = notes.get(j);
+            float position = (n.positionInMeasure() * 320 - 21) / 299;
+            notes.set(j, new ScoreNoteEvent(1, position, n.staffStep(), 0, 1, n.pageY(),
+                    false, 0, j == 2 || j == 3 ? 1 : 2));
+        }
+        var fixed = RawBeamedTwoBulbRests.recoverOpeningDyadRests(List.of(), notes,
+                List.of(previous, bar), labels, page, page.clone(), W, H, repaired);
+        assertEquals(1, fixed.size());
+        assertEquals(.25, fixed.get(0).durationBeats(), 0);
+        assertTrue(fixed.get(0).positionInMeasure() >= 0);
+        assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(List.of(), notes,
+                List.of(sameRow, bar), labels, page, page.clone(), W, H, repaired).isEmpty());
+        box(106, 148, 77, 87);
+        assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(List.of(), notes,
+                List.of(previous, bar), labels, page, page.clone(), W, H, repaired).isEmpty());
+    }
 }

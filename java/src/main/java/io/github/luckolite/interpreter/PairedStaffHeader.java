@@ -1787,6 +1787,126 @@ final class PairedStaffHeader {
 
     private record CommonKeyCopy(float start, float end, boolean cut) {}
 
+    // A segmented common-time sign can surface as more than one pitched event.
+    // Locate both printed copies independently before trusting those events as music.
+    private static Evidence pairedOpeningBowls(List<ScoreNoteEvent> notes, MeasureRegion bar,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw || raw == null || gray == null || labels == null
+                || labels.length != (long) w * h || gray.length != labels.length || raw.length != labels.length)
+            return null;
+        int hands = 0;
+        for (var note : notes) {
+            if (note.measureIndex() != 0) break;
+            if (note.staffCount() != 2 || note.staffIndex() < 0 || note.staffIndex() > 1) return null;
+            if (note.positionInMeasure() < .3f && Math.abs(note.staffStep() - 4) <= 1)
+                hands |= 1 << note.staffIndex();
+        }
+        if (hands != 3) return null;
+        var rows = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, List.of(bar));
+        int edge = Math.round(bar.left() * w);
+        float from = Float.POSITIVE_INFINITY, to = -1, firstTop = 0, firstGap = 0;
+        int copies = 0;
+        for (var row : rows) {
+            float gap = row.gap(), center = row.bottom() - 2 * gap;
+            if (gap < 8 || gap > 34 || center < bar.top() * h || center > bar.bottom() * h) continue;
+            float[] rails = null;
+            for (int n = 0; n <= 4; n++) {
+                int step = (n + 1) / 2 * (n % 2 == 0 ? 1 : -1);
+                rails = PrintedDirectionStaff.printedRules(gray, w, h, edge + gap, row.bottom() + step * gap, gap);
+                if (rails != null) break;
+            }
+            if (rails == null) continue;
+            gap = rails[1];
+            float top = rails[0] - 4 * gap;
+            int origin = edge - Math.round(2 * gap);
+            if (origin < 0 || top < 0 || top + 4 * gap >= h) return null;
+            var a = openingBowl(labels, gray, w, h, origin, top, gap);
+            var b = openingBowl(labels, raw, w, h, origin, top, gap);
+            if (a == null || b == null || Math.abs(a.left - b.left) > 2 || Math.abs(a.right - b.right) > 2)
+                return null;
+            float left = origin + Math.min(a.left, b.left) * gap / 10;
+            float right = origin + Math.max(a.right, b.right) * gap / 10;
+            if (copies == 0) {
+                firstTop = top;
+                firstGap = gap;
+            } else if (Math.abs(gap - firstGap) > .12f * gap || top - firstTop < gap * 6
+                    || Math.abs(from - left) > .75f * gap || Math.abs(to - right) > .75f * gap) return null;
+            from = Math.min(from, left);
+            to = Math.max(to, right);
+            copies++;
+        }
+        if (copies != 2) return null;
+        hands = 0;
+        boolean music = false;
+        for (var note : notes) {
+            if (note.measureIndex() != 0) break;
+            float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * w;
+            if (x > to + firstGap) {
+                music |= note.stemDirection() != 0;
+                continue;
+            }
+            if (x < from || x > to || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || note.tiedFromPrevious() || note.crossStaffBeam()
+                    || note.augmentationDots() != 0 || note.tupletDivisor() != 1 || ScoreNoteTiming.grace(note)
+                    || Math.abs(note.staffStep() - 4) > 1) return null;
+            hands |= 1 << note.staffIndex();
+        }
+        return hands == 3 && music ? new Evidence(-1, -1, 0, new ScoreMeterChange(0, 4, 4),
+                from, to, -1, -1, new TimeSign(false, from, to, firstTop, firstGap)) : null;
+    }
+
+    private static Hit openingBowl(byte[] labels, byte[] image, int w, int h, int origin, float top, float gap) {
+        var strip = new Strip(labels, image, w, h, origin, top, gap);
+        var hit = match(strip.ink, COMMON, 30, TOP + 20, 15, 3, 14, 24, 1);
+        if (hit.score < .68f || barred(strip, hit.left, hit.right)) return null;
+        int clefInk = 0;
+        for (int y = Math.round(top); y <= Math.round(top + 4 * gap); y++)
+            for (int x = Math.max(0, origin - Math.round(6 * gap)); x < origin; x++)
+                if (labels[y * w + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) clefInk++;
+        if (clefInk < gap * gap) return null;
+        for (int x = hit.left; x <= hit.right; x++) {
+            int outside = 0;
+            for (int y = 13; y <= 17; y++) {
+                outside += strip.ink[x][TOP + 20 - y] & 1;
+                outside += strip.ink[x][TOP + 20 + y] & 1;
+            }
+            if (outside >= 4) return null;
+        }
+        return hit;
+    }
+
+    // A clipped-frame comparison can legitimately lose a former note at a C.
+    // Require the accepted written meter and independently re-read the precise
+    // head site in the unmasked source. A matching horizontal coordinate alone
+    // cannot retire an interior attack on another staff.
+    static boolean ownsOpeningCenter(ScorePageInterpretation page, byte[] labels, byte[] source,
+            int w, int h, float x, float y) {
+        if (labels == null || source == null || labels.length != (long) w * h || source.length != labels.length
+                || page.measures().isEmpty() || !page.meterChanges().contains(new ScoreMeterChange(0, 4, 4)))
+            return false;
+        var bar = page.measures().get(0);
+        if (y < bar.top() * h || y > bar.bottom() * h) return false;
+        for (var sign : page.clockContextSource().meters()) {
+            if (sign.measure() != 0 || sign.votes() < 2 || !sign.originalProducerAccepted()
+                    || !"\uD834\uDD34".equals(sign.text()) || sign.numerator() != 4 || sign.denominator() != 4
+                    || x < sign.bounds().left() || x > sign.bounds().right()) continue;
+            float gap = sign.gap();
+            if (gap < 8 || gap > 34 || !Float.isFinite(gap)) continue;
+            for (float shift : new float[]{0, -.5f, .5f}) {
+                var fit = PrintedDirectionStaff.printedRules(source, w, h, x, y + (2 + shift) * gap, gap);
+                if (fit == null || Math.abs(fit[1] - gap) > gap * .12f
+                        || Math.abs(fit[0] - 2 * fit[1] - y) > gap * .8f) continue;
+                float top = fit[0] - 4 * fit[1];
+                int origin = Math.round(bar.left() * w) - Math.round(2 * fit[1]);
+                if (origin < 0 || top < 0 || fit[0] >= h) continue;
+                var hit = openingBowl(labels, source, w, h, origin, top, fit[1]);
+                if (hit != null && x >= origin + hit.left * fit[1] / 10
+                        && x <= origin + hit.right * fit[1] / 10) return true;
+            }
+        }
+        return false;
+    }
+
     /** A repeated key at the next row can corroborate an incomplete opening.
      * The opening still needs its own aligned signatures and printed C signs. */
     private static Evidence openingCommonKey(OmrScoreInterpreter.Analysis score, List<MeasureRegion> measures,
@@ -1894,8 +2014,10 @@ final class PairedStaffHeader {
         if (measures.isEmpty() || score.notes().isEmpty()) return null;
         var first = measures.get(0);
         float y = (first.top() + first.bottom()) / 2;
-        for (var m : measures) if (m.top() >= y || m.bottom() <= y)
-            return openingCommonKey(score, measures, labels, gray, raw, w, h);
+        for (var m : measures) if (m.top() >= y || m.bottom() <= y) {
+            var original = openingCommonKey(score, measures, labels, gray, raw, w, h);
+            return original != null ? original : pairedOpeningBowls(score.notes(), first, labels, gray, raw, w, h);
+        }
         for (var n : score.notes()) if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return null;
         int existing = score.keyChanges().stream().filter(k -> k.measureIndex() == 0)
                 .mapToInt(ScoreKeyChange::fifths).findFirst().orElse(0);

@@ -1690,11 +1690,18 @@ final class CameraPaperBoundary {
             if (exteriorAfter != 0 || retained != after.size() || retained * 10 < before.size() * 9
                     || before.isEmpty() || candidate.measures().size() >= baseline.measures().size()) return false;
             var exteriorRegions = clippedMarginRegions(baseline);
-            int replacements = 0;
-            for (int i = 0; i < before.size(); i++)
-                if (!used[i] && !exteriorRegions.get(before.get(i).measure())
-                        && (++replacements > 2 || !sourceRestReplacesHead(before.get(i), candidate,
-                                sourceGray, width, height))) return false;
+            int replacements = 0, meterHeads = 0;
+            for (int i = 0; i < before.size(); i++) {
+                var head = before.get(i);
+                if (used[i] || exteriorRegions.get(head.measure())) continue;
+                if (meterHeads < 2 && PairedStaffHeader.ownsOpeningCenter(candidate, sourceLabels, sourceGray,
+                        width, height, (float) head.x() * width, (float) head.y() * height)) {
+                    meterHeads++;
+                    continue;
+                }
+                if (++replacements > 2 || !sourceRestReplacesHead(head, candidate, sourceGray, width, height))
+                    return false;
+            }
             return !exteriorRegions.isEmpty();
         }
         if (geometryRetry) {

@@ -1814,6 +1814,45 @@
     }
   },
   "files": {
+    "RuledOpeningHookTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RuledOpeningHookTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RuledOpeningHookTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired natural, rest and beam controls with matching source after namespace normalization.",
+      "source_sha256": "48f9a388e1fa98d868a590a04fcae12a3b9cea435430e425e77eba7b7ab02118",
+      "source_normalized_sha256": "48f9a388e1fa98d868a590a04fcae12a3b9cea435430e425e77eba7b7ab02118",
+      "standalone_sha256": "66d9a63c9794ed9af862c7cb57558604e1ed2f73b14a84915ef4b3d45382d604",
+      "standalone_normalized_sha256": "66d9a63c9794ed9af862c7cb57558604e1ed2f73b14a84915ef4b3d45382d604",
+      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
+    },
+    "BareFifthTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BareFifthTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BareFifthTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired natural, rest and beam controls with matching source after namespace normalization.",
+      "source_sha256": "b2a3672faa3960bb84196311f2d5e0b188d41a1c419760b594d849501015e430",
+      "source_normalized_sha256": "b2a3672faa3960bb84196311f2d5e0b188d41a1c419760b594d849501015e430",
+      "standalone_sha256": "35fe9e319c1680ff46932b90884bc75953ad5abbc5e50d3adbcac71a0a636923",
+      "standalone_normalized_sha256": "35fe9e319c1680ff46932b90884bc75953ad5abbc5e50d3adbcac71a0a636923",
+      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
+    },
+    "OpenCornerNaturalTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpenCornerNaturalTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpenCornerNaturalTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired natural, rest and beam controls with matching source after namespace normalization.",
+      "source_sha256": "2d0bcaa1dd88098c1e3d015171f3db410f9b5e217ad93c378c107eafc923589a",
+      "source_normalized_sha256": "2d0bcaa1dd88098c1e3d015171f3db410f9b5e217ad93c378c107eafc923589a",
+      "standalone_sha256": "8638b1e3b9e54144d2a773164b12a46e12cc83845f723df30f6eb0e14e3995ce",
+      "standalone_normalized_sha256": "8638b1e3b9e54144d2a773164b12a46e12cc83845f723df30f6eb0e14e3995ce",
+      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
+    },
     "InterstaffHeadProofTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/InterstaffHeadProofTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InterstaffHeadProofTest.java",
@@ -2648,15 +2687,17 @@
       "photo_geometry_review": "Paired synthetic regression for EnsembleOpeningEvidenceTest."
     },
     "DyadPrefixRestTest.java": {
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DyadPrefixRestTest.java",
-      "standalone_sha256": "2c159e9e8ea310a58ccd1e1417fa54954d6d8ac9b15bd15adfe624196cec4f12",
+      "standalone_sha256": "f92d640bda291186f76da5789f4d749ee3eac72157e9affdcb26c29a358d471c",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DyadPrefixRestTest.java",
-      "standalone_normalized_sha256": "2c159e9e8ea310a58ccd1e1417fa54954d6d8ac9b15bd15adfe624196cec4f12",
-      "source_sha256": "d77907288a536772968bb4a820d05c5db1abef94721f2b6b8da7714c372f3c21",
-      "source_normalized_sha256": "d77907288a536772968bb4a820d05c5db1abef94721f2b6b8da7714c372f3c21",
+      "standalone_normalized_sha256": "f92d640bda291186f76da5789f4d749ee3eac72157e9affdcb26c29a358d471c",
+      "source_sha256": "ec1bb24113452f5c6ecaeebfe28c41f8d700331df028f8ef2e8f5dafc114835b",
+      "source_normalized_sha256": "ec1bb24113452f5c6ecaeebfe28c41f8d700331df028f8ef2e8f5dafc114835b",
       "registered_evidence_review": "Both decoders test the joint hook and rest condition.",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
     },
     "DottedStemCutsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedStemCutsTest.java",
@@ -3924,13 +3965,13 @@
     },
     "PairedStaffHeaderTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PairedStaffHeaderTest.java",
-      "source_sha256": "98ae06707871cab47411df0c37fcbd938de43c569e73007b9fb9abe703aa36c1",
-      "source_normalized_sha256": "98ae06707871cab47411df0c37fcbd938de43c569e73007b9fb9abe703aa36c1",
+      "source_sha256": "d63b8c86211779b6695ba38d66b8c47ea99d7c71d8894afd194e5b29b230a1a4",
+      "source_normalized_sha256": "d63b8c86211779b6695ba38d66b8c47ea99d7c71d8894afd194e5b29b230a1a4",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PairedStaffHeaderTest.java",
-      "standalone_sha256": "6d7ecdff5404a726d5a52004486033ace1480b91d93f1a40b5515f078fc9494b",
-      "standalone_normalized_sha256": "6d7ecdff5404a726d5a52004486033ace1480b91d93f1a40b5515f078fc9494b",
+      "standalone_sha256": "6a8fb26f485a92c2cd8326911b85dfddf41135a9994744e36e5bf84e34138bf1",
+      "standalone_normalized_sha256": "6a8fb26f485a92c2cd8326911b85dfddf41135a9994744e36e5bf84e34138bf1",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "09a48935ba9d75eecfc8cd30fbf7ddd09ff37ffb",
+      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Paired historical header geometry controls.",
@@ -3945,17 +3986,18 @@
       "upstream_ownership_review": "Agreed four-four numerals before the opening can retain their own meter when exactly one conventional clef is obscured and bar evidence contradicts a short meter.",
       "photo_geometry_review": "Paired synthetic regression for PairedStaffHeaderTest.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "staff_registration_review": "Recover displaced paired opening headers only with a shared one-rule shift, independent clef and key evidence and corroborated common signs."
+      "staff_registration_review": "Recover displaced paired opening headers only with a shared one-rule shift, independent clef and key evidence and corroborated common signs.",
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
     },
     "PairedStaffHeader.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedStaffHeader.java",
-      "source_sha256": "7f9b1cea0789d864e9ae0dff7bb4bcfd29a509a5c97da92396851b8374073b78",
-      "source_normalized_sha256": "7f9b1cea0789d864e9ae0dff7bb4bcfd29a509a5c97da92396851b8374073b78",
+      "source_sha256": "974a36384e7b7c90642c0a3f755293fb3d9a3af50569ac7af487b61b217719e8",
+      "source_normalized_sha256": "974a36384e7b7c90642c0a3f755293fb3d9a3af50569ac7af487b61b217719e8",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PairedStaffHeader.java",
-      "standalone_sha256": "118eb5501547819ec9053f22c480b5db6ed31aa24fca7cf0ee870131bcedc99e",
-      "standalone_normalized_sha256": "118eb5501547819ec9053f22c480b5db6ed31aa24fca7cf0ee870131bcedc99e",
+      "standalone_sha256": "6abbb30ae5b00a9d8711eb9da76939fc4ee7e878bd95f656df59a39423c61a1c",
+      "standalone_normalized_sha256": "6abbb30ae5b00a9d8711eb9da76939fc4ee7e878bd95f656df59a39423c61a1c",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "88c2fb034b591aeb14256a6231a84af547f40ad1",
+      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers register the common and cut time signs against the paired opening staves and preserve claimed notes.",
       "review_note": "Recognize complete split treble silhouettes and ordered sharp signatures between original opening G and F clefs on isolated staffs.",
@@ -3980,7 +4022,8 @@
       "photo_geometry_review": "Both paths check the slant of printed dividers against the member staff.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
-      "staff_registration_review": "Recover displaced paired opening headers only with a shared one-rule shift, independent clef and key evidence and corroborated common signs."
+      "staff_registration_review": "Recover displaced paired opening headers only with a shared one-rule shift, independent clef and key evidence and corroborated common signs.",
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
     },
     "SharedChordEntryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedChordEntryTest.java",
@@ -4456,14 +4499,14 @@
     },
     "CameraPaperBoundary.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CameraPaperBoundary.java",
-      "source_sha256": "2e9e59ecb18bb1579fc48c678b35dc374e736aede0d357d4acd2297a78adc79d",
-      "source_normalized_sha256": "2e9e59ecb18bb1579fc48c678b35dc374e736aede0d357d4acd2297a78adc79d",
+      "source_sha256": "9117a2bca6fd77637d102b4f00ea18ed9ff5e2db3fc6f9b5257c0e5cc5737a17",
+      "source_normalized_sha256": "9117a2bca6fd77637d102b4f00ea18ed9ff5e2db3fc6f9b5257c0e5cc5737a17",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CameraPaperBoundary.java",
-      "standalone_sha256": "821d54d169a2ac6ba2d27be614051b4ee2b0db5b88268f9c47c0647740680ff0",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "standalone_sha256": "a3b761a4ce1115d605faf7f196bafe99ce28ce4711509a2ef7d756f1753ea839",
+      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
       "license": "Apache-2.0",
       "review_note": "Four local border fits with both label and texture evidence distinguish fabric from paper.",
-      "standalone_normalized_sha256": "821d54d169a2ac6ba2d27be614051b4ee2b0db5b88268f9c47c0647740680ff0",
+      "standalone_normalized_sha256": "a3b761a4ce1115d605faf7f196bafe99ce28ce4711509a2ef7d756f1753ea839",
       "reviewed_source_state": "committed-app-source",
       "benchmark_review_note": "Equivalent after package declaration. Camera geometry and source-backed staff retention.",
       "parallel_interpreter_review": "Shared photographic score acceptance cutoffs, inlined into the original caller predicates.",
@@ -4471,7 +4514,8 @@
       "photo_recognition_review": "Shared acceptance thresholds, line representation and intersections.",
       "distant_header_review": "Same optional four-edge probe. Existing preview-only callers retain their original behavior.",
       "split_frame_band_review": "The complete Java sources match after package normalization. An empty pair of protrusions across the detected paper edges can request a reread of a populated system band, which must retain every interior head.",
-      "photo_geometry_review": "The existing camera retry refines the two sampled flanks only when both have exterior detections and a measured dark to light transition."
+      "photo_geometry_review": "The existing camera retry refines the two sampled flanks only when both have exterior detections and a measured dark to light transition.",
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
     },
     "CameraPaperBoundaryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CameraPaperBoundaryTest.java",
@@ -9786,15 +9830,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "a705dfa493e3204d27ba57fa5ff916794e030f2f5cc51a1c0dfeb81352870047",
+      "source_sha256": "3d2cf22b90d21dfa4fddfb6fb499d0bc2257f645e2a280678fefd0801408d65b",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "a705dfa493e3204d27ba57fa5ff916794e030f2f5cc51a1c0dfeb81352870047",
+      "source_normalized_sha256": "3d2cf22b90d21dfa4fddfb6fb499d0bc2257f645e2a280678fefd0801408d65b",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "6cd81041f6854d92358d2d3dd81b3f853f68ba4e4a61c36093422ba54500d929",
+      "standalone_sha256": "94454082ae7768d28ebe6c4220ed52120cfd9699a6a593253f2ba8c82d27c49e",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "06819cab0bdb8c2e85a59c69b2241f94382dbffa",
+      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9805,7 +9849,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "6cd81041f6854d92358d2d3dd81b3f853f68ba4e4a61c36093422ba54500d929",
+      "standalone_normalized_sha256": "94454082ae7768d28ebe6c4220ed52120cfd9699a6a593253f2ba8c82d27c49e",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10073,7 +10117,8 @@
       "opposed_shaft_and_axis_review": "Verify opposing shafts through an aligned third chord member. Require short ledger rules on both planes before using their axes for pitch and dot placement.",
       "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
       "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow.",
-      "interstaff_head_review": "Check adjacent staff and ledger evidence before rejecting remote heads, distinguish fused hollow thirds and assign paired staccatos before dot propagation. Require paired optical evidence for thick natural signs."
+      "interstaff_head_review": "Check adjacent staff and ledger evidence before rejecting remote heads, distinguish fused hollow thirds and assign paired staccatos before dot propagation. Require paired optical evidence for thick natural signs.",
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -12489,14 +12534,14 @@
     "RawBeamedTwoBulbRests.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RawBeamedTwoBulbRests.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RawBeamedTwoBulbRests.java",
-      "source_sha256": "10db31cd0fbabe5bae59e3b4de3806275ac31de9a4c555cb6ebeb729412e52c2",
-      "source_normalized_sha256": "10db31cd0fbabe5bae59e3b4de3806275ac31de9a4c555cb6ebeb729412e52c2",
-      "standalone_sha256": "1b14523addf0cd6d00f9a13731975f8c84395798824eedaf1d1156a6592180c5",
+      "source_sha256": "7544d57c677ee080c38d1ca3f2f86b11339b5c5f3825c7a5681919114ac819f8",
+      "source_normalized_sha256": "7544d57c677ee080c38d1ca3f2f86b11339b5c5f3825c7a5681919114ac819f8",
+      "standalone_sha256": "3185dd782b003362ffbed19002a51c1feb20c6f1c76fa1128e679c936e0ff7e0",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
-      "reviewed_app_commit": "24c49864d23d121ccbc51b4319bb38325b37906f",
+      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
       "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "1b14523addf0cd6d00f9a13731975f8c84395798824eedaf1d1156a6592180c5",
+      "standalone_normalized_sha256": "3185dd782b003362ffbed19002a51c1feb20c6f1c76fa1128e679c936e0ff7e0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Package-normalized equality on the reviewed clock, hollow-head and camera geometry changes.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
@@ -12504,7 +12549,8 @@
       "upstream_ownership_review": "Require corroborating paired bulbs and a descending shaft before a chord, whole-beat totals, and an exact glyph overlap when correcting an existing eighth.",
       "registered_evidence_review": "Both paths corroborate the prefix rest and its hook before revising timing.",
       "notation_review": "Recover leading two-bulb rests using source and prepared ink and preserve the next attack.",
-      "printed_evidence_review": "Require two distinct double-flag glyphs on both raster planes before revising literal rest values on a single staff."
+      "printed_evidence_review": "Require two distinct double-flag glyphs on both raster planes before revising literal rest values on a single staff.",
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
     },
     "RawHeadFringeCapOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RawHeadFringeCapOriginalTest.java",

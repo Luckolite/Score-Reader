@@ -57317,6 +57317,96 @@ final class OmrScoreInterpreter {
         return count >= 2 ? new RegisteredSign(sign, pitch / count, false) : null;
     }
 
+    // A heavy natural can resemble a sharp in the labels. Require the two ink
+    // bridges and the empty corners opposite the extended spines in both rasters.
+    private static float openCornerNatural(byte[] labels, byte[] gray, byte[] original,
+            int width, int height, Component glyph, Component head, float gap) {
+        int w = glyph.maxX - glyph.minX + 1, h = glyph.maxY - glyph.minY + 1;
+        if (!Float.isFinite(gap) || gap < 7 || gap > 30 || w < gap * .68f || w > gap * 1.42f
+                || h < gap * 2.35f || h > gap * 3.6f || Math.abs(head.centerY - glyph.centerY) > gap * .5f
+                || head.centerX - glyph.maxX < gap * .3f || head.centerX - glyph.maxX > gap * 1.4f
+                || gray == original || !sameRaster(gray, original) || gray.length != (long) width * height
+                || labels == null || labels.length != gray.length
+                || glyph.minX < 2 || glyph.maxX >= width - 2 || glyph.minY < 2 || glyph.maxY >= height - 2)
+            return Float.NaN;
+        int mid = Math.round(glyph.centerX);
+        // With a clipped left stem, the adjoining symbol may own its tip.
+        int x0 = mid - (int) (.30f * h), y0 = glyph.minY - (h > 2.9f * w ? (int) (.225f * h) : 0);
+        if (x0 < 0 || y0 < 0 || mid >= glyph.maxX) return Float.NaN;
+        int cut = signCut(gray, width, glyph), rawCut = signCut(original, width, glyph);
+        if (cut < 0 || rawCut < 0) return Float.NaN;
+        var a = naturalCorners(labels, gray, width, x0, mid, glyph.maxX, y0, glyph.maxY, cut);
+        if (a == null) return Float.NaN;
+        var b = naturalCorners(labels, original, width, x0, mid, glyph.maxX, y0, glyph.maxY, rawCut);
+        if (b == null || Math.abs(a.left - b.left) > 1 || Math.abs(a.right - b.right) > 1
+                || Math.abs(a.top - b.top) > 1 || Math.abs(a.bottom - b.bottom) > 1) return Float.NaN;
+        float pitch = (a.top + a.bottom + b.top + b.bottom) * .25f;
+        return Math.abs(pitch - head.centerY) <= gap * .30f ? pitch : Float.NaN;
+    }
+
+    record NaturalCorners(int left, int right, int top, int bottom) {}
+
+    static NaturalCorners naturalCorners(byte[] labels, byte[] plane, int width,
+            int x0, int mid, int x1, int y0, int y1, int cut) {
+        int left = 0, right = 0, top = 0, bottom = 0, upper = 0, lower = 0, nl = 0, nr = 0;
+        for (int x = x0; x <= x1; x++) {
+            int first = y1, last = y0, n = 0;
+            for (int y = y0; y <= y1; y++) {
+                if (!signInk(labels, plane, y * width + x, cut)) continue;
+                if (n++ == 0) first = y;
+                last = y;
+            }
+            // Break ties inward toward the aperture.
+            if (x < mid && n >= nl) {
+                left = x; top = first; lower = last; nl = n;
+            } else if (x >= mid && n > nr) {
+                right = x; upper = first; bottom = last; nr = n;
+            }
+        }
+        int h = bottom - top + 1, span = right - left + 1;
+        if (h < 16 || Math.min(nl, nr) < .65f * h || Math.min(upper - top, bottom - lower) < .10f * h
+                || span - 1 < .15f * h || span - 1 > .30f * h) return null;
+        // Look beside each selected column too. An inclined sharp's long
+        // stems may cross a neighbouring column near either extreme.
+        int radius = Math.max(2, Math.round(h * .09f));
+        int tr = 0, bl = 0;
+        for (int i = 0; i < radius; i++) {
+            for (int x = Math.max(x0, right - radius); x <= Math.min(x1, right + radius); x++) {
+                int k = (top + i) * width + x;
+                if (labels[k] != OmrMeasurePostProcessor.STAFF && (plane[k] & 255) <= cut) tr++;
+            }
+            for (int x = Math.max(x0, left - radius); x <= Math.min(x1, left + radius); x++) {
+                int k = (bottom - i) * width + x;
+                if (labels[k] != OmrMeasurePostProcessor.STAFF && (plane[k] & 255) <= cut) bl++;
+            }
+        }
+        if (tr >= radius || bl >= radius) return null;
+        int bridges = 0, run = 0, end = 0;
+        boolean open = false;
+        for (int y = top; y <= bottom; y++) {
+            int count = 0;
+            for (int x = left; x <= right; x++)
+                if (signInk(labels, plane, y * width + x, cut)) count++;
+            if (count >= .85f * span) {
+                run++;
+                if (run == (int) Math.ceil(h * .13f)) {
+                    if (++bridges > 2 || bridges == 2 && (!open || y - run - end < 2)) return null;
+                }
+                if (bridges == 1 && run >= .13f * h) end = y;
+            } else {
+                run = 0;
+                if (bridges == 1 && count <= .58f * span) open = true;
+            }
+        }
+        return bridges == 2 ? new NaturalCorners(left, right, top, bottom) : null;
+    }
+
+    private static boolean signInk(byte[] labels, byte[] plane, int k, int cut) {
+        return (labels[k] == OmrMeasurePostProcessor.CLEF_OR_KEY || labels[k] == OmrMeasurePostProcessor.SYMBOL)
+                && (plane[k] & 255) <= cut;
+    }
+
+
     private static int signCut(byte[] plane, int width, Component glyph) {
         int[] bins = new int[256];
         for (int y = glyph.minY - 2; y <= glyph.maxY + 2; y++)
@@ -57518,6 +57608,15 @@ final class OmrScoreInterpreter {
                 if (registered != null) {
                     accidental = registered.accidental;
                     if (accidental == ScoreNoteEvent.ACCIDENTAL_SHARP) sharpCenter = registered.pitch;
+                }
+            }
+            if (original != null && candidate.label == OmrMeasurePostProcessor.CLEF_OR_KEY
+                    && (accidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY || accidental == ScoreNoteEvent.ACCIDENTAL_SHARP)) {
+                float pitch = openCornerNatural(labels, gray, original, width, height, glyph, head, gap);
+                if (Float.isFinite(pitch)) {
+                    registered = null;
+                    enclosedNatural = pitch;
+                    accidental = ScoreNoteEvent.ACCIDENTAL_NATURAL;
                 }
             }
             if (accidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) continue;
@@ -76286,6 +76385,100 @@ final class OmrScoreInterpreter {
         return detectBeamCount(labels, gray, width, height, head, staff, heads, staffCount, null);
     }
 
+    // A lower member may own less than two spaces of exposed stem. Its own
+    // stripes cannot establish a flag when the entire shared stem ends bare.
+    private static boolean bareFifth(byte[] gray, byte[] raw, int width, int height,
+            Component head, List<Component> heads, float nominal) {
+        if (gray == raw || !sameRaster(gray, raw) || gray.length != (long) width * height
+                || heads == null || !(nominal >= 8 && nominal <= 30)) return false;
+        Component other = null;
+        for (var peer : heads) {
+            float dx = Math.abs(head.centerX - peer.centerX);
+            float dy = Math.abs(head.centerY - peer.centerY);
+            if (peer == head || dx > nominal * .36f || dy > nominal * 2.35f || dy < .15f * nominal) continue;
+            if (dy < nominal * 1.68f || other != null) return false;
+            other = peer;
+        }
+        if (other == null) return false;
+        var top = head.centerY < other.centerY ? head : other;
+        var bottom = top == head ? other : head;
+        int x = Math.round(top.centerX), y = Math.round(top.centerY);
+        int u = Math.round(bottom.centerX), z = Math.round(bottom.centerY);
+        float gap = (z - y) * .5f;
+        return bareFifthInk(gray, raw, width, height, x, y, u, z, gap)
+                && directionalVoiceShaft(gray, width, height, top, gap, -1) == null
+                && directionalVoiceShaft(gray, width, height, bottom, gap, -1) == null;
+    }
+
+    private static boolean bareFifthInk(byte[] gray, byte[] raw, int width, int height,
+            int x, int y, int u, int z, float gap) {
+        int end = plainTail(gray, width, height, x, y, u, z, gap);
+        if (end < 0) return false;
+        int witness = plainTail(raw, width, height, x, y, u, z, gap);
+        return witness >= 0 && Math.abs(end - witness) < .18f * gap;
+    }
+
+
+    private static int plainTail(byte[] ink, int w, int h, int x, int y, int u, int z, float gap) {
+        if (gap < 9 || gap > 26 || x < 4 * gap || x + 4 * gap >= w
+                || y < 3 * gap || z + 3 * gap >= h) return -1;
+        // Every accepted shaft crosses this interval without two consecutive
+        // blank rows. Check the full envelope of permitted inclines before
+        // estimating paper tone or fitting each candidate stem.
+        int near = Math.round(gap * .30f), far = Math.round(gap * .76f);
+        int margin = Math.round(gap * .1f) + Math.round(gap * .2f);
+        boolean previousBlank = false;
+        for (int row = z + Math.round(.82f * gap); row <= z + Math.round(1.18f * gap); row++) {
+            int lo = row * w + u - far - margin, hi = row * w + u - near + margin;
+            while (lo <= hi && (ink[lo] & 255) >= 165) lo++;
+            if (lo > hi && previousBlank) return -1;
+            previousBlank = lo > hi;
+        }
+        int threshold = BeamInkThreshold.at(ink, w, h, u, y, z + Math.round(2 * gap), gap);
+        int radius = Math.max(1, Math.round(.1f * gap)), flank = Math.round(.35f * gap);
+        int best = 0, end = -1, bestX = 0;
+        float lean = 0;
+        // Trace through both heads, preferring a consistently narrow centerline.
+        for (int t = -4; t <= 4; t++) {
+            float slope = t * .04f;
+            if (Math.abs(u - x - slope * (z - y)) > gap * .25f) continue;
+            for (int i = u - Math.round(gap * .76f); i <= u - Math.round(gap * .30f); i++) {
+                int score = 0, misses = 0;
+                for (int row = y; row <= z + Math.round(2.55f * gap); row++) {
+                    int p = w * row + i + Math.round((row - z) * slope);
+                    if (!stemInk(ink, p, radius, threshold)) {
+                        if (++misses >= 2) break;
+                        continue;
+                    }
+                    misses = 0;
+                    score++;
+                    if ((ink[p] & 255) < threshold) score++;
+                    if ((ink[p - flank] & 255) > threshold && (ink[p + flank] & 255) > threshold)
+                        score++;
+                    if (row < z + gap * 1.30f || score <= best) continue;
+                    best = score;
+                    bestX = i;
+                    lean = slope;
+                    end = row;
+                }
+            }
+        }
+        if (end < 0 || end > z + gap * 2.38f || best < gap * 6.9f) return -1;
+        // A flag, beam, crossing curve or unresolved ink on either side vetoes recovery.
+        int dist = Math.round(gap * .32f);
+        for (int row = z + Math.round(.83f * gap); row <= end + Math.round(.12f * gap); row++) {
+            int p = w * row + bestX + Math.round((row - z) * lean);
+            for (int k = dist; k <= gap * .85f; k++)
+                if ((ink[p - k] & 255) < threshold || (ink[p + k] & 255) < threshold) return -1;
+        }
+        return end;
+    }
+
+    private static boolean stemInk(byte[] ink, int p, int radius, int threshold) {
+        for (int k = -radius; k <= radius; k++) if ((ink[p + k] & 255) < threshold) return true;
+        return false;
+    }
+
     private static int detectBeamCount(
             byte[] labels,
             byte[] gray,
@@ -76298,6 +76491,8 @@ final class OmrScoreInterpreter {
             byte[] original) {
         // Adjacent or shared stems in a multi-staff system can carry different beam voices.
         // Pass the original system count: a local beam frame may represent just one staff.
+        if (staffCount > 1 && bareFifth(gray, original, width, height, head, heads, staff.gap))
+            return 0;
         if (staffCount > 1) {
             int owned =
                     SharedStemBeamOwnership.count(
