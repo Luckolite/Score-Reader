@@ -404,4 +404,39 @@ public final class MeasureGridReviewTest {
         swap.set(54, source.get(54));
         assertTrue(MeasureGridReview.comparable(source, swap));
     }
+
+    private static List<MeasureGridReview.Head> staggeredPair(boolean swapped, double lowerShift,
+            double gap, boolean chord) {
+        var heads = twoRows(1, 0);
+        for (int i = 0; i < 2; i++) {
+            for (int staff = 0; staff < 2; staff++) {
+                for (int tone = 0; tone < (chord ? 2 : 1); tone++) {
+                    heads.add(MeasureGridReview.located(.25 + .055 * i + staff * lowerShift,
+                            .60 + staff * gap + tone * .01, new int[]{swapped ? 3 : 1},
+                            0, swapped ? 1 - staff : staff, 2));
+                }
+            }
+        }
+        return heads;
+    }
+
+    @Test public void nearbyChordTonesOnTheSameWrongStaffDoNotCancelAnExactTransfer() {
+        var original = staggeredPair(false, 0, .08, true);
+        var swapped = staggeredPair(true, 0, .08, true);
+        assertFalse(MeasureGridReview.comparable(original, swapped));
+        java.util.Collections.reverse(swapped);
+        assertFalse(MeasureGridReview.comparable(original, swapped));
+        // A plausible upper-staff mate on the disputed first chord restores ambiguity.
+        swapped.add(MeasureGridReview.located(.25, .605, new int[]{3}, 0, 0, 2));
+        assertTrue(MeasureGridReview.comparable(original, swapped));
+    }
+
+    @Test public void staggeredAttacksCanStillReverseTwoSeparatedOverlappingStaffBands() {
+        assertFalse(MeasureGridReview.comparable(staggeredPair(false, .021, .08, false),
+                staggeredPair(true, .021, .08, false)));
+        // Nonoverlapping phrases, small vertical separation and existing crossed voices.
+        for (double[] shape : new double[][]{{.062, .08}, {.021, .02}, {.021, -.08}})
+            assertTrue(MeasureGridReview.comparable(staggeredPair(false, shape[0], shape[1], false),
+                    staggeredPair(true, shape[0], shape[1], false)));
+    }
 }

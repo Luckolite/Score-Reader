@@ -546,6 +546,29 @@ final class MeasureGridReview {
                 break;
             }
         }
+        // Accompaniment and melody can alternate instead of attacking
+        // together. Require two disjoint columns of horizontal overlap,
+        // consistent vertical order and no break in the local phrase.
+        double upperLeft = 1, lowerLeft = 1, upperRight = 0, lowerRight = 0;
+        double upperBottom = 0, lowerTop = 1;
+        for (var head : moves) {
+            if (head.x - Math.max(upperRight, lowerRight) > 10 * RADIUS) {
+                upperLeft = lowerLeft = lowerTop = 1;
+                upperRight = lowerRight = upperBottom = 0;
+            }
+            if (head.lane.staff == 0) {
+                upperLeft = Math.min(upperLeft, head.x);
+                upperRight = head.x;
+                upperBottom = Math.max(upperBottom, head.y);
+            } else {
+                lowerLeft = Math.min(lowerLeft, head.x);
+                lowerRight = head.x;
+                lowerTop = Math.min(lowerTop, head.y);
+            }
+            if (lowerTop - upperBottom > 3 * RADIUS
+                    && Math.min(upperRight, lowerRight) - Math.max(upperLeft, lowerLeft) > 2 * RADIUS)
+                return true;
+        }
         return false;
     }
 
@@ -567,6 +590,7 @@ final class MeasureGridReview {
     private static Lane neighbor(Head head, Head[] candidates, boolean sorted, int lo) {
         double limit = NEIGHBOR_RADIUS;
         Lane found = null;
+        boolean direct = false;
         for (int i = lo; i < candidates.length; i++) {
             var candidate = candidates[i];
             double dx = candidate.x - head.x, dy = candidate.y - head.y;
@@ -574,15 +598,21 @@ final class MeasureGridReview {
             double d = dx * dx + dy * dy;
             if (!(d < limit * limit)) continue;
             var other = candidate.lane;
-            if (d < RADIUS * RADIUS && other != null && head.lane.count == other.count) {
-                if (head.lane.staff == other.staff) return other;
-                // A same-staff chord mate still takes priority.
-                found = found == null || found.equals(other) ? other : UNCERTAIN;
-                continue;
+            boolean close = d < RADIUS * RADIUS;
+            if (other != null && head.lane.count == other.count) {
+                if (head.lane.staff == other.staff) {
+                    if (close) return other;
+                } else if (close || head.lane.count == 2) {
+                    // A second tone on the same displaced chord is not a
+                    // competing owner. A marginal hit alone proves nothing.
+                    direct |= close;
+                    found = found == null || found.equals(other) ? other : UNCERTAIN;
+                    continue;
+                }
             }
             found = UNCERTAIN;
         }
-        return found;
+        return found == null || direct ? found : UNCERTAIN;
     }
 
     private static boolean brokenRun(List<Head> row, Lane[] support, int direction) {
