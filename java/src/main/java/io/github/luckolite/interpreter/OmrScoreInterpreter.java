@@ -89561,6 +89561,7 @@ final class OmrScoreInterpreter {
             float left=bar.left()*w,span=(bar.right()-bar.left())*w;
             var bass=pulseStaff(staffs,bar,1,h);
             if (bass==null || Math.abs(bass.gap()-staff.gap())>.2f*staff.gap()) continue;
+            parallelOctaves(notes, b, h, bass.gap());
             var prior=voices.rests().stream().filter(r->r.measureIndex()==index).toList();
             if (prior.stream().anyMatch(r->r.isFullMeasure() || r.staffCount()!=2)) continue;
             int y=Math.round((staff.top()+staff.bottom())*.5f);
@@ -89874,6 +89875,43 @@ final class OmrScoreInterpreter {
         remade.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex).thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return new RestLead(notes,remade);
     }
+
+    // Two parallel octave shapes can be compressed against the staff.
+    // Require both heads to move together and the following chord to
+    // repeat the disputed head at the same height.
+    private static void parallelOctaves(List<ScoreNoteEvent> notes, List<PulseColumn> row, int h, float gap) {
+        for (int i = 1; i + 1 < row.size(); i++) {
+            var first = row.get(i - 1);
+            var next = row.get(i);
+            if (first.size() != 2 || next.size() != 2 || first.direction < 1 || next.direction < 1) continue;
+            var high = notes.get(first.indices.get(0));
+            var low = notes.get(first.indices.get(1));
+            int at = next.indices.get(0);
+            var top = notes.get(at);
+            var bottom = notes.get(next.indices.get(1));
+            if (high.stemDirection() != 1 || top.stemDirection() != 1 || high.staffStep() - low.staffStep() != 7 || bottom.staffStep() >= -4
+                    || top.staffStep() != high.staffStep() || top.tiedFromPrevious()) continue;
+            for (int k : row.get(i + 1).indices) {
+                var witness = notes.get(k);
+                if (parallelOctaveStep(high, low, top, bottom, witness, h, gap))
+                    notes.set(at, top.withStaffStep(witness.staffStep()));
+            }
+        }
+    }
+
+    static boolean parallelOctaveStep(ScoreNoteEvent high, ScoreNoteEvent low,
+            ScoreNoteEvent top, ScoreNoteEvent bottom, ScoreNoteEvent witness, int h, float gap) {
+        int step = bottom.staffStep() + 7;
+        if (step != witness.staffStep() || step == top.staffStep()
+                || Math.abs(witness.pageY() - top.pageY()) * h > .22f * gap) return false;
+        float change = (low.staffStep() - bottom.staffStep()) * gap * .5f;
+        float span = (low.pageY() - high.pageY()) * h;
+        return Math.abs(change) >= .5f * gap && Math.abs(span - 3.5f * gap) < .48f * gap
+                && Math.abs((bottom.pageY() - low.pageY()) * h - change) < .28f * gap
+                && Math.abs((top.pageY() - high.pageY()) * h - change) < .28f * gap
+                && Math.abs((bottom.pageY() - top.pageY()) * h - span) < .25f * gap;
+    }
+
 
     private static final class PulseColumn {
         final List<Integer> indices=new ArrayList<>();

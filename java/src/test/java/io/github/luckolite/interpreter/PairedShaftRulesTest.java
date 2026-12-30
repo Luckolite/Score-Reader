@@ -86,4 +86,27 @@ public class PairedShaftRulesTest {
         assertEquals(2,result.notes().get(0).beamCount());
         assertEquals(0,NoteOrnament.tremoloBeams(result.notes().get(0).articulations()));
     }
+
+    @Test public void aLongTerminalCurveMustContinueOnBothSides() {
+        Arrays.fill(paper, (byte)255);
+        for (int x=138;x<=162;x++) ink(x,115-Math.round((x-150)*.3f),1,4,5);
+        assertFalse(PrintedRuleInkOwnership.spanningBand(paper,W,150,116,16));
+        for (int x=122;x<=162;x++) ink(x,115-Math.round((x-150)*.3f),1,4,5);
+        assertFalse(PrintedRuleInkOwnership.spanningBand(paper,W,150,116,16));
+        for (int x=163;x<=178;x++) ink(x,115-Math.round((x-150)*.3f),1,4,5);
+        assertTrue(PrintedRuleInkOwnership.spanningBand(paper,W,150,116,16));
+    }
+    private static ScoreNoteEvent pitch(int step, int y) {
+        return new ScoreNoteEvent(0, .3f, step, 1, 2, y/200f, false, 0, 0, 2, 1);
+    }
+
+    @Test public void aParallelOctaveNeedsARepeatedHeightAndBothMovingHeads() {
+        var upper=pitch(2,80);
+        var lower=pitch(-5,122);
+        var next=pitch(2,92);
+        var bass=pitch(-7,134);
+        assertTrue(OmrScoreInterpreter.parallelOctaveStep(upper,lower,next,bass,pitch(0,92),200,12));
+        assertFalse(OmrScoreInterpreter.parallelOctaveStep(upper,lower,next,bass,pitch(0,99),200,12));
+        assertFalse(OmrScoreInterpreter.parallelOctaveStep(upper,lower,upper,bass,pitch(0,80),200,12));
+    }
 }

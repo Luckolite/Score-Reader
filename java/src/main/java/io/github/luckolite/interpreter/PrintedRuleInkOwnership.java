@@ -675,7 +675,8 @@ final class PrintedRuleInkOwnership {
                                 || Math.abs(left-right)>=.20f*gap || adjacentLevels(ink,w,h,x,cy,gap))
                         && Math.abs(phase-Math.round(phase))<.46f
                         && Math.abs(cy-shaft.headY())>=.84f*gap;
-                boolean cap=beams>0 && Math.abs(shaft.endY()-cy)<=.47f*gap;
+                boolean cap=Math.abs(shaft.endY()-cy)<=.47f*gap
+                        && (beams>0 || spanningBand(ink,w,x,cy,gap));
                 if (!cap && independentCut(ink,w,x,cy,gap)) return false;
                 if (continuous || onRule && Math.max(left,right)>=.92f*gap || ledger) rules++;
                 else if (cap) terminal++;
@@ -726,6 +727,33 @@ final class PrintedRuleInkOwnership {
                 if (support>=.23f*gap) wings++;
             }
             if (wings==2) return true;
+        }
+        return false;
+    }
+
+    // A slur or broken rule can touch the end of an unbeamed stem.
+    // Follow the same band beyond both tips of a plausible short slash.
+    static boolean spanningBand(byte[] ink, int w, int x, int y, float gap) {
+        int reach = Math.round(1.7f * gap);
+        int tolerance = Math.round(.15f * gap);
+        if (x < reach || x + reach >= w || y < gap || y + gap >= ink.length / w) return false;
+        for (int slope = -4; slope <= 4; slope++) {
+            int sides = 0;
+            for (int sign = -1; sign <= 1; sign += 2) {
+                int hits = 0, tail = 0;
+                for (int i = 1; i <= reach; i++) {
+                    int col = x + sign * i;
+                    int row = y + Math.round(sign * i * slope * .1f);
+                    for (int j = row - tolerance; j <= row + tolerance; j++) {
+                        if ((ink[j*w+col] & 255) >= 198) continue;
+                        hits++;
+                        if (i > 1.3f * gap) tail++;
+                        break;
+                    }
+                }
+                if (hits >= .72f * reach && tail >= .26f * gap) sides++;
+            }
+            if (sides == 2) return true;
         }
         return false;
     }
