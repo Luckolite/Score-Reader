@@ -409,6 +409,51 @@ class BoundarySignatureContextTest(unittest.TestCase):
                 else:
                     self.assertNotIn('openingSignatureContext', selected)
 
+    def test_first_annotated_selection_uses_only_visual_predecessor_evidence(self):
+        from sheet_music_recognition.reader import Interpreter
+
+        for options, key, meter in (
+            ({}, -2, (6, 8)), (dict(meter=(3, 4)), -2, (3, 4)),
+            (dict(key_fifths=1), 1, (6, 8)), (dict(key_fifths=1, meter=(3, 4)), 1, (3, 4)),
+        ):
+            with self.subTest(options=options):
+                prior, selected = example()['pages']
+                prior['score']['firstMeasureNumber'] = 9
+                selected['score']['firstMeasureNumber'] = 10
+                supplied = {'words': [{'text': 'mf', 'left': .2, 'right': .3, 'top': .4, 'bottom': .5}]}
+                prepared = []
+                pdf = MagicMock()
+                pdf.__len__.return_value = 2
+                source = pdf.__getitem__.return_value
+                source.get_size.return_value = (100, 100)
+                source.render.return_value.to_pil.side_effect = lambda: Image.new('L', (64, 64))
+                engine = Interpreter.__new__(Interpreter)
+                engine._decoder_scope = True
+                engine._validate_decode_context = Mock()
+
+                def prepare(instance, image, width, annotations, **extra):
+                    prepared.append(annotations)
+                    return annotations
+
+                def decode(instance, packet, meter, key, index, instrument, **kwargs):
+                    self.assertEqual(supplied if index else {}, packet)
+                    page = copy.deepcopy(selected if index else prior)
+                    page.update(initialKeyFifths=key, initialMeter=list(meter))
+                    return page
+
+                with (patch.dict(sys.modules, {'pypdfium2': Mock(PdfDocument=Mock(return_value=pdf))}),
+                      patch.object(Path, 'read_bytes', return_value=b'original input'),
+                      patch.object(Interpreter, '_prepare_page', prepare),
+                      patch.object(Interpreter, '_decode_page', decode)):
+                    doc = interpret_document(engine, Path('selection.pdf'), pages=[2], width=64,
+                                             annotations=[supplied], **options)
+                page, = doc['pages']
+                self.assertEqual(2, page['sourcePage'])
+                self.assertEqual((key, meter), (doc['initialKeyFifths'], tuple(doc['initialMeter'])))
+                self.assertEqual((key, meter), (page['initialKeyFifths'], tuple(page['initialMeter'])))
+                self.assertEqual([supplied] if len(options) == 2 else [supplied, {}], prepared)
+                source.get_textpage.assert_not_called()
+
     def test_interior_selection_carries_each_signature_across_verified_seams(self):
         from sheet_music_recognition.reader import Interpreter
         from sheet_music_recognition.signature_context import openings

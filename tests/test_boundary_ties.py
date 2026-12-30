@@ -44,6 +44,19 @@ class BoundaryTieTests(unittest.TestCase):
                 staffCount=count, openingBounds=bounds, closingBounds=list(bounds))]
         return doc
 
+    def assert_braced_tie(self, tree):
+        voice, piano = tree.findall('part')
+        self.assertEqual(['start', 'stop'], [mark.get('type') for mark in tree.findall('.//tie')])
+        self.assertEqual(['start', 'stop'], [
+            mark.get('type') for mark in piano.findall("measure/note[staff='1']/tie")])
+        self.assertEqual([3 * DIVISIONS, DIVISIONS], [
+            int(e.text) for e in piano.findall("measure[1]/note[staff='1']/duration")])
+        for part, selector in ((voice, 'note'), (piano, "note[staff='2']")):
+            for measure in part.findall('measure'):
+                rest, = measure.findall(selector)
+                self.assertEqual('yes', rest.find('rest').get('measure'))
+                self.assertEqual(4 * DIVISIONS, int(rest.findtext('duration')))
+
     def test_independent_page_shoulders_follow_the_braced_piano_hand(self):
         doc = self.braced_pair()
         resolved = resolve_boundary_ties(doc)
@@ -56,9 +69,7 @@ class BoundaryTieTests(unittest.TestCase):
             write_musicxml(doc, xml)
             self.assertEqual([(60, 1440, 2400)], note_intervals(midi.read_bytes()))
             tree = ET.parse(xml)
-            self.assertEqual(['start', 'stop'], [mark.get('type') for mark in tree.findall('.//tie')])
-            self.assertEqual([3 * DIVISIONS, DIVISIONS],
-                             [int(e.text) for e in tree.findall('.//part/measure[1]/note/duration')])
+            self.assert_braced_tie(tree)
         for variation in ('missing-brace', 'singer', 'foreign-page', 'missing-shoulder'):
             rival = copy.deepcopy(doc)
             page = rival['pages'][1]
@@ -94,9 +105,7 @@ class BoundaryTieTests(unittest.TestCase):
             write_musicxml(doc, xml)
             self.assertEqual([(60, 1440, 2400)], note_intervals(midi.read_bytes()))
             tree = ET.parse(xml)
-            self.assertEqual(['start', 'stop'], [mark.get('type') for mark in tree.findall('.//tie')])
-            self.assertEqual([3 * DIVISIONS, DIVISIONS],
-                             [int(e.text) for e in tree.findall('.//part/measure[1]/note/duration')])
+            self.assert_braced_tie(tree)
 
         for variation in ('stale-clock', 'no-candidate', 'no-shoulder', 'no-brace'):
             with self.subTest(variation=variation):

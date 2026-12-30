@@ -341,7 +341,9 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                                 if literal:
                                     supplied["_nativeDirections"] = literal
                             else:
-                                supplied = annotations[index]
+                                # Omitted pages have no caller annotations. Keep OCR disabled
+                                # and never reuse the selected page's directions or meter.
+                                supplied = {} if index is None else annotations[index]
                             options = {}
                             if (getattr(engine.interpret, "__func__", None) is Interpreter.interpret
                                     and getattr(engine._prepare_page, "__func__", None) is Interpreter._prepare_page):
@@ -353,12 +355,12 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                     page.close()
 
             native = getattr(engine.interpret, "__func__", None) is Interpreter.interpret
-            can_read_context = (native and annotations is None and (allow_key or allow_meter)
+            can_read_context = (native and (allow_key or allow_meter)
                                 and getattr(engine, '_inprocess_decoder', None) is None)
 
             def omitted_predecessor(index, number):
                 return (can_read_context and number > 1
-                        and (index == 0 or selected[index - 1] != number - 1))
+                        and (index == 0 or (annotations is None and selected[index - 1] != number - 1)))
 
             if native and (selected_count > 1 or omitted_predecessor(0, selected[0])):
                 engine._validate_decode_context(meter, key, selected[0] - 1, instrument)
@@ -488,7 +490,7 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                     following = page
                     for earlier_number in range(number - 1, 0, -1):
                         try:
-                            prior = render(earlier_number, index, lambda image, supplied, **extra:
+                            prior = render(earlier_number, None, lambda image, supplied, **extra:
                                            engine._prepare_page(image, width, supplied, **extra))
                             previous = engine._decode_page(prior, _DEFAULT_METER, 0, earlier_number - 1,
                                                            instrument, run_decoder=isolated_retry)
