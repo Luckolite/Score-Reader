@@ -14186,6 +14186,61 @@ final class OmrScoreInterpreter {
 
     // Both eighth rests must be printed, even if every beam was read correctly.
     // The first beat's sounded half can be one eighth or two sixteenths.
+    // An eighth chord followed by a quarter chord can have a silent slot
+    // between attacks. Count columns, not the number of tones in each stack.
+    private static boolean chordGapRest(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            int start, int end, MeasureRegion bar, List<ScoreRestEvent> existing, List<ScoreRestEvent> recovered,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (end - start < 4 || end - start > 8 || notes.get(start).beamCount() != 1
+                || notes.get(end - 1).beamCount() != 0) return false;
+        int split = start;
+        while (split < end && notes.get(split).beamCount() == 1) split++;
+        if (split - start < 2 || split - start > 4 || end - split < 2 || end - split > 4) return false;
+        int m = notes.get(start).measureIndex();
+        for (var rest : existing) if (rest.measureIndex() == m) return false;
+        float gap = printed.get(start).staffGap;
+        if (!(gap >= 7 && gap <= 24)) return false;
+        float x0 = printed.get(start).head.centerX, x1 = printed.get(split).head.centerX;
+        if (x1 - x0 < 4 * gap || x1 - x0 > 10 * gap) return false;
+        float y0 = 0, y1 = 0;
+        for (int i = start; i < end; i++) {
+            var n = notes.get(i);
+            var p = printed.get(i);
+            boolean first = i < split;
+            if (n.staffCount() != 1 || !regularDenseBeamHead(n) || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.stemDirection() != (first ? 1 : -1) || n.beamCount() != (first ? 1 : 0)
+                    || n.unbeamedDurationBeats() != (first ? 0 : 1)
+                    || Math.abs(p.head.centerX - (first ? x0 : x1)) > gap * .34f
+                    || Math.abs(p.staffGap - gap) > gap * .12f) return false;
+            float middle = p.head.centerY + (n.staffStep() * .5f - 2) * gap;
+            if (i == start) y0 = middle;
+            if (i == split) y1 = middle;
+            if (Math.abs(middle - (first ? y0 : y1)) > gap * .40f) return false;
+        }
+        float slope = (y1 - y0) / (x1 - x0);
+        if (Math.abs(slope) > .25f) return false;
+        var rest = registeredDyadRest(gray, raw, w, h, gap, x0 + .85f * gap, x1, x0, y0, slope, m, bar);
+        if (rest == null) return false;
+        var support = dyadRest(labels, gray, raw, w, h, gap, x0 + .85f * gap, x1, x0, y0, slope, m, bar, true);
+        if (support == null || Math.abs(support.positionInMeasure() - rest.positionInMeasure())
+                * (bar.right() - bar.left()) * w > gap * .45f) return false;
+        // In narrow bars a few pixels of shaft lean can exceed the normalized
+        // onset window. Align only the two proved stacks that cross this limit.
+        alignChordAttack(notes, start, split);
+        alignChordAttack(notes, split, end);
+        recovered.add(rest);
+        for (int i = start; i < split; i++) notes.set(i, notes.get(i).withFollowingRest(.5f));
+        return true;
+    }
+
+    private static void alignChordAttack(List<ScoreNoteEvent> notes, int start, int end) {
+        float left = notes.get(start).positionInMeasure();
+        float right = notes.get(end - 1).positionInMeasure();
+        if (right - left <= ScoreNoteTiming.SAME_ONSET_POSITION) return;
+        float axis = (left + right) * .5f;
+        for (int i = start; i < end; i++) notes.set(i, notes.get(i).withPositionInMeasure(axis));
+    }
+
     private static void dyadRestPairs(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
             List<MeasureRegion> bars, List<ScoreRestEvent> existing, List<ScoreRestEvent> recovered,
             byte[] labels, byte[] gray, byte[] raw, int w, int h, Map<Component, Integer> repaired) {
@@ -14194,6 +14249,8 @@ final class OmrScoreInterpreter {
             int m = notes.get(start).measureIndex();
             end = start + 1;
             while (end < notes.size() && notes.get(end).measureIndex() == m) end++;
+            if (m >= 0 && m < bars.size() && chordGapRest(printed, notes, start, end, bars.get(m),
+                    existing, recovered, labels, gray, raw, w, h)) continue;
             if (end - start == 2 && m >= 0 && m < bars.size())
                 bracketedQuarterDyad(printed, notes, start, bars.get(m), existing, recovered, labels, gray, raw, w, h);
             if (m < 0 || m >= bars.size() || end - start != 4 && end - start != 6

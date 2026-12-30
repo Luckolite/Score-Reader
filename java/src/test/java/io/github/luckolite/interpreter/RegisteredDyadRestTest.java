@@ -386,4 +386,46 @@ public final class RegisteredDyadRestTest {
         group.set(3, candidate(87, Y - 6, 3, 1, false));
         assertEquals(0, pair(group, List.of(), gray.clone()));
     }
+
+    private int chordGap(boolean broken, boolean duplicate, boolean separate) throws Exception {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        var printed = new java.util.ArrayList<Object>();
+        for (int step : new int[]{6, -1, -5, 9, 4}) {
+            boolean first = notes.size() < 3;
+            float x = first ? 30 + 1.5f * notes.size() : 96;
+            if (separate && step == -5) x += GAP;
+            int y = Y + GAP - step * GAP / 2;
+            var note = new ScoreNoteEvent(0, x / W, step, 0, 1, y / (float) H,
+                    false, 0, first ? 1 : 0, 2, first ? 0 : 1, 1, 0, 0, 30)
+                    .withStemDirection(first ? 1 : -1);
+            notes.add(note);
+            printed.add(IncomingTieGridScenes.make("DetectedNote", note, IncomingTieGridScenes.make(
+                    "Component", 120, (int) x - 8, (int) x + 8, y - 5, y + 5, x, (float) y), (float) GAP));
+        }
+        if (broken) Arrays.fill(raw, (Y + 1) * W, (Y + GAP) * W, (byte) 255);
+        var existing = duplicate ? List.of(new ScoreRestEvent(0, X / (float) W,
+                Y / (float) H, .16f, 0, 1, .5)) : List.<ScoreRestEvent>of();
+        var recovered = new java.util.ArrayList<ScoreRestEvent>();
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPairs", List.class,
+                List.class, List.class, List.class, List.class, byte[].class, byte[].class, byte[].class,
+                int.class, int.class, java.util.Map.class);
+        method.setAccessible(true);
+        method.invoke(null, printed, notes, List.of(new MeasureRegion(0, 1, 0, 1)),
+                existing, recovered, new byte[gray.length], gray, raw, W, H, new java.util.IdentityHashMap<>());
+        if (!recovered.isEmpty()) {
+            for (int i = 0; i < notes.size(); i++)
+                assertEquals(i < 3 ? 0 : 1, ScoreNoteTiming.beatInMeasure(notes.get(i), notes, 2f), 1e-6);
+        }
+        return recovered.size();
+    }
+
+    @Test public void restSeparatesDifferentSizedChords() throws Exception {
+        assertEquals(1, chordGap(false, false, false));
+    }
+
+    @Test public void existingRestSeparateAttackOrMissingTailPreventsRecovery() throws Exception {
+        assertEquals(0, chordGap(false, true, false));
+        assertEquals(0, chordGap(false, false, true));
+        assertEquals(0, chordGap(true, false, false));
+    }
 }

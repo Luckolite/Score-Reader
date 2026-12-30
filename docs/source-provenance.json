@@ -2306,14 +2306,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredDyadRestTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredDyadRestTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "4efddb972f9c4d9b2a3a6aa5cafb5a86eb1b11673c62a66c90f3989bab95e8aa",
-      "source_normalized_sha256": "4efddb972f9c4d9b2a3a6aa5cafb5a86eb1b11673c62a66c90f3989bab95e8aa",
-      "standalone_sha256": "ae6c763c8579f9ae08c904cee45345b1c69c7b845695b31f05c95ac0e8a879ed",
-      "standalone_normalized_sha256": "ae6c763c8579f9ae08c904cee45345b1c69c7b845695b31f05c95ac0e8a879ed",
-      "reviewed_app_commit": "61f44e442a61dd5760b66dac30c68009f484a05e",
+      "source_sha256": "7380a0d99ac75ad8ccb341419335cc9459d1de349e21c05cb2679dacc7b52638",
+      "source_normalized_sha256": "7380a0d99ac75ad8ccb341419335cc9459d1de349e21c05cb2679dacc7b52638",
+      "standalone_sha256": "012045b9fda618c7a4ca14268ea3bca92244551136e73192413c54ab4eb687c7",
+      "standalone_normalized_sha256": "012045b9fda618c7a4ca14268ea3bca92244551136e73192413c54ab4eb687c7",
+      "reviewed_app_commit": "391d4d56e9240961294a602901b8907fdd5fafb0",
       "photo_geometry_review": "Verify the optical distinction between rest bulbs and actual heads.",
       "reviewed_source_state": "committed-app-source",
-      "printed_evidence_review": "Require optical stems, two confirmed rests and no conflicting ownership before removing matched bulbs."
+      "printed_evidence_review": "Require optical stems, two confirmed rests and no conflicting ownership before removing matched bulbs.",
+      "chord_gap_review": "Verify printed rest locations across both rasters before aligning narrow chord stacks."
     },
     "RegisteredBraceOpeningTest.java": {
       "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
@@ -9594,15 +9595,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "e8a736ef97e450cef565e591e33397da366e17f47bc37ecbc231f8a6028763eb",
+      "source_sha256": "40754d0ad7499d86c18a02cd6a8a4ceb440a619a5a5808e45521eb5151cf59cf",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "e8a736ef97e450cef565e591e33397da366e17f47bc37ecbc231f8a6028763eb",
+      "source_normalized_sha256": "40754d0ad7499d86c18a02cd6a8a4ceb440a619a5a5808e45521eb5151cf59cf",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "911b6f5c3e17bab400313ea9ee0ce9d061763a26e50c39985d4b41e4e92b1b1e",
+      "standalone_sha256": "b8d13532dca8ad3359228a1620ce8980188ef7c25bf7bde015eaf3a48948a645",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "6cd4eb6086a87254f738a3a0788b11c699f601c0",
+      "reviewed_app_commit": "391d4d56e9240961294a602901b8907fdd5fafb0",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9613,7 +9614,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "911b6f5c3e17bab400313ea9ee0ce9d061763a26e50c39985d4b41e4e92b1b1e",
+      "standalone_normalized_sha256": "b8d13532dca8ad3359228a1620ce8980188ef7c25bf7bde015eaf3a48948a645",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -9870,7 +9871,8 @@
       "staff_registration_review": "Stop both recovered shaft counts and direct flat counts at the first verified natural.",
       "printed_evidence_review": "Verify lower ledger positions on measured curves and distinguish mirrored printed repeat wings from candidate noteheads.",
       "symbol_chord_review": "Check both ink planes, shaft labels and three aligned independent chord partners before accepting a narrow symbol as the bottom note.",
-      "solo_ledger_review": "Resolve conflicting ledger phase between solo systems using shared upstem evidence and a unique upper chord partner."
+      "solo_ledger_review": "Resolve conflicting ledger phase between solo systems using shared upstem evidence and a unique upper chord partner.",
+      "chord_gap_review": "Verify printed rest locations across both rasters before aligning narrow chord stacks."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
