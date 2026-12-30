@@ -56797,6 +56797,68 @@ final class OmrScoreInterpreter {
                 gray, accidentalFragments, null);
     }
 
+    // The staff may cut a natural just above its counter. Both the short and
+    // the rejoined labels then look sharp, but the two rasters retain the poles.
+    private static AccidentalCandidate splitNaturalPole(
+            byte[] labels, byte[] gray, byte[] original, int width, int height, float gap, Component head,
+            AccidentalCandidate a, AccidentalCandidate b, Map<Object, List<Object>> fragments) {
+        if (a.label != OmrMeasurePostProcessor.CLEF_OR_KEY || b.label != a.label
+                || gray == original || !sameRaster(gray, original) || fragments == null) return null;
+        var body = a.component.minY > b.component.minY ? a : b;
+        var sign = body == a ? b : a;
+        var whole = sign.component;
+        var part = body.component;
+        var pieces = fragments.get(whole);
+        int extension = part.minY - whole.minY;
+        if (pieces == null || pieces.size() != 2 || !pieces.contains(part)
+                || whole.minX != part.minX || whole.maxX != part.maxX || whole.maxY != part.maxY
+                || extension < gap * .25f || extension > gap * .9f
+                || Math.abs((whole.minY + whole.maxY) * .5f - head.centerY) > gap * .20f)
+            return null;
+        var pole = (Component) pieces.get(pieces.get(0) == part ? 1 : 0);
+        if (pole.minY != whole.minY || pole.maxY >= part.minY
+                || pole.maxX - whole.minX > gap * .35f
+                || labels[(pole.maxY + 1) * width + pole.minX] != OmrMeasurePostProcessor.STAFF)
+            return null;
+        return rawNaturalAtSeed(gray, width, height, whole, head, gap)
+                && rawNaturalAtSeed(original, width, height, whole, head, gap) ? body : null;
+    }
+
+    // A staff rule can separate the upper pole of a flat. Its bowl alone
+    // may look sharp. Require the very same bowl and a continuous left pole.
+    private static boolean splitFlatPole(
+            byte[] labels, byte[] gray, int width, int height, float gap, Component head,
+            AccidentalCandidate bowl, AccidentalCandidate flat, Map<Object, List<Object>> fragments) {
+        if (gray == null || fragments == null || bowl.label != OmrMeasurePostProcessor.CLEF_OR_KEY
+                || flat.label != 0 || gap < 7) return false;
+        Component part = bowl.component, whole = flat.component;
+        if (part.maxX != whole.maxX || part.maxY != whole.maxY
+                || part.minX < whole.minX || part.minX - whole.minX > gap * .20f
+                || part.minY - whole.minY < gap * .40f || part.minY - whole.minY > gap
+                || part.maxY - part.minY + 1 > gap * 2.20f
+                || whole.maxY - whole.minY + 1 < gap * 2.35f
+                || Math.abs(flatPitchCenter(labels, width, flat, gap) - head.centerY) > gap * .30f)
+            return false;
+        var pieces = fragments.get(whole);
+        if (pieces == null || !pieces.contains(part)
+                || !isFlatGlyph(labels, width, height, bowl, gap)) return false;
+        int edge = Math.min(whole.maxX, whole.minX + Math.round(gap * .40f)), clear = 0, rule = 0;
+        for (int y = whole.minY; y <= part.minY; y++) {
+            int row = y * width, x = whole.minX;
+            while (x <= edge && (gray[row + x] & 255) >= 180) x++;
+            if (x > edge) return false;
+            int right = 0, staff = 0;
+            for (x = edge + 1; x <= whole.maxX; x++) {
+                if ((gray[row + x] & 255) < 108) right++;
+                if (labels[row + x] == OmrMeasurePostProcessor.STAFF) staff++;
+            }
+            if (right == 0) clear++;
+            else if (staff >= gap * .30f) rule++;
+            else return false;
+        }
+        return clear >= gap * .30f && rule > 0;
+    }
+
     private static WrittenAccidentalChoice chooseWrittenAccidental(
             byte[] labels,
             int width,
@@ -56812,7 +56874,8 @@ final class OmrScoreInterpreter {
         boolean disputed = false;
         int bestAccidental = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
         float bestDistance = Float.MAX_VALUE;
-        boolean ambiguous = false;
+        boolean ambiguous = false, repeatedSharp = false;
+        Component printedBowl = null;
         for (AccidentalCandidate candidate : candidates) {
             Component glyph = candidate.component;
             float horizontal = head.minX - glyph.maxX;
@@ -57024,7 +57087,38 @@ final class OmrScoreInterpreter {
                 bestAccidental = accidental;
                 bestDistance = horizontal;
                 ambiguous = false;
+                repeatedSharp = false;
+                printedBowl = null;
             } else if (horizontal == bestDistance && candidate != best) {
+                if (bestAccidental == ScoreNoteEvent.ACCIDENTAL_SHARP) {
+                    if (candidate.equals(best)) {
+                        repeatedSharp = true;
+                        continue;
+                    }
+                    if (accidental == ScoreNoteEvent.ACCIDENTAL_SHARP) {
+                        var body = splitNaturalPole(labels, gray, original, width, height, gap, head,
+                                best, candidate, accidentalFragments);
+                        if (body != null) {
+                            best = body;
+                            bestAccidental = ScoreNoteEvent.ACCIDENTAL_NATURAL;
+                            repeatedSharp = false;
+                            continue;
+                        }
+                    }
+                    if (accidental == ScoreNoteEvent.ACCIDENTAL_FLAT
+                            && splitFlatPole(labels, gray, width, height, gap, head, best, candidate, accidentalFragments)) {
+                        printedBowl = best.component;
+                        best = candidate;
+                        bestAccidental = accidental;
+                        repeatedSharp = false;
+                        continue;
+                    }
+                } else if (bestAccidental == ScoreNoteEvent.ACCIDENTAL_FLAT
+                        && accidental == ScoreNoteEvent.ACCIDENTAL_SHARP
+                        && splitFlatPole(labels, gray, width, height, gap, head, candidate, best, accidentalFragments)) {
+                    printedBowl = candidate.component;
+                    continue;
+                }
                 if (accidental == bestAccidental && accidental == ScoreNoteEvent.ACCIDENTAL_FLAT
                         && staffJoinedFlatSource(labels, gray, width, best, candidate, gap, accidentalFragments)) {
                     if (best.label == 0) best = candidate;
@@ -57046,6 +57140,7 @@ final class OmrScoreInterpreter {
                 }
             }
         }
+        ambiguous |= repeatedSharp;
         if (best == null && !ambiguous && !disputed && recovered != null) {
             best = recovered;
             bestAccidental = recoveredSign;
@@ -57065,7 +57160,7 @@ final class OmrScoreInterpreter {
         }
         return new WrittenAccidentalChoice(
                 best == null ? ScoreNoteEvent.ACCIDENTAL_FROM_KEY : bestAccidental,
-                best == null ? null : best.component,
+                best == null ? null : printedBowl != null ? printedBowl : best.component,
                 head,
                 candidates.size(),
                 heads == null ? 0 : heads.size(),
