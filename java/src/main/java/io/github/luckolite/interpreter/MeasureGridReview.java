@@ -535,8 +535,12 @@ final class MeasureGridReview {
             double d = dx * dx + dy * dy;
             if (!(d < limit * limit)) continue;
             var other = candidate.lane;
-            if (d < RADIUS * RADIUS && other != null && head.lane.staff == other.staff
-                    && head.lane.count == other.count) return other;
+            if (d < RADIUS * RADIUS && other != null && head.lane.count == other.count) {
+                if (head.lane.staff == other.staff) return other;
+                // Within an unchanged roster a head on another staff cannot
+                // support this lane. Keep looking for a same-staff chord mate.
+                continue;
+            }
             found = UNCERTAIN;
         }
         return found;

@@ -360,4 +360,27 @@ public final class MeasureGridReviewTest {
             chord.add(MeasureGridReview.located(.36, .74 + i * .004, new int[]{1}, 0, 0, 1));
         assertTrue(MeasureGridReview.comparable(chord, twoRows(2, 4)));
     }
+
+    @Test public void anchoredStaffCannotLoseASequenceAtIdenticalPageCoordinates() {
+        var original = twoRows(1, 0);
+        for (int i = 0; i < 12; i++)
+            original.add(MeasureGridReview.located(.2 + .03 * i, .7, new int[]{1}, 0, 0, 2));
+        for (int first : new int[]{0, 4, 8}) {
+            var next = new ArrayList<>(original);
+            for (int i = first; i < first + 4; i++)
+                next.set(54 + i, MeasureGridReview.located(.2 + .03 * i, .7, new int[]{2}, 0, 1, 2));
+            assertTrue(MeasureGridReview.matches(original, next, original.size()));
+            assertFalse(MeasureGridReview.comparable(original, next));
+            var chord = new ArrayList<>(next);
+            chord.add(original.get(54 + first));
+            assertTrue(MeasureGridReview.comparable(original, chord));
+            next.set(54 + first, original.get(54 + first));
+            assertTrue(MeasureGridReview.comparable(original, next));
+        }
+        // A different physical roster is not evidence of a swap within one pair.
+        var regrouped = new ArrayList<>(original);
+        for (int i = 0; i < 12; i++)
+            regrouped.set(54 + i, MeasureGridReview.located(.2 + .03 * i, .7, new int[]{2}, 0, 0, 1));
+        assertTrue(MeasureGridReview.comparable(original, regrouped));
+    }
 }
