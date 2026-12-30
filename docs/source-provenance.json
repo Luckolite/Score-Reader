@@ -1814,6 +1814,42 @@
     }
   },
   "files": {
+    "tests/test_chord_review.py": {
+      "standalone_path": "tests/test_chord_review.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone recognition and synthetic controls for the shared printed-reader pipeline.",
+      "standalone_sha256": "41e0c5ed77be08eab2fa55a9b8f2033441b3d04d6537f557435ddf65621f97d6",
+      "standalone_normalized_sha256": "41e0c5ed77be08eab2fa55a9b8f2033441b3d04d6537f557435ddf65621f97d6",
+      "reviewed_app_commit": "7496c85cce74720ff6ec155a611fd7866d6c22b2",
+      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation."
+    },
+    "tests/test_chord_admission.py": {
+      "standalone_path": "tests/test_chord_admission.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone recognition and synthetic controls for the shared printed-reader pipeline.",
+      "standalone_sha256": "8d603bda635dc3c02f5844311bf3a8bf428216840b06507a95c5f86e5c712ab7",
+      "standalone_normalized_sha256": "8d603bda635dc3c02f5844311bf3a8bf428216840b06507a95c5f86e5c712ab7",
+      "reviewed_app_commit": "7496c85cce74720ff6ec155a611fd7866d6c22b2",
+      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation."
+    },
+    "src/sheet_music_recognition/chord_review.py": {
+      "standalone_path": "src/sheet_music_recognition/chord_review.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone recognition and synthetic controls for the shared printed-reader pipeline.",
+      "standalone_sha256": "12f48abf773e03d5c991ccd9272ce196c08437f9d15e7e04b750d840e5665cdc",
+      "standalone_normalized_sha256": "12f48abf773e03d5c991ccd9272ce196c08437f9d15e7e04b750d840e5665cdc",
+      "reviewed_app_commit": "7496c85cce74720ff6ec155a611fd7866d6c22b2",
+      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation."
+    },
+    "src/sheet_music_recognition/_chord_admission.py": {
+      "standalone_path": "src/sheet_music_recognition/_chord_admission.py",
+      "license": "Apache-2.0",
+      "origin": "Original standalone recognition and synthetic controls for the shared printed-reader pipeline.",
+      "standalone_sha256": "277699b3845dd6e471360982b41d8fe832ea53fd4eefd1d394a4b83fac8b10e4",
+      "standalone_normalized_sha256": "277699b3845dd6e471360982b41d8fe832ea53fd4eefd1d394a4b83fac8b10e4",
+      "reviewed_app_commit": "7496c85cce74720ff6ec155a611fd7866d6c22b2",
+      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation."
+    },
     "TrackedClosingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TrackedClosingTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TrackedClosingTest.java",
@@ -27351,9 +27387,9 @@
       "source_sha256": "3485eadf3c20b94d12d504bdd3a6f36458f31fd60ca75a4ca8ea6faeac4f6bec",
       "source_normalized_sha256": "3485eadf3c20b94d12d504bdd3a6f36458f31fd60ca75a4ca8ea6faeac4f6bec",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "4a858450f902fe954bf8041b9e6523cc2613916d0d038f78bac018d8f310078e",
-      "standalone_normalized_sha256": "4a858450f902fe954bf8041b9e6523cc2613916d0d038f78bac018d8f310078e",
-      "reviewed_app_commit": "66f47cd3d76d60ac765c9cc415a4f93147c214b6",
+      "standalone_sha256": "735a4f0d506d29cdd8892710e34630b29946829fde9949196c7a22645ce0ae65",
+      "standalone_normalized_sha256": "735a4f0d506d29cdd8892710e34630b29946829fde9949196c7a22645ce0ae65",
+      "reviewed_app_commit": "7496c85cce74720ff6ec155a611fd7866d6c22b2",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
@@ -27370,7 +27406,8 @@
       "upstream_ownership_review": "The existing worker invokes printed_page.py. Reader validates observed support and restores registered short-strip predictions in the original page coordinates.",
       "photo_meter_review": "Reader verifies the selected camera crop and its meter response. Android and Windows read those selected cells directly via OriginalMeterCells.",
       "navigation_band_review": "Forward existing decoder and OCR asset paths for Windows printed pages and previews.",
-      "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol."
+      "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
+      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -35912,19 +35949,20 @@
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "4a858450f902fe954bf8041b9e6523cc2613916d0d038f78bac018d8f310078e",
-      "standalone_normalized_sha256": "4a858450f902fe954bf8041b9e6523cc2613916d0d038f78bac018d8f310078e",
+      "standalone_sha256": "735a4f0d506d29cdd8892710e34630b29946829fde9949196c7a22645ce0ae65",
+      "standalone_normalized_sha256": "735a4f0d506d29cdd8892710e34630b29946829fde9949196c7a22645ce0ae65",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
       "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
       "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
-      "reviewed_app_commit": "66f47cd3d76d60ac765c9cc415a4f93147c214b6",
+      "reviewed_app_commit": "7496c85cce74720ff6ec155a611fd7866d6c22b2",
       "auto_contrast_roster_review": "On both V4 host routes, a failed pair of light-ink system crops can request one bounded contrast recheck. Both attempts retain original crop pixels and use the same merge proof.",
       "source_sha256": null,
       "source_normalized_sha256": null,
       "frame_support_review": "The existing worker invokes printed_page.py. Reader validates observed support and restores registered short-strip predictions in the original page coordinates.",
       "photo_meter_review": "Reader verifies the selected camera crop and its meter response. Android and Windows read those selected cells directly via OriginalMeterCells.",
-      "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol."
+      "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
+      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation."
     },
     "tests/test_recognition_review.py": {
       "standalone_path": "tests/test_recognition_review.py",

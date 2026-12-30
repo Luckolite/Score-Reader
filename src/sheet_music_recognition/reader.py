@@ -1282,6 +1282,25 @@ class Interpreter:
                         pass
                     else:
                         result = retain_rhythm_only(result, candidate)
+            # Only compare reads on the same original frame. Keep prior camera,
+            # navigation and meter decisions when the added ink cannot be isolated.
+            if (getattr(self, "_retry_uncertain", True) and not cropped
+                    and not result.get("recognitionReview") and not result.get("pageLayout")
+                    and not evidence_request and inferred_meter is None and "--crop-source" not in arguments
+                    and gray.shape == corrected.decoder_gray.shape and min(gray.shape) >= 320):
+                from .chord_review import review
+                from ._chord_admission import accepts
+                try:
+                    proposal = review(self, result, gray, corrected.decoder_gray, labels)
+                    if proposal is not None:
+                        alternate_labels, sites = proposal
+                        packet = Path(folder) / "chords.page.gz"
+                        write_page(packet, alternate_labels, gray, annotations)
+                        candidate = decode([str(packet), *arguments[1:]])
+                        if accepts(result, candidate, sites):
+                            result = candidate
+                except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+                    pass
         result["paperWhitening"] = dict(policy=RASTER_POLICY, modelSha256=PAPER_FIELD_SHA256,
                                        segmentationRasterSha256=corrected.raw_sha256,
                                        annotationRasterSha256=annotation_hash,
