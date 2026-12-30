@@ -51,4 +51,14 @@ public final class OpeningRuleOwnershipTest {
         for (int i = 0; i < input.length; i++) output[i] = input[i + 399 - 2 * (i % 400)];
         return output;
     }
+
+    @Test public void repeatDotsOwnTheThinRailButNotAnAdjacentQuarterRest() {
+        var ink = raster(true);
+        var source = ink.clone();
+        assertTrue(CaptionedRepeatEdge.ownsQuarterRest(ink, source, 400, 240, 111, 120, 120, 52, 16));
+        assertFalse(CaptionedRepeatEdge.ownsQuarterRest(ink, raster(false), 400, 240, 111, 120, 120, 52, 16));
+        assertFalse(CaptionedRepeatEdge.ownsQuarterRest(ink, source, 400, 240, 111, 139, 120, 52, 16));
+        assertFalse(CaptionedRepeatEdge.ownsQuarterRest(ink, source, 400, 240, 111, 120, 135, 52, 16));
+        assertFalse(CaptionedRepeatEdge.ownsQuarterRest(ink, ink, 400, 240, 111, 120, 120, 52, 16));
+    }
 }

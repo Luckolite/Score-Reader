@@ -42,4 +42,40 @@ final class ContinuousBeamInk {
         }
         return false;
     }
+
+    static boolean spansThree(byte[] gray, byte[] raw, int w, int h, float x, float y, float g,
+            int[] left, int[] middle, int[] right) {
+        int first = left[0], last = right[0];
+        if (first < 0 || last >= w || middle[0] - first < 1.45f*g || last - middle[0] < 1.45f*g
+                || middle[0] - first > 3.4f*g || last - middle[0] > 3.4f*g) return false;
+        float slope = (right[1] - left[1]) / (float)(last - first);
+        if (Math.abs(slope) > .30f || Math.abs(middle[1] - left[1] - slope * (middle[0] - first)) > .36f*g)
+            return false;
+        int reach = Math.round(g * 1.25f);
+        int length = last - first + 1;
+        for (float delta : new float[]{0, -.06f, .06f}) {
+            boolean top = false, bottom = false;
+            int rows = 0, above = 0, below = 0;
+            for (int dy = -reach; dy <= reach; dy++) {
+                int count = 0;
+                for (int i = first; i <= last; i++) {
+                    int j = Math.round(y + dy + (i - x) * (slope + delta));
+                    if (j < 0 || j >= h) return false;
+                    int k = j*w + i;
+                    if ((gray[k] & 255) < 135 && (raw[k] & 255) < 140) count++;
+                }
+                if (count < .5f * length) {
+                    if (dy <= -.85f*g) top = true;
+                    if (dy >= .85f*g) bottom = true;
+                }
+                if (count >= .88f * length) {
+                    rows++;
+                    if (dy < 0) above++;
+                    if (dy > 0) below++;
+                }
+            }
+            if (top && bottom && rows >= g && above >= .3f*g && below >= .3f*g) return true;
+        }
+        return false;
+    }
 }

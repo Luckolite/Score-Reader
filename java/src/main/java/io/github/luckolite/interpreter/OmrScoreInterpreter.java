@@ -8805,8 +8805,20 @@ final class OmrScoreInterpreter {
                 rawWholeRestDirections(notes, joined, staffs, restStaffs, measures, labels, prepared, width, height));
         if (!sameRaster(source, prepared) || source == prepared) return detected;
         List<ScoreRestEvent> recovered = new ArrayList<>(detected.size());
-        for (var rest : detected) recovered.add(RepeatedQuarterRestTurns.printedDuration(
-                rest, measures, restStaffs, prepared, source, width, height));
+        for (var rest : detected) {
+            if (rest.kind() == ScoreRestEvent.Kind.LITERAL && rest.durationBeats() == 1
+                    && rest.staffCount() == 1 && rest.measureIndex() >= 0 && rest.measureIndex() < measures.size()) {
+                var bar = measures.get(rest.measureIndex());
+                float x = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * width;
+                float y = rest.pageY() * height;
+                var staff = nearestHeadStaff(staffs, y);
+                if (staff != null && staff.count == 1 && CaptionedRepeatEdge.ownsQuarterRest(
+                        prepared, source, width, height, bar.left() * width, x, y,
+                        rest.pageHeight() * height, headerPrintedFrame(staff, x).gap)) continue;
+            }
+            recovered.add(RepeatedQuarterRestTurns.printedDuration(
+                    rest, measures, restStaffs, prepared, source, width, height));
+        }
         for (var staff : staffs) {
             addCurvedQuarters(recovered, staff, measures, width, height);
             var frame = staff.provedContinuation;
@@ -87267,6 +87279,10 @@ final class OmrScoreInterpreter {
             Staff staff = nearestHeadStaff(staffs, head.centerY);
             if (staff == null) continue;
             float gap = staff.gap;
+            if (broadBeamMask(gray, raw, width, height, head, staff, columns)) {
+                aliases.add(head);
+                continue;
+            }
             if (gap >= 10 && head.maxX - head.minX >= .65f * gap
                     && head.maxX - head.minX <= 1.25f * gap && head.area >= .3f * gap * gap) {
                 for (var bucket : columns.subMap(Math.round(head.centerX - .15f * gap), true,
@@ -87293,6 +87309,39 @@ final class OmrScoreInterpreter {
                     && (raw == gray || attachedRawStem(raw, width, height, head, gap) == null)) aliases.add(head);
         }
         return aliases;
+    }
+
+    // A merged mask may be wider than a normal oval and even borrow the
+    // downstroke of an up-stemmed note. Require three independently printed
+    // shafts before treating the entire island as part of their beam.
+    private static boolean broadBeamMask(byte[] gray, byte[] raw, int w, int h, Component mark, Staff staff,
+            java.util.NavigableMap<Integer, List<Component>> columns) {
+        float g = staff.pitchGap;
+        if (staff.count != 1 || raw == null || raw == gray || !(g >= 10 && g <= 26)
+                || mark.maxX - mark.minX + 1 < 1.75f * g || mark.maxX - mark.minX + 1 > 3f * g
+                || mark.maxY - mark.minY + 1 > 2 * g || mark.area < 1.2f * g * g) return false;
+        int[][] shafts = new int[3][];
+        for (var bucket : columns.subMap(Math.round(mark.centerX - 5*g), true,
+                Math.round(mark.centerX + 4*g), true).values()) {
+            for (var note : bucket) {
+                float rise = (note.centerY - mark.centerY) / g;
+                if (rise < 2 || rise > 5.2f || note.area < .65f * g*g
+                        || note.maxX - note.minX + 1 > 1.65f*g) continue;
+                int[] a = attachedRawStem(gray, w, h, note, g);
+                if (a == null || a[2] != -1 || a[0] < note.centerX + .25f * g
+                        || a[1] > mark.centerY || a[1] < mark.centerY - 1.5f * g) continue;
+                int[] b = attachedRawStem(raw, w, h, note, g);
+                if (b == null || b[2] != -1 || Math.abs(a[0] - b[0]) > .2f*g
+                        || Math.abs(a[1] - b[1]) > .6f*g) continue;
+                float dx = a[0] - mark.centerX;
+                int side = dx < -g ? 0 : dx > g ? 2 : 1;
+                if (shafts[side] == null || Math.abs(dx) < Math.abs(shafts[side][0] - mark.centerX))
+                    shafts[side] = a;
+            }
+        }
+        if (shafts[0] == null || shafts[1] == null || shafts[2] == null) return false;
+        return ContinuousBeamInk.spansThree(gray, raw, w, h, mark.centerX, mark.centerY, g,
+                shafts[0], shafts[1], shafts[2]);
     }
 
     static boolean solidBeamBodyOwns(byte[] gray, byte[] raw, int width, int height,

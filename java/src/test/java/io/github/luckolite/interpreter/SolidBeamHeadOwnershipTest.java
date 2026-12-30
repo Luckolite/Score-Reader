@@ -95,4 +95,30 @@ public class SolidBeamHeadOwnershipTest {
         for (int y = top; y <= bottom; y++)
             Arrays.fill(page, y * WIDTH + left, y * WIDTH + right + 1, (byte) shade);
     }
+
+    @Test
+    public void broadMaskRequiresBothSurfacesAndThreeAlignedShafts() {
+        byte[] page = twoRails(.15f);
+        assertTrue(span(page, page.clone(), 30));
+        assertFalse(span(page, page.clone(), 42));
+        assertFalse(span(page, paper(), 30));
+        byte[] broken = page.clone();
+        block(broken, 77, 12, 102, 84, 255);
+        assertFalse(span(page, broken, 30));
+        assertFalse(span(broken, page, 30));
+    }
+
+    @Test
+    public void thinRuleAndSolidPanelCannotOwnAMergedMask() {
+        byte[] page = paper();
+        block(page, 20, 45, 103, 49, 0);
+        assertFalse(span(page, page.clone(), 30));
+        block(page, 20, 5, 103, 92, 0);
+        assertFalse(span(page, page.clone(), 30));
+    }
+
+    private static boolean span(byte[] decoder, byte[] source, int middle) {
+        return ContinuousBeamInk.spansThree(decoder, source, WIDTH, HEIGHT, 58, 46, 20,
+                new int[]{20, 24}, new int[]{60, middle}, new int[]{103, 37});
+    }
 }

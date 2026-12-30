@@ -100,7 +100,8 @@ final class RepeatedQuarterRestTurns {
     // Check the complete printed silhouette before attaching rests to notes.
     static ScoreRestEvent printedDuration(ScoreRestEvent rest, List<MeasureRegion> bars,
             List<SixteenthRestDetector.Staff> staffs, byte[] prepared, byte[] source, int w, int h) {
-        if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .25
+        boolean dotted = rest.durationBeats() == .375;
+        if (rest.kind() != ScoreRestEvent.Kind.LITERAL || !dotted && rest.durationBeats() != .25
                 || rest.measureIndex() < 0 || rest.measureIndex() >= bars.size()) return rest;
         var bar = bars.get(rest.measureIndex());
         float x = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * w;
@@ -112,6 +113,18 @@ final class RepeatedQuarterRestTurns {
             float gap = frame == null ? staff.gap() : frame[1];
             float middle = (frame == null ? staff.bottom() : frame[0]) - 2 * gap;
             float size = rest.pageHeight() * h;
+            if (dotted) {
+                // A lower turn can shift the box down and a staff-line spur can
+                // supply a false dot. Never discard a detached dot on this proof.
+                if (size < 2.35f * gap || size > 3.45f * gap || y - middle < .35f * gap
+                        || y - middle > .9f * gap) continue;
+                float turn = printedTurn(prepared, source, w, h, x, middle + gap, gap, true);
+                if (Math.abs(turn - middle) <= .25f * gap
+                        && ruleSpur(prepared, w, x, turn, gap) && ruleSpur(source, w, x, turn, gap))
+                    return new ScoreRestEvent(rest.measureIndex(), rest.positionInMeasure(), turn / h,
+                            rest.pageHeight(), rest.staffIndex(), rest.staffCount(), 1, rest.kind());
+                continue;
+            }
             if (size < 2.25f * gap || size > 3.4f * gap || Math.abs(y - middle) > .45f * gap) continue;
             float turn = printedTurn(prepared, source, w, h, x, y + gap, gap, true);
             if (Math.abs(turn - middle) <= .32f * gap)
@@ -119,6 +132,19 @@ final class RepeatedQuarterRestTurns {
                         rest.pageHeight(), rest.staffIndex(), rest.staffCount(), 1, rest.kind());
         }
         return rest;
+    }
+
+    private static boolean ruleSpur(byte[] ink, int w, float x, float middle, float gap) {
+        int from = Math.round(x + .85f * gap), to = Math.round(x + 1.55f * gap);
+        int top = Math.round(middle - .33f * gap), base = Math.round(middle);
+        int joined = 0;
+        for (int col = from; col <= to; col++) {
+            int row = top;
+            while (row < base && (ink[row*w + col] & 255) < 125) row++;
+            joined = row == base ? joined + 1 : 0;
+            if (joined >= Math.max(2, Math.round(.12f * gap))) return true;
+        }
+        return false;
     }
 
     static float printedTurn(byte[] gray, byte[] raw, int w, int h, float x, float y, float gap,

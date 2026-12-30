@@ -53,6 +53,25 @@ final class CaptionedRepeatEdge {
                 && Math.abs(a.dots.x - b.dots.x) <= .18f * gap;
     }
 
+    // Flattening the staff can join the narrow repeat rail to its two dots.
+    // Confirm the complete repeat in both original frames before rejecting a rest.
+    static boolean ownsQuarterRest(byte[] prepared, byte[] source, int w, int h, float edge,
+            float x, float y, float span, float gap) {
+        if (prepared == source || gap < 8 || gap > 28 || span < 2.55f * gap || span > 4.2f * gap
+                || x < edge || x - edge > 2 * gap) return false;
+        var a = onStrip(prepared, w, h, edge, y, gap, false);
+        if (!insideDotPair(a, w, x, y, gap)) return false;
+        var b = onStrip(source, w, h, edge, y, gap, false);
+        return insideDotPair(b, w, x, y, gap) && Math.abs(a.x - b.x) * w <= .16f * gap
+                && Math.abs(a.staffCenter - b.staffCenter) <= .25f * gap
+                && Math.abs(a.dots.x - b.dots.x) <= .18f * gap;
+    }
+
+    private static boolean insideDotPair(Witness mark, int width, float x, float y, float gap) {
+        return mark != null && x >= mark.x * width && x <= mark.dots.x
+                && Math.abs(y - mark.staffCenter) <= .35f * gap;
+    }
+
     private static boolean covers(Witness mark, int left, int right, float gap) {
         return mark != null && mark.heavyLeft >= 0 && left >= mark.heavyLeft - .19f * gap
                 && right <= mark.heavyRight + .19f * gap

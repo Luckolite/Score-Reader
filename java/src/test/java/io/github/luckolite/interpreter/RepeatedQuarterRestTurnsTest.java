@@ -83,6 +83,19 @@ public class RepeatedQuarterRestTurnsTest {
         var dotted = new ScoreRestEvent(0, .5f, .5f, .24f, 0, 1, .375);
         assertSame(dotted, RepeatedQuarterRestTurns.printedDuration(dotted, bars, staffs,
                 plane, plane.clone(), 160, 192));
+        var displaced = new ScoreRestEvent(0, .5f, 106f/192, .24f, 0, 1, .375);
+        byte[] spur = plane.clone();
+        for (int y = 91; y < 96; y++) Arrays.fill(spur, y*160+100, y*160+103, (byte) 40);
+        assertSame(displaced, RepeatedQuarterRestTurns.printedDuration(displaced, bars, staffs,
+                spur, plane, 160, 192));
+        byte[] separate = spur.clone();
+        Arrays.fill(separate, 94*160+100, 94*160+103, (byte) 218);
+        assertSame(displaced, RepeatedQuarterRestTurns.printedDuration(displaced, bars, staffs,
+                separate, separate.clone(), 160, 192));
+        var recovered = RepeatedQuarterRestTurns.printedDuration(displaced, bars, staffs,
+                spur, spur.clone(), 160, 192);
+        assertEquals(1, recovered.durationBeats(), 0);
+        assertEquals(.5f, recovered.pageY(), 0);
         byte[] stem = plane.clone();
         for (int y = 40; y <= 118; y++)
             Arrays.fill(stem, y * 160 + 89, y * 160 + 93, (byte) 38);
