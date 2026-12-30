@@ -811,6 +811,108 @@ final class EnsembleBeamThickness {
         return oneBand(null,gray,raw,w,ax,ay,bx,by,g,lo,hi);
     }
 
+    // Two adjacent groups can exchange an endpoint when the tip of one
+    // beam touches a staff rule. Require independent, opposite corrections
+    // at two closed ends, preserving the lane's total written duration.
+    private static boolean shiftedBeamEnds(ScorePageInterpretation page, byte[] labels, byte[] gray, byte[] raw,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs, List<Integer> lane, BitSet shifts) {
+        var notes = page.notes();
+        var a = notes.get(lane.get(0));
+        if (a.measureIndex() < 0 || a.measureIndex() >= page.measures().size()) return false;
+        var bar = page.measures().get(a.measureIndex());
+        float gap = 0;
+        for (var staff : staffs)
+            if (staff.index() == a.staffIndex() && staff.count() == a.staffCount()
+                    && staff.bottom() >= bar.top()*h && staff.top() <= bar.bottom()*h) {
+                gap = staff.gap();
+                break;
+            }
+        if (!(gap >= 8 && gap <= 22)) return false;
+        float span = (bar.right()-bar.left()) * w;
+        for (int i = 2; i + 4 < lane.size(); i++) {
+            int u = lane.get(i);
+            var first = notes.get(u);
+            if (first.beamCount() != 2 || notes.get(lane.get(i-1)).beamCount() != 1
+                    || notes.get(lane.get(i-2)).beamCount() != 1) continue;
+            int j = i + 1;
+            while (j < lane.size() && notes.get(lane.get(j)).beamCount() == 2) j++;
+            if (j - i < 3 || j - i > 6 || j + 1 >= lane.size()) continue;
+            int v = lane.get(j);
+            var last = notes.get(v);
+            if (last.beamCount() != 1 || notes.get(lane.get(j+1)).beamCount() != 1
+                    || first.stemDirection() != 1 || last.stemDirection() != 1) continue;
+            boolean regular = true;
+            for (int k = i-1; k <= j+1; k++) {
+                int id = lane.get(k);
+                var n = notes.get(id);
+                if (n.staffCount() != a.staffCount() || n.stemDirection() < 0 || n.augmentationDots() != 0
+                        || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.tupletDivisor() != 1 || n.articulations() != 0 || n.crossStaffBeam()
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || page.clockContextSource().ownsNote(id)
+                        || k >= i && (n.positionInMeasure()-notes.get(lane.get(k-1)).positionInMeasure())*span < 3.25f*gap) {
+                    regular = false;
+                    break;
+                }
+            }
+            if (!regular || !closedUpstem(labels, gray, raw, w, h, Math.round(bar.left()*w+first.positionInMeasure()*span),
+                    Math.round(first.pageY()*h), gap, false)
+                    || !closedUpstem(labels, gray, raw, w, h, Math.round(bar.left()*w+last.positionInMeasure()*span),
+                            Math.round(last.pageY()*h), gap, true)) continue;
+            shifts.set(u);
+            shifts.set(v);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean closedUpstem(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int x, int y, float gap, boolean paired) {
+        if (x < 3*gap || x >= w-3*gap || y < 6*gap || y >= h) return false;
+        int top = y-Math.round(5.5f*gap), bottom = y-Math.round(1.65f*gap);
+        int cap = 0;
+        for (int dx = -Math.round(1.8f*gap); dx <= Math.round(.25f*gap); dx++) {
+            int low = 0, high = 0, hits = 0;
+            for (int row = top; row <= bottom; row++) {
+                int at = row*w + x + dx;
+                if (labels[at] != OmrMeasurePostProcessor.SYMBOL || (gray[at]&255) >= 145 || (raw[at]&255) >= 135) continue;
+                if (labels[at-w] != OmrMeasurePostProcessor.SYMBOL && labels[at+w] != OmrMeasurePostProcessor.SYMBOL) continue;
+                if (low == 0) low = row;
+                high = row;
+                hits++;
+            }
+            int depth = high-low+1;
+            if (depth < gap*(paired ? 1.32f : .45f) || depth > gap*(paired ? 1.95f : .95f)
+                    || hits < depth - (paired ? 2 : 1) || cap != 0 && Math.abs(high-cap) > .26f*gap) return false;
+            if (paired) {
+                int center = (low+high)/2, wing = Math.round(.42f*gap)*w;
+                boolean slit = false;
+                for (int r = center - 1; r <= center + 1; r++) {
+                    int at = r*w+x+dx;
+                    if ((gray[at]&255) >= Math.max(gray[at-wing]&255,gray[at+wing]&255)+25
+                            && (raw[at]&255) >= Math.max(raw[at-wing]&255,raw[at+wing]&255)+15) slit = true;
+                }
+                if (!slit) return false;
+            }
+            cap = high;
+        }
+        for (int dx = Math.round(1.4f*gap); dx <= 2.5f*gap; dx++)
+            for (int r = top; r <= bottom; r++) {
+                int at = r*w+x+dx;
+                if (labels[at] == OmrMeasurePostProcessor.SYMBOL && (gray[at]&255) < 120) return false;
+            }
+        for (int dx = Math.round(.4f*gap); dx <= 1.15f*gap; dx++) {
+            int shaft = 0;
+            for (int r = cap; r <= y-.4f*gap; r++) {
+                int at = r*w+x+dx;
+                if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST
+                        && (gray[at]&255) < 190 && (raw[at]&255) < 145) shaft++;
+            }
+            if (shaft >= 1.45f*gap) return true;
+        }
+        return false;
+    }
+
     // Separate printed attacks from shaft tips before computing an ensemble
     // clock. Each accepted row must have a closed first pulse and each later
     // pulse must have its own pair of connected shafts on both image planes.
@@ -820,10 +922,10 @@ final class EnsembleBeamThickness {
         if (staffs == null || staffs.size() < 3 || notes.size() > 1024 || labels == null
                 || labels.length != (long) w*h || raw == null || gray == null || raw == gray
                 || raw.length != labels.length || gray.length != labels.length) return page;
-        boolean mixed = false;
-        for (var n : notes) if (n.staffCount() >= 3 && n.beamCount() == 2 && n.positionInMeasure() < .32f) {
+        boolean mixed = false, early = false;
+        for (var n : notes) if (n.staffCount() >= 3 && n.beamCount() == 2) {
             mixed = true;
-            break;
+            if (n.positionInMeasure() < .32f) { early = true; break; }
         }
         if (!mixed) return page;
         record Lane(int measure, int staff, int count) {}
@@ -835,11 +937,14 @@ final class EnsembleBeamThickness {
                         ignored -> new ArrayList<>()).add(i);
         }
         for (var r : page.rests()) rows.remove(new Lane(r.measureIndex(),r.staffIndex(),r.staffCount()));
+        var shifts = new BitSet();
         var removed = new BitSet();
         var corrected = new BitSet();
         outer: for (var row : rows.values()) {
             if (row.size() < 5 || row.size() > 18) continue;
             row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            if (row.size() >= 7 && shiftedBeamEnds(page, labels, gray, raw, w, h, staffs, row, shifts)) continue;
+            if (!early) continue;
             var first = notes.get(row.get(0));
             if (first.positionInMeasure() > .13f || first.beamCount() != 1
                     || notes.get(row.get(1)).beamCount() != 2 || notes.get(row.get(2)).beamCount() != 2)
@@ -896,11 +1001,12 @@ final class EnsembleBeamThickness {
                 if (i == tip) removed.set(row.get(i));
                 else corrected.set(row.get(i));
         }
-        if (corrected.isEmpty()) return page;
+        if (corrected.isEmpty() && shifts.isEmpty()) return page;
         var fixed = new ArrayList<ScoreNoteEvent>();
         var owners = new ArrayList<Integer>();
         for (int i=0;i<notes.size();i++) if (!removed.get(i)) {
             var n = notes.get(i);
+            if (shifts.get(i)) n = n.withBeamCount(3 - n.beamCount());
             fixed.add(corrected.get(i) ? n.withBeamDotsAndStem(1,0,-1,0) : n);
             owners.add(i);
         }

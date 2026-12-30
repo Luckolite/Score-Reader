@@ -155,4 +155,36 @@ public class EnsembleBeamThicknessTest {
         var interrupted = page.withRests(List.of(rest));
         assertSame(interrupted, EnsembleBeamThickness.singleBridges(interrupted, g, g, W, H, staves));
     }
+
+    @Test public void exchangedBeamEndsNeedOppositeDepthsAndAContinuousShaft() {
+        byte[] labels = new byte[g.length];
+        int first = 130, last = 295;
+        for (int x : new int[]{first, last}) {
+            for (int dy = 36; dy <= (x == first ? 46 : 60); dy++) {
+                if (dy >= 47 && dy <= 48) continue;
+                int at = (Y-dy)*W+x;
+                Arrays.fill(labels, at-40, at+13, OmrMeasurePostProcessor.SYMBOL);
+                Arrays.fill(g, at-40, at+13, (byte) 25);
+            }
+            for (int y = Y-36; y < Y; y++) {
+                labels[y*W+x+12] = OmrMeasurePostProcessor.STEM_OR_REST;
+                g[y*W+x+12] = 25;
+            }
+        }
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 7; i++) notes.add(note(20 + 55*i, 4, 1, i >= 2 && i <= 4 ? 2 : 1));
+        var score = row(notes);
+        var read = EnsembleBeamThickness.closedGroups(score, labels, g, g.clone(), W, H, staves);
+        assertEquals(List.of(1,1,1,2,2,2,1), read.notes().stream().map(ScoreNoteEvent::beamCount).toList());
+        byte[] broken = g.clone();
+        for (int y = Y-35; y < Y; y++) broken[y*W+last+12] = (byte) 255;
+        assertSame(score, EnsembleBeamThickness.closedGroups(score, labels, g, broken, W, H, staves));
+        byte[] fused = g.clone();
+        for (int dy = 47; dy <= 48; dy++) Arrays.fill(fused, (Y-dy)*W+last-40, (Y-dy)*W+last+12, (byte) 25);
+        assertSame(score, EnsembleBeamThickness.closedGroups(score, labels, g, fused, W, H, staves));
+        int hook = (Y-38)*W+first+26;
+        labels[hook] = OmrMeasurePostProcessor.SYMBOL;
+        g[hook] = 25;
+        assertSame(score, EnsembleBeamThickness.closedGroups(score, labels, g, g.clone(), W, H, staves));
+    }
 }

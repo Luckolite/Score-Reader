@@ -10,7 +10,7 @@ import org.junit.Test;
 
 /** Procedural noteheads near the first-ledger pitch boundary. */
 public class FirstLedgerSpaceTest {
-    private enum Ink { NONE, LEDGER, LONG_RULE, TIPS, SLUR, ARC, PARTIAL }
+    private enum Ink { NONE, LEDGER, NEIGHBOR, BRIDGE, LONG_RULE, TIPS, SLUR, ARC, PARTIAL }
     private static final int W = 300, H = 240, X = 150, Y = 166;
 
     private static int step(int gap, boolean space, Ink mark) throws Exception {
@@ -33,6 +33,11 @@ public class FirstLedgerSpaceTest {
             int row = Y;
             if (mark == Ink.NONE) continue;
             if (mark == Ink.LEDGER && Math.abs(i) > rx + Math.round(.42f * gap)) continue;
+            if (mark == Ink.NEIGHBOR || mark == Ink.BRIDGE) {
+                boolean extension = -i <= rx + gap + 1
+                        && -i >= (mark == Ink.BRIDGE ? 0 : rx + Math.round(.87f * gap));
+                if (!extension && Math.abs(i) > rx + Math.round(.45f * gap)) continue;
+            }
             if (mark == Ink.TIPS && (Math.abs(i) <= rx + 1
                     || Math.abs(i) > rx + 1 + Math.round(.13f * gap))) continue;
             if (mark == Ink.SLUR || mark == Ink.ARC || mark == Ink.PARTIAL) {
@@ -56,6 +61,13 @@ public class FirstLedgerSpaceTest {
                 type, float.class, float.class);
         m.setAccessible(true);
         return (int)m.invoke(null, staff, gray, gray.clone(), W, H, head, bottom, (float)gap);
+    }
+
+    @Test public void nearCrossbarIsNotAnExtensionOfTheLedger() throws Exception {
+        for (int gap : new int[] {12, 16, 20, 24}) {
+            assertEquals(-2, step(gap, false, Ink.NEIGHBOR));
+            assertEquals(-3, step(gap, false, Ink.BRIDGE));
+        }
     }
 
     @Test public void acceptsThinLedgerThroughTheHead() throws Exception {

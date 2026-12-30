@@ -65369,6 +65369,13 @@ final class OmrScoreInterpreter {
     static float ledgerLineInStaffFrame(byte[] gray, int width, int height,
             float centerX, int headLeft, int headRight, float expected, float gap, boolean bounded,
             int threshold, float slope) {
+        return ledgerLineInStaffFrame(gray, width, height, centerX, headLeft, headRight,
+                expected, gap, bounded, threshold, slope, false);
+    }
+
+    private static float ledgerLineInStaffFrame(byte[] gray, int width, int height,
+            float centerX, int headLeft, int headRight, float expected, float gap, boolean bounded,
+            int threshold, float slope, boolean checkSeparation) {
         int reach = Math.max(3, Math.round(gap * .55f)),
                 range = Math.max(2, Math.round(gap * .25f));
         int flank = Math.max(2, Math.round(gap * .3f));
@@ -65450,7 +65457,22 @@ final class OmrScoreInterpreter {
                     }
                     if (ink) continued++;
                 }
-                if (continued >= 2) return Float.NaN;
+                if (continued < 2) continue;
+                if (!checkSeparation || x < 0 || x >= width) return Float.NaN;
+                // The outer sample can land on an accidental. Require a clean band
+                // before it, in addition to the independent wing and curve checks.
+                int side = x < headLeft ? -1 : 1;
+                int edge = side < 0 ? headLeft : headRight;
+                int clear = 0, required = Math.max(2, Math.round(.22f * gap));
+                for (int xx = edge + side * reach; xx != x; xx += side) {
+                    int y = Math.round(center) + (shifts == null ? 0 : shifts[xx - firstColumn]);
+                    int darkest = 255;
+                    for (int row = y - flank; row <= y + flank; row++)
+                        darkest = Math.min(darkest, gray[row * width + xx] & 255);
+                    clear = darkest >= 160 ? clear + 1 : 0;
+                    if (clear >= required) break;
+                }
+                if (clear < required) return Float.NaN;
             }
         return center;
     }
@@ -67431,10 +67453,10 @@ final class OmrScoreInterpreter {
         for (int offset : new int[] {0, -1, 1}) {
             float tilt = slope + offset * StaffLocalRules.CURVED_TILT_STEP;
             float a = ledgerLineInStaffFrame(gray, width, height, head.centerX, head.minX, head.maxX,
-                    head.centerY, gap, true, 180, tilt);
+                    head.centerY, gap, true, 180, tilt, true);
             if (!Float.isFinite(a) || Math.abs(a - head.centerY) > gap * .12f) continue;
             float b = ledgerLineInStaffFrame(raw, width, height, head.centerX, head.minX, head.maxX,
-                    head.centerY, gap, true, 180, tilt);
+                    head.centerY, gap, true, 180, tilt, true);
             if (Float.isFinite(b) && Math.abs(b - head.centerY) <= gap * .12f
                     && Math.abs(a - b) <= gap * .1f
                     && ledgerWings(gray, width, height, head, gap, tilt, a)
