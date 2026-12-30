@@ -141,6 +141,39 @@ final class FlaggedRestContourEvidence {
         return false;
     }
 
+    // A warped rule can leave a detached fringe just beyond the masked rows.
+    // Require an actual rule across both flanks and a weak fragment strictly
+    // right of the dark descending foot. Never trim a possible continuation.
+    static int detachedRuleFringe(byte[] gray, int width, float expected, float gap,
+            int left, int right, int first, int last, int top, boolean[] line, int[] ink) {
+        if (last - first < 1.9f * gap || last <= expected || last > expected + .4f * gap
+                || ink[last - top] > .2f * gap || ink[last - top] <= 0) return last;
+        int foot = last - 1;
+        while (foot > first && line[foot - top]) foot--;
+        if (last - foot < 4 || foot >= expected || expected - foot > .4f * gap
+                || foot - first < 1.3f * gap || ink[foot - top] < .15f * gap) return last;
+        int reach = Math.round(gap);
+        if (left < reach || right + reach >= width) return last;
+        int tail = left - 1, fringe = right + 1;
+        for (int x = left; x <= right; x++) {
+            if ((gray[foot * width + x] & 255) < 130) tail = x;
+            int shade = gray[last * width + x] & 255;
+            if (shade < 130) return last;
+            if (shade < 170) fringe = Math.min(fringe, x);
+        }
+        if (tail < left || fringe > right || fringe - tail < .2f * gap) return last;
+        for (int y = foot + 1; y < last; y++) {
+            int before = 0, after = 0;
+            for (int dx = 1; dx <= reach; dx++) {
+                if ((gray[y * width + left - dx] & 255) < 170) before++;
+                if ((gray[y * width + right + dx] & 255) < 170) after++;
+            }
+            if (Math.min(before, after) >= .8f * reach) return foot;
+        }
+        return last;
+    }
+
+
     /** Complete flagged-rest contour proof shared by ordinary reads and quarter conflicts. */
     static boolean completeFlaggedRestContour(
             byte[] gray,
@@ -167,6 +200,9 @@ final class FlaggedRestContourEvidence {
             boolean faintShapes,
             FaintQuarterRestInk.Budget quarterBudget) {
 
+        if (eighth && !lowered && !deepLowered && !noteDotRemoved && !faintShapes && quarterBudget == null)
+            maxY = detachedRuleFringe(gray, width, staff.bottom() - gap, gap,
+                    left, right, minY, maxY, top, line, ink);
         if (eighth
                 && PrintedFlatGlyph.matches(
                         gray, width, height, left, minY, right, maxY, gap, quarterBudget))

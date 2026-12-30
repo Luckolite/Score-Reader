@@ -208,4 +208,46 @@ public class RuledOpeningHookTest {
         assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(List.of(), notes,
                 List.of(previous, bar), labels, page, page.clone(), W, H, repaired).isEmpty());
     }
+
+    private void intactDyads() {
+        draw(true, true, false, true);
+        for (int i = 0; i < notes.size(); i++)
+            notes.set(i, notes.get(i).withBeamAndStem(i == 2 || i == 3 ? 1 : 2, 1, 0));
+    }
+
+    @Test public void upperBulbCanOwnAnIsolatedMaskWithoutRewritingAnyShaft() {
+        intactDyads();
+        var suspect = mask(69, 84, 0);
+        assertTrue(exchange((n, gap) -> false).isEmpty());
+        var fixed = exchange((n, gap) -> n == suspect);
+        assertEquals(1, fixed.size());
+        assertEquals(.25, fixed.get(0).durationBeats(), 0);
+        assertTrue(repaired.isEmpty());
+    }
+
+    @Test public void lowerBulbCanBorrowTheFollowingFlags() {
+        intactDyads();
+        var suspect = mask(61, 100, 2);
+        assertEquals(1, exchange((n, gap) -> n == suspect).size());
+        assertTrue(repaired.isEmpty());
+    }
+
+    @Test public void preserveGraceNotesAndRejectMasksAwayFromTheRest() {
+        intactDyads();
+        var suspect = mask(61, 100, 2);
+        notes.set(notes.size() - 1, suspect.withArticulations(NoteOrnament.GRACE));
+        assertTrue(exchange((n, gap) -> { fail(); return false; }).isEmpty());
+        notes.set(notes.size() - 1, new ScoreNoteEvent(0, 17f/320, 3, 0, 1, 95f/H, false, 0, 2));
+        assertTrue(exchange((n, gap) -> { fail(); return false; }).isEmpty());
+    }
+
+    @Test public void rejectInconsistentInkAndNeighboringHeads() {
+        intactDyads();
+        var suspect = mask(69, 84, 2);
+        notes.set(notes.size() - 1, suspect.withStemDirection(1));
+        assertTrue(exchange((n, gap) -> { fail(); return false; }).isEmpty());
+        notes.set(notes.size() - 1, suspect);
+        box(106, 148, 77, 87);
+        assertTrue(exchange((n, gap) -> { fail(); return false; }).isEmpty());
+    }
 }

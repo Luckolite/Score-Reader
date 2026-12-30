@@ -580,6 +580,12 @@ final class RawBeamedTwoBulbRests {
             ScoreNoteEvent alias = null;
             if (release != null && repaired != null && !proposals.containsKey(i)
                     && v.size()>=9 && v.size()%2==1) {
+                var prefix = maskedPrefix(v, bars.get(i), labels, prepared, original, width, height, release);
+                if (prefix != null) {
+                    if (result == null) result = new ArrayList<>(rests);
+                    result.add(prefix);
+                    continue;
+                }
                 int slot = v.get(0).staffStep()>v.get(1).staffStep()+2
                         && v.get(0).staffStep()>v.get(2).staffStep()+2 ? 0 : 2;
                 var n=v.get(slot);
@@ -794,7 +800,7 @@ final class RawBeamedTwoBulbRests {
         int best = 0, bx = -1, by = -1;
         for (int x = low; x < high; x++) {
             for (int y = Math.round(floor - 3.45f * gap); y <= Math.round(floor - 2.48f * gap); y++) {
-                int a = pairedBulb(labels, prepared, original, width, x, y, radius, upperKeyMask, false);
+                int a = pairedBulb(labels, prepared, original, width, x, y, radius, upperKeyMask, upperKeyMask && lowerMask);
                 if (a == 0) continue;
                 int b = pairedBulb(labels, prepared, original, width, x - flank, y + Math.round(gap), radius, recheck, lowerMask);
                 if (b == 0) continue;
@@ -1650,6 +1656,60 @@ final class RawBeamedTwoBulbRests {
             }
         }
         return false;
+    }
+
+    // A small unstemmed head mask can own a rest bulb or its tapered tip.
+    // Keep all surrounding notes intact. Both beam groups must already agree
+    // with the page and each other before releasing the isolated mask.
+    private static ScoreRestEvent maskedPrefix(List<ScoreNoteEvent> notes, MeasureRegion bar, byte[] labels,
+            byte[] prepared, byte[] original, int w, int h, AliasRelease release) {
+        var mask = notes.get(0);
+        if (mask.stemDirection() != 0 || mask.articulations() != 0 || mask.boundaryTies() != 0
+                || mask.tiedFromPrevious() || mask.augmentationDots() != 0
+                || mask.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) return null;
+        var run = notes.subList(1, notes.size());
+        var a = run.get(0);
+        var b = run.get(1);
+        int delta = b.staffStep() - a.staffStep();
+        if (Math.abs(delta) < 2 || Math.abs(delta) > 6) return null;
+        float gap = 2 * (a.pageY() - b.pageY()) * h / delta;
+        float left = bar.left() * w, span = (bar.right() - bar.left()) * w;
+        float start = a.positionInMeasure() * span;
+        if (!(gap >= 9 && gap <= 26 && start >= 2 * gap && start <= 4 * gap
+                && (a.positionInMeasure() - mask.positionInMeasure()) * span > 1.25f * gap)) return null;
+        float separation = Math.abs(a.pageY() - b.pageY()) * h;
+        double beats = .25;
+        for (int j = 0; j < run.size(); j += 2) {
+            var n = run.get(j);
+            var m = run.get(j + 1);
+            if (Math.abs(Math.abs(n.pageY() - m.pageY()) * h - separation) > .3f * gap) return null;
+            for (var q : List.of(n, m))
+                if (q.beamCount() != (j == 2 ? 1 : 2) || q.stemDirection() < 0 || q.augmentationDots() != 0
+                        || j < 4 && q.tiedFromPrevious() || NoteOrnament.tremoloBeams(q.articulations()) != 0)
+                    return null;
+            beats += ScoreNoteTiming.writtenDurationBeats(n);
+        }
+        if (beats != Math.rint(beats)) return null;
+        float x = left + span * (a.pageY() < b.pageY() ? a : b).positionInMeasure();
+        float next = left + span * run.get(2).positionInMeasure();
+        float top = h * Math.min(a.pageY(), b.pageY());
+        float mx = left + span * mask.positionInMeasure(), my = h * mask.pageY();
+        for (int attempt = 0; attempt < 3; attempt++) {
+            float local = gap * (1 - .05f * attempt);
+            if (!ruledOpeningHook(prepared, original, w, h, x, next, top, local)
+                    && !openingHook(labels, prepared, original, w, h, x, next, top, local)) continue;
+            var glyph = dyadPrefixInk(labels, prepared, original, w, h, left, start,
+                    a.pageY() * h + a.staffStep() * local * .5f, local, true, true, true);
+            if (glyph == null || !doubleRun(run, prepared, original, w, h, left, span, local)) continue;
+            float dx = (mx - glyph.upper().x()) / local;
+            float dy = (my - glyph.upper().y()) / local;
+            if (!(Math.hypot(dx, dy) < .3 || Math.hypot(dx + .5, dy - 1) < .3
+                    || dy > 1.75f && dy < 2.2f && Math.abs(dx - (.88f - .58f * dy)) < .28f)) continue;
+            if (!release.claim(mask, local)) return null;
+            return new ScoreRestEvent(mask.measureIndex(), ((glyph.left() + glyph.right()) * .5f - left) / span,
+                    (glyph.top() + glyph.bottom()) * .5f / h, (glyph.bottom() - glyph.top() + 1f) / h, 0, 1, .25);
+        }
+        return null;
     }
 
     // Repeated, equally beamed dyads give an independent written clock.

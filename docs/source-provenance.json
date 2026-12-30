@@ -1814,18 +1814,31 @@
     }
   },
   "files": {
+    "DetachedRestFringeTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedRestFringeTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DetachedRestFringeTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired detached rule fringe controls with matching source after namespace normalization.",
+      "source_sha256": "d5fd11f560c07ff81d951aed4a067c75977cbd901fe49f72175ffed046eed56d",
+      "source_normalized_sha256": "d5fd11f560c07ff81d951aed4a067c75977cbd901fe49f72175ffed046eed56d",
+      "standalone_sha256": "add06711d160b150895a1e6ea78beaabee428eb96112e76a4a1661d5ac6f0797",
+      "standalone_normalized_sha256": "add06711d160b150895a1e6ea78beaabee428eb96112e76a4a1661d5ac6f0797",
+      "reviewed_app_commit": "16157cfba71eb66be1d503cbd092b855892c88cf",
+      "opening_ink_review": "Check detached rule fringes and masked rest bulbs against independent staff and rhythm evidence."
+    },
     "RuledOpeningHookTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RuledOpeningHookTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RuledOpeningHookTest.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired natural, rest and beam controls with matching source after namespace normalization.",
-      "source_sha256": "48f9a388e1fa98d868a590a04fcae12a3b9cea435430e425e77eba7b7ab02118",
-      "source_normalized_sha256": "48f9a388e1fa98d868a590a04fcae12a3b9cea435430e425e77eba7b7ab02118",
-      "standalone_sha256": "66d9a63c9794ed9af862c7cb57558604e1ed2f73b14a84915ef4b3d45382d604",
-      "standalone_normalized_sha256": "66d9a63c9794ed9af862c7cb57558604e1ed2f73b14a84915ef4b3d45382d604",
-      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
-      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
+      "source_sha256": "d0421c4f8c9e9a89465b3e8d25a036b30c1f5904b720e3c9caf64e6de1d7bba3",
+      "source_normalized_sha256": "d0421c4f8c9e9a89465b3e8d25a036b30c1f5904b720e3c9caf64e6de1d7bba3",
+      "standalone_sha256": "6dc6f9cac52750aeeccaccedae3b22348859a850114703b0c21ff8a38035af0f",
+      "standalone_normalized_sha256": "6dc6f9cac52750aeeccaccedae3b22348859a850114703b0c21ff8a38035af0f",
+      "reviewed_app_commit": "16157cfba71eb66be1d503cbd092b855892c88cf",
+      "opening_ink_review": "Check detached rule fringes and masked rest bulbs against independent staff and rhythm evidence."
     },
     "BareFifthTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BareFifthTest.java",
@@ -12534,14 +12547,14 @@
     "RawBeamedTwoBulbRests.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RawBeamedTwoBulbRests.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RawBeamedTwoBulbRests.java",
-      "source_sha256": "7544d57c677ee080c38d1ca3f2f86b11339b5c5f3825c7a5681919114ac819f8",
-      "source_normalized_sha256": "7544d57c677ee080c38d1ca3f2f86b11339b5c5f3825c7a5681919114ac819f8",
-      "standalone_sha256": "3185dd782b003362ffbed19002a51c1feb20c6f1c76fa1128e679c936e0ff7e0",
+      "source_sha256": "e413712e78ecb71307460ec3ca50c81664279f42b92fb9ed0a03fb49f7e4159b",
+      "source_normalized_sha256": "e413712e78ecb71307460ec3ca50c81664279f42b92fb9ed0a03fb49f7e4159b",
+      "standalone_sha256": "bed5aa1396a66ef6eda290c24e28c06e5314f406da496f2fe0a23ea5f4eaf3b7",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
-      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
+      "reviewed_app_commit": "16157cfba71eb66be1d503cbd092b855892c88cf",
       "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "3185dd782b003362ffbed19002a51c1feb20c6f1c76fa1128e679c936e0ff7e0",
+      "standalone_normalized_sha256": "bed5aa1396a66ef6eda290c24e28c06e5314f406da496f2fe0a23ea5f4eaf3b7",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Package-normalized equality on the reviewed clock, hollow-head and camera geometry changes.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
@@ -12550,7 +12563,7 @@
       "registered_evidence_review": "Both paths corroborate the prefix rest and its hook before revising timing.",
       "notation_review": "Recover leading two-bulb rests using source and prepared ink and preserve the next attack.",
       "printed_evidence_review": "Require two distinct double-flag glyphs on both raster planes before revising literal rest values on a single staff.",
-      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
+      "opening_ink_review": "Check detached rule fringes and masked rest bulbs against independent staff and rhythm evidence."
     },
     "RawHeadFringeCapOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RawHeadFringeCapOriginalTest.java",
@@ -20834,15 +20847,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FlaggedRestContourEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FlaggedRestContourEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "fce25698a9d7a60233c298a6558ba9c4e57097ef",
+      "reviewed_app_commit": "16157cfba71eb66be1d503cbd092b855892c88cf",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Existing shared flagged rest helper now owns matching contour checks.",
-      "source_sha256": "5f42e1565155757398fe73c2c851bf5b99abc546b73edb62444cb7a14d635d3b",
-      "source_normalized_sha256": "5f42e1565155757398fe73c2c851bf5b99abc546b73edb62444cb7a14d635d3b",
-      "standalone_sha256": "cf7ed8092e3b48c2a96c7ab2d1b7eeddec55d64d5f26b53fe0ab77d5e5a6fced",
-      "standalone_normalized_sha256": "cf7ed8092e3b48c2a96c7ab2d1b7eeddec55d64d5f26b53fe0ab77d5e5a6fced",
+      "source_sha256": "00d73e56e1c07a6b370cc7a3aa1739ed8bcae111608514a6d5ea7fb5e41550e9",
+      "source_normalized_sha256": "00d73e56e1c07a6b370cc7a3aa1739ed8bcae111608514a6d5ea7fb5e41550e9",
+      "standalone_sha256": "a5f563866737cb0e2646edd1c12d90a24d43c49d8113e683b1fcc0e14bb1dcd1",
+      "standalone_normalized_sha256": "a5f563866737cb0e2646edd1c12d90a24d43c49d8113e683b1fcc0e14bb1dcd1",
       "contrary_evidence_review": "Confirm two faint shoulder rows against a connected lower rest bulb before rerunning the full contour check.",
-      "review_note": "Check two broad turns separated by a narrow waist before assigning a handwritten quarter rest."
+      "review_note": "Check two broad turns separated by a narrow waist before assigning a handwritten quarter rest.",
+      "opening_ink_review": "Check detached rule fringes and masked rest bulbs against independent staff and rhythm evidence."
     },
     "PrintedRestFrameEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestFrameEvidence.java",
