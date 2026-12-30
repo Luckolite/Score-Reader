@@ -2020,12 +2020,12 @@ final class ArtificialHarmonics {
                     ? darkRun(gray, width, height, shaft, y - gap * 2.5f, y - gap * 1.5f)
                     : darkRun(gray, width, height, shaft, y + gap * .2f, y + gap * 1.4f);
             if (!tail || !shaftCrossedDiamond(gray, width, height, x, y - gap * 1.5f,
-                    gap, shaft, direction, true)) continue;
+                    gap, shaft, direction, true, -1, true)) continue;
             var beam = direction > 0 && note.beamCount() == 3
                     ? confirmedThirdBeam(gray, width, height, x, y, gap, note, measure, notes) : null;
             if (beam == null || shaft < beam.left() || shaft > beam.right()
                     || shaftCrossedDiamond(gray, width, height, x, y - gap * 1.5f,
-                            gap, shaft, direction, true, beam.endY())) return true;
+                            gap, shaft, direction, true, beam.endY(), true)) return true;
         }
         return false;
     }
@@ -2039,7 +2039,7 @@ final class ArtificialHarmonics {
                     ? darkRun(gray, width, height, shaft, y - gap * 2.5f, y - gap * 1.5f)
                     : darkRun(gray, width, height, shaft, y + gap * .2f, y + gap * 1.4f);
             if (tail && shaftCrossedDiamond(gray, width, height, x, y - gap * 1.5f,
-                    gap, shaft, direction, true)) return true;
+                    gap, shaft, direction, true, -1, true)) return true;
         }
         return false;
     }
@@ -2121,12 +2121,12 @@ final class ArtificialHarmonics {
     static boolean shaftCrossedDiamond(
             byte[] gray, int width, int height, float x, float y, float gap, int shaft,
             int direction, boolean allowSplitCounter) {
-        return shaftCrossedDiamond(gray, width, height, x, y, gap, shaft, direction, allowSplitCounter, -1);
+        return shaftCrossedDiamond(gray, width, height, x, y, gap, shaft, direction, allowSplitCounter, -1, false);
     }
 
     private static boolean shaftCrossedDiamond(
             byte[] gray, int width, int height, float x, float y, float gap, int shaft,
-            int direction, boolean allowSplitCounter, int thirdBeamTip) {
+            int direction, boolean allowSplitCounter, int thirdBeamTip, boolean unlabelled) {
         for (int cy = Math.round(y - gap * .32f); cy <= Math.round(y + gap * .32f); cy++)
             for (int cx = Math.round(x - gap * .4f); cx <= Math.round(x + gap * .4f); cx++) {
                 int distance = (shaft - cx) * direction;
@@ -2154,6 +2154,7 @@ final class ArtificialHarmonics {
                             outside += paper;
                         }
                     if (outline < 11 || outside < 6 || exposedSides < 3) continue;
+                    if (unlabelled && direction > 0 && !hollowSides(gray, width, height, cx, cy, radius)) continue;
                     boolean rule = false;
                     for (int row = Math.round(cy - radius); row <= Math.round(cy + radius); row++)
                         if (HarmonicDiamondRaster.horizontalRule(gray, width, height, row, cx, radius)) {
@@ -2170,6 +2171,26 @@ final class ArtificialHarmonics {
                 }
             }
         return false;
+    }
+
+    // A beam or tremolo crossing a rule can enclose a wedge of paper.
+    // Only upstems carry beams above their notes, where an unlabelled touch
+    // would be. Each side must separate the inside from the outside
+    // along the same ray. Unrelated dark and light probes cannot supply it.
+    static boolean hollowSides(byte[] gray, int width, int height, int cx, int cy, float radius) {
+        for (int dx : ProbeSigns.VALUES) {
+            sides: for (int dy : ProbeSigns.VALUES) {
+                for (int i = 1; i <= 3; i++) {
+                    float px = dx * radius * (i * .25f), py = dy * radius * (1 - i * .25f);
+                    if (dark(gray, width, height, Math.round(cx + px), Math.round(cy + py))
+                            && !dark(gray, width, height, Math.round(cx + px * .55f), Math.round(cy + py * .55f))
+                            && !dark(gray, width, height, Math.round(cx + px * 1.45f), Math.round(cy + py * 1.45f)))
+                        continue sides;
+                }
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean splitDiamondCounter(

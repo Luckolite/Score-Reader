@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "HarmonicSideEvidenceTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Require inside and outside paper on each sloped side before assigning an unlabelled harmonic above a beamed upstem.",
+      "reviewed_app_commit": "21c4fd43bfa15ed33f9794c6b1073340ecf10289",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/HarmonicSideEvidenceTest.java",
+      "source_sha256": "6afa4f3861e6c2922d8a1668226e0491779d0043356ad5849cfeb1335c0b96c7",
+      "source_normalized_sha256": "6afa4f3861e6c2922d8a1668226e0491779d0043356ad5849cfeb1335c0b96c7",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HarmonicSideEvidenceTest.java",
+      "standalone_sha256": "962f2cf39a25f4c2d467a93fa919cfda3217b050e6a8e900f72cabc3e4859d2f",
+      "standalone_normalized_sha256": "962f2cf39a25f4c2d467a93fa919cfda3217b050e6a8e900f72cabc3e4859d2f"
+    },
     "OpeningRuleOwnershipTest.java": {
       "license": "Apache-2.0",
       "review_note": "Require full containment within the heavy repeat bar and agreement on both rasters before rejecting a note mask.",
@@ -5854,15 +5865,15 @@
         "scope": "Unbeamed artificial-harmonic repair. Production diffs match. Existing desktop adapter calls the shared recognizer."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArtificialHarmonics.java",
-      "source_sha256": "7cea90409dfabfcd5a1f5d7040ee5a1ea1f48eabe6c7103d3c36f3f86a7a4e5c",
-      "reviewed_app_commit": "35cd0dc0947fbc75737735313058d295e8f0d25b",
-      "source_normalized_sha256": "7cea90409dfabfcd5a1f5d7040ee5a1ea1f48eabe6c7103d3c36f3f86a7a4e5c",
+      "source_sha256": "ddf4ac3d04c4a0dd7f3d4ff42c8db09018a0a0c48ad986580d7eb6315382a321",
+      "reviewed_app_commit": "21c4fd43bfa15ed33f9794c6b1073340ecf10289",
+      "source_normalized_sha256": "ddf4ac3d04c4a0dd7f3d4ff42c8db09018a0a0c48ad986580d7eb6315382a321",
       "reviewed_app_state": "Reviewed uncommitted app902 source on released app901; origin app commit retained.",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Keep paired hollow half notes when their registered contours agree on each available raster despite a weak rule-crossed diamond match.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ArtificialHarmonics.java",
-      "standalone_sha256": "30672860b58fe4726b78b96323376e48a19d685a7d18b615e79259bede400eb7",
-      "standalone_normalized_sha256": "30672860b58fe4726b78b96323376e48a19d685a7d18b615e79259bede400eb7",
+      "standalone_sha256": "d9c19830ba314eb7e1a7c05f9d8eb47b77ccf757a17f385493e29021bf596917",
+      "standalone_normalized_sha256": "d9c19830ba314eb7e1a7c05f9d8eb47b77ccf757a17f385493e29021bf596917",
       "current_source_review": "Conservative third-touch recognition and retained harmonic pitch offsets match. Standalone also retains its existing key-aware audio event projection. The combined audit sources match after normalizing line endings and the Java namespace.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -5884,7 +5895,8 @@
       },
       "notation_review": "Protect filled chord members from diamond harmonic suppression with agreeing source and prepared ink.",
       "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads.",
-      "opening_ink_review": "Apply the same outline and staff rule tests before enclosed-counter scanning."
+      "opening_ink_review": "Apply the same outline and staff rule tests before enclosed-counter scanning.",
+      "unlabelled_touch_review": "Require inside and outside paper on each sloped side before assigning an unlabelled harmonic above a beamed upstem."
     },
     "AttachedApproachBranches.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AttachedApproachBranches.java",
