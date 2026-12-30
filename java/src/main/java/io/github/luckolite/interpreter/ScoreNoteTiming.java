@@ -1491,8 +1491,7 @@ public final class ScoreNoteTiming {
             return advanceDurationBeats(target);
         // A displaced chord can split in the proximity groups even though its
         // shaft is proved. Contact alone never implies a shared duration.
-        if (pairedSession != null && target.staffCount() == 1 && target.beamCount() > 0
-                && pairedSession.attackChordColumns.containsKey(target)
+        if (pairedSession != null && target.staffCount() == 1 && !pairedSession.attackChordColumns.isEmpty()
                 && ScoreRhythmGeometry.leadingRest(groups) > 0
                 && closedShaftRhythm(attackRhythmGroups(measureVoice(target, notes)), groups.size(),
                         pairedSession.attackChordColumns, safeBeats))
@@ -1511,17 +1510,29 @@ public final class ScoreNoteTiming {
             java.util.Map<ScoreNoteEvent, ScoreNoteEvent> columns, double beats) {
         if (attacks.size() >= ordinaryCount || !ScoreRhythmGeometry.completePrintedRestRhythm(attacks, beats))
             return false;
+        // An explicit closing value can be halved when proximity splits an
+        // earlier shaft. Keep the attack clock if the remaining chords are
+        // already aligned and every head independently agrees on its value.
+        var last = attacks.get(attacks.size() - 1);
+        var tail = last.notes.get(0);
+        boolean explicitClose = tail.beamCount() == 0 && tail.unbeamedDurationBeats() > 0;
         for (var chord : attacks) {
             var first = chord.notes.get(0);
             var owner = columns.get(first);
-            if (owner == null || chord.notes.size() < 2 || first.stemDirection() == 0) return false;
+            if (chord.notes.size() < 2 || owner == null && !explicitClose) return false;
+            int direction = first.stemDirection();
             for (var n : chord.notes) {
-                if (columns.get(n) != owner || n.beamCount() == 0 || n.beamCount() != first.beamCount()
-                        || n.stemDirection() != first.stemDirection() || n.tupletDivisor() != 1
-                        || n.augmentationDots() != first.augmentationDots()
+                if (owner == null && Math.abs(n.positionInMeasure() - chord.position) > SAME_ONSET_POSITION)
+                    return false;
+                if (direction == 0 && owner == null) direction = n.stemDirection();
+                if (columns.get(n) != owner || n.beamCount() != first.beamCount()
+                        || n.beamCount() == 0 && (chord != last || n.unbeamedDurationBeats() != tail.unbeamedDurationBeats())
+                        || n.stemDirection() != direction && (owner != null || n.stemDirection() != 0)
+                        || n.tupletDivisor() != 1 || n.augmentationDots() != first.augmentationDots()
                         || n.leadingRestBeats() != first.leadingRestBeats()
                         || n.followingRestBeats() != first.followingRestBeats()) return false;
             }
+            if (direction == 0) return false;
         }
         return true;
     }

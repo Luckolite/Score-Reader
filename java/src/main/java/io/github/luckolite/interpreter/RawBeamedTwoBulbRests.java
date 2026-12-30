@@ -708,6 +708,15 @@ final class RawBeamedTwoBulbRests {
                 }
             }
             boolean rowStart = i > 0 && bar.left() < bars.get(i - 1).left() && bar.top() > bars.get(i - 1).top();
+            if (alias == null && v.size() == 6) {
+                var entrance = hookedEntrance(v, priorRest, bar, rowStart, labels, prepared, original, width, height);
+                if (entrance != null) {
+                    if (result == null) result = new ArrayList<>(rests);
+                    if (priorRest != null) result.remove(priorRest);
+                    result.add(entrance);
+                    continue;
+                }
+            }
             boolean repeated = alias == null && repeatedColumns(v, span, gap)
                     && (priorRest == null || priorRest.kind() == ScoreRestEvent.Kind.LITERAL
                     && priorRest.positionInMeasure() < a.positionInMeasure());
@@ -869,6 +878,69 @@ final class RawBeamedTwoBulbRests {
         result.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
                 .thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return List.copyOf(result);
+    }
+
+    // A later stroke can still be assigned to the wrong chord, so confirm
+    // this entrance independently of the closing duration. Use the upper
+    // head's printed rule when the pitch interval gives an impossible gap.
+    private static ScoreRestEvent hookedEntrance(List<ScoreNoteEvent> notes, ScoreRestEvent prior,
+            MeasureRegion bar, boolean rowStart, byte[] labels, byte[] ready, byte[] raw, int w, int h) {
+        var a = notes.get(0);
+        var b = notes.get(1);
+        var u = a.pageY() < b.pageY() ? a : b;
+        float left = bar.left() * w, span = (bar.right() - bar.left()) * w;
+        float x = left + u.positionInMeasure() * span, y = u.pageY() * h;
+        float next = left + notes.get(2).positionInMeasure() * span;
+        float estimate = (bar.bottom() - bar.top()) * h / 8.3f;
+        if (!(estimate >= 8 && estimate <= 28 && x - left >= 1.4f * estimate && x - left <= 5.5f * estimate
+                && next - x >= 1.9f * estimate && next - x <= 4.3f * estimate)
+                || (notes.get(4).positionInMeasure() - notes.get(3).positionInMeasure()) * span < estimate
+                || (notes.get(5).positionInMeasure() - notes.get(4).positionInMeasure()) * span > .4f * estimate
+                || u.staffStep() < -2 || u.staffStep() > 4
+                || prior != null && (prior.kind() != ScoreRestEvent.Kind.LITERAL
+                || prior.positionInMeasure() >= a.positionInMeasure())) return null;
+        for (int j = 0; j < 4; j++) {
+            var n = notes.get(j);
+            if (n.stemDirection() < 0 || n.tiedFromPrevious() || n.augmentationDots() != 0
+                    || n.beamCount() < (j < 2 ? 2 : 1) || n.beamCount() > 2
+                    || Math.abs(n.positionInMeasure() - notes.get(j ^ 1).positionInMeasure()) * span > .35f * estimate)
+                return null;
+        }
+        int interval = Math.abs(a.staffStep() - b.staffStep());
+        float measured = 2 * Math.abs(a.pageY() - b.pageY()) * h / interval;
+        float floor = y + u.staffStep() * .5f * estimate;
+        var p = PrintedDirectionStaff.printedRules(ready, w, h, x, floor, estimate);
+        var q = PrintedDirectionStaff.printedRules(raw, w, h, x, floor, estimate);
+        float g;
+        if (p != null && q != null && Math.abs(p[0] - q[0]) <= .18f * estimate
+                && Math.abs(p[1] - q[1]) <= .07f * estimate) {
+            g = p[1];
+            floor = p[0];
+        } else {
+            if (u.staffStep() != Math.max(a.staffStep(), b.staffStep())
+                    || !(measured >= .78f * estimate && measured <= 1.22f * estimate)) return null;
+            g = measured;
+            floor = y + u.staffStep() * .5f * g;
+        }
+        if (!(g >= 9 && g <= 26)) return null;
+        boolean clipped = rowStart && x - left < 2.55f * g;
+        float begin = clipped ? left - 2 * g : left;
+        var glyph = dyadPrefixInk(labels, ready, raw, w, h, begin, x - begin, floor, g, clipped, false, clipped);
+        if (glyph == null || glyph.right() >= x - .45f * g || prior != null
+                && Math.abs(left + prior.positionInMeasure() * span - glyph.upper().x()) > .5f * g) return null;
+        if (!ruledOpeningHook(ready, raw, w, h, x, next, y, g)) {
+            float lean = (x - left - (u == a ? b : a).positionInMeasure() * span)
+                    / (Math.abs(a.pageY() - b.pageY()) * h);
+            if (Math.abs(lean) < .03f) {
+                var upper = notes.get(2).pageY() < notes.get(3).pageY() ? notes.get(2) : notes.get(3);
+                if (upper.staffStep() != u.staffStep()) return null;
+                lean = (y - upper.pageY() * h) / (next - x);
+            }
+            if (!(Math.abs(lean) <= .18f) || !ruledOpeningHook(ready, raw, w, h, x + 2.5f * lean * g, next, y, g))
+                return null;
+        }
+        return new ScoreRestEvent(u.measureIndex(), Math.max(0, glyph.upper().x() - left) / span,
+                (glyph.top() + glyph.bottom()) * .5f / h, (glyph.bottom() - glyph.top() + 1f) / h, 0, 1, .25);
     }
 
     // The first beat can be read before the closing voices resolve. The

@@ -308,4 +308,27 @@ public class RuledOpeningHookTest {
                 labels,page,page.clone(),W,H,repaired));
     }
 
+
+    @Test public void openingRestAndHookDoNotDependOnTerminalChordTiming() {
+        draw(true, true, false, false);
+        notes.subList(6, notes.size()).clear();
+        notes.set(1, notes.get(1).withBeamAndStem(2, 1, 0));
+        notes.set(2, notes.get(2).withBeamAndStem(1, 1, 0));
+        var start = List.copyOf(notes);
+        var raw = page.clone();
+        var bars = List.of(new MeasureRegion(50f/W, 370f/W, .16f, .90f));
+        var found = RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                List.of(), notes, bars, labels, page, raw, W, H, repaired);
+        assertEquals(1, found.size());
+        assertEquals(.25, found.get(0).durationBeats(), 0);
+        assertEquals(start, notes);
+        assertTrue(repaired.isEmpty());
+        for (int y = 77; y <= 87; y++) Arrays.fill(raw, y*W+106, y*W+119, (byte)240);
+        assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                List.of(), notes, bars, labels, page, raw, W, H, repaired).isEmpty());
+        raw = page.clone();
+        for (int y = 80; y <= 88; y++) Arrays.fill(raw, y*W+65, y*W+74, (byte)240);
+        assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                List.of(), notes, bars, labels, page, raw, W, H, repaired).isEmpty());
+    }
 }

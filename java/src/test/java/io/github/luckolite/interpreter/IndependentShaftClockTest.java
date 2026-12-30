@@ -102,4 +102,25 @@ public final class IndependentShaftClockTest {
             assertEquals(.25, ScoreNoteTiming.resolvedWrittenDurationBeats(notes.get(2), notes, 2), .0001);
         }
     }
+
+    @Test public void verifiedMiddleAttackDoesNotShortenTheExplicitClosingChord() {
+        var notes = List.of(
+                note(.20f, 1, 2).withLeadingRest(.25f).withStemDirection(0),
+                note(.20f, 5, 2).withLeadingRest(.25f),
+                note(.47f, 5, 1), note(.495f, 1, 1),
+                note(.79f, 1, 0).withBeamDotsAndStem(0, 0, 1, 1),
+                note(.79f, 5, 0).withBeamDotsAndStem(0, 0, 1, 1));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .2f, .8f)), notes);
+        for (var status : List.of(ScoreClockContextSource.Status.SOURCE_PREMISE,
+                ScoreClockContextSource.Status.OBSERVATION)) {
+            var page = withContacts(score, status, List.of(List.of(2, 3)));
+            try (var session = ScoreNoteTiming.beginTimingSession(page)) {
+                boolean proved = status == ScoreClockContextSource.Status.SOURCE_PREMISE;
+                for (var n : notes.subList(4, 6)) {
+                    assertEquals(proved ? 1 : 1.5, ScoreNoteTiming.beatInMeasure(n, notes, 2), .0001);
+                    assertEquals(proved ? 1 : .5, ScoreNoteTiming.resolvedWrittenDurationBeats(n, notes, 2), .0001);
+                }
+            }
+        }
+    }
 }

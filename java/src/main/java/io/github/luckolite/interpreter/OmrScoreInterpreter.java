@@ -48740,6 +48740,51 @@ final class OmrScoreInterpreter {
 
     // Two slashes on the shared stem of a chord can be segmented as extra heads.
     // Look for the same diagonal gap separating two short strokes on both planes.
+    // On dark scans the two cuts can fill a single oval mask.
+    // Require four articulation dots and two reversals on each edge
+    // of the same shaft, with edge contrast in both exposures.
+    static boolean denseDyadCuts(byte[] ink, byte[] raw, int w, int h,
+            int cx, int cy, int bottom, int column, int size, float lean) {
+        if (size < 11 || size > 48 || cx < size || cx + size >= w
+                || cy < size || bottom < cy + size || bottom + 2 * size >= h
+                || column < size + 1 || column + 2 * size >= w
+                || !(Math.abs(lean) <= .35f) || ink == raw || !sameRaster(ink, raw) || ink.length != (long) w * h) return false;
+        int start = bottom + Math.round(.30f * size);
+        int end = bottom + Math.round(1.18f * size);
+        if (!dotRows(ink, w, column, start, end, size, 0)
+                && !dotRows(raw, w, column, start, end, size, 0)) return false;
+        for (int axis = cx - 1; axis <= cx + 1; axis++) {
+            int side = Math.round(.41f * size);
+            int phase = 0, count = 0, last = 0;
+            for (int y = cy - Math.round(.8f * size); y <= cy + Math.round(.56f * size); y++) {
+                int mid = y * w + axis - Math.round(lean * (y - cy));
+                if ((ink[mid] & 255) > 145 || (raw[mid] & 255) > 145) break;
+                boolean inclined = false;
+                for (int k = Math.round(.28f * size); k <= side; k++) {
+                    int a = mid + ((phase & 1) == 0 ? k : -k);
+                    int b = 2 * mid - a;
+                    if ((ink[a] & 255) < 125 && (raw[a] & 255) < 125
+                            && (ink[b] & 255) - (ink[a] & 255) >= 32
+                            && (raw[b] & 255) - (raw[a] & 255) >= 25) {
+                        inclined = true;
+                        break;
+                    }
+                }
+                if (!inclined) {
+                    count = 0;
+                    continue;
+                }
+                if (++count < Math.max(2, Math.round(.11f * size))) continue;
+                if (phase > 0 && y - last > .55f * size) break;
+                if (++phase == 4) return true;
+                last = y;
+                count = 0;
+            }
+        }
+        return false;
+    }
+
+
     // A divided chord and two independently segmented heads share the
     // same stroke evidence. Measure the two heads together but require
     // the suspected fragment to sit on the actual shaft, even under skew.
@@ -48747,25 +48792,28 @@ final class OmrScoreInterpreter {
             Component mark, Component upper, Component[] heads, int index, float gap,
             Map<Component,Integer> owners) {
         if (gap < 8 || gap > 32 || raw == ink || !sameRaster(ink,raw)
-                || upper.area < .6f*gap*gap || mark.area > .95f*upper.area
+                || upper.area < .6f*gap*gap || mark.area > 1.45f*upper.area
                 || upper.centerY-mark.centerY < .95f*gap || upper.centerY-mark.centerY > 2.75f*gap
                 || mark.centerX-upper.centerX < .25f*gap || mark.centerX-upper.centerX > .85f*gap)
             return false;
+        boolean dense = mark.area > .95f*upper.area;
         for (int i=index+1; i<heads.length; i++) {
             var lower = heads[i];
             float rise = lower.centerY-upper.centerY;
             if (rise > 3.1f*gap) break;
-            if (rise < 1.35f*gap || Math.abs(upper.centerX-lower.centerX) > .28f*gap
+            if (rise < 1.35f*gap || Math.abs(upper.centerX-lower.centerX) > (dense ? .38f : .28f)*gap
                     || lower.area < .6f*gap*gap) continue;
             int width = (upper.maxX-upper.minX+lower.maxX-lower.minX+3)/2;
             int right = (upper.maxX+lower.maxX+1)/2;
             if (width < gap || width > 1.7f*gap || upper.minY-mark.maxY < .16f*width
                     || upper.minY-mark.maxY > 1.25f*width
-                    || !dottedDyadCuts(ink,raw,w,h,right,upper.minY,lower.maxY,width)) continue;
+                    || !dense && !dottedDyadCuts(ink,raw,w,h,right,upper.minY,lower.maxY,width)) continue;
             var shaft = fittedDyadShaft(ink,raw,w,h,upper,lower,gap,32);
             if (shaft == null) continue;
             float at = shaft.x - shaft.lean*(mark.centerY-Math.round(upper.centerY-3.25f*gap));
             if (Math.abs(at-mark.centerX) > .22f*gap) continue;
+            if (dense && !denseDyadCuts(ink,raw,w,h,Math.round(at),
+                    Math.round(mark.centerY),lower.maxY,Math.round(lower.centerX),Math.min(width,mark.maxX-mark.minX+2),shaft.lean)) continue;
             if (owners != null) {
                 owners.put(upper,1);
                 owners.put(lower,1);
@@ -87005,7 +87053,7 @@ final class OmrScoreInterpreter {
                 var lo = notes.get(j);
                 float rise=lo.head.centerY-up.head.centerY;
                 float skew=Math.abs(up.head.centerX-lo.head.centerX);
-                if (rise < 1.35f*gap || rise > 3.1f*gap || skew > .28f*gap
+                if (rise < 1.35f*gap || rise > 3.1f*gap || skew > .38f*gap
                         || !Integer.valueOf(1).equals(cuts.get(lo.head)) || !plainStemMember(lo.event)
                         || lo.event.staffCount()!=1 || fittedDyadShaft(ink,raw,w,h,up.head,lo.head,gap,32)==null)
                     continue;

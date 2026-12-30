@@ -195,4 +195,26 @@ public final class CrossedDyadStrokesTest {
         Arrays.fill(raw,54*WIDTH,63*WIDTH,(byte)230);
         assertNull(method.invoke(null,ink,raw,WIDTH,HEIGHT,lower,heads,14f));
     }
+
+    @Test public void compactTremoloRequiresTwoCutsAndFourDots() {
+        int w = 144, y = 54, x = 70;
+        byte[] a = new byte[w*w];
+        Arrays.fill(a, (byte) 245);
+        for (int row=36; row<=68; row++) a[row*w+x] = 20;
+        for (int band=0; band<4; band++) {
+            int start = 43 + band*5;
+            int side = band%2 == 0 ? 5 : -5;
+            for (int row=start; row<start+3; row++) a[row*w+x+side] = 20;
+        }
+        for (int i=0; i<4; i++)
+            for (int row=111; row<=114; row++)
+                Arrays.fill(a, row*w+x-13+i*8, row*w+x-10+i*8, (byte)20);
+        assertTrue(OmrScoreInterpreter.denseDyadCuts(a,a.clone(),w,w,x,y,100,x,16,0));
+        byte[] blank=a.clone();
+        for (int row=111; row<=114; row++)
+            Arrays.fill(blank, row*w+x-13, row*w+x-10, (byte)245);
+        assertFalse(OmrScoreInterpreter.denseDyadCuts(blank,blank.clone(),w,w,x,y,100,x,16,0));
+        for (int row=53; row<=55; row++) a[row*w+x+5]=(byte)245;
+        assertFalse(OmrScoreInterpreter.denseDyadCuts(a,blank,w,w,x,y,100,x,16,0));
+    }
 }
