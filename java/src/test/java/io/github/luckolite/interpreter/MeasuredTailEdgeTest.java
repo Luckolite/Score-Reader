@@ -197,4 +197,48 @@ public class MeasuredTailEdgeTest {
         method.invoke(null, printed, events, pair, pair.clone(), W, H, admissions, routes);
         assertEquals(expected, events);
     }
+
+    @Test public void chordRestsPreserveOnlyOpticallySharedBeams() throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var box = component.getDeclaredConstructors()[0];
+        box.setAccessible(true);
+        var note = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                .getDeclaredConstructors()[0];
+        note.setAccessible(true);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("alignBeamedDyadPairs", List.class,
+                List.class, byte[].class, byte[].class, int.class, int.class, java.util.Map.class);
+        method.setAccessible(true);
+        for (boolean hook : new boolean[]{false, true}) {
+            var ink = white();
+            for (int y = 68; y < 75; y++) Arrays.fill(ink, y*W+106, y*W+143, (byte)12);
+            for (int y = 79; y < 86; y++) Arrays.fill(ink, y*W+(hook ? 133 : 106), y*W+143, (byte)12);
+            for (int y = 68; y <= 122; y++) ink[y*W+106] = ink[y*W+142] = 14;
+            var printed = new java.util.ArrayList<Object>();
+            var events = new java.util.ArrayList<ScoreNoteEvent>();
+            for (int j = 0; j < 4; j++) {
+                int x = j < 2 ? 100 : 136, y = j % 2 == 0 ? 110 : 122;
+                int beams = j == 2 || j == 0 && !hook ? 2 : 1;
+                var e = new ScoreNoteEvent(0, x / 220f, -2*(j%2), 0, 1, y / (float)H, false, 0, beams);
+                if (!hook) e = j < 2 ? e.withLeadingRest(.25f) : e.withFollowingRest(.5f);
+                events.add(e);
+                var c = box.newInstance(130, x-7, x+7, y-5, y+5, (float)x, (float)y);
+                printed.add(note.newInstance(e, c, GAP));
+            }
+            var before = List.copyOf(events);
+            var changes = new java.util.IdentityHashMap<>();
+            method.invoke(null, printed, events, ink, white(), W, H, changes);
+            assertEquals(before, events);
+            var other = ink.clone();
+            for (int y=79; y<86; y++) Arrays.fill(other, y*W+107, y*W+142, (byte)(hook ? 12 : 246));
+            method.invoke(null, printed, events, ink, other, W, H, changes);
+            assertEquals(before, events);
+            events.set(3, before.get(3).withStemDirection(-1));
+            method.invoke(null, printed, events, ink, ink.clone(), W, H, changes);
+            assertTrue(changes.isEmpty());
+            events.set(3, before.get(3));
+            method.invoke(null, printed, events, ink, ink.clone(), W, H, changes);
+            for (int j = 0; j < 4; j++)
+                assertEquals(before.get(j).withBeamAndStem(j < 2 && hook ? 1 : 2, 1, 0), events.get(j));
+        }
+    }
 }

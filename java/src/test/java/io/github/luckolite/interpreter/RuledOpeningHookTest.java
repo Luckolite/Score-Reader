@@ -145,6 +145,15 @@ public class RuledOpeningHookTest {
         assertTrue(exchange((q,g)-> {fail(); return false;}).isEmpty());
     }
 
+    @Test public void clippedOpeningRestNeedsASeparateClef() {
+        draw(true,true,false,true);
+        var frame = new OmrMeasurePostProcessor.StaffRun(66,130,G,4,370,List.of(),0);
+        assertEquals(79, OmrMeasurePostProcessor.protectOpeningSixteenth(labels,page,W,H,frame,31,79,90));
+        for (int y=68; y<=128; y++) Arrays.fill(labels, y*W+12, y*W+42, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        assertTrue(OmrMeasurePostProcessor.protectOpeningSixteenth(labels,page,W,H,frame,31,79,90)<61);
+        assertEquals(79, OmrMeasurePostProcessor.protectOpeningSixteenth(labels,page,W,H,frame,31,79,81));
+    }
+
     @Test public void preservesAnInsetRestWithoutExtendingAcrossTheClef() {
         draw(true,true,false,true);
         var frame = new OmrMeasurePostProcessor.StaffRun(66,130,G,4,370,List.of(),0);

@@ -10822,7 +10822,7 @@ final class OmrMeasurePostProcessor {
             int rawLeft, int playableLeft, int firstHead) {
         if (gray == null || labels == null || gray.length != (long)w*h || labels.length != gray.length
                 || firstHead < playableLeft || firstHead-playableLeft > staff.gap
-                || playableLeft-rawLeft < 4*staff.gap) return playableLeft;
+                || playableLeft-rawLeft < 2.65f*staff.gap) return playableLeft;
         float bottom = staff.bottom + staff.slope*(playableLeft-w*.5f), gap = staff.gap;
         if (staff.track != null) {
             var phase = staff.track.at(playableLeft);
@@ -10833,8 +10833,20 @@ final class OmrMeasurePostProcessor {
         float left = Math.max(rawLeft+2.8f*gap, playableLeft-3.2f*gap);
         var glyph = RawBeamedTwoBulbRests.dyadPrefixInk(labels,gray,gray,w,h,left,
                 firstHead-left+.45f*gap,bottom,gap,false);
-        if (glyph == null || glyph.right()>=playableLeft
-                || glyph.left()<rawLeft+2.6f*gap) return playableLeft;
+        if (playableLeft-rawLeft < 4*staff.gap || glyph == null || glyph.right() >= playableLeft
+                || glyph.left() < rawLeft + 2.6f * gap) {
+            // When the edge bisects the rest, the head limits the search
+            // on the right. Demand a distinct clef mask to its left.
+            left = Math.max(rawLeft + 1.1f * gap, playableLeft - 3.2f * gap);
+            glyph = RawBeamedTwoBulbRests.dyadPrefixInk(labels, gray, gray, w, h, left,
+                    firstHead - left + .45f * gap, bottom, gap, false);
+            if (glyph == null || glyph.left() < rawLeft + 1.25f * gap
+                    || glyph.left() >= playableLeft || glyph.right() < playableLeft
+                    || glyph.right() >= firstHead
+                    || countLabel(labels, w, h, CLEF_OR_KEY, Math.round(glyph.left() - 3.5f * gap),
+                            Math.round(glyph.left() - .25f * gap), Math.round(bottom - 4 * gap),
+                            Math.round(bottom)) < .9f * gap * gap) return playableLeft;
+        }
         return Math.min(playableLeft,Math.round(glyph.left()-.42f*gap));
     }
 

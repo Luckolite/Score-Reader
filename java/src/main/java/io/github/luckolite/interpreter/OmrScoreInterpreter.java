@@ -15005,6 +15005,7 @@ final class OmrScoreInterpreter {
             }
             i++;
         }
+        alignBeamedDyadPairs(printed, notes, gray, raw, w, h, repaired);
         dyadRestPairs(printed, notes, bars, existing, recovered, labels, gray, raw, w, h, repaired);
         inclinedHookPairs(printed, notes, gray, raw, w, h, admissions, routes);
         inclinedDottedStacks(printed, notes, gray, raw, w, h, admissions, routes);
@@ -15089,6 +15090,82 @@ final class OmrScoreInterpreter {
         }
         if (paired >= count * .90f) return 2;
         return paired == 0 && single >= count * .95f ? 1 : 0;
+    }
+
+    // A rest belongs to the whole chord. It need not prevent the heads
+    // on a single continuous shaft from sharing the upper head's beam.
+    private static void alignBeamedDyadPairs(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            byte[] gray, byte[] raw, int w, int h, Map<Component, Integer> repaired) {
+        for (int i = 0; i + 3 < notes.size(); i++) {
+            var first = notes.get(i);
+            if (first.staffCount() != 1 || first.measureIndex() != notes.get(i+3).measureIndex()
+                    || first.beamCount() < 1 || first.beamCount() > 2) continue;
+            int a = first.staffStep() > notes.get(i+1).staffStep() ? i : i+1;
+            int b = notes.get(i+2).staffStep() > notes.get(i+3).staffStep() ? i+2 : i+3;
+            int c = a == i ? i+1 : i, d = b == i+2 ? i+3 : i+2;
+            var u = notes.get(a); var v = notes.get(b);
+            var l = notes.get(c); var r = notes.get(d);
+            if (u.staffStep() != v.staffStep() || l.staffStep() != r.staffStep()
+                    || u.staffStep() - l.staffStep() < 2 || u.staffStep() - l.staffStep() > 6
+                    || v.beamCount() != 2 || r.beamCount() != 1 || l.beamCount() != 1
+                    || u.beamCount() != 1 && u.beamCount() != 2
+                    || u.leadingRestBeats() != l.leadingRestBeats() || v.followingRestBeats() != r.followingRestBeats()
+                    || !unopposedDyadMember(u) || !unopposedDyadMember(v) || !unopposedDyadMember(l) || !unopposedDyadMember(r)
+                    || u.followingRestBeats() != 0 || l.followingRestBeats() != 0
+                    || v.leadingRestBeats() != 0 || r.leadingRestBeats() != 0) continue;
+            var top = printed.get(a).head; var low = printed.get(c).head;
+            var next = printed.get(b).head; var last = printed.get(d).head;
+            float gap = printed.get(a).staffGap;
+            if (!(gap >= 9 && gap <= 24) || next.centerX - top.centerX < 1.8f * gap
+                    || next.centerX - top.centerX > 4.5f * gap
+                    || i > 0 && first.measureIndex() == notes.get(i-1).measureIndex()
+                            && top.centerX - printed.get(i-1).head.centerX < gap
+                    || i+4 < notes.size() && first.measureIndex() == notes.get(i+4).measureIndex()
+                            && printed.get(i+4).head.centerX - next.centerX < gap) continue;
+            var firstStem = attachedRawStem(raw, w, h, low, gap);
+            var lastStem = attachedRawStem(raw, w, h, last, gap);
+            if (firstStem != null && firstStem[2] > 0 || lastStem != null && lastStem[2] > 0) continue;
+            if (u.beamCount() == 2) {
+                if (u.leadingRestBeats() == 0 && v.followingRestBeats() == 0
+                        || sharedDyadLevel(gray, raw, w, h, top, next, low, last, gap, false, 32) != 2) continue;
+            } else {
+                var left = fittedDyadShaft(gray, raw, w, h, top, low, gap, 32);
+                var right = fittedDyadShaft(gray, raw, w, h, next, last, gap, 32);
+                if (left == null || right == null || Math.abs(left.lean - right.lean) > .10f
+                        || !backwardDyadBands(gray, raw, w, left.x, right.x, top.centerY, next.centerY, gap)) continue;
+            }
+            for (int j = i; j < i + 4; j++) {
+                int level = j < i+2 ? u.beamCount() : 2;
+                notes.set(j, notes.get(j).withBeamAndStem(level, 1, 0));
+                repaired.put(printed.get(j).head, level);
+            }
+            i += 3;
+        }
+    }
+
+    private static boolean unopposedDyadMember(ScoreNoteEvent n) {
+        return n.staffCount() == 1 && n.stemDirection() >= 0 && !n.tiedFromPrevious()
+                && n.boundaryTies() == 0 && n.unbeamedDurationBeats() == 0
+                && NoteOrnament.tremoloBeams(n.articulations()) == 0
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !n.crossStaffBeam() && n.tupletDivisor() == 1 && n.augmentationDots() == 0
+                && !ScoreNoteTiming.grace(n);
+    }
+
+    private static boolean backwardDyadBands(byte[] gray, byte[] raw, int w, int a, int b,
+            float ay, float by, float gap) {
+        if (b-a < 1.65f * gap || Math.abs(by-ay) > .22f * (b-a)) return false;
+        int pad = Math.round(.25f*gap), hook = 0, single = 0, missing = 0;
+        for (int x = a+pad; x <= b-pad; x++) {
+            float y = ay + (by-ay)*(x-a)/(b-a);
+            if (twoDyadBands(gray, raw, w, x, y, gap, 132)) {
+                if (b-x > 1.1f * gap) return false;
+                hook++;
+            } else if (hook == 0 && singleDyadBand(gray, w, x, y, gap)
+                    && singleDyadBand(raw, w, x, y, gap)) single++;
+            else if (++missing > .16f*gap) return false;
+        }
+        return single >= .8f * gap && hook >= .28f * gap;
     }
 
     private static boolean singleDyadBand(byte[] gray, int w, int x, float y, float gap) {

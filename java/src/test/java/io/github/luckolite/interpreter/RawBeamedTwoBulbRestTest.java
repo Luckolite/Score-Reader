@@ -395,6 +395,16 @@ public class RawBeamedTwoBulbRestTest {
         var rests = List.of(new ScoreRestEvent(0, .275f, .5f, .35f, 0, 1, 1),
                 new ScoreRestEvent(0, .65f, .5f, .35f, 0, 1, .5));
         byte[] raw = gray.clone();
+        var remote = new SixteenthRestDetector.Staff(49, 113, 16, 0, 1);
+        var tracked = new SixteenthRestDetector.Staff(49, 113, 16, 0, 1, StaffPitchTrack.linear(w, 92, 16, .05f));
+        var other = new SixteenthRestDetector.Staff(49, 113, 16, 0, 1, StaffPitchTrack.linear(w, 114, 16, .05f));
+        for (var staff : List.of(remote, other))
+            assertSame(rests, RawBeamedTwoBulbRests.confirmRepeatedSixteenths(
+                    rests, bars, List.of(staff), labels, gray, raw, w, h));
+        var aligned = RawBeamedTwoBulbRests.confirmRepeatedSixteenths(
+                rests, bars, List.of(tracked), labels, gray, raw, w, h);
+        assertEquals(.25, aligned.get(0).durationBeats(), 0);
+        assertEquals(.25, aligned.get(1).durationBeats(), 0);
         var found = RawBeamedTwoBulbRests.confirmRepeatedSixteenths(
                 rests, bars, staffs, labels, gray, raw, w, h);
         assertEquals(.25, found.get(0).durationBeats(), 0);

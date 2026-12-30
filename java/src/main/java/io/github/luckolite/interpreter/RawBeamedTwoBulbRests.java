@@ -387,7 +387,15 @@ final class RawBeamedTwoBulbRests {
             for (var staff : staffs) {
                 float g = staff.gap();
                 if (staff.count() != 1 || !Float.isFinite(mid + span) || !(g >= 9 && g <= 26)
-                        || Math.abs(staff.bottom() - 2 * g - mid) > g || span < 4 * g) continue;
+                        || span < 4 * g) continue;
+                // A tilted line can leave the page-wide staff outside this
+                // bar. Only admit the same tracked row at the bar center.
+                if (Math.abs(staff.bottom() - 2 * g - mid) > g) {
+                    if (staff.pitchTrack() == null) continue;
+                    var local = staff.pitchTrack().at(left + span * .5f);
+                    if (!(Math.abs(local[1] - g) <= .15f * g
+                            && Math.abs(local[0] - 2 * local[1] - mid) <= .55f * g)) continue;
+                }
                 int first = -1;
                 float previous = Float.NEGATIVE_INFINITY;
                 for (int j = start; j < end; j++) {
