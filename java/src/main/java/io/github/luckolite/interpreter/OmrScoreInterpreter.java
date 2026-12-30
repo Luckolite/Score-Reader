@@ -20931,7 +20931,7 @@ final class OmrScoreInterpreter {
                 if (firstInRow && staff.count == 1 && clef != null
                         && (prior == null || prior == 0 || prior == -1)) {
                     pendingSourceFlat = verifiedTrebleFlatPrefix(labels, gray, repeatedSharpSource,
-                            width, height, staff, measure, clef, headerCandidates, heads);
+                            width, height, staff, measure, clef, headerCandidates, heads, Integer.valueOf(-1).equals(prior));
                 }
                 if (clef != null) left = clef.maxX + staff.gap * .2f;
                 float right = Math.min(measure.right() * width, left + staff.gap * 10.5f);
@@ -24105,7 +24105,7 @@ final class OmrScoreInterpreter {
     /** Prove a treble B-flat before a staff-owned first playable measure. */
     private static AccidentalCandidate verifiedTrebleFlatPrefix(byte[] labels,byte[] prepared,byte[] source,
             int width,int height,Staff staff,MeasureRegion measure,Component clef,List<AccidentalCandidate> candidates,
-            List<Component> heads) {
+            List<Component> heads, boolean repeatedFlat) {
         if(!sameRaster(prepared,source)||prepared==source||staff.producedRegions==null
                 || !staff.producedRegions.containsKey(measure) || !completeHeaderTreble(clef,staff))return null;
         for(var region:staff.producedRegions.keySet())
@@ -24136,7 +24136,9 @@ final class OmrScoreInterpreter {
             if(Math.abs(flatPitchCenter(labels,width,candidate,localGap)-(leftPhase-2*localGap))>localGap*.36f)
                 continue;
 
-            if(!pairedHeaderFlatShape(source,prepared,width,height,glyph,localGap))continue;
+            if(!pairedHeaderFlatShape(source,prepared,width,height,glyph,localGap)
+                    && !(repeatedFlat && repeatedFlatCorners(source, prepared, width, height,
+                            glyph.minX, glyph.minY, glyph.maxX, glyph.maxY, localGap)))continue;
 
             var flat=glyph;
             float spacing=localGap;
@@ -24162,6 +24164,26 @@ final class OmrScoreInterpreter {
                         && PrintedFlatGlyph.matches(prepared,width,height,l,t,r,b,gap)
                         && ++witnessed>=2) return true;
             }
+        return false;
+    }
+
+    // At a one-pixel search radius, following the bowl right and down already
+    // consumes both moves. For an inherited flat require that exact paired hit
+    // plus support at the same corner with a shifted top or spine.
+    static boolean repeatedFlatCorners(byte[] source, byte[] prepared, int width, int height,
+            int left, int top, int right, int bottom, float gap) {
+        if (Math.round(gap * .13f) != 1 || !sameRaster(source, prepared) || source == prepared
+                || (long) width * height != source.length || left < 1 || top < 1
+                || right >= width - 1 || bottom >= height - 1) return false;
+        int hits = 0;
+        for (int i = 0; i <= 4; i++) {
+            int x = left + (i == 1 ? -1 : i == 2 ? 1 : 0);
+            int y = top + (i == 3 ? -1 : i == 4 ? 1 : 0);
+            if (PrintedFlatGlyph.matches(source, width, height, x, y, right + 1, bottom + 1, gap)
+                    && PrintedFlatGlyph.matches(prepared, width, height, x, y, right + 1, bottom + 1, gap)) {
+                if (++hits == 3) return true;
+            } else if (i == 0) return false;
+        }
         return false;
     }
 

@@ -191,6 +191,34 @@ final class ExactComponentMembers {
             recordInto(identity, stats, target, builder, records);
         }
 
+        // Large connected regions can contain thousands of horizontal runs.
+        // Sort a prepaid copy by first pixel, preserving producer traversal order.
+        // Raster dimensions and span bounds were validated before packing.
+        private static boolean disjointRuns(long[] spans) {
+            long[] out = new long[spans.length];
+            int[] offsets = new int[256];
+            for (int shift = 32; shift < 64; shift += 8) {
+                Arrays.fill(offsets, 0);
+                for (long span : spans) offsets[(int) (span >>> shift) & 255]++;
+                int next = 0;
+                for (int i = 0; i < offsets.length; i++) {
+                    int count = offsets[i];
+                    offsets[i] = next;
+                    next += count;
+                }
+                for (long span : spans) out[offsets[(int) (span >>> shift) & 255]++] = span;
+                long[] tmp = spans;
+                spans = out;
+                out = tmp;
+            }
+            int end = -1;
+            for (long span : spans) {
+                if ((span >>> 32) <= end) return false;
+                end = (int) span;
+            }
+            return true;
+        }
+
         private void recordInto(
                 Object identity,
                 Stats stats,
@@ -208,6 +236,17 @@ final class ExactComponentMembers {
                 return;
             }
             builder.used = true;
+            int size = builder.runs.size();
+            long[] spans = null;
+            int at = 0;
+            if (size >= 128) {
+                // Four counting passes, their histograms, packing and the final scan.
+                if (!sparse.take(20L * size + 2048, 16L * size + 1152)) {
+                    invalidate();
+                    return;
+                }
+                spans = new long[size];
+            }
             long count = 0, sx = 0, sy = 0;
             int l = width, r = -1, t = height, b = -1;
             for (int[] run : builder.runs) {
@@ -217,17 +256,20 @@ final class ExactComponentMembers {
                     return;
                 }
                 int n = last - first + 1;
-                if (!sparse.take(2L * n + builder.runs.size(), 0)) {
+                if (!sparse.take(2L * n + (spans == null ? size : 0), 0)) {
                     invalidate();
                     return;
                 }
-                // Distinct same-row traversal runs must not overlap. Original IDs are never
-                // renumbered.
-                for (int[] prior : builder.runs) {
-                    if (prior == run) break;
-                    if (prior[0] == y && prior[1] <= last && prior[2] >= first) {
-                        invalidate();
-                        return;
+                if (spans != null) {
+                    int row = y * width;
+                    spans[at++] = ((long) (row + first) << 32) | (row + last);
+                } else {
+                    for (int[] prior : builder.runs) {
+                        if (prior == run) break;
+                        if (prior[0] == y && prior[1] <= last && prior[2] >= first) {
+                            invalidate();
+                            return;
+                        }
                     }
                 }
                 for (int x = first; x <= last; x++)
@@ -243,7 +285,8 @@ final class ExactComponentMembers {
                 t = Math.min(t, y);
                 b = Math.max(b, y);
             }
-            if (count < 3
+            if (spans != null && !disjointRuns(spans)
+                    || count < 3
                     || count != stats.area
                     || l != stats.minX
                     || r != stats.maxX
