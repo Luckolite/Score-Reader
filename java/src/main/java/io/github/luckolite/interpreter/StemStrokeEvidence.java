@@ -469,14 +469,31 @@ final class StemStrokeEvidence {
         float depth = (y - bottom) / gap;
         int ledger = Math.round(depth);
         if (ledger < 1 || ledger > 2 || Math.abs(depth - ledger) > .18f) return -1;
+        return projectedStem(gray, raw, width, x, y, gap, slope, slope, ledger);
+    }
+
+    // The printed staff can bow up under a nearly vertical stem. Sample the
+    // spaces along the rules, but progress up the actual dyad axis.
+    static boolean singleSpaceFlag(byte[] gray, byte[] raw, int width, int height,
+            float x, float y, float gap, float slope, float axis) {
+        return gray != null && raw != null && raw != gray && raw.length == gray.length
+                && gray.length == (long) width * height && gap >= 9 && gap <= 28
+                && Math.abs(slope) >= .08f && Math.abs(slope) <= .28f && Math.abs(axis) <= .14f
+                && x >= 3.5f * gap && x + 3.5f * gap < width && y >= 6 * gap && y + gap < height
+                && projectedStem(gray, raw, width, x, y, gap, slope, axis, 0) == 1;
+    }
+
+    private static int projectedStem(byte[] gray, byte[] raw, int width, float x, float y, float gap,
+            float slope, float axis, int ledger) {
+        float shift = ledger == 0 ? .5f : 0;
         int walls = 0;
-        for (int space = 0; space < ledger + 2; space++) {
+        for (int space = 0; space < Math.max(1, ledger) + 2; space++) {
             int shafts = 0, returns = 0, clear = 0;
             for (int offset = -1; offset <= 1; offset++) {
-                float rise = (space + .5f + offset * .12f) * gap;
+                float rise = (space + .5f + shift + offset * .12f) * gap;
                 int first = -1, last = -1, side = -1, end = -1;
                 for (int k = 0; k <= Math.round(2 * gap); k++) {
-                    int at = Math.round(y - rise + slope * k) * width + Math.round(x + k + slope * rise);
+                    int at = Math.round(y - rise + slope * k) * width + Math.round(x + k + axis * rise);
                     boolean prepared = (gray[at] & 255) < 160, original = (raw[at] & 255) < 135;
                     if (k >= gap && prepared != original && Math.abs((gray[at] & 255) - (raw[at] & 255)) > 155)
                         return -1;
@@ -504,16 +521,17 @@ final class StemStrokeEvidence {
             float dx = (flank == 0 ? -1.15f : 2.2f) * gap;
             int run = 0, away = 0;
             for (int j = Math.round(gap * 1.65f); j <= Math.round(gap * 4.8f); j++) {
-                int at = Math.round(y - j + slope * dx) * width + Math.round(x + dx + slope * j);
+                int at = Math.round(y - j + slope * dx) * width + Math.round(x + dx + axis * j);
                 if ((gray[at] & 255) >= 160 || (raw[at] & 255) >= 135) {
                     run = 0;
                     continue;
                 }
                 if (++run > gap * .48f) return -1;
-                if (Math.abs(j - gap * Math.round(j / gap)) > gap * .31f && ++away > gap * .2f)
+                if (Math.abs(j - gap * (Math.round(j / gap - shift) + shift)) > gap * .31f && ++away > gap * .2f)
                     return -1;
             }
         }
+        if (ledger == 0) return walls == 3 ? 1 : -1;
         if (walls == 0 && ledger == 2) return 0;
         return walls == (3 << (ledger - 1)) ? 1 : -1;
     }

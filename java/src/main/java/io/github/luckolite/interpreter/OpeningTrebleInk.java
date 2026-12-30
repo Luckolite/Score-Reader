@@ -100,6 +100,19 @@ final class OpeningTrebleInk {
         return new Box(left + box.left, top + box.top, left + box.right, top + box.bottom);
     }
 
+    // A loop of the G clef can be segmented as a small note before the
+    // playable region. Require the full clef contour in both exposures.
+    static boolean ownsPrecedingFragment(byte[] gray, byte[] source, int width, int height,
+            float x, float y, int area, float bottom, float gap, float edge) {
+        if (gray == source || !(gap >= 9 && gap <= 32) || area >= .65f * gap * gap
+                || x >= edge - 2.45f * gap || x <= edge - 6 * gap
+                || y <= bottom - 2.1f * gap || y >= bottom - .12f * gap) return false;
+        var box = new Box(Math.round(x - .7f * gap), Math.round(bottom - 6.1f * gap),
+                Math.round(x + 2.45f * gap), Math.round(bottom + 2.25f * gap));
+        if (box.left < 0 || box.top < 0 || box.right >= width || box.bottom >= height) return false;
+        return refittedOpening(gray, source, width, height, box, bottom, gap, edge);
+    }
+
     /** A physical staff immediately to the right can anchor a G-clef crop on a curved page. */
     static boolean refittedOpening(byte[] gray, byte[] source, int w, int h, Box glyph,
             float bottom, float scale, float firstNote) {

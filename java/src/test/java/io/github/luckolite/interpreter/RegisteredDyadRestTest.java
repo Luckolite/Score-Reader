@@ -260,6 +260,27 @@ public final class RegisteredDyadRestTest {
         assertEquals(2, centeredAlias(36, false, true).size());
     }
 
+    @Test public void highOrDoubleFlaggedBulbNeedsBothPrintedRests() throws Exception {
+        var bars = List.of(new MeasureRegion(0, 1, 0, 1));
+        for (int level : new int[]{1, 2}) {
+            var mark = candidate(58, Y - 6, level == 1 ? 6 : 3, level, false, 0);
+            var notes = List.of(mark, candidate(82, 92, 1, 1, false), candidate(82, 110, -2, 1, false),
+                    candidate(120, 92, 1, 1, false), candidate(120, 110, -2, 1, false));
+            var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadBulbRest", mark.getClass(),
+                    List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class);
+            method.setAccessible(true);
+            assertNull(method.invoke(null, mark, notes, bars, List.of(), gray, raw, W, H));
+            var first = gray.clone();
+            var second = raw.clone();
+            rest(first, 106, Y);
+            assertNull(method.invoke(null, mark, notes, bars, List.of(), first, second, W, H));
+            rest(second, 106, Y);
+            var matched = (List<?>) method.invoke(null, mark, notes, bars, List.of(), first, second, W, H);
+            assertNotNull(matched);
+            assertEquals(2, matched.size());
+        }
+    }
+
     private ScoreRestEvent bulb(int direction, int alteration, boolean single, boolean existing, boolean partner) throws Exception {
         var notes = new java.util.ArrayList<Object>();
         for (int x : new int[] {56, 82, 120}) {
@@ -360,8 +381,12 @@ public final class RegisteredDyadRestTest {
     }
 
     private Object candidate(int x, int y, int step, int stem, boolean tied) throws Exception {
+        return candidate(x, y, step, stem, tied, stem);
+    }
+
+    private Object candidate(int x, int y, int step, int stem, boolean tied, int direction) throws Exception {
         var note = new ScoreNoteEvent(0, x / (float) W, step, 0, 1, y / (float) H, tied)
-                .withBeamAndStem(stem, stem, stem == 0 ? 1 : 0);
+                .withBeamAndStem(stem, direction, stem == 0 ? 1 : 0);
         var head = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var component = head.getDeclaredConstructors()[0];
         component.setAccessible(true);
@@ -382,6 +407,10 @@ public final class RegisteredDyadRestTest {
     }
 
     private int pair(List<Object> group, List<ScoreRestEvent> prior, byte[] second) throws Exception {
+        return pair(group,prior,second,true);
+    }
+
+    private int pair(List<Object> group, List<ScoreRestEvent> prior, byte[] second, boolean aliases) throws Exception {
         var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedRestBulbs",
                 List.class, List.class, List.class, List.class, CompactRestArbitration.class, java.util.Map.class,
                 List.class, List.class, byte[].class, byte[].class, int.class, int.class);
@@ -394,7 +423,7 @@ public final class RegisteredDyadRestTest {
         for (var detected : group) result.add((ScoreNoteEvent) event.invoke(detected));
         method.invoke(null, group, result, List.of(new MeasureRegion(0, 1, 0, 1)), prior, CompactRestArbitration.empty(),
                 java.util.Map.of(), removed, found, gray, second, W, H);
-        assertEquals(found.size(), removed.size());
+        assertEquals(aliases ? found.size() : 0, removed.size());
         if (!removed.isEmpty()) assertEquals(List.of(group.get(0), group.get(3)), removed);
         return found.size();
     }
@@ -506,15 +535,123 @@ public final class RegisteredDyadRestTest {
                 List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var bars = List.of(new MeasureRegion(0, 1, 0, 1));
-        var notes = List.of(candidate(10, Y + 6, 1, 1, false), candidate(34, Y + 6, 1, 1, false), candidate(34, Y - 6, 3, 1, false),
-                candidate(86, Y + 12, 0, 1, false), candidate(86, Y - 12, 4, 1, false));
+        var notes = List.of(candidate(10, Y + 6, 1, 1, false, 0), candidate(34, Y + 6, 1, 1, false, 0), candidate(34, Y - 6, 3, 1, false, 0),
+                candidate(86, Y + 12, 0, 1, false, 0), candidate(86, Y - 12, 4, 1, false, 0));
+        // Direction may still be undecided when rest evidence is collected.
         var prior = List.of(new ScoreRestEvent(0, X / (float) W, Y / (float) H, .1f, 0, 1, .25));
         for (var existing : List.of(List.<ScoreRestEvent>of(), prior)) {
             var found = (List<?>) method.invoke(null, notes, bars, existing, null, gray, raw, W, H);
             assertEquals(1, found.size());
             assertEquals(.5, ((ScoreRestEvent) found.get(0)).durationBeats(), 0);
         }
+        var inset = List.of(candidate(25, Y + 6, 1, 1, false, 0),
+                candidate(38, Y + 6, 1, 1, false, 0), candidate(38, Y - 6, 3, 1, false, 0),
+                candidate(86, Y + 12, 0, 1, false, 0), candidate(86, Y - 12, 4, 1, false, 0));
+        assertSame(prior, method.invoke(null, inset, bars, prior, null, gray, raw, W, H));
         Arrays.fill(raw, (byte) 255);
         assertSame(prior, method.invoke(null, notes, bars, prior, null, gray, raw, W, H));
+    }
+
+    @Test public void uprightChordsNeedTwoIndependentRestsAndContinuousShafts() throws Exception {
+        var notes = List.of(candidate(23,110,-2,1,false), candidate(23,86,2,1,false),
+                candidate(83,110,-2,1,false), candidate(83,86,2,1,false),
+                candidate(83,62,6,1,false));
+        for (int x : new int[]{30,90})
+            for (int y = 32; y <= 110; y++) gray[y*W+x] = 0;
+        assertEquals(0, pair(notes,List.of(),gray.clone(),false));
+        rest(gray,114,Y);
+        assertEquals(2, pair(notes,List.of(),gray.clone(),false));
+        assertEquals(0, pair(notes,List.of(new ScoreRestEvent(0,.4f,.5f,.2f,0,1,.5)),gray.clone(),false));
+        byte[] broken = gray.clone();
+        broken[96*W+30] = (byte)255;
+        assertEquals(0, pair(notes,List.of(),broken,false));
+    }
+
+    private List<?> sparse(List<?> chords, List<ScoreRestEvent> prior, byte[] original) throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("reconcileDyadRestValues",
+                List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        return (List<?>) method.invoke(null, chords, List.of(new MeasureRegion(.21f,1,0,1)),
+                prior, null, gray, original, W, H);
+    }
+
+    @Test public void isolatedOpeningRestNeedsBothRastersAndBothChordStems() throws Exception {
+        var chords = List.of(candidate(76,Y+18,1,0,false), candidate(76,Y-6,5,0,false),
+                candidate(105,Y-6,5,1,false), candidate(105,Y+18,1,1,false));
+        for (int shaft : new int[]{83,112}) for (int y = Y-6; y <= Y+18; y++) gray[y*W+shaft] = 0;
+        var found = sparse(chords,List.of(),gray.clone());
+        assertEquals(1,found.size());
+        assertEquals(.5,((ScoreRestEvent) found.get(0)).durationBeats(),0);
+        var prior = List.of((ScoreRestEvent) found.get(0));
+        assertSame(prior,sparse(chords,prior,gray.clone()));
+        assertTrue(sparse(chords,List.of(),new byte[W*H]).isEmpty());
+        var blank = gray.clone();
+        for (int y = Y-9; y < Y+12; y++) Arrays.fill(blank,y*W+50,y*W+66,(byte)255);
+        assertTrue(sparse(chords,List.of(),blank).isEmpty());
+        gray[Y*W+83+W*4] = (byte)255;
+        assertTrue(sparse(chords,List.of(),gray.clone()).isEmpty());
+    }
+
+    @Test public void terminalBarlineMustNotWidenTheQuarterRestProfile() throws Exception {
+        var notes = List.of(candidate(34,Y+18,1,1,false),candidate(34,Y-6,5,1,false));
+        for (int y = Y-6; y <= Y+18; y++) gray[y*W+41] = 0;
+        for (int y = Y-24; y <= Y+24; y++) gray[y*W+138] = 0;
+        var prior = List.of(new ScoreRestEvent(0,.86f,Y/(float)H,.27f,0,1,.125));
+        assertSame(prior,sparse(notes,prior,gray.clone()));
+        for (int y = Y-15; y < Y+11; y++) {
+            int span = y < Y-10 ? 1 : y < Y-5 || y > Y+2 ? 4 : 2;
+            Arrays.fill(gray,y*W+125-span,y*W+126+span,(byte)0);
+        }
+        var found = sparse(notes,prior,gray.clone());
+        assertEquals(2,found.size());
+        assertEquals(.5,((ScoreRestEvent)found.get(0)).durationBeats(),0);
+        assertEquals(1,((ScoreRestEvent)found.get(1)).durationBeats(),0);
+    }
+
+    @Test public void aTallMaskOverAnEighthNeedsBothPrintedPlanes() throws Exception {
+        var staff = new OmrScoreInterpreter.Staff(Y - 3 * GAP, Y + GAP, GAP);
+        staff.count = 1;
+        var component = IncomingTieGridScenes.make("Component", 147, X - 8, X + 6, Y - 15, Y + 6,
+                (float) X, Y - .5f * GAP);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("maskedEighth", component.getClass(),
+                List.class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        assertTrue((boolean) method.invoke(null, component, List.of(staff), gray, raw, W, H));
+        for (int y = Y + 1; y < Y + GAP; y++)
+            Arrays.fill(raw, y * W + X - GAP, y * W + X + GAP, (byte) 255);
+        assertFalse((boolean) method.invoke(null, component, List.of(staff), gray, raw, W, H));
+    }
+
+    @Test public void aSignBesideAnEighthStillRequiresPaperAlongTheBulb() {
+        for (int y = Y - 10; y < Y; y++)
+            Arrays.fill(gray, y * W + X + 6, y * W + X + 10, (byte) 0);
+        assertFalse(OmrMeasurePostProcessor.isolatedEighthInk(gray, W, X, Y, GAP));
+        assertTrue(OmrMeasurePostProcessor.isolatedEighthInk(gray, W, X, Y, GAP, 1, 0, raw, true));
+        for (int y = Y - 10; y < Y; y++)
+            Arrays.fill(gray, y * W + X + 3, y * W + X + 6, (byte) 0);
+        assertFalse(OmrMeasurePostProcessor.isolatedEighthInk(gray, W, X, Y, GAP, 1, 0, raw, true));
+    }
+
+    @Test public void isolatedChordNeedsBothRestProfilesInBothPlanes() throws Exception {
+        var notes = List.of(candidate(58,74,2,2,false,-1), candidate(58,56,5,2,false,-1),
+                candidate(58,44,7,2,false,-1));
+        var bar = new MeasureRegion(16f/W,115f/W,0,1);
+        var proof = OmrScoreInterpreter.class.getDeclaredMethod("restsAroundChord",List.class,
+                MeasureRegion.class,List.class,byte[].class,byte[].class,int.class,int.class);
+        proof.setAccessible(true);
+        Arrays.fill(gray, (byte)255);
+        for (int y=38; y<=86; y+=GAP) Arrays.fill(gray,y*W,(y+1)*W,(byte)0);
+        rest(gray,90,62);
+        var blank = gray.clone();
+        for (int y=47; y<73; y++) {
+            int span = y<52 ? 1 : y<57 || y>64 ? 4 : 2;
+            Arrays.fill(gray,y*W+33-span,y*W+34+span,(byte)0);
+        }
+        assertEquals(List.of(),proof.invoke(null,notes,bar,List.of(),gray,blank,W,H));
+        var pair = (List<?>)proof.invoke(null,notes,bar,List.of(),gray,gray.clone(),W,H);
+        assertEquals(2,pair.size());
+        assertEquals(1,((ScoreRestEvent)pair.get(0)).durationBeats(),0);
+        assertEquals(.5,((ScoreRestEvent)pair.get(1)).durationBeats(),0);
+        assertEquals(List.of(),proof.invoke(null,notes,bar,pair,gray,gray.clone(),W,H));
     }
 }

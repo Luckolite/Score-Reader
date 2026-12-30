@@ -10,6 +10,18 @@ public class OpeningTrebleRailRefitTest {
     private static final int WIDTH = 620, HEIGHT = 550;
     private static final OpeningTrebleInk.Box GLYPH = new OpeningTrebleInk.Box(72, 200, 124, 331);
 
+    @Test public void smallMaskInsideTheClefNeedsBothContoursAndClearance() {
+        byte[] source = header(true, true);
+        assertTrue(OpeningTrebleInk.ownsPrecedingFragment(source.clone(), source, WIDTH, HEIGHT,
+                84, 282, 110, 304, 17, 142));
+        assertFalse(OpeningTrebleInk.ownsPrecedingFragment(header(false, true), source, WIDTH, HEIGHT,
+                84, 282, 110, 304, 17, 142));
+        assertFalse(OpeningTrebleInk.ownsPrecedingFragment(source.clone(), source, WIDTH, HEIGHT,
+                84, 282, 110, 304, 17, 124));
+        assertFalse(OpeningTrebleInk.ownsPrecedingFragment(source.clone(), source, WIDTH, HEIGHT,
+                84, 282, 300, 304, 17, 142));
+    }
+
     @Test
     public void recoverAHeaderOnlyWithMatchingStaffAndContourInBothImages() {
         byte[] source = header(true, true);

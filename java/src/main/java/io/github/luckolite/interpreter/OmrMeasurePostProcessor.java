@@ -10912,10 +10912,51 @@ final class OmrMeasurePostProcessor {
         return Math.min(playableLeft,Math.round(glyph.left()-.42f*gap));
     }
 
+    // The final staff's search area can include a printer number below the
+    // opening clef. Do not let a stray mask there reopen the clef as music.
+    static int beforeOpeningClef(byte[] labels, byte[] gray, int w, int h, int first,
+            int left, int right, int headerRight, int top, int bottom, float staffBottom, float gap) {
+        if (gray == null || first < left || first - left > gap || gap < 8 || gap > 24
+                || bottom <= staffBottom + 3.25f * gap || headerRight < first + 3.2f * gap)
+            return first;
+        if (!clippedOpeningClef(labels, gray, w, h, Math.round(first + 3.2f * gap), staffBottom, gap))
+            return first;
+        return MeasureHeaderEvidence.firstHeaderHead(labels, w, h, left, right, top,
+                Math.round(staffBottom + 3.25f * gap), gap);
+    }
+
     // A clef/key label can extend onto the first accidental or the rest itself.
     // Preserve the optical attack before trimming. A flat has an upright and a
     // sixteenth rest has ink in the space above its lower bulb.
     static int protectOpeningEighth(byte[] gray, int w, int h, StaffRun staff,
+            int rawLeft, int playableLeft, int firstHead) {
+        return protectOpeningEighth(null, gray, w, h, staff, rawLeft, playableLeft, firstHead);
+    }
+
+    // The percentile-based staff extent can begin in the right edge of the clef.
+    // Count the excluded clef only after confirming its crown, body and tail.
+    private static boolean clippedOpeningClef(byte[] labels, byte[] gray, int w, int h,
+            int left, float bottom, float gap) {
+        int x0 = Math.round(left - 3.2f * gap);
+        int y0 = Math.round(bottom - 5.35f * gap), y1 = Math.round(bottom + .95f * gap);
+        if (labels == null || labels.length != gray.length || x0 < 0 || left >= w || y0 < 0 || y1 >= h)
+            return false;
+        int rows = 0, ink = 0, right = x0;
+        for (int y = y0; y <= y1; y++) {
+            int before = ink;
+            for (int x = x0; x <= left; x++) {
+                int i = y * w + x;
+                if (labels[i] == CLEF_OR_KEY && (gray[i] & 255) < 150) {
+                    ink++;
+                    right = Math.max(right, x);
+                }
+            }
+            if (ink > before) rows++;
+        }
+        return left - right < .5f * gap && rows >= 6 * gap && ink >= 3 * gap * gap;
+    }
+
+    static int protectOpeningEighth(byte[] labels, byte[] gray, int w, int h, StaffRun staff,
             int rawLeft, int playableLeft, int firstHead) {
         if (gray == null || gray.length != (long) w * h || playableLeft - rawLeft < 2.2f * staff.gap)
             return playableLeft;
@@ -10926,7 +10967,10 @@ final class OmrMeasurePostProcessor {
             gap = frame[1];
         }
         if (!(gap >= 8 && gap <= 24) || !Float.isFinite(bottom)) return playableLeft;
-        int left = Math.round(Math.max(rawLeft + 2.9f * gap, playableLeft - 3.2f * gap));
+        int limit = Math.round(playableLeft - 3.2f * gap);
+        int left = Math.max(Math.round(rawLeft + 2.9f * gap), limit);
+        if (left > limit && clippedOpeningClef(labels, gray, w, h, rawLeft, bottom, gap))
+            left = Math.max(Math.round(rawLeft + 1.35f * gap), limit);
         int right = Math.round(playableLeft + .75f * gap);
         if (firstHead >= 0) {
             // A clipped rest can brush a header mask. Retain the full
@@ -10980,6 +11024,11 @@ final class OmrMeasurePostProcessor {
 
     static boolean isolatedEighthInk(byte[] gray, int w, int x, int y, float gap, float paper, float slope,
             byte[] source) {
+        return isolatedEighthInk(gray, w, x, y, gap, paper, slope, source, false);
+    }
+
+    static boolean isolatedEighthInk(byte[] gray, int w, int x, int y, float gap, float paper, float slope,
+            byte[] source, boolean besideSign) {
         int bulb = 0, sides = 0, tail = 0, diagonal = 0;
         int pad = Math.round(gap * .48f);
         for (int dy = Math.round(-.68f * gap); dy <= -.17f * gap; dy++) {
@@ -10989,7 +11038,22 @@ final class OmrMeasurePostProcessor {
             if ((gray[k - Math.round(.95f * gap)] & 255) > 160 * paper
                     && (gray[k + Math.round(.55f * gap)] & 255) > 160 * paper) sides++;
         }
-        if (bulb < .29f * gap || sides < .18f * gap) return false;
+        if (bulb < .29f * gap) return false;
+        if (sides < .18f * gap) {
+            if (!besideSign) return false;
+            // Between a stem and an accidental the far flank may fall inside the
+            // sign. Require a continuous paper channel beside the upper bulb.
+            int run = 0, needed = Math.max(3, Math.round(gap * .23f));
+            int left = Math.round(.95f * gap), right = Math.round(.33f * gap);
+            for (int dy = Math.round(-.75f * gap); dy <= -.28f * gap && run < needed; dy++) {
+                int k = (y + dy) * w + x;
+                run = (gray[k - pad] & 255) < 120 * paper
+                        && (gray[k - left] & 255) > 160 * paper
+                        && (gray[k + right] & 255) > 160 * paper
+                        && (gray[k + right - 1] & 255) > 160 * paper ? run + 1 : 0;
+            }
+            if (run < needed) return false;
+        }
         for (int dy = (int) Math.ceil(.17f * gap); dy <= Math.round(.78f * gap); dy++) {
             int k = (y + dy) * w + x - Math.round(.66f * dy);
             if ((gray[k] & 255) >= 115 * paper || (gray[k - pad] & 255) <= 150 * paper || (gray[k + pad] & 255) <= 150 * paper) continue;
@@ -11124,6 +11188,10 @@ final class OmrMeasurePostProcessor {
                                 Math.round(headTop),
                                 Math.round(headBottom),
                                 system.gap);
+                if (lastSystem && system.members.size() == 1 && firstHead >= 0)
+                    firstHead = beforeOpeningClef(labels, gray, width, height, firstHead, rawLeft,
+                            headerLimit, headerRight, Math.round(headTop), Math.round(headBottom),
+                            system.bottom, system.gap);
                 if (firstHead < 0 && gray != null && lastSystem && system.members.size() == 1
                         && boundaries.size() <= 3 && rawRight - rawLeft <= system.gap * 22f) {
                     // On a short terminal staff, distant background labels are not clef ink.
@@ -11156,7 +11224,7 @@ final class OmrMeasurePostProcessor {
                         playableLeft = Math.min(playableLeft, headLeft);
                 }
                 if (system.members.size() == 1 && rawRight - playableLeft >= 3 * system.gap) {
-                    playableLeft = protectOpeningEighth(gray, width, height, system.firstStaff,
+                    playableLeft = protectOpeningEighth(labels, gray, width, height, system.firstStaff,
                             rawLeft, playableLeft, firstHead);
                     playableLeft = protectOpeningSixteenth(labels, gray, width, height, system.firstStaff,
                             rawLeft, playableLeft, firstHead);

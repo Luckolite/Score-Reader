@@ -21,6 +21,11 @@ public final class RegisteredSignTest {
     }
 
     private Object probe(boolean sharp, boolean missingBridge, boolean same, float noteY) throws Exception {
+        return probe(sharp, missingBridge, same, noteY, 0);
+    }
+
+    private Object probe(boolean sharp, boolean missingBridge, boolean same, float noteY, int shift)
+            throws Exception {
         Arrays.fill(prepared, (byte) 246);
         Arrays.fill(original, (byte) 155);
         Arrays.fill(labels, (byte) 0);
@@ -45,7 +50,7 @@ public final class RegisteredSignTest {
         }
         var component = constructor("Component");
         Object glyph = component.newInstance(area, left, right, 20, 64, 47f, 42f);
-        Object target = component.newInstance(170, right + 3, right + 21, 35, 49, right + 12f, noteY);
+        Object target = component.newInstance(170, right + 3 + shift, right + 21 + shift, 35, 49, right + 12f + shift, noteY);
         var candidate = constructor("AccidentalCandidate").newInstance(glyph, (byte) 3);
         var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
                 .filter(m -> m.getName().equals("registeredSign")).findFirst().orElseThrow();
@@ -75,5 +80,23 @@ public final class RegisteredSignTest {
         assertNull(probe(true, true, false, 42f));
         assertNull(probe(false, false, true, 42f));
         assertNull(probe(true, false, false, 51f));
+    }
+
+    @Test public void closeInkCanOwnAStrongSharpEvenWhenTheCentroidIsDistant() throws Exception {
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, accidental(probe(true, false, false, 42f, 9)));
+        assertNull(probe(true, false, false, 42f, 11));
+        assertNull(probe(false, false, false, 42f, 9));
+        assertNull(probe(true, true, false, 42f, 9));
+        assertNull(probe(true, false, false, 47f, 10));
+    }
+
+    @Test public void flatRequiresMoreThanTheLeftRail() {
+        Arrays.fill(prepared,(byte)218);
+        for (int y=20;y<=60;y++) prepared[y*W+40]=20;
+        assertTrue(OmrScoreInterpreter.openingRail(prepared,prepared.clone(),W,H,40,43,60,10));
+        assertFalse(OmrScoreInterpreter.openingRail(prepared,prepared.clone(),W,H,40,26,60,10));
+        assertFalse(OmrScoreInterpreter.openingRail(prepared,original,W,H,40,43,60,10));
+        for (int y=51;y<61;y++) prepared[y*W+40]=(byte)240;
+        assertFalse(OmrScoreInterpreter.openingRail(prepared,prepared.clone(),W,H,40,43,60,10));
     }
 }

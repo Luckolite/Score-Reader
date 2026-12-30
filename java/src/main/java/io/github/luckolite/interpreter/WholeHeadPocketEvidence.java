@@ -280,13 +280,20 @@ final class WholeHeadPocketEvidence {
 
     static boolean clippedHalf(
             byte[] gray, int width, int height, float centerX, float centerY, float gap) {
-        int x = Math.round(centerX + gap * .22f), y = Math.round(centerY);
+        return clippedHalf(gray, width, height, centerX, centerY, gap, false);
+    }
+
+    static boolean clippedHalf(byte[] gray, int width, int height, float centerX, float centerY,
+            float gap, boolean lowerFragment) {
+        // A lower-left fragment leaves most of the opening above and right of its mask.
+        int x = Math.round(centerX + gap * (lowerFragment ? .34f : .22f));
+        int y = Math.round(centerY - (lowerFragment ? gap * .20f : 0));
         int radius = Math.round(gap * .64f), depth = Math.round(gap * .64f);
         int left = x - radius, top = y - depth, w = radius * 2 + 1, h = depth * 2 + 1;
         return gray != null && gray.length == (long) width * height && gap >= 12 && gap <= 32
                 && left >= 0 && top >= 0 && left + w <= width && top + h <= height
                 && pocket(gray, width, left, top, w, h, gap, 170, true, true)
-                && pocket(gray, width, left, top, w, h, gap, 205, true, true);
+                && pocket(gray, width, left, top, w, h, gap, lowerFragment ? 140 : 205, true, true);
     }
 
     private static boolean pocket(

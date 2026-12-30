@@ -61,14 +61,29 @@ public class ClippedHollowDownstemTest {
     }
 
     private static boolean proved(byte[] gray, byte[] raw) throws Exception {
+        return proved(gray, raw, false);
+    }
+
+    private static boolean proved(byte[] gray, byte[] raw, boolean lower) throws Exception {
         Class<?> componentType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         Constructor<?> constructor = componentType.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
-        Object fragment = constructor.newInstance(60, 74, 83, 73, 87, (float) CENTER_X, (float) CENTER_Y);
+        Object fragment = lower ? constructor.newInstance(151, 74, 93, 77, 90, 82f, 84f)
+                : constructor.newInstance(60, 74, 83, 73, 87, (float) CENTER_X, (float) CENTER_Y);
         Method method = OmrScoreInterpreter.class.getDeclaredMethod("clippedHollowDownstem", byte[].class,
                 byte[].class, int.class, int.class, componentType, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, raw, WIDTH, HEIGHT, fragment, GAP);
+    }
+
+    @Test public void lowerLeftFragmentRequiresAnEnclosedSlopingPocketOnBothPlanes() throws Exception {
+        byte[] ink = scene(88, -.785, true, true);
+        byte[] opaque = scene(88, -.785, false, true);
+        assertTrue(proved(ink, ink.clone(), true));
+        assertFalse(proved(opaque, ink, true));
+        assertFalse(proved(ink, opaque, true));
+        byte[] flat = scene(88, 0, true, true);
+        assertFalse(proved(flat, flat.clone(), true));
     }
 }

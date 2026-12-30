@@ -190,4 +190,26 @@ public class StemOwnedBeamletTest {
         assertTrue(StemStrokeEvidence.tiltedLedgerStem(ink, ink.clone(), 160, 160, 70, 100, 68, 16, .125f) == 1);
         assertTrue(StemStrokeEvidence.tiltedLedgerStem(ink, plain, 160, 160, 70, 100, 68, 16, .125f) < 0);
     }
+
+    @Test public void singleReturnOnBowedRulesNeedsOneRootAndTwoCleanSpaces() {
+        byte[] ink = new byte[160 * 160];
+        Arrays.fill(ink, (byte) 255);
+        for (int rise = 1; rise < 60; rise++)
+            for (int x = 7; x <= 10; x++)
+                ink[(108 - rise + Math.round(-.2f * x)) * 160 + 70 + x] = 0;
+        for (int rise = 8; rise <= 72; rise += 16)
+            for (int x = -24; x <= 36; x++)
+                ink[(108 - rise + Math.round(-.2f * x)) * 160 + 70 + x] = 0;
+        byte[] bare = ink.clone();
+        for (int rise = 12; rise < 41; rise++)
+            for (int x = 19; x <= 22; x++)
+                ink[(108 - rise + Math.round(-.2f * x)) * 160 + 70 + x] = 0;
+        assertTrue(StemStrokeEvidence.singleSpaceFlag(ink, ink.clone(), 160, 160, 70, 108, 16, -.2f, 0));
+        assertFalse(StemStrokeEvidence.singleSpaceFlag(ink, bare, 160, 160, 70, 108, 16, -.2f, 0));
+        assertFalse(StemStrokeEvidence.singleSpaceFlag(ink, ink.clone(), 160, 160, 70, 108, 16, 0, 0));
+        for (int rise = 28; rise <= 36; rise++)
+            for (int x = 10; x <= 19; x++)
+                ink[(108 - rise + Math.round(-.2f * x)) * 160 + 70 + x] = 0;
+        assertFalse(StemStrokeEvidence.singleSpaceFlag(ink, ink.clone(), 160, 160, 70, 108, 16, -.2f, 0));
+    }
 }

@@ -45,6 +45,20 @@ public class SixteenthDotOwnerTest {
         return (boolean)f.invoke(null,gray,raw,W,H,head,dot,heads,20f);
     }
 
+    @Test public void fourthNeedsBothStaccatosAndSharedBeams() throws Exception {
+        var a=head(60,124,30);
+        var b=head(102,94,30);
+        var peers=List.of(a,b);
+        var mark=part(102,123,3,3);
+        rect(99,120,7,7);
+        rails(70,30,45);
+        String owner="followingUpstemStaccatoOwnsDot";
+        assertFalse(owns(owner,a,mark,peers,gray));
+        rect(57,145,7,7);
+        assertTrue(owns(owner,a,mark,peers,gray));
+        assertFalse(owns(owner,a,part(98,123,3,3),peers,gray));
+    }
+
     @Test public void matchingLowerArticulationsRequireTwoRails() throws Exception {
         var a=head(60,124,38);
         var b=head(102,104,38);

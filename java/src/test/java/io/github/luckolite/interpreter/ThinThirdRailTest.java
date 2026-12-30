@@ -11,6 +11,20 @@ import static org.junit.Assert.assertTrue;
 public final class ThinThirdRailTest {
     private static final int SIZE = 160;
 
+    @Test public void finalBarNeedsAFullHeightBandRatherThanAStemAndHead() {
+        byte[] ink = new byte[SIZE * SIZE];
+        Arrays.fill(ink, (byte)255);
+        for (int y = 30; y <= 90; y++)
+            Arrays.fill(ink, y * SIZE + 118, y * SIZE + 121, (byte)0);
+        for (int y = 73; y <= 87; y++)
+            Arrays.fill(ink, y * SIZE + 111, y * SIZE + 121, (byte)0);
+        assertFalse(OmrScoreInterpreter.solidClosingRule(ink,SIZE,SIZE,111,121,30,90,15));
+        for (int y = 30; y <= 90; y++)
+            Arrays.fill(ink, y * SIZE + 111, y * SIZE + 121, (byte)0);
+        assertTrue(OmrScoreInterpreter.solidClosingRule(ink,SIZE,SIZE,111,121,30,90,15));
+        assertFalse(OmrScoreInterpreter.solidClosingRule(ink,SIZE,SIZE,111,125,30,90,15));
+    }
+
     @Test public void thinStrokeBesideDoubleRailsCannotOwnAThirdBeam() throws Exception {
         assertTrue(proof(5, 8, 8));
         assertFalse(proof(8, 8, 8));
@@ -73,7 +87,17 @@ public final class ThinThirdRailTest {
         assertTrue(proved.invoke(null, prepared, interrupted, SIZE, SIZE, head, 17f, -1) == null);
     }
 
+    @Test public void wholePixelRoundingPreservesHeavyDoubleRails() throws Exception {
+        assertTrue(proof(3, 11, 10, 15f));
+        assertFalse(proof(9, 11, 10, 15f));
+        assertFalse(proof(3, 12, 10, 15f));
+    }
+
     private static boolean proof(int third, int first, int second) throws Exception {
+        return proof(third, first, second, 17f);
+    }
+
+    private static boolean proof(int third, int first, int second, float gap) throws Exception {
         byte[] gray = new byte[SIZE * SIZE];
         Arrays.fill(gray, (byte) 255);
         rail(gray, 65, first);
@@ -83,7 +107,7 @@ public final class ThinThirdRailTest {
                 byte[].class, int.class, int.class, int[].class, int[].class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, SIZE, SIZE,
-                new int[] {42, 65, -1}, new int[] {83, 65, -1}, 17f);
+                new int[] {42, 65, -1}, new int[] {83, 65, -1}, gap);
     }
 
     private static void rail(byte[] gray, int top, int thickness) {

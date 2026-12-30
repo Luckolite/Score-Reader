@@ -3923,6 +3923,26 @@ final class SixteenthRestDetector {
         static final long CUTOFF = 0x0101010101010101L * (170 - 128);
     }
 
+    // A staff rule missed by the mask can extend an eighth to sixteenth height.
+    // Require a complete eighth, blank tail space and a separate through-rule.
+    static boolean detachedEighthRule(byte[] gray, int w, int h, int left, int right, int end, float gap) {
+        if (gap < 8 || gap > 24 || left < gap + 2 || right + gap >= w || end < 4.5f * gap || end + gap >= h)
+            return false;
+        int pad = Math.round(.4f * gap);
+        for (int x = left - pad; x <= right + pad; x++)
+            if (!OmrMeasurePostProcessor.thinHorizontalInk(gray,w,h,x,end,Math.round(.30f*gap),gap))
+                return false;
+        for (int y = end - Math.round(.70f * gap); y <= end - Math.round(.38f * gap); y++)
+            for (int x = left - pad; x <= right + pad; x++)
+                if ((gray[y*w+x] & 255) < 170) return false;
+        int center = (left + right) / 2;
+        for (int x = center; x <= center + Math.round(.32f * gap); x++)
+            for (int y = end - Math.round(2.32f * gap); y <= end - Math.round(1.85f * gap); y++)
+                if (OmrMeasurePostProcessor.isolatedEighthInk(gray,w,x,y,gap))
+                    return true;
+        return false;
+    }
+
     private static void inspectOwnedModeCounter(
             byte[] gray,
             byte[] ownershipGray,
@@ -3997,6 +4017,12 @@ final class SixteenthRestDetector {
             }
         }
 
+        if (ordinary && !lowered && faintShapes && quarterBudget == null && gray == ownershipGray
+                && maxY - minY >= 2.35f * gap && Math.abs(maxY - staff.bottom()) <= .30f * gap
+                && detachedEighthRule(gray, width, height, left, right, maxY, gap)) {
+            maxY -= Math.round(.70f * gap);
+            while (maxY > minY && ink[maxY - top] == 0) maxY--;
+        }
         int firstInk = minY;
         int fullBottom = maxY;
         // Budgeted calls charge at the same point. Others snapshot the mask on demand.

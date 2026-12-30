@@ -229,4 +229,20 @@ public class CurvedFlagStaffRuleTest {
         for (int y = 87; y < 100; y++) Arrays.fill(gray, y * w + 102, y * w + 105, (byte) 255);
         assertFalse(flag(true));
     }
+
+    @Test
+    public void aSwollenDownstrokeCrossingStaffLinesHasNoSeparateFlagWall() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 55; y <= 120; y++)
+            Arrays.fill(gray, y * w + 99, y * w + (y < 101 ? 111 : 107), (byte) 0);
+        for (int y = 109; y <= 112; y++)
+            Arrays.fill(gray, y * w + 20, y * w + 260, (byte) 0);
+        assertFalse(flag(false));
+        hook(false);
+        for (int y = 55; y <= 120; y++)
+            Arrays.fill(gray, y * w + 99, y * w + 102, (byte) 0);
+        for (int y = 109; y <= 112; y++)
+            Arrays.fill(gray, y * w + 20, y * w + 260, (byte) 0);
+        assertTrue(flag(false));
+    }
 }

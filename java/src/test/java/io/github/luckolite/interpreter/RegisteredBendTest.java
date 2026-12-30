@@ -57,4 +57,14 @@ public final class RegisteredBendTest {
         assertNull(OmrScoreInterpreter.anchoredLedgerPitch(100, 120, 101, 141, 125, 12));
         assertNull(OmrScoreInterpreter.anchoredLedgerPitch(100, 120, 101, 150, 125, 12));
     }
+
+    @Test public void ledgerBeyondTheStaffStillNeedsTheCorrectRegisteredSpan() {
+        var phase = track.at(510);
+        assertNotNull(phase);
+        var pair = OmrScoreInterpreter.anchoredLedgerPitch(510, 136, 509, 161, phase[0], phase[1]);
+        assertNotNull(pair);
+        assertEquals(-3, Math.round(2 * (pair[0] - 161) / pair[1]));
+        assertNull(OmrScoreInterpreter.anchoredLedgerPitch(510, 136, 509, 161, 180, 12));
+        assertNull(OmrScoreInterpreter.anchoredLedgerPitch(510, 136, 509, 157, phase[0], phase[1]));
+    }
 }

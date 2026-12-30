@@ -76,6 +76,10 @@ public class UpperLedgerRoundingBoundaryTest {
     }
 
     private static int step(byte[] image, float bottom) throws Exception {
+        return step(image, bottom, 0);
+    }
+
+    private static int step(byte[] image, float bottom, int overlap) throws Exception {
         var component = headClass();
         var read =
                 OmrScoreInterpreter.class.getDeclaredMethod(
@@ -87,7 +91,7 @@ public class UpperLedgerRoundingBoundaryTest {
                         float.class,
                         float.class);
         read.setAccessible(true);
-        return (int) read.invoke(null, image, W, H, head(component), bottom, GAP);
+        return (int) read.invoke(null, image, W, H, head(component, overlap), bottom, GAP);
     }
 
     private static boolean proved(byte[] image) throws Exception {
@@ -111,9 +115,13 @@ public class UpperLedgerRoundingBoundaryTest {
     }
 
     private static Object head(Class<?> type) throws ReflectiveOperationException {
+        return head(type, 0);
+    }
+
+    private static Object head(Class<?> type, int overlap) throws ReflectiveOperationException {
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
-        return constructor.newInstance(210, X - 11, X + 11, Y - 8, Y + 8, (float) X, (float) Y);
+        return constructor.newInstance(210, X - 11, X + 11, Y - 8, Y + 8 + overlap, (float) X, (float) Y);
     }
 
     private static byte[] noteAboveLedger() {
@@ -132,5 +140,19 @@ public class UpperLedgerRoundingBoundaryTest {
     private static void paint(byte[] image, int left, int right, int top, int bottom, int tone) {
         for (int y = top; y <= bottom; y++)
             Arrays.fill(image, y * W + left, y * W + right + 1, (byte) tone);
+    }
+
+    @Test
+    public void slightMaskOverlapRequiresBothExposedLedgerEndsAndPaperBelow() throws Exception {
+        byte[] image = noteAboveLedger();
+        paint(image, X - 15, X + 15, 105, 107, 255);
+        paint(image, X - 16, X + 16, 109, 111, 0);
+        paint(image, X - 16, X + 16, 89, 91, 0);
+        assertEquals(11, step(image, 175f, 2));
+        byte[] chord = image.clone();
+        paint(chord, X - 8, X + 8, 92, 98, 0);
+        assertEquals(12, step(chord, 175f, 2));
+        paint(image, X + 12, X + 16, 89, 91, 255);
+        assertEquals(12, step(image, 175f, 2));
     }
 }

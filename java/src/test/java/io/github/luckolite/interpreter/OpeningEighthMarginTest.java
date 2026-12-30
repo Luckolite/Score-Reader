@@ -389,4 +389,51 @@ public final class OpeningEighthMarginTest {
         assertTrue(protect(66,68)<56);
         assertEquals(66,protect(66,62));
     }
+
+    @Test public void clippedClefNeedsConfirmedInkBeforeMovingTheRestMargin() {
+        var staff = new OmrMeasurePostProcessor.StaffRun(36, 84, 12, 44, W-1, List.of(), 0);
+        glyph(68, 60);
+        byte[] labels = new byte[gray.length];
+        for (int row = 19; row <= 96; row++)
+            Arrays.fill(labels, row*W+32, row*W+45, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        assertEquals(99, OmrMeasurePostProcessor.protectOpeningEighth(labels, gray, W, H, staff, 44, 99, 101));
+        for (int row = 19; row <= 96; row++)
+            Arrays.fill(gray, row*W+32, row*W+45, (byte) 0);
+        assertTrue(OmrMeasurePostProcessor.protectOpeningEighth(labels, gray, W, H, staff, 44, 99, 101) < 60);
+        assertEquals(99, OmrMeasurePostProcessor.protectOpeningEighth(labels, gray, W, H, staff, 44, 99, 65));
+        Arrays.fill(labels, 0, W*34, (byte) 0);
+        assertEquals(99, OmrMeasurePostProcessor.protectOpeningEighth(labels, gray, W, H, staff, 44, 99, 101));
+    }
+
+    @Test public void detachedRuleRequiresAnEighthAndUnbrokenBlankSpaceBelowIt() {
+        glyph(68,60);
+        assertTrue(SixteenthRestDetector.detachedEighthRule(gray,W,H,59,75,84,12));
+        gray[77*W+62] = 0;
+        assertFalse(SixteenthRestDetector.detachedEighthRule(gray,W,H,59,75,84,12));
+        gray[77*W+62] = (byte)255;
+        glyph(74,48);
+        assertFalse(SixteenthRestDetector.detachedEighthRule(gray,W,H,59,75,84,12));
+    }
+
+    @Test public void aFooterBelowTheClefCannotReopenTheHeader() {
+        byte[] labels = new byte[W * H];
+        for (int y = 20; y < 98; y++) {
+            Arrays.fill(labels, y * W + 34, y * W + 50, OmrMeasurePostProcessor.CLEF_OR_KEY);
+            Arrays.fill(gray, y * W + 34, y * W + 50, (byte) 0);
+        }
+        for (int y = 124; y < 130; y++)
+            Arrays.fill(labels, y * W + 10, y * W + 21, OmrMeasurePostProcessor.NOTEHEAD);
+        for (int y = 69; y < 82; y++)
+            Arrays.fill(labels, y * W + 89, y * W + 101, OmrMeasurePostProcessor.NOTEHEAD);
+        assertEquals(89, OmrMeasurePostProcessor.beforeOpeningClef(labels, gray, W, H,
+                10, 10, 110, 64, 10, 129, 84, 12));
+        byte[] blank = new byte[W * H];
+        Arrays.fill(blank, (byte) 255);
+        assertEquals(10, OmrMeasurePostProcessor.beforeOpeningClef(labels, blank, W, H,
+                10, 10, 110, 64, 10, 129, 84, 12));
+        for (int y = 107; y < 119; y++)
+            Arrays.fill(labels, y * W + 10, y * W + 21, OmrMeasurePostProcessor.NOTEHEAD);
+        assertEquals(10, OmrMeasurePostProcessor.beforeOpeningClef(labels, gray, W, H,
+                10, 10, 110, 64, 10, 129, 84, 12));
+    }
 }
