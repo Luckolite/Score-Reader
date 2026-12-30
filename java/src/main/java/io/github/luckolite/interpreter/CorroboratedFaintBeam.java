@@ -141,8 +141,7 @@ final class CorroboratedFaintBeam {
                 || a[2] != b[2]) return false;
         for (int[] p : new int[][] {own, a, b})
             if (p[0] < 1 || p[0] >= w - 1 || p[1] < 1 || p[1] >= h - 1) return false;
-        if (!PrintedSingleBeamPath.connects(g, w, h, a, b, gap)
-                || !FilledSparseBeamHead.rootedEnds(labels, g, w, h, a, b, gap)) return false;
+        if (!FilledSparseBeamHead.rootedEnds(labels, g, w, h, a, b, gap)) return false;
         if (a[0] > b[0]) {
             int[] t = a;
             a = b;

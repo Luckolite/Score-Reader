@@ -107,7 +107,8 @@ final class FilledSparseBeamHead {
                 || Math.abs(a[2]) != 1
                 || a[2] != b[2]
                 || a[0] == b[0]) return false;
-        return cap(labels, gray, w, h, a, Integer.signum(b[0] - a[0]), gap)
+        return PrintedSingleBeamPath.connects(gray, w, h, a, b, gap, labels)
+                && cap(labels, gray, w, h, a, Integer.signum(b[0] - a[0]), gap)
                 && cap(labels, gray, w, h, b, Integer.signum(a[0] - b[0]), gap);
     }
 
@@ -115,26 +116,10 @@ final class FilledSparseBeamHead {
             byte[] labels, byte[] gray, int w, int h, int[] stem, int side, float gap) {
         int near = Math.max(2, (int) Math.ceil(gap * .2f)),
                 far = Math.max(near + 1, (int) Math.ceil(gap * .45f));
-        int thick = Math.max(4, (int) Math.ceil(gap * .25f));
-        int top = Math.round(stem[1] - gap * (stem[2] < 0 ? .2f : .8f));
-        int bottom = Math.round(stem[1] + gap * (stem[2] < 0 ? .8f : .2f));
         for (int d = near; d <= far; d++) {
             int x = stem[0] + side * d;
-            if (x < 0 || x >= w || top < 0 || bottom + thick >= h) return false;
-            boolean found = false;
-            for (int y = top; y <= bottom; y++) {
-                int symbolic = 0;
-                boolean ink = true;
-                for (int dy = 0; dy < thick; dy++) {
-                    if ((gray[(y + dy) * w + x] & 255) >= 205) ink = false;
-                    if (labels[(y + dy) * w + x] == 5) symbolic++;
-                }
-                if (ink && symbolic * 2 >= thick) {
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) return false;
+            if (x < 0 || x >= w || !PrintedSingleBeamPath.capColumn(
+                    labels, gray, w, h, x, stem, gap, 0, h - 1)) return false;
         }
         return true;
     }

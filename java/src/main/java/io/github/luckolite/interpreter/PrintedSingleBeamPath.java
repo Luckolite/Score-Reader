@@ -128,6 +128,18 @@ final class PrintedSingleBeamPath {
     }
 
     private static boolean connects(byte[] gray, int width, int height, int[] a, int[] b, float gap, int paperFloor) {
+        return connects(gray, width, height, a, b, gap, paperFloor, null);
+    }
+
+    // When recovering a missing head, a staff rule can connect the columns while
+    // another parallel rule supplies a symbolic cap. Both ends must own this path.
+    static boolean connects(byte[] gray, int width, int height, int[] a, int[] b, float gap, byte[] labels) {
+        return labels != null && gray != null && labels.length == gray.length
+                && connects(gray, width, height, a, b, gap, 225, labels);
+    }
+
+    private static boolean connects(byte[] gray, int width, int height, int[] a, int[] b, float gap,
+            int paperFloor, byte[] labels) {
         if (gray == null
                 || width < 3
                 || height < 3
@@ -177,6 +189,9 @@ final class PrintedSingleBeamPath {
                 int thickness = bottom - top + 1;
                 if (thickness < Math.max(4, Math.ceil(gap * .25f)) || thickness > gap * .8f)
                     continue;
+                if (labels != null && (first || x == b[0] - margin)
+                        && !capColumn(labels, gray, width, height, x, first ? a : b, gap, top, bottom))
+                    continue;
                 if (first || previous[y - 1] || previous[y] || previous[y + 1]) {
                     current[y] = true;
                     any = true;
@@ -187,6 +202,25 @@ final class PrintedSingleBeamPath {
             first = false;
         }
         return !first;
+    }
+
+    static boolean capColumn(byte[] labels, byte[] gray, int w, int h, int x, int[] stem, float gap,
+            int start, int end) {
+        int thick = Math.max(4, (int) Math.ceil(gap * .25f));
+        int first = Math.round(stem[1] - gap * (stem[2] < 0 ? .2f : .8f));
+        int last = Math.round(stem[1] + gap * (stem[2] < 0 ? .8f : .2f));
+        if (first < 0 || last + thick >= h) return false;
+        last = Math.min(last, end - thick + 1);
+        for (int y = Math.max(first, start); y <= last; y++) {
+            int symbolic = 0;
+            boolean ink = true;
+            for (int dy = 0; dy < thick; dy++) {
+                if ((gray[(y + dy) * w + x] & 255) >= 205) ink = false;
+                if (labels[(y + dy) * w + x] == 5) symbolic++;
+            }
+            if (ink && symbolic * 2 >= thick) return true;
+        }
+        return false;
     }
 
     /**

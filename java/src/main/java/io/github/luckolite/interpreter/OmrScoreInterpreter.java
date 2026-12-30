@@ -7586,8 +7586,7 @@ final class OmrScoreInterpreter {
                                     owner.gap,
                                     Math.max(1, Math.round(owner.gap * .16f)),
                                     205);
-                    if (PrintedSingleBeamPath.connects(gray, width, height, own, other, owner.gap)
-                            && FilledSparseBeamHead.rootedEnds(
+                    if (FilledSparseBeamHead.rootedEnds(
                                     labels, gray, width, height, own, other, owner.gap)
                             && (retained != null
                                     || !sparseCandidate
