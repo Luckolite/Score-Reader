@@ -95,4 +95,28 @@ public final class FusedSecondLedgerTest {
         assertFalse(OmrScoreInterpreter.crossedHalfTip(first, second, 34, 89, 16));
         assertFalse(OmrScoreInterpreter.crossedHalfTip(first, new int[]{32, 96}, 34, 78, 16));
     }
+
+    @Test public void expandedMaskStillNeedsTwoRailsAndAnOpenPocket() throws Exception {
+        int w = 180, h = 160;
+        byte[] page = new byte[w * h];
+        Arrays.fill(page, (byte) 235);
+        for (int y = 44; y <= 114; y++) Arrays.fill(page, y * w + 59, y * w + 62, (byte) 15);
+        for (int y : new int[]{46, 47, 48, 62, 63, 64})
+            Arrays.fill(page, y * w + 54, y * w + 97, (byte) 15);
+        for (int y = 41; y < 60; y++) Arrays.fill(page, y * w + 61, y * w + 86, (byte) 15);
+        Arrays.fill(page, 51 * w + 67, 51 * w + 72, (byte) 197);
+        Object mark = IncomingTieGridScenes.make("Component", 564, 60, 92, 39, 65, 76.5f, 51f);
+        var staff = new OmrScoreInterpreter.Staff(78, 131, 13.25f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("fusedLedgerHalf",
+                byte[].class, byte[].class, int.class, int.class, mark.getClass(), staff.getClass());
+        method.setAccessible(true);
+        assertTrue((boolean) method.invoke(null, page, page.clone(), w, h, mark, staff));
+        byte[] closed = page.clone();
+        Arrays.fill(closed, 51 * w + 67, 51 * w + 72, (byte) 15);
+        assertFalse((boolean) method.invoke(null, closed, page, w, h, mark, staff));
+        byte[] missing = page.clone();
+        Arrays.fill(missing, 62 * w, 65 * w, (byte) 235);
+        assertFalse((boolean) method.invoke(null, page, missing, w, h, mark, staff));
+        assertFalse((boolean) method.invoke(null, missing, page, w, h, mark, staff));
+    }
 }

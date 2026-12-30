@@ -81,4 +81,20 @@ public class BrokenRuleDotTest {
         for (int y = 63; y <= 77; y++) Arrays.fill(ink, y * W + 102, y * W + 116, (byte) 15);
         assertEquals(false, joined(ink, ink.clone(), 70, false));
     }
+
+    @Test public void marginalRuleIslandRequiresASecondUnstemmedFleck() throws Exception {
+        var mark = IncomingTieGridScenes.make("Component", 118, 103, 114, 65, 76, 109f, 70f);
+        var peer = IncomingTieGridScenes.make("Component", 74, 105, 113, 82, 90, 109f, 86f);
+        var staff = new OmrScoreInterpreter.Staff(38, 102, 16);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("unsupportedCompactLowerHead",
+                byte[].class, byte[].class, int.class, int.class, mark.getClass(), staff.getClass(), List.class);
+        method.setAccessible(true);
+        byte[] ink = page(0, 70, 20, false);
+        for (int y = 74; y <= 82; y++) Arrays.fill(ink, y * W + 81, y * W + 97, (byte) 240);
+        for (int y : new int[]{70, 86}) Arrays.fill(ink, y * W + 101, y * W + 118, (byte) 95);
+        assertEquals(false, method.invoke(null, ink, ink.clone(), W, H, mark, staff, List.of(mark)));
+        assertEquals(true, method.invoke(null, ink, ink.clone(), W, H, mark, staff, List.of(mark, peer)));
+        for (int y = 78; y <= 94; y++) Arrays.fill(ink, y * W + 103, y * W + 116, (byte) 15);
+        assertEquals(false, method.invoke(null, ink, ink.clone(), W, H, mark, staff, List.of(mark, peer)));
+    }
 }

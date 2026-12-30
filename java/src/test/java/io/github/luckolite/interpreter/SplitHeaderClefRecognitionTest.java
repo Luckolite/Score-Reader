@@ -282,4 +282,32 @@ public class SplitHeaderClefRecognitionTest {
     public void completeWideClefAfterTheNoteRemainsLocal() throws Exception {
         assertEquals(-1, read(false, 90, 133, 100, 188, 0, 0, 0, 0, 0, 100, false, true));
     }
+    @Test
+    public void curvedOpeningNeedsCompleteTrebleAndBothStaffPlanes() throws Exception {
+        var type = OmrScoreInterpreter.class;
+        var component = Class.forName(type.getName() + "$Component");
+        var make = component.getDeclaredConstructors()[0];
+        make.setAccessible(true);
+        var staff = new OmrScoreInterpreter.Staff(90, 130, 10);
+        staff.pitchSlope = -.052f;
+        var method = type.getDeclaredMethod("curvedOpeningTreble", component, component,
+                staff.getClass(), byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        var ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int x = 40; x < 300; x++)
+            for (int line = 0; line < 5; line++) {
+                int y = Math.round(140 - .104f * (x - 160)) - 10 * line;
+                ink[y * W + x] = ink[(y + 1) * W + x] = 0;
+            }
+        var head = make.newInstance(95, 154, 166, 115, 125, 160f, 120f);
+        var treble = make.newInstance(870, 75, 105, 88, 166, 90f, 128f);
+        var shortGlyph = make.newInstance(380, 75, 105, 108, 146, 90f, 128f);
+        var distant = make.newInstance(95, 244, 256, 105, 115, 250f, 110f);
+        assertNotNull(method.invoke(null, treble, head, staff, ink, ink.clone(), W, H));
+        assertNull(method.invoke(null, treble, head, staff, ink, new byte[ink.length], W, H));
+        assertNull(method.invoke(null, shortGlyph, head, staff, ink, ink.clone(), W, H));
+        assertNull(method.invoke(null, treble, distant, staff, ink, ink.clone(), W, H));
+    }
+
 }

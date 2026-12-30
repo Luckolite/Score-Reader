@@ -60,4 +60,48 @@ public class OpeningBassLedgerThirdTest {
     @Test public void shortStemPreservesTheStaffEstimate() {
         assertEquals(List.of(9, 12), pitches(true, 57));
     }
+    @Test public void onlyAnUnflaggedLedgerStackUsesItsLowerChordShaft() throws Exception {
+        assertEquals(2, ledgerPair(false, false, false));
+        assertEquals(0, ledgerPair(true, false, false));
+        assertEquals(0, ledgerPair(false, true, false));
+        assertEquals(0, ledgerPair(false, false, true));
+    }
+
+    private int ledgerPair(boolean flag, boolean missingLedger, boolean noBase) throws Exception {
+        Arrays.fill(ink, (byte) 235);
+        Arrays.fill(labels, (byte) 0);
+        for (int i = 0; i < 5; i++) line(25, 279 + 16 * i, 730, 3, OmrMeasurePostProcessor.STAFF);
+        line(X - 11, 256, 3, 120, OmrMeasurePostProcessor.STEM_OR_REST);
+        line(X - 19, 263, 39, 3, OmrMeasurePostProcessor.SYMBOL);
+        for (int center : new int[]{256, 272, 328}) {
+            for (int dy = -8; dy <= 8; dy++) {
+                int radius = (int) Math.round(12 * Math.sqrt(1 - dy * dy / 76.0));
+                line(X - radius, center + dy, radius * 2 + 1, 1, OmrMeasurePostProcessor.NOTEHEAD);
+            }
+        }
+        if (flag) line(X - 10, 366, 33, 9, OmrMeasurePostProcessor.SYMBOL);
+        byte[] original = ink.clone();
+        if (missingLedger) for (int y = 263; y <= 265; y++) {
+            Arrays.fill(original, y * W + X - 19, y * W + X - 12, (byte) 235);
+            Arrays.fill(original, y * W + X + 13, y * W + X + 20, (byte) 235);
+        }
+        var owner = new OmrScoreInterpreter.Staff(280, 344, 16);
+        owner.count = 2;
+        owner.index = 1;
+        var type = OmrScoreInterpreter.class;
+        var component = Class.forName(type.getName() + "$Component");
+        var make = component.getDeclaredConstructors()[0];
+        make.setAccessible(true);
+        var parent = make.newInstance(670, X - 12, X + 12, 248, 280, (float) X, 264f);
+        var base = make.newInstance(335, X - 12, X + 12, 320, 336, (float) X, 328f);
+        var split = type.getDeclaredMethod("ledgerThirdOnBareShaft", byte[].class, byte[].class,
+                byte[].class, int.class, int.class, component, owner.getClass(), List.class,
+                ExactComponentMembers.Collector.class, java.util.IdentityHashMap.class);
+        split.setAccessible(true);
+        var attacks = new java.util.IdentityHashMap<>();
+        var parts = (List<?>) split.invoke(null, labels, ink, original, W, H, parent, owner,
+                noBase ? List.of(parent) : List.of(parent, base), null, attacks);
+        assertEquals(parts.isEmpty() ? 0 : 3, attacks.size());
+        return parts.size();
+    }
 }

@@ -3048,7 +3048,7 @@ final class OmrScoreInterpreter {
             Component displacedLedger = null;
             if (!paleBassFlag && !unpitched && physicalStaff != null && !roundedLedgerGraces.contains(head)
                     && !accidentalGraces.contains(head)
-                    && unsupportedCompactLowerHead(gray, annotationGray, width, height, head, physicalStaff)) {
+                    && unsupportedCompactLowerHead(gray, annotationGray, width, height, head, physicalStaff, heads)) {
                 displacedLedger = displacedLedgerOwner(gray, annotationGray, width, height, head, physicalStaff, heads);
                 if (displacedLedger == null) continue;
             }
@@ -17644,8 +17644,12 @@ final class OmrScoreInterpreter {
             List<ClefGlyph> clefs = new ArrayList<>();
             float gap = staff.gap;
             float firstNoteX = width;
+            Component firstHead = null;
             for (int i = 0; i < result.size(); i++)
-                if (noteStaffs[i] == staff) firstNoteX = Math.min(firstNoteX, result.get(i).head.minX);
+                if (noteStaffs[i] == staff && result.get(i).head.minX < firstNoteX) {
+                    firstHead = result.get(i).head;
+                    firstNoteX = firstHead.minX;
+                }
             for (Component original : glyphs) {
                 Component glyph =
                         joinTrebleCurl(
@@ -17851,6 +17855,15 @@ final class OmrScoreInterpreter {
                                     printed.gap);
                     if (octaves == 2) clef = ScoreNoteEvent.CLEF_BASS_QUINDICESIMA;
                     else if (octaves == 1) clef = ScoreNoteEvent.CLEF_BASS_OTTAVA;
+                }
+                if (clef == ScoreNoteEvent.CLEF_UNKNOWN && firstHead != null
+                        && staff.pitchTrack != null && original.maxX < firstNoteX) {
+                    Staff curved = curvedOpeningTreble(original, firstHead, staff, gray, source, width, height);
+                    if (curved != null) {
+                        glyph = original;
+                        clef = ScoreNoteEvent.CLEF_TREBLE;
+                        clefReference = curved;
+                    }
                 }
                 if (clef == ScoreNoteEvent.CLEF_TREBLE
                         && OctaveClefDigit.aboveAtRoundedBoundary(
@@ -25915,6 +25928,26 @@ final class OmrScoreInterpreter {
         return found.size() >= 2 ? found : Map.of();
     }
 
+    // Left of the first notes a projected track can miss the opening by a full line.
+    // Recover a complete treble only from nearby rules confirmed on both image planes.
+    private static Staff curvedOpeningTreble(Component glyph, Component head, Staff staff,
+            byte[] gray, byte[] source, int width, int height) {
+        float gap = staff.gap;
+        if (glyph.maxY - glyph.minY + 1 < 6 * gap || glyph.maxX - glyph.minX + 1 < 1.6f * gap
+                || glyph.area < gap * gap * 3 || head.centerX - glyph.centerX > 9 * gap
+                || glyph.maxX >= head.minX) return null;
+        Staff projected = headerPrintedFrame(staff, glyph.centerX);
+        float offset = Math.abs(glyph.centerY - projected.bottom + 2 * projected.gap);
+        if (offset < gap * 1.1f || offset > gap * 2.2f) return null;
+        var phase = StaffLocalRules.confirmedCurvedPhase(gray, source, width, height,
+                head.centerX, head.centerY, head.minX, head.maxX, projected.bottom, gap, staff.pitchSlope);
+        if (phase == null || !Float.isFinite(phase.slope()) || Math.abs(phase.slope()) < .05f) return null;
+        float floor = phase.bottom() + (glyph.centerX - head.centerX) * phase.slope();
+        Staff local = new Staff(floor - 4 * phase.gap(), floor, phase.gap());
+        return Math.abs(glyph.centerY - floor + 2 * phase.gap()) < phase.gap() * .55f
+                && completeHeaderTreble(glyph, local) ? local : null;
+    }
+
     private static Staff headerPrintedFrame(Staff staff, float x) {
         if (staff.pitchTrack == null) return staff;
         float[] local = staff.pitchTrack.at(x);
@@ -30210,7 +30243,7 @@ final class OmrScoreInterpreter {
     }
 
     private static ScoreNoteEvent resolveWrittenStem(ScoreNoteEvent event, int printed, TailChordAttack sharedBeams) {
-        if (sharedBeams != null) return event.withBeamAndStem(sharedBeams.beams(), -1, 0);
+        if (sharedBeams != null) return event.withBeamAndStem(sharedBeams.beams(), -1, sharedBeams.beams() == 0 ? 1 : 0);
         return event.withStemDirection(event.kind() == ScoreNoteEvent.Kind.UNPITCHED
                 ? event.stemDirection()
                 : event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE ? 0 : printed);
@@ -30221,8 +30254,58 @@ final class OmrScoreInterpreter {
             ScoreNoteEvent event, TailChordAttack chord, MeasureRegion measure, int width) {
         if (chord == null) return event;
         float position = (chord.x() / width - measure.left()) / (measure.right() - measure.left());
-        return event.withPositionInMeasure(clamp(position)).withBeamAndStem(chord.beams(), -1, 0);
+        return event.withPositionInMeasure(clamp(position)).withBeamAndStem(chord.beams(), -1, chord.beams() == 0 ? 1 : 0);
     }
+    // A ledger can fill the valley between two spaces. The lower chord member on
+    // that same shaft may then resemble a flag. Require the full bare tail beyond it.
+    private static List<Component> ledgerThirdOnBareShaft(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, Component parent, Staff owner, List<Component> heads,
+            ExactComponentMembers.Collector collector, IdentityHashMap<Component, TailChordAttack> attacks) {
+        if (owner.gap < 9 || owner.gap > 26 || parent.maxY - parent.minY < 1.8f * owner.gap
+                || parent.maxY - parent.minY > 2.6f * owner.gap
+                || Math.abs(parent.centerY - owner.top + owner.gap) > .65f * owner.gap) return List.of();
+        var frame = localStaffPitch(labels, prepared, width, height, owner, parent);
+        float gap = frame[1], ledger = frame[0] - 5 * gap;
+        if (gap < 9 || gap > 26 || Math.abs(parent.centerY - ledger) > .16f * gap) return List.of();
+        Component base = null;
+        for (var peer : heads) {
+            if (peer == parent || Math.abs(peer.centerX - parent.centerX) > .42f * gap
+                    || peer.centerY <= parent.maxY || peer.centerY > frame[0]) continue;
+            if (base != null || Math.abs(peer.centerY - frame[0] + gap) > .16f * gap
+                    || !plausibleHead(peer, gap)) return List.of();
+            base = peer;
+        }
+        if (base == null) return List.of();
+        int cut = Math.round(ledger);
+        var top = componentSlice(labels, width, parent, parent.minY, cut);
+        var middle = componentSlice(labels, width, parent, cut + 1, parent.maxY);
+        if (top == null || middle == null || Math.abs(top.centerY - ledger + gap * .5f) > .12f * gap
+                || Math.abs(middle.centerY - ledger - gap * .5f) > .12f * gap) return List.of();
+        int previous = -1;
+        for (var ink : List.of(prepared, source)) {
+            if (!pairedFilledHeads(labels, ink, width, height, parent, top, middle, gap)
+                    || !filledThirdCore(labels, ink, width, base, gap)
+                    || directionalVoiceShaft(ink, width, height, top, gap, -1) != null) return List.of();
+            int threshold = BeamInkThreshold.at(ink, width, height,
+                    Math.round(parent.centerX), parent.minY, parent.maxY, gap);
+            float line = printedLedgerLine(ink, width, height, parent, ledger, gap, true, threshold);
+            if (!Float.isFinite(line) || Math.abs(line - ledger) > .14f * gap) return List.of();
+            int end = plainTail(ink, width, height, Math.round(top.centerX), Math.round(top.centerY),
+                    Math.round(base.centerX), Math.round(base.centerY), gap, true);
+            if (end < 0 || previous >= 0 && Math.abs(end - previous) > gap * .18f) return List.of();
+            previous = end;
+        }
+        var lineage = collector == null ? null : collector.beginSplit(parent, labels, width);
+        if (collector != null && lineage == null) return List.of();
+        var parts = List.of(componentSlice(labels, width, parent, parent.minY, cut, lineage),
+                componentSlice(labels, width, parent, cut + 1, parent.maxY, lineage));
+        if (lineage != null && !lineage.commit(parts)) return List.of();
+        var attack = new TailChordAttack(0, parent.centerX);
+        for (var part : parts) attacks.put(part, attack);
+        attacks.put(base, attack);
+        return parts;
+    }
+
     private static List<Component> splitTerminalHeadGroup(byte[] labels, byte[] prepared, byte[] source,
             int width, int height, Component parent, List<Staff> staffs, List<Component> heads,
             ExactComponentMembers.Collector collector, IdentityHashMap<Component, TailChordAttack> sharedBeams) {
@@ -30231,6 +30314,11 @@ final class OmrScoreInterpreter {
         if (!existing.isEmpty() || !sameRaster(source, prepared) || source == prepared) return existing;
 
         var owner = nearestHeadStaff(staffs, parent.centerY);
+        if (owner != null && owner.count == 2 && owner.index == 1) {
+            var triad = ledgerThirdOnBareShaft(labels, prepared, source, width, height,
+                    parent, owner, heads, collector, sharedBeams);
+            if (!triad.isEmpty()) return triad;
+        }
         var frame = owner == null ? null : owner.provedContinuation;
         if (frame == null || !frame.continuationSuffixOnly || frame.verifiedSuffix == null
                 || parent.centerX < frame.continuationStart
@@ -36582,18 +36670,32 @@ final class OmrScoreInterpreter {
                 || head.maxX - head.minX > 2.55f * gap || head.maxY - head.minY < 1.55f * gap
                 || head.maxY - head.minY > 2.36f * gap) return false;
         int[] shaft = attachedRawStem(raw, width, height, head, gap);
-        if (shaft == null || shaft[1] <= head.centerY + 3.3f * gap
-                || !fusedSecondLedger(raw, width, height, head.centerX, head.centerY, gap, shaft[0])) return false;
+        if (shaft == null || shaft[1] <= head.centerY + 3.3f * gap) return false;
+        float x = head.centerX;
+        boolean displaced = x - shaft[0] > 1.2f * gap;
+        if (displaced) {
+            // A fused lower ledger can pull the segmented centre away from
+            // the shaft. Re-anchor only when both images prove the two rails.
+            if (x - shaft[0] > 1.35f * gap || Math.abs(shaft[0] - head.minX) > .2f * gap) return false;
+            x = shaft[0] + gap;
+            if (!fusedSecondLedger(prepared, width, height, x, head.centerY, gap, shaft[0])) return false;
+        }
+        if (!fusedSecondLedger(raw, width, height, x, head.centerY, gap, shaft[0])) return false;
         int[] second = attachedRawStem(prepared, width, height, head, gap);
         return second != null && Math.abs(shaft[0] - second[0]) <= .22f * gap
                 && Math.abs(shaft[1] - second[1]) <= .24f * gap
-                && ledgerAperture(prepared, raw, width, head.centerX, head.centerY, gap);
+                && ledgerAperture(prepared, raw, width, x, head.centerY, gap,
+                        displaced ? (int) Math.ceil(.53f * gap) : Math.round(.53f * gap));
     }
 
     // The staff-side half of the hole can survive a dark crossing rule. A paper
     // pocket must be enclosed on all four sides in the original and prepared planes.
     static boolean ledgerAperture(byte[] a, byte[] b, int w, float x, float y, float gap) {
-        int radius = Math.round(.53f * gap), count = 0;
+        return ledgerAperture(a, b, w, x, y, gap, Math.round(.53f * gap));
+    }
+
+    private static boolean ledgerAperture(byte[] a, byte[] b, int w, float x, float y, float gap, int radius) {
+        int count = 0;
         int[] strides = {-1, 1, -w, w};
         for (int j = Math.round(y - .23f * gap); j < y + .3f * gap; j++) {
             point: for (int i = Math.round(x - .68f * gap); i < x + .27f * gap; i++) {
@@ -43736,15 +43838,32 @@ final class OmrScoreInterpreter {
         return hit >= .8f * (outer - inner + 1);
     }
 
+    private static boolean smallRuleMask(Component head, float gap) {
+        return head.area <= .44f * gap * gap
+                && head.maxX - head.minX + 1 <= gap * .74f && head.maxY - head.minY + 1 <= gap * .76f;
+    }
+
     private static boolean unsupportedCompactLowerHead(
-            byte[] gray, byte[] source, int width, int height, Component head, Staff staff) {
+            byte[] gray, byte[] source, int width, int height, Component head, Staff staff, List<Component> heads) {
         if (gray == null || source == null) return false;
         float gap = staff.pitchGap, distance = (head.centerY - staff.pitchBottom) / gap;
-        if (distance >= -4.3f && distance <= .3f && head.area <= .44f * gap * gap
-                && head.maxX - head.minX + 1 <= gap * .74f && head.maxY - head.minY + 1 <= gap * .76f
+        if (distance >= -4.3f && distance <= .3f && head.area <= .48f * gap * gap
+                && head.maxX - head.minX + 1 <= gap * .76f && head.maxY - head.minY + 1 <= gap * .76f
                 && attachedRawStem(gray, width, height, head, gap) == null
                 && attachedRawStem(source, width, height, head, gap) == null
-                && joinedRuleFleck(gray, source, width, height, head, gap, false)) return true;
+                && joinedRuleFleck(gray, source, width, height, head, gap, false)) {
+            if (smallRuleMask(head, gap)) return true;
+            // A slightly larger island needs a second independent fleck on
+            // the adjacent rule. Preserve stemmed pairs and full-sized chords.
+            for (Component other : heads) {
+                if (Math.abs(other.centerX - head.centerX) <= .14f * gap
+                        && Math.abs(Math.abs(other.centerY - head.centerY) - gap) <= .2f * gap
+                        && smallRuleMask(other, gap)
+                        && attachedRawStem(gray, width, height, other, gap) == null
+                        && attachedRawStem(source, width, height, other, gap) == null
+                        && joinedRuleFleck(gray, source, width, height, other, gap, false)) return true;
+            }
+        }
         if (distance < 1.3f || distance > 2.1f
                 || head.maxX - head.minX + 1 > gap * .85f
                 || head.maxY - head.minY + 1 > gap * .65f) return false;
@@ -78974,8 +79093,13 @@ final class OmrScoreInterpreter {
     // Positive Y for a bare tip, negative Y for a proved crossing arc.
     // Both planes must independently agree on the tip and the kind of contact.
     private static int plainTail(byte[] ink, int w, int h, int x, int y, int u, int z, float gap) {
+        return plainTail(ink, w, h, x, y, u, z, gap, false);
+    }
+
+    private static int plainTail(byte[] ink, int w, int h, int x, int y, int u, int z, float gap,
+            boolean ledgerTriad) {
         if (gap < 9 || gap > 26 || x < 4 * gap || x + 4 * gap >= w
-                || y < 3 * gap || z + 3 * gap >= h) return -1;
+                || y < 3 * gap || z + (ledgerTriad ? 4.2f : 3) * gap >= h) return -1;
         // Every accepted shaft crosses this interval without two consecutive
         // blank rows. Check the full envelope of permitted inclines before
         // estimating paper tone or fitting each candidate stem.
@@ -78998,7 +79122,7 @@ final class OmrScoreInterpreter {
             if (Math.abs(u - x - slope * (z - y)) > gap * .25f) continue;
             for (int i = u - Math.round(gap * .76f); i <= u - Math.round(gap * .30f); i++) {
                 int score = 0, misses = 0;
-                for (int row = y; row <= z + Math.round(2.55f * gap); row++) {
+                for (int row = y; row <= z + Math.round((ledgerTriad ? 3.85f : 2.55f) * gap); row++) {
                     int p = w * row + i + Math.round((row - z) * slope);
                     if (!stemInk(ink, p, radius, threshold)) {
                         if (++misses >= 2) break;
@@ -79020,7 +79144,7 @@ final class OmrScoreInterpreter {
         if (end < 0 || best < gap * (z - y == gap ? 5.2f : 6.9f)) return -1;
         boolean bare = true;
         int dist = Math.round(gap * .32f);
-        for (int row = z + Math.round(.83f * gap); row <= end + Math.round(.12f * gap); row++) {
+        for (int row = z + Math.round((ledgerTriad ? 1.26f : .83f) * gap); row <= end + Math.round(.12f * gap); row++) {
             int p = w * row + bestX + Math.round((row - z) * lean);
             for (int k = dist; k <= gap * .85f; k++) {
                 if ((ink[p - k] & 255) >= threshold && (ink[p + k] & 255) >= threshold) continue;
@@ -79030,6 +79154,7 @@ final class OmrScoreInterpreter {
             }
             if (!bare) break;
         }
+        if (ledgerTriad) return bare && end >= z + 2.5f * gap && end <= z + 3.6f * gap ? end : -1;
         if (bare) return end <= z + 2.38f * gap ? end : -1;
         if (end < z + 1.96f * gap || end > z + 2.48f * gap || best < 9 * gap) return -1;
         int tip = bestX + Math.round((end - z) * lean);
