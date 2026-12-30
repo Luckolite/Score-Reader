@@ -1814,6 +1814,28 @@
     }
   },
   "files": {
+    "OpeningRuleOwnershipTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Require full containment within the heavy repeat bar and agreement on both rasters before rejecting a note mask.",
+      "reviewed_app_commit": "156ac7ef2b1d53b25d1afb5693ecb0e7c1563081",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningRuleOwnershipTest.java",
+      "source_sha256": "01774786f480ba128c53fa32013aeea8c318bb360088031e35ea675af030a520",
+      "source_normalized_sha256": "01774786f480ba128c53fa32013aeea8c318bb360088031e35ea675af030a520",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningRuleOwnershipTest.java",
+      "standalone_sha256": "e2b61bd63239741ca890ebfc0a74dad1a74dc0bfb133c813ccaea9fcaed4febb",
+      "standalone_normalized_sha256": "e2b61bd63239741ca890ebfc0a74dad1a74dc0bfb133c813ccaea9fcaed4febb"
+    },
+    "BowedGraceSlurTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Distinguish slur arcs from hollow heads using attached stems and visible curvature.",
+      "reviewed_app_commit": "156ac7ef2b1d53b25d1afb5693ecb0e7c1563081",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/BowedGraceSlurTest.java",
+      "source_sha256": "064e6e6424365c199b092527ac291483b7dab03d58006796b5071f604937d6e8",
+      "source_normalized_sha256": "064e6e6424365c199b092527ac291483b7dab03d58006796b5071f604937d6e8",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BowedGraceSlurTest.java",
+      "standalone_sha256": "f1c3f7727d5a1fb575ab32f120703411494405aff4f9f51b8a2c21e14e3c0a09",
+      "standalone_normalized_sha256": "f1c3f7727d5a1fb575ab32f120703411494405aff4f9f51b8a2c21e14e3c0a09"
+    },
     "MeasuredReleaseTest.java": {
       "license": "Apache-2.0",
       "review_note": "Preserve the measured release and reserve a short entrance only when the tied chord phrase closes exactly.",
@@ -1828,13 +1850,14 @@
     "MeasuredChordStrokesTest.java": {
       "license": "Apache-2.0",
       "review_note": "Validate paired tremolo strokes on tied chord stems against the adjacent printed dots and reject spurious heads.",
-      "reviewed_app_commit": "b2c047bb394e9d8e4b4d6c69f0d1111761bf352d",
+      "reviewed_app_commit": "156ac7ef2b1d53b25d1afb5693ecb0e7c1563081",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasuredChordStrokesTest.java",
-      "source_sha256": "53b6773fa44bdaa620339ad14b040893308f2b5c5584a76f3c034c38bc21e290",
-      "source_normalized_sha256": "53b6773fa44bdaa620339ad14b040893308f2b5c5584a76f3c034c38bc21e290",
+      "source_sha256": "77ceb574cb845d41474aada2d2b85b8cc673154a4ff2286b4db03822d3fb55b4",
+      "source_normalized_sha256": "77ceb574cb845d41474aada2d2b85b8cc673154a4ff2286b4db03822d3fb55b4",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasuredChordStrokesTest.java",
-      "standalone_sha256": "0910c7fed0471eaa58f12ffdce266b1dd9fd5075d75aea8c8f6c4970207f67e8",
-      "standalone_normalized_sha256": "0910c7fed0471eaa58f12ffdce266b1dd9fd5075d75aea8c8f6c4970207f67e8"
+      "standalone_sha256": "bb48f43596126c6b01605e0af6020d6c19c35a8f21d75a6aaa126e75cd83d07d",
+      "standalone_normalized_sha256": "bb48f43596126c6b01605e0af6020d6c19c35a8f21d75a6aaa126e75cd83d07d",
+      "glyph_ownership_review": "Require unanimous articulation and complete paired attacks before resolving a slash sharing the tremolo dots."
     },
     "ContinuingRuleTest.java": {
       "license": "Apache-2.0",
@@ -8230,13 +8253,15 @@
     },
     "GraceConnectorInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GraceConnectorInk.java",
-      "source_sha256": "80e46c6d72b7f76475473b15bd6ffdda66850d094a776f80951123cc6a38dd64",
-      "reviewed_app_commit": "e075f4122742ccbe717ee18d8497ca5c603ef689",
-      "source_normalized_sha256": "80e46c6d72b7f76475473b15bd6ffdda66850d094a776f80951123cc6a38dd64",
-      "standalone_sha256": "21995bfa6cbcd173379f7d0c374d13e3b6eaf1aac56a226d8739bf8281249c20",
+      "source_sha256": "3c378459be0c1d10d2e0a97014cf88f1491e48f82aa7043fd211c81c86800a3b",
+      "reviewed_app_commit": "156ac7ef2b1d53b25d1afb5693ecb0e7c1563081",
+      "source_normalized_sha256": "3c378459be0c1d10d2e0a97014cf88f1491e48f82aa7043fd211c81c86800a3b",
+      "standalone_sha256": "e190d68b031b83410d2d9c032f534d46e33a0d3f561f203bcfd6d44c02f83c04",
       "reviewed_source_state": "Token-identical integration;10375 Java tests,21 original controls,11 native pages,24 private timing probes. Cumulative paired deployment pending.",
       "review_note": "Independently stemmed neighboring head ink cannot become an augmentation dot. A verified short slashed grace with a larger stemmed principal may reject its owned attached stroke or curved connector. Trace across only thin continuous printed rules; isolated dots and broad bands remain protected. Existing grace-slur ownership admits a bounded contrast sweep. Original Apache-2.0 synthetic fixtures; no private pixels, model, dependency or format changes.",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GraceConnectorInk.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GraceConnectorInk.java",
+      "standalone_normalized_sha256": "e190d68b031b83410d2d9c032f534d46e33a0d3f561f203bcfd6d44c02f83c04",
+      "glyph_ownership_review": "Distinguish slur arcs from hollow heads using attached stems and visible curvature."
     },
     "GracePairSlurOwnerOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GracePairSlurOwnerOriginalTest.java",
@@ -10512,15 +10537,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "2f3783bca59650cb36a543d8d4464d51606fd816d990b068b86f33c9f6c568f0",
+      "source_sha256": "f9b584de8cc8bf50731b9b502014aeb3b07be33b24e979df19bb0b9eb04c91ca",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "2f3783bca59650cb36a543d8d4464d51606fd816d990b068b86f33c9f6c568f0",
+      "source_normalized_sha256": "f9b584de8cc8bf50731b9b502014aeb3b07be33b24e979df19bb0b9eb04c91ca",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "0dabab31d492dec96e35d5c6bba1ca24d3da7e5d401a7593aeb238e38f99b42c",
+      "standalone_sha256": "087ef352539d902f46279c0fd0fd7a68834ad95b16ddca39b36f3fa90ada9098",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "4e722fa114833a898c40770619ee725a0b8260c5",
+      "reviewed_app_commit": "156ac7ef2b1d53b25d1afb5693ecb0e7c1563081",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10531,7 +10556,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "0dabab31d492dec96e35d5c6bba1ca24d3da7e5d401a7593aeb238e38f99b42c",
+      "standalone_normalized_sha256": "087ef352539d902f46279c0fd0fd7a68834ad95b16ddca39b36f3fa90ada9098",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10805,7 +10830,8 @@
       "camera_divider_review": "Check exact label ties on unit-scale axes and exposed stems plus leaning barline ink at the original mask center.",
       "beam_ownership_review": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence.",
       "stroke_review": "Check local staff ruling across both tips before promoting retained noteheads into a sparse beam.",
-      "tilted_dyad_review": "Use matching inclined stems and printed rests to keep all members of an eighth chord together."
+      "tilted_dyad_review": "Use matching inclined stems and printed rests to keep all members of an eighth chord together.",
+      "glyph_ownership_review": "Remove masks owned by repeat rules before head splitting and resolve bowed grace slurs using stem evidence."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -20901,18 +20927,19 @@
     },
     "CaptionedRepeatEdge.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatEdge.java",
-      "source_sha256": "c3916a78121815df13d393f0bf0f6cb136b8577fda251a0ca8df85e045e27235",
-      "source_normalized_sha256": "c3916a78121815df13d393f0bf0f6cb136b8577fda251a0ca8df85e045e27235",
+      "source_sha256": "49379107a50bf3bdef68a788ddf54b707f8de84bbc548c5d452a290232772a22",
+      "source_normalized_sha256": "49379107a50bf3bdef68a788ddf54b707f8de84bbc548c5d452a290232772a22",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CaptionedRepeatEdge.java",
-      "standalone_sha256": "d32733a714ebaaa747bc9b356c4faa0e708650ef63209d29c6820d517bcccb4d",
-      "reviewed_app_commit": "a2a9a7afdb2174181616d24b36b3efef7bfc007f",
+      "standalone_sha256": "2546eacb29c302eaf6ca71d4a2b626cbff3049a359b379152388c9d6b17ed869",
+      "reviewed_app_commit": "156ac7ef2b1d53b25d1afb5693ecb0e7c1563081",
       "license": "Apache-2.0",
       "review_note": "Shared repeat evidence and playback helper. The committed source matches after line ending and namespace normalization.",
-      "standalone_normalized_sha256": "d32733a714ebaaa747bc9b356c4faa0e708650ef63209d29c6820d517bcccb4d",
+      "standalone_normalized_sha256": "2546eacb29c302eaf6ca71d4a2b626cbff3049a359b379152388c9d6b17ed869",
       "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves.",
       "notation_review": "Confirm repeat edge strokes against the gutter and dots on both rasters.",
       "reviewed_source_state": "committed-app-source",
-      "printed_evidence_review": "Require independent local rule evidence beside the sign before retrying a displaced repeat edge."
+      "printed_evidence_review": "Require independent local rule evidence beside the sign before retrying a displaced repeat edge.",
+      "glyph_ownership_review": "Require full containment within the heavy repeat bar and agreement on both rasters before rejecting a note mask."
     },
     "CaptionedRepeatOpeningMeter.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatOpeningMeter.java",
@@ -27829,17 +27856,18 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TwinTremoloChords.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TwinTremoloChords.java",
       "license": "Apache-2.0",
-      "source_sha256": "f0370101ab63f2d0649b2bb2f7e010c4226c8c7c9833bf2d6bfe1ca85e466019",
-      "source_normalized_sha256": "f0370101ab63f2d0649b2bb2f7e010c4226c8c7c9833bf2d6bfe1ca85e466019",
-      "standalone_sha256": "62b5c8290467bef7c43187ad9db40b696bbb2cdd45f60be628ff47b982ee0ed4",
-      "standalone_normalized_sha256": "62b5c8290467bef7c43187ad9db40b696bbb2cdd45f60be628ff47b982ee0ed4",
-      "reviewed_app_commit": "b2c047bb394e9d8e4b4d6c69f0d1111761bf352d",
+      "source_sha256": "f7fbfbe76ebabd9a959e2146815405bf34236bb4e728f2c027f45f86fe0b30e0",
+      "source_normalized_sha256": "f7fbfbe76ebabd9a959e2146815405bf34236bb4e728f2c027f45f86fe0b30e0",
+      "standalone_sha256": "3526e8321fcb7a89f2b136d1a80a498e5be666a3a7f7147b6d63c39391a1f377",
+      "standalone_normalized_sha256": "3526e8321fcb7a89f2b136d1a80a498e5be666a3a7f7147b6d63c39391a1f377",
+      "reviewed_app_commit": "156ac7ef2b1d53b25d1afb5693ecb0e7c1563081",
       "reviewed_source_state": "committed-app-source",
       "sequence38_review": "Reviewed corresponding optical and timing changes in both implementations of TwinTremoloChords.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of TwinTremoloChords.",
       "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of TwinTremoloChords.",
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of TwinTremoloChords.",
-      "measured_chord_review": "Validate paired tremolo strokes on tied chord stems against the adjacent printed dots and reject spurious heads."
+      "measured_chord_review": "Validate paired tremolo strokes on tied chord stems against the adjacent printed dots and reject spurious heads.",
+      "glyph_ownership_review": "Require unanimous articulation and complete paired attacks before resolving a slash sharing the tremolo dots."
     },
     "TwinTremoloChordsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TwinTremoloChordsTest.java",

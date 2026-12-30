@@ -1,0 +1,38 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.Arrays;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public final class OpeningRuleOwnershipTest {
+    private static byte[] raster(boolean dots) {
+        byte[] pixels = new byte[400 * 240];
+        Arrays.fill(pixels, (byte) 255);
+        for (int y = 87; y <= 153; y++) {
+            if ((y - 88) % 16 == 0 || (y - 89) % 16 == 0)
+                Arrays.fill(pixels, y * 400, y * 400 + 400, (byte) 0);
+            Arrays.fill(pixels, y * 400 + 98, y * 400 + 108, (byte) 0);
+            Arrays.fill(pixels, y * 400 + 115, y * 400 + 118, (byte) 0);
+            if (dots && Math.abs(Math.abs(y - 120) - 8) <= 2)
+                Arrays.fill(pixels, y * 400 + 124, y * 400 + 129, (byte) 0);
+        }
+        return pixels;
+    }
+
+    @Test public void stackedFragmentMustLieInsideThePrintedHeavyRule() {
+        var ink = raster(true);
+        var source = ink.clone();
+        assertTrue(CaptionedRepeatEdge.heavyOpening(ink, source, 400, 240, 111, 120, 16, 97, 109, 89, 150));
+        assertTrue(CaptionedRepeatEdge.heavyOpening(ink, source, 400, 240, 111, 120, 16, 99, 105, 124, 131));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(ink, source, 400, 240, 111, 120, 16, 102, 117, 124, 131));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(ink, source, 400, 240, 111, 120, 16, 91, 105, 124, 131));
+    }
+
+    @Test public void bothIndependentLayersNeedTheRepeatDots() {
+        var ink = raster(true);
+        assertFalse(CaptionedRepeatEdge.heavyOpening(ink, ink, 400, 240, 111, 120, 16, 98, 108, 90, 110));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(ink, raster(false), 400, 240, 111, 120, 16, 98, 108, 90, 110));
+    }
+}

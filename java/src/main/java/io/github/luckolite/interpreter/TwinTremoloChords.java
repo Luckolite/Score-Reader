@@ -14,7 +14,7 @@ final class TwinTremoloChords {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited,
             byte[] labels, byte[] ink, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
-        var revised = measured(score, ink, w, h);
+        var revised = measured(score, inherited, ink, w, h);
         return detached(revised, inherited, labels, ink, w, h, staffs);
     }
 
@@ -318,7 +318,8 @@ final class TwinTremoloChords {
 
     // A line of four detached dots below a chord can declare four attacks.
     // Require two independent, sloping strokes through its shared bare shaft.
-    private static ScorePageInterpretation measured(ScorePageInterpretation page, byte[] ink, int w, int h) {
+    private static ScorePageInterpretation measured(ScorePageInterpretation page, ScoreMeterChange inherited,
+            byte[] ink, int w, int h) {
         var notes = page.notes();
         if (notes.size() < 4 || w <= 0 || h <= 0 || ink == null || ink.length != (long) w * h
                 || !page.tremoloSource().pairs().isEmpty()) return page;
@@ -366,7 +367,10 @@ final class TwinTremoloChords {
                             || note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
                             || Math.abs(box.left() * w + note.positionInMeasure() * width - shaft) > .48f * gap
                             || Math.abs(note.pageY() * h - valley) > .86f * gap
-                            || note.articulations() != 0 || slurEndpoint(page, j))) {
+                            || slurEndpoint(page, j)
+                            || note.articulations() != 0 && (last != i + 3
+                            || Math.abs(note.pageY() * h - valley) > .42f * gap
+                            || !sharedDots(page, inherited, end, i, width, gap)))) {
                         clear = false;
                         break;
                     }
@@ -392,6 +396,33 @@ final class TwinTremoloChords {
         }
         return page.withNotes(kept, owners).withClockContextSource(
                 page.clockContextSource().withoutNoteObservations(revised.keySet()).withoutUnownedNotes(removed));
+    }
+
+    // The four dots can also mark the slash candidate as staccato. Require
+    // unanimous ownership and a complete, independent count of dyad attacks.
+    private static boolean sharedDots(ScorePageInterpretation page, ScoreMeterChange inherited,
+            int first, int chord, float width, float gap) {
+        var notes = page.notes();
+        int bar = notes.get(chord).measureIndex();
+        if ((chord - first) % 2 != 0 || bar == 0 && page.openingPickup()
+                || page.measures().get(bar).cadenceQuarterBeats() != 0) return false;
+        for (int i = chord; i <= chord + 2; i++)
+            if (notes.get(i).articulations() != NoteArticulation.STACCATO) return false;
+        for (var rest : page.rests()) if (rest.measureIndex() == bar) return false;
+        var meter = inherited;
+        for (var change : page.meterChanges()) if (change.measureIndex() <= bar) meter = change;
+        if (meter == null) return false;
+        double beats = 1;
+        for (int i = first; i < chord; i += 2) {
+            var a = notes.get(i);
+            var b = notes.get(i + 1);
+            if (!eligible(a) || !eligible(b) || a.stemDirection() == 0 || a.stemDirection() != b.stemDirection()
+                    || a.beamCount() == 0 || a.beamCount() != b.beamCount()
+                    || Math.abs(a.positionInMeasure() - b.positionInMeasure()) * width > .24f * gap
+                    || (notes.get(i + 2).positionInMeasure() - b.positionInMeasure()) * width < gap) return false;
+            beats += ScoreNoteTiming.writtenDurationBeats(a);
+        }
+        return beats == meter.quarterBeats();
     }
 
     private static boolean eligible(ScoreNoteEvent n) {

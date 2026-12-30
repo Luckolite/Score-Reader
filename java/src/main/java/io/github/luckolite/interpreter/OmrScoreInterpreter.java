@@ -13398,6 +13398,21 @@ final class OmrScoreInterpreter {
                 }
             }
         }
+        if (prepared != original && original != null) {
+            masks.removeIf(mask -> {
+                var staff = nearestHeadStaff(staffs, mask.centerY);
+                if (staff == null || staff.count != 1 || mask.maxX - mask.minX > 1.2f * staff.gap) return false;
+                for (var bar : bars) {
+                    if (Math.abs(mask.centerX - bar.left() * width) > 1.4f * staff.gap
+                            || mask.centerY < bar.top() * height || mask.centerY > bar.bottom() * height) continue;
+                    var lane = headerPrintedFrame(staff, mask.centerX);
+                    if (CaptionedRepeatEdge.heavyOpening(prepared, original, width, height,
+                            bar.left() * width, (lane.top + lane.bottom) * .5f, lane.gap,
+                            mask.minX, mask.maxX, mask.minY, mask.maxY)) return true;
+                }
+                return false;
+            });
+        }
         var possible = new ArrayList<Component>();
         for (var mask : masks) {
             int w = mask.maxX - mask.minX + 1, h = mask.maxY - mask.minY + 1;
@@ -44025,9 +44040,10 @@ final class OmrScoreInterpreter {
             Staff staff = nearestHeadStaff(staffs, head.centerY);
             if (staff == null) continue;
             float g = staff.gap;
-            if (head.area > g * g * .65f
+            boolean compact = head.area <= g * g * .65f && head.maxY - head.minY + 1 <= g * .85f;
+            if (head.area > g * g * .8f
                     || head.maxX - head.minX + 1 > g * 1.15f
-                    || head.maxY - head.minY + 1 > g * .85f) continue;
+                    || head.maxY - head.minY + 1 > g * .95f) continue;
             int threshold = slurInkThreshold(gray, width, height, head, g);
             if (attachedRawStem(
                             gray,
@@ -44039,6 +44055,7 @@ final class OmrScoreInterpreter {
                             threshold)
                     != null) continue;
             boolean grace = false, principal = false;
+            Component small = null, main = null;
             for (Component other : heads) {
                 float dx = other.centerX - head.centerX, dy = head.centerY - other.centerY;
                 if (other == head
@@ -44048,17 +44065,32 @@ final class OmrScoreInterpreter {
                 if (dx < -g * .35f
                         && dx > -g * 1.6f
                         && other.area >= g * g * .35f
-                        && other.maxX - other.minX + 1 <= g * 1.1f
-                        && attachedRawStem(gray, width, height, other, g * .65f) != null)
-                    grace = true;
+                        && other.maxX - other.minX + 1 <= g * 1.1f) {
+                    int[] stem = attachedRawStem(gray, width, height, other, g * .65f);
+                    if (stem != null) {
+                        grace = true;
+                        if (stem[2] == -1) small = other;
+                    }
+                }
                 if (dx > g * .5f
                         && dx < g * 2.8f
                         && other.area >= Math.max(head.area * 1.8f, g * g * .8f)
-                        && other.maxX - other.minX + 1 >= g
-                        && attachedRawStem(gray, width, height, other, g * .65f) != null)
-                    principal = true;
+                        && other.maxX - other.minX + 1 >= g) {
+                    int[] stem = attachedRawStem(gray, width, height, other, g * .65f);
+                    if (stem != null) {
+                        principal = true;
+                        if (stem[2] == -1) main = other;
+                    }
+                }
             }
-            if (grace
+            if (small != null && main != null && main.centerY < small.centerY - g * .2f
+                    && GraceConnectorInk.bowedBelowRule(
+                            gray, width, height, head.centerX, head.centerY, small.centerX,
+                            main.centerX, g, Math.min(135, threshold))) {
+                result.add(head);
+                continue;
+            }
+            if (compact && grace
                     && principal
                     && (rawSlurBowl(gray, width, height, head, g, threshold, true)
                             || rawSlurBowl(

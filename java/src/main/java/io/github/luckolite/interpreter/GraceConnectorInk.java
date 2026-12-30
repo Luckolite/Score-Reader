@@ -9,6 +9,59 @@ import java.util.Arrays;
 final class GraceConnectorInk {
     private GraceConnectorInk() {}
 
+    /** A staff rule can close the model's mask above an otherwise open grace slur.
+     * Confirm a single tapered arc with paper above its left tip and no returning rim. */
+    static boolean bowedBelowRule(
+            byte[] gray, int width, int height, float centerX, float centerY,
+            float graceX, float principalX, float gap, int threshold) {
+        int x = Math.round(centerX), y = Math.round(centerY);
+        int left = x - Math.round(gap * 1.6f), right = x + Math.round(gap);
+        int top = y - Math.round(gap * .6f), depth = Math.round(gap * .82f);
+        if (gap < 10 || left < 0 || right >= width || top < 0 || y + depth >= height)
+            return false;
+        int rule = y;
+        while (--rule >= top) {
+            int dark = 0;
+            for (int u = left; u <= right; u++)
+                if ((gray[rule * width + u] & 255) < threshold) dark++;
+            if (dark >= .75f * (right - left + 1)) break;
+        }
+        if (rule < top) return false;
+        int inset = Math.max(2, Math.round(gap * .14f));
+        int start = -1, end = -1, first = 0, last = 0, peak = 0, base = 0;
+        for (int u = left; u <= right; u++) {
+            int high = depth, low = 0;
+            for (int d = inset; d < depth; d++) {
+                if ((gray[(rule + d) * width + u] & 255) >= threshold) continue;
+                if (low != 0 && d != low + 1) return false;
+                high = Math.min(high, d);
+                low = d;
+            }
+            if (low == 0) continue;
+            if (low - high + 1 > gap * .4f || low == depth - 1) return false;
+            if (start < 0) {
+                if (high <= inset) return false;
+                start = u;
+                first = low;
+            } else if (u != end + 1 || Math.abs(low - last) > gap * .25f) {
+                return false;
+            }
+            if (low > peak) {
+                peak = low;
+                base = u;
+            }
+            end = u;
+            last = low;
+        }
+        return start > left && end < right && start < x && end > x
+                && Math.abs(start - graceX) <= gap * .45f
+                && principalX - end > gap * .25f && principalX - end < gap * 1.2f
+                && end - start >= gap * 1.25f && end - start <= gap * 1.95f
+                && Math.min(base - start, end - base) >= gap * .3f
+                && peak - first >= gap * .2f && peak - last >= gap * .35f
+                && first > last;
+    }
+
     static boolean isHook(
             byte[] gray,
             int width,

@@ -8,7 +8,9 @@ import java.util.List;
 
 /** Local ink proof for a repeat edge when handwritten dots touch the staff rules. */
 final class CaptionedRepeatEdge {
-    record Witness(float x, int staffCenter, DotPair dots) {}
+    record Witness(float x, int staffCenter, DotPair dots, int heavyLeft, int heavyRight) {
+        Witness(float x, int staffCenter, DotPair dots) { this(x, staffCenter, dots, -1, -1); }
+    }
     record DotPair(float x, float upper, float lower) {
         float center() { return (upper + lower) * .5f; }
         float gap() { return lower - upper; }
@@ -19,6 +21,28 @@ final class CaptionedRepeatEdge {
     }
 
     private CaptionedRepeatEdge() {}
+
+    // Segmentation may split one heavy rule into apparent stacked noteheads.
+    // Require both rasters to own the entire candidate before splitting it.
+    static boolean heavyOpening(byte[] prepared, byte[] source, int w, int h, float edge,
+            float mid, float gap, int left, int right, int top, int bottom) {
+        if (prepared == source || source == null || gap < 8 || gap > 32
+                || left > right || top > bottom || right - left > 1.2f * gap
+                || top < mid - 2.2f * gap || bottom > mid + 2.2f * gap
+                || right < edge - gap || left > edge + gap) return false;
+        var a = find(prepared, w, h, edge, mid, gap, false);
+        if (!covers(a, left, right, gap)) return false;
+        var b = find(source, w, h, edge, mid, gap, false);
+        return covers(b, left, right, gap) && Math.abs(a.x - b.x) * w <= .16f * gap
+                && Math.abs(a.staffCenter - b.staffCenter) <= .25f * gap
+                && Math.abs(a.dots.x - b.dots.x) <= .18f * gap;
+    }
+
+    private static boolean covers(Witness mark, int left, int right, float gap) {
+        return mark != null && mark.heavyLeft >= 0 && left >= mark.heavyLeft - .19f * gap
+                && right <= mark.heavyRight + .19f * gap
+                && (left + right) * .5f >= mark.heavyLeft && (left + right) * .5f <= mark.heavyRight;
+    }
 
     static Witness find(byte[] gray, int width, int height, float anchor, float nominalCenter,
             float gap, boolean closing) {
@@ -78,7 +102,7 @@ final class CaptionedRepeatEdge {
                 dots = pairedDots(gray, width, center, gap, inner.last, 1, true);
             if (dots == null) continue;
             if (result != null) return null;
-            result = new Witness((left.last + right.first) * .5f / width, center, dots);
+            result = new Witness((left.last + right.first) * .5f / width, center, dots, outer.first, outer.last);
         }
         return result;
     }

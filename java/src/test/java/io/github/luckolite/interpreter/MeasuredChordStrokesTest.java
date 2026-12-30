@@ -73,4 +73,39 @@ public final class MeasuredChordStrokesTest {
         var signed = page(true, 1);
         assertSame(signed, read(signed));
     }
+
+    private ScorePageInterpretation marked(int first, int second, int extra, int height, int beats) {
+        var notes = List.of(head(40, 180, false, 2), head(40, 220, false, 2),
+                head(100, 180, false, 2), head(100, 220, false, 2),
+                head(180, 180, true, 2).withArticulations(first),
+                head(180, 220, true, 2).withArticulations(second),
+                head(191, height, false, 2).withStemDirection(-1).withArticulations(extra));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, beats, 4)));
+    }
+
+    @Test public void sharedStaccatoOnTheStrokeKeepsBothRealMarksAndClosesTheBar() {
+        draw(4, 1, false);
+        int dot = NoteArticulation.STACCATO;
+        var before = marked(dot, dot, dot, 140, 2);
+        var after = read(before);
+        assertEquals(6, after.notes().size());
+        assertEquals(before.notes().subList(0, 4), after.notes().subList(0, 4));
+        for (var n : after.notes().subList(4, 6)) {
+            assertEquals(NoteOrnament.withTremolo(dot, 2), n.articulations());
+            assertEquals(1, ScoreNoteTiming.beatInMeasure(n, after.notes(), 2), 0);
+            assertEquals(1, ScoreNoteTiming.resolvedWrittenDurationBeats(n, after.notes(), 2), 0);
+        }
+        assertSame(after, read(after));
+    }
+
+    @Test public void separateAccentOrStaccatoAndIncompletePhrasesRemainProtected() {
+        draw(4, 1, false);
+        int dot = NoteArticulation.STACCATO;
+        for (var original : List.of(marked(0, dot, dot, 140, 2), marked(dot, 0, dot, 140, 2),
+                marked(dot, dot, dot | NoteArticulation.ACCENT, 140, 2),
+                marked(dot, dot, NoteArticulation.TENUTO, 140, 2), marked(dot, dot, dot, 155, 2),
+                marked(dot, dot, dot, 140, 3), marked(dot, dot, dot, 140, 1)))
+            assertSame(original, read(original));
+    }
 }
