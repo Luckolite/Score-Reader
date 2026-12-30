@@ -199,8 +199,6 @@ def _tempo_tick(mark, bar):
 
 def _split_signature_rows(rows, continuations, fields):
     """Only the effective headers on a joined bar must have unique written values."""
-    if not continuations:
-        return {row['measureIndex']: row for row in rows}
     changes, conflicts = {}, set()
     for row in rows:
         bar = row['measureIndex']
@@ -214,6 +212,8 @@ def _split_signature_rows(rows, continuations, fields):
             prior = bisect_right(ordered, second - 1) - 1
             if second in conflicts or (prior >= 0 and ordered[prior] in conflicts):
                 raise ValueError('MusicXML system continuation has conflicting signatures')
+        for bar in conflicts:
+            del changes[bar]
     return changes
 
 
@@ -1099,7 +1099,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     if not bars:
         raise ValueError('No interpreted measures to export')
     from .hairpin_continuation import join_written
-    join_written(document['pages'], expressions)
+    join_written(document['pages'], expressions,
+                 tuple(i in accompaniment for i in range(len(document['pages']))) if accompaniment else ())
     navigation_export.document_endings(document['pages'], bars, continuations)
     physical_bars = bars
     physical_to_output = list(range(len(bars)))

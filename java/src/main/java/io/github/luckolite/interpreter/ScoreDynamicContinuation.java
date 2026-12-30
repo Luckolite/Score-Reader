@@ -235,8 +235,9 @@ public final class ScoreDynamicContinuation {
     }
 
     private static ScoreDynamicChange incoming(
-            ScorePageInterpretation previous, ScorePageInterpretation page, ScoreDynamicChange from) {
-        if (page.measures().isEmpty() || !topology(page, from)
+            ScorePageInterpretation previous, ScorePageInterpretation page, ScoreDynamicChange from,
+            ScoreDynamicChange owner) {
+        if (page.measures().isEmpty() || !topology(page, owner)
                 || !ScorePageTimeline.writtenSuccessor(previous, page, false))
             return null;
         double aperture = opening(previous, from, false);
@@ -244,7 +245,7 @@ public final class ScoreDynamicContinuation {
         ScoreDynamicChange match = null;
         for (var candidate : page.dynamicChanges()) {
             if (candidate.measureIndex() != 0 || candidate.positionInMeasure() > .05f
-                    || candidate.direction() != from.direction() || !samePart(candidate, from)
+                    || candidate.direction() != from.direction() || !samePart(candidate, owner)
                     || candidate.fixedTarget()) continue;
             double start = opening(page, candidate, true);
             if (!Double.isFinite(start) || Math.abs(start - aperture) > .4) continue;
@@ -266,25 +267,35 @@ public final class ScoreDynamicContinuation {
 
     static List<ScoreDynamicChange> join(
             List<ScorePageInterpretation> pages, java.util.function.IntPredicate adjacent) {
+        return join(pages, adjacent, Set.of());
+    }
+
+    static List<ScoreDynamicChange> join(List<ScorePageInterpretation> pages,
+            java.util.function.IntPredicate adjacent, Set<Integer> compactBars) {
         int[] offsets = new int[pages.size()];
         for (int p = 1; p < pages.size(); p++)
             offsets[p] = offsets[p - 1] + pages.get(p - 1).measures().size();
-        return join(pages, offsets, adjacent);
+        return join(pages, offsets, adjacent, compactBars);
     }
 
     /** Offsets belong to the caller's selected arrangement and may retain an excerpt's origin. */
     public static List<ScoreDynamicChange> join(
             List<ScorePageInterpretation> pages, int[] offsets) {
-        return join(pages, offsets, ScorePageTimeline.physicalAdjacency(pages, null));
+        return join(pages, offsets, ScorePageTimeline.physicalAdjacency(pages, null), Set.of());
     }
 
     /** Playback does not inherit a settled dynamic from a disconnected source.
      * Written conversion continues to use join(), without synthetic levels. */
     public static List<ScoreDynamicChange> forPlayback(List<ScorePageInterpretation> pages, int[] offsets,
             java.util.function.IntPredicate adjacent) {
+        return forPlayback(pages, offsets, adjacent, Set.of());
+    }
+
+    static List<ScoreDynamicChange> forPlayback(List<ScorePageInterpretation> pages, int[] offsets,
+            java.util.function.IntPredicate adjacent, Set<Integer> compactBars) {
         java.util.function.IntPredicate connected = i -> !pages.get(i).measures().isEmpty()
                 && !pages.get(i - 1).measures().isEmpty() && adjacent.test(i);
-        var joined = join(pages, offsets, connected);
+        var joined = join(pages, offsets, connected, compactBars);
         if (joined.isEmpty() || pages.size() < 2) return joined;
         List<ScoreDynamicChange> result = null;
         boolean hasLevel = false;
@@ -317,7 +328,7 @@ public final class ScoreDynamicContinuation {
 
     private static List<ScoreDynamicChange> join(
             List<ScorePageInterpretation> pages, int[] offsets,
-            java.util.function.IntPredicate adjacent) {
+            java.util.function.IntPredicate adjacent, Set<Integer> compactBars) {
         Objects.requireNonNull(pages);
         if (offsets.length != pages.size())
             throw new IllegalArgumentException("Page offset count differs");
@@ -331,6 +342,8 @@ public final class ScoreDynamicContinuation {
             if (offsets[p] < 0) throw new IllegalArgumentException("Negative page offset");
             for (var change : page.dynamicChanges()) {
                 var global = change.offset(offsets[p]);
+                if (!compactBars.isEmpty() && change.staffCount() !=
+                        (compactBars.contains(global.measureIndex()) ? 2 : 3)) continue;
                 Integer slot = resumed.remove(global);
                 if (slot != null && slot == disputed) continue;
                 if (change.direction() != 0 && !change.fixedTarget()
@@ -339,7 +352,8 @@ public final class ScoreDynamicContinuation {
                         && adjacent.test(p + 1)
                         && offsets[p + 1] == offsets[p] + page.measures().size()
                         && !interruptedOnPage(change, page)) {
-                    var next = incoming(page, pages.get(p + 1), change);
+                    var owner = atMeasure(change, offsets[p + 1], compactBars);
+                    var next = owner == null ? null : incoming(page, pages.get(p + 1), change, owner);
                     if (next != null) {
                         var arrival = next.offset(offsets[p + 1]);
                         int index = slot == null ? result.size() : slot;
@@ -367,7 +381,7 @@ public final class ScoreDynamicContinuation {
                         && change.endPosition() == 1
                         && lexical(change, page.expressiveEvents())
                         && !interruptedOnPage(change, page)) {
-                    var arrival = arrival(pages, offsets, adjacent, p, change);
+                    var arrival = arrival(pages, offsets, adjacent, p, change, compactBars);
                     if (arrival != null)
                         global =
                                 new ScoreDynamicChange(
@@ -387,6 +401,18 @@ public final class ScoreDynamicContinuation {
             }
         }
         return List.copyOf(result);
+    }
+
+    /** Only a private piano hand survives a proved change of physical roster. */
+    static ScoreDynamicChange atMeasure(ScoreDynamicChange d, int bar, Set<Integer> compactBars) {
+        if (compactBars.isEmpty()) return d;
+        int count = compactBars.contains(bar) ? 2 : 3;
+        if (count == d.staffCount()) return d;
+        int hand = d.staffCount() - d.staffIndex();
+        if (d.sharedStaffs() || hand > 2 || d.staffCount() < 2 || d.staffCount() > 3) return null;
+        return new ScoreDynamicChange(d.measureIndex(), d.positionInMeasure(), count - hand, count,
+                d.endMeasureIndex(), d.endPosition(), d.decibels(), d.direction(), false,
+                d.fixedTarget(), d.sharedTiming(), d.sectionReset());
     }
 
     private static boolean samePart(ScoreDynamicChange a, ScoreDynamicChange b) {
@@ -428,8 +454,10 @@ public final class ScoreDynamicContinuation {
             int[] offsets,
             java.util.function.IntPredicate adjacent,
             int from,
-            ScoreDynamicChange change) {
+            ScoreDynamicChange start, Set<Integer> compactBars) {
         for (int p = from + 1; p < pages.size(); p++) {
+            var change = atMeasure(start, offsets[p], compactBars);
+            if (change == null) return null;
             var previous = pages.get(p - 1);
             var page = pages.get(p);
             if (!adjacent.test(p) || page.measures().isEmpty()

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Sound paired guitar tablature under a proved arrangement-local capo."""
 from .navigation import source_pages_adjacent
-from .signature_context import outgoing
+from .signature_context import outgoing, stable_keys
 from .typed_events import unique_event_indexes
 
 _HEADER = 'printed-tab-capo:v1'
@@ -142,7 +142,7 @@ def apply_capo(document):
         events = list(page['events'])
         notes = score.get('notes', [])
         indexes = unique_event_indexes(events)
-        keys = sorted(score.get('keyChanges', ()), key=lambda k: k['measureIndex'])
+        keys = stable_keys(score)
         for i, event in enumerate(events):
             owner = event.get('sourceNoteIndex')
             if (type(owner) is not int or not 0 <= owner < len(notes) or indexes.get(owner) != i

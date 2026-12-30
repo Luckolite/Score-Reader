@@ -57,8 +57,8 @@ def _marks(pages, accompaniment=()):
     offset = 0.
     lanes = defaultdict(list)
     from .hairpin_continuation import links, word_arrivals
-    previous = links(pages)
-    arrivals = word_arrivals(pages)
+    previous = links(pages, accompaniment)
+    arrivals = word_arrivals(pages, accompaniment)
     slots = {}
     for p, page in enumerate(pages):
         changes = page.get('score', {}).get('dynamicChanges', ())
@@ -68,6 +68,9 @@ def _marks(pages, accompaniment=()):
             named = any(event.get('_logicalStaff', (0,))[0] == 4 for event in page['events'])
             starts = list(accumulate(page['measureBeats'], initial=0.))
             columns = _columns(page, starts)
+            if compact:
+                from .staff_layout import accompaniment_counts
+                physical = accompaniment_counts(page)
             for index, row in enumerate(changes):
                 if not isinstance(row, dict):
                     continue
@@ -81,6 +84,11 @@ def _marks(pages, accompaniment=()):
                         or type(db) not in (int, float) or not -24 <= db <= 9
                         or any(type(flag) is not bool for flag in (shared, timing, fixed))):
                     continue
+                # Before the first attack is a legal anchor only on an existing row.
+                if compact:
+                    bar = row.get('measureIndex')
+                    if type(bar) is not int or physical.get(bar) != count:
+                        continue
                 owner = None if shared or timing else staff
                 start = _anchor(columns, starts, row.get('measureIndex'),
                                 row.get('positionInMeasure'), count, owner)

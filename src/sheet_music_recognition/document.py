@@ -203,6 +203,7 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
         raise ValueError("key_fifths must be -7..7")
     source_bytes = source.read_bytes()
     source_sha = hashlib.sha256(source_bytes).hexdigest()
+    configured = key_fifths, meter
     initial_meter = list(meter)
     initial_key = key_fifths
     key = key_fifths
@@ -237,7 +238,10 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
         results.append(page)
         if len(results) < selected_count:
             adjacent = selected[len(results)] == page_number + 1
-            active = outgoing(score, count, False, key, meter)
+            # Selected annotations form a caller-supplied sequence. For an
+            # unannotated gap only a proved predecessor can change the defaults.
+            active = (outgoing(score, count, False, key, meter)
+                      if adjacent or annotations is not None else configured)
             key, meter = active
             if adjacent and count:
                 preview = outgoing(score, count, True, key, meter)
@@ -505,6 +509,13 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                             meter_source = inherited_declaration(previous, 'meter', source_meter)
                             if meter_source:
                                 inherited_meter = source_meter
+                            wants_meter = False
+                        # A disputed declaration is a barrier for its own axis.
+                        # Never reach through it to an older, unrelated signature.
+                        count = len(previous['score']['measures'])
+                        if wants_key and any(0 <= c['measureIndex'] < count for c in previous['score'].get('keyChanges', ())):
+                            wants_key = False
+                        if wants_meter and any(0 <= c['measureIndex'] < count for c in previous['score'].get('meterChanges', ())):
                             wants_meter = False
                         if not (wants_key or wants_meter):
                             break

@@ -512,6 +512,87 @@ class BoundarySignatureContextTest(unittest.TestCase):
                     self.assertEqual(160, evidence['width'])
                     self.assertEqual(105, evidence['bounds']['left'])
 
+    def test_failed_gap_proof_resets_each_axis_to_decode_defaults(self):
+        from sheet_music_recognition.reader import Interpreter
+        from sheet_music_recognition.signature_context import openings
+
+        for case, wanted, options in (
+            ('broken', (0, (4, 4)), {}),
+            ('key-dispute', (0, (2, 2)), {}),
+            ('meter-dispute', (-1, (4, 4)), {}),
+            ('key-override', (3, (2, 2)), dict(key_fifths=3)),
+            ('meter-override', (-1, (6, 8)), dict(meter=(6, 8))),
+            ('override', (3, (6, 8)), dict(key_fifths=3, meter=(6, 8))),
+            ('unmarked', (2, (3, 4)), {}),
+        ):
+            with self.subTest(case=case):
+                pages = [copy.deepcopy(example()['pages'][1]) for _ in range(3)]
+                for i, page in enumerate(pages):
+                    page['score'].update(firstMeasureNumber=10+i, measures=[dict(top=.1)])
+                first, prior, _ = (p['score'] for p in pages)
+                first.update(keyChanges=[dict(measureIndex=0, fifths=2)],
+                             meterChanges=[dict(measureIndex=0, numerator=3, denominator=4)])
+                if case != 'unmarked':
+                    prior.update(keyChanges=[dict(measureIndex=0, fifths=-1)],
+                                 meterChanges=[dict(measureIndex=0, numerator=2, denominator=2)])
+                if case == 'broken':
+                    prior['firstMeasureNumber'] = 21
+                elif case == 'key-dispute':
+                    prior['keyChanges'].append(dict(measureIndex=0, fifths=1))
+                elif case == 'meter-dispute':
+                    prior['meterChanges'].append(dict(measureIndex=0, numerator=6, denominator=8))
+
+                def decode(instance, prepared, meter, key, index, instrument, **kwargs):
+                    page = copy.deepcopy(pages[index])
+                    return dict(page, initialKeyFifths=key, initialMeter=list(meter))
+
+                engine = Interpreter.__new__(Interpreter)
+                engine._decoder_scope = True
+                engine._validate_decode_context = Mock()
+                pdf = MagicMock()
+                pdf.__len__.return_value = 3
+                source = pdf.__getitem__.return_value
+                source.get_size.return_value = (100, 100)
+                source.get_textpage.return_value.get_text_range.return_value = ''
+                source.get_textpage.return_value.count_chars.return_value = 0
+                source.render.return_value.to_pil.side_effect = lambda: Image.new('L', (64, 64))
+                with (patch.dict(sys.modules, {'pypdfium2': Mock(PdfDocument=Mock(return_value=pdf), raw=Mock())}),
+                      patch.object(Path, 'read_bytes', return_value=b'original input'),
+                      patch.object(Interpreter, '_prepare_page', return_value=object()),
+                      patch.object(Interpreter, '_decode_page', decode)):
+                    doc = interpret_document(engine, Path('selection.pdf'), pages=[1, 3], width=64, **options)
+                page = doc['pages'][-1]
+                self.assertEqual(wanted, (page['initialKeyFifths'], tuple(page['initialMeter'])))
+                self.assertEqual(wanted, list(openings(doc['pages'], doc['initialKeyFifths'],
+                                                       tuple(doc['initialMeter'])))[-1][1:])
+
+    def test_disputed_key_does_not_shift_capo_or_ornament_pitch(self):
+        for order in [(0, 1), (1, 0)]:
+            page = tab_page(3, 1, 3)
+            page['score']['keyChanges'] = [dict(measureIndex=0, fifths=k) for k in order]
+            doc = dict(initialKeyFifths=0, pages=[page])
+            note = page['score']['notes'][0]
+            note['staffStep'] = 1
+            self.assertEqual(56, apply_capo(doc)['pages'][0]['events'][0]['midi'])
+            note.update(staffStep=0, articulations=32)
+            page['events'][0].update(staffCount=1, staffIndex=0, measureIndex=0, midi=52)
+            self.assertEqual(53, bind(doc)['pages'][0]['events'][0]['_trillUpperMidi'])
+
+    def test_active_conflicts_do_not_become_last_vote_wins(self):
+        from sheet_music_recognition.signature_context import openings
+        for reverse in (False, True):
+            doc = example()
+            score = doc['pages'][0]['score']
+            score.update(keyChanges=[dict(measureIndex=0, fifths=k) for k in (-1, 2)],
+                         meterChanges=[dict(measureIndex=0, numerator=n, denominator=n) for n in (2, 4)])
+            if reverse:
+                score['keyChanges'].reverse()
+                score['meterChanges'].reverse()
+            self.assertEqual((0, (4, 4)), list(openings(doc['pages'], 0, (4, 4)))[-1][1:])
+            bar, _ = export(doc)
+            self.assertEqual('0', bar.findtext('attributes/key/fifths'))
+            self.assertEqual('4', bar.findtext('attributes/time/beats'))
+
     def test_disputed_active_signature_is_not_a_header_source(self):
         from sheet_music_recognition.signature_context import inherited_declaration
         prior = dict(sourcePage=1, score=dict(measures=[{}], keyChanges=[

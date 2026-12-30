@@ -106,6 +106,20 @@ def accompaniment_pages(document):
     return frozenset(eligible)
 
 
+def accompaniment_counts(page):
+    """Read the physical widths of already-proved systems, including their silent bars."""
+    score = page['score']
+    size = len(page['measureBeats'])
+    stops = [0, *sorted(system_breaks(score, size)), size]
+    counts = {n['measureIndex']: n['staffCount'] for n in score.get('notes', ())}
+    counts.update(_mixed_staff_layout._braces(page, score['measures'], stops))
+    result = {}
+    for start, end in zip(stops, stops[1:]):
+        count = next((counts[i] for i in range(start, end) if i in counts), None)
+        result.update(dict.fromkeys(range(start, end), count))
+    return result
+
+
 def has_braced_accompaniment(document):
     pages = grand_staff_export.roster_pages(document['pages'])
     # A single exported brace spans all arrangements. Each must prove it.

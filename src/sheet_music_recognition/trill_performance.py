@@ -9,7 +9,7 @@ from .ornament_export import TRILL, TYPE_MASK
 from .clef_export import LAYOUT
 from .spelling_export import PRINTED_ACCIDENTALS, printed_accidentals
 from .typed_events import event_kind
-from .signature_context import openings
+from .signature_context import openings, stable_keys
 
 
 TURN, INVERTED_TURN = 2 << 5, 3 << 5
@@ -113,7 +113,7 @@ def bind(document):
     for page, key, _ in openings(document['pages'], key, page_keys=True):
         score = page.get('score', {})
         notes = score.get('notes', ())
-        changes = sorted({row['measureIndex']: row['fifths'] for row in score.get('keyChanges', ())}.items())
+        changes = [(row['measureIndex'], row['fifths']) for row in stable_keys(score)]
         events = list(page['events'])
         changed = False
         for index, event in enumerate(events):

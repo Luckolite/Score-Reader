@@ -113,7 +113,17 @@ def _edges(page, side):
     return result
 
 
-def links(pages):
+def _handoff(owner, count):
+    """Project only an individual continuing hand. A shared gesture changes scope."""
+    total, staff, shared, *rest = owner
+    if total != count:
+        if shared or {total, count} != {2, 3} or staff < total - 2:
+            return None
+        staff += count - total
+    return count, staff, shared, *rest
+
+
+def links(pages, accompaniment=()):
     """Map incoming page/row to the preceding row. Consumers require both projected clocks."""
     result = {}
     for p in range(1, len(pages)):
@@ -123,6 +133,8 @@ def links(pages):
                 or not _successor(left, right)):
             continue
         for owner, (index, opening) in _edges(right, 'in').items():
+            if accompaniment and accompaniment[p-1] and accompaniment[p]:
+                owner = _handoff(owner, next(iter(outgoing))[0])
             if owner in outgoing:
                 other, aperture = outgoing[owner]
                 if abs(opening-aperture) <= .4:
@@ -130,9 +142,9 @@ def links(pages):
     return result
 
 
-def join_written(pages, expressions):
+def join_written(pages, expressions, accompaniment=()):
     """Keep the entrance and final owned stop of one wedge per rendered part."""
-    previous = links(pages)
+    previous = links(pages, accompaniment)
     if not previous:
         return
     slots, consumed = {}, set()
@@ -142,9 +154,10 @@ def join_written(pages, expressions):
         slots[mark['identity']] = mark
     for (p, index), (q, source) in previous.items():
         count = pages[p]['score']['dynamicChanges'][index]['staffCount']
+        prior = pages[q]['score']['dynamicChanges'][source]['staffCount']
         for target in range(count):
             key = f'page:{p}/hairpin:{index}:{target}'
-            start = slots.get(f'page:{q}/hairpin:{source}:{target}')
+            start = slots.get(f'page:{q}/hairpin:{source}:{target+prior-count}')
             stop = slots.get(key)
             if start is None or stop is None or start['endTick'] > stop['startTick']:
                 continue
@@ -156,7 +169,7 @@ def join_written(pages, expressions):
         expressions[:] = [m for m in expressions if m.get('identity') not in consumed]
 
 
-def word_arrivals(pages):
+def word_arrivals(pages, accompaniment=()):
     """Bind open printed words to the next owned dynamic without adding a printed wedge."""
     if len(pages) < 2 or not any(
             isinstance(e, dict) and isinstance(e.get('eventId'), str)
@@ -187,6 +200,9 @@ def word_arrivals(pages):
             nearest.clear()
             continue
         total, staffs = topology
+        if nearest and accompaniment and accompaniment[p] and accompaniment[p+1]:
+            nearest = {mapped: index for key, index in nearest.items()
+                       if (mapped := _handoff(key, total)) is not None}
         for owner in rows.keys() | nearest.keys():
             count, staff, shared = owner
             if count != total or staff not in staffs or shared and staff+1 not in staffs:

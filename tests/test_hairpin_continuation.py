@@ -124,3 +124,73 @@ class HairpinContinuationTest(unittest.TestCase):
                 self.assertEqual([], self.wedges(doc))
                 curve = _source_curves(doc['pages'])[2, 0][0]
                 self.assertEqual((0., 10., 0., 3) if issue == 'none' else (0., 4., 0., 6), curve)
+
+
+class AccompanimentContinuationTest(unittest.TestCase):
+    @staticmethod
+    def source(counts):
+        from test_mixed_staff_layout import multipage
+        from sheet_music_recognition import staff_layout
+        doc = multipage()
+        templates = doc['pages'][:2]
+        pages = copy.deepcopy(templates)
+        doc['pages'] = pages
+        for i, (page, count) in enumerate(zip(pages, counts)):
+            template = templates[count - 2]
+            page.update(measureBeats=[4], totalBeats=4,
+                        events=[dict(e, durationFallback=False, tiedFromPrevious=False)
+                                for e in template['events'] if e['measureIndex'] == 0])
+            score = page['score']
+            score.update(notes=[dict(n, positionInMeasure=(.1, .5, .9)[j % 3])
+                                for j, n in enumerate(template['score']['notes']) if n['measureIndex'] == 0],
+                         measures=template['score']['measures'][:1])
+            bounds = [score['measures'][0][k] for k in ('left', 'right', 'top', 'bottom')]
+            page['printedSystemBraces'] = [dict(firstMeasureIndex=0, measureCount=1,
+                staffCount=count, openingBounds=bounds, closingBounds=list(bounds))]
+            sample = split(1)['pages'][2*i]['score']
+            for key in ('dynamicChanges', 'expressiveEvents'):
+                score[key] = sample[key]
+            event = score['expressiveEvents'][0]
+            for row in [event, event['evidence'][0], score['dynamicChanges'][0]]:
+                row.update(staffIndex=count-2, staffCount=count)
+            event['eventId'] = event['eventId'].rsplit(':', 3)[0] + f':{count-2}:{count}:1'
+        return staff_layout.retain(doc)
+
+    def test_proved_hand_keeps_one_gain_and_one_written_gesture(self):
+        from test_mixed_staff_layout import MixedStaffLayoutTests
+        from sheet_music_recognition import staff_layout, hairpin_continuation
+        for counts in ((2, 3), (3, 2)):
+            doc = self.source(counts)
+            pages = doc['pages']
+            self.assertEqual({0, 1}, staff_layout.accompaniment_pages(doc))
+            self.assertEqual({}, hairpin_continuation.links(pages))
+            self.assertEqual({(3, 1): [(0., 6., 0., 6.)]}, _source_curves(pages, (True, True)))
+            voice, piano = MixedStaffLayoutTests().render(doc).findall('part')
+            self.assertFalse(voice.findall('.//wedge'))
+            self.assertEqual(['crescendo', 'stop'], [w.get('type') for w in piano.findall('.//wedge')])
+            for page in pages:
+                page['score']['dynamicChanges'][0]['sharedStaffs'] = True
+            self.assertEqual({}, hairpin_continuation.links(pages, (True, True)))
+
+    def test_stale_level_cannot_reach_a_future_voice(self):
+        pages = self.source((2, 3))['pages']
+        for page in pages:
+            page['score']['dynamicChanges'] = []
+        pages[0]['score']['dynamicChanges'] = [level(-12, count=3)]
+        self.assertEqual({}, _source_curves(pages, (True, True)))
+        pages[0]['score']['dynamicChanges'] = [level(-12, count=2)]
+        self.assertEqual({(3, 1): [(0., 0., -12, -12)]}, _source_curves(pages, (True, True)))
+
+    def test_word_arrival_stays_with_the_same_hand(self):
+        for count in (2, 3):
+            pages = self.source((count, 5-count))['pages']
+            first, last = [p['score'] for p in pages]
+            event = first['expressiveEvents'][0]
+            event.update(eventId=event['eventId'].removeprefix('printed-hairpin-edge:out:'),
+                         qualifierText='cresc.')
+            event['evidence'][0].update(sourceId='dynamic-word-ocr', printedText='cresc.')
+            last['expressiveEvents'] = []
+            last['dynamicChanges'] = [level(3, .9, 3-count, 5-count)]
+            self.assertEqual((0., 6., 0., 3), _source_curves(pages, (True, True))[3, 1][0])
+            last['dynamicChanges'][0]['staffIndex'] += 1
+            self.assertEqual((0., 4., 0., 6.), _source_curves(pages, (True, True))[3, 1][0])

@@ -7,7 +7,7 @@ from ._written_bars import written_successor
 from .clef_export import LAYOUT
 from .navigation import _bound_source_adjacent
 from .typed_events import event_kind
-from .signature_context import openings
+from .signature_context import openings, stable_keys
 
 _NATURAL = (0, 2, 4, 5, 7, 9, 11)
 
@@ -104,7 +104,7 @@ def resolve(pages, initial_key):
     output = list(pages)
     for i, (page, opening_key, _) in enumerate(openings(pages, initial_key)):
         score = page.get('score', {})
-        changes = sorted(score.get('keyChanges', ()), key=lambda mark: mark['measureIndex'])
+        changes = stable_keys(score)
         if i == 0 or i == len(pages) - 1:
             continue
         previous, following = pages[i-1], pages[i+1]

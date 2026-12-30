@@ -6,19 +6,25 @@ from .navigation import _digest, _page_origin, source_pages_adjacent
 
 
 def _last(changes, count, adjacent, fields):
-    active = None
-    courtesy = set()
+    votes = {}
     for change in changes:
         bar = change['measureIndex']
-        if type(bar) is not int or bar < 0:
-            continue
-        if count and bar == count and adjacent:
-            courtesy.add(tuple(change[k] for k in fields))
-        elif bar < count and (active is None or bar >= active['measureIndex']):
-            active = change
-    if len(courtesy) == 1:
-        return courtesy.pop()
-    return tuple(active[k] for k in fields) if active is not None else None
+        if type(bar) is int and (0 <= bar < count or count and adjacent and bar == count):
+            votes.setdefault(bar, set()).add(tuple(change[k] for k in fields))
+    # An ambiguous active change must not become authoritative by input order.
+    latest = max((bar for bar, values in votes.items() if len(values) == 1), default=None)
+    return next(iter(votes[latest])) if latest is not None else None
+
+
+def stable_keys(score):
+    """Use only unambiguous in-page changes for pitch repair and ornaments."""
+    changes = {}
+    for row in score.get('keyChanges', ()):
+        bar = row['measureIndex']
+        prior = changes.setdefault(bar, row)
+        if prior is not None and prior['fifths'] != row['fifths']:
+            changes[bar] = None
+    return [changes[i] for i in sorted(changes) if changes[i] is not None]
 
 
 def outgoing(score, count, adjacent, key, meter):
@@ -192,6 +198,10 @@ def _bound_opening_context(page):
 
 def openings(pages, key, meter=None, *, page_keys=False):
     inferred = None
+    # The first selected page may have replaced document defaults with a proved
+    # predecessor. Only zero fifths and the default 4/4 permit that substitution.
+    first = _bound_opening_context(pages[0]) if pages else {}
+    defaults = (0 if 'keyFifths' in first else key, (4, 4) if 'meter' in first else meter)
     for i, page in enumerate(pages):
         if page_keys:
             key = page.get('initialKeyFifths', key)
@@ -203,8 +213,20 @@ def openings(pages, key, meter=None, *, page_keys=False):
             score = page.get('score', {})
             count = len(page.get('measureBeats', score.get('measures', ())))
             following = pages[i + 1]
-            adjacent = (not _empty(following) and source_pages_adjacent(page, following)
-                        and not printed_restart(page, following))
+            if not source_pages_adjacent(page, following):
+                key, meter = defaults
+                # A caller-supplied sequence may have an intentional decode
+                # fallback. It is not evidence of an optical declaration.
+                origin = _page_origin(following)
+                document = origin.get('documentSha256')
+                if ('openingSignatureContext' not in following and _digest(document)
+                        and document == _page_origin(page).get('documentSha256')
+                        and type(origin.get('physicalPageIndex')) is int
+                        and following.get('sourcePage') == origin['physicalPageIndex'] + 1):
+                    key = following.get('initialKeyFifths', key)
+                    meter = tuple(following['initialMeter']) if 'initialMeter' in following else meter
+                continue
+            adjacent = not _empty(following) and not printed_restart(page, following)
             # An unnumbered system can start a second arrangement only with later
             # corroboration. Consult the shared resolver lazily for actual previews.
             if (adjacent and count and not following.get('score', {}).get('firstMeasureNumber')
