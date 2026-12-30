@@ -1814,6 +1814,32 @@
     }
   },
   "files": {
+    "SharedHalfChordHarmonicTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedHalfChordHarmonicTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharedHalfChordHarmonicTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired pitch evidence and ledger controls with matching source after namespace normalization.",
+      "source_sha256": "61c06e4450d2b0a441eed019d627a65180e051e302ce6fe6d6364e611e503543",
+      "source_normalized_sha256": "61c06e4450d2b0a441eed019d627a65180e051e302ce6fe6d6364e611e503543",
+      "standalone_sha256": "e092c2a9f3bfab9bf070c8929851557bdc4a5a0327d93b6fd847fcf71e73050e",
+      "standalone_normalized_sha256": "e092c2a9f3bfab9bf070c8929851557bdc4a5a0327d93b6fd847fcf71e73050e",
+      "reviewed_app_commit": "bdd0e0dc18606b643127e1e0fa035bee1887d56f",
+      "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads."
+    },
+    "LocalLedgerFrameTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalLedgerFrameTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LocalLedgerFrameTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired pitch evidence and ledger controls with matching source after namespace normalization.",
+      "source_sha256": "b07f3fbf0bf0b7ec1dd439648936100d18275cd88a2ce511c5afcd85cf34161f",
+      "source_normalized_sha256": "b07f3fbf0bf0b7ec1dd439648936100d18275cd88a2ce511c5afcd85cf34161f",
+      "standalone_sha256": "d93a0c0e67b733aa8650409e03b017bd9954dd0ec7926a97623403654cd9e39b",
+      "standalone_normalized_sha256": "d93a0c0e67b733aa8650409e03b017bd9954dd0ec7926a97623403654cd9e39b",
+      "reviewed_app_commit": "bdd0e0dc18606b643127e1e0fa035bee1887d56f",
+      "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads."
+    },
     "InnerLedgerStemStrokeTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/InnerLedgerStemStrokeTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InnerLedgerStemStrokeTest.java",
@@ -1885,12 +1911,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Paired synthetic tests use each runtime and its native accidental-fragment representation.",
-      "source_sha256": "6f0c6aa06d9c3ad0f003ba341b1dd0d99bd67fb42a2fe2579e6205711af7ff71",
-      "source_normalized_sha256": "6f0c6aa06d9c3ad0f003ba341b1dd0d99bd67fb42a2fe2579e6205711af7ff71",
-      "standalone_sha256": "d106fa3117e01acb7a60235def302b04bb9c8c1660e91409179088f9edf34ad7",
-      "standalone_normalized_sha256": "d106fa3117e01acb7a60235def302b04bb9c8c1660e91409179088f9edf34ad7",
-      "reviewed_app_commit": "331677d56f1818889d1d5668b10b0ef3683fd0e5",
-      "split_accidental_review": "Require same-source fragments and original ink before resolving a flat or natural split by a staff rule."
+      "source_sha256": "e967f984f0cfec769205ff6074b410539be357810e698e38336f3f394a4f8859",
+      "source_normalized_sha256": "e967f984f0cfec769205ff6074b410539be357810e698e38336f3f394a4f8859",
+      "standalone_sha256": "80ff73fa653c5a9aa4c3353dfb9ffe72fc7ce01f3992f1680351372288be30c9",
+      "standalone_normalized_sha256": "80ff73fa653c5a9aa4c3353dfb9ffe72fc7ce01f3992f1680351372288be30c9",
+      "reviewed_app_commit": "bdd0e0dc18606b643127e1e0fa035bee1887d56f",
+      "split_accidental_review": "Require same-source fragments and original ink before resolving a flat or natural split by a staff rule.",
+      "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads."
     },
     "HeldChordPulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HeldChordPulseTest.java",
@@ -3973,13 +4000,13 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "65878a9477cd3cfb701bb0a060a8c86a322332029a2e15b727387430354d2161",
-      "source_normalized_sha256": "65878a9477cd3cfb701bb0a060a8c86a322332029a2e15b727387430354d2161",
+      "source_sha256": "7cde456527296861a5846d6884fea964dbe206fd7bc6066fd5237a064ecb3c46",
+      "source_normalized_sha256": "7cde456527296861a5846d6884fea964dbe206fd7bc6066fd5237a064ecb3c46",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "b0c048886b57f7674ad9857fe45381ae0c8f9a7052371ae74ccd9056e7b43f43",
-      "standalone_normalized_sha256": "b0c048886b57f7674ad9857fe45381ae0c8f9a7052371ae74ccd9056e7b43f43",
+      "standalone_sha256": "641a3fb5d350915f19696593dc7231e542fc5e7fa52cc28d65fb9f7b40675b78",
+      "standalone_normalized_sha256": "641a3fb5d350915f19696593dc7231e542fc5e7fa52cc28d65fb9f7b40675b78",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "975977369bd6cd6a75f3f92b76141415b73c8a08",
+      "reviewed_app_commit": "bdd0e0dc18606b643127e1e0fa035bee1887d56f",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "review_note": "Both runtimes independently confirm the opposed stems and matching written flags in both raster planes before closing a full compound-meter bar. Cross-staff timing allows a near-exact confirmed peer only where the note fits between its own surrounding attacks. The standalone scanner also accepts inherited meter.",
@@ -4013,7 +4040,8 @@
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
       "printed_evidence_review": "Separate the sustained attack from the rest in the accompanying lane before resolving the clock.",
       "printed_pulse_divider_review": "Preserve independent chord rhythm against a displaced whole note anchored by another staff, with complete printed duration and spacing checks.",
-      "ensemble_clock_review": "Use only fully corroborated quarter chords with no local beam or rest conflict when the page has independent beam groups or cut time."
+      "ensemble_clock_review": "Use only fully corroborated quarter chords with no local beam or rest conflict when the page has independent beam groups or cut time.",
+      "local_pitch_and_clock_review": "Verify simultaneous attack columns against complete overlapping bass voices before adjusting the clock."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -5023,15 +5051,15 @@
         "scope": "Unbeamed artificial-harmonic repair. Production diffs match. Existing desktop adapter calls the shared recognizer."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArtificialHarmonics.java",
-      "source_sha256": "a20d2f23aa99fca487d4ea5bc237e3c37869e5ca965ab89d031ba2706cb868e0",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
-      "source_normalized_sha256": "a20d2f23aa99fca487d4ea5bc237e3c37869e5ca965ab89d031ba2706cb868e0",
+      "source_sha256": "b43d5e4bbf5519473112e4509d2d1550733312aa1599ffcdb55deb8371cd84bc",
+      "reviewed_app_commit": "bdd0e0dc18606b643127e1e0fa035bee1887d56f",
+      "source_normalized_sha256": "b43d5e4bbf5519473112e4509d2d1550733312aa1599ffcdb55deb8371cd84bc",
       "reviewed_app_state": "Reviewed uncommitted app902 source on released app901; origin app commit retained.",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Keep paired hollow half notes when their registered contours agree on each available raster despite a weak rule-crossed diamond match.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ArtificialHarmonics.java",
-      "standalone_sha256": "1eade056a75b7477d7ffb95dd312294a65ff7fe38819e1f72834239a18730f55",
-      "standalone_normalized_sha256": "1eade056a75b7477d7ffb95dd312294a65ff7fe38819e1f72834239a18730f55",
+      "standalone_sha256": "d1fa1eb09e3e2f3434c44772c0f782704376d020a7ef86bcdb31dad8da2669c9",
+      "standalone_normalized_sha256": "d1fa1eb09e3e2f3434c44772c0f782704376d020a7ef86bcdb31dad8da2669c9",
       "current_source_review": "Conservative third-touch recognition and retained harmonic pitch offsets match. Standalone also retains its existing key-aware audio event projection. The combined audit sources match after normalizing line endings and the Java namespace.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -5051,7 +5079,8 @@
         "app_commit": "971957fa570b3f61573c018a51a7f3c947569324",
         "scope": "In both recognizers, a symbol-only touch above an unpaired double-beamed note needs support in the original raster when available. Paired original synthetic tests retain a corroborated touch."
       },
-      "notation_review": "Protect filled chord members from diamond harmonic suppression with agreeing source and prepared ink."
+      "notation_review": "Protect filled chord members from diamond harmonic suppression with agreeing source and prepared ink.",
+      "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads."
     },
     "AttachedApproachBranches.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AttachedApproachBranches.java",
@@ -9690,15 +9719,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "74cdbd81ddbdeab7bcf73161602cf5e9f11469c49801c4dd50f82219f9d41cad",
+      "source_sha256": "01c7cc73097126c851131fd28872fc9ee273e89b0f5bb8dc0e3bccb9edbc20a8",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "74cdbd81ddbdeab7bcf73161602cf5e9f11469c49801c4dd50f82219f9d41cad",
+      "source_normalized_sha256": "01c7cc73097126c851131fd28872fc9ee273e89b0f5bb8dc0e3bccb9edbc20a8",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "871ff3920ce238d7c73b528abcfd6a0e512be75ebc772a63f33d4ee8e6f15208",
+      "standalone_sha256": "cf4a44e37fc10209bf3c107b9253cbf1498ab4165f86d91664696fb79e527c84",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "3f06ec09140b977d09f2fb63b5ea6589343d9f80",
+      "reviewed_app_commit": "bdd0e0dc18606b643127e1e0fa035bee1887d56f",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9709,7 +9738,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "871ff3920ce238d7c73b528abcfd6a0e512be75ebc772a63f33d4ee8e6f15208",
+      "standalone_normalized_sha256": "cf4a44e37fc10209bf3c107b9253cbf1498ab4165f86d91664696fb79e527c84",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -9971,7 +10000,8 @@
       "ensemble_clock_review": "Keep rejected diagonal beam tips as geometric evidence for stem ownership without restoring a rejected head.",
       "registered_ink_review": "Resolve outer ledger spaces against three separate short lines with no fourth wing on both raster planes.",
       "split_accidental_review": "Require same-source fragments and original ink before resolving a flat or natural split by a staff rule.",
-      "opposing_stem_review": "Protect independent opposing rhythms when an interior head has no clear stem and verify curved slur paths on both rasters before excluding a beam layer."
+      "opposing_stem_review": "Protect independent opposing rhythms when an interior head has no clear stem and verify curved slur paths on both rasters before excluding a beam layer.",
+      "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -27263,35 +27293,37 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LayeredChordPulse.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LayeredChordPulse.java",
       "license": "Apache-2.0",
-      "source_sha256": "d87f3080f3fb0e5101d68f826d92beeed258cee2434bcc85276eb6c4a51cda6a",
-      "source_normalized_sha256": "d87f3080f3fb0e5101d68f826d92beeed258cee2434bcc85276eb6c4a51cda6a",
-      "standalone_sha256": "dc3416888a5f8b6b74cfe5e01d4d7a4f2cac2c19e348602a00c5a6516b009544",
-      "standalone_normalized_sha256": "dc3416888a5f8b6b74cfe5e01d4d7a4f2cac2c19e348602a00c5a6516b009544",
-      "reviewed_app_commit": "0b50e906f3c77d3f3fb62ba0964b899def739241",
+      "source_sha256": "6f4705685e2bad353e3b47de13fe6e9a38a2af963401f779eadd3900ffced396",
+      "source_normalized_sha256": "6f4705685e2bad353e3b47de13fe6e9a38a2af963401f779eadd3900ffced396",
+      "standalone_sha256": "214ccebda8e2f2195239444abd5f525a77812674b1e53926ed7a14d836e0db1e",
+      "standalone_normalized_sha256": "214ccebda8e2f2195239444abd5f525a77812674b1e53926ed7a14d836e0db1e",
+      "reviewed_app_commit": "bdd0e0dc18606b643127e1e0fa035bee1887d56f",
       "reviewed_source_state": "committed-app-source",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of LayeredChordPulse.",
       "review_note": "Use the same rest-supported octave accompaniment clock in both runtimes.",
       "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of LayeredChordPulse.",
       "sequence106_review": "Use the same rest-supported octave accompaniment clock in both runtimes.",
       "ensemble_clock_review": "Use only fully corroborated quarter chords with no local beam or rest conflict when the page has independent beam groups or cut time.",
-      "held_chord_review": "Preserve held durations while aligning an independently complete quarter line with corroborating staff attacks and rests."
+      "held_chord_review": "Preserve held durations while aligning an independently complete quarter line with corroborating staff attacks and rests.",
+      "local_pitch_and_clock_review": "Verify simultaneous attack columns against complete overlapping bass voices before adjusting the clock."
     },
     "LayeredChordPulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LayeredChordPulseTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LayeredChordPulseTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "3835a7cc4660e317cf606e323015345d07a1d2e3045c6d7e08bd406f8aa189af",
-      "source_normalized_sha256": "3835a7cc4660e317cf606e323015345d07a1d2e3045c6d7e08bd406f8aa189af",
-      "standalone_sha256": "2ba108d0eba661934ffd1a211ef7374d928e0469488cc1840434b2306383b995",
-      "standalone_normalized_sha256": "2ba108d0eba661934ffd1a211ef7374d928e0469488cc1840434b2306383b995",
-      "reviewed_app_commit": "0b50e906f3c77d3f3fb62ba0964b899def739241",
+      "source_sha256": "c7aec09b83c8823d5ce67200e58e116713137373c4a76aa718e371c3a5b81698",
+      "source_normalized_sha256": "c7aec09b83c8823d5ce67200e58e116713137373c4a76aa718e371c3a5b81698",
+      "standalone_sha256": "bb382ea4d99a9b689375f1e1f9c25dcfbb4b57b56b350c489344937a03454d3c",
+      "standalone_normalized_sha256": "bb382ea4d99a9b689375f1e1f9c25dcfbb4b57b56b350c489344937a03454d3c",
+      "reviewed_app_commit": "bdd0e0dc18606b643127e1e0fa035bee1887d56f",
       "reviewed_source_state": "committed-app-source",
       "sequence40_review": "Procedural paired controls for LayeredChordPulse.",
       "review_note": "Procedural paired controls for LayeredChordPulse.",
       "sequence42_review": "Procedural paired controls for LayeredChordPulse.",
       "sequence106_review": "Procedural paired controls for LayeredChordPulse.",
       "ensemble_clock_review": "Use only fully corroborated quarter chords with no local beam or rest conflict when the page has independent beam groups or cut time.",
-      "held_chord_review": "Preserve held durations while aligning an independently complete quarter line with corroborating staff attacks and rests."
+      "held_chord_review": "Preserve held durations while aligning an independently complete quarter line with corroborating staff attacks and rests.",
+      "local_pitch_and_clock_review": "Verify simultaneous attack columns against complete overlapping bass voices before adjusting the clock."
     },
     "LedgerPitchInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LedgerPitchInk.java",

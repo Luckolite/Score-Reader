@@ -82,4 +82,28 @@ public class SharedHalfChordHarmonicTest {
         Arrays.fill(blank, (byte) 255);
         assertEquals(false, ArtificialHarmonics.repeatedHalfHead(blank, WIDTH, HEIGHT, X, Y, GAP));
     }
+
+    @Test public void ruledThirdAlreadyOwnsThePocketBelowTheExpectedFourth() {
+        var ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 255);
+        int upperY = Y - 21;
+        for (int center : new int[]{Y, upperY})
+            for (int dy = -8; dy <= 8; dy++)
+                for (int dx = -12; dx <= 12; dx++) {
+                    double radius = dx * dx / 144d + dy * dy / 64d;
+                    if (radius >= .35 && radius <= 1)
+                        ink[(center + dy) * WIDTH + X + dx] = 0;
+                }
+        var bar = new MeasureRegion(0, 1, 0, 1);
+        var lower = half(0, Y);
+        var upper = half(2, upperY);
+        assertEquals(true, ArtificialHarmonics.sharedHalfThird(lower, List.of(lower, upper),
+                bar, ink.clone(), ink, WIDTH, HEIGHT, X, Y, GAP));
+        for (var other : List.of(half(3, upperY), upper.withStemDirection(1),
+                upper.withPositionInMeasure(.62f), half(2, Y - GAP)))
+            assertEquals(false, ArtificialHarmonics.sharedHalfThird(lower, List.of(lower, other),
+                    bar, ink.clone(), ink, WIDTH, HEIGHT, X, Y, GAP));
+        assertEquals(false, ArtificialHarmonics.sharedHalfThird(lower, List.of(lower, upper),
+                bar, new byte[ink.length], ink, WIDTH, HEIGHT, X, Y, GAP));
+    }
 }

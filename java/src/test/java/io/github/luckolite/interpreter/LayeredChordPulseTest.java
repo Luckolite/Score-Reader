@@ -202,4 +202,55 @@ public class LayeredChordPulseTest {
         LayeredChordPulse.place(row, rests, 4, out);
         assertTrue(out.isEmpty());
     }
+
+    private static List<ScoreNoteEvent> bassLayers(boolean pedal) {
+        float[] x = {.08f, .31f, .61f, .84f};
+        var row = new ArrayList<ScoreNoteEvent>();
+        row.add(note(0, 6, x[0], 0).withBeamDotsAndStem(0, 0, 0, 4));
+        for (int i = 0; i < 4; i += 2) {
+            row.add(note(1, 4, x[i], 0).withBeamDotsAndStem(0, 0, 1, 2));
+            row.add(note(1, 6, x[i], 0).withBeamDotsAndStem(0, 0, 1, 2));
+        }
+        for (int i = 0; i < 4; i++) {
+            boolean held = pedal ? i == 0 : i % 2 == 0;
+            int stem = !held ? -1 : pedal ? 0 : 1;
+            row.add(note(2, held ? 7 : 0, x[i], 0).withBeamDotsAndStem(
+                    0, 0, stem, !held ? 1 : pedal ? 4 : 2));
+        }
+        return row;
+    }
+
+    @Test public void completeChordLineAnchorsOffBeatBassAcrossUnevenSpacing() {
+        for (boolean pedal : List.of(false, true)) {
+            var row = bassLayers(pedal);
+            row.set(6, row.get(6).withLeadingRest(1));
+            var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+            var rests = List.of(new ScoreRestEvent(0, .08f, .6f, .05f, 2, 3, 1));
+            LayeredChordPulse.place(row, rests, 4, out);
+            assertEquals(4, out.size());
+            for (int i = 0; i < 4; i++) {
+                var n = row.get(5 + i);
+                assertEquals(i, out.get(n).onset(), 0);
+                assertEquals(n.unbeamedDurationBeats(), out.get(n).duration(), 0);
+            }
+        }
+    }
+
+    @Test public void conflictingStemsRestsOrChordLengthsDoNotMoveBass() {
+        var out = new IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        var row = bassLayers(false);
+        LayeredChordPulse.place(row, List.of(new ScoreRestEvent(0, .31f, .6f, .05f, 2, 3, 1)), 4, out);
+        assertTrue(out.isEmpty());
+        row.set(8, row.get(8).withBeamDotsAndStem(0, 0, 1));
+        LayeredChordPulse.place(row, List.of(), 4, out);
+        assertTrue(out.isEmpty());
+        row = bassLayers(true);
+        row.set(1, row.get(1).withBeamDotsAndStem(0, 0, 1, 1));
+        LayeredChordPulse.place(row, List.of(), 4, out);
+        assertTrue(out.isEmpty());
+        row = bassLayers(false);
+        row.remove(6);
+        LayeredChordPulse.place(row, List.of(), 4, out);
+        assertTrue(out.isEmpty());
+    }
 }

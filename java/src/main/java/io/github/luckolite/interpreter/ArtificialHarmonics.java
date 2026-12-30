@@ -612,6 +612,10 @@ final class ArtificialHarmonics {
                             * (m.right() - m.left()) * w <= gap * .2f
                     && repeatedHalfHead(gray, w, h, x, y, gap)
                     && (original == gray || repeatedHalfHead(original, w, h, x, y, gap))) continue;
+            if (ruleCrossedTouch && pairedTouch == null && n.staffCount() > 1
+                    && n.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF
+                    && n.beamCount() == 0 && n.augmentationDots() == 0
+                    && sharedHalfThird(n, notes, m, original, gray, w, h, x, y, gap)) continue;
             if (pairedTouch != null && sharedStemHalfChord(n, pairedTouch, notes, m,
                     original == null ? gray : original, w, h, x, y, gap)) continue;
             replacements.put(n, n.withOctaveShift(2));
@@ -809,6 +813,25 @@ final class ArtificialHarmonics {
                 // A stopped filled note can carry a real harmonic next to other chord tones.
                 return ink.length == (long) width * height
                         && enclosedCounter(ink, width, height, x, y, gap * .9f, gap * .3f);
+        }
+        return false;
+    }
+
+    // A ruled half-note third can occupy the lower edge of the inferred
+    // fourth. Its own hollow head already belongs to the printed chord.
+    static boolean sharedHalfThird(ScoreNoteEvent lower, List<ScoreNoteEvent> notes, MeasureRegion bar,
+            byte[] source, byte[] gray, int width, int height, float x, float y, float gap) {
+        float span = (bar.right() - bar.left()) * width;
+        for (var upper : notes) {
+            if (upper.staffStep() - lower.staffStep() != 2 || !sameHalfChordHead(lower, upper)
+                    || Math.abs(upper.positionInMeasure() - lower.positionInMeasure()) * span > .22f * gap)
+                continue;
+            float top = upper.pageY() * height;
+            if (Math.abs(y - top - 1.5f * gap) <= .40f * gap
+                    && OmrScoreInterpreter.pairedFloatingPocket(source, gray, width, height,
+                            Math.round(x), Math.round(top), gap)
+                    && OmrScoreInterpreter.pairedFloatingPocket(source, gray, width, height,
+                            Math.round(x), Math.round(y), gap)) return true;
         }
         return false;
     }

@@ -2934,7 +2934,7 @@ final class GrandStaffPulseClock {
             if (bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0) {
                 if ((meter == null || meter.denominator() == 4) && score.beamSource().groups().isEmpty())
                     LayeredChordPulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), (int) span, result);
-                else if (span == 4 && entry.getValue().size() >= 12 && entry.getValue().get(0).staffCount() >= 3)
+                else if (span == 4 && entry.getValue().size() >= 8 && entry.getValue().get(0).staffCount() >= 3)
                     LayeredChordPulse.place(entry.getValue(), rests.getOrDefault(bar, List.of()), 4, result, score);
             }
             if (meter != null && rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()

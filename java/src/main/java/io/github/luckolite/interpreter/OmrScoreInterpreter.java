@@ -33035,13 +33035,39 @@ final class OmrScoreInterpreter {
         int advantage = Math.max(2, Math.round(gap * .24f));
         if (upperLedgers == 0 && lowerLedgers == 0) {
             if (nearest == upper && downward >= minimum && downward >= upward + advantage
-                    && shortAwayLedger(labels, gray, width, height, head, upperFrame, lowerFrame, 1)) return upper;
+                    && (shortAwayLedger(labels, gray, width, height, head, upperFrame, lowerFrame, 1)
+                            || adjacentParts && localLedgerChain(gray, width, height, head, upperFrame, lowerFrame, 1))) return upper;
             if (nearest == lower && upward >= minimum && upward >= downward + advantage
-                    && shortAwayLedger(labels, gray, width, height, head, lowerFrame, upperFrame, -1)) return lower;
+                    && (shortAwayLedger(labels, gray, width, height, head, lowerFrame, upperFrame, -1)
+                            || adjacentParts && localLedgerChain(gray, width, height, head, lowerFrame, upperFrame, -1))) return lower;
         }
         if (upward >= minimum && upward >= downward + advantage) return upper;
         if (downward >= minimum && downward >= upward + advantage) return lower;
         return nearest;
+    }
+
+    // A distorted page can shift the projected staff by enough to miss both ledgers.
+    // Only overrule stem direction if the actual shaft stops in the space between parts.
+    private static boolean localLedgerChain(byte[] gray, int width, int height, Component head,
+            Staff own, Staff other, int direction) {
+        float gap = own.gap;
+        float edge = direction > 0 ? own.bottom : own.top;
+        float depth = direction * (head.centerY - edge) / gap;
+        if (gray == null || gap < 6 || depth < 2 || depth > 3.8f) return false;
+        float[] rules = PrintedDirectionStaff.printedRules(gray, width, height, head.centerX, own.bottom, gap);
+        if (rules == null || Math.abs(rules[0] - own.bottom) > gap * .45f
+                || Math.abs(rules[1] - gap) > gap * .1f) return false;
+        edge = direction > 0 ? rules[0] : rules[0] - 4 * rules[1];
+        depth = direction * (head.centerY - edge) / rules[1];
+        if (depth < 2.3f || depth > 3.45f
+                || !physicalInterstaffLedgerRules(gray, width, height, head, edge, rules[1],
+                        direction, 2, .18f, .12f)) return false;
+        float opposite = direction > 0 ? other.top : other.bottom;
+        if (physicalInterstaffLedgerRules(gray, width, height, head, opposite, other.gap,
+                -direction, 1, .25f, .12f)) return false;
+        int[] shaft = attachedRawStem(gray, width, height, head, gap, 1, 170, 3, null, 1.2f);
+        return shaft != null && shaft[2] == direction
+                && (opposite - shaft[1]) * direction >= other.gap * .5f;
     }
 
     /** A short stem can point away from the single ledger of a note in the next space. */
@@ -56831,7 +56857,7 @@ final class OmrScoreInterpreter {
             byte[] labels, byte[] gray, int width, int height, float gap, Component head,
             AccidentalCandidate bowl, AccidentalCandidate flat, Map<Object, List<Object>> fragments) {
         if (gray == null || fragments == null || bowl.label != OmrMeasurePostProcessor.CLEF_OR_KEY
-                || flat.label != 0 || gap < 7) return false;
+                || flat.label != 0 && flat.label != bowl.label || gap < 7) return false;
         Component part = bowl.component, whole = flat.component;
         if (part.maxX != whole.maxX || part.maxY != whole.maxY
                 || part.minX < whole.minX || part.minX - whole.minX > gap * .20f
@@ -56844,7 +56870,10 @@ final class OmrScoreInterpreter {
         if (pieces == null || !pieces.contains(part)
                 || !isFlatGlyph(labels, width, height, bowl, gap)) return false;
         int edge = Math.min(whole.maxX, whole.minX + Math.round(gap * .40f)), clear = 0, rule = 0;
-        for (int y = whole.minY; y <= part.minY; y++) {
+        // The bowl label can extend into a staff crossing a few rows below its top.
+        int end = Math.min(whole.maxY, part.minY + Math.round(gap * .20f));
+        for (int y = whole.minY; y <= end; y++) {
+            if (y > part.minY && rule > 0) break;
             int row = y * width, x = whole.minX;
             while (x <= edge && (gray[row + x] & 255) >= 180) x++;
             if (x > edge) return false;
@@ -56853,8 +56882,9 @@ final class OmrScoreInterpreter {
                 if ((gray[row + x] & 255) < 108) right++;
                 if (labels[row + x] == OmrMeasurePostProcessor.STAFF) staff++;
             }
-            if (right == 0) clear++;
-            else if (staff >= gap * .30f) rule++;
+            if (right == 0) {
+                if (y <= part.minY) clear++;
+            } else if (staff >= gap * .30f) rule++;
             else return false;
         }
         return clear >= gap * .30f && rule > 0;

@@ -21,6 +21,7 @@ final class LayeredChordPulse {
     static void place(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, int beats,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, ScorePageInterpretation strict) {
         closedLayers(row, rests, beats, out, strict);
+        if (strict != null && row.size() < 12) return;
         if (beats < 3 || beats > 6 || row.size() < 3 * beats - 1 || row.size() > 128) return;
         int count = row.get(0).staffCount();
         if (count == 2) RecurringPianoPulse.octaveReplies(row, rests, beats, out);
@@ -180,6 +181,8 @@ final class LayeredChordPulse {
                 quarters[slot] = true;
             } else corroboration[slot] |= 1 << r.staffIndex();
         }
+        bassCounterpoint(row, rests, hand, columns, coverage, heads, score, out);
+        if (score != null && row.size() < 12) return;
         int chords = 0, anchors = 0;
         for (int i = 0; i < beats; i++) {
             if (coverage[i] != (1 << count) - 1 || heads[i] == 0 || !quarters[i]) return;
@@ -216,5 +219,52 @@ final class LayeredChordPulse {
     private static boolean plain(ScoreNoteEvent n) {
         return n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
                 && (n.beamCount() == 0 ? n.unbeamedDurationBeats() == 1 : n.beamCount() <= 3);
+    }
+
+    // When one bass voice spans the bar and the other fills its offbeats,
+    // grade each attack against the simultaneous, complete chord sequence.
+    // Equal physical spacing is not required around wide accidentals.
+    private static void bassCounterpoint(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            int hand, float[] columns, int[] coverage, int[] heads, ScorePageInterpretation score,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        if (columns.length != 4) return;
+        var bass = new ScoreNoteEvent[4];
+        for (var n : row) if (n.staffIndex() == hand + 1) {
+            int slot = matchingColumn(columns, n.positionInMeasure());
+            if (bass[slot] != null || n.followingRestBeats() != 0 || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0) return;
+            bass[slot] = n;
+        }
+        int until = 0, moving = 0, anchored = 0, previous = -1;
+        for (int i = 0; i < 4; i++) {
+            var n = bass[i];
+            if (n == null || coverage[i] != (1 << (hand + 2)) - 1) return;
+            int d = (int) n.unbeamedDurationBeats();
+            if (i == until) {
+                if (d < 2 || n.leadingRestBeats() != 0 || d == 2 && n.stemDirection() == 0) return;
+                until += d;
+            } else {
+                if (d != 1 || n.stemDirection() == 0 || moving != 0 && moving != n.stemDirection()
+                        || n.leadingRestBeats() != 0 && n.leadingRestBeats() != i - previous - 1) return;
+                moving = n.stemDirection();
+                previous = i;
+            }
+            if (heads[i] == 0) continue;
+            int next = i + 1;
+            while (next < 4 && heads[next] == 0) next++;
+            int aligned = 0;
+            for (var chord : row) if (chord.staffIndex() == hand && chord.unbeamedDurationBeats() == next - i
+                    && matchingColumn(columns, chord.positionInMeasure()) == i) aligned++;
+            if (aligned < 2) return;
+            anchored++;
+        }
+        if (until != 4 || anchored < 2 || moving == 0) return;
+        for (var n : bass) if (n.unbeamedDurationBeats() == 2 && n.stemDirection() != -moving) return;
+        for (var r : rests)
+            if (r.staffIndex() != hand + 1 || bass[matchingColumn(columns, r.positionInMeasure())]
+                    .unbeamedDurationBeats() == 1) return;
+        if (score != null && hasLocalBeam(score, row.get(0).measureIndex(), hand)) return;
+        for (int i = 0; i < 4; i++)
+            out.put(bass[i], new GrandStaffPulseClock.Placement(i, bass[i].unbeamedDurationBeats(), 4));
     }
 }
