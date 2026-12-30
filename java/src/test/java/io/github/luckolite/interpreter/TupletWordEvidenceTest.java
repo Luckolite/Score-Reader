@@ -44,4 +44,21 @@ public final class TupletWordEvidenceTest {
         for (int x : new int[]{62, 77, 108}) loop(x, 17, 11, 13);
         assertFalse(word());
     }
+
+    @Test public void touchingNeighboursStillOccupyTheLyricBaseline() {
+        Arrays.fill(ink, (byte) 255);
+        loop(92, 20, 14, 20);
+        loop(108, 20, 17, 20);
+        loop(127, 20, 17, 20);
+        loop(146, 20, 15, 20);
+        for (int y = 22; y < 38; y++) {
+            Arrays.fill(ink, y * W + 112, y * W + 116, (byte) 0);
+            Arrays.fill(ink, y * W + 135, y * W + 139, (byte) 0);
+        }
+        assertFalse(word());
+        for (int y = 27; y < 30; y++) Arrays.fill(ink, y * W + 124, y * W + 128, (byte) 0);
+        assertTrue(word());
+        for (int y = 20; y < 40; y++) Arrays.fill(ink, y * W + 122, y * W + 130, (byte) 0);
+        assertFalse(word());
+    }
 }

@@ -457,8 +457,6 @@ final class PrintedBeamCompletion {
         return true;
     }
 
-    // Keep every anchor, column and detached owner. Only a proved second rail
-    // between fully resolved stems may change the bridge mask.
     // The shorter voice can lose its stem at a simultaneous attack. Do not
     // let the longer voice absorb it when the two shafts and the complete
     // lower double beam survive independently in both images.
@@ -484,6 +482,7 @@ final class PrintedBeamCompletion {
                 if (gap != 0) { gap = 0; break; }
                 gap = staff.gap();
             }
+            if (gap == 0) gap = localAttackGap(notes, low, bar, p);
             if (!(gap >= 9 && gap <= 26)) continue;
             float span = (bar.right() - bar.left()) * p.width;
             ScoreNoteEvent high = null, tail = null;
@@ -510,6 +509,33 @@ final class PrintedBeamCompletion {
         return changed == null ? score : score.withRestTiming(changed, score.rests());
     }
 
+    // A nominal system frame can miss a tilted staff. Estimate local scale
+    // from concurrent heads, then require independent five-line fits.
+    private static float localAttackGap(List<ScoreNoteEvent> notes, ScoreNoteEvent low,
+            MeasureRegion bar, Planes p) {
+        float span = (bar.right() - bar.left()) * p.width;
+        int x = Math.round(bar.left() * p.width + low.positionInMeasure() * span);
+        for (var n : notes) {
+            if (n.staffIndex() != low.staffIndex() || n.measureIndex() != low.measureIndex()
+                    || n.staffCount() != low.staffCount() || n.beamCount() != 1 || n.stemDirection() != 1
+                    || n.staffStep() <= low.staffStep() || !plainAttack(n)) continue;
+            float gap = 2 * p.height * (low.pageY() - n.pageY()) / (n.staffStep() - low.staffStep());
+            if (!(gap >= 9 && gap <= 26)
+                    || Math.abs(low.positionInMeasure() - n.positionInMeasure()) * span > .32f * gap) continue;
+            float y = low.pageY() * p.height + low.staffStep() * .5f * gap;
+            return registeredGap(p, x, y, gap);
+        }
+        return 0;
+    }
+
+    private static float registeredGap(Planes p, int x, float floor, float gap) {
+        var a = PrintedDirectionStaff.printedRules(p.prepared, p.width, p.height, x, floor, gap);
+        if (a == null || Math.abs(a[0] - floor) > .25f * gap) return 0;
+        var b = PrintedDirectionStaff.printedRules(p.raw, p.width, p.height, x, floor, gap);
+        return b != null && Math.abs(a[0] - b[0]) <= .16f * gap
+                && Math.abs(a[1] - b[1]) <= .08f * gap ? b[1] : 0;
+    }
+
     private static boolean plainAttack(ScoreNoteEvent n) {
         return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && !n.crossStaffBeam() && !grace(n) && n.tupletDivisor() == 1 && n.augmentationDots() == 0
@@ -518,12 +544,17 @@ final class PrintedBeamCompletion {
 
     private static boolean lowerPair(byte[] ink, Planes p, float gap, MeasureRegion bar,
             ScoreNoteEvent high, ScoreNoteEvent low, ScoreNoteEvent tail) {
-        var a = OpposedSixteenthVoice.sourceStem(low, bar, ink, p.width, p.height, gap, -1);
-        var b = OpposedSixteenthVoice.sourceStem(tail, bar, ink, p.width, p.height, gap, -1);
+        int x = Math.round((bar.left() + low.positionInMeasure() * (bar.right() - bar.left())) * p.width);
+        int y = Math.round(low.pageY() * p.height);
+        // Under heavy shading even blank paper can pass a fixed stem cutoff.
+        int limit = BeamInkThreshold.at(ink, p.width, p.height, x, y, y + Math.round(3 * gap), gap);
+        if (limit == 165) limit = 170;
+        var a = OpposedSixteenthVoice.sourceStem(low, bar, ink, p.width, p.height, gap, -1, limit);
+        var b = OpposedSixteenthVoice.sourceStem(tail, bar, ink, p.width, p.height, gap, -1, limit);
         return a != null && b != null
-                && OpposedSixteenthVoice.sourceStem(high, bar, ink, p.width, p.height, gap, 1) != null
+                && OpposedSixteenthVoice.sourceStem(high, bar, ink, p.width, p.height, gap, 1, limit) != null
                 && (OpposedSixteenthVoice.doubleRails(ink, p.width, p.height, gap, -1,
-                        new PairedTremoloInk.Stem[]{a, b}, 0, 1, 2.5f, .4f, 140)
+                        new PairedTremoloInk.Stem[]{a, b}, 0, 1, 2.5f, .4f, Math.min(140, limit - 10))
                 || shadedRails(ink, p.width, p.height, gap, a, b));
     }
 
@@ -555,9 +586,138 @@ final class PrintedBeamCompletion {
         return false;
     }
 
+    // A tilted shaft can cross the top two rules just below its free end.
+    // A real beam thickens at least one flank, even if it sits on the rule.
+    private static boolean thinCrossing(byte[] ink, int w, int x, int y, float gap, int limit) {
+        int from = Math.round(.44f * gap), to = Math.round(.8f * gap);
+        int radius = Math.round(.42f * gap);
+        for (int side = -1; side <= 1; side += 2) {
+            int count = 0;
+            for (int i = from; i <= to; i++)
+                for (int row = y - radius; row <= y + radius; row++)
+                    if ((ink[row * w + x + side * i] & 255) < limit) count++;
+            if (count < .055f * gap * (to - from + 1) || count > .34f * gap * (to - from + 1))
+                return false;
+        }
+        return true;
+    }
+
+    private static ScorePageInterpretation unflaggedStacks(ScorePageInterpretation score, Planes p) {
+        var notes = score.notes();
+        var source = score.beamSource();
+        if (notes.size() > 1024 || notes.size() != source.noteOrigins().size() || p.raw == p.prepared
+                || p.raw == null || p.prepared == null || p.raw.length != (long) p.width * p.height
+                || p.prepared.length != p.raw.length) return score;
+        // Bucket once by measure. Notes added by a second voice can be out of order.
+        int bars = score.measures().size();
+        if (bars == 0 || bars > 4096) return score;
+        int[] first = new int[bars], next = new int[notes.size()];
+        for (int i = 0; i < notes.size(); i++) {
+            int m = notes.get(i).measureIndex();
+            if (m < 0 || m >= bars) continue;
+            next[i] = first[m];
+            first[m] = i + 1;
+        }
+        ArrayList<ScoreNoteEvent> edits = null;
+        outer: for (var high : notes) {
+            if (high.staffCount() < 2 || high.beamCount() != 1 || high.stemDirection() != 1 || high.staffStep() < 1
+                    || high.staffStep() > 5 || !plainAttack(high) || high.measureIndex() < 0
+                    || high.measureIndex() >= score.measures().size()) continue;
+            var bar = score.measures().get(high.measureIndex());
+            float span = (bar.right() - bar.left()) * p.width;
+            var low = high;
+            int size = 0;
+            for (int i = first[high.measureIndex()] - 1; i >= 0; i = next[i] - 1) {
+                var n = notes.get(i);
+                if (n.staffIndex() != high.staffIndex()
+                        || Math.abs(n.positionInMeasure() - high.positionInMeasure()) * span > .32f * 26) continue;
+                if (n.staffStep() > high.staffStep() || n.beamCount() != 1 || n.stemDirection() != 1
+                        || n.staffCount() != high.staffCount() || !plainAttack(n)) continue outer;
+                if (n.staffStep() < low.staffStep()) low = n;
+                size++;
+            }
+            int steps = high.staffStep() - low.staffStep();
+            if (steps < 6 || size < 3) continue;
+            float g = 2 * p.height * (low.pageY() - high.pageY()) / steps;
+            if (!(g >= 9 && g <= 26)) continue;
+            int x = Math.round(bar.left() * p.width + high.positionInMeasure() * span);
+            int y = Math.round(high.pageY() * p.height);
+            float floor = y + high.staffStep() * g * .5f;
+            var a = PrintedDirectionStaff.printedRules(p.prepared, p.width, p.height, x, floor, g);
+            if (a == null || Math.abs(a[0] - floor) > .25f * g) continue;
+            var b = PrintedDirectionStaff.printedRules(p.raw, p.width, p.height, x, floor, g);
+            if (b == null || Math.abs(a[0] - b[0]) > .16f * g || Math.abs(a[1] - b[1]) > .08f * g) continue;
+            int tip = isolatedTip(p.prepared, p.width, p.height, x, y, a[0], a[1]);
+            if (tip < 0 || Math.abs(tip - isolatedTip(p.raw, p.width, p.height, x, y, b[0], b[1])) > .16f * g) continue;
+            var ids = new ArrayList<Integer>();
+            for (int i = first[high.measureIndex()] - 1; i >= 0; i = next[i] - 1) {
+                var n = notes.get(i);
+                if (n.staffIndex() != high.staffIndex()
+                        || Math.abs(n.positionInMeasure() - high.positionInMeasure()) * span > .32f * 26) continue;
+                if (Math.abs(n.positionInMeasure() - high.positionInMeasure()) * span > .32f * g
+                        || Math.abs(n.pageY() * p.height + n.staffStep() * g * .5f - floor) > .25f * g)
+                    continue outer;
+                var origin = source.noteOrigins().get(i);
+                if (origin.isEmpty() || Collections.frequency(source.noteOrigins(), origin) != 1
+                        || source.groups().stream().flatMap(t -> t.columns().stream()).anyMatch(c -> c.members().contains(origin.get()))
+                        || source.detachedColumns().stream().anyMatch(c -> c.members().contains(origin.get()))) continue outer;
+                ids.add(i);
+            }
+            if (edits == null) edits = new ArrayList<>(notes);
+            for (int i : ids) edits.set(i, notes.get(i).withBeamAndStem(0, 1, 1));
+        }
+        return edits == null ? score : score.withRestTiming(edits, score.rests());
+    }
+
+    static int isolatedTip(byte[] ink, int w, int h, int x, int head, float floor, float gap) {
+        if (!(gap >= 9 && gap <= 26 && x >= 2 * gap && x + 3 * gap < w
+                && floor >= 6 * gap && floor + 3 * gap < h)) return -1;
+        int top = Math.round(floor - 4 * gap);
+        int first = top - Math.round(1.2f * gap);
+        int last = head - Math.round(.62f * gap);
+        if (last - top < gap || last - top > 3 * gap) return -1;
+        int threshold = BeamInkThreshold.at(ink, w, h, x, first, last, gap);
+        int near = Math.round(.36f * gap), far = Math.round(.76f * gap);
+        int best = 0, tip = -1;
+        for (int u = x + Math.round(.42f * gap); u <= x + Math.round(1.16f * gap); u++) {
+            int y = first;
+            while (y < top && (ink[y * w + u] & 255) >= threshold) y++;
+            if (top - y < gap * .27f || top - y > gap * .92f) continue;
+            for (int lean = -4; lean <= 4; lean++) {
+                int hits = 0, blocked = 0, misses = 0;
+                int row = y;
+                for (; row <= last; row++) {
+                    int center = u + Math.round(lean * .04f * (row - y));
+                    int p = row * w + center;
+                    if ((ink[p] & 255) < threshold) {
+                        hits++;
+                        misses = 0;
+                    } else if (++misses > 2) break;
+                    float line = top + Math.round((row - top) / gap) * gap;
+                    if (Math.abs(row - line) <= Math.round(.25f * gap)) continue;
+                    boolean branch = false;
+                    for (int k = near; k <= far; k++)
+                        if ((ink[p - k] & 255) < threshold || (ink[p + k] & 255) < threshold) branch = true;
+                    if (branch && ++blocked > .10f * gap) break;
+                }
+                if (row > last && hits > best && hits >= .94f * (last - y + 1)
+                        && thinCrossing(ink, w, u, top, gap, threshold)
+                        && thinCrossing(ink, w, u, top + Math.round(gap), gap, threshold)) {
+                    best = hits;
+                    tip = y;
+                }
+            }
+        }
+        return tip;
+    }
+
+    // Keep every anchor, column and detached owner. Only a proved second rail
+    // between fully resolved stems may change the bridge mask.
     static ScorePageInterpretation secondary(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
-        score = splitAttack(score, new Planes(prepared, raw, width, height), staffs);
+        var evidence = new Planes(prepared, raw, width, height);
+        score = unflaggedStacks(score, evidence);
+        score = splitAttack(score, evidence, staffs);
         score = EnsembleBeamThickness.completeSingleRun(score,prepared,raw,width,height,staffs);
         if (staffs == null || staffs.size() != 2 && (prepared == raw || !alignedEnsemble(staffs))
                 || score.notes().size() > 1024 || score.rests().size() > 1024

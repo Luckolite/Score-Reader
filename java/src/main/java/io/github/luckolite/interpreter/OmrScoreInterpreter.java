@@ -78930,9 +78930,51 @@ final class OmrScoreInterpreter {
                             gray, labels, width, height, column, near, far, staff, column, adaptive)
                     == 2) consecutive++;
             else consecutive = 0;
-            if (consecutive >= 2) return true;
+            if (consecutive >= 2 && !shaftThroughRules(
+                    gray, width, height, column, near, far, staff.gap)) return true;
         }
         return false;
+    }
+
+    // A tilted shaft may fill both inner probes. Semantic gaps at staff
+    // crossings can split it into two roots even though the only ink beyond
+    // the shaft is a pair of thin, staff-spaced lines.
+    static boolean shaftThroughRules(byte[] gray, int width, int height, int x,
+            int top, int bottom, float gap) {
+        int end = x + Math.round(1.3f * gap);
+        if (gap < 8 || x < 1 || end >= width || top < 0 || bottom >= height) return false;
+        int cutoff = BeamInkThreshold.at(gray, width, height, x, top, bottom, gap);
+        int run = 0, longest = 0;
+        for (int y = top; y <= bottom; y++) {
+            int i = y * width + x;
+            run = (gray[i] & 255) < cutoff && (gray[i - 1] & 255) < cutoff ? run + 1 : 0;
+            longest = Math.max(longest, run);
+        }
+        if (longest < 1.85f * gap) return false;
+        float first = -1, second = -1;
+        int startX = x + Math.round(.25f * gap), narrow = 0;
+        for (int col = startX; col <= end; col++) {
+            int bands = 0;
+            boolean thin = true;
+            for (int y = top; y <= bottom; y++) {
+                if ((gray[y * width + col] & 255) >= cutoff) continue;
+                int start = y++;
+                while (y <= bottom && (gray[y * width + col] & 255) < cutoff) y++;
+                if (++bands > 2) return false;
+                if (y - start > .35f * gap) thin = false;
+                float center = (start + y - 1) * .5f;
+                if (bands == 1) {
+                    if (first < 0) first = center;
+                    if (Math.abs(first - center) > .2f * gap) return false;
+                } else {
+                    if (second < 0) second = center;
+                    if (Math.abs(second - center) > .2f * gap) return false;
+                }
+            }
+            if (bands != 2) return false;
+            if (thin) narrow++;
+        }
+        return narrow >= .8f * (end - startX + 1) && Math.abs(second - first - gap) <= .2f * gap;
     }
 
     private static boolean adjacentTripleFlagRoots(

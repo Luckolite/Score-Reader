@@ -79,4 +79,26 @@ public final class SplitAttackTest {
         line(rule, 50, 133, 132, 133);
         verify(rule, a, 0, 1);
     }
+
+    @Test public void darkPaperIsNotAContinuousShaft() {
+        var original = ink(true, true);
+        for (int i = 0; i < original.length; i++)
+            if (original[i] != 0) original[i] = 114;
+        verify(ink(true, true), original, 0, 2);
+        Arrays.fill(original, (byte) 114);
+        verify(ink(true, true), original, 0, 1);
+    }
+
+    @Test public void bareShaftNeedsThinStaffRulesAndNoBranch() {
+        var page = new byte[W * H];
+        Arrays.fill(page, (byte) 255);
+        for (int row = 36; row <= 100; row += 16) line(page, 0, W, row - 1, row + 1);
+        line(page, 90, 93, 29, 77);
+        assertEquals(29, PrintedBeamCompletion.isolatedTip(page, W, H, 80, 76, 100, 16));
+        var flagged = page.clone();
+        line(flagged, 91, 114, 29, 35);
+        assertEquals(-1, PrintedBeamCompletion.isolatedTip(flagged, W, H, 80, 76, 100, 16));
+        line(page, 60, 91, 32, 39);
+        assertEquals(-1, PrintedBeamCompletion.isolatedTip(page, W, H, 80, 76, 100, 16));
+    }
 }

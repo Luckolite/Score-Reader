@@ -20,20 +20,44 @@ final class TupletNumeralOwnership {
         int right = Math.min(width, glyph.right() + h * 4);
         int top = Math.max(0, glyph.top() - margin);
         int bottom = Math.min(height, glyph.bottom() + margin + 1);
-        record Body(int left, int right, int height) {}
+        record Body(int left, int right, int height, boolean joined) {}
         var bodies = new java.util.ArrayList<Body>();
         boolean complete = new PrintedInkComponents().scan(gray, width, left, top, right, bottom, 155,
                 (l, t, r, b, count) -> {
                     if (t > top && b < bottom && Math.abs(b - glyph.bottom() - 1) <= h * .13f
                             && b - t >= .42f * h && r - l >= .16f * h && r - l <= 1.38f * h
-                            && count >= .055f * h * h) bodies.add(new Body(l, r, b - t));
+                            && count >= .055f * h * h) bodies.add(new Body(l, r, b - t, false));
+                    else if (t > top && b < bottom && Math.abs(b - glyph.bottom() - 1) <= .18f * h
+                            && b - t >= .84f * h && b - t <= 1.22f * h
+                            && r - l >= 1.6f * h && r - l <= 2.35f * h
+                            && (l > glyph.right() || r <= glyph.left())
+                            && touchingBodies(gray, width, l, t, r, b, h))
+                        bodies.add(new Body(l, r, b - t, true));
                     return bodies.size() <= 28;
                 });
-        if (!complete || bodies.size() < 4) return false;
+        if (!complete || bodies.size() < 3) return false;
         bodies.sort(java.util.Comparator.comparingInt(Body::left));
+        // A narrow neck between two dense letters can merge them into one
+        // component. Require detached neighbours on both sides, with the
+        // suspected numeral itself at one end of this tight baseline run.
+        for (int i = 1; i + 1 < bodies.size(); i++) {
+            if (!bodies.get(i).joined()) continue;
+            var leftBody = bodies.get(i - 1);
+            var rightBody = bodies.get(i + 1);
+            if (leftBody.joined() || rightBody.joined()
+                    || Math.min(leftBody.height(), rightBody.height()) < .84f * h
+                    || Math.max(leftBody.height(), rightBody.height()) > 1.22f * h) continue;
+            int a = bodies.get(i).left() - leftBody.right();
+            int b = rightBody.left() - bodies.get(i).right();
+            if (a < 0 || b < 0 || Math.max(a, b) > .2f * h) continue;
+            for (var end : List.of(leftBody, rightBody))
+                if (Math.abs(end.left() - glyph.left()) <= .15f * h
+                        && Math.abs(end.right() - glyph.right() - 1) <= .15f * h) return true;
+        }
         int start = 0, last = 0, count = 0, shortLetters = 0;
         boolean includes = false;
         for (var body : bodies) {
+            if (body.joined()) continue;
             if (count == 0 || body.left() - last > .32f * h) {
                 count = shortLetters = 0;
                 includes = false;
@@ -49,6 +73,18 @@ final class TupletNumeralOwnership {
         return false;
     }
 
+
+    private static boolean touchingBodies(byte[] gray, int width, int l, int t, int r, int b, int h) {
+        int left = 0, right = 0, neck = h;
+        for (int x = l; x < r; x++) {
+            int ink = 0;
+            for (int y = t; y < b; y++) if ((gray[y * width + x] & 255) <= 155) ink++;
+            if (x - l < .7f * h) left += ink;
+            else if (r - 1 - x < .7f * h) right += ink;
+            else neck = Math.min(neck, ink);
+        }
+        return neck > 0 && neck <= .24f * h && Math.min(left, right) >= .32f * h * h;
+    }
 
     static boolean numeralCrossedByShaft(
             Glyph glyph, byte[] gray, int width, int height, float gap) {
@@ -212,7 +248,11 @@ final class TupletNumeralOwnership {
                             && !(TupletBracketEvidence.bracketHook(
                                             gray, width, height, firstX, glyph.top(), glyph.bottom(), gap)
                                     && TupletBracketEvidence.bracketHook(
-                                            gray, width, height, lastX, glyph.top(), glyph.bottom(), gap)))
+                                            gray, width, height, lastX, glyph.top(), glyph.bottom(), gap)
+                                    && TupletBracketEvidence.bracketArm(gray, width, height, Math.round(firstX),
+                                            glyph.left() - 2, glyph.top(), glyph.bottom(), gap)
+                                    && TupletBracketEvidence.bracketArm(gray, width, height, glyph.right() + 2,
+                                            Math.round(lastX), glyph.top(), glyph.bottom(), gap)))
                         return false;
                     if (!physical
                             && !ownsNumeral(glyph, first, soundingHeads, bar, gap, width, height))

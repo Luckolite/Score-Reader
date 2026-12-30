@@ -252,6 +252,11 @@ final class OpposedSixteenthVoice {
     /** Follow a real, head-connected shaft on the source plane without treating gray paper as ink. */
     static PairedTremoloInk.Stem sourceStem(ScoreNoteEvent note, MeasureRegion bar, byte[] source,
             int width, int height, float gap, int direction) {
+        return sourceStem(note, bar, source, width, height, gap, direction, 170);
+    }
+
+    static PairedTremoloInk.Stem sourceStem(ScoreNoteEvent note, MeasureRegion bar, byte[] source,
+            int width, int height, float gap, int direction, int limit) {
         float cx = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
         int head = Math.round(note.pageY() * height);
         int from = Math.round(.25f * gap), to = Math.round(.83f * gap);
@@ -267,11 +272,11 @@ final class OpposedSixteenthVoice {
                 int y = head - direction * distance;
                 if (y < 0 || y >= height) break;
                 int pixel = source[y * width + x] & 255;
-                if (pixel < 170) {
+                if (pixel < limit) {
                     end = distance;
                     misses = 0;
                     ink++;
-                    if (pixel < 150) {
+                    if (pixel < limit - 20) {
                         dark++;
                         attached |= distance <= .18f * gap;
                     }
