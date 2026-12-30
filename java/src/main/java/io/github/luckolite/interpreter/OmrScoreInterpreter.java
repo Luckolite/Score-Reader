@@ -14656,15 +14656,20 @@ final class OmrScoreInterpreter {
             if (dots < 2 || singles == 0 || end >= notes.size()) continue;
             var next = notes.get(end);
             var bottom = printed.get(end-1).head;
+            boolean complete = next.beamCount() == 2 && dots == end - i && singles == dots;
+            if (complete && notes.get(end - 1).positionInMeasure() - first.positionInMeasure()
+                    <= ScoreNoteTiming.SAME_ONSET_POSITION) continue;
             var right = printed.get(end).head;
             if (next.measureIndex() != first.measureIndex() || next.staffCount() != 1 || next.tiedFromPrevious()
                     || next.stemDirection() != 1 || next.beamCount() > 2 || next.unbeamedDurationBeats() > 1
                     || !regularDenseBeamHead(next) || Math.abs(next.staffStep()-first.staffStep()) > 1
-                    || next.beamCount() == 2 && dots == end-i && singles == dots
                     || end+1 < notes.size() && next.measureIndex() == notes.get(end+1).measureIndex()
                             && printed.get(end+1).head.centerX - right.centerX < gap * 1.5f) continue;
             if (!upperChordHook(gray, w, h, top.centerX, top.centerY, bottom.centerX, bottom.centerY, right.centerX, gap)
                     || !upperChordHook(raw, w, h, top.centerX, top.centerY, bottom.centerX, bottom.centerY, right.centerX, gap)) continue;
+            // A slanted shaft can split an otherwise correct written chord in the clock.
+            alignChordAttack(notes, i, end);
+            if (complete) continue;
             for (int k = i; k <= end; k++) {
                 int beams = k == end ? 2 : 1;
                 notes.set(k, notes.get(k).withBeamDotsAndStem(beams, k == end ? 0 : 1, 1, 0));
@@ -67945,11 +67950,56 @@ final class OmrScoreInterpreter {
         return hits >= (last - first + 1) * .58f;
     }
 
+    // A lower ledger note can be clipped by the text beneath it. Look for
+    // its rising shaft between the two ledger bars and a secondary rail
+    // that ends there, even when that rail touches a staff rule.
+    static boolean lowerLedgerBeamEnd(byte[] ink, int w, int h, float x, float y, float gap) {
+        if (ink == null || ink.length != (long)w*h || gap < 9 || gap > 22 || x < 3*gap
+                || x+2*gap >= w || y < 6*gap || y+gap*.5f >= h) return false;
+        int threshold = BeamInkThreshold.at(ink, w, h, Math.round(x),
+                Math.round(y-5*gap), Math.round(y), gap);
+        if (threshold < 165) threshold -= 14;
+        int left = Math.round(x-.45f*gap), right = Math.round(x+.50f*gap);
+        for (int index = 0; index < 2; index++) {
+            float offset = index == 0 ? .65f : 1.58f;
+            int rows = 0;
+            for (int row = Math.round(y-(offset+.25f)*gap); row <= y-(offset-.25f)*gap; row++)
+                if (grayInk(ink, w, left, right, row, row, threshold) >= .8f*(right-left+1)) rows++;
+            if (rows == 0) return false;
+        }
+        int shaft = 0;
+        for (int row = Math.round(y-4.2f*gap); row <= y-.25f*gap; row++)
+            if (grayInk(ink,w,Math.round(x+.09f*gap),right,row,row,threshold)>0) shaft++;
+        if (shaft < 3.55f*gap) return false;
+        int a = Math.round(x-1.65f*gap), b = Math.round(x-.18f*gap);
+        int c = Math.round(x+.65f*gap), d = Math.round(x+1.70f*gap);
+        int primary = 0, branch = 0;
+        boolean separated = false;
+        for (int row = Math.round(y-5.2f*gap); row <= y-3.05f*gap; row++) {
+            int before = grayInk(ink,w,a,b,row,row,threshold);
+            int after = grayInk(ink,w,c,d,row,row,threshold);
+            if (before >= .86f*(b-a+1)) {
+                if (!separated && after >= .80f*(d-c+1)) primary++;
+                if (separated && after <= .15f*(d-c+1)) branch++;
+            } else if (primary >= gap*.30f && before <= .18f*(b-a+1)) separated = true;
+        }
+        return primary <= .85f*gap && branch >= gap*.24f;
+    }
+
+    private static boolean lowerLedgerBeamEnd(byte[] gray, byte[] raw, int w, int h,
+            Component head, float gap) {
+        return raw != null && gray != null && gap >= 9 && gap <= 22 && printedFilledOval(gray, w, head, gap) && printedFilledOval(raw, w, head, gap)
+                && lowerLedgerBeamEnd(gray, w, h, head.centerX, head.centerY, gap)
+                && lowerLedgerBeamEnd(raw, w, h, head.centerX, head.centerY, gap);
+    }
+
     /** Short paired ledger stripes can survive even when a faded downstem stops at the head. */
     private static int fadedSecondLowerLedgerStep(byte[] labels, byte[] prepared, byte[] raw,
             int width, int height, Component head, Staff local, Staff owner) {
         float gap = local.pitchGap;
         float below = (head.centerY - local.pitchBottom) / gap;
+        if (owner.count == 1 && below >= 2.25f && below <= 2.86f
+                && lowerLedgerBeamEnd(prepared, raw, width, height, head, gap)) return -5;
         if (owner.count != 2 || owner.index != 0 || !sameRaster(prepared, raw)
                 || gap < 12 || gap > 24 || below < 2.30f || below > 3.10f
                 || !printedFilledOval(raw, width, head, gap)
@@ -69953,6 +70003,9 @@ final class OmrScoreInterpreter {
             }
         }
         int count = detectBeamCount(labels, gray, width, height, head, nominal, heads, staffCount, raw);
+        if (staffCount == 1 && count <= 1 && head.centerY > nominal.bottom + 1.7f*nominal.gap
+                && head.centerY < nominal.bottom + 3*nominal.gap
+                && lowerLedgerBeamEnd(gray, raw, width, height, head, nominal.gap)) return 2;
         if (staffCount == 1 && count == 1
                 && sharedDownstem(gray, raw, width, height, head, heads, nominal.gap, true))
             return 0;

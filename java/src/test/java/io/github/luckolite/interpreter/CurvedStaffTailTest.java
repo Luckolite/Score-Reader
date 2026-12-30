@@ -205,4 +205,16 @@ public class CurvedStaffTailTest {
                 new float[]{400,150,12}, new float[]{730,163,12}));
         assertNull(CurvedStaffTrack.projectedTail(ink, ink.clone(), W, H, END, 150, 12, .04f, verified));
     }
+
+    @Test public void isolatedRuleRequiresFourConsistentCenters() {
+        float[] rules = {120, 107, 94, 81, 68};
+        assertEquals(-1, CurvedStaffTrack.isolatedRule(rules, 13));
+        for (int line = 0; line < 5; line++) {
+            float[] displaced = rules.clone();
+            displaced[line] += 2;
+            assertEquals(line, CurvedStaffTrack.isolatedRule(displaced, 13));
+        }
+        assertEquals(-1, CurvedStaffTrack.isolatedRule(new float[]{120, 107, 96, 81, 70}, 13));
+        assertEquals(-1, CurvedStaffTrack.isolatedRule(new float[]{120, 107, 94, 81, 68.5f}, 13));
+    }
 }

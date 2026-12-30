@@ -406,8 +406,27 @@ final class BeamSubdivisionConsensus {
                     || Math.abs(n.staffStep() - odd.staffStep()) != 7 || owned(score.beamSource(), i)) return;
             satellite = i;
         }
+        if (count == 2 && doubled == 0 && satellite < 0
+                && repeatedPulse(notes, odd, latest < 0 ? -1 : span)) return;
         for (int id : cols.get(doubled).owners()) changes.put(id, notes.get(id).withBeamCount(1));
         if (satellite >= 0) changes.put(satellite, notes.get(satellite).withBeamCount(1));
+    }
+
+
+    // A short primary bridge may describe only the final two notes of a
+    // repeated figure. A matching preceding pulse and intact clock outweigh
+    // the default meter inferred from that incomplete bridge.
+    private static boolean repeatedPulse(List<ScoreNoteEvent> notes, ScoreNoteEvent odd, int meter) {
+        int count = 0;
+        float last = -1;
+        for (var n : notes) {
+            if (n.measureIndex() != odd.measureIndex() || n.staffIndex() != odd.staffIndex()) continue;
+            if (!ordinary(n) || n.tupletDivisor() != 1 || n.stemDirection() != odd.stemDirection()
+                    || n.positionInMeasure() <= last || n.beamCount() != (count % 3 == 2 ? 1 : 2)) return false;
+            last = n.positionInMeasure();
+            count++;
+        }
+        return count >= 6 && count % 3 == 0 && (meter < 0 || count == 3*meter);
     }
 
     private static boolean owned(ScoreBeamSource source, int id) {

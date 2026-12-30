@@ -136,6 +136,7 @@ final class CurvedStaffTrack {
     private static void centerRules(float[] at, int x, byte[] gray, byte[] raw, int width, int height) {
         float gap = at[1];
         int reach = Math.round(gap * 2), band = Math.round(gap * .28f), flank = Math.round(gap * .35f);
+        float[] centers = new float[5];
         int count = 0, lines = 0, squares = 0;
         float sum = 0, weighted = 0;
         for (int line = 0; line < 5; line++) {
@@ -156,15 +157,49 @@ final class CurvedStaffTrack {
             lines += line;
             squares += line * line;
             sum += observed;
+            centers[line] = observed;
             weighted += line*observed;
         }
         if (count < 4) return;
         float spacing = (sum*lines - weighted*count) / (count*squares - lines*lines);
         float bottom = (sum + lines*spacing) / count;
+        if (count == 5) {
+            int omit = isolatedRule(centers, gap);
+            if (omit >= 0) {
+                lines -= omit;
+                squares -= omit * omit;
+                sum -= centers[omit];
+                weighted -= omit * centers[omit];
+                spacing = (sum * lines - weighted * 4) / (4 * squares - lines * lines);
+                bottom = (sum + lines * spacing) / 4;
+            }
+        }
         if (Math.abs(spacing-gap) <= gap*.09f && Math.abs(bottom-at[0]) <= gap*.26f) {
             at[0] = bottom;
             at[1] = spacing;
         }
+    }
+
+    // A heavy beam over one rule can displace its apparent center.
+    static int isolatedRule(float[] y, float gap) {
+        int candidate = -1;
+        for (int i = 0; i < 5; i++) {
+            int a = i == 0 ? 1 : 0, b = i == 4 ? 3 : 4;
+            float spacing = (y[a] - y[b]) / (b - a);
+            if (Math.abs(spacing - gap) > .09f * gap) continue;
+            float error = Math.abs(y[i] - y[a] + (i - a) * spacing);
+            if (error < gap * .11f) continue;
+            boolean aligned = true;
+            for (int k = a + 1; k < b; k++) {
+                if (k != i && Math.abs(y[k] - y[a] + (k - a) * spacing) > .045f * gap)
+                    aligned = false;
+            }
+            if (aligned) {
+                if (candidate != -1) return -1;
+                candidate = i;
+            }
+        }
+        return candidate;
     }
 
     private static boolean thin(byte[] plane, int pixel, int step) {

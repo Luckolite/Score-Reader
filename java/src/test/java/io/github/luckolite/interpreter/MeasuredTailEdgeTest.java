@@ -128,4 +128,42 @@ public class MeasuredTailEdgeTest {
             assertEquals(length == 10, OmrScoreInterpreter.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
         }
     }
+
+    @Test public void aTiltedDottedChordKeepsOneAttackEvenWithCorrectValues() throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var box = component.getDeclaredConstructors()[0];
+        box.setAccessible(true);
+        var note = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                .getDeclaredConstructors()[0];
+        note.setAccessible(true);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("dottedChordHooks", List.class,
+                List.class, byte[].class, byte[].class, int.class, int.class,
+                java.util.IdentityHashMap.class, java.util.IdentityHashMap.class);
+        method.setAccessible(true);
+        byte[] ink = white();
+        for (int y = 66; y < 74; y++) Arrays.fill(ink, y*W+104, y*W+145, (byte)12);
+        for (int y = 77; y < 82; y++) Arrays.fill(ink, y*W+135, y*W+145, (byte)12);
+        for (int y = 66; y <= 160; y++) ink[y*W+106+(y-100)/12] = 14;
+        int[] x = {100, 102, 105, 140, 162, 198}, steps = {5, 0, -5, 4, 5, 4};
+        var printed = new java.util.ArrayList<>();
+        var events = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < x.length; i++) {
+            int y = 130 - steps[i] * 6;
+            int dots = i < 3 || i == 4 ? 1 : 0;
+            var e = new ScoreNoteEvent(0, (x[i] - 68) / 144f, steps[i], 0, 1, y / (float) H,
+                    false, dots, dots == 1 ? 1 : 2, 2, 0).withStemDirection(i < 4 ? 1 : -1);
+            events.add(e);
+            var c = box.newInstance(134, x[i]-7, x[i]+7, y-6, y+6, (float)x[i], (float)y);
+            printed.add(note.newInstance(e, c, GAP));
+        }
+        var original = List.copyOf(events);
+        method.invoke(null, printed, events, ink, white(), W, H, null, null);
+        assertEquals(original, events);
+        method.invoke(null, printed, events, ink, ink.clone(), W, H, null, null);
+        double[] beats = {0, 0, 0, .75, 1, 1.75};
+        for (int i = 0; i < events.size(); i++) {
+            assertEquals(beats[i], ScoreNoteTiming.beatInMeasure(events.get(i), events, 2), 1e-6);
+            assertEquals(original.get(i).withPositionInMeasure(events.get(i).positionInMeasure()), events.get(i));
+        }
+    }
 }

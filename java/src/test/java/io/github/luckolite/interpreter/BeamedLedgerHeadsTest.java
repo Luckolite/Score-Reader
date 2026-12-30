@@ -75,4 +75,16 @@ public class BeamedLedgerHeadsTest {
         var input = page(0);
         assertSame(input, read(input));
     }
+
+    @Test public void lowerLedgerRequiresTwoBarsShaftAndBoundedSecondary() {
+        for (int absent = -1; absent < 6; absent++) {
+            Arrays.fill(g, (byte)245);
+            if (absent != 0) for (int y = Y-72; y < Y-64; y++) Arrays.fill(g,y*W+X-40,y*W+X+36,(byte)20);
+            if (absent != 1) for (int y = Y-58; y < Y-50; y++) Arrays.fill(g,y*W+X-40,y*W+X+(absent == 2 ? 36 : 6),(byte)20);
+            if (absent != 3) for (int y = Y-72; y <= Y; y++) g[y*W+X+5] = 12;
+            if (absent != 4) Arrays.fill(g,(Y-25)*W+X-11,(Y-25)*W+X+11,(byte)20);
+            if (absent != 5) Arrays.fill(g,(Y-10)*W+X-11,(Y-10)*W+X+11,(byte)20);
+            assertEquals(absent == -1, OmrScoreInterpreter.lowerLedgerBeamEnd(g,W,H,X,Y,16));
+        }
+    }
 }

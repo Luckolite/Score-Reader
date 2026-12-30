@@ -157,4 +157,15 @@ public class BeamSubdivisionConsensusTest {
                 printed.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)))))
             assertSame(other, BeamSubdivisionConsensus.apply(other));
     }
+
+    @Test public void partialBridgeCannotLengthenACompleteRepeatedPulse() {
+        var notes = new ArrayList<>(List.of(note(.06f, 3, 2), note(.24f, 2, 2), note(.42f, 1, 1),
+                note(.61f, 4, 2), note(.78f, 6, 2), note(.92f, 5, 1)));
+        var cols = List.of(List.of(4), List.of(5));
+        var pair = page(notes, cols, List.of(1), List.of());
+        assertSame(pair, BeamSubdivisionConsensus.apply(pair));
+        notes.set(3, note(.61f, 4, 1));
+        var lone = page(notes, cols, List.of(1), List.of());
+        assertEquals(1, BeamSubdivisionConsensus.apply(lone).notes().get(4).beamCount());
+    }
 }
