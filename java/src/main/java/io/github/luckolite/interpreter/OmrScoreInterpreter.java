@@ -655,6 +655,7 @@ final class OmrScoreInterpreter {
                 recoverLocalSingletonOwnership(staffs, resolvedSystems, annotationGray, gray, width, height);
         }
         bindRegionalPitchFrames(staffs, resolvedSystems, width, annotationGray, gray);
+        bindBowedOpening(staffs, tracks);
         var physicalStaffs = techniqueGeometry(staffs);
         if (preview != null) preview.staffs(List.copyOf(physicalStaffs));
         var tieBraces = selectedFrames.isEmpty() ? List.<MixedStaffBrace.SystemPair>of()
@@ -67260,6 +67261,27 @@ final class OmrScoreInterpreter {
         if (step < -2 || step > 8
                 || !provedMeasuredLedgerStep(raw, prepared, width, height, head, fit.bottom(), fit.gap(), step)) return null;
         return new float[]{fit.bottom(), fit.gap()};
+    }
+
+    // Without a complete page roster the symbol reader rebuilds regional
+    // tracks. Retain the selected two-plane curve only for its unique seed.
+    static void bindBowedOpening(List<Staff> staffs, List<SelectedMeasureOrigins.PhysicalMember> tracks) {
+        for (var frame : tracks) {
+            if (!(frame.owner instanceof OmrMeasurePostProcessor.StaffRun row) || !row.bowedOpening()
+                    || row.track() == null || !row.track().verifiedAt(row.left())) continue;
+            Staff match = null;
+            for (var staff : staffs) {
+                if (staff.count != 1 || staff.pitchTrack == null || staff.pitchTrack.verified()
+                        || staff.top != row.top() || staff.bottom != row.bottom()
+                        || staff.pitchGap != row.gap() || staff.pitchSlope != row.slope()) continue;
+                if (match != null) {
+                    match = null;
+                    break;
+                }
+                match = staff;
+            }
+            if (match != null) match.pitchTrack = row.track();
+        }
     }
 
     private static void bindRegionalPitchFrames(List<Staff> staffs,

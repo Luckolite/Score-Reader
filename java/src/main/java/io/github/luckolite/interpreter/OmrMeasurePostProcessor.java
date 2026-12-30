@@ -6474,6 +6474,45 @@ final class OmrMeasurePostProcessor {
         return true;
     }
 
+    // A straight regional projection can cut off a bowed opening even though
+    // the printed rules and a full notehead continue past its estimated edge.
+    static StaffPitchTrack bowedOpening(byte[] labels, byte[] gray, byte[] source,
+            int width, int height, int left, int right, float bottom, float gap, StaffPitchTrack linear) {
+        if (source == null || source == gray || gray == null || labels == null
+                || source.length != (long) width * height || gray.length != source.length
+                || labels.length != source.length || linear == null || linear.verified()
+                || !(gap >= 8 && gap <= 24) || right >= width || right - left < gap * 20
+                || left < gap * 12 || right - left > gap * 84) return null;
+        int start = left - Math.round(gap * 10);
+        if (Math.abs(linear.at(start)[0] - bottom) < gap * 1.25f
+                || countLabel(labels, width, height, NOTEHEAD, left - Math.round(gap * 5), left - 1,
+                        Math.round(bottom - gap * 5), Math.round(bottom + gap)) < gap * gap * .35f)
+            return null;
+        var points = new ArrayList<float[]>(13);
+        float floor = bottom, spacing = gap;
+        int span = right - Math.round(gap * 3) - start;
+        float[] scales = {1.1f, 1f, .9f};
+        for (int i = 0; i <= 12; i++) {
+            int x = start + span * i / 12;
+            float[] found = null;
+            for (float factor : scales) {
+                float[] a = PrintedDirectionStaff.printedRules(gray, width, height, x, floor, gap * factor);
+                if (a == null || Math.abs(a[0] - floor) > .8f * gap
+                        || i > 0 && Math.abs(a[1] - spacing) > gap * .09f) continue;
+                float[] b = PrintedDirectionStaff.printedRules(source, width, height, x, floor, gap * factor);
+                if (b == null || Math.abs(a[0] - b[0]) > gap * .12f || Math.abs(a[1] - b[1]) > gap * .05f)
+                    continue;
+                found = a;
+                break;
+            }
+            if (found == null) return null;
+            floor = found[0];
+            spacing = found[1];
+            points.add(new float[]{x, floor, spacing});
+        }
+        return StaffPitchTrack.fromVerifiedSamples(points);
+    }
+
     private static List<StaffRun> findStaffs(byte[] labels, byte[] gray, int width, int height) {
         return findStaffs(labels, gray, gray, width, height, null);
     }
@@ -6862,7 +6901,8 @@ final class OmrMeasurePostProcessor {
             for (int line = 0; line < 5; line++)
                 rows[line] = Math.round(seed.top() + line * seed.gap());
             StaffPitchTrack track = RegionalStaffSeeds.track(labels, gray, width, height, seed);
-            if (track == null)
+            boolean linear = track == null;
+            if (linear)
                 track = StaffPitchTrack.linear(width, seed.bottom(), seed.gap(), seed.slope());
             int[] columns =
                     StaffEndpointInk.rawStaffColumns(gray, width, height, rows, seed.gap(), seed.slope(), track);
@@ -6890,6 +6930,14 @@ final class OmrMeasurePostProcessor {
             left = Math.max(0, left - Math.round(seed.gap() * .5f));
             right = Math.min(width - 1, right + Math.round(seed.gap() * .5f));
             if (right - left < Math.max(width / 4, seed.gap() * 18)) continue;
+            var measured = linear ? bowedOpening(labels, gray, source, width, height,
+                    left, right, seed.bottom(), seed.gap(), track) : null;
+            if (measured != null) {
+                track = measured;
+                left -= Math.round(seed.gap() * 10);
+                columns = StaffEndpointInk.rawStaffColumns(gray, width, height, rows,
+                        seed.gap(), seed.slope(), track);
+            }
             // Reuse the established reader's faint closing-bar proof in this frame.
             var barColumns = findBarlineColumns(
                     labels, gray, width, height, rows, seed.gap(), left, width - 1, seed.slope(), track);
@@ -6909,7 +6957,7 @@ final class OmrMeasurePostProcessor {
                             right,
                             boundaries,
                             seed.slope(),
-                            track);
+                            track, measured != null);
             if (origins != null)
                 origins.born(recovered, rows, seed.gap(), left, right, seed.slope(), track);
             boolean represented = false;
@@ -11986,7 +12034,13 @@ final class OmrMeasurePostProcessor {
             int right,
             List<Integer> boundaries,
             float slope,
-            StaffPitchTrack track) {
+            StaffPitchTrack track,
+            boolean bowedOpening) {
+        StaffRun(int top, int bottom, float gap, int left, int right,
+                List<Integer> boundaries, float slope, StaffPitchTrack track) {
+            this(top, bottom, gap, left, right, boundaries, slope, track, false);
+        }
+
         StaffRun(
                 int top,
                 int bottom,
