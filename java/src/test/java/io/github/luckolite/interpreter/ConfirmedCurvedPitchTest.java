@@ -65,6 +65,25 @@ public class ConfirmedCurvedPitchTest {
         return raster;
     }
 
+    @Test
+    public void recenterOnlyAnUnambiguousDriftWithinTheSameStaff() {
+        byte[] source = staff(0, false);
+        var phase = recenter(source, GAP * 2);
+        assertNotNull(phase);
+        assertEquals(BOTTOM, phase.bottom(), 1);
+        assertNotNull(recenter(source, -GAP));
+        assertNull(recenter(source, GAP / 2));
+        assertNull(recenter(source, 3 * GAP));
+        assertNull(recenter(staff(0, true), GAP));
+        assertNull(recenter(staff(GAP, false), GAP));
+    }
+
+    private static StaffLocalRules.CurvedPhase recenter(byte[] source, float drift) {
+        return StaffLocalRules.displacedMeasurePhase(staff(0, false), source, WIDTH, HEIGHT,
+                HEAD_X, BOTTOM - GAP, HEAD_X - 7, HEAD_X + 7, BOTTOM - 2 * GAP, GAP,
+                BOTTOM + drift, GAP);
+    }
+
     private static StaffLocalRules.CurvedPhase fit(byte[] prepared, byte[] source, float y) {
         return StaffLocalRules.confirmedCurvedPhase(prepared, source, WIDTH, HEIGHT,
                 HEAD_X, y, HEAD_X - 7, HEAD_X + 7, BOTTOM + 14, GAP, .104f);

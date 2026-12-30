@@ -42,6 +42,20 @@ final class StaffLocalRules {
         return new CurvedPhase(a.bottom(), a.gap(), slope);
     }
 
+    // A tangent extrapolated beyond the last verified segment can drift off a curved staff.
+    // The measure bounds only center the search. Require five actual rules on both planes.
+    static CurvedPhase displacedMeasurePhase(byte[] prepared, byte[] source, int width, int height,
+            float x, float y, int left, int right, float mid, float gap, float bottom, float localGap) {
+        float drift = Math.abs(bottom - 2 * localGap - mid);
+        if (gap < 9 || gap > 26 || drift < .9f * gap || drift > 2.5f * gap
+                || Math.abs(y - mid) > 3.5f * gap) return null;
+        var fit = confirmedCurvedPhase(prepared, source, width, height, x, y, left, right,
+                mid + 2 * gap, gap, 0);
+        if (fit == null || Math.abs(fit.bottom() - 2 * fit.gap() - mid) > .65f * gap
+                || Math.abs(fit.bottom() - bottom) < .8f * gap) return null;
+        return fit;
+    }
+
     record CurvedPhase(float bottom, float gap, float slope) {}
 
     private record ContrastPhase(int bottom, float gap, float slope, float score) {}

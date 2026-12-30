@@ -200,7 +200,9 @@ final class ClosedVoltaFirstEnding {
                 ordinary++;
                 missing = blank = 0;
             } else {
-                if (++missing > 4.6f * gap) return false;
+                // A run of n ambiguous pixel centers spans n - 1 pixels. The
+                // independent blank-ink guard below still counts every white column.
+                if (++missing - 1 > 4.6f * gap) return false;
                 if (nearRoofInk(ink, width, x, y, clutter)) blank = 0;
                 else if (++blank > .61f * gap) return false;
             }

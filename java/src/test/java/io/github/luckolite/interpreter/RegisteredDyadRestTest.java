@@ -317,4 +317,73 @@ public final class RegisteredDyadRestTest {
         assertTrue(beamedRest(.25, true, 9, false).beamSource().groups().isEmpty());
         assertTrue(beamedRest(.5, false, 9, false).beamSource().groups().isEmpty());
     }
+
+    private Object candidate(int x, int y, int step, int stem, boolean tied) throws Exception {
+        var note = new ScoreNoteEvent(0, x / (float) W, step, 0, 1, y / (float) H, tied)
+                .withBeamAndStem(stem, stem, stem == 0 ? 1 : 0);
+        var head = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = head.getDeclaredConstructors()[0];
+        component.setAccessible(true);
+        var wrap = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                .getDeclaredConstructor(ScoreNoteEvent.class, head, float.class);
+        wrap.setAccessible(true);
+        return wrap.newInstance(note, component.newInstance(35, x - 4, x + 4, y - 3, y + 3, (float) x, (float) y), (float) GAP);
+    }
+
+    private List<Object> groups() throws Exception {
+        java.util.ArrayList<Object> group = new java.util.ArrayList<>();
+        for (int x : new int[]{27, 87}) {
+            group.add(candidate(x, Y - 6, 3, 0, false));
+            group.add(candidate(x + 28, Y + 12, 0, 1, false));
+            group.add(candidate(x + 28, Y + 24, -2, 1, false));
+        }
+        return group;
+    }
+
+    private int pair(List<Object> group, List<ScoreRestEvent> prior, byte[] second) throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedRestBulbs",
+                List.class, List.class, List.class, CompactRestArbitration.class, java.util.Map.class,
+                List.class, List.class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        var removed = new java.util.ArrayList<>();
+        var found = new java.util.ArrayList<ScoreRestEvent>();
+        method.invoke(null, group, List.of(new MeasureRegion(0, 1, 0, 1)), prior, CompactRestArbitration.empty(),
+                java.util.Map.of(), removed, found, gray, second, W, H);
+        assertEquals(found.size(), removed.size());
+        if (!removed.isEmpty()) assertEquals(List.of(group.get(0), group.get(3)), removed);
+        return found.size();
+    }
+
+    private void drawPair() {
+        Arrays.fill(gray, (byte) 255);
+        for (int y = Y - 3 * GAP; y <= Y + GAP; y += GAP)
+            Arrays.fill(gray, y * W, (y + 1) * W, (byte) 0);
+        rest(gray, 27, Y);
+        rest(gray, 87, Y);
+    }
+
+    @Test public void bothMistakenHeadsMustBeConfirmedTogether() throws Exception {
+        drawPair();
+        assertEquals(2, pair(groups(), List.of(), gray.clone()));
+        assertEquals(0, pair(groups(), List.of(), gray));
+        for (int x : new int[]{27, 87}) {
+            byte[] partial = gray.clone();
+            for (int y = Y + 1; y < Y + GAP; y++)
+                Arrays.fill(partial, y * W + x - 9, y * W + x + 4, (byte) 255);
+            assertEquals(0, pair(groups(), List.of(), partial));
+        }
+    }
+
+    @Test public void conflictingNotesAndExistingRestsRemainIntact() throws Exception {
+        drawPair();
+        var group = groups();
+        assertEquals(0, pair(group, List.of(new ScoreRestEvent(0, .4f, .5f, .1f, 0, 1, .5)), gray.clone()));
+        group.add(candidate(90, 60, 6, 1, false));
+        assertEquals(0, pair(group, List.of(), gray.clone()));
+        group = groups();
+        group.set(3, candidate(87, Y - 6, 3, 0, true));
+        assertEquals(0, pair(group, List.of(), gray.clone()));
+        group.set(3, candidate(87, Y - 6, 3, 1, false));
+        assertEquals(0, pair(group, List.of(), gray.clone()));
+    }
 }

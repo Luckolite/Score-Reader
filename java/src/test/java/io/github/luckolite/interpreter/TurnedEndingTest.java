@@ -178,6 +178,26 @@ public class TurnedEndingTest {
                 PrintedRepeatNavigation.assemble(marks, endings, 0).directions()).sourceMeasures();
     }
 
+    @Test public void coveredInterruptionUsesDistanceBetweenSampleCenters() {
+        var bars = List.of(bar(84, 615, 120), bar(621, 724, 120), bar(730, 853, 120));
+        var image = inlinePage();
+        // Extend the first ending to leave enough roof on either side of the shadow.
+        for (int y = 65; y < 110; y++)
+            System.arraycopy(image, y * W + 434, image, y * W + 84, 60);
+        rect(image, 144, 65, 360, 45, 255);
+        rect(image, 144, 70, 360, 2, 25);
+        var shadow = image.clone();
+        // 74 centers span 73 px, just within the 4.6-space bound at 16 px per space.
+        rect(shadow, 250, 50, 74, 42, 20);
+        var pair = ClosedVoltaFirstEnding.inlinePair(bars, 1, 3, STAFFS.get(0), image, shadow, W, H);
+        assertEquals(List.of(1), pair.first().passes());
+        assertEquals(List.of(2), pair.second().passes());
+        rect(shadow, 324, 50, 1, 42, 20);
+        assertEquals(null, ClosedVoltaFirstEnding.inlinePair(bars, 1, 3, STAFFS.get(0), image, shadow, W, H));
+        rect(shadow, 250, 50, 75, 42, 255);
+        assertEquals(null, ClosedVoltaFirstEnding.inlinePair(bars, 1, 3, STAFFS.get(0), image, shadow, W, H));
+    }
+
     @Test public void closedSecondRoofCoversTwoBars() {
         assertEquals(List.of(0, 1, 2, 3, 1, 4, 5), inlineRead(inlinePage(), inlinePage(), false));
     }
