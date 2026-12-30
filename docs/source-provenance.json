@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "DetachedWordHeadTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Verify connected lyric glyphs under a second local threshold before accepting a pitched head.",
+      "reviewed_app_commit": "92d7dc01f190625d411e106de93f80a69fbbf137",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedWordHeadTest.java",
+      "source_sha256": "511a83802af718a4bd6016053161b444f05748a88db2ea2b8af5f2b3ab1aa3ad",
+      "source_normalized_sha256": "511a83802af718a4bd6016053161b444f05748a88db2ea2b8af5f2b3ab1aa3ad",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DetachedWordHeadTest.java",
+      "standalone_sha256": "7f25b9a3a1aa0d8551be838a7ee7f8f60f792761bda6a0a8091f42e224996cc5",
+      "standalone_normalized_sha256": "7f25b9a3a1aa0d8551be838a7ee7f8f60f792761bda6a0a8091f42e224996cc5"
+    },
     "ShadedHollowPocketTest.java": {
       "license": "Apache-2.0",
       "review_note": "Require isolated head masks and paired light pockets across an interrupting ledger.",
@@ -10673,15 +10684,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "1a9af126f7875d768428cdbaeabf968e2e3db9bdebf3af34066314bf7facfd2e",
+      "source_sha256": "afe075fc1f18fb022dc3ed7e863f4a0f75ade0b06e3d2c816b12aa9285a18b90",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "1a9af126f7875d768428cdbaeabf968e2e3db9bdebf3af34066314bf7facfd2e",
+      "source_normalized_sha256": "afe075fc1f18fb022dc3ed7e863f4a0f75ade0b06e3d2c816b12aa9285a18b90",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "c28a8b60bd5642ee138bd3582e1d8e7063f939c443075200a1a34ce8d5393c08",
+      "standalone_sha256": "30ad4e31bb1342448b01a97bbc541cc75458168c84be6310131b06b10b9d0ffd",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "d8b5108ce3cdb8aab6a92291362fbd7c9fa4c99e",
+      "reviewed_app_commit": "92d7dc01f190625d411e106de93f80a69fbbf137",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10692,7 +10703,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "c28a8b60bd5642ee138bd3582e1d8e7063f939c443075200a1a34ce8d5393c08",
+      "standalone_normalized_sha256": "30ad4e31bb1342448b01a97bbc541cc75458168c84be6310131b06b10b9d0ffd",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10973,7 +10984,8 @@
       "repeat_frame_review": "Verify repeat rules against nearby staff lines and inspect both edges before admitting an overlapping note.",
       "stem_evidence_review": "Compare shared beam scale, flag tips and repeat masks before assigning note durations.",
       "stem_extent_review": "Separate crossing staff lines from flags and stop beam windows before adjacent lettering.",
-      "voice_optics_review": "Check printed rest ownership, rule crossings, hollow heads and local beam contrast before computing durations."
+      "voice_optics_review": "Check printed rest ownership, rule crossings, hollow heads and local beam contrast before computing durations.",
+      "printed_mask_review": "Resolve system-end masks and connected lyric ink before assigning note values."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -22600,14 +22612,14 @@
     },
     "RepeatBarlineNoteAliases.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliases.java",
-      "source_sha256": "dde7f82215a16832bd7d5b28fe57dc47c7d6954997f93efc6aa12a0265e60639",
-      "source_normalized_sha256": "dde7f82215a16832bd7d5b28fe57dc47c7d6954997f93efc6aa12a0265e60639",
+      "source_sha256": "24c88506828d807a78feff6697e12b0307263c706ef294d85e7ae8274d905230",
+      "source_normalized_sha256": "24c88506828d807a78feff6697e12b0307263c706ef294d85e7ae8274d905230",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliases.java",
-      "standalone_sha256": "846871ccf31c45ab8391d56add3d042a59a465aea2a7e6bcc3c56d0ea3bc2351",
-      "reviewed_app_commit": "d5c08e04ceb4ce7c65f7ece1011a55266209c3bb",
+      "standalone_sha256": "67d2a0db5d88a231889df0b421ff8c596d9cdcb448b925837c39c129d0acddf2",
+      "reviewed_app_commit": "92d7dc01f190625d411e106de93f80a69fbbf137",
       "license": "Apache-2.0",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
-      "standalone_normalized_sha256": "846871ccf31c45ab8391d56add3d042a59a465aea2a7e6bcc3c56d0ea3bc2351",
+      "standalone_normalized_sha256": "67d2a0db5d88a231889df0b421ff8c596d9cdcb448b925837c39c129d0acddf2",
       "reviewed_source_state": "committed-app-source",
       "terminal_rule_and_full_chord_review": "Require aligned paired terminal rules, raw and prepared ink continuity, and absence of a notehead shoulder.",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
@@ -22618,18 +22630,19 @@
       "printed_evidence_review": "Distinguish mirrored closing-repeat wings on both sides of the printed staff.",
       "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm.",
       "camera_divider_review": "Check exact label ties on unit-scale axes and exposed stems plus leaning barline ink at the original mask center.",
-      "repeat_frame_review": "Verify repeat rules against nearby staff lines and inspect both edges before admitting an overlapping note."
+      "repeat_frame_review": "Verify repeat rules against nearby staff lines and inspect both edges before admitting an overlapping note.",
+      "printed_mask_review": "Test for paired repeat rails at system boundaries before assigning a head to either stroke."
     },
     "RepeatBarlineNoteAliasesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliasesTest.java",
-      "source_sha256": "256f459afc8715a979de91ae262a88685ae819c9809732441489ab1316a9fc5b",
-      "source_normalized_sha256": "256f459afc8715a979de91ae262a88685ae819c9809732441489ab1316a9fc5b",
+      "source_sha256": "38f789268ea2ad59990ab933723a73859d69d481e0cb4723110109454d1159f2",
+      "source_normalized_sha256": "38f789268ea2ad59990ab933723a73859d69d481e0cb4723110109454d1159f2",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliasesTest.java",
-      "standalone_sha256": "7dc2c17ce2e6b728aec406ceaf8d464b11615b875b0635ca6ce5ebdfbd7032c2",
-      "reviewed_app_commit": "d5c08e04ceb4ce7c65f7ece1011a55266209c3bb",
+      "standalone_sha256": "45863e716af3bb7cad9029fabd4b8373e0a52b3c4bef52df3cf229f2dfd519a8",
+      "reviewed_app_commit": "92d7dc01f190625d411e106de93f80a69fbbf137",
       "license": "Apache-2.0",
       "review_note": "Procedural paired controls for RepeatBarlineNoteAliases.",
-      "standalone_normalized_sha256": "7dc2c17ce2e6b728aec406ceaf8d464b11615b875b0635ca6ce5ebdfbd7032c2",
+      "standalone_normalized_sha256": "45863e716af3bb7cad9029fabd4b8373e0a52b3c4bef52df3cf229f2dfd519a8",
       "reviewed_source_state": "committed-app-source",
       "terminal_rule_and_full_chord_review": "Synthetic positive paired terminal rule and independent negative controls.",
       "sequence34_review": "Procedural paired controls for RepeatBarlineNoteAliases.",
@@ -22638,7 +22651,8 @@
       "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings.",
       "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm.",
       "camera_divider_review": "Check exact label ties on unit-scale axes and exposed stems plus leaning barline ink at the original mask center.",
-      "repeat_frame_review": "Verify repeat rules against nearby staff lines and inspect both edges before admitting an overlapping note."
+      "repeat_frame_review": "Verify repeat rules against nearby staff lines and inspect both edges before admitting an overlapping note.",
+      "printed_mask_review": "Test for paired repeat rails at system boundaries before assigning a head to either stroke."
     },
     "FadedLowerLedgerAdmissionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedLowerLedgerAdmissionTest.java",
@@ -31112,15 +31126,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DottedFlagClosure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DottedFlagClosure.java",
       "license": "Apache-2.0",
-      "source_sha256": "a9a389bb2e3a4c4e905b79bcc4af1cfedb792cb20030e0de914538275bf8caa5",
-      "source_normalized_sha256": "a9a389bb2e3a4c4e905b79bcc4af1cfedb792cb20030e0de914538275bf8caa5",
-      "standalone_sha256": "507f43551f7a37819f3d5354ed617e3440afcedbef3419b640d622704c089994",
-      "standalone_normalized_sha256": "507f43551f7a37819f3d5354ed617e3440afcedbef3419b640d622704c089994",
-      "reviewed_app_commit": "12ea416ee4707aee235636d517d3956364d83a24",
+      "source_sha256": "c7e09bdd2b4d8dcd687073777fe90269604e35926a48589ce742282ec04601f2",
+      "source_normalized_sha256": "c7e09bdd2b4d8dcd687073777fe90269604e35926a48589ce742282ec04601f2",
+      "standalone_sha256": "70a9deeb5995d0cb33964a2e321f247c3a44b4c91e26d1c993df9aca0fe1e8e4",
+      "standalone_normalized_sha256": "70a9deeb5995d0cb33964a2e321f247c3a44b4c91e26d1c993df9aca0fe1e8e4",
+      "reviewed_app_commit": "92d7dc01f190625d411e106de93f80a69fbbf137",
       "reviewed_source_state": "committed-app-source",
       "sequence50_review": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of DottedFlagClosure.",
-      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings."
+      "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings.",
+      "printed_mask_review": "Confirm opposing shared flags with both image layers and a complete written pulse."
     },
     "DottedFlagClosureTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedFlagClosureTest.java",
@@ -37187,14 +37202,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DenseFlagClosure.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/DenseFlagClosure.java",
       "license": "Apache-2.0",
-      "source_sha256": "1781b3b7c177ffb90f92e3532406dd0d6e2d2dd8ca6062367d0334bc8158ea19",
-      "source_normalized_sha256": "1781b3b7c177ffb90f92e3532406dd0d6e2d2dd8ca6062367d0334bc8158ea19",
-      "standalone_sha256": "1852cece7e8233c9d4b6c36362214c7d7dc292786f4914f7001124a873eb0757",
-      "standalone_normalized_sha256": "1852cece7e8233c9d4b6c36362214c7d7dc292786f4914f7001124a873eb0757",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "source_sha256": "0d3101ed6b3d4cd72fac5e5085ce3c5dffb74eb4a081fc6caa57064962e7d532",
+      "source_normalized_sha256": "0d3101ed6b3d4cd72fac5e5085ce3c5dffb74eb4a081fc6caa57064962e7d532",
+      "standalone_sha256": "1dd9244eae938a86726b289ab34aeb8cb485a450d098432a3f5624555c742047",
+      "standalone_normalized_sha256": "1dd9244eae938a86726b289ab34aeb8cb485a450d098432a3f5624555c742047",
+      "reviewed_app_commit": "92d7dc01f190625d411e106de93f80a69fbbf137",
       "accuracy_review": "Preserve the primary guide while using a second raster to verify complete dense rhythms. Anchor photographed rests and hollow dyads to their own rules.",
       "review_note": "Request detail for overfull detached lanes with printed meter. Copy an unknown stem direction only if each head and the complete staff lane agree with the independently proven detailed read.",
-      "upstream_ownership_review": "Both paths require complete detached voices, matching optical evidence, conserved printed meter and compatible onset columns for the paired closure. Both packages corroborate an adjacent stem row in both planes and require matching physical centers when bar bounds shift."
+      "upstream_ownership_review": "Both paths require complete detached voices, matching optical evidence, conserved printed meter and compatible onset columns for the paired closure. Both packages corroborate an adjacent stem row in both planes and require matching physical centers when bar bounds shift.",
+      "printed_mask_review": "Confirm opposing shared flags with both image layers and a complete written pulse."
     },
     "PrintedRepeatDocumentContinuityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRepeatDocumentContinuityTest.java",
@@ -38070,12 +38086,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DenseProvenFlagsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DenseProvenFlagsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "e9952cabeca9f44dcfb4b86907821d5ce4abdca6bfd690e3e03e39da96808724",
-      "source_normalized_sha256": "e9952cabeca9f44dcfb4b86907821d5ce4abdca6bfd690e3e03e39da96808724",
+      "source_sha256": "a9bf501b8528f1d78269f7caf0746a7019c26bc51e93350652da1a419617e489",
+      "source_normalized_sha256": "a9bf501b8528f1d78269f7caf0746a7019c26bc51e93350652da1a419617e489",
       "review_note": "Check that complete timing, absent meter, pickups, opposing independent stems and literal rests do not schedule a dense timing reread.",
-      "standalone_sha256": "da8ef847522e2fd730917c2f55b9575c792f3b5f783f6c6613d4a097db2ad82f",
-      "standalone_normalized_sha256": "da8ef847522e2fd730917c2f55b9575c792f3b5f783f6c6613d4a097db2ad82f",
-      "reviewed_app_commit": "13d03561462d3300399053369af927e1b840ca7e"
+      "standalone_sha256": "fb92c0069181de1731b38d20e55101d592f5482e6285f07ae991711b505355f5",
+      "standalone_normalized_sha256": "fb92c0069181de1731b38d20e55101d592f5482e6285f07ae991711b505355f5",
+      "reviewed_app_commit": "92d7dc01f190625d411e106de93f80a69fbbf137",
+      "printed_mask_review": "Confirm opposing shared flags with both image layers and a complete written pulse."
     },
     "EnsemblePedalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsemblePedalTest.java",

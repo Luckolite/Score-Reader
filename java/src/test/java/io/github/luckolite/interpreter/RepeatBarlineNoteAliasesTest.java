@@ -379,4 +379,17 @@ public final class RepeatBarlineNoteAliasesTest {
             org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
                     lines, bar, g, conflict, W, H, 177, 182, 180, 124, 180));
     }
+
+    @Test public void twoRailsNeedAVisibleChannelAndBothDots() {
+        var bar = new MeasureRegion(.1f, 314f / W, .05f, .95f);
+        var a = repeat();
+        var b = repeat();
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.terminalRuleHead(STAVES, bar, a, b, W, H, 308, 327, 320, 210));
+        for (int y = 207; y <= 213; y++) Arrays.fill(b, y*W + 310, y*W + 318, (byte) 30);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.terminalRuleHead(STAVES, bar, a, b, W, H, 308, 327, 320, 210));
+        b = repeat();
+        dot(b, 299, 178, 255);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.terminalRuleHead(STAVES, bar, a, b, W, H, 308, 327, 320, 210));
+    }
+
 }

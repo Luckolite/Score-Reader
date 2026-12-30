@@ -19,4 +19,28 @@ public class DetachedWordHeadTest {
         for (int y = 14; y < 58; y++) ink[y * 160 + 65] = 0;
         assertFalse(OmrScoreInterpreter.detachedWordInk(ink, 160, 120, 68, 70, 48, 16));
     }
+
+    private static byte[] word(boolean descender, boolean stem) {
+        byte[] ink = new byte[240 * 160];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 84; y < 100; y++) {
+            Arrays.fill(ink, y * 240 + 68, y * 240 + 148, (byte) 130);
+            for (int x : new int[]{68, 96, 124})
+                Arrays.fill(ink, y * 240 + x, y * 240 + x + 24, (byte) 45);
+        }
+        if (descender)
+            for (int y = 100; y < 112; y++) Arrays.fill(ink, y * 240 + 69, y * 240 + 79, (byte) 50);
+        if (stem) for (int y = 22; y < 84; y++) ink[y * 240 + 69] = 125;
+        return ink;
+    }
+
+    @Test public void blurredWordNeedsCompleteAlignedLetterGroups() {
+        assertTrue(OmrScoreInterpreter.joinedWordCore(word(true, false), 240, 160, 78, 92, 54, 16));
+        assertFalse(OmrScoreInterpreter.joinedWordCore(word(true, true), 240, 160, 78, 92, 54, 16));
+        assertFalse(OmrScoreInterpreter.joinedWordCore(word(false, false), 240, 160, 78, 92, 54, 16));
+        assertFalse(OmrScoreInterpreter.joinedWordCore(word(true, false), 240, 160, 94, 92, 54, 16));
+        byte[] merged = word(true, false);
+        for (int y = 84; y < 100; y++) Arrays.fill(merged, y * 240 + 92, y * 240 + 96, (byte) 40);
+        assertFalse(OmrScoreInterpreter.joinedWordCore(merged, 240, 160, 78, 92, 54, 16));
+    }
 }

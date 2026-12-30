@@ -238,4 +238,54 @@ public class DenseProvenFlagsTest {
         assertFalse(DenseFlagClosure.needsDetail(overfull.withRests(
                 List.of(new ScoreRestEvent(0, .48f, .5f, .03f, 0, 1, .25)))));
     }
+
+    private ScorePageInterpretation opposed(boolean shared, boolean secondFlag, boolean repeatPitch) {
+        Arrays.fill(ink,(byte)255);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        int[] signs = {-1, 0, 1, 0, 1, -1};
+        for (int i = 0; i < signs.length; i++) {
+            int x = 60 + 120 * i;
+            int y = Y + (i == 2 && !repeatPitch ? 5 : 0);
+            notes.add(new ScoreNoteEvent(0, x / (float) WIDTH, y == Y ? 4 : 3, 0, 3, y / (float) HEIGHT,
+                    false, 0, i == 2 ? 2 : 1, 2, 0).withStemDirection(signs[i]));
+            for (int sign : new int[] {-1, 1}) {
+                if (signs[i] != sign && (signs[i] != 0 || sign == -1 && !shared)) continue;
+                int shaft = x + 5 * sign;
+                for (int d = 0; d <= 35; d++) ink[(y - sign * d) * WIDTH + shaft] = 0;
+                for (int col = 1; col <= 9; col++)
+                    for (int d : new int[] {2, 3, 4, 10, 11, 12})
+                        if (d < 10 || sign == 1 && (i != 4 || secondFlag))
+                            ink[(y - sign * (35 - col - d)) * WIDTH + shaft + col] = 0;
+            }
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+    }
+
+    private ScorePageInterpretation recoverOpposed(ScorePageInterpretation page, byte[] raw) {
+        var staves = List.of(new PlayingTechniqueDetector.Staff(90, 130, 10, 0, 3));
+        return DottedFlagClosure.compactFlags(page, ink, raw, WIDTH, HEIGHT, staves);
+    }
+
+    @Test public void opposedUnisonsRetainTheShorterMovingValue() {
+        var page = opposed(true, true, true);
+        var result = recoverOpposed(page, ink.clone());
+        assertEquals(List.of(1, 2, 2, 2, 2, 1), result.notes().stream().map(ScoreNoteEvent::beamCount).toList());
+        assertEquals(page.notes().stream().map(ScoreNoteEvent::stemDirection).toList(),
+                result.notes().stream().map(ScoreNoteEvent::stemDirection).toList());
+        assertSame(result, recoverOpposed(result, ink.clone()));
+    }
+
+    @Test public void noChangeWithoutBothDirectionsAndTwoPrintedHooks() {
+        for (int missing = 0; missing < 3; missing++) {
+            var page = opposed(missing != 0, missing != 1, missing != 2);
+            assertSame(page, recoverOpposed(page, ink.clone()));
+        }
+        var page = opposed(true, true, true);
+        byte[] raw = ink.clone();
+        Arrays.fill(raw, (byte) 255);
+        assertSame(page, recoverOpposed(page, raw));
+        var longer = page.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+        assertSame(longer, recoverOpposed(longer, ink.clone()));
+    }
 }

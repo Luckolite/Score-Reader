@@ -207,6 +207,8 @@ final class RepeatBarlineNoteAliases {
                 return false;
             edge = x;
         }
+        if (minX <= edge && maxX >= edge && spansClosingRules(prepared, original, width, height,
+                owner, minX, maxX, headX, headY)) return true;
         if (terminalOwns(prepared, width, height, edge, owner, other, minX, maxX, headX, headY)
                 && terminalOwns(original, width, height, edge, owner, other, minX, maxX, headX, headY)) return true;
         // A light single divider may be thinner than a repeat stroke. Only
@@ -816,7 +818,48 @@ final class RepeatBarlineNoteAliases {
                 && Math.abs(a.heavy().right() - b.heavy().right()) <= gap * .22f;
     }
 
+    // A single note mask can bridge both vertical strokes across a staff line.
+    // Require the complete sign on both exposures and paper between the rails.
+    private static boolean spansClosingRules(byte[] ink, byte[] raw, int w, int h,
+            PlayingTechniqueDetector.Staff staff, int left, int right, float x, float y) {
+        float gap = staff.gap();
+        if (ink == raw || y < gap || y + gap >= h || right - left + 1 > 2 * gap || x < left || x > right
+                || y < staff.top() || y > staff.bottom()) return false;
+        int col = Math.round(x);
+        var sign = outgoingRule(ink, w, h, col, staff, true);
+        if (sign == null || left > sign.thin().right() || right < sign.heavy().left()
+                || left < sign.thin().left() - .22f * gap || right > sign.heavy().right() + .25f * gap)
+            return false;
+        var check = outgoingRule(raw, w, h, col, staff, true);
+        return aligned(sign, check, gap) && openChannel(ink, w, staff, sign, y)
+                && openChannel(raw, w, staff, check, y);
+    }
+
+    private static boolean openChannel(byte[] ink, int w, PlayingTechniqueDetector.Staff staff,
+            Closing sign, float y) {
+        float gap = staff.gap();
+        if (!noHeadShoulder(ink, w, staff, new Rule(sign.thin().left(), sign.heavy().right()), y))
+            return false;
+        int radius = Math.round(.22f * gap), clear = 0;
+        for (int row = Math.round(y) - radius; row <= Math.round(y) + radius; row++) {
+            for (int x = sign.thin().right() + 1; x < sign.heavy().left(); x++) {
+                if ((ink[row * w + x] & 255) >= 170) {
+                    clear++;
+                    break;
+                }
+            }
+        }
+        return clear >= 2 * radius;
+    }
+
+
+
     private static Closing outgoingRule(byte[] gray, int width, int height, int x, PlayingTechniqueDetector.Staff staff) {
+        return outgoingRule(gray, width, height, x, staff, false);
+    }
+
+    private static Closing outgoingRule(byte[] gray, int width, int height, int x,
+            PlayingTechniqueDetector.Staff staff, boolean allowTilt) {
         float gap = staff.gap();
         int top = Math.round(staff.top() + .2f * gap), bottom = Math.round(staff.bottom() - .2f * gap);
         int left = x - Math.round(2.1f * gap), right = x + Math.round(.95f * gap);
@@ -841,7 +884,9 @@ final class RepeatBarlineNoteAliases {
         int first = thin.left() - Math.round(gap * .9f), last = thin.left() - Math.round(gap * .36f);
         for (int col = first; col <= last; col++) {
             if (repeatDot(gray, width, height, staff, col, 1.5f)
-                    && repeatDot(gray, width, height, staff, col, 2.5f)) return new Closing(thin, heavy);
+                    && (repeatDot(gray, width, height, staff, col, 2.5f)
+                    || allowTilt && (repeatDot(gray, width, height, staff, col - 1, 2.5f)
+                            || repeatDot(gray, width, height, staff, col + 1, 2.5f)))) return new Closing(thin, heavy);
         }
         return null;
     }

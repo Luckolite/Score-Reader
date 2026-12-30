@@ -314,6 +314,8 @@ final class DottedFlagClosure {
                 || page.meterChanges().size() != 1 || lines.isEmpty()) return page;
         int count = notes.get(0).staffCount();
         var meter = page.meterChanges().get(0);
+        if (count > 2 && meter.measureIndex() == 0)
+            return DenseFlagClosure.opposedFlags(page, gray, raw, w, h, lines, meter);
         if (count < 1 || count > 2 || meter.measureIndex() != 0 || meter.quarterBeats() > 6
                 || lines.stream().noneMatch(s -> s.gap() >= 5 && s.gap() <= 18)) return page;
         var rows = new TreeMap<Integer, List<Integer>>();

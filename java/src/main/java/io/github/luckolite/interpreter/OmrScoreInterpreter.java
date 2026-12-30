@@ -836,6 +836,47 @@ final class OmrScoreInterpreter {
         }
     }
 
+    private static void removeDividerMasks(List<Component> heads, List<MeasureRegion> measures,
+            List<Staff> staffs, byte[] gray, byte[] annotationGray, int width, int height) {
+        if (!measures.isEmpty()) {
+            var finalRegion = measures.get(measures.size() - 1);
+            var original = annotationGray == null ? gray : annotationGray;
+            var terminalStaffs = new ArrayList<PlayingTechniqueDetector.Staff>();
+            for (var staff : staffs) {
+                var local = headerPrintedFrame(staff, finalRegion.right() * width - staff.gap);
+                terminalStaffs.add(new PlayingTechniqueDetector.Staff(
+                        local.top, local.bottom, local.gap, staff.index, staff.count));
+            }
+            // A repeat can abut either side of the gutter between two measures.
+            for (int i = 1; i < measures.size(); i++) {
+                var prev = measures.get(i - 1);
+                var next = measures.get(i);
+                int left = Math.round(prev.right() * width);
+                int right = Math.round(next.left() * width);
+                // A system break has no same-row gutter. Inspect its closing rule
+                // before treating a mask straddling that rule as a notehead.
+                if (right < left && next.top() > prev.top()) {
+                    heads.removeIf(head -> head.centerY >= prev.top() * height && head.centerY <= prev.bottom() * height
+                            && RepeatBarlineNoteAliases.terminalRuleHead(terminalStaffs, prev,
+                                    gray, original, width, height, head.minX, head.maxX, head.centerX, head.centerY));
+                    continue;
+                }
+                int separation = right - left;
+                if (separation < 5 || separation > 64) continue;
+                heads.removeIf(head -> head.centerX >= left && head.centerX <= right + separation
+                        && (RepeatBarlineNoteAliases.pairedRuleHead(
+                                terminalStaffs, next, gray, original, width, height,
+                                head.minX, head.maxX, head.centerX, head.centerY, right)
+                        || RepeatBarlineNoteAliases.pairedRuleHead(
+                                terminalStaffs, prev, gray, original, width, height,
+                                head.minX, head.maxX, head.centerX, head.centerY, left)));
+            }
+            heads.removeIf(head -> RepeatBarlineNoteAliases.terminalRuleHead(
+                    terminalStaffs, finalRegion, gray, original, width, height,
+                    head.minX, head.maxX, head.centerX, head.centerY));
+        }
+    }
+
     private static Analysis analyzeDetectedStaffs(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures,
             byte[] annotationGray, RawCourtesyBudget rawCourtesy, List<MeasureRegion> rejectedLedgerRows,
@@ -2724,35 +2765,7 @@ final class OmrScoreInterpreter {
         heads.addAll(recoverSymbolBassChordMembers(labels, gray, annotationGray, width, height, staffs, heads));
         var closedTrebleDyads = recoverClosedTrebleDyads(gray, annotationGray, width, height, staffs,
                 measures, heads, recoveredFilledFragmentHeads, recoveredFadedHeads, recoveredSingleBeamHeads);
-        if (!measures.isEmpty()) {
-            var finalRegion = measures.get(measures.size() - 1);
-            var original = annotationGray == null ? gray : annotationGray;
-            var terminalStaffs = new ArrayList<PlayingTechniqueDetector.Staff>();
-            for (var staff : staffs) {
-                var local = headerPrintedFrame(staff, finalRegion.right() * width - staff.gap);
-                terminalStaffs.add(new PlayingTechniqueDetector.Staff(
-                        local.top, local.bottom, local.gap, staff.index, staff.count));
-            }
-            // A repeat can abut either side of the gutter between two measures.
-            for (int i = 1; i < measures.size(); i++) {
-                var prev = measures.get(i - 1);
-                var next = measures.get(i);
-                int left = Math.round(prev.right() * width);
-                int right = Math.round(next.left() * width);
-                int separation = right - left;
-                if (separation < 5 || separation > 64) continue;
-                heads.removeIf(head -> head.centerX >= left && head.centerX <= right + separation
-                        && (RepeatBarlineNoteAliases.pairedRuleHead(
-                                terminalStaffs, next, gray, original, width, height,
-                                head.minX, head.maxX, head.centerX, head.centerY, right)
-                        || RepeatBarlineNoteAliases.pairedRuleHead(
-                                terminalStaffs, prev, gray, original, width, height,
-                                head.minX, head.maxX, head.centerX, head.centerY, left)));
-            }
-            heads.removeIf(head -> RepeatBarlineNoteAliases.terminalRuleHead(
-                    terminalStaffs, finalRegion, gray, original, width, height,
-                    head.minX, head.maxX, head.centerX, head.centerY));
-        }
+        removeDividerMasks(heads, measures, staffs, gray, annotationGray, width, height);
         var printedValueRoutes = new java.util.IdentityHashMap<Component, PrintedValueDecision>();
         var printedValueAdmissions = new java.util.IdentityHashMap<Component, List<String>>();
         var openingLedgerOctave = new IdentityHashMap<Component, Component>();
@@ -10140,8 +10153,53 @@ final class OmrScoreInterpreter {
                     && joinedCaption(gray, width, height, x, y, gap)
                     && attachedRawStem(gray, width, height, head, gap) == null;
         if (y < bottom + .65f * gap || y > bottom + 2.7f * gap) return false;
-        return detachedWordInk(source, width, height, x, y, bottom, gap)
-                && attachedRawStem(gray, width, height, head, gap) == null;
+        if (attachedRawStem(gray, width, height, head, gap) != null) return false;
+        if (detachedWordInk(source, width, height, x, y, bottom, gap)) return true;
+        return gray != source && y >= bottom + 1.5f * gap
+                && attachedRawStem(source, width, height, head, gap) == null
+                && joinedWordCore(source, width, height, x, y, bottom, gap)
+                && joinedWordCore(gray, width, height, x, y, bottom, gap);
+    }
+
+    // Blur can join a lyric into one wide shape. Only split the dark
+    // interior of a complete, detached shape, preserving any stem or
+    // ledger that would otherwise disappear at the lower threshold.
+    static boolean joinedWordCore(byte[] ink, int w, int h, int x, int y, float bottom, float gap) {
+        var shapes = PrintedTempoInk.scanCompleteComponents(ink, w, h,
+                Math.round(x - 7 * gap), Math.round(x + 7 * gap),
+                Math.round(bottom), Math.round(bottom + 4.5f * gap));
+        for (var shape : shapes) {
+            if (x < shape.left || x > shape.right || y < shape.top || y > shape.bottom
+                    || shape.width() < 4.5f * gap || shape.width() > 9 * gap
+                    || shape.height() < 1.35f * gap || shape.height() > 2.15f * gap
+                    || shape.area < 2 * gap * gap || shape.top < bottom + .6f * gap) continue;
+            int width = shape.width() + 2, height = shape.height() + 2;
+            byte[] core = new byte[width * height];
+            Arrays.fill(core, (byte) 255);
+            for (int row = 1; row < height - 1; row++) {
+                int base = (shape.top + row - 1) * w + shape.left - 1;
+                for (int col = 1; col < width - 1; col++)
+                    if ((ink[base + col] & 255) < 95) core[row * width + col] = 0;
+            }
+            var groups = PrintedTempoInk.scanCompleteComponents(core, width, height, 0, width - 1, 0, height - 1);
+            groups.removeIf(c -> c.area < .18f * gap * gap);
+            if (groups.size() < 3) continue;
+            groups.sort(Comparator.comparingInt(c -> c.left));
+            int right = 0, shortest = height, tallest = 0, top = groups.get(0).top;
+            boolean owns = false;
+            int px = x - shape.left + 1, py = y - shape.top + 1;
+            for (var c : groups) {
+                if (c.left <= right || c.left - right > .5f * gap
+                        || c.width() > 2.8f * gap || c.width() < .4f * gap || c.height() < .65f * gap
+                        || Math.abs(c.top - top) > .25f * gap) return false;
+                if (px >= c.left && px <= c.right && py >= c.top && py <= c.bottom) owns = true;
+                shortest = Math.min(shortest, c.height());
+                tallest = Math.max(tallest, c.height());
+                right = c.right;
+            }
+            return owns && width - right <= .5f * gap && tallest - shortest >= .38f * gap;
+        }
+        return false;
     }
 
     // The smaller letters of a caption can join into wide components.

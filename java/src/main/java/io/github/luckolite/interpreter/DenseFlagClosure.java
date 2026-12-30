@@ -29,6 +29,7 @@ final class DenseFlagClosure {
     static ScorePageInterpretation applyInherited(ScorePageInterpretation page, byte[] gray, byte[] original,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs, ScoreMeterChange inherited) {
         if (!page.meterChanges().isEmpty() || inherited == null) return page;
+        page = opposedFlags(page, gray, original, width, height, staffs, inherited);
         var recovered = inspect(page, gray, original, width, height, staffs, null, inherited);
         return closeProvenFlags(recovered, gray, original, width, height, staffs, inherited);
     }
@@ -590,9 +591,91 @@ final class DenseFlagClosure {
         return owners;
     }
 
+    /** A shared head can have a single down flag and two up flags. Resolve the
+     * moving value only when the repeated up attacks and the slower pulse both close. */
+    static ScorePageInterpretation opposedFlags(ScorePageInterpretation page, byte[] gray, byte[] raw,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs, ScoreMeterChange meter) {
+        var notes = page.notes();
+        if (gray == null || raw == null || gray.length != (long) w * h || raw.length != gray.length
+                || meter == null || meter.denominator() != 4 || notes.size() > 1024
+                || notes.stream().noneMatch(n -> n.stemDirection() == 0 && n.beamCount() == 1)) return page;
+        var rows = staffLanes(notes);
+        for (var r : page.rests()) rows.remove(new StaffVoice(r.measureIndex(), r.staffIndex()));
+        BitSet protectedIds = null;
+        ArrayList<ScoreNoteEvent> result = null;
+        int pulses = meter.numerator() * 2;
+        for (var entry : rows.entrySet()) {
+            int measure = entry.getKey().measure();
+            var ids = entry.getValue();
+            int pairs = ids.size() - pulses;
+            if (pairs < 2 || pairs > pulses || measure < 0 || measure >= page.measures().size()
+                    || measure == 0 && page.openingPickup()) continue;
+            var bar = page.measures().get(measure);
+            if (bar.cadenceQuarterBeats() != 0) continue;
+            ids.sort(noteOrder(notes));
+            var first = notes.get(ids.get(0));
+            var lines = staffs.stream().filter(s -> s.count() == first.staffCount() && s.index() == first.staffIndex()
+                    && Math.abs(first.pageY() * h + first.staffStep() * .5 * s.gap()
+                            - s.bottom()) < .65 * s.gap()).toList();
+            if (lines.size() != 1) continue;
+            var line = lines.get(0);
+            float gap = line.gap();
+            if (gap < 8 || gap > 24) continue;
+            if (protectedIds == null) protectedIds = beamOwners(page);
+            boolean valid = true, repeated = false;
+            int proven = 0;
+            float prior = -w;
+            for (int i = 0; i < ids.size(); i++) {
+                int id = ids.get(i);
+                var n = notes.get(id);
+                float x = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
+                float y = n.pageY() * h;
+                if (!eligibleIgnoringMarks(n) || n.augmentationDots() != 0 || n.beamCount() > 2
+                        || (n.articulations() & ~NoteArticulation.TENUTO) != 0 || n.compactOpening()
+                        || n.staffCount() != first.staffCount() || x - prior < 1.75f * gap
+                        || Math.abs(y + n.staffStep() * .5f * gap - line.bottom()) > gap
+                        || protectedIds.get(id) || page.clockContextSource().ownsNote(id)) {
+                    valid = false;
+                    break;
+                }
+                prior = x;
+                if (!repeated && n.stemDirection() == -1 && n.beamCount() == 1) continue;
+                if (repeated ? n.stemDirection() != 1 || n.staffStep() != notes.get(ids.get(i - 1)).staffStep()
+                        : n.stemDirection() != 0 || n.beamCount() != 1) {
+                    valid = false;
+                    break;
+                }
+                var a = PairedTremoloInk.stem(gray, w, h, x, y, gap, 1);
+                var b = PairedTremoloInk.stem(raw, w, h, x, y, gap, 1);
+                if (a == null || b == null || Math.abs(a.x() - b.x()) > gap * .2f
+                        || Math.abs(a.endY() - b.endY()) > gap * .25f
+                        || ribbons(gray, raw, w, h, a, b, gap, 1) < 2
+                        || (PairedTremoloInk.stem(gray, w, h, x, y, gap, -1) != null) == repeated
+                        || (PairedTremoloInk.stem(raw, w, h, x, y, gap, -1) != null) == repeated) {
+                    valid = false;
+                    break;
+                }
+                if (repeated) proven++;
+                repeated = !repeated;
+            }
+            if (!valid || repeated || proven != pairs) continue;
+            if (result == null) result = new ArrayList<>(notes);
+            for (int id : ids) {
+                var n = notes.get(id);
+                if (n.stemDirection() >= 0 && n.beamCount() == 1) result.set(id, n.withBeamCount(2));
+            }
+        }
+        return result == null ? page : page.withNotes(result, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(page.clockContextSource());
+    }
+
     private static boolean eligible(ScoreNoteEvent note) {
+        return note.articulations() == 0 && eligibleIgnoringMarks(note);
+    }
+
+    private static boolean eligibleIgnoringMarks(ScoreNoteEvent note) {
         return note.kind() == ScoreNoteEvent.Kind.PITCHED && note.visualSize() == ScoreNoteEvent.VisualSize.FULL
-                && note.augmentationDots() <= 1 && note.articulations() == 0
+                && note.augmentationDots() <= 1
                 && note.tupletDivisor() == 1 && note.tupletNormalNotes() == 1
                 && note.boundaryTies() == 0 && !note.tiedFromPrevious()
                 && note.leadingRestBeats() == 0 && note.followingRestBeats() == 0
