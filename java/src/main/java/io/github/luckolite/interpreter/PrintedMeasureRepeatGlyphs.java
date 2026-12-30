@@ -18,16 +18,18 @@ final class PrintedMeasureRepeatGlyphs {
             return x >= left && x < right && y >= top && y < bottom;
         }
 
-        boolean ownsEighthRest(ScoreRestEvent rest, MeasureRegion bar, int width, int height) {
-            if (rest.durationBeats() != .5 || rest.staffIndex() != 0 || rest.staffCount() != 1)
+        boolean ownsShortRest(ScoreRestEvent rest, MeasureRegion bar, int width, int height) {
+            if (rest.staffIndex() != 0 || rest.staffCount() != 1
+                    || rest.durationBeats() != .5 && (!compact || rest.durationBeats() != .25))
                 return false;
             float x = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * width;
             float y = rest.pageY() * height;
             float halfHeight = rest.pageHeight() * height * .5f;
-            if (owns(x, y - halfHeight) && owns(x, y + halfHeight)) return true;
+            if (rest.durationBeats() == .5 && owns(x, y - halfHeight) && owns(x, y + halfHeight)) return true;
             // A centred false rest may include the outer staff line in its box.
             // Only the compact detector verified empty spaces above and below.
-            return compact && halfHeight <= gap * 1.6f
+            return compact && (rest.durationBeats() == .5 || halfHeight >= gap)
+                    && halfHeight <= gap * 1.6f
                     && Math.abs(x - (left + right) * .5f) <= gap * .25f
                     && Math.abs(y - (top + bottom) * .5f) <= gap * .75f;
         }
@@ -82,9 +84,20 @@ final class PrintedMeasureRepeatGlyphs {
         for (var glyph : glyphs) {
             float x = (glyph.left() + glyph.right()) * .5f / width;
             var bar = score.measures().get(glyph.measure());
-            // The repeat slash and its dot can also match a small eighth-rest candidate.
-            if (score.rests().stream().anyMatch(rest -> rest.measureIndex() == glyph.measure()
-                    && !glyph.ownsEighthRest(rest, bar, width, height))) continue;
+            // The slash and both dots can mimic a two-hook rest. Several
+            // independent rest claims cannot be explained by that single shape.
+            boolean blocked = false, twoHooks = false;
+            int claims = 0;
+            for (var rest : score.rests()) {
+                if (rest.measureIndex() != glyph.measure()) continue;
+                claims++;
+                twoHooks |= rest.durationBeats() == .25;
+                if (twoHooks && claims > 1 || !glyph.ownsShortRest(rest, bar, width, height)) {
+                    blocked = true;
+                    break;
+                }
+            }
+            if (blocked) continue;
             int page = Math.max(0, pageIndex);
             String id = "measure-repeat:" + page + ":" + glyph.measure();
             var evidence = new ScoreExpressiveEvent.Evidence(

@@ -134,4 +134,30 @@ public class PrintedMeasureRepeatGlyphsTest {
                 if (dx*dx+dy*dy<=radius*radius) gray[y*W+x]=0;
             }
     }
+
+    @Test public void onlyOneCentredShortRestMayBelongToTheCompactSlash() {
+        var page = narrow(true, true, false);
+        var alias = new ScoreRestEvent(1, .47f, 93f/H, 42f/H, 0, 1, .25);
+        var adjacent = new ScoreRestEvent(2, .47f, 93f/H, 42f/H, 0, 1, .25);
+        var score = new ScorePageInterpretation(COMPACT, List.of());
+        var recovered = PrintedMeasureRepeatGlyphs.apply(
+                score.withRests(List.of(alias, adjacent)), page, W, H, 0);
+        assertEquals(List.of(adjacent), recovered.rests());
+        assertEquals(1, recovered.playbackDirections().size());
+        assertEquals(1, recovered.playbackDirections().get(0).measureBoundary());
+
+        for (var rests : List.of(List.of(alias, alias),
+                List.of(new ScoreRestEvent(1, .87f, 93f/H, 42f/H, 0, 1, .25)),
+                List.of(new ScoreRestEvent(1, .47f, 93f/H, 42f/H, 1, 2, .25)),
+                List.of(new ScoreRestEvent(1, .47f, 93f/H, 12f/H, 0, 1, .25)),
+                List.of(new ScoreRestEvent(1, .47f, 93f/H, 42f/H, 0, 1, 1)))) {
+            var result = PrintedMeasureRepeatGlyphs.apply(score.withRests(rests), page, W, H, 0);
+            assertTrue(result.playbackDirections().isEmpty());
+            assertEquals(rests, result.rests());
+        }
+        var missingDot = PrintedMeasureRepeatGlyphs.apply(
+                score.withRests(List.of(alias)), narrow(true, false, false), W, H, 0);
+        assertTrue(missingDot.playbackDirections().isEmpty());
+        assertEquals(List.of(alias), missingDot.rests());
+    }
 }

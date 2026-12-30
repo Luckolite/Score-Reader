@@ -111,4 +111,23 @@ public final class InsetEndingSelectorsTest {
         assertTrue(PrintedEndingBrackets.detect(diagrams(), diagrams(), W, H, STAFF, BARS,
                 List.of(conflict), CLOSE).stream().noneMatch(m -> m.passes().equals(List.of(2))));
     }
+
+    private static byte[] shaded(byte[] raw, int paper) {
+        for (int i = 0; i < raw.length; i++) raw[i] = (byte) ((raw[i] & 255) < 128 ? 36 : paper);
+        return raw;
+    }
+
+    @Test public void darkPaperStillRequiresTheSameDigitsInBothImages() {
+        var marks = PrintedEndingBrackets.detect(diagrams(), shaded(diagrams(), 148),
+                W, H, STAFF, BARS, List.of(), CLOSE);
+        assertEquals(2, marks.size());
+        assertEquals(List.of(1), marks.get(0).passes());
+        assertEquals(List.of(2), marks.get(1).passes());
+        var missing = diagrams();
+        for (int y = 66; y < 94; y++) Arrays.fill(missing, y * W + 353, y * W + 375, (byte) 255);
+        assertTrue(PrintedEndingBrackets.detect(diagrams(), shaded(missing, 148),
+                W, H, STAFF, BARS, List.of(), CLOSE).isEmpty());
+        assertTrue(PrintedEndingBrackets.detect(diagrams(), shaded(diagrams(), 42),
+                W, H, STAFF, BARS, List.of(), CLOSE).isEmpty());
+    }
 }

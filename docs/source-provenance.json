@@ -1814,6 +1814,19 @@
     }
   },
   "files": {
+    "PrintedMeasureRepeatGlyphsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedMeasureRepeatGlyphsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedMeasureRepeatGlyphsTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired measure repeat and selector sources with matching source after namespace normalization.",
+      "source_sha256": "08c490e1efc04e17ff6ae9f4f8f5d79c72d1eea42a63cb94a8477f7e08c58d6e",
+      "source_normalized_sha256": "08c490e1efc04e17ff6ae9f4f8f5d79c72d1eea42a63cb94a8477f7e08c58d6e",
+      "standalone_sha256": "bae3c9abef43571e0ea9553c328e64f4937cb26f3db298e7b3118f0e026e3b44",
+      "standalone_normalized_sha256": "bae3c9abef43571e0ea9553c328e64f4937cb26f3db298e7b3118f0e026e3b44",
+      "reviewed_app_commit": "2f54e251f2423b94eaa611b981dddc0778d2fada",
+      "opening_ink_review": "Check a compact one-bar repeat against short rest aliases and independently match shaded ending selectors."
+    },
     "BarredTimeContourTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BarredTimeContourTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BarredTimeContourTest.java",
@@ -2536,13 +2549,14 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Paired synthetic controls with the same source after namespace normalization.",
-      "source_sha256": "1668a1eee1c2989604f94a46758cb106f3d0a88a96d590acac638b579d19831b",
-      "source_normalized_sha256": "1668a1eee1c2989604f94a46758cb106f3d0a88a96d590acac638b579d19831b",
-      "standalone_sha256": "7509dd9d21310292c1b5ed923d66a91be446aab7226770740d07db5fcf45f098",
-      "standalone_normalized_sha256": "7509dd9d21310292c1b5ed923d66a91be446aab7226770740d07db5fcf45f098",
-      "reviewed_app_commit": "9298f2364f9b196b10063c03b252f2875bf19dfe",
+      "source_sha256": "d797d04158b6c6e2be2a4a13fc5090753aeebf51280df3e569631e87f7361a3b",
+      "source_normalized_sha256": "d797d04158b6c6e2be2a4a13fc5090753aeebf51280df3e569631e87f7361a3b",
+      "standalone_sha256": "387ada27ef7f355cea540ef350b2518e1ff01c49bcea641bc02b2454c6b24f22",
+      "standalone_normalized_sha256": "387ada27ef7f355cea540ef350b2518e1ff01c49bcea641bc02b2454c6b24f22",
+      "reviewed_app_commit": "2f54e251f2423b94eaa611b981dddc0778d2fada",
       "printed_evidence_review": "Check paired numerals and periods against contradictory OCR and absent repeats.",
-      "ending_diagram_review": "Check separated plain digits beside chord diagrams only on paired brackets anchored to a back repeat with matching source and processed evidence."
+      "ending_diagram_review": "Check separated plain digits beside chord diagrams only on paired brackets anchored to a back repeat with matching source and processed evidence.",
+      "opening_ink_review": "Check a compact one-bar repeat against short rest aliases and independently match shaded ending selectors."
     },
     "SecondEndingAliasTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SecondEndingAliasTest.java",
@@ -11702,12 +11716,12 @@
     },
     "PrintedEndingBrackets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedEndingBrackets.java",
-      "source_sha256": "7617e27179bc048248d5d9be3330129fe5ea0babfcd1f0242f78cb97d03fd798",
-      "source_normalized_sha256": "7617e27179bc048248d5d9be3330129fe5ea0babfcd1f0242f78cb97d03fd798",
-      "standalone_sha256": "15641044c74ee247bd4ac4e5abbbae5851534fb1e7d77dd33373334394fb6ddd",
+      "source_sha256": "1af2e7f4e9fe481e7c6257ba2a7474efe8515fba6cec46dfca03d04e220f14ca",
+      "source_normalized_sha256": "1af2e7f4e9fe481e7c6257ba2a7474efe8515fba6cec46dfca03d04e220f14ca",
+      "standalone_sha256": "e74c649c28be34f9e9daa1231df81f11a4d9536a980d63020ff428332ec138c6",
       "review_note": "Retains multi-pass bracket OCR only beside the proved hook or within a proved roof, and admits disjoint interior and terminal alternatives with complete pass coverage. Portable detection preserves its independently reviewed selector prefilter.",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "9298f2364f9b196b10063c03b252f2875bf19dfe",
+      "reviewed_app_commit": "2f54e251f2423b94eaa611b981dddc0778d2fada",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedEndingBrackets.java",
       "plain_paired_ending_selector_review": {
         "reviewed_app_commit": "d162c3cd289a3152620fa0214e99786f349aff4c",
@@ -11727,9 +11741,10 @@
       },
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "paired_selector_review": "Compared complete sources modulo the Java namespace before and after the cropped selector edge correction.",
-      "standalone_normalized_sha256": "15641044c74ee247bd4ac4e5abbbae5851534fb1e7d77dd33373334394fb6ddd",
+      "standalone_normalized_sha256": "e74c649c28be34f9e9daa1231df81f11a4d9536a980d63020ff428332ec138c6",
       "printed_evidence_review": "Admit inset ending selectors only with corroborated digit and period evidence and a repeat edge.",
-      "ending_diagram_review": "Check separated plain digits beside chord diagrams only on paired brackets anchored to a back repeat with matching source and processed evidence."
+      "ending_diagram_review": "Check separated plain digits beside chord diagrams only on paired brackets anchored to a back repeat with matching source and processed evidence.",
+      "opening_ink_review": "Check a compact one-bar repeat against short rest aliases and independently match shaded ending selectors."
     },
     "PrintedExpressionGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionGlyphs.java",
@@ -33606,14 +33621,15 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedMeasureRepeatGlyphs.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedMeasureRepeatGlyphs.java",
       "license": "Apache-2.0",
-      "source_sha256": "3d9ffd95e69bcf8c5b39cb1cb49235f606e88c7c2abc34fb0e25fa4920df4dc7",
-      "source_normalized_sha256": "3d9ffd95e69bcf8c5b39cb1cb49235f606e88c7c2abc34fb0e25fa4920df4dc7",
-      "standalone_sha256": "4c567f2b9b5e428bfa29825f8e901451178f0279edbd76cde69f09cf5c802d6a",
-      "standalone_normalized_sha256": "4c567f2b9b5e428bfa29825f8e901451178f0279edbd76cde69f09cf5c802d6a",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "source_sha256": "24c7c53900b34a6e5f64ab04b9170a914debee6ce8ca34ab4d8d0fbb66128e8c",
+      "source_normalized_sha256": "24c7c53900b34a6e5f64ab04b9170a914debee6ce8ca34ab4d8d0fbb66128e8c",
+      "standalone_sha256": "48678ca3f464f1199853ee7a876da77f9bd4c965ffb6b9268f6212d8c29e0ddc",
+      "standalone_normalized_sha256": "48678ca3f464f1199853ee7a876da77f9bd4c965ffb6b9268f6212d8c29e0ddc",
+      "reviewed_app_commit": "2f54e251f2423b94eaa611b981dddc0778d2fada",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Exact shared manuscript simile discovery backed by repeated source measure glyphs and independent attacks.",
-      "notation_review": "Recognize compact measure-repeat signs from local rails and separated slash and dot profiles."
+      "notation_review": "Recognize compact measure-repeat signs from local rails and separated slash and dot profiles.",
+      "opening_ink_review": "Check a compact one-bar repeat against short rest aliases and independently match shaded ending selectors."
     },
     "assemble-score.java.inc": {
       "source_path": "tools/guide-sources/fragments/assemble-score.java.inc",

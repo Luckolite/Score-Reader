@@ -235,7 +235,7 @@ final class PrintedEndingBrackets {
                                 hookIndex + 1 < profile.hookCount());
                         if (optical == null) {
                             matched = plainSelector(gray, width, height, segmentLeft, segmentRight,
-                                    roofY, slope, hook, gap, 0);
+                                    roofY, slope, hook, gap, 0, false);
                             needsPair = true;
                         } else {
                             matched = optical.word();
@@ -507,9 +507,9 @@ final class PrintedEndingBrackets {
             if (punctuatedDigit(image, width, height, gap, expected)) continue;
             // A chord diagram beside the digit can enter the selector window. Only
             // separate it at a clear gutter on both rasters beside a proved repeat.
-            var first = plainSelector(gray, w, h, left, right, roof, slope, hook, gap, expected);
+            var first = plainSelector(gray, w, h, left, right, roof, slope, hook, gap, expected, false);
             if (first == null) return null;
-            var raw = plainSelector(source, w, h, left, right, roof, slope, hook, gap, expected);
+            var raw = plainSelector(source, w, h, left, right, roof, slope, hook, gap, expected, true);
             if (raw == null || Math.abs(first.left() - raw.left()) * w > .2f * gap
                     || Math.abs(first.top() - raw.top()) * h > .2f * gap) return null;
             return first;
@@ -571,7 +571,7 @@ final class PrintedEndingBrackets {
     /** Adjacent numbered brackets can use plain digits with no printed period. */
     private static PlayingTechniqueDetector.Word plainSelector(
             byte[] gray, int width, int height, int left, int right,
-            double roofY, double slope, int hook, float gap, int expected) {
+            double roofY, double slope, int hook, float gap, int expected, boolean sourceCheck) {
         int x0 = left + Math.max(2, Math.round(.25f * gap));
         int x1 = Math.min(right - 1, left + Math.round(2.8f * gap));
         int y0 = Math.max(0, (int) Math.ceil(roofY + Math.max(0, slope * (x1 - left)) + gap * .28f));
@@ -580,6 +580,26 @@ final class PrintedEndingBrackets {
             return null;
         var graph = RawNumeralComponents.capture(
                 gray, width, height, x0, y0, x1, y1, () -> {}, () -> {});
+        // A shadow can connect the entire source window at the absolute ink
+        // threshold. Only retry beside a verified repeat after the prepared
+        // digit passed. Keep the same digit, spacing and diagram checks.
+        if (sourceCheck && graph.components().stream().anyMatch(c -> c.left == x0 && c.right == x1)) {
+            int w = x1 - x0 + 1, h = y1 - y0 + 1;
+            byte[] patch = RepeatBarlineNoteAliases.contrastPatch(gray, width, x0, y0, w, h);
+            var local = RawNumeralComponents.capture(patch, w, h, 0, 0, w - 1, h - 1, () -> {}, () -> {});
+            var word = plainDigit(patch, w, h, left - x0, roofY - y0, gap, expected, local);
+            if (word == null) return null;
+            return new PlayingTechniqueDetector.Word(word.text(),
+                    (x0 + word.left() * w) / width, (y0 + word.top() * h) / height,
+                    (x0 + word.right() * w) / width, (y0 + word.bottom() * h) / height);
+        }
+        return plainDigit(gray, width, height, left, roofY, gap, expected, graph);
+    }
+
+    private static PlayingTechniqueDetector.Word plainDigit(
+            byte[] gray, int width, int height, int left, double roofY, float gap, int expected,
+            RawNumeralComponents graph) {
+        int x0 = graph.left, y0 = graph.top, x1 = graph.right, y1 = graph.bottom;
         RawNumeralComponents.Component digit = null;
         int nextInk = x1 + 1;
         for (var component : graph.components()) {
