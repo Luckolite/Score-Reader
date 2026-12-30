@@ -69,4 +69,34 @@ public class ChordFlagReturnTest {
             assertEquals(pattern == 2, bend > .6f);
         }
     }
+
+    private boolean clippedTurn(boolean includeBody, boolean includePeer) throws Exception {
+        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var make = c.getDeclaredConstructors()[0];
+        make.setAccessible(true);
+        var head = make.newInstance(190, 55, 73, 72, 86, 64f, 79f);
+        var peer = make.newInstance(200, 55, 73, 56, 70, 64f, 63f);
+        var dot = make.newInstance(24, 82, 86, 83, 88, 84f, 85.5f);
+        var body = make.newInstance(32, 82, 86, 82, 89, 84f, 85.5f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("bentLowerSpeck",
+                byte[].class, byte[].class, int.class, int.class, c, c, float.class,
+                java.util.List.class, java.util.List.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, prepared, raw, W, H, head, dot, 16f,
+                includePeer ? java.util.List.of(peer) : java.util.List.of(),
+                includeBody ? java.util.List.of(dot, body) : java.util.List.of(dot));
+    }
+
+    @Test public void clippedCoreNeedsMatchingOuterBendAndChord() throws Exception {
+        Arrays.fill(prepared, (byte) 255);
+        Arrays.fill(raw, (byte) 255);
+        for (int y = 82; y <= 89; y++)
+            mark(y >= 84 && y <= 87 ? 83 : 82, y, 4, 1, OmrMeasurePostProcessor.SYMBOL);
+        assertFalse(clippedTurn(false, true));
+        assertFalse(clippedTurn(true, false));
+        assertTrue(clippedTurn(true, true));
+        Arrays.fill(raw, (byte) 255);
+        for (int y = 82; y <= 89; y++) Arrays.fill(raw, y*W+82, y*W+86, (byte) 20);
+        assertFalse(clippedTurn(true, true));
+    }
 }

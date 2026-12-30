@@ -47395,6 +47395,13 @@ final class OmrScoreInterpreter {
         for (var rest : rests) {
             if (rest.staffCount() != 2 || rest.staffIndex() != 1 || rest.durationBeats() != 1
                     || rest.positionInMeasure() > .32f || rest.kind() != ScoreRestEvent.Kind.LITERAL) continue;
+            int fleck = openingRestFleck(joined, rest, gray, raw, w, h);
+            if (fleck >= 0 && result.get(fleck) == joined.get(fleck).event
+                    && ownership.mayRemove(joined.get(fleck).head)) {
+                heads.remove(joined.remove(fleck).head);
+                result.remove(fleck);
+                continue;
+            }
             var upper = new ArrayList<Integer>();
             var lower = new ArrayList<Integer>();
             var chips = new java.util.BitSet();
@@ -47466,6 +47473,69 @@ final class OmrScoreInterpreter {
                 result.remove(j);
             }
         }
+    }
+
+    // A tiny mask on the outside of the bottom rule can be mistaken for a
+    // pickup after a rest. Require two subsequent paired attacks and reject
+    // any independent stem, full-sized body, or companion in its column.
+    private static int openingRestFleck(List<DetectedNote> notes, ScoreRestEvent rest,
+            byte[] gray, byte[] raw, int w, int h) {
+        int candidate = -1, pairs = 0;
+        float lastX = 0;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var e = n.event;
+            if (e.measureIndex() != rest.measureIndex() || e.staffIndex() != 1) continue;
+            var c = n.head;
+            float g = n.staffGap;
+            if (candidate < 0) {
+                float delta = e.positionInMeasure() - rest.positionInMeasure();
+                if (delta <= 0 || delta > .10f || e.staffCount() != 2 || e.staffStep() != -1
+                        || e.stemDirection() != 0 || e.beamCount() != 0 || e.unbeamedDurationBeats() != 1
+                        || !unmarkedTurn(e) || !(g >= 9 && g <= 28) || c.area > .42f * g * g
+                        || c.maxX - c.minX + 1 > .9f * g || c.maxY - c.minY + 1 > .9f * g
+                        || attachedRawStem(gray, w, h, c, g) != null || attachedRawStem(raw, w, h, c, g) != null
+                        || !taperedBelowRule(gray, w, h, c, g) || !taperedBelowRule(raw, w, h, c, g))
+                    return -1;
+                candidate = i;
+                lastX = c.centerX;
+                continue;
+            }
+            var fleck = notes.get(candidate);
+            if (e.staffCount() != 2 || e.crossStaffBeam() || e.tupletDivisor() != 1
+                    || c.centerX - lastX < 2.5f * g || c.area < g * g
+                    || attachedRawStem(gray, w, h, c, g) == null || attachedRawStem(raw, w, h, c, g) == null)
+                return -1;
+            boolean aligned = false;
+            for (var peer : notes) {
+                if (peer.event.measureIndex() != rest.measureIndex() || peer.event.staffIndex() != 0) continue;
+                if (Math.abs(peer.head.centerX - fleck.head.centerX) < 1.25f * g) return -1;
+                if (Math.abs(peer.head.centerX - c.centerX) <= .55f * g && peer.head.area >= g * g)
+                    aligned = true;
+            }
+            if (!aligned) return -1;
+            lastX = c.centerX;
+            if (++pairs == 2) return candidate;
+        }
+        return -1;
+    }
+
+    // Do not count the horizontal rule as an oval's shoulder. The ink below
+    // the mark must continue downwards while its right edge falls away.
+    private static boolean taperedBelowRule(byte[] ink, int w, int h, Component c, float g) {
+        int x = Math.round(c.centerX), y = Math.round(c.centerY);
+        if (x < g || y < g || x + g >= w || y + g >= h) return false;
+        int span = Math.round(.45f * g), reach = Math.round(.75f * g);
+        int dark = 0;
+        for (int row = y; row <= y + span; row++)
+            for (int col = x + span; col <= x + reach; col++)
+                if ((ink[row * w + col] & 255) < 155) dark++;
+        if (dark > .04f * g * g) return false;
+        int tail = 0;
+        for (int row = y + Math.round(.61f * g); row <= y + reach; row++)
+            for (int col = x - span; col <= x + span; col++)
+                if ((ink[row * w + col] & 255) < 155) tail++;
+        return tail >= .055f * g * g;
     }
 
     private static boolean pairedPlainShaft(byte[] gray, byte[] raw, int width, int height, DetectedNote n) {
@@ -70505,7 +70575,7 @@ final class OmrScoreInterpreter {
     // A small detached hook below a stacked chord can be nearly round in
     // the mask. A true printed dot does not bend right then return left.
     private static boolean bentLowerSpeck(byte[] gray, byte[] raw, int w, int h,
-            Component head, Component dot, float gap, List<Component> peers) {
+            Component head, Component dot, float gap, List<Component> peers, List<Component> masks) {
         int width = dot.maxX - dot.minX + 1, height = dot.maxY - dot.minY + 1;
         if (gray == raw || !sameRaster(gray, raw) || peers == null || width < 4 || height < 6
                 || height < 1.15f * width || height > .72f * gap || width > .56f * gap
@@ -70513,10 +70583,27 @@ final class OmrScoreInterpreter {
                 || dot.centerX - head.centerX > 1.5f * gap || dot.minX < 2 || dot.maxX >= w - 2
                 || dot.minY < 2 || dot.maxY >= h - 2) return false;
         for (Component peer : peers) {
-            if (Math.abs(peer.centerX - head.centerX) <= gap * .24f
-                    && head.centerY - peer.centerY >= gap * .75f && head.centerY - peer.centerY <= gap * 1.25f)
-                return speckBend(gray,w,dot.minX,dot.minY,width,height) > width * .10f
-                        && speckBend(raw,w,dot.minX,dot.minY,width,height) > width * .06f;
+            if (Math.abs(peer.centerX - head.centerX) > gap * .24f
+                    || head.centerY - peer.centerY < gap * .75f || head.centerY - peer.centerY > gap * 1.25f)
+                continue;
+            float core = speckBend(gray,w,dot.minX,dot.minY,width,height);
+            if (core <= width * .06f || speckBend(raw,w,dot.minX,dot.minY,width,height) <= width * .06f)
+                return false;
+            if (core > width * .10f) return true;
+            // Threshold deduplication keeps the dark core. A faint curved end can be visible
+            // only in the next larger mask of the same speck. Require both turns there too.
+            for (Component body : masks) {
+                if (body.minY != dot.minY - 1 || body.maxY != dot.maxY + 1
+                        || body.minX > dot.minX || body.minX < dot.minX - 1
+                        || body.maxX < dot.maxX || body.maxX > dot.maxX + 1
+                        || body.minX < 2 || body.maxX >= w - 2 || body.minY < 2 || body.maxY >= h - 2)
+                    continue;
+                int span = body.maxX - body.minX + 1;
+                if (span > gap * .56f || height + 2 > gap * .72f || height + 2 < span * 1.15f) continue;
+                return speckBend(gray,w,body.minX,body.minY,span,height+2) > span * .10f
+                        && speckBend(raw,w,body.minX,body.minY,span,height+2) > span * .10f;
+            }
+            return false;
         }
         return false;
     }
@@ -70889,7 +70976,7 @@ final class OmrScoreInterpreter {
         if (first.centerX - head.maxX > gap * 1.55f) return 0;
         if (aligned.size() == 1) {
             if (hollowHead || gray == null) return 1;
-            if (bentLowerSpeck(gray, original, width, height, head, first, gap, neighboringHeads)) return 0;
+            if (bentLowerSpeck(gray, original, width, height, head, first, gap, neighboringHeads, combined)) return 0;
             if (eighthSource != null
                     && (correctedDotSpeck(gray, eighthSource.original, width, height, first, gap)
                             || brokenRuleDot(gray, eighthSource.original, width, height, head, first, gap)
