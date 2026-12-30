@@ -30,4 +30,30 @@ final class FlagRootStaffRule {
         }
         return true;
     }
+
+    // A broad stem and separate staff fringes can satisfy the aggregate row
+    // counts without a hook. Look for an uninterrupted stretch beyond the shaft.
+    static boolean independentHook(byte[] gray, byte[] labels, int width, int height, int x,
+            int end, boolean upward, float gap, int threshold) {
+        int left = x + (int) Math.ceil(gap * .60f);
+        int right = Math.min(width - 1, x + Math.round(gap * 1.5f));
+        int need = Math.max(2, Math.round(gap * .22f));
+        int run = 0, ruleRows = 0;
+        for (int i = 0; i <= Math.round(2.3f * gap); i++) {
+            int y = end + (upward ? i : -i);
+            if (y < 0 || y >= height) break;
+            int span = 0;
+            for (int p = y * width + left; p <= y * width + right; p++) {
+                if ((gray[p] & 255) > threshold
+                        || labels != null && labels[p] == OmrMeasurePostProcessor.NOTEHEAD) span = 0;
+                else if (++span >= 2) break;
+            }
+            if (span < 2) run = 0;
+            else if (matches(gray, width, height, y, x, gap, threshold)) {
+                ruleRows++;
+                run = 0;
+            } else if (++run >= need) return true;
+        }
+        return ruleRows < need;
+    }
 }

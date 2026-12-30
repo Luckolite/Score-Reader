@@ -64,4 +64,17 @@ public class QuantizedFlagRootTest extends PaleFlagRootTest {
         assertTrue(FlagRootStaffRule.matches(g, W, H, 82, 110, 16, 205));
         assertArrayEquals(before, g);
     }
+
+@Test public void broadShaftAndStaggeredStaffEdgesDoNotFormAHook() throws Exception {
+        rect(109, 115, 80, 150, 185);
+        for (int center : new int[]{91, 107}) {
+            rect(46, 78, center - 2, center, 120);
+            rect(142, 174, center, center + 2, 120);
+            rect(110, 121, center - 2, center + 2, 185);
+        }
+        assertFalse(rooted());
+        line(115, 85, 123, 99, 1);
+        line(123, 99, 125, 108, 1);
+        assertTrue(rooted());
+    }
 }

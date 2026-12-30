@@ -1814,6 +1814,28 @@
     }
   },
   "files": {
+    "QuantizedFlagRootTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Share the bounded early-exit flank search from Reader and preserve both 85 percent coverage requirements. Exclude curved rule fringes only when the faded hook lacks independent support.",
+      "reviewed_app_commit": "dd6ce3892ae077279da79ad8c73c91191e635296",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/QuantizedFlagRootTest.java",
+      "source_sha256": "eb4ceb33b9d0ff4442e61edaf1f743baf53a8adeb985e4af8e46531af41677e1",
+      "source_normalized_sha256": "eb4ceb33b9d0ff4442e61edaf1f743baf53a8adeb985e4af8e46531af41677e1",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/QuantizedFlagRootTest.java",
+      "standalone_sha256": "938877a23196daaab389d9333a4f141dd722e8ece7f9dce29c98101ccfa6061f",
+      "standalone_normalized_sha256": "938877a23196daaab389d9333a4f141dd722e8ece7f9dce29c98101ccfa6061f"
+    },
+    "OpeningStaffCurveTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Follow five printed lines before decoding a curved opening and require independent flat bowls and spines.",
+      "reviewed_app_commit": "dd6ce3892ae077279da79ad8c73c91191e635296",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningStaffCurveTest.java",
+      "source_sha256": "c3d17a972b0f2daae9dcf79690428f9635fa53d0f87db3e0b627b256f65cbb43",
+      "source_normalized_sha256": "c3d17a972b0f2daae9dcf79690428f9635fa53d0f87db3e0b627b256f65cbb43",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningStaffCurveTest.java",
+      "standalone_sha256": "d462b29bc08579559b68c784b92170157f00ec8ac13378510b5f205dd32f74b8",
+      "standalone_normalized_sha256": "d462b29bc08579559b68c784b92170157f00ec8ac13378510b5f205dd32f74b8"
+    },
     "StemSlashGeometryTest.java": {
       "license": "Apache-2.0",
       "review_note": "Verify shaft and stroke ownership on both image planes before accepting a model island as a note.",
@@ -8307,14 +8329,16 @@
     },
     "FlagRootStaffRule.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FlagRootStaffRule.java",
-      "source_sha256": "ef6a03c602b3730ecd6383a52e4214f1a31adc7ba5796c1c51a851b476735a7e",
-      "source_normalized_sha256": "2c42def1ea2cff85df78fb7db20c96e0a514075f57d74726ffcbeb2cca1186e0",
-      "standalone_sha256": "1416ddd2ce7b9f95c126a0c15f989914458440e1668d1da5b63ca7875f536faa",
-      "reviewed_app_commit": "04a70d2e978839716a9a3cabb17c92cf780f82ff",
+      "source_sha256": "bc24df8450d7a55d79d9ae760f46ae17d2f719aaa3d99c061d7f1e47f05158d2",
+      "source_normalized_sha256": "bc24df8450d7a55d79d9ae760f46ae17d2f719aaa3d99c061d7f1e47f05158d2",
+      "standalone_sha256": "cd267e9eecc1cb767179e3608a5493baa3e4de8fae74fd319467c41457e44ccf",
+      "reviewed_app_commit": "dd6ce3892ae077279da79ad8c73c91191e635296",
       "scoped_reviewed_app_commit": "04a70d2e978839716a9a3cabb17c92cf780f82ff",
       "review_note": "Original bounded-neighborhood staff-flank evidence for flag-root rejection; generated false-root and real-flag controls.",
       "reviewed_source_state": "Committed paired recognition58/guide287/audio91 sources; packaged deployment and full-document acceptance pending.",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FlagRootStaffRule.java"
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FlagRootStaffRule.java",
+      "standalone_normalized_sha256": "cd267e9eecc1cb767179e3608a5493baa3e4de8fae74fd319467c41457e44ccf",
+      "curve_review": "Share the bounded early-exit flank search from Reader and preserve both 85 percent coverage requirements. Exclude curved rule fringes only when the faded hook lacks independent support."
     },
     "FlagRuleApproachOriginalsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlagRuleApproachOriginalsTest.java",
@@ -10734,15 +10758,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "038392937a31a431ffdfed51003bbbc0190620f79f04e9447f0a6540e94a01c0",
+      "source_sha256": "9ed7cf0a8b9d2cade44cd833bc530caf6aad345e32ad36f8d3630da4d2e7cc2b",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "038392937a31a431ffdfed51003bbbc0190620f79f04e9447f0a6540e94a01c0",
+      "source_normalized_sha256": "9ed7cf0a8b9d2cade44cd833bc530caf6aad345e32ad36f8d3630da4d2e7cc2b",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "dd328a2c44a6a3a132e8b83456ea4eaf1ccc157256397d1b36d92e262d58fcbb",
+      "standalone_sha256": "87e1fb0a000efcfed34c7c03663a4612fd6843cc2bf9b0e98fab2c998d9988e0",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "02964319f2b29fd6f89701e9a52226a9e1596b4e",
+      "reviewed_app_commit": "dd6ce3892ae077279da79ad8c73c91191e635296",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10753,7 +10777,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "dd328a2c44a6a3a132e8b83456ea4eaf1ccc157256397d1b36d92e262d58fcbb",
+      "standalone_normalized_sha256": "87e1fb0a000efcfed34c7c03663a4612fd6843cc2bf9b0e98fab2c998d9988e0",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11039,7 +11063,8 @@
       "staff_curve_review": "Validate curved staff endings and sharp crossbars before assigning pitches.",
       "beam_end_review": "Do not discard a printed ledger because a sharp lies beyond a verified gap.",
       "lyric_review": "Check the printed flag before accepting a shaft extension into lyrics and use original letter ink to validate joined text.",
-      "ledger_review": "Share the split treble waist, curved header, bare shaft third, broken rule and hollow ledger proofs."
+      "ledger_review": "Share the split treble waist, curved header, bare shaft third, broken rule and hollow ledger proofs.",
+      "curve_review": "Follow five printed lines before decoding a curved opening and require independent flat bowls and spines."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -16530,14 +16555,14 @@
     },
     "StaffPitchTrack.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffPitchTrack.java",
-      "source_sha256": "08d915cac710681999d319fa7ad41a3969a77f5edc9d6c07482202cd50c2218d",
-      "source_normalized_sha256": "ef8ace15e5b1491f2be5d4cd7d0332a66af70c3a827e68f0096523437d5d3027",
+      "source_sha256": "22ee030dc90d8301a0c2e083c41d687302b5cd6f758888975cba0bc157593d0f",
+      "source_normalized_sha256": "e4565efe7b8cce8d5e29493a91e54a249468f7d28bba185d863542b5d4d040f1",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "review_note": "Bound verified sampled staff authority to its observed horizontal range; retain existing local rule recovery outside it. Original generated rule regressions, no source-score pixels.",
       "reviewed_source_state": "committed-app-source",
       "source_state": "Reviewed preparatory app working-tree source; final functional adoption commit pending",
-      "standalone_sha256": "bc7699660bc355cc76aa9dd74395935d85946f1624923d7a5af6753f7f2b804f",
-      "reviewed_app_commit": "843c261e00eadac729d54a9694086e2b384e1ca0",
+      "standalone_sha256": "8eb784e5b19d7312872a3c95bccfd4c59baa34613016e0f7344a14126af91ebf",
+      "reviewed_app_commit": "dd6ce3892ae077279da79ad8c73c91191e635296",
       "scoped_reviewed_app_commit": "6c4dabfcdb0108e8d4dcede82b09550f5b839c3f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffPitchTrack.java",
       "literal_faint_quarter_review": {
@@ -16559,7 +16584,7 @@
         "app_commit": "fefff1f322489713f99d5d8eed1af6f745f9d6cb"
       },
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "bc7699660bc355cc76aa9dd74395935d85946f1624923d7a5af6753f7f2b804f",
+      "standalone_normalized_sha256": "8eb784e5b19d7312872a3c95bccfd4c59baa34613016e0f7344a14126af91ebf",
       "whole_staff_slur_review": "Slur-only supplemental capture after complete legacy capture uses unique raw whole-width five-rule/no-sixth proof on failed staff slots. Source-sealed, independently bounded, atomic refusal and valid larger-page legacy preservation. Default frame consumers and existing source IDs remain unchanged; existing broad head-row tolerance confers no new pitch/clock authority.",
       "app_optimization_port_review": "Uses the portable packed contrast mask and preserves source thresholds, staff phase and edge checks.",
       "shared_rail_row_support_review": {
@@ -16573,7 +16598,8 @@
         "normalized_sha256": "4dea4768aa64865740a5d2189313822f46debad24f03ffdd3346c1d60b6d3c87"
       },
       "paired_source_review": "The app adds reuse of physical row projections to the same existing deskew retry sequence. Standalone already has its own cached projection, including its existing packed helper implementation.",
-      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters."
+      "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters.",
+      "curve_review": "Follow five printed lines before decoding a curved opening and require independent flat bowls and spines."
     },
     "StemEndBranchOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StemEndBranchOwnership.java",

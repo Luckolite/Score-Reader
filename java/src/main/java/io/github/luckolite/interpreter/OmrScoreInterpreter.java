@@ -10609,12 +10609,90 @@ final class OmrScoreInterpreter {
             Staff staff = nearestHeadStaff(staffs, head.centerY);
             if (staff == null) return false;
             Component sign = splitThirdHeaderFlat(prepared, source, w, h, head, staff, measures, glyphs);
+            if (sign == null) sign = fragmentedFlatRun(prepared, source, w, h, head, staff, measures, glyphs);
             if (sign == null) return false;
             owned.add(sign);
             return true;
         });
         return owned;
     }
+
+    // Fragmented clef and flat spines can leave only the last bowl classified
+    // as a note. Require all three B-E-A bowls in order, with separate uprights
+    // and a clear right edge before accepting the final one as key ink.
+    private static Component fragmentedFlatRun(byte[] prepared, byte[] raw, int w, int h, Component head,
+            Staff staff, List<MeasureRegion> measures, List<Component> glyphs) {
+        if (staff.index != 0 || head.centerX > .25f * w) return null;
+        float x = head.centerX, y = head.centerY;
+        var frame = headerPrintedFrame(staff, x);
+        float g = frame.gap;
+        if (!(g >= 10 && g <= 30) || Math.abs(y - frame.bottom + 1.5f * g) > .6f*g
+                || head.area < .15f*g*g || head.area > .8f*g*g || (head.maxX - head.minX + 1) > 1.12f*g
+                || (head.maxY - head.minY + 1) > 1.5f*g || (head.maxY - head.minY + 1) < .55f*g) return null;
+        float middle = (staff.top + staff.bottom) * .5f / h, first = w;
+        for (var bar : measures)
+            if (bar.top() <= middle && bar.bottom() >= middle) first = Math.min(first, bar.left() * w);
+        if (first > x || x - first > 2.7f*g) return null;
+        Component low = null, high = null, spine = null;
+        int top = h, bottom = 0, area = 0;
+        for (var c : glyphs) {
+            float dx = (x-c.centerX)/g, dy = (y-c.centerY)/g;
+            if (dx > 3.6f && dx < 6.6f && Math.abs(dy) < 3.9f) {
+                top = Math.min(top,c.minY);
+                bottom = Math.max(bottom,c.maxY);
+                area += c.area;
+            }
+            if (dx > .18f && dx < .85f && dy > .85f && dy < 2.1f && c.minX <= head.minX
+                    && c.maxX >= head.minX - g*.3f && (c.maxX - c.minX + 1) <= .55f*g && (c.maxY - c.minY + 1) > .28f*g)
+                spine = c;
+            if ((c.maxX - c.minX + 1) < .58f*g || (c.maxX - c.minX + 1) > 1.3f*g || c.area < .22f*g*g) continue;
+            if (dx > 1.72f && dx < 2.82f && dy > .18f && dy < 1.05f && Math.abs(c.maxY-y) < .52f*g)
+                low = c;
+            if (dx > .8f && dx < 1.65f && dy > 1.65f && dy < 2.75f && Math.abs(c.maxY-y+1.65f*g) < .5f*g)
+                high = c;
+        }
+        if (low == null || high == null || spine == null || top > frame.top + g*.32f
+                || bottom < frame.bottom+.5f*g || area < 1.8f*g*g
+                || low.maxX >= high.minX || high.maxX >= spine.minX
+                || high.centerX - low.centerX < .72f*g || high.centerX - low.centerX > 1.45f*g) return null;
+        if (!flatSpineAndBowl(prepared, raw, w, h, g, low.centerX, low.centerY)
+                || !flatSpineAndBowl(prepared, raw, w, h, g, high.centerX, high.centerY)
+                || !flatSpineAndBowl(prepared, raw, w, h, g, x, y)) return null;
+        return new Component(head.area + spine.area, spine.minX, head.maxX, spine.minY, head.maxY,
+                (spine.minX + head.maxX)*.5f, y);
+    }
+
+    static boolean flatSpineAndBowl(byte[] a, byte[] b, int w, int h, float gap, float cx, float cy) {
+        if (cx < gap || cx+gap >= w || cy < gap*2 || cy+gap >= h) return false;
+        int top = Math.round(cy - 1.43f*gap), bottom = Math.round(cy+.36f*gap);
+        int best = 0;
+        for (int x = Math.round(cx-.61f*gap); x <= cx-.19f*gap; x++) {
+            for (int tilt = -1; tilt <= 1; tilt++) {
+                int hits = 0, clear = 0;
+                for (int y = top; y <= bottom; y++) {
+                    int k = y*w+x+Math.round((y-cy)*tilt*.105f);
+                    if (Math.max(a[k]&255,b[k]&255)<140) hits++;
+                    if (y < cy-.62f*gap) {
+                        int right = k + Math.round(.43f*gap);
+                        if (Math.min(a[right]&255,b[right]&255)>143) clear++;
+                    }
+                }
+                if (clear >= gap*.33f) best = Math.max(best,hits);
+            }
+        }
+        if (best < .88f*(bottom-top+1)) return false;
+        int bowl = 0, paper = 0;
+        for (int y = Math.round(cy-.32f*gap); y <= cy+.36f*gap; y++) {
+            int k = y*w + Math.round(cx);
+            if (Math.min(a[k+Math.round(.50f*gap)]&255,b[k+Math.round(.50f*gap)]&255)>145) paper++;
+            for (int dx = Math.round(.14f*gap); dx <= .4f*gap; dx++) {
+                if (Math.max(a[k+dx]&255,b[k+dx]&255)<140) { bowl++; break; }
+            }
+        }
+        return paper > .31f*gap && bowl > .28f*gap;
+    }
+
+
 
     /** A third treble flat can straddle the left measure edge. One mask may
      * stop at its spine and another may give most of the bowl to a note. */
@@ -34306,8 +34384,12 @@ final class OmrScoreInterpreter {
 
     private static void followCurvedEnsemble(List<Staff> staffs, List<MeasureRegion> measures,
             byte[] gray, byte[] raw, int width, int height) {
-        followCurvedPairs(staffs, gray, raw, width, height);
         if (gray == raw || !sameRaster(gray, raw) || gray.length != (long) width * height) return;
+        followCurvedPairs(staffs, gray, raw, width, height);
+        for (var staff : staffs) {
+            if (staff.count == 1 && staff.pitchTrack != null)
+                staff.pitchTrack = staff.pitchTrack.extendOpening(gray, raw, width, height);
+        }
         for (var staff : staffs) {
             if (staff.count < 3 || !staff.printedSlope || staff.printedPhase || staff.clipped != null
                     || staff.pitchTrack == null || staff.pitchTrack.verified()) continue;
@@ -84715,7 +84797,8 @@ final class OmrScoreInterpreter {
                 if ((gray[y * width + xx] & 255) < threshold) ink++;
             if (ink >= (span + 1) * .85f) rows++;
         }
-        return rows >= Math.max(2, Math.round(gap * .16f));
+        return rows >= Math.max(2, Math.round(gap * .16f))
+                && FlagRootStaffRule.independentHook(gray, labels, width, height, x, end, upward, gap, threshold);
     }
 
     /**

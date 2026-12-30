@@ -229,6 +229,37 @@ final class StaffPitchTrack {
                         new float[] {width - 1, bottom + slope * (width - 1 - width * .5f), gap}));
     }
 
+    // A central fit extrapolates the wrong slope before a bend. Require a
+    // continuous run of five printed rules in both views, not a single shift.
+    StaffPitchTrack extendOpening(byte[] gray, byte[] raw, int w, int h) {
+        if (w < 160 || !verified || points[0][0] < w*.23f || points[0][0] > w*.45f || points[0][2] < 9) return this;
+        List<float[]> opening = new ArrayList<>();
+        float[] prior = points[0];
+        int significant = 0;
+        float deviation = 0;
+        for (int x = Math.round(prior[0] - w/20f); x >= w*.085f; x -= Math.round(w/20f)) {
+            float[] seed = at(x);
+            var fit = PrintedDirectionStaff.nearbyPrintedRules(gray,w,h,x,prior[1],prior[2]);
+            if (fit == null || Math.abs(fit[0]-prior[1])>.105f*(prior[0]-x)
+                    || Math.abs(fit[1]-prior[2])>.06f*prior[2]) break;
+            var check = PrintedDirectionStaff.printedRules(raw,w,h,x,fit[0],fit[1]);
+            if (check == null || Math.abs(check[0]-fit[0])>.16f*fit[1]
+                    || Math.abs(check[1]-fit[1])>.06f*fit[1]) break;
+            prior = new float[]{x,fit[0],fit[1]};
+            float shift = fit[0] - seed[0];
+            if (Math.abs(shift) > .34f * seed[1]) {
+                if (significant > 0 && (shift * deviation < 0
+                        || Math.abs(shift) < Math.abs(deviation) - .1f * seed[1])) break;
+                deviation = shift;
+                significant++;
+            } else if (significant > 0) break;
+            opening.add(0, prior);
+        }
+        if (significant < 2 || opening.size() < 3) return this;
+        java.util.Collections.addAll(opening, points);
+        return new StaffPitchTrack(opening, true);
+    }
+
     // A regional fit can end before the final bend of a photographed staff.
     // Preserve every established sample. A straight fallback has no measured
     // stations, so join it at the center only after both views agree there.
