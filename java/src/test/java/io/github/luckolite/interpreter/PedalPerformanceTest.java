@@ -185,4 +185,28 @@ public class PedalPerformanceTest {
         assertTrue(result.spans().isEmpty());
         assertFalse(result.diagnostics().isEmpty());
     }
+
+    private static ScoreExpressiveEvent expanded(boolean down, int m, int lane, int inkLane) {
+        var e = event("expanded", down, m, 1, null);
+        return new ScoreExpressiveEvent(e.eventId(), e.kind(), e.start(), e.end(), e.scope(), lane, 3,
+                e.targetEventId(), e.strength(), e.qualifierText(),
+                List.of(new ScoreExpressiveEvent.Evidence("synthetic-pedal", 0, .5f, inkLane, 3, "")));
+    }
+
+    @Test public void pedalsFollowProvedPianoThroughEntranceAndExit() {
+        var a = event("down", true, 0, 2, null);
+        var b = expanded(false, 1, 2, 2);
+        var c = expanded(true, 2, 1, 1);
+        var d = event("up", false, 3, 0, null);
+        int[] counts = {2, 3, 3, 2};
+        assertTrue(PedalPerformance.resolve(List.of(a, b), METER, 4).spans().isEmpty());
+        var result = PedalPerformance.resolve(List.of(a, b, c, d), METER, 4, counts);
+        assertTrue(result.diagnostics().isEmpty());
+        assertEquals(List.of(new PedalPerformance.Span("down", 2, 5, 2, 3, 1),
+                new PedalPerformance.Span("expanded", 9, 12, 1, 3, 1)), result.spans());
+        assertEquals(2, a.staffCount());
+        assertEquals(1, a.staffIndex());
+        for (var bad : List.of(expanded(false, 1, 0, 0), expanded(false, 1, 2, 1), expanded(false, 3, 2, 2)))
+            assertTrue(PedalPerformance.resolve(List.of(a, bad), METER, 4, counts).spans().isEmpty());
+    }
 }

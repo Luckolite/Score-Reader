@@ -97,7 +97,7 @@ def performed_document(document, bpm=120):
     from .performance import _perform_expressions
     source, opening_bpm = document, bpm
     source_clocks = []
-    expressive_document = _perform_expressions(document, bpm, source_clocks)
+    expressive_document = _perform_expressions(document, bpm, source_clocks, accompaniment_pages)
     if expressive_document is None:
         document = _project_navigation(document, bpm, join_sustains=True)
     else:
@@ -253,8 +253,8 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                         or note.get('tiedFromPrevious')):
                     raise ValueError('Unsupported conflicting continuous slide performance')
             # Dynamics belong to the staff. Pedal controllers belong to the instrument.
-            controller = note['staffCount']
-            if pedal_pair and controller == pedal_pair[2] and note['staffIndex'] not in pedal_pair[:2]:
+            controller, staff = lane[:2] if pedal_pair else (note['staffCount'], note['staffIndex'])
+            if pedal_pair and controller == pedal_pair[2] and staff not in pedal_pair[:2]:
                 controller = 0  # Shared dry channels never receive the piano controller.
             source_rows.append(dict(start=start, end=end, lane=lane, controller=controller, tied=note['tiedFromPrevious'],
                                     eligible=not note.get('grace', False), logical='_logicalStaff' in note, step=step,

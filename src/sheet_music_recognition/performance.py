@@ -24,9 +24,12 @@ SUPPORTED = _TEMPO_ONSET | {'FERMATA', 'BREATH', 'CAESURA', 'SFORZANDO',
                            'SFORZATO', 'SFORZANDO_PIANO', 'PEDAL_DOWN', 'PEDAL_UP'}
 
 
-def _bridge(data, source_clock=False):
+def _bridge(data, source_clock=False, *, piano=False):
+    java = 'PerformanceBridge$WithSourceClock' if source_clock else 'PerformanceBridge'
+    if piano:
+        java = 'PerformanceBridge$WithPianoClock' if source_clock else 'PerformanceBridge$WithPiano'
     return run_json_bridge(
-        data, 'PerformanceBridge$WithSourceClock' if source_clock else 'PerformanceBridge',
+        data, java,
         request_name='request.expr', output_name='performance.json',
         temp_prefix='sheet-expression-', request_label='Expressive performance',
         engine_label='Expressive',
@@ -469,7 +472,7 @@ def _pedal_pair(pages, controls):
     return pair
 
 
-def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
+def _perform_one(pages, bpm, slide_group=0, source_clocks=None, *, piano=False):
     from .staff_layout import sound_staff
     pages = resolve_pages(pages)
     beats, numeric, expressions, bindings, sounds, aliases, payloads, directions = [], [], [], {}, [], {}, [], []
@@ -641,7 +644,11 @@ def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
                   and any(e['kind'] in _TEMPO_ONSET for e in expressions)
                   and any(mark.get('direction') for page in pages
                           for mark in page.get('score', {}).get('dynamicChanges', ()) if isinstance(mark, dict)))
-    result = _bridge(data, True) if want_clock else _bridge(data)
+    piano = piano and any(e['kind'] in ('PEDAL_DOWN', 'PEDAL_UP') for e in expressions)
+    if piano:
+        result = _bridge(data, want_clock, piano=True)
+    else:
+        result = _bridge(data, True) if want_clock else _bridge(data)
     if source_clocks is not None:
         # Source phase excludes fermatas. Keep it separate from performed evidence.
         source_clocks.append(_PlaybackClock(dict(result.pop('sourceClock'), holds=[])) if want_clock else None)
@@ -739,7 +746,7 @@ def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
                 for control in result['pedalControls']]
     page = dict(events=events, measureBeats=[duration] if duration else [], totalBeats=duration,
                 score=dict(tempoChanges=[]), pedalControls=controls)
-    pair = _pedal_pair(pages, result['pedalControls'])
+    pair = (1, 2, 3) if piano and controls else _pedal_pair(pages, result['pedalControls'])
     if pair:
         page['_pedalPair'] = pair
     return page, result
@@ -748,10 +755,11 @@ def _perform_one(pages, bpm, slide_group=0, source_clocks=None):
 def perform_expressions(document, bpm):
     """Return a fixed-tempo performance document only when supported printed evidence exists."""
     from .staff_layout import playback as bind_staff_lanes
-    return _perform_expressions(bind_staff_lanes(document)[0], bpm, None)
+    bound, piano = bind_staff_lanes(document)
+    return _perform_expressions(bound, bpm, None, piano)
 
 
-def _perform_expressions(document, bpm, source_clocks):
+def _perform_expressions(document, bpm, source_clocks, accompaniment=()):
     pages = document['pages']
     for page in pages:
         for note in page['events']:
@@ -770,6 +778,8 @@ def _perform_expressions(document, bpm, source_clocks):
     played, evidence = [], []
     for group in ranges:
         page, result = _perform_one(pages[group['firstPage']:group['pageAfterLast']], bpm,
-                                    group['firstPage'], source_clocks)
+                                    group['firstPage'], source_clocks,
+                                    piano=all(i in accompaniment for i in range(
+                                        group['firstPage'], group['pageAfterLast'])))
         played.append(page); evidence.append(result)
     return dict(document, pages=played, expressivePerformance=evidence)

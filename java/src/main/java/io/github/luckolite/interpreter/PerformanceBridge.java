@@ -31,7 +31,7 @@ public final class PerformanceBridge {
     }
 
     public static void main(String[] args) throws Exception {
-        render(args, false);
+        render(args, false, false);
     }
 
     /** MIDI hairpins may start or finish inside source bars skipped by a jump. */
@@ -39,11 +39,32 @@ public final class PerformanceBridge {
         private WithSourceClock() {}
 
         public static void main(String[] args) throws Exception {
-            render(args, true);
+            render(args, true, false);
         }
     }
 
-    private static void render(String[] args, boolean sourceClock) throws Exception {
+    /** Same EXP1 payload. Only a verified mixed roster may request this policy. */
+    public static final class WithPiano {
+        public static void main(String[] args) throws Exception { render(args, false, true); }
+    }
+
+    public static final class WithPianoClock {
+        public static void main(String[] args) throws Exception { render(args, true, true); }
+    }
+
+    private static int[] roster(List<ScoreExpressivePerformance.Sound> sounds, ScoreMeterMap meter, int measures) {
+        int[] counts = new int[measures];
+        double[] starts = new double[measures];
+        for (int i = 0; i < measures; i++) starts[i] = meter.startBeat(i);
+        for (var sound : sounds) {
+            int m = java.util.Arrays.binarySearch(starts, sound.startBeat());
+            if (m < 0) m = -m - 2;
+            if (m >= 0) counts[m] = counts[m] == 0 || counts[m] == sound.staffCount() ? sound.staffCount() : -1;
+        }
+        return counts;
+    }
+
+    private static void render(String[] args, boolean sourceClock, boolean piano) throws Exception {
         Map<String, Object> output;
         try (var in = ExportBridgeFiles.openRequest(
                 args, "Usage: PerformanceBridge request.expr output.json", "Performance")) {
@@ -117,7 +138,8 @@ public final class PerformanceBridge {
                             notes.targetMapper());
             notes = MeasureRepeatProjection.append(notes, source, plan, meter, plan.measureRepeats());
             var attacks = new ArrayList<ScoreExpressivePerformance.Attack>();
-            var pedal = PedalPerformance.resolve(expressions, meter, measures);
+            var pedal = PedalPerformance.resolve(expressions, meter, measures,
+                    piano ? roster(sounds, meter, measures) : null);
             var pedalSpans = PedalPerformance.project(pedal.spans(), plan, meter);
             for (var occurrence : plan.traversal().occurrences()) {
                 double start = occurrence.start().absoluteBeat(meter),

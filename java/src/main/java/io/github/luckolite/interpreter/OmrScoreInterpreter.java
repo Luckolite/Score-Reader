@@ -64470,6 +64470,11 @@ final class OmrScoreInterpreter {
     private static int staffLedgerStep(Staff staff, byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, raw, width, height, head, bottom, gap);
+        if (step == -8 && raw != gray && (head.centerY - bottom) <= 3.95f * gap
+                && head.maxX - head.minX + 1 <= 1.65f * gap && head.maxY - head.minY + 1 <= 1.5f * gap
+                && LedgerSpaceRails.belowThree(gray, width, height, Math.round(head.centerX), Math.round(head.centerY), gap)
+                && LedgerSpaceRails.belowThree(raw, width, height, Math.round(head.centerX), Math.round(head.centerY), gap))
+            return -7;
         if (step != -3 || raw == null || gray == null || raw == gray || raw.length != gray.length
                 || gap < 8 || gap > 32 || Math.abs((head.centerY - bottom) / gap - 1) > .385f
                 || head.maxX - head.minX + 1 > 1.65f * gap || head.maxY - head.minY + 1 > 1.4f * gap)

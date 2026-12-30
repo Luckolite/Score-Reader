@@ -78,6 +78,49 @@ class MixedStaffLayoutTests(unittest.TestCase):
                 staffCount=2 if index == 0 else 3, openingBounds=bounds, closingBounds=list(bounds)))
         return source
 
+    def test_piano_pedal_follows_only_proven_pair_across_entrance(self):
+        from sheet_music_recognition.midi import performance_events
+        from sheet_music_recognition.performance import perform_expressions
+
+        def mark(kind, bar, count, lane):
+            return dict(eventId=kind, kind=kind, start=dict(measureIndex=bar, quarterBeatOffset=1),
+                        end=None, scope='PART', staffIndex=lane, staffCount=count, targetEventId=None,
+                        strength='UNSPECIFIED', qualifierText='', evidence=[dict(
+                            sourceId='synthetic', pageIndex=0, visualX=.2, staffIndex=lane,
+                            staffCount=count, printedText=kind)])
+
+        source = self.optically_braced_document()
+        page = source['pages'][0]
+        page['totalBeats'] = 12
+        page['score']['expressiveEvents'] = [mark('PEDAL_DOWN', 0, 2, 1), mark('PEDAL_UP', 1, 3, 2)]
+        original = copy.deepcopy(source)
+        ppq, events, _ = performance_events(source)
+        self.assertEqual(original, source)
+        controls = [(tick / ppq, msg[0] & 15, msg[2]) for tick, _, msg in events
+                    if msg[0] & 240 == 176 and msg[1] == 64]
+        for tick, _, msg in events:
+            if msg[0] & 240 == 144 and msg[2] and tick < 5*ppq:
+                observed = [(beat, value) for beat, channel, value in controls if channel == msg[0] & 15]
+                self.assertEqual([] if msg[1] >= 72 else [(1, 127), (5, 0)], observed)
+        self.assertEqual({1, 5}, {step[0] for step in controls})
+        for issue in ('unproved', 'wrong_staff', 'wrong_ink', 'stale_count'):
+            with self.subTest(issue=issue):
+                doc = copy.deepcopy(original)
+                p = doc['pages'][0]
+                marks = p['score']['expressiveEvents']
+                if issue == 'unproved':
+                    del p['printedSystemBraces']
+                    p['score']['notes'][0]['clefBottomDiatonic'] = -1
+                elif issue == 'wrong_staff':
+                    marks[1] = mark('PEDAL_UP', 1, 3, 0)
+                elif issue == 'wrong_ink':
+                    marks[1]['evidence'][0]['staffIndex'] = 1
+                else:
+                    marks[1] = mark('PEDAL_UP', 1, 2, 1)
+                result = perform_expressions(doc, 120)
+                self.assertFalse(result['pages'][0]['pedalControls'])
+                self.assertTrue(result['expressivePerformance'][0]['diagnostics'])
+
     def test_proven_braces_export_one_piano_through_the_voice_entrance(self):
         root = self.render(self.optically_braced_document())
         voice, piano = root.findall('part')

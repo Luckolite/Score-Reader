@@ -70,4 +70,36 @@ public class LedgerSpaceRailsTest {
         line(34);
         assertFalse(LedgerSpaceRails.belowBetween(gray, labels, W, H, X, Y, 55, 58, 20));
     }
+
+    @Test public void deepSpaceRequiresAllThreeShortRulesAndNoFourthWing() {
+        draw(-1);
+        assertFalse(LedgerSpaceRails.belowThree(gray, W, H, X, Y, 20));
+        line(-54);
+        assertTrue(LedgerSpaceRails.belowThree(gray, W, H, X, Y, 20));
+        gray[Y * W + X + 19] = 0;
+        assertFalse(LedgerSpaceRails.belowThree(gray, W, H, X, Y, 20));
+        line(0);
+        assertFalse(LedgerSpaceRails.belowThree(gray, W, H, X, Y, 20));
+    }
+
+    @Test public void rejectsLongRulesAndClippedEvidenceOnDarkPaper() {
+        draw(-1);
+        line(-54);
+        for (int i = 0; i < gray.length; i++) gray[i] = (byte) (gray[i] == 0 ? 20 : 115);
+        assertTrue(LedgerSpaceRails.belowThree(gray, W, H, X, Y, 20));
+        assertFalse(LedgerSpaceRails.belowThree(gray, W, H, 12, Y, 20));
+        assertFalse(LedgerSpaceRails.belowThree(gray, W, H, X, 40, 20));
+        assertFalse(LedgerSpaceRails.belowThree(gray, W, H, X, Y, Float.NaN));
+        for (int y = Y - 34; y <= Y - 33; y++)
+            Arrays.fill(gray, y * W, (y + 1) * W, (byte) 20);
+        assertFalse(LedgerSpaceRails.belowThree(gray, W, H, X, Y, 20));
+    }
+
+    @Test public void continuousInkCannotSupplyThreeSeparateRules() {
+        draw(-1);
+        line(-54);
+        for (int y = Y - 34; y <= Y - 12; y++)
+            Arrays.fill(gray, y * W + X - 18, y * W + X + 19, (byte) 0);
+        assertFalse(LedgerSpaceRails.belowThree(gray, W, H, X, Y, 20));
+    }
 }

@@ -89,7 +89,7 @@ public final class PedalPerformance {
         return result == null ? resolved : List.copyOf(result);
     }
 
-    private static boolean pedal(ScoreExpressiveEvent event) {
+    public static boolean pedal(ScoreExpressiveEvent event) {
         return event.kind() == ScoreExpressiveEvent.Kind.PEDAL_DOWN
                 || event.kind() == ScoreExpressiveEvent.Kind.PEDAL_UP;
     }
@@ -97,9 +97,18 @@ public final class PedalPerformance {
     /** Only a complete, resolved pair realizes sound; contradictory pedal records stay diagnostic. */
     public static Result resolve(
             List<ScoreExpressiveEvent> events, ScoreMeterMap meter, int measures) {
+        return resolve(events, meter, measures, null);
+    }
+
+    /** Supply physical counts only after proving a continuing lower piano pair.
+     * A count alone cannot distinguish two independent parts from a piano. */
+    public static Result resolve(List<ScoreExpressiveEvent> events, ScoreMeterMap meter,
+            int measures, int[] pianoRoster) {
         Objects.requireNonNull(events);
         Objects.requireNonNull(meter);
         if (measures < 0) throw new IllegalArgumentException("Negative score extent");
+        boolean piano = pianoRoster != null;
+        if (piano && pianoRoster.length != measures) throw new IllegalArgumentException("Invalid piano roster");
         var valid = new ArrayList<ScoreExpressiveEvent>();
         var diagnostics = new ArrayList<String>();
         var unique = new HashSet<List<Object>>();
@@ -114,7 +123,11 @@ public final class PedalPerformance {
                 if (event.kind() == ScoreExpressiveEvent.Kind.PEDAL_DOWN
                         && start.measureIndex() == measures)
                     throw new IllegalArgumentException("Pedal down at score end");
-                if (unique.add(List.of(event.kind(), start, event.end(), event.staffCount())))
+                if (piano && !ownsPianoPedal(event, start, pianoRoster)) {
+                    // Never pair a down and an up across a contradictory resolved mark.
+                    return new Result(List.of(), List.of(event.eventId() + ": conflicting piano ownership"));
+                }
+                if (unique.add(List.of(event.kind(), start, event.end(), piano ? 3 : event.staffCount())))
                     valid.add(event);
             } catch (IllegalArgumentException invalid) {
                 diagnostics.add(event.eventId() + ": " + invalid.getMessage());
@@ -128,7 +141,7 @@ public final class PedalPerformance {
         var conflicts = new HashSet<Integer>();
         var spans = new ArrayList<Span>();
         for (var event : valid) {
-            int part = event.staffCount();
+            int part = piano ? 3 : event.staffCount();
             if (event.kind() == ScoreExpressiveEvent.Kind.PEDAL_DOWN) {
                 if (conflicts.contains(part)) continue;
                 var old = held.get(part);
@@ -170,12 +183,24 @@ public final class PedalPerformance {
                             down.eventId(),
                             from.absoluteBeat(meter),
                             to.absoluteBeat(meter),
-                            down.staffIndex(),
-                            part));
+                            down.staffIndex() + part - down.staffCount(),
+                            part, piano ? 1 : -1));
         }
         for (var down : held.values()) diagnostics.add(down.eventId() + ": missing pedal release");
         spans.sort(Comparator.comparingDouble(Span::startBeat).thenComparingInt(Span::staffCount));
         return new Result(spans, diagnostics);
+    }
+
+    private static boolean ownsPianoPedal(ScoreExpressiveEvent event, ScoreAnchor start, int[] roster) {
+        int count = event.staffCount(), staff = event.staffIndex();
+        if ((count != 2 && count != 3) || staff < count - 2
+                || event.evidence().stream().anyMatch(e -> e.staffCount() != count || e.staffIndex() != staff))
+            return false;
+        int m = start.measureIndex();
+        if (m < roster.length && roster[m] == count) return true;
+        // A terminal release belongs to the measure ending at this boundary.
+        return event.kind() == ScoreExpressiveEvent.Kind.PEDAL_UP && start.quarterBeatOffset() == 0
+                && m > 0 && roster[m - 1] == count;
     }
 
     /** A part caption over a piano pair leaves the immediately lower staff unnamed.

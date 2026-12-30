@@ -1844,10 +1844,11 @@
       "standalone_path": "tests/test_mixed_staff_layout.py",
       "license": "Apache-2.0",
       "origin": "Original entrance caption display and logical staff regression coverage.",
-      "standalone_sha256": "b6440cac2e2641a3a7579fd72f71845d9416349933f63c3932f04b148607631b",
-      "standalone_normalized_sha256": "b6440cac2e2641a3a7579fd72f71845d9416349933f63c3932f04b148607631b",
+      "standalone_sha256": "12d6849b140f2afcba8db80c5d9ec2f7d4bafca2eba204562274cd984410f3e0",
+      "standalone_normalized_sha256": "12d6849b140f2afcba8db80c5d9ec2f7d4bafca2eba204562274cd984410f3e0",
       "reviewed_app_commit": "8ddbd37a68a43f6c49f744ceae2e036c5177957d",
-      "entrance_caption_review": "Use an evidence-bound printed voice caption for display only on verified piano to vocal roster expansion."
+      "entrance_caption_review": "Use an evidence-bound printed voice caption for display only on verified piano to vocal roster expansion.",
+      "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff."
     },
     "tests/test_boundary_signature_context.py": {
       "standalone_path": "tests/test_boundary_signature_context.py",
@@ -9611,15 +9612,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "8562ec9e8ea5aa7d25e00966cd7f1ff1993c531e7ee17e1a32d86788777ff15e",
+      "source_sha256": "b8a5677adc03b18412699cb87f544215c6f69d783dbf69ff99f27243149faf62",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "8562ec9e8ea5aa7d25e00966cd7f1ff1993c531e7ee17e1a32d86788777ff15e",
+      "source_normalized_sha256": "b8a5677adc03b18412699cb87f544215c6f69d783dbf69ff99f27243149faf62",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "4eed0dbefdb42a55da607760ef6dc83838b427d8291f784049b47f1c128dd360",
+      "standalone_sha256": "415ffb01815e074c19bf6c120c251f6882537552b6a7b9eed81231a5cdc1d137",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "975977369bd6cd6a75f3f92b76141415b73c8a08",
+      "reviewed_app_commit": "f1d0936d623cef7ad1048bf09351a109f7c6385b",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9630,7 +9631,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "4eed0dbefdb42a55da607760ef6dc83838b427d8291f784049b47f1c128dd360",
+      "standalone_normalized_sha256": "415ffb01815e074c19bf6c120c251f6882537552b6a7b9eed81231a5cdc1d137",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -9889,7 +9890,8 @@
       "symbol_chord_review": "Check both ink planes, shaft labels and three aligned independent chord partners before accepting a narrow symbol as the bottom note.",
       "solo_ledger_review": "Resolve conflicting ledger phase between solo systems using shared upstem evidence and a unique upper chord partner.",
       "chord_gap_review": "Verify printed rest locations across both rasters before aligning narrow chord stacks.",
-      "ensemble_clock_review": "Keep rejected diagonal beam tips as geometric evidence for stem ownership without restoring a rejected head."
+      "ensemble_clock_review": "Keep rejected diagonal beam tips as geometric evidence for stem ownership without restoring a rejected head.",
+      "registered_ink_review": "Resolve outer ledger spaces against three separate short lines with no fourth wing on both raster planes."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -10383,23 +10385,24 @@
     },
     "PedalPerformance.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PedalPerformance.java",
-      "source_sha256": "1fc394dc94a293d25d9e0441392bba6d28307c197c842a49a635b54e87f6dd8a",
-      "source_normalized_sha256": "1fc394dc94a293d25d9e0441392bba6d28307c197c842a49a635b54e87f6dd8a",
-      "reviewed_app_commit": "c2dac505f35b56ccc18ca9db90df4c60747b7c8c",
-      "reviewed_source_state": "Committed app959 literal pedal cue and finite-bracket corroboration batch. Models, dependencies and physical guide layout unchanged.",
+      "source_sha256": "ae2df7de34fb9bb19835b12acba2b3c2bb5ad26e1a9bc0600ddd6d7e602bb70d",
+      "source_normalized_sha256": "ae2df7de34fb9bb19835b12acba2b3c2bb5ad26e1a9bc0600ddd6d7e602bb70d",
+      "reviewed_app_commit": "f1d0936d623cef7ad1048bf09351a109f7c6385b",
+      "reviewed_source_state": "committed-app-source",
       "review_note": "Scope pedal spans to an adjacent keyboard pair when consistent printed part labels establish the roster.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PedalPerformance.java",
-      "standalone_sha256": "bc7a509df28497539e25a1e01efe97aabc62303215ce394122eb37bcb963848a",
+      "standalone_sha256": "b486aebd10cba762c066e37d6e8fe91d1cfe28a08ab7ae9ed55af46da8740b10",
       "navigation_performance_admission_review": {
         "documentation": "docs/notation/navigation-performance-admission.md",
         "reviewed_app_base_commit": "7686b5630f35e029c1e94ca4ecfd6345d2e0219a",
         "scope": "Terminated diagnostic routes remain inspectable but cannot perform; shared constant-time complete and empty-diagnostic gate; no wire or limit change.",
         "reviewed_app_commit": "da1fd953b71cf1b539052c0d16f3b26eb615ac53"
       },
-      "standalone_normalized_sha256": "bc7a509df28497539e25a1e01efe97aabc62303215ce394122eb37bcb963848a",
+      "standalone_normalized_sha256": "b486aebd10cba762c066e37d6e8fe91d1cfe28a08ab7ae9ed55af46da8740b10",
       "accuracy_review": "Reviewed paired source ownership and generated regression evidence.",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
-      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5"
+      "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
+      "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff."
     },
     "PedalRingCaptionOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PedalRingCaptionOriginalTest.java",
@@ -11556,25 +11559,26 @@
     },
     "PrintedRepeatGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphs.java",
-      "source_sha256": "827271b0c8f51d9acf592f0dc6a4b93007f629592f343987395a0aa571de9123",
-      "source_normalized_sha256": "30d72569f7c7111660bd80098a201b05ec9dac7e4583baa0e90323114bc83296",
-      "standalone_sha256": "74701b601cf0087758f9e15bff561b0b76c5ea2deca5224051ba1bafe5773ccd",
+      "source_sha256": "8df313537811520fb599a82ae566ab323bef6d3ac4701135fbc7068658c002cc",
+      "source_normalized_sha256": "c3d543dc03770e10bd8ee3beed7fedbeb845f2d4ad389b51c934b3e48b8ef660",
+      "standalone_sha256": "cbd0765821a49ada2ea731c3c62ca6320140141499d40d45233a984902be5bc3",
       "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "de340238b97adc00db7ce958eee1392737e0bdf8",
+      "reviewed_app_commit": "f1d0936d623cef7ad1048bf09351a109f7c6385b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatGlyphs.java",
       "faded_outer_bar_review": "Both repeat and geometry readers join the two dark cores of a thick outside rule only when a bounded faded stripe contains sufficient vertical ink.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared printed repeat scan source with original ordered dot and bar-pair paths.",
-      "standalone_normalized_sha256": "74701b601cf0087758f9e15bff561b0b76c5ea2deca5224051ba1bafe5773ccd",
+      "standalone_normalized_sha256": "cbd0765821a49ada2ea731c3c62ca6320140141499d40d45233a984902be5bc3",
       "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps.",
       "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files.",
       "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves.",
       "registered_repeat_opening_review": {
         "scope": "Both routes recover a repeat at a staff opening only when the same heavy/thin divider and independent compact dot cores on both staves agree across source and prepared rasters."
       },
-      "printed_pulse_divider_review": "Confirm paired opening rails before the playable edge using repeat dots on both staves and rasters."
+      "printed_pulse_divider_review": "Confirm paired opening rails before the playable edge using repeat dots on both staves and rasters.",
+      "registered_ink_review": "Follow paired opening rails through the gutter and require aligned double dots and shafts on both staffs and both rasters."
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
@@ -16502,9 +16506,10 @@
       "reviewed_app_commit": "09a502fc0f57fe644ffa3b82a2b5450de6b48ed5",
       "reviewed_source_state": "committed",
       "review_note": "Optional clock entry point reuses the full resolved source timeline for expressive jumps. Ordinary response verified unchanged.",
-      "standalone_sha256": "6ed29bae3d115cf1fd6f8d1ec8df65b40ee845e3ff58b01e0a3f515b10ea4abe",
-      "standalone_normalized_sha256": "6ed29bae3d115cf1fd6f8d1ec8df65b40ee845e3ff58b01e0a3f515b10ea4abe",
-      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java"
+      "standalone_sha256": "61c43fd910fba74df204c51da1f958f62d6059194d79ad61f135cd1d733073fa",
+      "standalone_normalized_sha256": "61c43fd910fba74df204c51da1f958f62d6059194d79ad61f135cd1d733073fa",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java",
+      "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff."
     },
     "java/src/test/java/io/github/luckolite/interpreter/MainForeignOwnerOriginalTest.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
@@ -16644,12 +16649,13 @@
       "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
       "reviewed_source_state": "committed",
       "review_note": "Apply the same terminal estimate projection before playback tie and navigation resolution. Keep source document and supported written releases unchanged.",
-      "standalone_sha256": "8b0f2bbed6e58452d16d96532ac739cef398c55cb97375068774588befc83cd5",
-      "standalone_normalized_sha256": "8b0f2bbed6e58452d16d96532ac739cef398c55cb97375068774588befc83cd5",
+      "standalone_sha256": "12750b1bf9ee5990c0ad405f943a8ceded5605a3634c118f847dd0c11235b638",
+      "standalone_normalized_sha256": "12750b1bf9ee5990c0ad405f943a8ceded5605a3634c118f847dd0c11235b638",
       "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
       "midi_performance_review": "Use the existing first-compatible pitched channel and bypass effect processing for the ordinary empty effect. Android uses its existing direct pitch-end channel table.",
       "standalone_path": "src/sheet_music_recognition/midi.py",
-      "arrangement_dynamics_review": "Keep the approved source-page set through performance layout and route projection. SongActivity and NativeAudioTrack already bind accompaniment per arrangement or authenticated saved roster."
+      "arrangement_dynamics_review": "Keep the approved source-page set through performance layout and route projection. SongActivity and NativeAudioTrack already bind accompaniment per arrangement or authenticated saved roster.",
+      "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff."
     },
     "src/sheet_music_recognition/musicxml.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
@@ -16737,17 +16743,19 @@
       "reviewed_app_commit": "716fb5a291e1e1ba2cca21515532ec9beb430b5d",
       "review_note": "Apply the same local direction guard to expressive playback before shifting anchors. Do not admit a malformed start on an adjacent page.",
       "standalone_path": "src/sheet_music_recognition/performance.py",
-      "standalone_sha256": "2f9e9504e2c7c167c5bf59d4a4d57a9d8d027fb023e4ce23a32e0c092733d888",
+      "standalone_sha256": "43cbeec3077cdc441cbc70c335e4951ac6d73e44bd4f96fafcd676d582993efb",
       "license": "Apache-2.0",
       "recognition107_review_note": "Refresh semantic-only performance projection after 107 caller integration; no app source mapping.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "2f9e9504e2c7c167c5bf59d4a4d57a9d8d027fb023e4ce23a32e0c092733d888",
+      "standalone_normalized_sha256": "43cbeec3077cdc441cbc70c335e4951ac6d73e44bd4f96fafcd676d582993efb",
       "deduplication_review": "Share the existing Java export bridge transport and keep the standalone performance payload.",
       "accuracy_review": "Apply the same local direction guard to expressive playback before shifting anchors. Do not admit a malformed start on an adjacent page.",
       "accuracy_reviewed_app_base": "716fb5a291e1e1ba2cca21515532ec9beb430b5d",
       "accuracy_reviewed_reader_base": "fcf9e9cec2c6ae721de2c4c6e86b564f3ffb8cc0",
-      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls."
+      "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
+      "preceding_playback_review": "Reviewed logical staff use for ties and grace principals and the notation-only terminal rest prefix. Pedal silence slots still require an exact span.",
+      "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff."
     },
     "src/sheet_music_recognition/rest_kinds.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
@@ -27230,31 +27238,33 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LedgerSpaceRails.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/LedgerSpaceRails.java",
       "license": "Apache-2.0",
-      "source_sha256": "38bebde41b69f324ef7cfebc5aa7d29a36438072006b6c56d3641aafa5532fb3",
-      "source_normalized_sha256": "38bebde41b69f324ef7cfebc5aa7d29a36438072006b6c56d3641aafa5532fb3",
-      "standalone_sha256": "cc12dce3efdb36871e646aea4e53c50c7835685a232c7d930cb652c51eccc0a7",
-      "standalone_normalized_sha256": "cc12dce3efdb36871e646aea4e53c50c7835685a232c7d930cb652c51eccc0a7",
-      "reviewed_app_commit": "2f455a4a2803b77d975419f497b864e653b58aeb",
+      "source_sha256": "77220ee1df5470f3d573ef8a64e7f1bb1509c9b772d0bda62ac21daa78b27ec3",
+      "source_normalized_sha256": "77220ee1df5470f3d573ef8a64e7f1bb1509c9b772d0bda62ac21daa78b27ec3",
+      "standalone_sha256": "ffa729d0a7f97d2f1cad30301490f7edb639080f8328d94754de648d189f10a8",
+      "standalone_normalized_sha256": "ffa729d0a7f97d2f1cad30301490f7edb639080f8328d94754de648d189f10a8",
+      "reviewed_app_commit": "f1d0936d623cef7ad1048bf09351a109f7c6385b",
       "reviewed_source_state": "committed-app-source",
       "sequence40_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerSpaceRails.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of LedgerSpaceRails.",
       "sequence45_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerSpaceRails.",
-      "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerSpaceRails."
+      "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of LedgerSpaceRails.",
+      "registered_ink_review": "Resolve outer ledger spaces against three separate short lines with no fourth wing on both raster planes."
     },
     "LedgerSpaceRailsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerSpaceRailsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LedgerSpaceRailsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "1a812c17113e41e9d23766a53b3acabe6e254f638673372d26a618c73b6ad7bf",
-      "source_normalized_sha256": "1a812c17113e41e9d23766a53b3acabe6e254f638673372d26a618c73b6ad7bf",
-      "standalone_sha256": "d5a2068b39c02d60ff8718b3e1648484206556f10d030152e4468782268c233d",
-      "standalone_normalized_sha256": "d5a2068b39c02d60ff8718b3e1648484206556f10d030152e4468782268c233d",
-      "reviewed_app_commit": "2f455a4a2803b77d975419f497b864e653b58aeb",
+      "source_sha256": "111027c194d6e4ca157333bcf82484a4d07e16ae9c18869d282ee72cc39db148",
+      "source_normalized_sha256": "111027c194d6e4ca157333bcf82484a4d07e16ae9c18869d282ee72cc39db148",
+      "standalone_sha256": "a386e7412c41462de6bd0406f8ea222e3e6a7ab88a18fa74865a2d8d75675f25",
+      "standalone_normalized_sha256": "a386e7412c41462de6bd0406f8ea222e3e6a7ab88a18fa74865a2d8d75675f25",
+      "reviewed_app_commit": "f1d0936d623cef7ad1048bf09351a109f7c6385b",
       "reviewed_source_state": "committed-app-source",
       "sequence40_review": "Procedural paired controls for LedgerSpaceRails.",
       "review_note": "Procedural paired controls for LedgerSpaceRails.",
       "sequence45_review": "Procedural paired controls for LedgerSpaceRails.",
-      "sequence93_review": "Procedural paired controls for LedgerSpaceRails."
+      "sequence93_review": "Procedural paired controls for LedgerSpaceRails.",
+      "registered_ink_review": "Resolve outer ledger spaces against three separate short lines with no fourth wing on both raster planes."
     },
     "LedgerTouchBoundsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerTouchBoundsTest.java",
@@ -36233,13 +36243,15 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PedalPerformanceTest.java",
       "license": "Apache-2.0",
       "accuracy_review": "Both retain their platform fixtures and test the same source-section pedal discontinuity.",
-      "source_sha256": "52825f3a94002a487c580d22fa5748f3f89ea9f9729258350e7e8f5353475766",
-      "source_normalized_sha256": "52825f3a94002a487c580d22fa5748f3f89ea9f9729258350e7e8f5353475766",
-      "standalone_sha256": "e21580cd448ac399e061491cfbe2005a57505aa867153647c9dc74616359ad9b",
-      "standalone_normalized_sha256": "e21580cd448ac399e061491cfbe2005a57505aa867153647c9dc74616359ad9b",
+      "source_sha256": "e8516897b232564b11463d0cb6a40b16969213a6e24544497d42ab90caca0d61",
+      "source_normalized_sha256": "e8516897b232564b11463d0cb6a40b16969213a6e24544497d42ab90caca0d61",
+      "standalone_sha256": "7e9c98074e2490c57ffed3d884bf6be7ed2988443d2a5b58890f36594ac6c8ea",
+      "standalone_normalized_sha256": "7e9c98074e2490c57ffed3d884bf6be7ed2988443d2a5b58890f36594ac6c8ea",
       "accuracy_reviewed_app_base": "ef5a56d5a808fea50581c37391f567d44d72fcc9",
       "accuracy_reviewed_reader_base": "1e54c71005e7a03643689665f8bd6b4909583ac5",
-      "reviewed_app_commit": "bc261429d64628796bd72a65a6f17440686e47dc"
+      "reviewed_app_commit": "f1d0936d623cef7ad1048bf09351a109f7c6385b",
+      "reviewed_source_state": "committed-app-source",
+      "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff."
     },
     "src/sheet_music_recognition/articulation_export.py": {
       "standalone_path": "src/sheet_music_recognition/articulation_export.py",
@@ -37828,16 +37840,17 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredRepeatOpeningTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredRepeatOpeningTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "177c8a3d8b16660539d200a9bbb5734ad572354e3a4c4f0ff940fa129b90022d",
-      "source_normalized_sha256": "177c8a3d8b16660539d200a9bbb5734ad572354e3a4c4f0ff940fa129b90022d",
-      "standalone_sha256": "7ac92f681aa86cdefca0744243a7a6ccdc2816292973d3d5e5c18149aee3ede4",
-      "standalone_normalized_sha256": "7ac92f681aa86cdefca0744243a7a6ccdc2816292973d3d5e5c18149aee3ede4",
+      "source_sha256": "c112f7511f990bf13cdd3cc0d37930b71f8eeffd8a0e70d9c6a6aae86b5c57fc",
+      "source_normalized_sha256": "c112f7511f990bf13cdd3cc0d37930b71f8eeffd8a0e70d9c6a6aae86b5c57fc",
+      "standalone_sha256": "b083c9ba8cc2b5b2d28c91e159c95c50797468ca1e824356afa88cca90775b26",
+      "standalone_normalized_sha256": "b083c9ba8cc2b5b2d28c91e159c95c50797468ca1e824356afa88cca90775b26",
       "registered_repeat_opening_review": {
         "scope": "Original pixel tests cover obscured dots on both staves, missing source cores, a disconnected divider, and traversal with and without the closing edge."
       },
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "de340238b97adc00db7ce958eee1392737e0bdf8",
-      "printed_pulse_divider_review": "Confirm paired opening rails before the playable edge using repeat dots on both staves and rasters."
+      "reviewed_app_commit": "f1d0936d623cef7ad1048bf09351a109f7c6385b",
+      "printed_pulse_divider_review": "Confirm paired opening rails before the playable edge using repeat dots on both staves and rasters.",
+      "registered_ink_review": "Follow paired opening rails through the gutter and require aligned double dots and shafts on both staffs and both rasters."
     },
     "OpeningTrebleRailRefitTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningTrebleRailRefitTest.java",

@@ -64,6 +64,30 @@ public final class RegisteredRepeatOpeningTest {
         assertTrue(trimmed(stem, stem.clone(), 209).isEmpty());
     }
 
+    @Test
+    public void shearedDividerNeedsTwoRealDotPairsAndConnectingRails() {
+        for (int sign : new int[]{-1, 1}) {
+            byte[] page = shear(raster(3, true), sign);
+            var marks = trimmed(page, page.clone(), 117);
+            assertEquals(2, marks.size());
+            assertTrue(marks.stream().allMatch(m -> m.boundary() == 1 && !m.outgoing()));
+            assertTrue(trimmed(page, shear(raster(1, true), sign), 117).isEmpty());
+            assertTrue(trimmed(page, shear(raster(3, false), sign), 117).isEmpty());
+            assertTrue(trimmed(page, page.clone(), 225).isEmpty());
+            var stem = raster(3, true);
+            paint(stem, 202, TOPS[0] + GAP + 3, 8, 24, 21);
+            assertTrue(trimmed(shear(stem, sign), shear(stem, sign), 117).isEmpty());
+        }
+    }
+
+    private static byte[] shear(byte[] pixels, int sign) {
+        for (int y = 0; y < HEIGHT; y++) {
+            int start = y * WIDTH + 30;
+            System.arraycopy(pixels, start, pixels, start + sign * Math.round((y - 170) * .06f), WIDTH - 60);
+        }
+        return pixels;
+    }
+
     private static List<PrintedRepeatGlyphs.Mark> trimmed(byte[] prepared, byte[] raw, int edge) {
         var bars = new ArrayList<>(MEASURES);
         bars.set(1, new MeasureRegion(edge / (float) WIDTH, .85f, .21f, .84f));

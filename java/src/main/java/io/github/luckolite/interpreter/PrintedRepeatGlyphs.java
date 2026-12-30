@@ -499,22 +499,117 @@ final class PrintedRepeatGlyphs {
             int edge = Math.round(bar.left() * width);
             int sample = edge + Math.round(gap * 2);
             if (sample + gap * 4 >= width || edge - gap * 3 < 0) continue;
-            var high = registeredOpeningRules(prepared, source, width, height, sample, upper);
-            var low = registeredOpeningRules(prepared, source, width, height, sample, lower);
-            if (high == null || low == null) continue;
-            float from = high[0] + gap * .5f, to = low[0] - low[1] * 4 - gap * .5f;
-            if (from < 0 || to >= height || to - from < gap * 1.75f || to - from > gap * 10) continue;
-            float center = (from + to) * .5f, heightGap = (to - from) * .25f;
-            Bar opening = Math.abs(upper.gap() - lower.gap()) <= gap * .15f
-                    ? registeredDivider(prepared, source, width, height, edge, center, heightGap, gap, high, low, false)
-                    : null;
-            if (opening == null && Math.abs(high[1] - low[1]) <= gap * .15f)
-                opening = registeredDivider(prepared, source, width, height, edge, center, heightGap,
-                        (high[1] + low[1]) * .5f, high, low, true);
+            Bar opening = alignedOpening(prepared, source, width, height, upper, lower, gap, edge, sample);
+            if (opening == null)
+                opening = projectedOpening(prepared, source, width, height, edge,
+                        Math.round(bar.right() * width), upper, lower, gap);
             if (opening == null) continue;
             for (var staff : rows) result.add(new Mark(boundary, false, opening.center() / width, staff.index(), 2));
         }
     }
+
+    private static Bar alignedOpening(byte[] prepared, byte[] source, int width, int height,
+            PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower,
+            float gap, int edge, int sample) {
+        var high = registeredOpeningRules(prepared, source, width, height, sample, upper);
+        var low = registeredOpeningRules(prepared, source, width, height, sample, lower);
+        if (high == null || low == null) return null;
+        float from = high[0] + gap * .5f, to = low[0] - low[1] * 4 - gap * .5f;
+        if (from < 0 || to >= height || to - from < gap * 1.75f || to - from > gap * 10) return null;
+        float center = (from + to) * .5f, heightGap = (to - from) * .25f;
+        Bar opening = Math.abs(upper.gap() - lower.gap()) <= gap * .15f
+                ? registeredDivider(prepared, source, width, height, edge, center, heightGap, gap, high, low, false)
+                : null;
+        if (opening == null && Math.abs(high[1] - low[1]) <= gap * .15f)
+            opening = registeredDivider(prepared, source, width, height, edge, center, heightGap,
+                    (high[1] + low[1]) * .5f, high, low, true);
+        return opening;
+    }
+
+    /** A camera can shear the repeat and shift the playable edge into the key or dots.
+     * Fit the heavy and thin rails together in the gutter, then require both dot pairs. */
+    private static Bar projectedOpening(byte[] a, byte[] b, int w, int h, int edge, int right,
+            PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower, float gap) {
+        float inset = Math.min(2 * gap, (lower.top() - upper.bottom()) * .25f);
+        int top = Math.round(upper.bottom() + inset), bottom = Math.round(lower.top() - inset);
+        int left = edge - Math.round(3 * gap), stop = Math.min(right - Math.round(3 * gap), edge + Math.round(7 * gap));
+        if (left < 0 || right > w || stop >= w || top < 0 || bottom >= h || bottom - top < 2 * gap
+                || bottom - top > 10 * gap) return null;
+        int count = 0;
+        double[] positions = new double[bottom - top + 1], widths = new double[positions.length];
+        double sy = 0, sx = 0, syy = 0, sxy = 0, distance = 0;
+        for (int y = top; y <= bottom; y++) {
+            int start = -1, outer = -1, end = -1;
+            for (int x = left; x <= stop; x++) {
+                int at = y * w + x;
+                if ((a[at] & 255) < 145 && (b[at] & 255) < 145) {
+                    if (start < 0) start = x;
+                    continue;
+                }
+                if (start < 0) continue;
+                int size = x - start;
+                if (outer >= 0 && size >= gap * .12f && size <= gap * .40f
+                        && start - end <= gap * .65f && start - end >= gap * .08f) {
+                    positions[y - top] = (start + x - 1) * .5;
+                    widths[y - top] = positions[y - top] - (outer + end - 1) * .5;
+                    count++;
+                    break;
+                }
+                outer = size >= gap * .44f && size <= gap ? start : -1;
+                end = x;
+                start = -1;
+            }
+        }
+        if (count < .55f * (bottom - top + 1)) return null;
+        double[] sorted = positions.clone();
+        Arrays.sort(sorted);
+        double median = sorted[sorted.length - 1 - count / 2];
+        count = 0;
+        for (int u = 0; u < positions.length; u++) {
+            double v = positions[u];
+            if (v == 0 || Math.abs(v - median) > gap * .65f) continue;
+            sy += u;
+            sx += v;
+            syy += u * u;
+            sxy += u * v;
+            distance += widths[u];
+            count++;
+        }
+        if (count < .55f * positions.length) return null;
+        double slope = (count * sxy - sx * sy) / (count * syy - sy * sy);
+        if (Math.abs(slope) > .10) return null;
+        double intercept = (sx - slope * sy) / count;
+        double offset = distance / count;
+        int center = (int) Math.round(sx / count);
+        for (var row : List.of(upper, lower)) {
+            var frame = registeredOpeningRules(a, b, w, h, center, row);
+            for (int direction = -1; frame == null && direction <= 1; direction += 2) {
+                float shift = direction * gap;
+                frame = registeredOpeningRules(a, b, w, h, center, new PlayingTechniqueDetector.Staff(
+                        row.top() + shift, row.bottom() + shift, row.gap(), row.index(), row.count()));
+            }
+            if (frame == null || frame[0] - 4 * frame[1] < 0 || Math.round(frame[0]) >= h) return null;
+            int rail = (int) Math.round(intercept + (frame[0] - 2 * frame[1] - top) * slope);
+            int dots = rail + Math.round(.18f * frame[1]);
+            if (dots < 0 || dots + 2 * frame[1] >= right) return null;
+            int end = separatedDotEnd(a, b, w, dots, frame);
+            if (end < 0 || edge > end + 1) return null;
+            int solid = 0;
+            for (int y = Math.round(frame[0] - 4 * frame[1]); y <= Math.round(frame[0]); y++) {
+                double x = intercept + (y - top) * slope;
+                int thin = (int) Math.round(x), thick = (int) Math.round(x - offset);
+                if (thick < 0 || thin >= w) return null;
+                int i = y * w + thin, k = y * w + thick;
+                if ((a[i] & 255) < 145 && (b[i] & 255) < 145 && (a[k] & 255) < 145 && (b[k] & 255) < 145)
+                    solid++;
+            }
+            if (solid < 3.6f * frame[1]) return null;
+        }
+        return new Bar(center, center);
+    }
+
+
+
 
     /** The playable edge can already exclude every repeat dot. In that case look
      * behind it and require the rightmost dot to terminate at the playable edge. */
