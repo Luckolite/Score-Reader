@@ -15632,12 +15632,12 @@
         "scope": "Unanchored measure-count split guard and raster wiring. Broader source differences remain subject to review."
       },
       "source_path": "tools/guide-sources/templates/NativePageGuide.java.in",
-      "source_sha256": "440344f1772c65ec0387aaba917207247a599038a7dfb29e5a02f2ad2a851030",
-      "source_normalized_sha256": "440344f1772c65ec0387aaba917207247a599038a7dfb29e5a02f2ad2a851030",
+      "source_sha256": "d779bba5b743a37d90dd0909de15b1bd344bdeb8f6415c62a24065c491582897",
+      "source_normalized_sha256": "d779bba5b743a37d90dd0909de15b1bd344bdeb8f6415c62a24065c491582897",
       "standalone_sha256": "e0b9ed93c1e22e9d015dd935389f1a944dafbc79f5a11346ec1b4387bf967ce3",
       "license": "Apache-2.0",
       "review_note": "Both no-OCR callers use the shared opening quarter evidence after their existing optical routes. Earlier geometry and caller-owned signatures keep precedence.",
-      "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
+      "reviewed_app_commit": "cc3f138d48b9210104c65b081bfe7c8c890ed28b",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "scoped_reviewed_app_commit": "42d22548ca96afabb2f35a4a6488dbcbe316a63c",
       "bow291_review_note": "Standalone caller and native NativePageGuide both add raw bow acquisition through detectWithBows using unchanged actual labels, gray, staffs, measures and notes; resource/constructor/diagnostic adapters remain portable.",
@@ -15897,7 +15897,8 @@
       "upstream_ownership_review": "Reader SheetInterpreter also checks registered open fours after quarter recovery abstains on a first page without an opening reading. Android generated Reader and the desktop printed-page host consume this route. The separate NativePageGuide template retains its previous quarter check.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
-      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments."
+      "navigation_band_review": "Read navigation strips only at an optically supported opening. The generated Android and Windows decoders consume the same Reader hook, with no change to legacy guide fragments.",
+      "camera_selection_review": "Android and Windows compare original and corrected optical grids ahead of frame-specific OCR. Standalone Main already projects camera evidence and compares decoded alternatives via the same MeasureGridReview guards."
     },
     "SheetWrittenTieLinks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetWrittenTieLinks.java",
