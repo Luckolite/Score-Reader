@@ -62,7 +62,7 @@ public class RepeatInkOwnershipTest {
         assertFalse(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 199, 120, 16));
     }
 
-    @Test public void broadInnerRailNeedsBothStrokesAcrossTheStaff() {
+    @Test public void broadInnerRailStillNeedsTwoObservableStrokeCores() {
         var ink = paper();
         for (int y = 80; y <= 144; y += 16) Arrays.fill(ink, y * W + 100, y * W + 257, (byte) 0);
         for (int y : new int[]{104, 120}) for (int dy = -2; dy <= 2; dy++)
@@ -72,8 +72,15 @@ public class RepeatInkOwnershipTest {
             Arrays.fill(ink, y * W + 244, y * W + 256, (byte) 0);
         }
         assertTrue(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 220, 120, 16));
-        assertFalse(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 219, 120, 16));
+        assertTrue(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 219, 120, 16));
+        assertFalse(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 214, 120, 16));
+        // A short break at the staff edge leaves both central stroke cores visible.
         for (int y = 81; y <= 89; y++) Arrays.fill(ink, y * W + 237, y * W + 241, (byte) 255);
+        assertTrue(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 220, 120, 16));
+        // Remove the inner core through the dot spaces while keeping the staff rules.
+        for (int y = 91; y <= 113; y++) {
+            if ((y - 80) % 16 != 0) Arrays.fill(ink, y * W + 237, y * W + 241, (byte) 255);
+        }
         assertFalse(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 220, 120, 16));
     }
 }

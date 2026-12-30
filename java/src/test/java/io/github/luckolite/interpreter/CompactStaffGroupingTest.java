@@ -55,12 +55,9 @@ public class CompactStaffGroupingTest {
 
     @Test
     public void overlappingRawAndSemanticEstimatesRemainOneRow() throws Exception {
-        var type = Class.forName(OmrMeasurePostProcessor.class.getName() + "$StaffRun");
-        var ctor = type.getDeclaredConstructors()[0];
-        ctor.setAccessible(true);
         var bars = java.util.List.of(60, 180, 300, 420, 540);
-        var upper = ctor.newInstance(80, 112, 8f, 60, 540, bars, 0f);
-        var lower = ctor.newInstance(104, 136, 8f, 60, 540, bars, 0f);
+        var upper = new OmrMeasurePostProcessor.StaffRun(80, 112, 8f, 60, 540, bars, 0f);
+        var lower = new OmrMeasurePostProcessor.StaffRun(104, 136, 8f, 60, 540, bars, 0f);
         var merge =
                 OmrMeasurePostProcessor.class.getDeclaredMethod(
                         "mergeAlignedStaffs",

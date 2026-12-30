@@ -31,11 +31,8 @@ public class OffsetSpineAccidentalTest {
                         .getDeclaredConstructors()[0];
         candidate.setAccessible(true);
         Object glyph = candidate.newInstance(box, (byte) 3);
-        var method =
-                Arrays.stream(owner.getDeclaredMethods())
-                        .filter(m -> m.getName().equals("offsetSpineAccidental"))
-                        .findFirst()
-                        .orElseThrow();
+        var method = owner.getDeclaredMethod("offsetSpineAccidental",
+                byte[].class, int.class, int.class, glyph.getClass(), float.class);
         method.setAccessible(true);
         return (int) method.invoke(null, labels, W, H, glyph, 16f);
     }

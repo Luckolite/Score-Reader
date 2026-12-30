@@ -83,8 +83,11 @@ class SmallPageJvmTest(unittest.TestCase):
         engine = reader.Interpreter.__new__(reader.Interpreter)
         engine.jar = Path("interpreter.jar")
         engine.model_sha256 = "model"
-        paper = SimpleNamespace(changed=False, raw_sha256="raw", decoder_sha256="raw")
-        prepared = reader._PreparedPage(SimpleNamespace(size=200, shape=(10, 20)), None, {}, paper)
+        gray = SimpleNamespace(size=200, shape=(10, 20))
+        paper = SimpleNamespace(
+            changed=False, raw_sha256="raw", decoder_sha256="raw", decoder_gray=gray
+        )
+        prepared = reader._PreparedPage(gray, None, {}, paper)
         packet_log = []
         closed = []
 
