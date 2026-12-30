@@ -1786,7 +1786,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         printed_string_export.write(note, mark)
     for measure, chords in open_harmonic_measures:
         harmonic_export.write_open_harmonics(measure, chords)
-    neighbors = notation(root, bars, document["pages"], written_pitch, accidental_source_marks, maps=part_maps)
+    neighbors = notation(root, bars, document["pages"], written_pitch, accidental_source_marks,
+                           maps=part_maps, accompaniment=accompaniment)
     spelling_export.fill_required_accidentals(root, accidental_source_marks, octave_owned, neighbors)
     # Staff joining requires attributes first. Apply layout once per final measure.
     for part in root.findall('part'):

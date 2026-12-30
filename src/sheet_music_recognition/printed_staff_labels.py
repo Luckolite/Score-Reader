@@ -191,6 +191,10 @@ def _confirmed(pages, opening, *, entry=False):
                                               len(score.get('rests', [])), origin['documentSha256'],
                                               page['sourcePage'] - 1, origin['physicalPageCount'])
         systems, by_bar = defaultdict(list), defaultdict(list)
+        silent_rows = defaultdict(list)
+        if entry:
+            for rest in score.get('rests', ()):
+                silent_rows[rest['measureIndex']].append(rest)
         seen = set()
         for word in context['partWords']:
             text = part_pitch._normalize(word['text']).replace('-', ' ')
@@ -221,7 +225,7 @@ def _confirmed(pages, opening, *, entry=False):
                 return {}
             if (entry and len(words) not in (3, 4)
                     or not entry and len(words) != count or not start < end <= len(score['measures'])
-                    or not part_pitch._anchored(words, score['measures'], by_bar, start, end)):
+                    or not part_pitch._anchored(words, score['measures'], by_bar, start, end, silent_rows, set())):
                 return {}
             if entry:
                 counts.extend([len(words)] * (end - start))
@@ -245,4 +249,4 @@ def _confirmed(pages, opening, *, entry=False):
             if owns(mark) and (mark['staffCount'] != (counts[0] if entry else count) or _normalized(
                     mark['evidence'][0]['printedText']) != keys.get(mark['staffIndex'] + count - mark['staffCount'])):
                 return {}
-    return names if min(sightings) >= 2 else {}
+    return names if min(sightings) >= 2 and len(clefs) == count else {}

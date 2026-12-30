@@ -188,3 +188,61 @@ class PartPitchTest(unittest.TestCase):
                 for identity, expected in [('P1C1', [-2, 0]), ('P1C2', [0, -3] if written else [0, 3])]:
                     measures = root.findall(f"part[@id='{identity}']/measure")
                     self.assertEqual(expected, [int(m.findtext('attributes/' + values, '0')) for m in measures])
+
+    def test_interval_moves_with_its_row_when_the_upper_part_enters_and_leaves(self):
+        from sheet_music_recognition import staff_layout
+        notes, events, measures, words = [], [], [], []
+        for bar, count in enumerate((2, 3, 3, 2)):
+            top = .02 + bar * .24
+            measures.append(dict(left=.24, right=.96, top=top, bottom=top+.22))
+            for staff in range(count):
+                role = staff + 3 - count
+                y = top + (.03, .12, .18)[role]
+                row = page(('Flute', 'Clarinet in Bb', 'Cello')[role])
+                word = row['score']['clockContextSource']['partWords'][0]
+                words.append(dict(word, ordinal=len(words), system=bar, firstMeasure=bar,
+                                  measureAfterLast=bar+1, bounds=dict(left=.02, right=.2, top=y-.01, bottom=y+.01)))
+                for n, e in zip(row['score']['notes'], row['events']):
+                    owner = dict(staffCount=count, staffIndex=staff, measureIndex=bar)
+                    events.append(dict(e, **owner, startBeat=bar*4+e['startBeat'],
+                                       midi=(72,64,48)[role], sourceNoteIndex=len(notes)))
+                    notes.append(dict(n, **owner, pageY=y, clefBottomDiatonic=18 if role == 2 else 30))
+        context = clock_context.unavailable(len(notes), len(measures), 0)
+        context.update(origin=row['score']['clockContextSource']['origin'], partWords=words)
+        row.update(events=events, totalBeats=16, measureBeats=[4]*4,
+                   score=dict(notes=notes, measures=measures, clockContextSource=context))
+        doc = dict(pages=[row])
+        self.assertEqual({0}, staff_layout.accompaniment_pages(doc))
+        before = deepcopy(doc)
+        sounding = part_pitch.sounding(doc)['pages'][0]['events']
+        self.assertEqual([62]*16, [n['midi'] for n in sounding if n['staffIndex'] == n['staffCount']-2])
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'parts.musicxml'
+            for written in (False, True):
+                musicxml.write_musicxml(doc, path, written_pitch=written)
+                parts = ET.parse(path).findall('part')
+                self.assertEqual([8, 16, 16], [len(p.findall('.//pitch')) for p in parts])
+                self.assertEqual(['E' if written else 'D']*16,
+                                 [e.text for e in parts[1].findall('.//pitch/step')])
+                self.assertEqual(['0', '0' if written else '-2', '0'],
+                                 [p.findtext('measure/attributes/key/fifths') for p in parts])
+                self.assertEqual([[], ['-2'] if written else [], []],
+                                 [[e.text for e in p.findall('.//transpose/chromatic')] for p in parts])
+        self.assertEqual(before, doc)
+
+        # A separate two-staff piece with a resting row qualifies the XML part
+        # IDs by staff count. It must not change the opening clarinet's key.
+        tail = page('Flute')
+        source = tail['score']['clockContextSource']
+        source['origin']['documentSha256'] = '5'*64
+        for n in tail['score']['notes'] + tail['events']:
+            n['staffCount'] = 2
+        tail['score']['rests'] = [dict(measureIndex=0, staffIndex=1, staffCount=2, positionInMeasure=.5,
+                                      pageY=.6, pageHeight=.04, durationBeats=4, kind='FULL_MEASURE')]
+        source['restCount'] = 1
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'works.musicxml'
+            musicxml.write_musicxml(dict(pages=[row, tail]), path)
+            mixed = ET.parse(path)
+            self.assertEqual(['D']*16, [n.text for n in mixed.findall("part[@id='P2C3']//pitch/step")])
+            self.assertIsNone(mixed.find("part[@id='P2C2']//pitch"))

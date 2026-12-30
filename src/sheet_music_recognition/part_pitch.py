@@ -262,7 +262,7 @@ def _concert(note, steps, semitones, wrapped_key, pending):
                 pending.setdefault(note, []).append((group, i + 1, side, delta, value))
 
 
-def notation(root, bars, pages, written, source_marks, *, maps=None):
+def notation(root, bars, pages, written, source_marks, *, maps=None, accompaniment=()):
     if root.find('.//transpose') is not None:
         return
     if maps is None:
@@ -270,6 +270,17 @@ def notation(root, bars, pages, written, source_marks, *, maps=None):
     if not any(maps):
         return
     pending = {}
+    # The original map still belongs to the physical notes and their written ties.
+    # Project intervals and evidence into the same lanes as the exported notes.
+    if accompaniment:
+        from ._mixed_staff_layout import accompaniment_lane
+        from .staff_layout import accompaniment_counts
+        maps = list(maps)
+        for i in accompaniment:
+            if maps[i]:
+                counts = accompaniment_counts(pages[i])
+                maps[i] = {(bar, accompaniment_lane(dict(staffIndex=staff, staffCount=counts[bar]))[0]): interval
+                           for (bar, staff), interval in maps[i].items()}
     owners = None
     for part in root.findall('part'):
         identity, _, width = part.get('id', '').partition('C')
@@ -279,9 +290,12 @@ def notation(root, bars, pages, written, source_marks, *, maps=None):
         count = int(width) if width.isdigit() else None
         if count is not None and owners is None:
             # Equal staff indices from different rosters can be distinct XML parts.
-            owners = [{(note.get('measureIndex'), note.get('staffIndex'), note.get('staffCount'))
-                       for note in page['score']['notes']} if mapping else set()
-                      for page, mapping in zip(pages, maps)]
+            from ._mixed_staff_layout import accompaniment_lane, physical_lane
+            owners = []
+            for i, (page, mapping) in enumerate(zip(pages, maps)):
+                lane = accompaniment_lane if i in accompaniment else physical_lane
+                owners.append({(note['measureIndex'], *lane(note))
+                               for note in page['score']['notes']} if mapping else set())
         previous = (0, 0)
         for measure, bar in zip(part.findall('measure'), bars):
             page = bar['sourcePageIndex']

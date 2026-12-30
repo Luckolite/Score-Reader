@@ -310,3 +310,31 @@ class BoundRoleTest(unittest.TestCase):
                     word.update(text='Oboe', canonicalPart='oboe', textSha256=sha256(b'Oboe').hexdigest())
         self.assertTrue(staff_layout.named_entry(dict(pages=second)))
         self.assertFalse(staff_layout.named_entry(doc))
+
+    def test_rest_alone_verifies_a_repeated_name_only_on_its_own_row(self):
+        from sheet_music_recognition import staff_layout
+        for count in (3, 4):
+            pages = bound_pages((count, 4, 4, 3))
+            first = pages[0]
+            score = first['score']
+            index = count - 2
+            score['notes'] = [n for n in score['notes'] if n['staffIndex'] != index]
+            first['events'] = [dict(e, sourceNoteIndex=i) for i, e in enumerate(
+                e for e in first['events'] if e['staffIndex'] != index)]
+            score['clockContextSource']['noteCount'] = len(score['notes'])
+            score['rests'][index].update(positionInMeasure=.5, durationBeats=4, kind='FULL_MEASURE')
+            doc = staff_layout.retain(dict(pages=pages))
+            self.assertEqual('Viola', staff_layout.named_entry(doc).get(2))
+            played, _ = staff_layout.playback(doc)
+            self.assertEqual((4, 3), staff_layout.sound_staff(played['pages'][0]['events'][-1]))
+            with TemporaryDirectory() as directory:
+                path = Path(directory) / 'parts.musicxml'
+                musicxml.write_musicxml(doc, path)
+                xml = ET.parse(path)
+            self.assertEqual(['Flute', 'Violin', 'Viola', 'Cello'],
+                             [e.text for e in xml.findall('.//part-name')])
+            self.assertIsNotNone(xml.find("part[@id='P3']/measure/note/rest[@measure='yes']"))
+            for override in (dict(kind='LITERAL'), dict(pageY=.99), dict(staffIndex=0)):
+                changed = deepcopy(doc)
+                changed['pages'][0]['score']['rests'][index].update(override)
+                self.assertFalse(staff_layout.named_entry(changed))
