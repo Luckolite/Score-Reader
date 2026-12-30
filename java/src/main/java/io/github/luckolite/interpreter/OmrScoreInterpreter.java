@@ -1879,7 +1879,7 @@ final class OmrScoreInterpreter {
         var splitNaturals = splitNaturalHeads(labels, gray, annotationGray, width, height,
                 heads, staffs, rejectedBeamHeads);
         rejectedBeamHeads.addAll(recoveredGraceCaps);
-        rejectBeamMasks(labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads);
+        var diagonalTips = rejectBeamMasks(labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads);
         var wideMergedRailOwners = new java.util.HashSet<Component>();
         rejectedBeamHeads.addAll(
                 wideMergedBeamShaftHeads(
@@ -7102,10 +7102,8 @@ final class OmrScoreInterpreter {
         var recoveredNaturalGlyphs = new IdentityHashMap<>(beamedThirdNaturals);
         sourceProvedNaturals.forEach(recoveredNaturalGlyphs::putIfAbsent);
         if (retainedPairs.isEmpty()) {
-            voicedNotes = SixteenthBeamRailAlias.removeInteriorRails(voicedNotes, clockFinalHeads,
-                    measures, gray, annotationGray, width, height);
-            voicedNotes = ShortSixteenthMeasure.removeQuartetRailHeads(voicedNotes, clockFinalHeads,
-                    measures, rests, restStaffs, gray, annotationGray, width, height);
+            voicedNotes = resolveRailHeads(voicedNotes, clockFinalHeads, measures, rests, restStaffs,
+                    gray, annotationGray, width, height, diagonalTips);
         }
         voicedNotes = ShortSixteenthMeasure.trimOvercountedUpperQuartets(
                 voicedNotes, rests, measures, gray, annotationGray, width, height);
@@ -52924,22 +52922,32 @@ final class OmrScoreInterpreter {
         return recoveredBeamCapGraces;
     }
 
-    private static void rejectBeamMasks(byte[] labels, byte[] gray, byte[] annotationGray, int width, int height,
+    private static List<SixteenthBeamRailAlias.Tip> rejectBeamMasks(byte[] labels, byte[] gray, byte[] annotationGray, int width, int height,
             List<Component> heads, List<Staff> staffs, List<Component> rejectedBeamHeads) {
         rejectedBeamHeads.addAll(wideSingleBeamTipHeads(gray, width, height, heads, staffs));
         rejectedBeamHeads.addAll(partialBeamContourHeads(gray, width, height, heads, staffs));
         rejectedBeamHeads.addAll(mergedPartialBeamMaskHeads(gray, width, height, heads, staffs));
         rejectedBeamHeads.addAll(mergedBeamInteriorHeads(gray, width, height, heads, staffs));
+        var tips = new ArrayList<SixteenthBeamRailAlias.Tip>();
         for (var head : heads) {
             var local = nearestHeadStaff(staffs, head.centerY);
-            if (local != null && printedBeamAlias(gray, annotationGray, labels, width, height, head, local))
+            if (local == null) continue;
+            if (SoftPrintedGlyph.rails(gray, annotationGray, width, height,
+                    head.centerX, head.centerY, local.pitchGap)) {
                 rejectedBeamHeads.add(head);
-            if (local != null && BeamStripEvidence.strip(gray, annotationGray, width, height,
+            } else if (SoftPrintedGlyph.diagonalBeam(gray, annotationGray, labels, width, height,
+                    head.centerX, head.centerY, local.gap)) {
+                rejectedBeamHeads.add(head);
+                if (local.count >= 3) tips.add(new SixteenthBeamRailAlias.Tip(
+                        Math.round(head.centerX), Math.round(head.centerY), local.gap, local.index, local.count));
+            }
+            if (BeamStripEvidence.strip(gray, annotationGray, width, height,
                     head.centerX, head.centerY, local.pitchGap)) {
                 rejectedBeamHeads.add(head);
             }
         }
         rejectedBeamHeads.addAll(thickBassRailAliases(labels, gray, annotationGray, width, height, heads, staffs));
+        return tips;
     }
 
     // Adjacent stemmed attacks may share a diagonal mask. Divide on the
@@ -53113,11 +53121,11 @@ final class OmrScoreInterpreter {
         return symbol > .16f*g*g && stem > .17f*g*g;
     }
 
-    private static boolean printedBeamAlias(byte[] gray, byte[] raw, byte[] labels, int width, int height,
-            Component head, Staff staff) {
-        return SoftPrintedGlyph.rails(gray, raw, width, height, head.centerX, head.centerY, staff.pitchGap)
-                || SoftPrintedGlyph.diagonalBeam(gray, raw, labels, width, height,
-                        head.centerX, head.centerY, staff.gap);
+    private static List<ScoreNoteEvent> resolveRailHeads(List<ScoreNoteEvent> notes, List<Component> owners,
+            List<MeasureRegion> measures, List<ScoreRestEvent> rests, List<SixteenthRestDetector.Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h, List<SixteenthBeamRailAlias.Tip> tips) {
+        var resolved = SixteenthBeamRailAlias.removeInteriorRails(notes, owners, measures, gray, raw, w, h, tips);
+        return ShortSixteenthMeasure.removeQuartetRailHeads(resolved, owners, measures, rests, staffs, gray, raw, w, h);
     }
 
     private static boolean naturalOwner(Component sign, int writtenAccidental,

@@ -17,9 +17,16 @@ final class SixteenthBeamRailAlias {
      * of the rail and a separate shaft at each neighboring attack. */
     static List<ScoreNoteEvent> removeInteriorRails(List<ScoreNoteEvent> input, List<?> owners,
             List<MeasureRegion> bars, byte[] gray, byte[] raw, int width, int height) {
+        return removeInteriorRails(input, owners, bars, gray, raw, width, height, List.of());
+    }
+
+    record Tip(int x, int y, float gap, int staff, int count) {}
+
+    static List<ScoreNoteEvent> removeInteriorRails(List<ScoreNoteEvent> input, List<?> owners,
+            List<MeasureRegion> bars, byte[] gray, byte[] raw, int width, int height, List<Tip> rejected) {
         if (input.size() != owners.size() || gray == null || raw == null || width <= 0 || height <= 0
                 || gray.length != (long) width * height || raw.length != gray.length) return input;
-        var tips = removeSlopingTips(input, owners, bars, raw, width, height);
+        var tips = removeSlopingTips(input, owners, bars, raw, width, height, rejected);
         var notes = removeBackwardHooks(tips, owners, bars, gray, raw, width, height);
         var rows = new HashMap<Integer, List<Integer>>();
         for (var n : notes) {
@@ -1166,8 +1173,9 @@ final class SixteenthBeamRailAlias {
     // the upper head, its thin shaft and an uninterrupted rising band exiting
     // the lower candidate, with blank paper behind the tip.
     private static List<ScoreNoteEvent> removeSlopingTips(List<ScoreNoteEvent> notes, List<?> owners,
-            List<MeasureRegion> bars, byte[] ink, int w, int h) {
-        if (notes.size() < 4 || notes.size() > 2048 || notes.stream().noneMatch(n -> n.staffCount() >= 3))
+            List<MeasureRegion> bars, byte[] ink, int w, int h, List<Tip> rejected) {
+        if (notes.size() < 2 || notes.size() + rejected.size() < 4 || notes.size() > 2048
+                || notes.stream().noneMatch(n -> n.staffCount() >= 3))
             return notes;
         var remove = new java.util.BitSet();
         var upper = new java.util.BitSet();
@@ -1202,8 +1210,32 @@ final class SixteenthBeamRailAlias {
                 }
             }
         }
-        if (remove.cardinality() < 2 || remove.cardinality() != upper.cardinality()
-                || remove.intersects(upper)) return notes;
+        if (remove.cardinality() != upper.cardinality() || remove.intersects(upper)) return notes;
+        // The mask filter can already have removed a tip. Keep its shaft evidence
+        // without adding a phantom event or counting the same owner twice.
+        for (var tip : rejected) {
+            int owner = -1;
+            for (var entry : columns.entrySet()) {
+                int m = entry.getKey();
+                if (m < 0 || m >= bars.size()) continue;
+                var bar = bars.get(m);
+                if (tip.x < bar.left() * w || tip.x + 1.8f * tip.gap >= bar.right() * w) continue;
+                for (int j : entry.getValue()) {
+                    var a = notes.get(j);
+                    if (a.staffIndex() != tip.staff || a.staffCount() != tip.count) continue;
+                    int ax = Math.round(bar.left() * w + (bar.right() - bar.left()) * w * a.positionInMeasure());
+                    int ay = Math.round(a.pageY() * h);
+                    int steps = Math.round(2f * (tip.y - ay) / tip.gap);
+                    if (steps < 5 || steps > 7 || a.staffStep() - steps < -3 || a.staffStep() - steps > 2) continue;
+                    float gap = 2f * (tip.y - ay) / steps;
+                    if (gap < 8 || gap > 32 || Math.abs(ax - tip.x) > .4f * gap
+                            || !singleTip(ink, w, h, tip.x, tip.y, ax, ay, gap)) continue;
+                    owner = owner == -1 ? j : -2;
+                }
+            }
+            if (owner >= 0 && !remove.get(owner)) upper.set(owner);
+        }
+        if (upper.cardinality() < 2) return notes;
         var result = new ArrayList<>(notes);
         for (int i = upper.nextSetBit(0); i >= 0; i = upper.nextSetBit(i + 1))
             result.set(i, notes.get(i).withBeamAndStem(1, -1, 0));

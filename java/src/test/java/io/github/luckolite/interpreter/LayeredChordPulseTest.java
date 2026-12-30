@@ -116,4 +116,42 @@ public class LayeredChordPulseTest {
         LayeredChordPulse.place(row, rests, 4, out);
         assertTrue(out.isEmpty());
     }
+
+    private static ScorePageInterpretation layered(boolean localBeam, int omitBass, boolean silence) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(note(0, 0, .12f, 1));
+        notes.add(note(0, 1, .25f, 1));
+        int first = localBeam ? 2 : 0;
+        var group = new ScoreBeamSource.Group("pair", List.of(
+                new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, first))),
+                new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, first + 1)))),
+                List.of(1), List.of());
+        for (int i = 0; i < 4; i++) {
+            float x = .09f + .23f * i - (i == 1 ? .044f : 0);
+            notes.add(note(1, 1, x, 0).withStemDirection(1));
+            notes.add(note(1, 3, x + .002f, 0).withStemDirection(1));
+            notes.add(note(1, 4, x + (i == 3 ? .041f : 0), 0).withStemDirection(1));
+            if (i != omitBass) notes.add(note(2, 0, x, 0).withStemDirection(-1));
+        }
+        var rest = new ScoreRestEvent(0, .5f, .4f, .05f, silence ? 1 : 0, 3, .5);
+        return new ScorePageInterpretation(List.of(new MeasureRegion(.1f, .9f, .1f, .9f)),
+                notes, 0, List.of(), List.of(), List.of(new ScoreMeterChange(0, 2, 2)), List.of(rest))
+                .withBeamSource(ScoreBeamSource.capture(0, notes.size(), List.of(group), List.of()));
+    }
+
+    @Test public void independentSoloBeamsDoNotMoveTheAccompanimentInCutTime() {
+        var score = layered(false, -1, false);
+        var map = GrandStaffPulseClock.resolve(score);
+        for (int i = 2; i < score.notes().size(); i++) {
+            var slot = map.get(score.notes().get(i));
+            assertTrue(slot != null);
+            assertEquals((i - 2) / 4, slot.onset(), 0);
+            assertEquals(1, slot.duration(), 0);
+        }
+    }
+
+    @Test public void requireEveryBassAttackWithoutLocalBeamOrRestConflict() {
+        for (var score : List.of(layered(true, -1, false), layered(false, 1, false), layered(false, -1, true)))
+            assertFalse(GrandStaffPulseClock.resolve(score).containsKey(score.notes().get(2)));
+    }
 }

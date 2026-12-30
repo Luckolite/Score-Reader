@@ -13,17 +13,25 @@ final class LayeredChordPulse {
 
     static void place(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, int beats,
             Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out) {
+        place(row, rests, beats, out, null);
+    }
+
+    // A cut-time bar or beams elsewhere on the page need stronger local proof.
+    // Only assign onsets when both staves independently print every quarter.
+    static void place(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, int beats,
+            Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> out, ScorePageInterpretation strict) {
         if (beats < 3 || beats > 6 || row.size() < 3 * beats - 1 || row.size() > 128) return;
         int count = row.get(0).staffCount();
         if (count == 2) RecurringPianoPulse.octaveReplies(row, rests, beats, out);
         if (count < 3 || count > 12) return;
-        if (rests.isEmpty()) sharedOpening(row, beats, count, out);
+        if (strict == null && rests.isEmpty()) sharedOpening(row, beats, count, out);
         int high = count - 2, low = count - 1;
         var upper = new ArrayList<ScoreNoteEvent>();
         var lower = new ArrayList<ScoreNoteEvent>();
         for (var n : row) {
             if (n.staffCount() != count) return;
             if (n.staffIndex() < high) continue;
+            if (strict != null && (n.beamCount() != 0 || n.stemDirection() == 0)) return;
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.augmentationDots() != 0
                     || n.tiedFromPrevious() || n.boundaryTies() != 0 || ScoreNoteTiming.grace(n)
@@ -52,7 +60,7 @@ final class LayeredChordPulse {
         double step = (x[last] - x[0]) / last;
         if (step < .74 / beats || step > 1.12 / beats || x[0] > 1.05 * step || x[last] < .7) return;
         for (int i = 0; i < beats; i++)
-            if (size[i] < 2 || quarters[i] == 0 || Math.abs(x[i] - x[0] - i * step) > step * .17) return;
+            if (size[i] < 2 || quarters[i] == 0 || Math.abs(x[i] - x[0] - i * step) > step * (strict == null ? .17 : .23)) return;
         for (var r : rests) {
             if (r.staffIndex() == high || r.staffIndex() == low && r.positionInMeasure() > x[0] - .06)
                 return;
@@ -67,6 +75,8 @@ final class LayeredChordPulse {
             support |= 1 << i;
         }
         if (Integer.bitCount(support) * 2 < beats) return;
+        if (strict != null && (Integer.bitCount(support) != beats
+                || hasLocalBeam(strict, row.get(0).measureIndex(), high))) return;
         for (var n : row) {
             if (n.staffIndex() < high || n.positionInMeasure() < x[0] - .06) continue;
             int i = (int) Math.round((n.positionInMeasure() - x[0]) / step);
@@ -108,6 +118,22 @@ final class LayeredChordPulse {
             mask |= 1 << n.staffIndex();
         }
         if (mask == all && end == beats) out.put(candidate, new GrandStaffPulseClock.Placement(0, 1.5, beats));
+    }
+
+    private static boolean hasLocalBeam(ScorePageInterpretation score, int bar, int high) {
+        var beam = score.beamSource();
+        if (beam.groups().isEmpty()) return false;
+        if (beam.noteOrigins().size() != score.notes().size()) return true;
+        for (var group : beam.resolve().groups()) {
+            for (var column : group.columns()) {
+                if (!column.usable()) return true;
+                for (int owner : column.owners()) {
+                    var note = score.notes().get(owner);
+                    if (note.measureIndex() == bar && note.staffIndex() >= high) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean plain(ScoreNoteEvent n) {

@@ -224,6 +224,10 @@ public class SixteenthBeamRailAliasTest {
         assertEquals(List.of(0,2),owners);
     }
     private static List<ScoreNoteEvent> slopingPair(List<Integer> owners, int defect) {
+        return slopingPair(owners, defect, 0);
+    }
+
+    private static List<ScoreNoteEvent> slopingPair(List<Integer> owners, int defect, int masked) {
         var ns = new ArrayList<ScoreNoteEvent>();
         byte[] raw = new byte[WIDTH * HEIGHT];
         Arrays.fill(raw, (byte) 241);
@@ -247,7 +251,19 @@ public class SixteenthBeamRailAliasTest {
                 owners.add(owners.size());
             }
         }
-        return SixteenthBeamRailAlias.removeInteriorRails(ns, owners, List.of(BAR), raw, raw, WIDTH, HEIGHT);
+        var tips = new ArrayList<SixteenthBeamRailAlias.Tip>();
+        if (masked > 0) {
+            ns.remove(3);
+            owners.remove(3);
+            var tip = new SixteenthBeamRailAlias.Tip(380, 214, 12, masked == 3 ? 0 : 1, 3);
+            tips.add(tip);
+            if (masked == 2 || masked == 4) {
+                ns.remove(1);
+                owners.remove(1);
+                tips.add(masked == 4 ? tip : new SixteenthBeamRailAlias.Tip(120, 214, 12, 1, 3));
+            }
+        }
+        return SixteenthBeamRailAlias.removeInteriorRails(ns, owners, List.of(BAR), raw, raw, WIDTH, HEIGHT, tips);
     }
 
     @Test public void twoIndependentTipsKeepUpperHeadAndOwner() {
@@ -268,5 +284,29 @@ public class SixteenthBeamRailAliasTest {
             assertEquals(4, slopingPair(owners, i).size());
             assertEquals(List.of(0, 1, 2, 3), owners);
         }
+    }
+
+    @Test public void previouslyRejectedTipsStillIdentifyBothShafts() {
+        for (int masked : new int[] {1, 2}) {
+            var owners = new ArrayList<Integer>();
+            var notes = slopingPair(owners, 0, masked);
+            assertEquals(List.of(0, 2), owners);
+            assertEquals(2, notes.size());
+            for (var n : notes) {
+                assertEquals(1, n.beamCount());
+                assertEquals(-1, n.stemDirection());
+            }
+        }
+    }
+
+    @Test public void missingShaftWrongStaffAndDuplicateEvidenceDoNotCorroborate() {
+        for (int defect = 1; defect <= 4; defect++) {
+            var owners = new ArrayList<Integer>();
+            assertEquals(3, slopingPair(owners, defect, 1).size());
+            assertEquals(List.of(0, 1, 2), owners);
+        }
+        var owners = new ArrayList<Integer>();
+        assertEquals(3, slopingPair(owners, 0, 3).size());
+        for (var n : slopingPair(new ArrayList<>(), 0, 4)) assertEquals(0, n.beamCount());
     }
 }
