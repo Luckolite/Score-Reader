@@ -165,4 +165,25 @@ public final class AttachedFlagRestTest {
         for (int j=cy-4;j<=cy+4;j++) Arrays.fill(faint,j*w+cx-5,j*w+cx+5,(byte)155);
         assertEquals(0,countNearBow(g,faint,faint.clone()));
     }
+
+    @Test public void lowFlagRequiresBothShaftsAndAReturnOnShadedPaper() {
+        int g=13;
+        var frame=new SixteenthRestDetector.Staff(3*g,7*g,g,0,1);
+        var n=new ScoreNoteEvent(0,.35f,0,0,1,.655f,false).withBeamAndStem(1,1,0);
+        var r=new ScoreRestEvent(0,.475f,.53f,.21f,0,1,.5);
+        for (int i=0;i<=5;i++) {
+            var gray=bowedStem(g,0);
+            var raw=bowedStem(g,i);
+            for (int j=0;j<raw.length;j++) if ((raw[j]&255)>220) raw[j]=(byte)200;
+            // Shading fills the aperture at an uncorrected ink threshold.
+            int w=10*g;
+            for (int y=4*g+g/2;y<6*g;y++) for (int x=4*g+g/3;x<5*g;x++) {
+                if ((gray[y*w+x]&255)>220) gray[y*w+x]=(byte)145;
+                if ((raw[y*w+x]&255)>185) raw[y*w+x]=(byte)145;
+            }
+            var kept=PrintedEighthRestRecovery.withoutAttachedFlags(List.of(r),List.of(n),
+                    List.of(new MeasureRegion(0,1,0,1)),List.of(frame),gray,raw,g*10,g*10);
+            assertEquals("variant "+i,i==0?0:1,kept.size());
+        }
+    }
 }

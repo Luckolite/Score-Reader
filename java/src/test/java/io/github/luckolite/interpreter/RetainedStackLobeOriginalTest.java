@@ -651,4 +651,27 @@ public class RetainedStackLobeOriginalTest {
     }
 
 
+
+    @Test public void outgoingTieRequiresTheOwnerBeyondTheStem() {
+        int w=100, h=100, x=53, y=40;
+        byte[] labels=new byte[w*h], ink=new byte[w*h];
+        Arrays.fill(ink,(byte)245);
+        for (int dx=-8; dx<=3; dx++) {
+            int rule=(y-4)*w+x-dx;
+            int arc=(y+Math.round(3.25f+.42f*dx))*w+x-dx;
+            labels[rule]=OmrMeasurePostProcessor.STAFF;
+            labels[arc]=OmrMeasurePostProcessor.SYMBOL;
+            ink[rule]=ink[arc]=30;
+        }
+        for (int j=-3; j<=8; j++) {
+            labels[(y+j)*w+x-8]=OmrMeasurePostProcessor.STEM_OR_REST;
+            labels[(y+j+16)*w+x-13]=OmrMeasurePostProcessor.NOTEHEAD;
+        }
+        assertTrue(OmrScoreInterpreter.tiePocket(labels,ink,ink.clone(),w,h,x,y+.5f,13,true));
+        byte[] dark=ink.clone();
+        Arrays.fill(dark,y*w+x-3,y*w+x+4,(byte)50);
+        assertFalse(OmrScoreInterpreter.tiePocket(labels,ink,dark,w,h,x,y+.5f,13,true));
+        for (int j=-3; j<=8; j++) labels[(y+j+16)*w+x-13]=0;
+        assertFalse(OmrScoreInterpreter.tiePocket(labels,ink,ink.clone(),w,h,x,y+.5f,13,true));
+    }
 }

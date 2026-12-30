@@ -679,7 +679,9 @@ final class PrintedEighthRestRecovery {
         var ink=new LoopedDownFlags.Ink(image,w,h,gap);
         if (ink.mass(Math.round(x),Math.round(y))<76) return false;
         return (gap >= 10 && flagReturn(ink, stem, gap, false))
-                || (gap <= 10.5f && flagReturn(ink, stem, gap, true));
+                || (gap <= 10.5f && flagReturn(ink, stem, gap, true))
+                || (gap > 10.5f && ry-tip >= 2.2f*gap && rx-x >= 1.15f*gap
+                    && flagReturn(ink, stem, gap, true));
     }
 
     // On small staves the rule masks the shoulder. Check the extended join and
@@ -687,6 +689,17 @@ final class PrintedEighthRestRecovery {
     private static boolean flagReturn(LoopedDownFlags.Ink ink, PairedTremoloInk.Stem stem, float gap, boolean compact) {
         int sx=stem.x(), tip=stem.endY();
         int limit=compact ? 130 : 170;
+        // A low return can cross a rule on shaded paper. Read only its dark
+        // core and demand a rejoining shoulder, an aperture and a real bend.
+        boolean low = compact && gap > 10.5f;
+        if (low) {
+            int light = 0;
+            for (int j = Math.max(0,tip+ink.dx(1)); j <= stem.headY() && j < ink.h(); j++)
+                for (int i = sx+ink.dx(.3); i <= sx+ink.dx(1.3) && i < ink.w(); i++)
+                    light = Math.max(light, ink.gray()[j*ink.w()+i] & 255);
+            if (light < 170) return false;
+            limit = Math.min(limit,Math.round(.48f*light));
+        }
         int joined=0,open=0,back=0,shaft=0,wide=0,widest=0;
         for (int v=ink.dx(.45);v<=stem.headY()-tip-ink.dx(compact ? .11 : .21);v++) {
             int j=tip+v;
@@ -715,7 +728,7 @@ final class PrintedEighthRestRecovery {
             if (v>=2.8f*gap && u-sx>=.32f*gap && widest-(u-sx)>=.11f*gap) back++;
         }
         if (compact) return shaft >= 2.72f * gap && joined >= .2f * gap && open >= .48f * gap
-                && back >= .18f * gap && wide <= .15f * gap;
+                && back >= .18f * gap && wide <= (low ? Math.round(.15f*gap) : .15f*gap);
         return shaft>=2.52f*gap && joined>=.15f*gap && open>=.6f*gap && back>=.12f*gap && wide<=.3f*gap;
     }
 

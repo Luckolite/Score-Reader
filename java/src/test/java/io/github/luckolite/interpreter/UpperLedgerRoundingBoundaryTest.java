@@ -155,4 +155,17 @@ public class UpperLedgerRoundingBoundaryTest {
         paint(image, X + 12, X + 16, 89, 91, 255);
         assertEquals(12, step(image, 175f, 2));
     }
+
+    @org.junit.Test public void lowerSpaceRequiresTwoLedgerLinesAndClearOuterFlanks() {
+        byte[] ink = new byte[100*100];
+        java.util.Arrays.fill(ink, (byte)215);
+        for (int y : new int[]{42,43,60,61})
+            java.util.Arrays.fill(ink, y*100+40, y*100+65, (byte)45);
+        org.junit.Assert.assertFalse(OmrScoreInterpreter.stretchedLedgerPair(ink,100,100,50,70,16));
+        for (int y=24; y<70; y++) ink[100*y+58] = 55;
+        org.junit.Assert.assertTrue(OmrScoreInterpreter.stretchedLedgerPair(ink,100,100,50,70,16));
+        java.util.Arrays.fill(ink, 7040, 7065, (byte)45);
+        org.junit.Assert.assertFalse(OmrScoreInterpreter.stretchedLedgerPair(ink,100,100,50,70,16));
+        org.junit.Assert.assertFalse(OmrScoreInterpreter.stretchedLedgerPair(ink,100,100,4,70,16));
+    }
 }

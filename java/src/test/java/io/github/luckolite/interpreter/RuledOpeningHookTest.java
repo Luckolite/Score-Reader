@@ -331,4 +331,19 @@ public class RuledOpeningHookTest {
         assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(
                 List.of(), notes, bars, labels, page, raw, W, H, repaired).isEmpty());
     }
+
+    @Test public void oneBlankRulePixelStillNeedsAnIsolatedShortHook() {
+        Arrays.fill(page,(byte)245);
+        box(74,110,55,61);
+        box(76,77,55,101);
+        box(75,86,67,74);
+        box(53,68,70,70);
+        box(90,120,70,70);
+        byte[] raw=page.clone();
+        assertTrue(RawBeamedTwoBulbRests.ruledOpeningHook(page,raw,W,H,70,115,105,12.92f,true));
+        box(80,116,67,74);
+        assertFalse(RawBeamedTwoBulbRests.ruledOpeningHook(page,page.clone(),W,H,70,115,105,12.92f,true));
+        Arrays.fill(page,(byte)245);
+        assertFalse(RawBeamedTwoBulbRests.ruledOpeningHook(raw,page,W,H,70,115,105,12.92f,true));
+    }
 }

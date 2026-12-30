@@ -654,4 +654,22 @@ public final class RegisteredDyadRestTest {
         assertEquals(.5,((ScoreRestEvent)pair.get(1)).durationBeats(),0);
         assertEquals(List.of(),proof.invoke(null,notes,bar,pair,gray,gray.clone(),W,H));
     }
+
+    @Test public void mixedRailsNeedAnIndependentRestAtTheStemlessMask() throws Exception {
+        var mark = candidate(58,Y-6,5,2,false,0);
+        var notes = List.of(candidate(27,92,1,1,false),candidate(27,110,-2,1,false),mark,
+                candidate(80,80,3,2,false,1),candidate(80,98,0,2,false,1));
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadBulbRest",mark.getClass(),
+                List.class,List.class,List.class,byte[].class,byte[].class,int.class,int.class);
+        method.setAccessible(true);
+        var bars = List.of(new MeasureRegion(0,1,0,1));
+        var anchor = List.of(new ScoreRestEvent(0,.08f,.5f,.2f,0,1,.25));
+        var found = (List<?>)method.invoke(null,mark,notes,bars,anchor,gray,raw,W,H);
+        assertEquals(1,found.size());
+        assertEquals(.5,((ScoreRestEvent)found.get(0)).durationBeats(),0);
+        assertNull(method.invoke(null,mark,notes,bars,List.of(),gray,raw,W,H));
+        assertNull(method.invoke(null,mark,notes.subList(0,4),bars,anchor,gray,raw,W,H));
+        Arrays.fill(raw,(byte)255);
+        assertNull(method.invoke(null,mark,notes,bars,anchor,gray,raw,W,H));
+    }
 }

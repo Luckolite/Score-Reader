@@ -328,4 +328,44 @@ public final class CrossedDyadStrokesTest {
         assertFalse(OmrScoreInterpreter.singleDyadCut(a,a.clone(),w,w,x,0,top,g));
         assertFalse(OmrScoreInterpreter.singleDyadCut(a,a.clone(),w,w,1,0,top,g));
     }
+
+    @Test public void claimedShaftRequiresBothCutsOnTheSameParent() throws Exception {
+        int w=150, x=72, top=29;
+        byte[] ink=new byte[w*w], labels=new byte[w*w];
+        Arrays.fill(ink,(byte)240);
+        for (int y=top;y<=102;y++) for (int u=x-1;u<=x+1;u++) ink[y*w+u]=25;
+        for (int y:new int[]{70,101}) for (int u=-7;u<=7;u++) for (int v=-5;v<=5;v++)
+            ink[(y+v)*w+x-7+u]=20;
+        byte[] single=ink.clone();
+        for (int mark:new int[]{39,49}) for (int dx=-8;dx<=8;dx++) for (int dy=-2;dy<=2;dy++) {
+            int p=(mark+dy-Math.round(.6f*dx))*w+x+dx;
+            labels[p]=OmrMeasurePostProcessor.NOTEHEAD;
+            ink[p]=22;
+            if (mark==39) single[p]=22;
+        }
+        assertEquals(1,sibling(ink,ink.clone(),labels,true));
+        assertEquals(0,sibling(ink,single,labels,true));
+        assertEquals(0,sibling(ink,ink.clone(),new byte[w*w],true));
+        assertEquals(0,sibling(ink,ink.clone(),labels,false));
+    }
+
+    private int sibling(byte[] ink, byte[] raw, byte[] labels, boolean shared) throws Exception {
+        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var create=component.getDeclaredConstructors()[0];
+        create.setAccessible(true);
+        Object high=create.newInstance(194,56,74,62,76,65f,70f);
+        Object low=create.newInstance(181,56,74,94,108,65f,101f);
+        Object whole=create.newInstance(191,64,80,32,56,72f,44f);
+        Object part=create.newInstance(150,63,82,42,56,72f,49f);
+        Object tip=create.newInstance(75,68,79,32,41,74f,38f);
+        var owners=new java.util.HashMap<Object,Integer>();
+        owners.put(high,1);
+        owners.put(low,1);
+        var method=OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",byte[].class,byte[].class,
+                int.class,int.class,java.util.List.class,java.util.List.class,java.util.Map.class,byte[].class,java.util.Map.class);
+        method.setAccessible(true);
+        var result=(java.util.List<?>)method.invoke(null,ink,raw,150,150,java.util.List.of(high,low,part,tip),
+                java.util.List.of(new OmrScoreInterpreter.Staff(20,70,12.5f)),owners,labels,java.util.Map.of(part,whole,tip,shared?whole:tip));
+        return result.contains(part)?1:0;
+    }
 }

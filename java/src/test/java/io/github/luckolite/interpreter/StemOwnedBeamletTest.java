@@ -212,4 +212,26 @@ public class StemOwnedBeamletTest {
                 ink[(108 - rise + Math.round(-.2f * x)) * 160 + 70 + x] = 0;
         assertFalse(StemStrokeEvidence.singleSpaceFlag(ink, ink.clone(), 160, 160, 70, 108, 16, -.2f, 0));
     }
+
+    @Test public void crossingRulesMustLeaveAFreeReturnInsideTheFlag() {
+        int w=120, h=120, x=48, top=28;
+        byte[] ink=new byte[w*h];
+        Arrays.fill(ink,(byte)235);
+        for(int y=0;y<50;y++) {
+            int at=(top+y)*w+x;
+            Arrays.fill(ink,at-1,at+2,(byte)18);
+            if(y<=3 || y>=15 && y<=18 || y>=30 && y<=33)
+                Arrays.fill(ink,at-22,at+25,(byte)18);
+            if(y>=12 && y<=14) Arrays.fill(ink,at+1,at+9,(byte)18);
+            if(y>=19 && y<=44) Arrays.fill(ink,at+12,at+15,(byte)18);
+        }
+        byte[] raw=ink.clone();
+        assertTrue(OmrScoreInterpreter.ruledFlagReturn(ink,raw,w,h,x,top,top+49,15));
+        assertFalse(OmrScoreInterpreter.ruledFlagReturn(ink,ink,w,h,x,top,top+49,15));
+        for (int y=22;y<30;y++) Arrays.fill(ink,(top+y)*w+x,(top+y)*w+x+13,(byte)18);
+        assertFalse(OmrScoreInterpreter.ruledFlagReturn(ink,raw,w,h,x,top,top+49,15));
+        assertFalse(OmrScoreInterpreter.ruledFlagReturn(raw,ink,w,h,x,top,top+49,15));
+        Arrays.fill(ink,(byte)231);
+        assertFalse(OmrScoreInterpreter.ruledFlagReturn(ink,raw,w,h,x,top,top+49,15));
+    }
 }

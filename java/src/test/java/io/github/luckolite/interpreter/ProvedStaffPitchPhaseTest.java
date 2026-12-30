@@ -101,4 +101,19 @@ public class ProvedStaffPitchPhaseTest {
                 StaffLocalRules.localPrintedRules(labels, gray, W, H, 280, 270, 290, 207, 20));
         assertArrayEquals(new float[] {200, 20}, local(207, 171, true), .001f);
     }
+
+    @org.junit.Test public void compressedEdgeNeedsFourBilateralRules() {
+        byte[] a = new byte[160*180];
+        java.util.Arrays.fill(a, (byte)255);
+        for (int y : new int[]{85,100,115,130})
+            java.util.Arrays.fill(a, y*160, (y+2)*160, (byte)0);
+        var edge = OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,123.5f,126.75f,13.75f);
+        org.junit.Assert.assertArrayEquals(new float[]{130.5f,15f},edge,.01f);
+        org.junit.Assert.assertNull(OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,130,126.75f,13.75f));
+        org.junit.Assert.assertNull(OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,123.5f,130,15));
+        java.util.Arrays.fill(a, 99*160+80, 102*160, (byte)255);
+        org.junit.Assert.assertNull(OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,123.5f,126.75f,13.75f));
+        java.util.Arrays.fill(a, 96*160, 105*160, (byte)0);
+        org.junit.Assert.assertNull(OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,123.5f,126.75f,13.75f));
+    }
 }

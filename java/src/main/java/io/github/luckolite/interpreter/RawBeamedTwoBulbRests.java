@@ -963,7 +963,9 @@ final class RawBeamedTwoBulbRests {
         float x = left + attack, next = left + span * v.get(2).positionInMeasure();
         float top = Math.min(a.pageY(), b.pageY()) * height;
         float floor = a.pageY() * height + a.staffStep() * gap * .5f;
-        if (floor < 4.5f * gap || !ruledOpeningHook(prepared, original, width, height, x, next, top, gap))
+        if (floor < 4.5f * gap || !ruledOpeningHook(prepared, original, width, height, x, next, top, gap)
+                && (priorRest == null || priorRest.durationBeats() != .5
+                    || !ruledOpeningHook(prepared, original, width, height, x, next, top, gap, true)))
             return null;
         var glyph = dyadPrefixInk(labels, prepared, original, width, height, left, attack, floor,
                 gap, false, false, false, true);
@@ -2061,15 +2063,23 @@ final class RawBeamedTwoBulbRests {
     // narrow rule on both sides and a distinct continuous primary beam.
     static boolean ruledOpeningHook(byte[] a, byte[] b, int w, int h,
             float x, float next, float top, float gap) {
+        return ruledOpeningHook(a,b,w,h,x,next,top,gap,false);
+    }
+
+    // Rectification can erase one sample of the rule beside the stem. Keep the
+    // depth and rail thresholds, but cover the whole pixel at the probe edge.
+    static boolean ruledOpeningHook(byte[] a, byte[] b, int w, int h,
+            float x, float next, float top, float gap, boolean coverEdge) {
         if (a == null || b == null || a == b || a.length != (long) w*h || b.length != a.length
                 || !(gap >= 9 && gap <= 26 && x >= gap && next + gap < w
                 && next-x >= 2.2f*gap && next-x <= 4*gap && top > 5*gap && top < h)) return false;
-        int radius = Math.round(.42f*gap);
+        int radius = coverEdge ? (int)Math.ceil(.42f*gap) : Math.round(.42f*gap);
         for (int stem = Math.round(x+.40f*gap); stem <= Math.round(x+.9f*gap); stem++) {
             for (int y = Math.round(top-3*gap); y <= Math.round(top-1.7f*gap); y++) {
                 int left = stem - Math.round(.56f*gap), near = stem + Math.round(.25f*gap);
                 int end = stem + Math.round(.55f*gap), far = stem + Math.round(1.18f*gap);
                 int l = depth(a,b,w,left,y,radius), r = depth(a,b,w,far,y,radius);
+                if (coverEdge && l == 0) l = depth(a,b,w,left-1,y,radius);
                 if (l < 1 || r < 1 || Math.max(l,r) > .33f*gap) continue;
                 int need = Math.max(Math.round(.45f*gap), Math.max(l,r)+Math.round(.24f*gap));
                 int col = near;

@@ -13,6 +13,11 @@ public class FlatHeaderNaturalOwnershipTest {
 
     private int count(boolean secondBridge, boolean sourceBridge, boolean natural,
             boolean interruptedInk) throws Exception {
+        return count(secondBridge,sourceBridge,natural,interruptedInk,false);
+    }
+
+    private int count(boolean secondBridge, boolean sourceBridge, boolean natural,
+            boolean interruptedInk, boolean joined) throws Exception {
         var f = new JoinedSignatureSharpTest();
         for (int x = 100; x <= 102; x++)
             for (int y = 95; y <= 134; y++) f.ink(x, y, 3);
@@ -33,6 +38,12 @@ public class FlatHeaderNaturalOwnershipTest {
                 for (int y = 111; y <= 146; y++)
                     if (y < 139 || y > 144) f.gray[y * W + x] = 0;
             for (int y = 128; y < 136; y++) f.gray[y * W + 131] = 0;
+        }
+        if (joined) {
+            for (int x=120;x<=123;x++) for (int y=130;y<=151;y++) {
+                f.ink(x,y,3);
+                if (y>=138 && y<=145) f.gray[y*W+x]=(byte)174;
+            }
         }
         byte[] source = f.gray.clone();
         if (!sourceBridge)
@@ -73,5 +84,10 @@ public class FlatHeaderNaturalOwnershipTest {
     public void recoveredInkCannotOutvoteAnOwnedNatural() throws Exception {
         assertEquals(1, count(true, true, true, true));
         assertEquals(2, count(true, false, true, true));
+    }
+
+    @Test public void denseNaturalNeedsIndependentConnectors() throws Exception {
+        assertEquals(1,count(true,true,true,false,true));
+        assertEquals(2,count(true,false,true,false,true));
     }
 }
