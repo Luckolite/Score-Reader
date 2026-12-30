@@ -200,6 +200,42 @@ final class BeamStripEvidence {
         return left >= 1 && right >= 1 && left + right >= 4;
     }
 
+    // A semantic island may cover the gap between rails where a staff rule
+    // crosses both. Keep their pixels for the stems, but reject the island
+    // when both thick strips and the channel continue past a whole head.
+    static boolean betweenRails(byte[] labels, byte[] gray, byte[] raw,
+            int w, int h, float cx, float cy, float gap) {
+        if (!(gap >= 10 && gap <= 26) || gray == null || raw == null || raw == gray
+                || labels == null || labels.length != (long) w * h
+                || gray.length != labels.length || raw.length != labels.length) return false;
+        int x = Math.round(cx), y = Math.round(cy);
+        int start = -Math.round(.34f * gap), end = Math.round(2.7f * gap), n = end - start + 1;
+        if (x <= end || x + end >= w || y < gap * 2.2f || y + gap * 2.2f >= h) return false;
+        int rail = Math.round(.4f * gap) * w, edge = Math.round(1.05f * gap) * w;
+        for (int side = 1; side >= -1; side -= 2) {
+            for (int tilt = -6; tilt <= 6; tilt++) {
+                int symbols = 0, clear = 0, above = 0, below = 0, thick = 0;
+                int i = start;
+                for (; i <= end; i++) {
+                    int at = (y + Math.round(i * tilt * .05f)) * w + x + side * i;
+                    int a = at - rail, b = at + rail;
+                    if ((gray[a] & 255) >= 150 || (raw[a] & 255) >= 150
+                            || (gray[b] & 255) >= 150 || (raw[b] & 255) >= 150) break;
+                    if (labels[a] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                    if (labels[b] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                    if (band(gray, raw, a, w) && band(gray, raw, b, w)) thick++;
+                    int ink = Math.max(raw[a] & 255, raw[b] & 255);
+                    if ((gray[at] & 255) > 90 && (raw[at] & 255) > ink + 45) clear++;
+                    if ((gray[at - edge] & 255) > 170 && (raw[at - edge] & 255) > ink + 75) above++;
+                    if ((gray[at + edge] & 255) > 170 && (raw[at + edge] & 255) > ink + 75) below++;
+                }
+                if (i > end && symbols >= 1.50f * n && thick >= .88f * n
+                        && clear >= .40f * n && Math.max(above, below) >= .85f * n) return true;
+            }
+        }
+        return false;
+    }
+
     static int rails(byte[] gray, byte[] raw, int width, int height, float cx, float cy, float gap) {
         if (!(gap >= 12) || raw == null || gray == null || raw == gray || raw.length != gray.length
                 || gray.length != (long) width * height) return 0;

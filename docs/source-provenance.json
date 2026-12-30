@@ -1814,6 +1814,19 @@
     }
   },
   "files": {
+    "MeasuredTailEdgeTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasuredTailEdgeTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasuredTailEdgeTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired staff endpoint and beam controls with matching source after namespace normalization.",
+      "source_sha256": "c7375deaa1d528c6733af73bb1df49a60e797519129d57f48b3398e1d3d2158e",
+      "source_normalized_sha256": "c7375deaa1d528c6733af73bb1df49a60e797519129d57f48b3398e1d3d2158e",
+      "standalone_sha256": "9093de81ddf221644807da4f7d36ac2e1fbcbffa7a72cde0745b773dd3a7844b",
+      "standalone_normalized_sha256": "9093de81ddf221644807da4f7d36ac2e1fbcbffa7a72cde0745b773dd3a7844b",
+      "reviewed_app_commit": "bc466c0f8b03f965a0d54f4c1d1cf1d075180cfe",
+      "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership."
+    },
     "StemOwnedBeamTipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemOwnedBeamTipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StemOwnedBeamTipTest.java",
@@ -3705,35 +3718,37 @@
     },
     "BeamStripEvidenceTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BeamStripEvidenceTest.java",
-      "source_sha256": "c248c83eaf256bc6601560ac39a7764d3aec8c40e8f85cc6f94ab218989b4170",
-      "source_normalized_sha256": "852558738080c165613155ae6ed200a3cd08135fedfe0d5ae1cc3b1734b63105",
+      "source_sha256": "1b541e7b76ff597de65a33a7640e8ba2e7f122a0f1fdfca4ce7a3c405108c58d",
+      "source_normalized_sha256": "1b541e7b76ff597de65a33a7640e8ba2e7f122a0f1fdfca4ce7a3c405108c58d",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/BeamStripEvidenceTest.java",
-      "standalone_sha256": "055d94658dccc9ebf7fd5a67167e3e5e787913b3f4ba0260449fc528452ff4f2",
-      "standalone_normalized_sha256": "07ec8b4a16ea3ab9e2b11438b751aa67985f74ba141d3eee863e59a99e369e95",
+      "standalone_sha256": "5a461e33519df7cf2a3bef921f131e1ef62bfcb34ba60fc9471c29e0000efd1e",
+      "standalone_normalized_sha256": "5a461e33519df7cf2a3bef921f131e1ef62bfcb34ba60fc9471c29e0000efd1e",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "47180d9a0205d05650a5338b24574db12ae5a2da",
+      "reviewed_app_commit": "bc466c0f8b03f965a0d54f4c1d1cf1d075180cfe",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Procedural paired controls for BeamStripEvidence.",
       "structural_ink_review": "Protect filled and hollow heads at line intersections, chords, faint ink and multiple staff scales.",
-      "sequence34_review": "Procedural paired controls for BeamStripEvidence."
+      "sequence34_review": "Procedural paired controls for BeamStripEvidence.",
+      "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership."
     },
     "BeamStripEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamStripEvidence.java",
-      "source_sha256": "e5b246d06cb93005a5ebc5eba8101dc35dca108eaa3cad7794fe4a656809f9f2",
-      "source_normalized_sha256": "e5b246d06cb93005a5ebc5eba8101dc35dca108eaa3cad7794fe4a656809f9f2",
+      "source_sha256": "fa4b98c3212b174da3dd7a10964d13af162ea4701ce7bc231fa33f326a458b05",
+      "source_normalized_sha256": "fa4b98c3212b174da3dd7a10964d13af162ea4701ce7bc231fa33f326a458b05",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamStripEvidence.java",
-      "standalone_sha256": "feababee0324a45fe65895edaef935e74476efc3bf5c259e83dec6ccde50bd5c",
-      "standalone_normalized_sha256": "feababee0324a45fe65895edaef935e74476efc3bf5c259e83dec6ccde50bd5c",
+      "standalone_sha256": "1fa0525769c90f5419045698a98069728c93f337dd60b313b96ab24c43ec6d78",
+      "standalone_normalized_sha256": "1fa0525769c90f5419045698a98069728c93f337dd60b313b96ab24c43ec6d78",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "29e39f988f98816e730ecd72720e5ae8f325179d",
+      "reviewed_app_commit": "bc466c0f8b03f965a0d54f4c1d1cf1d075180cfe",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Compare identical beam-end and stem evidence on the original and prepared images.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of BeamStripEvidence.",
       "structural_ink_review": "Reject candidate heads only when long horizontal or vertical runs account for the ink on both views. Single-raster horizontal proof requires two thresholds.",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of BeamStripEvidence.",
       "sequence69_review": "Reviewed corresponding optical and timing changes in both implementations of BeamStripEvidence.",
-      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths."
+      "accuracy_review": "Preserve independently open seconds. Verify tapered beam ends and paired 6/8 copies. Keep repeats at written edges and preserve TAB release lengths.",
+      "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership."
     },
     "BarlineOctaveRibbonTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BarlineOctaveRibbonTest.java",
@@ -9732,15 +9747,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "ccac0a266843b0d1337b4e606aa606e2a3f41fe3542c809aa835f12989fede17",
+      "source_sha256": "035e75d07175a100e1d1f9d46c0e522569199d5878c25578c4840dc338d9f4ad",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "ccac0a266843b0d1337b4e606aa606e2a3f41fe3542c809aa835f12989fede17",
+      "source_normalized_sha256": "035e75d07175a100e1d1f9d46c0e522569199d5878c25578c4840dc338d9f4ad",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "5f1a1467388a1e5e3258240417cde87d650b8d8ac9be4cd3d7e025571971a431",
+      "standalone_sha256": "2cd17a1b667e1a18efb4b4f22f055d1810202b97616a8c68c55405c1d4325eee",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "ab002c61b284d090919460b8825c57e9d1959273",
+      "reviewed_app_commit": "bc466c0f8b03f965a0d54f4c1d1cf1d075180cfe",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9751,7 +9766,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "5f1a1467388a1e5e3258240417cde87d650b8d8ac9be4cd3d7e025571971a431",
+      "standalone_normalized_sha256": "2cd17a1b667e1a18efb4b4f22f055d1810202b97616a8c68c55405c1d4325eee",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10016,7 +10031,8 @@
       "opposing_stem_review": "Protect independent opposing rhythms when an interior head has no clear stem and verify curved slur paths on both rasters before excluding a beam layer.",
       "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads.",
       "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support.",
-      "opposed_shaft_and_axis_review": "Verify opposing shafts through an aligned third chord member. Require short ledger rules on both planes before using their axes for pitch and dot placement."
+      "opposed_shaft_and_axis_review": "Verify opposing shafts through an aligned third chord member. Require short ledger rules on both planes before using their axes for pitch and dot placement.",
+      "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",

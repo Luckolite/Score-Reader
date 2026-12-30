@@ -1,0 +1,93 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.*;
+import java.util.List;
+import java.util.Arrays;
+import org.junit.Test;
+
+public class MeasuredTailEdgeTest {
+    private static final int W = 360, H = 240;
+    private static final float GAP = 12, FLOOR = 155, TILT = .13f;
+    private static final int EDGE = 160;
+
+    private static byte[] rules(float shift, int count) {
+        byte[] plane = new byte[W * H];
+        Arrays.fill(plane, (byte) 247);
+        for (int x = 0; x < W; x++) {
+            for (int i = 0; i < count; i++) {
+                int y = Math.round(FLOOR + shift + (x - EDGE) * TILT - i * GAP);
+                for (int j = -1; j <= 1; j++) plane[(y + j) * W + x] = 10;
+            }
+        }
+        return plane;
+    }
+
+    private static float[] project(byte[] raw, byte[] prepared, int x, int span) {
+        var track = new StaffPitchTrack(List.of(new float[]{EDGE - span, FLOOR - span * TILT, GAP},
+                new float[]{EDGE, FLOOR, GAP}));
+        var tail = new SelectedMeasureOrigins.RegisteredPitch(track,
+                List.of(new SelectedMeasureOrigins.StaffSpan(EDGE - span, EDGE)));
+        return OmrScoreInterpreter.confirmedTailEdge(tail, prepared, raw, W, H, x, x - 7, x + 7);
+    }
+
+    @Test public void confirmsTheShortContinuationIndependentlyOfChordOrSingleNote() {
+        for (int offset : new int[]{15, 20, 25}) {
+            float[] fit = project(rules(0, 5), rules(0, 5), EDGE + offset, 100);
+            assertNotNull(fit);
+            assertEquals(FLOOR + offset * TILT, fit[0], 1f);
+            assertEquals(GAP, fit[1], .6f);
+        }
+    }
+
+    @Test public void doesNotBridgeUnconfirmedOrDistantInk() {
+        byte[] plane = rules(0, 5);
+        assertNull(project(plane, plane, EDGE + 20, 100));
+        assertNull(project(plane, rules(0, 4), EDGE + 20, 100));
+        assertNull(project(rules(4, 5), plane, EDGE + 20, 100));
+        assertNull(project(plane, rules(0, 5), EDGE + 32, 100));
+        assertNull(project(plane, rules(0, 5), EDGE + 20, 45));
+    }
+
+    private static byte[] white() {
+        byte[] p = new byte[W * H];
+        Arrays.fill(p, (byte) 247);
+        return p;
+    }
+
+    private static void dot(byte[] ink, int x, int y) {
+        for (int row = y - 2; row <= y + 2; row++)
+            Arrays.fill(ink, row*W + x - 2, row*W + x + 3, (byte) 15);
+    }
+
+    @Test public void distinguishesTwoLowerArticulationsFromALateralDot() {
+        var ink = white();
+        dot(ink, 98, 115);
+        assertFalse(OmrScoreInterpreter.advancingStaccatos(ink, W, H, 100, 100, 128, 90, GAP, TILT));
+        dot(ink, 126, 105);
+        assertTrue(OmrScoreInterpreter.advancingStaccatos(ink, W, H, 100, 100, 128, 90, GAP, TILT));
+        dot(ink, 114, 100);
+        assertFalse(OmrScoreInterpreter.advancingStaccatos(ink, W, H, 100, 100, 128, 90, GAP, TILT));
+    }
+
+    private static byte[] beam(boolean dotted, int hook) {
+        var ink = white();
+        if (dotted) dot(ink, 116, 101);
+        for (int x = 88; x <= 130; x++) {
+            int row = Math.round(100 + TILT * (x - 100));
+            for (int y = 38; y <= 44; y++) ink[(row + y)*W + x] = 14;
+            if (x > 130 - hook)
+                for (int y = 31; y <= 35; y++) ink[(row + y)*W + x] = 14;
+        }
+        return ink;
+    }
+
+    @Test public void requiresDotAndBrokenSecondaryRail() {
+        for (int length : new int[]{0, 10, 42}) {
+            assertEquals(length == 10, OmrScoreInterpreter.inclinedDownHook(
+                    beam(true, length), W, H, 100, 100, 140, 111, GAP, TILT));
+        }
+        assertFalse(OmrScoreInterpreter.inclinedDownHook(beam(false, 10), W, H, 100, 100, 140, 111, GAP, TILT));
+    }
+}

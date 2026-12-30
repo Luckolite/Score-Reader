@@ -266,4 +266,53 @@ public final class BeamStripEvidenceTest {
             assertFalse(BeamStripEvidence.solidRail(shadow, shadow.clone(), SIZE, MID, MID, 20, 150, 150));
         }
     }
+
+    @Test public void tiltedParallelRailsNeedAChannelAndSemanticInk() {
+        byte[] labels = new byte[160 * 160], prepared = new byte[labels.length], source = new byte[labels.length];
+        Arrays.fill(prepared, (byte) 247);
+        Arrays.fill(source, (byte) 148);
+        for (int x = 71; x < 130; x++) {
+            int y = 80 + Math.round(.20f * (x - 80));
+            for (int dy = -9; dy <= 9; dy++) {
+                if (Math.abs(dy) < 3 && x > 86) continue;
+                int at = y * 160 + x + dy * 160;
+                prepared[at] = 10;
+                source[at] = 32;
+                labels[at] = Math.abs(x - 80) < 6 && Math.abs(dy) < 4
+                        ? OmrMeasurePostProcessor.NOTEHEAD : OmrMeasurePostProcessor.SYMBOL;
+            }
+        }
+        assertTrue(BeamStripEvidence.betweenRails(labels, prepared, source, 160, 160, 80, 80, 14));
+        assertFalse(BeamStripEvidence.betweenRails(new byte[labels.length], prepared, source, 160, 160, 80, 80, 14));
+        assertFalse(BeamStripEvidence.betweenRails(labels, prepared, prepared, 160, 160, 80, 80, 14));
+        Arrays.fill(source, (byte) 32);
+        assertFalse(BeamStripEvidence.betweenRails(labels, prepared, source, 160, 160, 80, 80, 14));
+    }
+
+    private static float floor(int x, int y, int area, float ordinary) throws Exception {
+        var track = StaffPitchTrack.linear(300, 100, 12, 0);
+        var frame = new SelectedMeasureOrigins.PhysicalMember(new Object(), null, 12, 0, 299, 0, track);
+        frame.measuredTail = new SelectedMeasureOrigins.RegisteredPitch(track, java.util.List.of(
+                new SelectedMeasureOrigins.StaffSpan(150, 230)));
+        frame.resolvedRegions.put(new MeasureRegion(.40f, .70f, .16f, .39f), true);
+        var assigned = new OmrScoreInterpreter.Staff(42, 90, 12);
+        assigned.measuredTailFrame = frame;
+        var adjacent = new OmrScoreInterpreter.Staff(ordinary - 48, ordinary, 12);
+        var head = IncomingTieGridScenes.make("Component", area, x - 7, x + 7, y - 6, y + 6, (float) x, (float) y);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("admissionPitch", byte[].class,
+                byte[].class, int.class, int.class, assigned.getClass(), assigned.getClass(), head.getClass());
+        method.setAccessible(true);
+        byte[] ink = new byte[300 * 240];
+        Arrays.fill(ink, (byte) 255);
+        return ((float[]) method.invoke(null, new byte[ink.length], ink, 300, 240, adjacent, assigned, head))[0];
+    }
+
+    @Test public void rejectDistantLedgerOnlyAfterCheckingTheSelectedMeasuredSpan() throws Exception {
+        assertEquals(100, floor(165, 100, 145, 185), .01f);
+        assertEquals(185, floor(133, 100, 145, 185), .01f);
+        assertEquals(185, floor(222, 100, 145, 185), .01f);
+        assertEquals(185, floor(165, 103, 145, 185), .01f);
+        assertEquals(185, floor(165, 100, 18, 185), .01f);
+        assertEquals(136, floor(165, 100, 145, 136), .01f);
+    }
 }

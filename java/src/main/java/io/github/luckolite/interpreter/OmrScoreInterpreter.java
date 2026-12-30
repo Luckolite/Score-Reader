@@ -1964,6 +1964,11 @@ final class OmrScoreInterpreter {
             if (local == null) return false;
             // Rules passing through the displaced second can mimic a pair of beam strips.
             if (displacedStackHeads.contains(head)) return false;
+            if (local.count == 1 && head.maxY - head.minY + 1 <= .82f * local.gap
+                    && head.maxX - head.minX + 1 <= 1.28f * local.gap
+                    && head.area <= .75f * local.gap * local.gap
+                    && BeamStripEvidence.betweenRails(labels, gray, annotationGray, width, height,
+                            head.centerX, head.centerY, local.gap)) return true;
             int rails = BeamStripEvidence.rails(gray, annotationGray, width, height,
                     head.centerX, head.centerY, local.pitchGap);
             if (rails == 1) rejectedBeamHeads.add(head);
@@ -2953,7 +2958,7 @@ final class OmrScoreInterpreter {
             }
             if (recoveredHead != null || gray != null && physicalStaff != null) {
                 float[] frame = recoveredHead != null ? recoveredHead.phase
-                        : ownedHeadPitch(labels, gray, width, height, physicalStaff, head);
+                        : admissionPitch(labels, gray, width, height, physicalStaff, staff, head);
                 physicalStaff = new Staff(frame[0] - 4 * frame[1], frame[0], frame[1]);
                 physicalStaff.printedPhase = true;
             }
@@ -6727,7 +6732,7 @@ final class OmrScoreInterpreter {
         }
         var inclinedRests = new ArrayList<ScoreRestEvent>();
         for (var entry : restoreInclinedDyadBeams(joined, voicedNotes, labels, gray, annotationGray, width, height,
-                measures, rests, inclinedRests).entrySet()) {
+                measures, rests, inclinedRests, printedValueAdmissions, printedValueRoutes).entrySet()) {
             var repaired = entry.getKey();
             recordBeamRepair(printedValueAdmissions, printedValueRoutes, repaired,
                     entry.getValue() == 2 ? "OWNED_INCLINED_DYAD_DOUBLE_BEAM" : "OWNED_DYAD_EIGHTH", entry.getValue());
@@ -13886,10 +13891,187 @@ final class OmrScoreInterpreter {
         routes.computeIfPresent(repaired, (head, route) -> route.withCallerState(0, beams, facts));
     }
 
+    private static void inclinedHookPairs(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            byte[] gray, byte[] raw, int w, int h, IdentityHashMap<Component, List<String>> admissions,
+            IdentityHashMap<Component, PrintedValueDecision> routes) {
+        for (int i = 0; i + 1 < notes.size(); i++) {
+            var a = notes.get(i);
+            var b = notes.get(i + 1);
+            if (a.staffCount() != 1 || b.staffCount() != 1 || a.measureIndex() != b.measureIndex()
+                    || a.beamCount() != 2 || b.beamCount() != 2 || a.stemDirection() != -1
+                    || b.stemDirection() > 0 || !regularDenseBeamHead(a) || !regularDenseBeamHead(b)
+                    || a.tiedFromPrevious() || b.tiedFromPrevious()) continue;
+            var left = printed.get(i).head;
+            var right = printed.get(i + 1).head;
+            float gap = printed.get(i).staffGap;
+            float dx = right.centerX - left.centerX;
+            if (dx <= 0 || Math.abs(a.staffStep()-b.staffStep()) > 1
+                    || i > 0 && a.measureIndex() == notes.get(i-1).measureIndex()
+                            && left.centerX - printed.get(i-1).head.centerX < 1.5f * gap
+                    || i + 2 < notes.size() && a.measureIndex() == notes.get(i+2).measureIndex()
+                            && printed.get(i+2).head.centerX - right.centerX < 1.5f * gap) continue;
+            float slope = (right.centerY - left.centerY - (a.staffStep()-b.staffStep()) * gap * .5f) / dx;
+            if (Math.abs(slope) < .08f || !inclinedDownHook(gray, w, h, left.centerX,
+                    left.centerY, right.centerX, right.centerY, gap, slope)
+                    || !inclinedDownHook(raw, w, h, left.centerX, left.centerY,
+                            right.centerX, right.centerY, gap, slope)) continue;
+            notes.set(i, a.withBeamDotsAndStem(1, 1, -1, 0));
+            recordBeamRepair(admissions, routes, left, "OWNED_BACKWARD_HOOK_PAIR", 1);
+        }
+    }
+
+    // A slur can merge the written dot into the upper rule. Verify its
+    // separate core below that line, the shared beam, and the right hook.
+    static boolean inclinedDownHook(byte[] ink, int w, int h, float ax, float ay,
+            float bx, float by, float gap, float slope) {
+        if (gap < 9 || gap > 24 || ax < gap * 2 || bx + gap >= w || ay < gap
+                || Math.max(ay, by) + gap * 6 >= h || Math.abs(slope) > .25f || bx - ax < gap * 2.8f
+                || bx - ax > gap * 5.4f) return false;
+        int x0 = Math.round(ax + gap * .9f), x1 = Math.round(Math.min(ax + gap * 1.95f, bx - gap));
+        int core = Math.round(gap * .1f), side = Math.round(gap * .38f);
+        boolean dot = false;
+        for (int x = x0; x <= x1 && !dot; x++) {
+            int y = Math.round(ay + (x - ax) * slope);
+            for (int j = y - Math.round(gap * .35f); j <= y + Math.round(gap * .22f); j++) {
+                if (grayInk(ink, w, x-core, x+core, j-core, j+core, 120) < (2*core+1)*(2*core+1)*.78f
+                        || (ink[j*w+x-side] & 255) < 160 || (ink[j*w+x+side] & 255) < 160
+                        || (ink[(j+side)*w+x] & 255) < 160) continue;
+                dot = true;
+                break;
+            }
+        }
+        if (!dot) return false;
+        int l = Math.round(ax - gap * (.55f + 3.4f*slope));
+        int r = Math.round(bx - gap * (.55f + 2.9f*slope));
+        int pad = Math.round(gap * .3f);
+        int primary = 0, hook = 0;
+        for (int offset = Math.round(gap * 2.40f); offset <= gap * 4.15f; offset++) {
+            int count = 0;
+            for (int x = l + pad; x <= r - pad; x++) {
+                int y = Math.round(ay + offset + slope * (x - ax));
+                if ((ink[y*w+x] & 255) < 145) count++;
+            }
+            if (offset >= gap * 3.1f) {
+                if (count >= (r-l-2*pad+1)*.88f) primary++;
+            } else {
+                int y = Math.round(ay + offset + slope * (r - pad - ax));
+                if ((ink[y*w+r-pad] & 255) < 145 && count >= gap*.20f && count < gap*.85f) hook++;
+            }
+        }
+        return primary >= gap*.42f && primary <= gap*.78f && hook >= gap*.27f;
+    }
+
+
+    // Compare the centers along the shaft, not the page x-axis. A subdivided
+    // neighbor can lend its hook to all the notes of a dotted chord.
+    private static void inclinedDottedStacks(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            byte[] gray, byte[] raw, int w, int h, IdentityHashMap<Component, List<String>> admissions,
+            IdentityHashMap<Component, PrintedValueDecision> routes) {
+        for (int i = 0; i + 3 < notes.size(); i++) {
+            var first = notes.get(i);
+            if (first.staffCount() != 1 || first.beamCount() != 2 || first.augmentationDots() != 1
+                    || first.measureIndex() != notes.get(i + 3).measureIndex()) continue;
+            float gap = printed.get(i).staffGap;
+            var low = printed.get(i).head;
+            var mid = printed.get(i + 1).head;
+            var top = printed.get(i + 2).head;
+            var next = printed.get(i + 3).head;
+            if (!(gap >= 9 && gap <= 24 && low.centerY - top.centerY >= 2 * gap
+                    && low.centerY - top.centerY <= 6 * gap && next.centerX - top.centerX > 3 * gap
+                    && next.centerX - top.centerX < 6 * gap && mid.centerY > top.centerY
+                    && mid.centerY < low.centerY) || notes.get(i + 1).augmentationDots() != 1
+                    || notes.get(i + 3).augmentationDots() != 0
+                    || i > 0 && notes.get(i - 1).measureIndex() == first.measureIndex()
+                            && low.centerX - printed.get(i - 1).head.centerX < 1.5f * gap) continue;
+            float slope = (top.centerX - low.centerX) / (low.centerY - top.centerY);
+            if (slope < .08f || slope > .23f
+                    || Math.abs(mid.centerX - top.centerX + slope * (mid.centerY - top.centerY)) > .18f * gap)
+                continue;
+            boolean coherent = true;
+            for (int j = i; j <= i + 3; j++) {
+                var n = notes.get(j);
+                var head = printed.get(j).head;
+                if (n.staffCount() != 1 || n.stemDirection() != 1 || n.beamCount() != 2
+                        || n.crossStaffBeam() || n.tupletDivisor() != 1 || n.tiedFromPrevious()
+                        || (n.articulations() & NoteOrnament.GRACE) != 0 || n.augmentationDots() > 1
+                        || Math.abs(head.centerY - low.centerY - slope * (head.centerX - low.centerX)
+                                + (n.staffStep() - first.staffStep()) * gap * .5f) > gap * .32f)
+                    coherent = false;
+            }
+            if (!coherent || !slopedUpstem(raw, gray, w, h, top.centerX, top.centerY,
+                    low.centerX, low.centerY, gap, slope)) continue;
+            int left = Math.round(top.centerX + gap * .9f), right = Math.round(next.centerX + gap * .9f);
+            float y0 = top.centerY + gap * .75f, y1 = y0 + (right - left) * slope;
+            if (!singleBeamCore(gray, w, h, left, right, y0, y1, gap)
+                    || !singleBeamCore(raw, w, h, left, right, y0, y1, gap)) continue;
+            alignChordAttack(notes, i, i + 3);
+            for (int j = i; j < i + 3; j++) {
+                notes.set(j, notes.get(j).withBeamDotsAndStem(1, 1, 1, 0));
+                recordBeamRepair(admissions, routes, printed.get(j).head, "OWNED_INCLINED_STACK", 1);
+            }
+        }
+    }
+
+    // A tilted upstem projects the lower staccato away from its head. Follow
+    // the shaft to each detached mark before treating it as an augmentation.
+    static boolean advancingStaccatos(byte[] plane, int width, int height,
+            float x, float y, float nextX, float nextY, float gap, float slope) {
+        int left = Math.round(x - .95f * gap), right = Math.round(nextX + .85f * gap);
+        int top = Math.round(nextY + .25f * gap), end = Math.round(y + 2 * gap);
+        if (left < 0 || right >= width || top < 0 || end >= height) return false;
+        boolean first = false, second = false;
+        for (var dot : darkDotComponentsInBox(plane, width, left, right, top, end, gap, 95)) {
+            if (!floatingSmallDot(dot, gap)) continue;
+            float dx = dot.centerX - x, dy = dot.centerY - y;
+            if (dx > gap * .6f && dx < gap * 1.8f && Math.abs(dy) < gap * .85f) return false;
+            if (dy > .8f * gap && dy < 1.55f * gap && Math.abs(dx + slope * dy) < gap * .2f)
+                first = true;
+            float below = dot.centerY - nextY;
+            if (below > .8f * gap && below < 1.55f * gap
+                    && Math.abs(dot.centerX - nextX + slope * below) < gap * .2f
+                    && Math.abs(dy) < .6f * gap) second = true;
+        }
+        return first && second;
+    }
+
+    private static void alignInclinedStaccatos(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            byte[] gray, byte[] raw, int w, int h) {
+        for (int i = 0; i + 2 < notes.size(); i++) {
+            var a = notes.get(i);
+            var b = notes.get(i + 1);
+            var c = notes.get(i + 2);
+            if (a.staffCount() != 1 || b.staffCount() != 1 || c.staffCount() != 1
+                    || c.measureIndex() != a.measureIndex() || a.beamCount() != 2
+                    || b.beamCount() != 2 || c.beamCount() != 2 || a.augmentationDots() != 1
+                    || a.stemDirection() != 1 || b.stemDirection() != 1 || c.stemDirection() != 1
+                    || !regularDenseBeamHead(b) || a.crossStaffBeam() || c.crossStaffBeam()
+                    || a.tupletDivisor() != 1 || c.tupletDivisor() != 1
+                    || ((a.articulations() | c.articulations()) & NoteOrnament.GRACE) != 0) continue;
+            var low = printed.get(i).head;
+            var top = printed.get(i + 1).head;
+            var next = printed.get(i + 2).head;
+            float g = printed.get(i).staffGap;
+            float span = low.centerY - top.centerY;
+            float dx = next.centerX - low.centerX, rise = low.centerY - next.centerY;
+            if (g < 9 || g > 24 || span < g * 1.35f || span > g * 4 || dx < 1.85f*g || dx > 2.8f*g
+                    || rise < .55f*g || rise > 1.35f*g || Math.abs(span - (b.staffStep()-a.staffStep())*.5f*g) > .28f*g)
+                continue;
+            float lean = (top.centerX - low.centerX) / span;
+            if (lean < .08f || lean > .24f
+                    || dyadShaftTip(gray, raw, w, h, top, low, g, lean) < 0
+                    || !advancingStaccatos(gray, w, h, low.centerX, low.centerY, next.centerX, next.centerY, g, lean)
+                    || !advancingStaccatos(raw, w, h, low.centerX, low.centerY, next.centerX, next.centerY, g, lean))
+                continue;
+            notes.set(i, a.withBeamDotsAndStem(2, 0, 1, 0).withPositionInMeasure(b.positionInMeasure()));
+        }
+    }
+
     /** On a rolled staff both rails can overprint rules and each dyad leans with its shaft. */
     private static Map<Component, Integer> restoreInclinedDyadBeams(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
             byte[] labels, byte[] gray, byte[] raw, int w, int h, List<MeasureRegion> bars,
-            List<ScoreRestEvent> existing, List<ScoreRestEvent> recovered) {
+            List<ScoreRestEvent> existing, List<ScoreRestEvent> recovered,
+            IdentityHashMap<Component, List<String>> admissions,
+            IdentityHashMap<Component, PrintedValueDecision> routes) {
         if (gray == raw || !sameRaster(gray, raw) || gray.length != (long) w * h) return Map.of();
         var repaired = new IdentityHashMap<Component, Integer>();
         for (int i = 0; i + 3 < notes.size(); i++) {
@@ -13961,6 +14143,9 @@ final class OmrScoreInterpreter {
             i++;
         }
         dyadRestPairs(printed, notes, bars, existing, recovered, labels, gray, raw, w, h, repaired);
+        inclinedHookPairs(printed, notes, gray, raw, w, h, admissions, routes);
+        inclinedDottedStacks(printed, notes, gray, raw, w, h, admissions, routes);
+        alignInclinedStaccatos(printed, notes, gray, raw, w, h);
         return repaired;
     }
 
@@ -66225,7 +66410,7 @@ final class OmrScoreInterpreter {
                     || candidate.bottom >= ordinary.top || ordinary.top - candidate.bottom > ordinary.gap * 9) continue;
             var origin = candidate.measuredTailFrame;
             var measured = origin.measuredTail.at(head.centerX);
-            if (measured == null) measured = refitMeasuredTailGap(origin.measuredTail, head, prepared, raw, width, height);
+            if (measured == null) measured = refitMeasuredTailGap(origin, head, prepared, raw, width, height);
             if (measured == null) continue;
             float gap = measured[1], step = 2 * (measured[0] - head.centerY) / gap;
             int written = Math.round(step);
@@ -66647,12 +66832,12 @@ final class OmrScoreInterpreter {
         var frame = staff.measuredTailFrame;
         if (frame != null && frame.resolvedRegions.containsKey(measure)) {
             var phase = frame.measuredTail.at(head.centerX);
-            if (phase == null) phase = refitMeasuredTailGap(frame.measuredTail, head, prepared, raw, width, height);
+            if (phase == null)
+                phase = refitMeasuredTailGap(frame, head, prepared, raw, width, height);
             if (phase != null) {
                 float gap = phase[1], step = 2 * (phase[0] - head.centerY) / gap;
                 int slot = Math.round(step);
-                if (slot >= 0 && slot <= 8 && Math.abs(step - slot) <= .34f
-                        && head.area >= gap * gap * .25f) return phase;
+                if (measuredInterior(head.centerY, head.area, phase[0], gap)) return phase;
                 if (frame.track == frame.measuredTail.track() && slot >= -3 && slot <= 8
                         && head.area >= gap * gap * .25f && frame.measuredTail.at(head.centerX) != null) {
                     var refined = trackedLowerRules(frame.track, prepared, raw, width, height, head.centerX, phase);
@@ -66721,10 +66906,14 @@ final class OmrScoreInterpreter {
         return new float[]{phase[0] + offset[0], gap + delta};
     }
 
-    private static float[] refitMeasuredTailGap(SelectedMeasureOrigins.RegisteredPitch tail,
+    private static float[] refitMeasuredTailGap(SelectedMeasureOrigins.PhysicalMember frame,
             Component head, byte[] prepared, byte[] raw, int width, int height) {
+        var tail = frame.measuredTail;
         var spans = tail.spans();
         float x = head.centerX;
+        if (!spans.isEmpty() && x > spans.get(spans.size() - 1).right())
+            return frame.verifiedSuffix != null && frame.verifiedSuffix.at(x) != null ? null
+                    : confirmedTailEdge(tail, prepared, raw, width, height, x, head.minX, head.maxX);
         for (int i=1; i<spans.size(); i++) {
             int left = spans.get(i-1).right(), right = spans.get(i).left();
             if (x <= left || x >= right) continue;
@@ -66742,6 +66931,35 @@ final class OmrScoreInterpreter {
         }
         return null;
     }
+
+    // A divider ends a measured interval, not necessarily the printed staff.
+    // The last tangent only seeds the search. Require both images to confirm
+    // the same five rules locally before the ordinary head and ledger checks.
+    static float[] confirmedTailEdge(SelectedMeasureOrigins.RegisteredPitch tail,
+            byte[] prepared, byte[] raw, int width, int height, float x, int left, int right) {
+        var span = tail.spans().get(tail.spans().size() - 1);
+        int edge = span.right();
+        if (x <= edge || x - edge > 24 * 2.5f) return null;
+        var anchor = tail.at(edge);
+        float gap = anchor[1];
+        if (gap < 9 || gap > 24 || x - edge > gap * 2.5f || edge - span.left() < gap * 6)
+            return null;
+        int reach = Math.round(2 * gap);
+        var prior = tail.at(edge - reach);
+        float slope = (anchor[0] - prior[0]) / reach;
+        if (Math.abs(slope) < .09f || Math.abs(slope) > .25f || Math.abs(prior[1] - gap) > gap * .08f)
+            return null;
+        float floor = anchor[0] + slope * (x - edge);
+        var fit = StaffLocalRules.confirmedCurvedPhase(prepared, raw, width, height,
+                x, floor, left, right, floor, gap, slope);
+        if (fit == null || !Float.isFinite(fit.slope()) || Math.abs(fit.slope() - slope) > .055f
+                || Math.abs(fit.bottom() - floor) > gap * .13f || Math.abs(fit.gap() - gap) > gap * .08f)
+            return null;
+        // Recenter on the nearby rules before extrapolating ledger steps.
+        return trackedLowerRules(tail.track(), prepared, raw, width, height, x,
+                new float[]{fit.bottom(), fit.gap()});
+    }
+
 
     private static boolean slopedLedgerPair(byte[] raw, byte[] prepared, int width, int height,
             Component head, float[] phase, int step, StaffPitchTrack track) {
@@ -66924,6 +67142,30 @@ final class OmrScoreInterpreter {
                     && Math.abs(raw - normalized) <= gap * .12f) return true;
         }
         return false;
+    }
+
+    // A sloping end of a line can be nearer the following system's ledger
+    // frame. Consult the selected bar before rejecting a head as a stray
+    // ledger. Do not extrapolate across a break in the measured track.
+    private static float[] admissionPitch(byte[] labels, byte[] gray, int width, int height,
+            Staff physical, Staff assigned, Component head) {
+        float[] ordinary = ownedHeadPitch(labels, gray, width, height, physical, head);
+        if (physical == assigned || assigned.count != 1 || assigned.measuredTailFrame == null
+                || ordinary == null || head.centerY >= ordinary[0] - 5.8f * ordinary[1]
+                && head.centerY <= ordinary[0] + 1.8f * ordinary[1]) return ordinary;
+        var frame = assigned.measuredTailFrame;
+        float[] phase = frame.measuredTail.at(head.centerX);
+        if (phase == null || !measuredInterior(head.centerY, head.area, phase[0], phase[1])) return ordinary;
+        float x = head.centerX / width;
+        for (var bar : frame.resolvedRegions.keySet())
+            if (x >= bar.left() && x <= bar.right()) return phase;
+        return ordinary;
+    }
+
+    static boolean measuredInterior(float y, int area, float bottom, float gap) {
+        float step = 2 * (bottom - y) / gap;
+        int slot = Math.round(step);
+        return slot >= 0 && slot <= 8 && Math.abs(step - slot) <= .34f && area >= gap * gap * .25f;
     }
 
     private static float[] ownedHeadPitch(byte[] labels,byte[] gray,int width,int height,Staff staff,Component head) {
