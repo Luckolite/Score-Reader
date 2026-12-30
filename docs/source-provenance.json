@@ -2611,11 +2611,12 @@
       "solo_ledger_review": "Resolve conflicting ledger phase between solo systems using shared upstem evidence and a unique upper chord partner."
     },
     "tests/test_mixed_staff_layout.py": {
+      "silent_roster_review": "A proved lower brace keeps all three logical lanes when a printed lane carries no pitches or full rests. Android already projects every lane via MusicXmlIndependentStaffs. Synthetic cases check both voices and piano staff ownership.",
       "standalone_path": "tests/test_mixed_staff_layout.py",
       "license": "Apache-2.0",
       "origin": "Original entrance caption display and logical staff regression coverage.",
-      "standalone_sha256": "12d6849b140f2afcba8db80c5d9ec2f7d4bafca2eba204562274cd984410f3e0",
-      "standalone_normalized_sha256": "12d6849b140f2afcba8db80c5d9ec2f7d4bafca2eba204562274cd984410f3e0",
+      "standalone_sha256": "6279d4891e51300ea20cc8137c6ee70eedfa398f6e097ff8c166bda8740369dd",
+      "standalone_normalized_sha256": "6279d4891e51300ea20cc8137c6ee70eedfa398f6e097ff8c166bda8740369dd",
       "reviewed_app_commit": "8ddbd37a68a43f6c49f744ceae2e036c5177957d",
       "entrance_caption_review": "Use an evidence-bound printed voice caption for display only on verified piano to vocal roster expansion.",
       "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff."
@@ -17474,11 +17475,12 @@
       "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff."
     },
     "src/sheet_music_recognition/musicxml.py": {
+      "silent_roster_review": "A proved lower brace keeps all three logical lanes when a printed lane carries no pitches or full rests. Android already projects every lane via MusicXmlIndependentStaffs. Synthetic cases check both voices and piano staff ownership.",
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
       "reviewed_sha256": "9141cf2501e2a7a3e8f8421680c70be4ae5d9161ce9b5ce52244bf0eabb19e4a",
       "review_note": "Standalone restores a terminal Segno or Coda only at the next contiguous printed and physically bound page opening. Android joins directions by measure offset before writing destinations. Simile handling is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "29270920d93718c9d190cea2a25073e1430ef8120cefc25d2a1c3bf30f359aea",
+      "standalone_sha256": "ff5c914c7f6e6005f364c81af104c513dfb471383b7781bdf5d29c1cf85dc2b5",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -17490,7 +17492,7 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "29270920d93718c9d190cea2a25073e1430ef8120cefc25d2a1c3bf30f359aea",
+      "standalone_normalized_sha256": "ff5c914c7f6e6005f364c81af104c513dfb471383b7781bdf5d29c1cf85dc2b5",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",

@@ -132,6 +132,36 @@ class MixedStaffLayoutTests(unittest.TestCase):
             self.assertEqual(['1'] * 3 + ['2'] * 3, [n.findtext('staff') for n in measure.findall('note[pitch]')])
             self.assertEqual([str(DIVISIONS * 4)], [n.text for n in measure.findall('backup/duration')])
 
+    def test_braced_silent_lanes_keep_piano_and_direction_ownership(self):
+        for silent in ({0}, {1}, {2}, {0, 1}, {0, 2}, {1, 2}):
+            with self.subTest(silent=silent):
+                source = self.optically_braced_document()
+                page = source['pages'][0]
+                keep = [(n, e) for n, e in zip(page['score']['notes'], page['events'], strict=True)
+                        if n['staffIndex'] + 3 - n['staffCount'] not in silent]
+                page['score']['notes'] = [dict(n, positionInMeasure=e['startBeat'] % 4 / 4) for n, e in keep]
+                page['events'] = [dict(e, sourceNoteIndex=i, durationFallback=False)
+                                  for i, (_, e) in enumerate(keep)]
+                page['score']['dynamicChanges'] = [
+                    dict(measureIndex=m, positionInMeasure=0, staffCount=count, staffIndex=i,
+                         direction=0, decibels=6)
+                    for m, count in enumerate((2, 3, 3)) for i in range(count)
+                    if i + 3 - count not in silent]
+                root = self.render(source)
+                self.assertEqual(['P1', 'P2'], [p.get('id') for p in root.findall('part')])
+                voice, piano = root.findall('part')
+                self.assertEqual('brace', piano.findtext('measure/attributes/part-symbol'))
+                for lane, part in enumerate((voice, piano, piano)):
+                    for bar, measure in enumerate(part.findall('measure')):
+                        sounding = lane not in silent and (bar > 0 or lane != 0)
+                        owner = f"[staff='{lane}']" if lane else ''
+                        self.assertEqual(3 if sounding else 0, len(measure.findall('note[pitch]' + owner)))
+                        self.assertEqual(int(sounding), len(measure.findall(
+                            'direction' + owner + '/direction-type/dynamics/ff')))
+                        if lane in silent:
+                            self.assertEqual(str(4 * DIVISIONS), measure.findtext('note[rest]' + owner + '/duration'))
+
+
     def test_uniform_expanded_page_uses_system_braces_without_page_roster_hint(self):
         source = document(opening=False)
         page = source['pages'][0]

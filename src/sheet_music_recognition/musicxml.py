@@ -1153,7 +1153,13 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     # Mixed layouts lack a unique correspondence between their part numbers.
     silent_staffs = set()
     counts = {n.get('staffCount') for n in events}
-    if len(counts) == 1:
+    if braced_accompaniment:
+        # The printed systems prove the entire roster, even when no notes
+        # or measure rests survived on one lane of the continuing pair.
+        required = {(i, 3) if full_rests else i for i in range(3)}
+        silent_staffs = required.difference(staffs)
+        staffs = sorted(required.union(staffs))
+    elif len(counts) == 1:
         count = next(iter(counts))
         if (type(count) is int and 2 <= count <= 32
                 and (not full_rests or all(size == count for _, size in staffs))):
