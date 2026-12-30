@@ -1814,6 +1814,19 @@
     }
   },
   "files": {
+    "CodaGlyphInkTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CodaGlyphInkTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CodaGlyphInkTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Paired synthetic controls with the same source after namespace normalization.",
+      "source_sha256": "2f07b6ebe88d7368d6e21a2a8828aa503bc0613100b5cf4b969c44a04eed47ff",
+      "source_normalized_sha256": "2f07b6ebe88d7368d6e21a2a8828aa503bc0613100b5cf4b969c44a04eed47ff",
+      "standalone_sha256": "612b3a5bb515ac5176a74a8e4f6027d9b7dc177ee7859e0217f950cad1a6b496",
+      "standalone_normalized_sha256": "612b3a5bb515ac5176a74a8e4f6027d9b7dc177ee7859e0217f950cad1a6b496",
+      "reviewed_app_commit": "5409f6b7cf042735eb631166aa9b947087bca12e",
+      "printed_evidence_review": "Locate faint crossed rings on paired rasters and bind the destination to measured opening rails when caption height is distorted."
+    },
     "EnsembleFlatOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleFlatOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EnsembleFlatOwnershipTest.java",
@@ -8689,18 +8702,18 @@
     },
     "NavigationCodaGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationCodaGlyphs.java",
-      "source_sha256": "3861cb2128f466a840603e63e9d6ed45161a063872b05526149582cefc38a0a5",
-      "source_normalized_sha256": "3861cb2128f466a840603e63e9d6ed45161a063872b05526149582cefc38a0a5",
-      "standalone_sha256": "6e5b1c0757d0e09bb3096c021156d438d5281aabc2b22dd086e827c85352b3ed",
+      "source_sha256": "faddfbe999f9fe9cc6d10d0ee7fef3c0b59650ca6c6ba32850c37d82d77eef1c",
+      "source_normalized_sha256": "faddfbe999f9fe9cc6d10d0ee7fef3c0b59650ca6c6ba32850c37d82d77eef1c",
+      "standalone_sha256": "b00cd83e540937fa348cdeda40bef2f1601875e6c2a6bb79a3c0a5202c1419e4",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
-      "reviewed_app_commit": "adca80594f8fb61b91de2ba8852045aa23854b0e",
+      "reviewed_app_commit": "5409f6b7cf042735eb631166aa9b947087bca12e",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NavigationCodaGlyphs.java",
-      "standalone_normalized_sha256": "6e5b1c0757d0e09bb3096c021156d438d5281aabc2b22dd086e827c85352b3ed",
+      "standalone_normalized_sha256": "b00cd83e540937fa348cdeda40bef2f1601875e6c2a6bb79a3c0a5202c1419e4",
       "app_optimization_port_review": "Scans connected ink once per necessary threshold, retaining coda ownership and template checks.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "navigation_optical_review": "Both products require the source exposure to corroborate additional Coda outlines.",
-      "printed_evidence_review": "Require four enclosed counters after local contrast recovery on both exposures of a small printed return sign."
+      "printed_evidence_review": "Locate faint crossed rings on paired rasters and bind the destination to measured opening rails when caption height is distorted."
     },
     "NavigationSegnoGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationSegnoGlyphs.java",
@@ -13241,18 +13254,18 @@
     },
     "ScoreNavigationDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationDetector.java",
-      "source_sha256": "01f32f1aac2edcf31f5201b5390773e22cea00ece0fa083cd311524cf48e87ee",
-      "source_normalized_sha256": "01f32f1aac2edcf31f5201b5390773e22cea00ece0fa083cd311524cf48e87ee",
+      "source_sha256": "1826f90a29a7dcfd7d47e9388d5d9b7d5e3886aff5b0d9e2997bee425a3f1770",
+      "source_normalized_sha256": "1826f90a29a7dcfd7d47e9388d5d9b7d5e3886aff5b0d9e2997bee425a3f1770",
       "review_note": "Coalesce overlaid OCR words and resolve coincident numbered Coda labels before attaching signs. Leave independent lines and contradictory complete jumps to traversal. Skip impossible split prefixes.",
-      "standalone_sha256": "c7d0a80cf1c8e01ba04fdd0dfb6f51e23fe0da14f4eb6bd6bc6f36693761dad4",
+      "standalone_sha256": "9bb195dbdfdd7c35079c1e118e71c692bd5fde31c271da208176798cb9b36a2b",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "adca80594f8fb61b91de2ba8852045aa23854b0e",
+      "reviewed_app_commit": "5409f6b7cf042735eb631166aa9b947087bca12e",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNavigationDetector.java",
       "recognition151_review_note": "Both producers retain raised Segno destinations, PDF navigation evidence, and the shared-barline Segno rule.",
-      "standalone_normalized_sha256": "c7d0a80cf1c8e01ba04fdd0dfb6f51e23fe0da14f4eb6bd6bc6f36693761dad4",
+      "standalone_normalized_sha256": "9bb195dbdfdd7c35079c1e118e71c692bd5fde31c271da208176798cb9b36a2b",
       "shared_direction_review": "Namespace-equivalent printed navigation and owner selection. NavigationEvidencePolicy preserves numbered coda, repeat qualifier, and trailing system behavior of the paired build. ASCII separators use a direct scan. Non-ASCII text keeps the original runtime regex.",
       "navigation_optical_review": "Both products require a verified below-system suffix, prior Segno when applicable, optical trigger at a barline, and labelled Coda destination.",
-      "printed_evidence_review": "Anchor a long return only at its corroborated trailing sign and measured staff rails."
+      "printed_evidence_review": "Locate faint crossed rings on paired rasters and bind the destination to measured opening rails when caption height is distorted."
     },
     "ScoreNavigationNoteProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationNoteProjection.java",
@@ -37329,14 +37342,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CodaInstructionSymbolTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CodaInstructionSymbolTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "d53af8b28355f7c76bd592699ddad233e5ba67eb96177606ce85e88536b22fd3",
-      "source_normalized_sha256": "d53af8b28355f7c76bd592699ddad233e5ba67eb96177606ce85e88536b22fd3",
-      "standalone_sha256": "aa17e870611b4db5b7ae8851244aeda5e663857d36a62e23dc231fa52e0d170a",
-      "standalone_normalized_sha256": "aa17e870611b4db5b7ae8851244aeda5e663857d36a62e23dc231fa52e0d170a",
+      "source_sha256": "88c98d006c5a05797b3f90bfab6e7d6791b580236c9244bd7a4781419053bb40",
+      "source_normalized_sha256": "88c98d006c5a05797b3f90bfab6e7d6791b580236c9244bd7a4781419053bb40",
+      "standalone_sha256": "dd6704ed000fec0ef03a7b1a4548c4e154869c7014df19ea291e873bc84e966a",
+      "standalone_normalized_sha256": "dd6704ed000fec0ef03a7b1a4548c4e154869c7014df19ea291e873bc84e966a",
       "reviewed_source_state": "committed-app-source",
       "navigation_optical_review": "Each package verifies the same complete return and rejects incomplete optical anchors.",
-      "reviewed_app_commit": "adca80594f8fb61b91de2ba8852045aa23854b0e",
-      "printed_evidence_review": "Require four enclosed counters after local contrast recovery on both exposures of a small printed return sign."
+      "reviewed_app_commit": "5409f6b7cf042735eb631166aa9b947087bca12e",
+      "printed_evidence_review": "Locate faint crossed rings on paired rasters and bind the destination to measured opening rails when caption height is distorted."
     },
     "FlatHeaderNaturalOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlatHeaderNaturalOwnershipTest.java",

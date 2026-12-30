@@ -230,10 +230,26 @@ public final class CodaInstructionSymbolTest {
         var marks = List.of(new ScoreNavigationDetector.Glyph(CODA, 226f / w, 106f / h, 136f / h));
         assertEquals(List.of(new ScorePlaybackDirection(1, CODA)),
                 ScoreNavigationDetector.detect(words, marks, staff, bars, w, h, page, page.clone()));
+        // Small changes to the OCR box must not move a caption off its staff.
+        for (int y = 155; y <= 157; y++) {
+            var compact = new PlayingTechniqueDetector.Word("Coda", .03f, y / (float) h, .18f, (y + 36f) / h);
+            assertEquals(List.of(new ScorePlaybackDirection(1, CODA)), ScoreNavigationDetector.detect(
+                    List.of(compact), marks, staff, bars, w, h, page, page.clone()));
+        }
+        // Bounding box includes the clef. A baseline-only match would send
+        // playback to the next system.
+        var tall = new PlayingTechniqueDetector.Word("Coda", .08f, .37f, .28f, .54f);
+        var extended = new ArrayList<>(bars);
+        extended.add(new MeasureRegion(.20f, .90f, .56f, .72f));
+        var below = List.of(new PlayingTechniqueDetector.Staff(224, 272, 12, 0, 1));
+        assertEquals(List.of(new ScorePlaybackDirection(1, CODA)), ScoreNavigationDetector.detect(
+                List.of(tall), marks, below, extended, w, h, page, page.clone()));
         byte[] noSign = page.clone();
         Arrays.fill(noSign, 106 * w, 137 * w, (byte) 255);
         for (var absent : List.of(noSign, withoutRules)) {
             for (boolean first : new boolean[]{true, false}) {
+                assertTrue(ScoreNavigationDetector.detect(List.of(tall), List.of(), below, extended,
+                        w, h, first ? absent : page, first ? page : absent).isEmpty());
                 assertEquals(-1, NavigationCodaGlyphs.captionedStart(first ? absent : page, first ? page : absent,
                         w, h, bars, label.right(), label.top(), label.bottom(), new ArrayList<>()));
             }
@@ -242,6 +258,8 @@ public final class CodaInstructionSymbolTest {
         duplicate.add(bars.get(1));
         assertEquals(-1, NavigationCodaGlyphs.captionedStart(page, page.clone(), w, h, duplicate,
                 label.right(), label.top(), label.bottom(), new ArrayList<>()));
+        assertTrue(ScoreNavigationDetector.detect(List.of(tall), List.of(), below, duplicate,
+                w, h, page, page.clone()).isEmpty());
     }
     @Test
     public void measuredTiltKeepsInlineSignOnBothImages() {

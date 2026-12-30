@@ -50,4 +50,33 @@ public final class CodaGlyphInkTest {
             }
         System.out.println("PASS " + checks + " original synthetic glyph controls");
     }
+
+    private static byte[] faded(String kind) {
+        byte[] page = new byte[180 * 180];
+        Arrays.fill(page, (byte) 255);
+        byte[] glyph = draw(31, kind);
+        for (int i = 0; i < glyph.length; i++)
+            if (glyph[i] == 0) page[(50 + i / 31) * 180 + 70 + i % 31] = 90;
+        // A low-contrast halo beyond each arm shifts the lighter box.
+        for (int i = 1; i <= 7; i++) {
+            page[65 * 180 + 100 + i] = (byte) 130;
+            page[(80 + i) * 180 + 85] = (byte) 130;
+        }
+        return page;
+    }
+
+    @org.junit.Test
+    public void faintCodaRequiresBothUnlabelledOutlines() {
+        var staff = java.util.List.of(new PlayingTechniqueDetector.Staff(115, 163, 12, 0, 1));
+        var signs = NavigationCodaGlyphs.detect(faded("coda"), faded("coda"), 180, 180, staff);
+        org.junit.Assert.assertEquals(1, signs.size());
+        org.junit.Assert.assertEquals(85, Math.round(signs.get(0).centerX() * 180));
+        for (String other : new String[]{"circle", "theta", "plus", "window", "broken", "blank"}) {
+            org.junit.Assert.assertTrue(other,
+                    NavigationCodaGlyphs.detect(faded("coda"), faded(other), 180, 180, staff).isEmpty());
+            org.junit.Assert.assertTrue(other,
+                    NavigationCodaGlyphs.detect(faded(other), faded("coda"), 180, 180, staff).isEmpty());
+        }
+    }
+
 }

@@ -26,6 +26,7 @@ final class NavigationCodaGlyphs {
                 || staffs == null) return List.of();
         var result = new ArrayList<ScoreNavigationDetector.Glyph>();
         var components = new PrintedInkComponents();
+        var detail = new PrintedInkComponents();
         boolean paired = source != null && source != gray && source.length == gray.length;
         int[] levels = paired ? new int[]{80, 140, 58, 65} : new int[]{80, 140};
         for (var staff : staffs) {
@@ -51,7 +52,30 @@ final class NavigationCodaGlyphs {
                     boolean ordinaryMatch = level >= 80 && !clipped
                             && CodaGlyphInk.matches(gray, width, height, l, t, r, b, gap);
                     if (!ordinaryMatch && (!paired || !adaptive(gray, width, height, l, t, r, b, gap)
-                            || !sourceOutline(source, width, height, l, t, r, b, gap))) return true;
+                            || !sourceOutline(source, width, height, l, t, r, b, gap))) {
+                        if (!paired || level != 140 || clipped || w > 48 || h > 48
+                                || count * 5 < w * h || count * 4 > w * h * 3) return true;
+                        // The dark pass can split a faint cross, while the lighter
+                        // pass includes its halo. Rebox the same component locally.
+                        int[] box = new int[4];
+                        if (detail.scan(gray, width, l, t, endX, endY, 100, (x, y, right, bottomY, pixels) -> {
+                            if (right - x < .8f * w || bottomY - y < .8f * h || pixels * 2 < count
+                                    || right - x == w && bottomY - y == h
+                                    || !CodaGlyphInk.fits(right - x, bottomY - y, gap)
+                                    || !adaptive(gray, width, height, x, y, right - 1, bottomY - 1, gap)
+                                    || !sourceOutline(source, width, height, x, y, right - 1, bottomY - 1, gap))
+                                return true;
+                            box[0] = x;
+                            box[1] = y;
+                            box[2] = right - 1;
+                            box[3] = bottomY - 1;
+                            return false;
+                        })) return true;
+                        l = box[0];
+                        t = box[1];
+                        r = box[2];
+                        b = box[3];
+                    }
                     float cx = (l + r) * .5f / width, cy = (t + b) * .5f / height;
                     for (var prior : result) {
                         float priorY = (prior.top() + prior.bottom()) * .5f;
@@ -190,6 +214,10 @@ final class NavigationCodaGlyphs {
         return null;
     }
 
+    // Never reinterpret a side label spanning one staff as an overhead
+    // instruction on the next staff when the optical proof is incomplete.
+    static final int UNBOUND_OPENING = -2;
+
     // Check beside the opening clef. A rising or falling system can place the
     // caption directly above a different staff in the page-wide coordinates.
     static int captionedStart(byte[] gray, byte[] source, int width, int height,
@@ -197,35 +225,50 @@ final class NavigationCodaGlyphs {
             List<ScoreNavigationDetector.Glyph> marks) {
         if (gray == null || source == null || gray == source || gray.length != (long) width * height
                 || gray.length != source.length) return -1;
-        float gap = (bottom - top) * height / 3.5f;
+        float textGap = (bottom - top) * height / 3.5f;
         float y = (bottom + top) * height * .5f;
-        if (!(gap >= 6 && gap <= 48 && y > 6 * gap && y < height - 6 * gap)) return -1;
+        if (!(textGap >= 6 && textGap <= 48)) return -1;
+        float signGap = textGap;
+        boolean overlaps = false;
         int found = -1;
         ScoreNavigationDetector.Glyph sign = null;
         for (int i = 0; i < measures.size(); i++) {
             var bar = measures.get(i);
             if (i > 0 && measures.get(i - 1).left() <= bar.left()) continue;
+            if (y < bar.top() * height || y > bar.bottom() * height) continue;
+            // A caption box can include the adjacent clef. Its height then
+            // measures the header, not the type. Use the opening's geometry
+            // only as a search hint, still requiring both rails and ring.
+            boolean tall = bottom - top > (bar.bottom() - bar.top()) * .5f;
+            float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+            if (!tall && Math.abs(gap - textGap) > textGap * .25f) gap = textGap;
+            float at = tall ? (bar.top() + bar.bottom()) * height * .5f : y;
+            if (!(gap >= 6 && gap <= 48 && at > 6 * gap && at < height - 6 * gap)) continue;
             float space = (bar.left() - right) * width;
             int x = Math.round(bar.left() * width), radius = Math.round(gap * 1.4f);
-            if (space < gap * 3 || space > gap * 11 || y < bar.top() * height || y > bar.bottom() * height
+            if (space < gap * 3 || space > gap * 11
                     || x < 4 * gap || x + 2 * gap >= width) continue;
-            int a = CaptionedRepeatEdge.rowCenter(gray, width, y, gap, x - radius, x + radius);
-            int b = CaptionedRepeatEdge.rowCenter(source, width, y, gap, x - radius, x + radius);
-            if (a < 0 || b < 0 || Math.abs(a - b) > gap * .25f || Math.abs(a - y) > gap * 1.5f) continue;
+            if (tall && top * height <= at && bottom * height >= at) overlaps = true;
+            int a = CaptionedRepeatEdge.rowCenter(gray, width, at, gap, x - radius, x + radius);
+            int b = CaptionedRepeatEdge.rowCenter(source, width, at, gap, x - radius, x + radius);
+            if (a < 0 || b < 0 || Math.abs(a - b) > gap * .25f || Math.abs(a - at) > gap * 1.5f) continue;
             int center = Math.round((a + b) * .5f);
+            if (tall && (center < top * height || center > bottom * height)) continue;
             var glyph = openingSign(gray, source, width, height, x, center, gap);
             if (glyph == null) continue;
-            if (found >= 0) return -1;
+            if (found >= 0) return overlaps ? UNBOUND_OPENING : -1;
             found = i;
             sign = glyph;
+            signGap = gap;
         }
         if (sign != null) {
             var owner = sign;
+            float gap = signGap;
             marks.removeIf(mark -> mark.kind() == ScorePlaybackDirection.Kind.CODA
                     && Math.abs(mark.centerX() - owner.centerX()) * width <= gap * .5f
                     && mark.bottom() >= owner.top() && mark.top() <= owner.bottom());
         }
-        return found;
+        return found < 0 && overlaps ? UNBOUND_OPENING : found;
     }
 
     private static ScoreNavigationDetector.Glyph openingSign(byte[] gray, byte[] source, int w, int h,

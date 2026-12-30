@@ -804,6 +804,7 @@ final class ScoreNavigationDetector {
             if (symbol == null && phrase.kind() == ScorePlaybackDirection.Kind.CODA && !phrase.numbered()) {
                 int start = NavigationCodaGlyphs.captionedStart(gray, source, width, height, measures,
                         phrase.right(), phrase.top(), phrase.bottom(), marks);
+                if (start == NavigationCodaGlyphs.UNBOUND_OPENING) continue;
                 if (start >= 0) {
                     if (explicitCodaDestinations.add(start)) result.add(new ScorePlaybackDirection(start, phrase.kind()));
                     continue;
