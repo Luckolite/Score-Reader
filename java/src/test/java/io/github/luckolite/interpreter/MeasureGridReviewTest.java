@@ -9,6 +9,26 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class MeasureGridReviewTest {
+    @Test public void observationCountsWitnessesWithoutChangingTheDecision() {
+        var heads = new ArrayList<MeasureGridReview.Head>();
+        for (int i = 0; i < 20; i++) heads.add(new MeasureGridReview.Head(.05 + i * .04, .3));
+        for (int size : new int[] {17, 18, 20}) {
+            var subset = heads.subList(0, size);
+            var check = new MeasureGridReview.Observation();
+            assertEquals(MeasureGridReview.comparable(heads, subset),
+                    MeasureGridReview.comparable(heads, subset, check));
+            assertEquals(18, check.required);
+            assertEquals(size < 18 ? -1 : 18, check.matched);
+            assertEquals(size < 18 ? "headCount" : null, check.reason);
+        }
+        var shifted = new ArrayList<>(heads);
+        for (int i = 17; i < 20; i++) shifted.set(i, new MeasureGridReview.Head(.4, .6));
+        var check = new MeasureGridReview.Observation();
+        assertFalse(MeasureGridReview.comparable(heads, shifted, check));
+        assertEquals("headOverlap", check.reason);
+        assertEquals(17, check.matched);
+    }
+
     private static final int WIDTH = 400, HEIGHT = 150;
     private static final List<PlayingTechniqueDetector.Staff> STAFFS = List.of(
             new PlayingTechniqueDetector.Staff(50, 90, 10, 0, 1));

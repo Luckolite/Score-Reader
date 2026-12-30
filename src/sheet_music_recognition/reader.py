@@ -219,6 +219,10 @@ class _PreparedPage(NamedTuple):
 
 class Interpreter:
     """One reusable CPU interpreter. Use one instance per worker; calls are not thread-safe."""
+    # Optional callable receiving per-frame structural decisions on the decoding thread.
+    # Assign before reading, e.g. reader.structure_observer = records.append.
+    structure_observer = None
+
     def __init__(self, model_path=None, threads=2, *, page_layout="auto", retry_uncertain=True, _defer_model=False):
         if page_layout not in PAGE_LAYOUTS:
             raise ValueError("Invalid page layout")
@@ -998,6 +1002,12 @@ class Interpreter:
                         raise RuntimeError("Decoder failed: " + run.stderr.strip())
                 return json.loads(output.read_text(encoding="utf-8"))
 
+            trace = None
+            if self.structure_observer is not None:
+                from ._structure_trace import StructureTrace
+                trace = StructureTrace(self.structure_observer, output, page_index)
+                decode = trace.wrap(decode)
+
             # A distant sheet needs inference at paper scale. Java owns all geometry.
             # The original labels stay available when the enlarged read is inconclusive.
             request = Path(folder) / "crop.gray"
@@ -1301,6 +1311,8 @@ class Interpreter:
                             result = candidate
                 except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
                     pass
+            if trace is not None:
+                trace.finish(result)
         result["paperWhitening"] = dict(policy=RASTER_POLICY, modelSha256=PAPER_FIELD_SHA256,
                                        segmentationRasterSha256=corrected.raw_sha256,
                                        annotationRasterSha256=annotation_hash,

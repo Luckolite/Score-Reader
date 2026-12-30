@@ -76,6 +76,12 @@ public final class Main {
     }
 
     private static void decodePage(String[] args, ReviewSession session) throws Exception {
+        try (var trace = StructuralReviewTrace.open(args)) {
+            decodePage(args, session, trace);
+        }
+    }
+
+    private static void decodePage(String[] args, ReviewSession session, StructuralReviewTrace trace) throws Exception {
         var previous = session == null ? null : session.preview;
         if (session != null) session.preview = null;
         if (args.length < 5 || args.length > MAX_DECODE_ARGUMENTS || args.length % 2 != 1)
@@ -193,6 +199,7 @@ public final class Main {
                 throw new IOException("Decoder raster length differs from source");
             decoderGray = Files.readAllBytes(decoderRaster);
         }
+        trace.frame(physicalPage, width, height);
         boolean bridge = cropRequest != null || cropResponse != null;
         if (meterProof != null && (bridge || review != null))
             throw new IOException("Verified meter requires an isolated decode request");
@@ -211,12 +218,14 @@ public final class Main {
         var regions = bridge && standardRoute
                 ? ScoreLayoutMapping.regions(layoutMode == null ? "auto" : layoutMode, gray, width, height)
                 : List.<ScoreImageLayout.Region>of();
+        if (bridge && standardRoute && regions.isEmpty()) trace.event("layout", "skipped", "noProposal");
         var proposal = regions.isEmpty() ? CameraPaperBoundary.perspective(gray, width, height, probe) : null;
         boolean rescue = proposal == null;
         DistantSheet.Original source = null;
         if (standardRoute && (!regions.isEmpty()
                 || (proposal == null ? probe.pending() : proposal.distant))) {
             if (detailAvailable && cropSource == null) {
+                trace.event(regions.isEmpty() ? "camera" : "layout", "requested", "source");
                 Files.write(Paths.get(args[1]), json(Map.of("sourceRequest", true)).getBytes(StandardCharsets.UTF_8));
                 return;
             }
@@ -224,17 +233,17 @@ public final class Main {
             if (proposal == null && regions.isEmpty()) proposal = probe.verify(source, width, height);
         }
         Map<String, Object> result = regions.isEmpty()
-                ? tryCameraPage(proposal, labels, gray, decoderGray, width, height, annotations, physicalPage,
+                ? tryCameraPage(trace, "camera", proposal, labels, gray, decoderGray, width, height, annotations, physicalPage,
                         initialMeter, initialKey, standardViolin, cropRequest, cropResponse, source, rescue, autoMeter, cropReview)
-                : tryLayout(regions, gray, width, height, annotations, physicalPage, initialMeter, initialKey,
+                : tryLayout(trace, regions, gray, width, height, annotations, physicalPage, initialMeter, initialKey,
                         standardViolin, cropRequest, cropResponse, source, cropReview);
         if (result == null) {
-            result = tryCurvedCameraPage(labels, gray, decoderGray, width, height, annotations,
+            result = tryCurvedCameraPage(trace, labels, gray, decoderGray, width, height, annotations,
                     physicalPage, initialMeter, initialKey, standardViolin);
         }
         if (result == null) {
             var roll = CameraStaffRoll.detect(labels, gray, width, height);
-            result = tryCameraPage(roll, labels, gray, decoderGray, width, height, annotations,
+            result = tryCameraPage(trace, "roll", roll, labels, gray, decoderGray, width, height, annotations,
                     physicalPage, initialMeter, initialKey, standardViolin, null, null, null, false, false, null);
         }
         if (result != null && result.get("measureGridCandidate") instanceof MeasureGridReview.Evidence grid
@@ -244,21 +253,32 @@ public final class Main {
             if (review == null && cropResponse == null && !result.containsKey("pageLayout")) {
                 var raw = readFrame(labels, gray, decoderGray, width, height, annotations,
                         physicalPage, initialMeter, initialKey, standardViolin, false, meterProof);
-                if (!TablatureDecoder.hasPrintedAuthority(raw.tabs().recognized())
-                        && MeasureGridReview.strongerAcrossFrames(grid, measureGrid(raw, width, height), raw.decoded().score())) {
-                    var candidate = finishPage(raw, width, height, annotations, physicalPage,
-                            initialMeter, initialKey, standardViolin, null, raw.decoded().score());
-                    if (MeasureGridReview.comparable(sourceHeads(result, width, height),
-                            sourceHeads(candidate, width, height))) result = candidate;
+                if (TablatureDecoder.hasPrintedAuthority(raw.tabs().recognized())) {
+                    trace.primary("raw", "rejected", "tablature", grid);
+                } else {
+                    var check = trace.comparison();
+                    var evidence = measureGrid(raw, width, height);
+                    boolean accepted = false;
+                    if (MeasureGridReview.strongerAcrossFrames(grid, evidence, raw.decoded().score(), check)) {
+                        var candidate = finishPage(raw, width, height, annotations, physicalPage,
+                                initialMeter, initialKey, standardViolin, null, raw.decoded().score());
+                        accepted = MeasureGridReview.comparable(sourceHeads(result, width, height),
+                                sourceHeads(candidate, width, height), check);
+                        if (accepted) result = candidate;
+                    }
+                    trace.decision("raw", accepted, grid, evidence, check);
                 }
+            } else {
+                trace.primary("raw", "skipped", "registeredFrame", grid);
             }
             if (width >= 1024 && cropReview == null && result.containsKey("measureGridCandidate")
                     && !result.containsKey("pageLayout")) {
                 if (review != null) {
-                    var alternative = reviewPage(review, gray, width, height, annotations, physicalPage,
+                    var alternative = reviewPage(trace, review, gray, width, height, annotations, physicalPage,
                             initialMeter, initialKey, standardViolin, null, result, null, 0, null, grid);
                     if (alternative != null) result = alternative;
                 } else if (cropRequest != null || cropResponse != null) {
+                    trace.primary("grid", "requested", "detail", grid);
                     result.put("reviewRequest", true);
                     result.put("structureReviewRequested", true);
                     if (grid.omitted() > 0 && Boolean.TRUE.equals(result.get("cropAccepted")))
@@ -283,9 +303,11 @@ public final class Main {
             ReadFrame base;
             if (review != null && previous != null && reviewInput != null
                     && reviewInput.matches(previous.input())) {
+                trace.event("raw", "accepted", "reusedPreview");
                 result = previous.result();
                 base = previous.frame();
             } else {
+                trace.event("raw", "selected", "fallback");
                 base = readFrame(labels, gray, decoderGray, width, height,
                         annotations, physicalPage, initialMeter, initialKey, standardViolin, false, meterProof);
                 result = finishPage(base, width, height, annotations, physicalPage,
@@ -299,12 +321,16 @@ public final class Main {
                 int reduced = LargeStaffReview.width(score, gray, width, height);
                 var grid = base == null ? new MeasureGridReview.Evidence(0, 0) : measureGrid(base, width, height);
                 boolean needsDetail = request.needed() || reduced > 0 || grid.needsDetail();
+                trace.primary("grid", grid.needsDetail() ? "uncertain" : "retained",
+                        grid.needsDetail() ? "boundaryEvidence" : "noDetail", grid);
                 if (needsDetail && review != null) {
-                    var alternative = reviewPage(review, gray, width, height, annotations, physicalPage,
+                    var alternative = reviewPage(trace, review, gray, width, height, annotations, physicalPage,
                             initialMeter, initialKey, standardViolin, score, result, request, reduced, base, grid);
                     if (alternative != null) result = alternative;
                     else if (grid.needsDetail()) result.put("measureGridUncertain", true);
                 } else if (needsDetail && cropRequest != null) {
+                    trace.primary("retry", "requested", reduced > 0 ? "largeStaff"
+                            : grid.needsDetail() ? "grid" : "recognition", grid);
                     if (reviewInput != null) {
                         boolean retainFrame = grid.needsDetail() || request.partialRhythm() && reduced == 0
                                 && base.gray() == gray && DenseFlagClosure.hasDenseLane(base.decoded().score());
@@ -837,7 +863,7 @@ public final class Main {
         }
     }
 
-    private static Map<String,Object> reviewPage(Path response, byte[] preview, int width, int height,
+    private static Map<String,Object> reviewPage(StructuralReviewTrace trace, Path response, byte[] preview, int width, int height,
             SheetInterpreter.Annotations annotations, int physicalPage, ScoreMeterChange initial,
             int key, boolean violin, ScorePageInterpretation primary, Map<String, Object> original,
             RecognitionReview.ReviewRequest request, int reduced, ReadFrame base,
@@ -847,29 +873,35 @@ public final class Main {
         var raster = packet.raster();
         int h = raster.height();
         byte[] raw = raster.gray(), mask = raster.labels(), corrected = raster.corrected();
-        if (!TablatureDecoder.detect(raw, target, h).isEmpty()) return null;
+        if (!TablatureDecoder.detect(raw, target, h).isEmpty()) return trace.reject("retry", "tablature");
         var fresh = readFrame(mask, raw, corrected, target, h, annotations, physicalPage,
                 initial, key, violin, false);
         var candidate = finishPage(fresh, target, h, annotations, physicalPage,
                 initial, key, violin, null, fresh.decoded().score());
-        if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()) return null;
+        if (!((List<?>) candidate.get("tablatureWarnings")).isEmpty()) return trace.reject("retry", "tablature");
         var alternate = (ScorePageInterpretation) candidate.get("score");
         if (grid.needsDetail()) {
             var evidence = measureGrid(fresh, target, h);
+            var check = trace.comparison();
             boolean improvesGrid = primary != null
-                    ? MeasureGridReview.prefers(primary, grid, alternate, evidence)
-                    : MeasureGridReview.strongerAcrossFrames(grid, evidence, alternate)
+                    ? MeasureGridReview.prefers(primary, grid, alternate, evidence, check)
+                    : MeasureGridReview.strongerAcrossFrames(grid, evidence, alternate, check)
                         && MeasureGridReview.comparable(sourceHeads(original, width, height),
-                                sourceHeads(candidate, target, h));
+                                sourceHeads(candidate, target, h), check);
             if (improvesGrid) {
                 var support = packet.observation();
                 if (support != null && primary != null && base != null && base.gray() == preview
                         && fresh.gray() == raw && reduced == 0
-                        && !GridFrameWitnesses.preserves(primary, support.before(), alternate, support.after()))
+                        && !GridFrameWitnesses.preserves(primary, support.before(), alternate, support.after())) {
+                    MeasureGridReview.Observation.reject(check, "frameWitnesses");
+                    trace.decision("grid", false, grid, evidence, check);
                     return null;
+                }
+                trace.decision("grid", true, grid, evidence, check);
                 candidate.put("reviewAccepted", true);
                 return candidate;
             }
+            trace.decision("grid", false, grid, evidence, check);
         }
         if (primary == null) return null;
         var retained = physicalPage > 0 ? alternate : RecognitionReview.keepOpeningKey(primary, alternate, request, key);
@@ -878,10 +910,17 @@ public final class Main {
             candidate.put("score", alternate);
         }
         if (reduced > 0) {
-            if (!LargeStaffReview.accepts(alternate)) return null;
-        } else if (!(request.rhythm() && RecognitionReview.preferRetry(primary, alternate, initial,
-                physicalPage <= 0 && width != 2048))
-                && !RecognitionReview.preferPitch(primary, alternate, request, mask, raw, target, h)) {
+            if (!LargeStaffReview.accepts(alternate)) {
+                trace.event("retry", "rejected", "largeStaff");
+                return null;
+            }
+            trace.event("retry", "accepted", "largeStaff");
+        } else if (request.rhythm() && RecognitionReview.preferRetry(primary, alternate, initial,
+                physicalPage <= 0 && width != 2048)) {
+            trace.event("retry", "accepted", "rhythm");
+        } else if (RecognitionReview.preferPitch(primary, alternate, request, mask, raw, target, h)) {
+            trace.event("retry", "accepted", "pitch");
+        } else {
             if (request.partialRhythm() && base != null && Arrays.equals(base.gray(), preview) && fresh.gray() == raw) {
                 var before = base.decoded().score();
                 var merged = DenseFlagClosure.reconcile(before, fresh.decoded().score(),
@@ -890,6 +929,7 @@ public final class Main {
                     var partial = finishPage(base, width, height, annotations, physicalPage,
                             initial, key, violin, null, merged);
                     if (stablePartialGuide(original, partial, changedMeasures(before, merged))) {
+                        trace.event("retry", "accepted", "partialRhythm");
                         partial.put("partialReviewAccepted", true);
                         return partial;
                     }
@@ -905,6 +945,7 @@ public final class Main {
                 original.put("headReviewMeasures", List.copyOf(pending));
             }
             var disputes = PitchContextReview.rank(primary, alternate);
+            trace.event("retry", "rejected", "recognition");
             if (!disputes.isEmpty()) original.put("pitchDisputes", disputes);
             return null;
         }
@@ -975,20 +1016,21 @@ public final class Main {
         return new CameraPerspective.Rasters(mask, rectified.gray(), corrected, rectified.width(), rectified.height());
     }
 
-    private static Map<String,Object> tryLayout(List<ScoreImageLayout.Region> regions, byte[] gray,
+    private static Map<String,Object> tryLayout(StructuralReviewTrace trace, List<ScoreImageLayout.Region> regions, byte[] gray,
             int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange meter, int key, boolean violin, Path request, Path response,
             DistantSheet.Original source, Path cropReview) throws Exception {
         // Lines from adjacent pages can look like an empty six-string staff.
         // Protect real frets and recheck the entire separated image below.
         var tabs = TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords());
-        if (ScoreLayoutMapping.keepTabSource(tabs.recognized())) return null;
+        if (ScoreLayoutMapping.keepTabSource(tabs.recognized())) return trace.reject("layout", "tablature");
         var layout = ScoreLayoutMapping.prepare(regions, gray, width, height, source);
-        if (layout == null) return null;
+        if (layout == null) return trace.reject("layout", "geometry");
         var page = layout.raster;
-        if (TablatureDecoder.hasPrintedAuthority(page.gray(), page.width(), page.height(), List.of())) return null;
+        if (TablatureDecoder.hasPrintedAuthority(page.gray(), page.width(), page.height(), List.of())) return trace.reject("layout", "tablature");
         if (request != null) {
             Files.write(request, page.gray(), StandardOpenOption.CREATE_NEW);
+            trace.event("layout", "requested", "crop");
             return Map.of("cropRequest", List.of(page.width(), page.height()));
         }
         page = supplied(page, response);
@@ -996,18 +1038,20 @@ public final class Main {
             var result = decodePage(page.labels(), page.gray(), page.corrected(), page.width(), page.height(),
                     layout.rectify(annotations), physicalPage, meter, key, violin, true, null);
             var score = (ScorePageInterpretation) result.get("score");
-            if (!CameraPaperBoundary.acceptsRectified(score) || !layout.supports(score)
-                    || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
+            if (!CameraPaperBoundary.acceptsRectified(score)) return trace.reject("layout", "geometry", result);
+            if (!layout.supports(score)) return trace.reject("layout", "regionSupport", result);
+            if (!((List<?>) result.get("tablatureWarnings")).isEmpty()) return trace.reject("layout", "tablature", result);
             // Compare in reading order, before projecting either side of a spread.
             // A retry on the original image would mix rotated or side-by-side systems.
             if (page.width() >= 1024 && result.get("measureGridCandidate") instanceof MeasureGridReview.Evidence grid
                     && grid.needsDetail()) {
                 if (cropReview == null) {
+                    trace.primary("grid", "requested", "detail", grid);
                     result.put("reviewRequest", true);
                     result.put("structureReviewRequested", true);
                     result.put("cropStructureReviewRequested", true);
                 } else {
-                    var selected = reviewCrop(cropReview, page, score, grid, layout.rectify(annotations),
+                    var selected = reviewCrop(trace, cropReview, page, score, grid, layout.rectify(annotations),
                             physicalPage, meter, key, violin, null);
                     if (selected != null) {
                         var candidate = (ScorePageInterpretation) selected.result().get("score");
@@ -1015,37 +1059,42 @@ public final class Main {
                             layout = layout.reviewed(selected.raster());
                             score = candidate;
                             result = selected.result();
+                            trace.event("crop", "accepted", "layout");
                             result.put("cropReviewAccepted", true);
+                        } else {
+                            trace.event("crop", "rejected", "regionSupport");
                         }
                     }
                 }
             }
             CameraSourceProjection.restoreLayout(result, score, layout, width, height);
             result.put("cropAccepted", true);
+            trace.registered("layout", "accepted", "geometry", result);
             return result;
         } catch (IllegalArgumentException | IOException unusable) {
-            return null;
+            return trace.reject("layout", "unusable");
         }
     }
 
-    private static Map<String, Object> tryCameraPage(CameraPerspective camera, byte[] labels, byte[] gray,
+    private static Map<String, Object> tryCameraPage(StructuralReviewTrace trace, String route, CameraPerspective camera, byte[] labels, byte[] gray,
             byte[] decoderGray, int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange initialMeter, int initialKey, boolean standardViolin,
             Path request, Path response, DistantSheet.Original original, boolean rescue, boolean autoMeter,
             Path cropReview) throws Exception {
-        if (camera == null) return null;
+        if (camera == null) return trace.reject(route, "noProposal");
         if (TablatureDecoder.hasPrintedAuthority(
                 TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
-                        .recognized())) return null;
+                        .recognized())) return trace.reject(route, "tablature");
         // The Python host owns the model. Label-only callers retain their existing path.
         boolean fresh = camera.distant && (request != null || response != null);
         var rectified = fresh ? DistantSheet.crop(camera, gray, width, height, original)
                 : camera.rectify(labels, gray, decoderGray == null ? gray : decoderGray, width, height);
-        if (rectified == null) return null;
+        if (rectified == null) return trace.reject(route, "rectification");
         if (fresh) {
-            if (!TablatureDecoder.detect(rectified.gray(), rectified.width(), rectified.height()).isEmpty()) return null;
+            if (!TablatureDecoder.detect(rectified.gray(), rectified.width(), rectified.height()).isEmpty()) return trace.reject(route, "tablature");
             if (request != null) {
                 Files.write(request, rectified.gray(), StandardOpenOption.CREATE_NEW);
+                trace.event(route, "requested", "crop");
                 return Map.of("cropRequest", List.of(rectified.width(), rectified.height()));
             }
             rectified = supplied(rectified, response);
@@ -1057,76 +1106,84 @@ public final class Main {
             var result = decodePage(rectified.labels(), rectified.gray(), corrected,
                     rectified.width(), rectified.height(), mapped, physicalPage,
                     initialMeter, initialKey, standardViolin, true, rescueContext);
-            if (result == null) return null;
+            if (result == null) return trace.reject(route, "noScore");
             var score = (ScorePageInterpretation) result.get("score");
-            if (!CameraPaperBoundary.acceptsRectified(score)
-                    || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
+            if (!CameraPaperBoundary.acceptsRectified(score)) return trace.reject(route, "geometry", result);
+            if (!((List<?>) result.get("tablatureWarnings")).isEmpty()) return trace.reject(route, "tablature", result);
             if (fresh && cropReview != null && rectified.width() >= 1024
                     && result.get("measureGridCandidate") instanceof MeasureGridReview.Evidence grid
                     && grid.needsDetail()) {
-                var selected = reviewCrop(cropReview, rectified, score, grid, mapped, physicalPage,
+                var selected = reviewCrop(trace, cropReview, rectified, score, grid, mapped, physicalPage,
                         initialMeter, initialKey, standardViolin, rescueContext);
                 if (selected != null) {
                     result = selected.result();
                     score = (ScorePageInterpretation) result.get("score");
                     rectified = selected.raster();
+                    trace.event("crop", "accepted", "camera");
                     result.put("cropReviewAccepted", true);
                 }
             }
             CameraSourceProjection.restore(result, score, camera, width, height, rectified.width(), rectified.height());
             if (fresh) result.put("cropAccepted", true);
+            trace.registered(route, "accepted", "geometry", result);
             return result;
         } catch (IllegalArgumentException | IOException unusableGeometry) {
             // Rectification is optional. The original page remains available for decoding.
-            return null;
+            return trace.reject(route, "unusable");
         }
     }
 
     private record CropReviewResult(Map<String, Object> result, CameraPerspective.Rasters raster) {}
 
-    private static CropReviewResult reviewCrop(Path packet, CameraPerspective.Rasters primaryRaster,
+    private static CropReviewResult reviewCrop(StructuralReviewTrace trace, Path packet, CameraPerspective.Rasters primaryRaster,
             ScorePageInterpretation primary, MeasureGridReview.Evidence grid, SheetInterpreter.Annotations annotations,
             int physicalPage, ScoreMeterChange meter, int key, boolean violin, Rescue rescue) throws Exception {
         int width = primaryRaster.width(), height = primaryRaster.height();
         int target = RecognitionReview.retryWidth(width);
         try {
             var raster = readReviewRaster(packet, primaryRaster.gray(), -1, width, height, target).raster();
-            if (!TablatureDecoder.detect(raster.gray(), target, raster.height()).isEmpty()) return null;
+            if (!TablatureDecoder.detect(raster.gray(), target, raster.height()).isEmpty()) return trace.reject("crop", "tablature");
             var result = decodePage(raster.labels(), raster.gray(), raster.corrected(), target, raster.height(),
                     annotations, physicalPage, meter, key, violin, true, rescue);
-            if (result == null || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
+            if (result == null) return trace.reject("crop", "noScore");
+            if (!((List<?>) result.get("tablatureWarnings")).isEmpty()) return trace.reject("crop", "tablature", result);
             var score = (ScorePageInterpretation) result.get("score");
-            if (CameraPaperBoundary.acceptsRectified(score)
-                    && result.get("measureGridCandidate") instanceof MeasureGridReview.Evidence evidence
-                    && MeasureGridReview.prefers(primary, grid, score, evidence))
-                return new CropReviewResult(result, raster);
+            if (!CameraPaperBoundary.acceptsRectified(score)
+                    || !(result.get("measureGridCandidate") instanceof MeasureGridReview.Evidence evidence))
+                return trace.reject("crop", "geometry", result);
+            var check = trace.comparison();
+            boolean improved = MeasureGridReview.prefers(primary, grid, score, evidence, check);
+            trace.decision("cropGrid", improved, grid, evidence, check);
+            if (improved) return new CropReviewResult(result, raster);
         } catch (IllegalArgumentException | IOException unusable) {
+            trace.event("crop", "rejected", "unusable");
             // Retain the registered score and its original crop on a failed reread.
         }
         return null;
     }
 
-    private static Map<String, Object> tryCurvedCameraPage(byte[] labels, byte[] gray, byte[] decoderGray,
+    private static Map<String, Object> tryCurvedCameraPage(StructuralReviewTrace trace, byte[] labels, byte[] gray, byte[] decoderGray,
             int width, int height, SheetInterpreter.Annotations annotations, int physicalPage,
             ScoreMeterChange initialMeter, int initialKey, boolean standardViolin) throws Exception {
         var camera = CameraCurvedPaper.detect(gray, width, height);
-        if (camera == null) return null;
+        if (camera == null) return trace.reject("curved", "noProposal");
         if (TablatureDecoder.hasPrintedAuthority(
                 TablaturePlatform.prepare(gray, width, height, annotations.words(), annotations.tabWords())
-                        .recognized())) return null;
+                        .recognized())) return trace.reject("curved", "tablature");
         var rectified = camera.rectify(labels, gray, decoderGray == null ? gray : decoderGray, width, height);
-        if (rectified == null) return null;
+        if (rectified == null) return trace.reject("curved", "rectification");
         try {
             var result = decodePage(rectified.labels(), rectified.gray(), decoderGray == null ? null : rectified.corrected(),
                     width, height, camera.rectify(annotations), physicalPage,
                     initialMeter, initialKey, standardViolin, true, null);
             var score = (ScorePageInterpretation) result.get("score");
-            if (!CameraPaperBoundary.acceptsRectified(score)
-                    || !((List<?>) result.get("tablatureWarnings")).isEmpty()) return null;
+            if (!CameraPaperBoundary.acceptsRectified(score)) return trace.reject("curved", "geometry", result);
+            if (!((List<?>) result.get("tablatureWarnings")).isEmpty()) return trace.reject("curved", "tablature", result);
             CameraSourceProjection.restoreCurved(result, score, camera, width, height);
+            trace.registered("curved", "accepted", "geometry", result);
             return result;
         } catch (IllegalArgumentException | IOException unusableGeometry) {
-            return null;
+            return trace.reject("curved", "unusable");
         }
     }
 

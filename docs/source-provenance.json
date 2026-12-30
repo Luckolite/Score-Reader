@@ -1814,6 +1814,51 @@
     }
   },
   "files": {
+    "tests/test_structure_trace.py": {
+      "standalone_path": "tests/test_structure_trace.py",
+      "license": "Apache-2.0",
+      "origin": "Original structural diagnostics and regression coverage for the shared printed-reader pipeline.",
+      "standalone_sha256": "7c220054d3d2de3d38f740584035bdfd9aed3ecf0eefffe579aa9e267d201546",
+      "standalone_normalized_sha256": "7c220054d3d2de3d38f740584035bdfd9aed3ecf0eefffe579aa9e267d201546",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+    },
+    "src/sheet_music_recognition/v11print/reader11.py": {
+      "standalone_path": "src/sheet_music_recognition/v11print/reader11.py",
+      "license": "Apache-2.0",
+      "origin": "Original structural diagnostics and regression coverage for the shared printed-reader pipeline.",
+      "standalone_sha256": "7bbb580d6d2452aa3c8cf810017caf1b1250a9281c3f9d15750f3c724c734a97",
+      "standalone_normalized_sha256": "7bbb580d6d2452aa3c8cf810017caf1b1250a9281c3f9d15750f3c724c734a97",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+    },
+    "src/sheet_music_recognition/_structure_trace.py": {
+      "standalone_path": "src/sheet_music_recognition/_structure_trace.py",
+      "license": "Apache-2.0",
+      "origin": "Original structural diagnostics and regression coverage for the shared printed-reader pipeline.",
+      "standalone_sha256": "2944631e30872da39c465497eab2332b3c1349261ff83f330a7a3b3d5486a36b",
+      "standalone_normalized_sha256": "2944631e30872da39c465497eab2332b3c1349261ff83f330a7a3b3d5486a36b",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+    },
+    "java/src/test/java/io/github/luckolite/interpreter/StructuralReviewTraceTest.java": {
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StructuralReviewTraceTest.java",
+      "license": "Apache-2.0",
+      "origin": "Original structural diagnostics and regression coverage for the shared printed-reader pipeline.",
+      "standalone_sha256": "792620e1895390a4ea5ae669e35b3f2ee2abed401d246d05785ecb9aae9dc769",
+      "standalone_normalized_sha256": "792620e1895390a4ea5ae669e35b3f2ee2abed401d246d05785ecb9aae9dc769",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+    },
+    "java/src/main/java/io/github/luckolite/interpreter/StructuralReviewTrace.java": {
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StructuralReviewTrace.java",
+      "license": "Apache-2.0",
+      "origin": "Original structural diagnostics and regression coverage for the shared printed-reader pipeline.",
+      "standalone_sha256": "eb1b21adaa2e6b8138b3ab6d4929212595fd7407972783e05fd164b8a4a226e5",
+      "standalone_normalized_sha256": "eb1b21adaa2e6b8138b3ab6d4929212595fd7407972783e05fd164b8a4a226e5",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+    },
     "tests/test_chord_review.py": {
       "standalone_path": "tests/test_chord_review.py",
       "license": "Apache-2.0",
@@ -2690,36 +2735,38 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "cb130cda48703d4f6e3fa4af4fee3b67b7632eb5879e46a8b7d3d2f5082e0543",
-      "standalone_sha256": "10df5f68e50aa5aa47100ab3f63226b7cf02cb84fb9765051440b41f5b13396b",
-      "reviewed_app_commit": "86ba50e054d367523305a0853b8941cb7488a635",
+      "source_sha256": "4aa80a06b3d9e764e39ac582d9c7e6ca33444f8ac30757341837de04b7fbd716",
+      "standalone_sha256": "77b4b3b6c5b98a486e0921117c2e0f29b79feadc72c3e2da8a0a1c48e2314bae",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
       "review_note": "The paired grid review fits every selected staff along a connected original-ink divider and checks staff spacing, shaft continuity and head ownership before proposing a missing cut.",
       "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "registered_route_review": "Local rail revalidation and source-backed recovery of a missing divider even when a wrong divider keeps the count unchanged.",
-      "source_normalized_sha256": "cb130cda48703d4f6e3fa4af4fee3b67b7632eb5879e46a8b7d3d2f5082e0543",
-      "standalone_normalized_sha256": "10df5f68e50aa5aa47100ab3f63226b7cf02cb84fb9765051440b41f5b13396b",
+      "source_normalized_sha256": "4aa80a06b3d9e764e39ac582d9c7e6ca33444f8ac30757341837de04b7fbd716",
+      "standalone_normalized_sha256": "77b4b3b6c5b98a486e0921117c2e0f29b79feadc72c3e2da8a0a1c48e2314bae",
       "registered_staff_grid_review": "Structural review continues using the same finite-end rule through the shared evidence helper.",
       "localized_multirest_review": "Only logical boundaries inside an identical printed rest box are exempt from structural review.",
       "photo_geometry_review": "Compare head coverage using one-to-one assignments independent of order, preserving typed witnesses on registered standalone frame retries.",
       "layout_grid_review": "Compare source-registered row and staff ownership across grid candidates and reject concentrated note losses with intact local anchors.",
-      "multi_rest_grid_review": "Require preserved staff, span and position of printed multi-measure rests during structural retries. Independent cuts may still improve."
+      "multi_rest_grid_review": "Require preserved staff, span and position of printed multi-measure rests during structural retries. Independent cuts may still improve.",
+      "structural_trace_review": "Use the same boundary, run and multi-rest checks in traced and regular reads. Host observers never alter score or guide serialization."
     },
     "MeasureGridReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasureGridReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasureGridReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "c6da59b71842ef0d6d83ee4d57e512514c361ee6fe56e336732030d23d63d2f0",
-      "standalone_sha256": "2325f27e248db17b80da528cf932695a4f4640547a9116211cf0c48256e0378e",
-      "reviewed_app_commit": "86ba50e054d367523305a0853b8941cb7488a635",
+      "source_sha256": "9ff74c73f1e25e0bbcab2161e7cfd7e11bffa178fd0486aa10158cc588d78005",
+      "standalone_sha256": "a49d874cd7262d99148f8f038d93acca133b0e19a3bc88c42157b78f1412eb74",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
       "review_note": "Paired controls cover true missing single, paired and ensemble dividers, including failed source connection, unregistered middle staff and off-axis branch.",
       "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "registered_route_review": "Original angled, locally displaced staff proof and same-count boundary swap with prepared-only and crease counterexamples.",
-      "source_normalized_sha256": "c6da59b71842ef0d6d83ee4d57e512514c361ee6fe56e336732030d23d63d2f0",
-      "standalone_normalized_sha256": "2325f27e248db17b80da528cf932695a4f4640547a9116211cf0c48256e0378e",
+      "source_normalized_sha256": "9ff74c73f1e25e0bbcab2161e7cfd7e11bffa178fd0486aa10158cc588d78005",
+      "standalone_normalized_sha256": "a49d874cd7262d99148f8f038d93acca133b0e19a3bc88c42157b78f1412eb74",
       "localized_multirest_review": "The paired fixture checks that an actual collapsed rest does not hide a missing divider elsewhere.",
       "photo_geometry_review": "Paired synthetic regression for MeasureGridReviewTest.",
       "layout_grid_review": "Compare source-registered row and staff ownership across grid candidates and reject concentrated note losses with intact local anchors.",
-      "multi_rest_grid_review": "Require preserved staff, span and position of printed multi-measure rests during structural retries. Independent cuts may still improve."
+      "multi_rest_grid_review": "Require preserved staff, span and position of printed multi-measure rests during structural retries. Independent cuts may still improve.",
+      "structural_trace_review": "Use the same boundary, run and multi-rest checks in traced and regular reads. Host observers never alter score or guide serialization."
     },
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",
@@ -16321,10 +16368,10 @@
       "reviewed_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "523c2b89d363c8170271aae299f21e3ff69844fca91bc143b8800e336077f705",
+      "standalone_sha256": "54ecce568a426ce258eaf49099df6b1c9f7c0e1bdd4e20eb1461d628aceb9c60",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
-      "reviewed_app_commit": "86ba50e054d367523305a0853b8941cb7488a635",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
       "reviewed_app_state": "Reviewed recognition99 source committed; cumulative matched rollout deferred during active goal.",
       "tablature_platform_owner_review": {
         "baseline_sha256": "12075e4c958c8fc3a8a1552f8e538912a915a3bfb33f01964dfd96cbe8d0c1aa",
@@ -16336,7 +16383,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "523c2b89d363c8170271aae299f21e3ff69844fca91bc143b8800e336077f705",
+      "standalone_normalized_sha256": "54ecce568a426ce258eaf49099df6b1c9f7c0e1bdd4e20eb1461d628aceb9c60",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -16354,7 +16401,8 @@
       "frame_support_review": "The written-span adapter is unchanged. Reader Main separately validates the observed review frame and matches typed noteheads before accepting a revised grid.",
       "photo_meter_review": "Scope source meter requests to the accepted camera frame and retain the original input fingerprint. The guide writer stays unchanged.",
       "layout_grid_review": "Reader reviews uncertain layout rasters in the same reading order before projecting positions and checks local runs in camera comparisons. App uses ScoreLayoutReader for its cut, orientation and projection.",
-      "multi_rest_grid_review": "Use the same conservative cross-frame admission for raw and detail scans when silent measure positions are not registered."
+      "multi_rest_grid_review": "Use the same conservative cross-frame admission for raw and detail scans when silent measure positions are not registered.",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -24033,11 +24081,11 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "86ba50e054d367523305a0853b8941cb7488a635",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "523c2b89d363c8170271aae299f21e3ff69844fca91bc143b8800e336077f705",
-      "standalone_normalized_sha256": "523c2b89d363c8170271aae299f21e3ff69844fca91bc143b8800e336077f705",
+      "standalone_sha256": "54ecce568a426ce258eaf49099df6b1c9f7c0e1bdd4e20eb1461d628aceb9c60",
+      "standalone_normalized_sha256": "54ecce568a426ce258eaf49099df6b1c9f7c0e1bdd4e20eb1461d628aceb9c60",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
@@ -24056,7 +24104,8 @@
       "upstream_ownership_review": "The written-span adapter is unchanged. Reader Main separately validates the observed review frame and matches typed noteheads before accepting a revised grid.",
       "photo_meter_review": "Scope source meter requests to the accepted camera frame and retain the original input fingerprint. The guide writer stays unchanged.",
       "layout_grid_review": "Reader reviews uncertain layout rasters in the same reading order before projecting positions and checks local runs in camera comparisons. App uses ScoreLayoutReader for its cut, orientation and projection.",
-      "multi_rest_grid_review": "Use the same conservative cross-frame admission for raw and detail scans when silent measure positions are not registered."
+      "multi_rest_grid_review": "Use the same conservative cross-frame admission for raw and detail scans when silent measure positions are not registered.",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -27388,9 +27437,9 @@
       "source_sha256": "3485eadf3c20b94d12d504bdd3a6f36458f31fd60ca75a4ca8ea6faeac4f6bec",
       "source_normalized_sha256": "3485eadf3c20b94d12d504bdd3a6f36458f31fd60ca75a4ca8ea6faeac4f6bec",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "735a4f0d506d29cdd8892710e34630b29946829fde9949196c7a22645ce0ae65",
-      "standalone_normalized_sha256": "735a4f0d506d29cdd8892710e34630b29946829fde9949196c7a22645ce0ae65",
-      "reviewed_app_commit": "7496c85cce74720ff6ec155a611fd7866d6c22b2",
+      "standalone_sha256": "201859beabb4e2a2b095eb1e1e2a22ba25ac36d2237a101ba653f550ebb05aa4",
+      "standalone_normalized_sha256": "201859beabb4e2a2b095eb1e1e2a22ba25ac36d2237a101ba653f550ebb05aa4",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
@@ -27408,7 +27457,8 @@
       "photo_meter_review": "Reader verifies the selected camera crop and its meter response. Android and Windows read those selected cells directly via OriginalMeterCells.",
       "navigation_band_review": "Forward existing decoder and OCR asset paths for Windows printed pages and previews.",
       "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
-      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation."
+      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation.",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -35950,20 +36000,21 @@
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "735a4f0d506d29cdd8892710e34630b29946829fde9949196c7a22645ce0ae65",
-      "standalone_normalized_sha256": "735a4f0d506d29cdd8892710e34630b29946829fde9949196c7a22645ce0ae65",
+      "standalone_sha256": "201859beabb4e2a2b095eb1e1e2a22ba25ac36d2237a101ba653f550ebb05aa4",
+      "standalone_normalized_sha256": "201859beabb4e2a2b095eb1e1e2a22ba25ac36d2237a101ba653f550ebb05aa4",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
       "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
       "review_note": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
-      "reviewed_app_commit": "7496c85cce74720ff6ec155a611fd7866d6c22b2",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
       "auto_contrast_roster_review": "On both V4 host routes, a failed pair of light-ink system crops can request one bounded contrast recheck. Both attempts retain original crop pixels and use the same merge proof.",
       "source_sha256": null,
       "source_normalized_sha256": null,
       "frame_support_review": "The existing worker invokes printed_page.py. Reader validates observed support and restores registered short-strip predictions in the original page coordinates.",
       "photo_meter_review": "Reader verifies the selected camera crop and its meter response. Android and Windows read those selected cells directly via OriginalMeterCells.",
       "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
-      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation."
+      "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation.",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
     },
     "tests/test_recognition_review.py": {
       "standalone_path": "tests/test_recognition_review.py",
@@ -36418,14 +36469,15 @@
       "source_path": "tools/native-worker/printed_page.py",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "b75b430293ed7b8fdf397763add77ca96f2b18c06e5df48ce1cb1fb27775b401",
-      "source_normalized_sha256": "b75b430293ed7b8fdf397763add77ca96f2b18c06e5df48ce1cb1fb27775b401",
+      "source_sha256": "0b03c87944ada757739e690ccf8d67fa39e14374ce2fb3c429a0ddbf2ffb8a6e",
+      "source_normalized_sha256": "0b03c87944ada757739e690ccf8d67fa39e14374ce2fb3c429a0ddbf2ffb8a6e",
       "review_note": "Both app hosts share the V4 advisory note, rhythm and tempo extraction outside guide bytes. The standalone publishes the original diagnostic bars in its JSON page.",
-      "reviewed_app_commit": "da375ee77322b96048b57a6da0002f513b9207b1",
+      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
       "curled_roster_transport_review": "Android and desktop guide ingress retain the page-level source brace witness. Standalone retains the same witness in its JSON page.",
       "runtime_validation_review": "Reviewed app V4 tile and paper-field transport checks. Paper output is validated by the same standalone helper on both app hosts.",
       "upstream_ownership_review": "Android and Windows keep unknown page identity through registration before applying their existing page defaults. Both use the shared Reader V4 strip preparation and observed-support transport.",
-      "navigation_band_review": "Use the Reader core first in the Java classpath and attach the local OCR provider for Windows printed pages."
+      "navigation_band_review": "Use the Reader core first in the Java classpath and attach the local OCR provider for Windows printed pages.",
+      "structural_trace_review": "Use the same boundary, run and multi-rest checks in traced and regular reads. Host observers never alter score or guide serialization."
     },
     "GenerateGuideSources.java": {
       "source_path": "tools/guide-sources/GenerateGuideSources.java",

@@ -120,4 +120,7 @@ class Reader11(Reader10):
                 test = Path(d) / "candidate.musicxml"
                 emit(result, test)
                 dst.write_bytes(test.read_bytes())
+            if self.structure_observer is not None:
+                from .._structure_trace import emit as observe
+                observe(self.structure_observer, route="host", disposition="selected", reason=self.choice)
             return result

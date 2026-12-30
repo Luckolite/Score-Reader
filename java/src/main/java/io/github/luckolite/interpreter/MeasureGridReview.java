@@ -343,11 +343,31 @@ final class MeasureGridReview {
         return false;
     }
 
+    // One comparison only. Matching stops at the threshold or as soon as it
+    // becomes unreachable, so matched is a witness count, not a maximum.
+    static final class Observation {
+        String reason;
+        int required = -1, matched = -1;
+
+        static boolean reject(Observation observation, String reason) {
+            if (observation != null) observation.reason = reason;
+            return false;
+        }
+    }
+
     static boolean prefers(ScorePageInterpretation primary, Evidence original,
             ScorePageInterpretation candidate, Evidence alternate) {
-        return stronger(original, alternate, candidate.measures()) && !candidate.measures().isEmpty()
-                && candidate.notes().size() >= 12 && preservesMultiRests(primary, candidate)
-                && comparable(heads(primary), heads(candidate));
+        return prefers(primary, original, candidate, alternate, null);
+    }
+
+    static boolean prefers(ScorePageInterpretation primary, Evidence original,
+            ScorePageInterpretation candidate, Evidence alternate, Observation observation) {
+        if (!stronger(original, alternate, candidate.measures()))
+            return Observation.reject(observation, "boundaryEvidence");
+        if (candidate.measures().isEmpty() || candidate.notes().size() < 12)
+            return Observation.reject(observation, "sparseCandidate");
+        if (!preservesMultiRests(primary, candidate)) return Observation.reject(observation, "multiRest");
+        return comparable(heads(primary), heads(candidate), observation);
     }
 
     // Matching note heads cannot protect silent measures. Only compare printed rest
@@ -368,9 +388,16 @@ final class MeasureGridReview {
     }
 
     static boolean strongerAcrossFrames(Evidence original, Evidence alternate, ScorePageInterpretation candidate) {
-        return !original.hasMultiRest() && candidate.multiRestGroups().isEmpty()
-                && !candidate.measures().isEmpty() && candidate.notes().size() >= 12
-                && stronger(original, alternate, candidate.measures());
+        return strongerAcrossFrames(original, alternate, candidate, null);
+    }
+
+    static boolean strongerAcrossFrames(Evidence original, Evidence alternate, ScorePageInterpretation candidate,
+            Observation observation) {
+        if (original.hasMultiRest() || !candidate.multiRestGroups().isEmpty())
+            return Observation.reject(observation, "multiRest");
+        if (candidate.measures().isEmpty() || candidate.notes().size() < 12)
+            return Observation.reject(observation, "sparseCandidate");
+        return stronger(original, alternate, candidate.measures()) || Observation.reject(observation, "boundaryEvidence");
     }
 
     static boolean stronger(Evidence original, Evidence alternate, List<MeasureRegion> candidate) {
@@ -454,10 +481,16 @@ final class MeasureGridReview {
     }
 
     static boolean comparable(List<Head> first, List<Head> second) {
+        return comparable(first, second, null);
+    }
+
+    static boolean comparable(List<Head> first, List<Head> second, Observation observation) {
         int smaller = Math.min(first.size(), second.size());
         int larger = Math.max(first.size(), second.size());
-        if (smaller < 12 || smaller * 10 < larger * 9) return false;
-        return matches(first, second, (larger * 9 + 9) / 10, true);
+        int required = (larger * 9 + 9) / 10;
+        if (observation != null) observation.required = required;
+        if (smaller < 12 || smaller * 10 < larger * 9) return Observation.reject(observation, "headCount");
+        return matches(first, second, required, true, observation);
     }
 
     // Guard against a whole run disappearing within the global ten-percent
@@ -545,10 +578,11 @@ final class MeasureGridReview {
     // only one. Follow alternating assignments until a free partner is found.
     // The search is iterative so a dense run cannot exhaust the call stack.
     static boolean matches(List<Head> from, List<Head> target, int required) {
-        return matches(from, target, required, false);
+        return matches(from, target, required, false, null);
     }
 
-    private static boolean matches(List<Head> from, List<Head> target, int required, boolean checkRows) {
+    private static boolean matches(List<Head> from, List<Head> target, int required, boolean checkRows,
+            Observation observation) {
         if (required == 0) return true;
         if (required > Math.min(from.size(), target.size())) return false;
         var candidates = target.toArray(new Head[0]);
@@ -559,7 +593,7 @@ final class MeasureGridReview {
         java.util.Arrays.fill(owner, -1);
         int count = 0;
         for (int root = 0; root < from.size(); root++) {
-            if (count + from.size() - root < required) return false;
+            if (count + from.size() - root < required) break;
             int tail = 1;
             queue[0] = root;
             search: for (int k = 0; k < tail; k++) {
@@ -582,12 +616,18 @@ final class MeasureGridReview {
                         owner[edge[row]] = parent[row];
                         row = parent[row];
                     }
-                    if (++count >= required) return !checkRows || !losesRun(from, candidates, sorted);
+                    if (++count >= required) {
+                        if (observation != null) observation.matched = count;
+                        if (checkRows && losesRun(from, candidates, sorted))
+                            return Observation.reject(observation, "lostRowRun");
+                        return true;
+                    }
                     break search;
                 }
             }
         }
-        return false;
+        if (observation != null) observation.matched = count;
+        return Observation.reject(observation, "headOverlap");
     }
 
     private static float sourceX(List<MeasureRegion> bars, ScoreNoteEvent note) {
