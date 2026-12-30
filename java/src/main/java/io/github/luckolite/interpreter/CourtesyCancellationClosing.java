@@ -401,6 +401,26 @@ final class CourtesyCancellationClosing {
         return null;
     }
 
+    // A short courtesy natural can extend the terminal box past the
+    // physical double bar. A sign over that bar still belongs to the close.
+    static boolean atClosingSign(byte[] prepared, byte[] source, int width, int height,
+            MeasureRegion previous, MeasureRegion bar, float x, float nominalGap) {
+        float edge = bar.right() * width;
+        if (!(x >= bar.left() * width && edge - x > 0 && edge - x <= 3.7f * nominalGap)) return false;
+        var rails = LocalDirectionRails.at(prepared, source, width, height, previous, bar, x - nominalGap, nominalGap);
+        if (rails == null) return false;
+        float gap = rails.gap();
+        int top = Math.round(rails.bottom() - 4 * gap);
+        if (!(gap >= 8 && gap <= 30 && top >= 2 * gap && top + 6 * gap < height
+                && x >= 3 * gap && edge + 2 * gap < width)) return false;
+        int end = Math.round(edge + gap);
+        var rule = closedDoubleRule(prepared, source, width, Math.round(x - .6f * gap),
+                Math.round(x + .4f * gap), top, gap, end);
+        if (rule == null || Math.abs(rule.center() - x) > gap || rule.right() >= edge) return false;
+        var natural = cancellation(prepared, source, width, rule.center(), end, top, gap, false);
+        return natural != null && natural.left() > rule.right() && Math.abs(natural.right() - edge) <= gap;
+    }
+
     private record ClosingRule(int center, int right) {}
 
     private static ClosingRule closedDoubleRule(byte[] normalized, byte[] source, int width,

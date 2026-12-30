@@ -73,4 +73,43 @@ public class LocalDirectionRailsTest {
         assertNull(LocalDirectionRails.at(p, p.clone(), WIDTH, HEIGHT,
                 bar(148, 308, -.2f, -10 * GAP), bar(310, 490, -.2f, 0), X, GAP));
     }
+
+    private boolean returns(int sign, boolean erase) {
+        int w = 1000, h = 600;
+        var words = java.util.List.of(
+                new PlayingTechniqueDetector.Word("D.S.al", .70f, .495f, .815f, .555f),
+                new PlayingTechniqueDetector.Word("Coda", .11f, .64f, .20f, .68f));
+        var staffs = java.util.List.of(
+                new PlayingTechniqueDetector.Staff(100, 140, 10, 0, 1),
+                new PlayingTechniqueDetector.Staff(263, 303, 10, 0, 1),
+                new PlayingTechniqueDetector.Staff(380, 420, 10, 0, 1));
+        var bars = java.util.List.of(
+                new MeasureRegion(.10f, .23f, .14f, .25f),
+                new MeasureRegion(.25f, .47f, .14f, .25f),
+                new MeasureRegion(.49f, .80f, .14f, .25f),
+                new MeasureRegion(.25f, .48f, .38f, .52f),
+                new MeasureRegion(.50f, .80f, .38f, .52f),
+                new MeasureRegion(.27f, .57f, .60f, .73f));
+        var signs = java.util.List.of(
+                new ScoreNavigationDetector.Glyph(ScorePlaybackDirection.Kind.SEGNO, .24f, .12f, .153f),
+                new ScoreNavigationDetector.Glyph(ScorePlaybackDirection.Kind.CODA, .48f, .125f, .156f),
+                new ScoreNavigationDetector.Glyph(ScorePlaybackDirection.Kind.CODA, .25f, .60f, .622f));
+        byte[] plane = new byte[w * h];
+        Arrays.fill(plane, (byte) 255);
+        for (int y = 250; y <= 290; y += 10) Arrays.fill(plane, y * w + 500, y * w + 800, (byte) 0);
+        byte[] symbol = CodaGlyphInkTest.draw(21, "coda");
+        for (int i = 0; i < 21; i++)
+            System.arraycopy(symbol, i * 21, plane, (305 + i) * w + sign - 10, 21);
+        var other = plane.clone();
+        if (erase) Arrays.fill(other, 245 * w, 296 * w, (byte) 255);
+        return ScoreNavigationDetector.detect(words, signs, staffs, bars, w, h, plane, other)
+                .stream().anyMatch(d -> d.measureBoundary() == 5
+                        && d.kind() == ScorePlaybackDirection.Kind.DAL_SEGNO_AL_CODA);
+    }
+
+    @Test public void longReturnCaptionNeedsAnAlignedSignAndLocalRails() {
+        assertTrue(returns(800, false));
+        assertFalse(returns(777, false));
+        assertFalse(returns(800, true));
+    }
 }

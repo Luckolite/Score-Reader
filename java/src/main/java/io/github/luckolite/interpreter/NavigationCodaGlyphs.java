@@ -147,6 +147,12 @@ final class NavigationCodaGlyphs {
             PlayingTechniqueDetector.Word word) {
         if (gray == null || source == null || gray == source || gray.length != (long) width * height
                 || source.length != gray.length) return null;
+        var plain = suffix(gray, source, width, height, word, false);
+        return plain != null ? plain : suffix(gray, source, width, height, word, true);
+    }
+
+    private static ScoreNavigationDetector.Glyph suffix(byte[] gray, byte[] source, int width, int height,
+            PlayingTechniqueDetector.Word word, boolean adaptive) {
         float span = (word.right() - word.left()) * width;
         float rise = (word.bottom() - word.top()) * height;
         if (!(span >= 30 && span <= 512 && rise >= 12 && rise <= span * .75f)) return null;
@@ -167,8 +173,12 @@ final class NavigationCodaGlyphs {
                 // after deskew. Both exposures must support the same registration.
                 for (int offset : new int[]{0, -1, 1}) {
                     int y = t + offset, end = b - 1 + offset;
-                    if (!inlineOutline(gray, width, height, l, y, r - 1, end, gap)
-                            || !inlineOutline(source, width, height, l, y, r - 1, end, gap)) continue;
+                    // A displaced sign may belong to a tilted system. Let the
+                    // rail-based reader resolve it rather than masking that retry.
+                    if (adaptive && Math.abs((word.top() + word.bottom()) * height - y - end) > end - y)
+                        continue;
+                    if (!inlineOutline(gray, width, height, l, y, r - 1, end, gap, adaptive)
+                            || !inlineOutline(source, width, height, l, y, r - 1, end, gap, adaptive)) continue;
                     found[0] = new ScoreNavigationDetector.Glyph(ScorePlaybackDirection.Kind.CODA,
                             (l + r - 1) * .5f / width, y / (float) height, end / (float) height);
                     return false;
@@ -291,7 +301,32 @@ final class NavigationCodaGlyphs {
         return patch;
     }
 
-    private static boolean inlineOutline(byte[] ink, int width, int height, int l, int t, int r, int b, float gap) {
+    private static boolean inlineOutline(byte[] ink, int width, int height, int l, int t, int r, int b, float gap, boolean adaptive) {
+        if (adaptive) {
+            // A heavy stroke can shade the two adjacent counters unevenly.
+            // Adjust local paper contrast only on a small unresolved suffix.
+            int w = r - l + 1, h = b - t + 1;
+            if (w < 14 || w > 36 || h < 14 || h > 36 || t < 0 || b >= height) return false;
+            int radius = Math.min(2, Math.round(Math.min(w, h) / 14f));
+            byte[] patch = new byte[w * h];
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int sum = 0, count = 0;
+                    for (int j = Math.max(0, y - radius); j <= Math.min(h - 1, y + radius); j++) {
+                        for (int i = Math.max(0, x - radius); i <= Math.min(w - 1, x + radius); i++) {
+                            sum += ink[(t + j) * width + l + i] & 255;
+                            count++;
+                        }
+                    }
+                    int value = ink[(t + y) * width + l + x] & 255;
+                    int adjusted = value - (sum / count - 128) * (radius + 2) / 5;
+                    patch[y * w + x] = (byte) Math.max(0, Math.min(255, adjusted));
+                }
+            }
+            for (int cut = 40; cut <= 180; cut += 2)
+                if (CodaGlyphInk.matches(patch, w, h, 0, 0, w - 1, h - 1, gap, cut, true)) return true;
+            return false;
+        }
         for (int cut = 40; cut <= 180; cut += 3)
             if (CodaGlyphInk.matches(ink, width, height, l, t, r, b, gap, cut, true)) return true;
         return false;

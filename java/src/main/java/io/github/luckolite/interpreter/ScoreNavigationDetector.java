@@ -392,7 +392,8 @@ final class ScoreNavigationDetector {
             if (end <= word.left()) continue;
             var phrase = new Phrase(kind, word.left(), end, word.top(), word.bottom());
             int boundary = trailingBelowBoundary(phrase, staffs, measures, width, height);
-            if (boundary < 0 && suffix == glyph) boundary = local >= 0 ? local : localBoundary(word, staffs, measures, width, height, gray, source);
+            if (boundary < 0 && suffix == glyph) boundary = local >= 0 ? local
+                    : localBoundary(word, staffs, measures, width, height, gray, source, suffix);
             if (boundary < 0) continue;
             if (result != null) return null;
             result = new InlineCodaJump(kind, glyph, boundary);
@@ -920,7 +921,9 @@ final class ScoreNavigationDetector {
             if (!result.contains(direction)) result.add(direction);
             if (segno && glyphs != null && glyphs.contains(mark) && inlineCodaJumps.size() == 1
                     && inlineCodaJumps.get(0).boundary() == picked + 1 && previousOnStaff == picked
-                    && Math.abs(mark.centerX() - measures.get(picked).right()) * width <= owner.gap() * .7f)
+                    && (Math.abs(mark.centerX() - measures.get(picked).right()) * width <= owner.gap() * .7f
+                            || picked > 0 && CourtesyCancellationClosing.atClosingSign(gray, source, width, height,
+                                    measures.get(picked - 1), measures.get(picked), mark.centerX() * width, owner.gap())))
                 closingSegnos.add(direction);
             if (mark.kind() == ScorePlaybackDirection.Kind.CODA && glyphs != null && glyphs.contains(mark)) {
                 if (firstOnStaff == picked && leadingCodaCaption(words, owner, measures.get(picked), width, height, boundCaptions))
@@ -961,6 +964,11 @@ final class ScoreNavigationDetector {
     }
     private static int localBoundary(PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Staff> staffs,
             List<MeasureRegion> measures, int width, int height, byte[] gray, byte[] source) {
+        return localBoundary(word, staffs, measures, width, height, gray, source, null);
+    }
+
+    private static int localBoundary(PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures, int width, int height, byte[] gray, byte[] source, Glyph suffix) {
         float x = (word.left() + word.right()) * .5f * width;
         float y = (word.top() + word.bottom()) * .5f * height;
         int found = -1;
@@ -971,7 +979,11 @@ final class ScoreNavigationDetector {
             for (var staff : staffs) {
                 float gap = staff.gap();
                 if (staff.index() + 1 != staff.count() || !(gap >= 6)
+                        // A long return caption can end under the final barline while its center
+                        // lies farther left. Sample the rules over the text, away from the barline.
                         || Math.abs(x - bar.right() * width) > 2.5f * gap
+                                && (suffix == null || x < bar.left() * width || x > bar.right() * width
+                                        || Math.abs(suffix.centerX() - bar.right()) * width > gap)
                         || Math.abs(y - staff.bottom()) > 9 * gap
                         || Math.abs(mid - (staff.top() + staff.bottom()) * .5f) > 6 * gap
                         || y < mid || y > bar.bottom() * height + 3 * gap) continue;

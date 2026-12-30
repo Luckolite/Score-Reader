@@ -271,4 +271,33 @@ public final class CodaInstructionSymbolTest {
         assertNull(NavigationCodaGlyphs.tiltedSuffix(erased, page, w, h, word, bars, 3));
         assertNull(NavigationCodaGlyphs.tiltedSuffix(page, page.clone(), w, h, word, bars, 2));
     }
+    private static byte[] shaded(int n, int shade, int radius, String shape) {
+        byte[] glyph = CodaGlyphInkTest.draw(n, shape);
+        byte[] page = new byte[200 * 80];
+        Arrays.fill(page, (byte) 255);
+        for (int y = radius; y < n - radius; y++) {
+            for (int x = radius; x < n - radius; x++) {
+                int sum = 0;
+                for (int i = y - radius; i <= y + radius; i++)
+                    for (int j = x - radius; j <= x + radius; j++)
+                        sum += glyph[i * n + j] & 255;
+                int side = radius * 2 + 1;
+                int paper = x < n / 2 ? shade : 255;
+                page[(40 - n / 2 + y) * 200 + 147 - n / 2 + x] = (byte) (sum * paper / (255 * side * side));
+            }
+        }
+        return page;
+    }
+
+    @Test
+    public void unevenPaperStillRequiresAllFourCountersInBothImages() {
+        var word = new PlayingTechniqueDetector.Word("D.S. al", .30f, .25f, .80f, .75f);
+        var page = shaded(29, 120, 2, "coda");
+        assertNotNull(NavigationCodaGlyphs.suffix(page, page.clone(), 200, 80, word));
+        for (var shape : List.of("window", "theta", "broken", "circle", "plus")) {
+            var other = shaded(29, 120, 2, shape);
+            assertNull(shape, NavigationCodaGlyphs.suffix(other, page, 200, 80, word));
+            assertNull(shape, NavigationCodaGlyphs.suffix(page, other, 200, 80, word));
+        }
+    }
 }

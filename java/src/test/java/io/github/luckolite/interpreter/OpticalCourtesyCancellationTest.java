@@ -145,4 +145,20 @@ public class OpticalCourtesyCancellationTest {
         p.draw(171, 81, 6, 5, 2);
         assertNull(padded(p, CLOSING - 16));
     }
+
+    private boolean closes(Page p, int sign) {
+        return CourtesyCancellationClosing.atClosingSign(p.prepared, p.source, W, H,
+                new MeasureRegion(.10f, .36f, .10f, .825f),
+                new MeasureRegion(.40f, .76f, .10f, .825f), sign, GAP);
+    }
+
+    @Test public void closingSignBeforeAPreviewNeedsBothRulesAndTheNatural() {
+        assertTrue(closes(page(true, 74), 130));
+        assertFalse(closes(page(true, 74), 105));
+        assertFalse(closes(page(false, 74), 130));
+        assertFalse(closes(rules(true), 130));
+        var cut = page(true, 74);
+        for (int y = 49; y < 98; y++) Arrays.fill(cut.source, y * W + 150, y * W + 168, (byte) 255);
+        assertFalse(closes(cut, 130));
+    }
 }
