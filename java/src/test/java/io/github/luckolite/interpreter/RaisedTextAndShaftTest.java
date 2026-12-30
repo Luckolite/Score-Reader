@@ -57,4 +57,42 @@ public class RaisedTextAndShaftTest {
         System.arraycopy(clean, 0, gray, 0, gray.length);
         assertFalse(owned(body, 1, 84));
     }
+
+    @Test public void narrowQuarterNeedsDividerContinuationAndNoIndependentBody() {
+        box(55, 35, 4, 50);
+        assertFalse(RestShaftEvidence.dividerQuarter(gray, W, H, 52, 66, 60, 12, 59));
+        box(55, 16, 4, 24);
+        assertTrue(RestShaftEvidence.dividerQuarter(gray, W, H, 52, 66, 60, 12, 59));
+        assertFalse(RestShaftEvidence.dividerQuarter(gray, W, H, 52, 66, 60, 12, 34));
+        box(61, 47, 5, 27);
+        assertFalse(RestShaftEvidence.dividerQuarter(gray, W, H, 52, 66, 60, 12, 59));
+    }
+
+    @Test public void finalHangingRectangleSurvivesBesideRule() {
+        box(50, 47, 6, 3);
+        box(48, 50, 11, 4);
+        assertFalse(RestShaftEvidence.edgeFleck(gray, W, H, 48, 59, 47, 54, 60, 14, 72));
+        box(72, 32, 2, 58);
+        assertTrue(RestShaftEvidence.edgeFleck(gray, W, H, 48, 59, 47, 54, 60, 14, 72));
+        box(48, 47, 12, 7);
+        assertFalse(RestShaftEvidence.edgeFleck(gray, W, H, 48, 59, 47, 54, 60, 14, 72));
+    }
+
+    private boolean tip(int stem) {
+        var owner = new ScoreNoteEvent(0, 92f/W, 12, 0, 2, 24f/H, false, 0, 0, 2, 2);
+        return RestShaftEvidence.ledgerStem(gray, W, H, 80, 92, 60, 96, 72,
+                new SixteenthRestDetector.Staff(48, 96, 12, 0, 2), 0, new MeasureRegion(0, 1, 0, 1),
+                List.of(owner.withStemDirection(stem)));
+    }
+
+    @Test public void disconnectedRuleDoesNotCompleteTail() {
+        box(80, 94, 13, 3);
+        box(82, 72, 10, 12);
+        assertFalse(tip(-1));
+        box(86, 24, 2, 50);
+        assertFalse(tip(1));
+        assertTrue(tip(-1));
+        box(84, 84, 2, 12);
+        assertFalse(tip(-1));
+    }
 }

@@ -286,4 +286,34 @@ public class PrintedFlatGlyphTest {
         return new ScorePageInterpretation(List.of(bar), later
                 ? List.of(lead, shortNote, shortNote.withPositionInMeasure(.98f)) : List.of(lead, shortNote));
     }
+
+    private boolean clippedFlat(byte[] source) throws Exception {
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var create = type.getDeclaredConstructors()[0];
+        create.setAccessible(true);
+        var sign = create.newInstance(200, 60, 74, 60, 90, 65f, 76f);
+        var head = create.newInstance(210, 78, 98, 70, 86, 88f, 78f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedFlatBeforeSharp",
+                byte[].class, byte[].class, int.class, int.class, type, type, float.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, gray, source, w, h, sign, head, 16f);
+    }
+
+    @Test public void clippedPoleCanStillBeConfirmedBeforeBowl() throws Exception {
+        flat();
+        assertTrue(clippedFlat(gray.clone()));
+        assertFalse(clippedFlat(gray));
+        byte[] extra = gray.clone();
+        for (int y = 52; y < 87; y++) extra[y*w + 72] = 0;
+        assertFalse(clippedFlat(extra));
+    }
+
+    @Test public void mergedStaffFragmentsNeedTwoClearBreaks() {
+        for (int y = 48; y <= 80; y += 16) rect(32, y, 78, 3);
+        rect(62, 60, 11, 10);
+        assertTrue(OmrScoreInterpreter.brokenRuleSharp(gray, w, h, 55, 75, 48, 80, 16));
+        rect(58, 48, 3, 30);
+        rect(70, 55, 3, 26);
+        assertFalse(OmrScoreInterpreter.brokenRuleSharp(gray, w, h, 55, 75, 48, 80, 16));
+    }
 }

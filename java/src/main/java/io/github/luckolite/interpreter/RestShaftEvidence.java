@@ -65,6 +65,81 @@ final class RestShaftEvidence {
         return false;
     }
 
+    // In a rectified system, a divider continues above the lower staff. Check the
+    // full printed frame, as displaced rest placements can hide that continuation.
+    static boolean dividerQuarter(byte[] ink, int w, int h, int left, int right,
+            float center, float gap, float edge) {
+        if (edge < left || edge > right || right - left > 1.45f * gap
+                || left < 0 || right >= w || gap < 8 || gap > 40) return false;
+        int first = Math.round(center - 3.5f * gap), last = Math.round(center + 1.9f * gap);
+        if (first < 0 || last >= h) return false;
+        for (int x = Math.max(left, Math.round(edge - .4f * gap));
+                x <= Math.min(right, edge + .4f * gap); x++) {
+            if (!staffSpanningShaft(ink, w, h, x, x, first, last)) continue;
+            int clear = 0;
+            for (int y = Math.round(center - 2 * gap); y <= last; y++) {
+                float offset = (y - center) / gap;
+                if (Math.abs(offset - Math.round(offset)) < .28f) continue;
+                int col = left;
+                while (col <= right && (Math.abs(col - x) < .32f * gap
+                        || (ink[y * w + col] & 255) >= 155)) col++;
+                if (col > right) clear++;
+            }
+            if (clear >= gap * 1.5f) return true;
+        }
+        return false;
+    }
+
+    // A dark fleck attached to a rule can fill a tiny hanging rectangle after
+    // thresholding. Require both a pointed core and the adjacent closing divider.
+    static boolean edgeFleck(byte[] ink, int w, int h, int left, int right, int top, int bottom,
+            float center, float gap, float edge) {
+        if (gap < 8 || gap > 40 || left < 0 || right >= w || top < 0 || bottom >= h
+                || right - left + 1 > .9f * gap || bottom - top < .3f * gap
+                || edge - right < .3f * gap || edge - right > 1.25f * gap) return false;
+        int peak = 0, neck = 0;
+        for (int y = top; y < bottom; y++) {
+            int dark = 0;
+            for (int x = left; x <= right; x++) if ((ink[y * w + x] & 255) < 100) dark++;
+            if (y == top) neck = dark;
+            else peak = Math.max(peak, dark);
+        }
+        return peak >= .6f * gap && neck * 3 <= peak * 2
+                && staffSpanningShaft(ink, w, h, Math.round(edge - .3f * gap),
+                        Math.min(w - 1, Math.round(edge + .6f * gap)), center - 2 * gap, center + 2 * gap);
+    }
+
+    // A ledger half can have a thickened stem tip on the middle rule. A
+    // sixteenth needs a tail below that tip, not just a piece of the last rule.
+    static boolean ledgerStem(byte[] ink, int w, int h, int left, int right, int top, int bottom,
+            float center, SixteenthRestDetector.Staff staff, int m, MeasureRegion bar,
+            List<ScoreNoteEvent> notes) {
+        float g = staff.gap();
+        if (notes == null || center + 1.72f * g >= h
+                || g < 8 || g > 40 || left < 0 || right >= w || top < 0 || bottom >= h
+                || right - left > 1.3f * g || Math.abs(top - center + g) > .4f * g
+                || Math.abs(bottom - center - 2 * g) > .35f * g) return false;
+        for (var note : notes) {
+            if (note.measureIndex() != m || note.staffIndex() != staff.index()
+                    || note.staffCount() != staff.count() || note.unbeamedDurationBeats() != 2
+                    || note.beamCount() != 0 || note.stemDirection() >= 0 || note.crossStaffBeam()
+                    || note.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(note)) continue;
+            float x = w * (bar.left() + note.positionInMeasure() * (bar.right() - bar.left()));
+            float y = note.pageY() * h;
+            if (Math.abs(right - x) > .25f * g || center - y < 3.5f * g || center - y > 5 * g
+                    || !staffSpanningShaft(ink, w, h, Math.max(left, Math.round(x - .8f * g)),
+                            Math.min(right, Math.round(x - .3f * g)), y + .4f * g, center)) continue;
+            int blank = 0;
+            for (int row = Math.round(center + 1.25f * g); row <= center + 1.72f * g; row++) {
+                int col = left;
+                while (col <= right && (ink[row * w + col] & 255) >= 165) col++;
+                if (col > right) blank++;
+            }
+            if (blank >= .35f * g) return true;
+        }
+        return false;
+    }
+
     static boolean ownsQuarter(byte[] gray, byte[] source, int w, int h, int x, int y,
             SixteenthRestDetector.Staff staff, int measure, MeasureRegion region, List<ScoreNoteEvent> notes) {
         float gap = staff.gap();
