@@ -67,4 +67,72 @@ public class BareFifthTest {
         Arrays.fill(ink, W * (Y + 13), W * (Y + 18), (byte) 255);
         assertFalse(bare(ink.clone(), false));
     }
+
+    private void sweep(boolean bent, boolean taper, boolean joined) {
+        int column = X - 8;
+        rect(ink, X - 9, Z + 27, 3, 7);
+        for (int dx = -6 * G; dx <= 6 * G; dx++) {
+            float distance = dx / (float) G;
+            int rise = bent ? Math.round(.025f * distance * distance * G) : 0;
+            int half = taper && dx >= 4 * G ? 2 : 4;
+            rect(ink, column + dx, Z + 33 + rise - half, 1, 2 * half + 1);
+        }
+        if (joined) rect(ink, column + 6 * G - 2, Z - 8, 3, 57);
+    }
+
+    @Test public void uninterruptedTaperedArcTouchesStem() throws Exception {
+        sweep(true, true, false);
+        assertTrue(bare(ink.clone(), false));
+        var second = ink.clone();
+        rect(second, X - 8 + 5 * G, Z, 3, 44);
+        assertFalse(bare(second, false));
+    }
+
+    @Test public void straightBeamWithNarrowEndRemains() throws Exception {
+        sweep(false, true, false);
+        assertFalse(bare(ink.clone(), false));
+    }
+
+    @Test public void curvedStrokeJoiningAnotherStemRemains() throws Exception {
+        sweep(true, true, true);
+        assertFalse(bare(ink.clone(), false));
+    }
+
+    @Test public void uniformCurvedBeamRemains() throws Exception {
+        sweep(true, false, false);
+        assertFalse(bare(ink.clone(), false));
+    }
+    private boolean shortThird(byte[] raw) throws Exception {
+        Object a = mark(Y + G), b = mark(Z);
+        var test = OmrScoreInterpreter.class.getDeclaredMethod("sharedDownstem",
+                byte[].class, byte[].class, int.class, int.class, a.getClass(), List.class,
+                float.class, boolean.class);
+        test.setAccessible(true);
+        return (boolean) test.invoke(null, ink, raw, W, H, a, List.of(a, b), (float) G, true);
+    }
+
+    @Test public void shortThirdRequiresBothBareExposures() throws Exception {
+        Arrays.fill(ink, 0, (Y + G) * W, (byte) 255);
+        rect(ink, X - 9, Y + G - 5, 18, 11);
+        assertTrue(shortThird(ink.clone()));
+        var raw = ink.clone();
+        rect(raw, X - 9, Z + 20, 45, 8);
+        assertFalse(shortThird(raw));
+    }
+
+    @Test public void lowQuarterRequiresTwoDistinctTurns() {
+        Arrays.fill(ink, (byte) 255);
+        int bottom = 180;
+        for (int y = 0; y <= 4 * G; y += G) rect(ink, 0, bottom - y, W, 2);
+        for (int y = 0; y < G; y++) {
+            rect(ink, X + 3 - y / 2, bottom - G * 2 + y, 5 + y / 2, 1);
+            rect(ink, X - y / 2, bottom - G + y, 5 + y / 2, 1);
+        }
+        assertTrue(OmrScoreInterpreter.lowQuarterShape(ink, W, H, X, bottom, G));
+        var blank = ink.clone();
+        rect(blank, X + 2, bottom - G, 3, 2 * G);
+        assertFalse(OmrScoreInterpreter.lowQuarterShape(blank, W, H, X, bottom, G));
+        rect(ink, X - 6, bottom - G * 2, 13, 2 * G);
+        assertFalse(OmrScoreInterpreter.lowQuarterShape(ink, W, H, X, bottom, G));
+    }
 }

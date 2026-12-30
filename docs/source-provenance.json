@@ -1814,6 +1814,19 @@
     }
   },
   "files": {
+    "MovingEighthsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MovingEighthsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MovingEighthsTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired moving voice controls with matching source after namespace normalization.",
+      "source_sha256": "6640d7d70981905e281ea656864f1b713117bd5da8661126e293232058852aca",
+      "source_normalized_sha256": "6640d7d70981905e281ea656864f1b713117bd5da8661126e293232058852aca",
+      "standalone_sha256": "5ada844eba037f350c978d30ec474267b7f6d0617bda64931b37b8064025f652",
+      "standalone_normalized_sha256": "5ada844eba037f350c978d30ec474267b7f6d0617bda64931b37b8064025f652",
+      "reviewed_app_commit": "09025c956b7ea7af5e48be0008969360b4560437",
+      "opening_ink_review": "Verify independent stems, crossing arcs and lower rest ownership in both rasters."
+    },
     "SplitQuarterTurnTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitQuarterTurnTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SplitQuarterTurnTest.java",
@@ -1898,12 +1911,12 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired natural, rest and beam controls with matching source after namespace normalization.",
-      "source_sha256": "b2a3672faa3960bb84196311f2d5e0b188d41a1c419760b594d849501015e430",
-      "source_normalized_sha256": "b2a3672faa3960bb84196311f2d5e0b188d41a1c419760b594d849501015e430",
-      "standalone_sha256": "35fe9e319c1680ff46932b90884bc75953ad5abbc5e50d3adbcac71a0a636923",
-      "standalone_normalized_sha256": "35fe9e319c1680ff46932b90884bc75953ad5abbc5e50d3adbcac71a0a636923",
-      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
-      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
+      "source_sha256": "76df019ecc1c6f6b9659ea7ae272263ba85440e53b026db738176c064ae923b2",
+      "source_normalized_sha256": "76df019ecc1c6f6b9659ea7ae272263ba85440e53b026db738176c064ae923b2",
+      "standalone_sha256": "ba7fe6aa79ed745711c67bc6ac5ffd526de94ceb89ead89d54653a0b354128be",
+      "standalone_normalized_sha256": "ba7fe6aa79ed745711c67bc6ac5ffd526de94ceb89ead89d54653a0b354128be",
+      "reviewed_app_commit": "09025c956b7ea7af5e48be0008969360b4560437",
+      "opening_ink_review": "Verify independent stems, crossing arcs and lower rest ownership in both rasters."
     },
     "OpenCornerNaturalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpenCornerNaturalTest.java",
@@ -9897,15 +9910,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "aa76e68fa258a07b3ba85754b17fa425d66f1c48bc4bc47dd5e1e315344aa27b",
+      "source_sha256": "837fac7c91c3be51b755e1bbc4e2a716842695e69748cd3b691a407d829ddcf6",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "aa76e68fa258a07b3ba85754b17fa425d66f1c48bc4bc47dd5e1e315344aa27b",
+      "source_normalized_sha256": "837fac7c91c3be51b755e1bbc4e2a716842695e69748cd3b691a407d829ddcf6",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "bb651c52af5838e8c21db720c83259cc2398851a82ebfd5e679ea9211ff03f2e",
+      "standalone_sha256": "ad81ccc6d6ad1d89b094453801d98ea3804ffd0c1ca65e50ebe23578e87624f4",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "5fbc0343ecfd90526a91a5fab8188f5ec1ede1ba",
+      "reviewed_app_commit": "09025c956b7ea7af5e48be0008969360b4560437",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9916,7 +9929,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "bb651c52af5838e8c21db720c83259cc2398851a82ebfd5e679ea9211ff03f2e",
+      "standalone_normalized_sha256": "ad81ccc6d6ad1d89b094453801d98ea3804ffd0c1ca65e50ebe23578e87624f4",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10185,7 +10198,7 @@
       "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
       "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow.",
       "interstaff_head_review": "Check adjacent staff and ledger evidence before rejecting remote heads, distinguish fused hollow thirds and assign paired staccatos before dot propagation. Require paired optical evidence for thick natural signs.",
-      "opening_ink_review": "Read opposed double beams and split quarter rest contours on both raster planes."
+      "opening_ink_review": "Verify independent stems, crossing arcs and lower rest ownership in both rasters."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -28261,17 +28274,18 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/UnisonPhraseInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/UnisonPhraseInk.java",
       "license": "Apache-2.0",
-      "source_sha256": "a9a05c18d0f58c07ee348840df390b47e6d9b6b8089fcc83c717aeaf30022cc6",
-      "source_normalized_sha256": "a9a05c18d0f58c07ee348840df390b47e6d9b6b8089fcc83c717aeaf30022cc6",
-      "standalone_sha256": "12d6204cfcb8cd5a2e53b9eaf87d928a5022ad8f59bec481996dc730fb0c29d5",
-      "standalone_normalized_sha256": "12d6204cfcb8cd5a2e53b9eaf87d928a5022ad8f59bec481996dc730fb0c29d5",
-      "reviewed_app_commit": "9c4aeb4e1175707e9f2737d28e5e36af507b9571",
+      "source_sha256": "a18d9b1e619fd1b76ff0ff5ebe0db0781b1fe8bdaffe036e35aa1c1ad9a7cc50",
+      "source_normalized_sha256": "a18d9b1e619fd1b76ff0ff5ebe0db0781b1fe8bdaffe036e35aa1c1ad9a7cc50",
+      "standalone_sha256": "a3d578a960bcb992c61062c7a933a81ae2c7f57455d621a2000794e19ec4828c",
+      "standalone_normalized_sha256": "a3d578a960bcb992c61062c7a933a81ae2c7f57455d621a2000794e19ec4828c",
+      "reviewed_app_commit": "09025c956b7ea7af5e48be0008969360b4560437",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk.",
       "sequence47_review": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk.",
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk.",
-      "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk."
+      "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk.",
+      "opening_ink_review": "Verify independent stems, crossing arcs and lower rest ownership in both rasters."
     },
     "UnisonPhraseInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnisonPhraseInkTest.java",

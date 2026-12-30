@@ -410,6 +410,168 @@ final class UnisonPhraseInk {
         return false;
     }
 
+    // A quarter chord can share its top head with an independently beamed voice.
+    // Require all four bare downstems, every moving upstem and both continuous
+    // four - note beams. Geometry alone must never create the extra owners.
+    private static <T> ArrayList<ScoreNoteEvent> movingEighths(List<ScoreNoteEvent> notes, List<T> owners,
+            List<Integer> ids, MeasureRegion bar, float gap, byte[] gray, byte[] raw, int w, int h,
+            ArrayList<ScoreNoteEvent> edits) {
+        if (gray == raw || gap < 9 || gap > 24 || !Float.isFinite(gap)) return null;
+        int[] up = new int[8], low = new int[8];
+        java.util.Arrays.fill(up, -1);
+        java.util.Arrays.fill(low, -1);
+        var first = notes.get(ids.get(0));
+        float start = first.positionInMeasure();
+        float step = (notes.get(ids.get(ids.size() - 1)).positionInMeasure() - start) / 7;
+        float span = (bar.right() - bar.left()) * w;
+        if (!(step * span >= gap * 3 && step * span <= gap * 8)
+                || start > step || start < 0 || 1 - start > 8.35f * step) return null;
+        for (int i : ids) {
+            var n = notes.get(i);
+            float slot = (n.positionInMeasure() - start) / step;
+            int j = Math.round(slot);
+            if (j < 0 || j >= 8 || Math.abs(slot - j) > .14f || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.tiedFromPrevious() || n.boundaryTies() != 0 || n.augmentationDots() != 0
+                    || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1 || n.beamCount() > 1 || n.articulations() != 0
+                    || n.crossStaffBeam() || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) return null;
+            if (up[j] < 0) up[j] = i;
+            else {
+                if ((j & 1) != 0 || low[j] >= 0) return null;
+                var a = notes.get(up[j]);
+                if (Math.abs(a.positionInMeasure() - n.positionInMeasure()) * span > gap * .31f) return null;
+                if (a.staffStep() < n.staffStep() || a.staffStep() == n.staffStep() && a.stemDirection() < 0) {
+                    low[j] = up[j];
+                    up[j] = i;
+                } else low[j] = i;
+            }
+        }
+        float[] x = new float[8], y = new float[8], tail = new float[8];
+        int chords = 0, shared = 0;
+        for (int j = 0; j < 8; j++) {
+            if (up[j] < 0) return null;
+            var n = notes.get(up[j]);
+            if ((j & 1) == 1 && (n.beamCount() != 1 || n.stemDirection() != 1)) return null;
+            x[j] = bar.left() * w + n.positionInMeasure() * span;
+            tail[j] = y[j] = n.pageY() * h;
+            if (low[j] >= 0) {
+                var b = notes.get(low[j]);
+                if (b.beamCount() != 0 || b.stemDirection() > 0 || b.unbeamedDurationBeats() != 1) return null;
+                tail[j] = b.pageY() * h;
+                if (n.staffStep() == b.staffStep()) {
+                    if (n.pageY() != b.pageY() || n.stemDirection() != 1 || b.stemDirection() != -1
+                            || n.writtenAccidental() != b.writtenAccidental() || n.clefBottomDiatonic() != b.clefBottomDiatonic()) return null;
+                } else {
+                    if (tail[j] - y[j] < .8f * gap || tail[j] - y[j] > 3 * gap) return null;
+                    chords++;
+                }
+            }
+            if ((j & 1) == 0 && y[j] == tail[j]) shared++;
+        }
+        if (chords == 0 || shared == 0 || !opposingInk(gray, w, h, x, y, tail, gap)
+                || !opposingInk(raw, w, h, x, y, tail, gap)) return null;
+        if (edits == null) edits = new ArrayList<>(notes);
+        for (int j = 0; j < 8; j += 2) {
+            var n = notes.get(up[j]);
+            edits.set(up[j], n.withBeamAndStem(1, 1, 0));
+            // A visibly exposed stem between the two heads proves that the
+            // quarter includes the upper pitch too. Close heads can merely touch.
+            if (low[j] < 0 || tail[j] - y[j] >= 1.6f * gap) {
+                edits.add(n.withBeamAndStem(0, -1, 1));
+                owners.add(owners.get(up[j]));
+            }
+        }
+        return edits;
+    }
+
+    private static boolean opposingInk(byte[] ink, int w, int h, float[] x, float[] y, float[] tail, float gap) {
+        for (int j = 0; j < 8; j++) {
+            if (!(x[j] >= 2 * gap && x[j] < w - 2 * gap && y[j] >= 6 * gap && tail[j] < h - 5 * gap)) return false;
+        }
+        for (int j = 0; j < 8; j += 4) {
+            float high = Math.min(Math.min(y[j], y[j + 1]),Math.min(y[j + 2], y[j + 3]));
+            float low = Math.max(Math.max(y[j], y[j + 1]),Math.max(y[j + 2], y[j + 3]));
+            if (low - high > 2.4f * gap) return false;
+            int a = Math.round(x[j] + gap),b = Math.round(x[j + 3] + .2f * gap);
+            int center = -1, run = 0, thickness = 0;
+            int start = Math.round(low - 5.3f * gap), stop = Math.round(high - .8f * gap);
+            for (int v = start; v <= stop; v++) {
+                int hits = 0;
+                for (int u = a; u <= b; u++) if ((ink[v * w + u] & 255) < 125) hits++;
+                if (hits>=(b - a + 1) * .81f) {
+                    run++;
+                    if (run >= gap * .27f) {
+                        if (thickness != 0 && run != thickness + 1) return false;
+                        thickness = run;
+                        center = v - run/2;
+                    }
+                } else run = 0;
+            }
+            if (thickness < Math.round(.37f * gap) || thickness > .95f * gap || high - center < 2 * gap) return false;
+            for (int u = a; u <= b; u++) {
+                int hits = 0;
+                for (int v = center - Math.round(.6f * gap); v <= center + .6f * gap; v++)
+                    if ((ink[v * w + u] & 255) < 125) hits++;
+                if (hits < Math.round(.25f * gap)) return false;
+            }
+            // Reject an isolated second rail or hook that covers only a fraction of the group.
+            for (int v = center + Math.round(gap * .65f); v <= center + gap * 1.36f; v++) {
+                int length = 0;
+                for (int u = a; u <= b; u++) {
+                    if ((ink[v * w + u] & 255) < 115) length++; else length = 0;
+                    if (length > gap * 1.1f) return false;
+                }
+            }
+            for (int k = j; k < j + 4; k++) {
+                if (!joinedShaft(ink, w, x[k], center, y[k] - .4f * gap, gap, 1)) return false;
+                if ((k & 1) != 0) continue;
+                if (!joinedShaft(ink, w, x[k], y[k] + .38f * gap, tail[k] + 2.6f * gap, gap, -1)) return false;
+                int paper = 0;
+                for (int v = Math.round(tail[k] + gap); v < tail[k] + 4.3f * gap; v += 2)
+                    for (int u = Math.round(x[k] - gap); u < x[k] + gap; u += 2)
+                        paper = Math.max(paper, ink[v * w + u] & 255);
+                if (paper < 100) return false;
+                int cut = Math.min(120, Math.round(.58f * paper));
+                int branches = 0, continued = 0;
+                for (int v = Math.round(tail[k] + gap); v < tail[k] + 4.3f * gap; v++) {
+                    int dark = 0, opposite = 0;
+                    for (int u = Math.round(x[k] - 1.9f * gap); u < x[k] - 1.05f * gap; u++)
+                        if ((ink[v * w + u] & 255) < cut) opposite++;
+                    for (int u = Math.round(x[k] - .27f * gap); u < x[k] + 1.25f * gap; u++)
+                        if ((ink[v * w + u] & 255) < cut) dark++;
+                    if (dark > .75f * gap || opposite > .6f * gap) branches++; else branches = 0;
+                    if (v > tail[k] + 3.9f * gap)
+                        for (int u = Math.round(x[k] - .9f * gap); u <= x[k] - .35f * gap; u++) {
+                            if ((ink[v * w + u] & 255) < cut) {
+                                continued++;
+                                break;
+                            }
+                        }
+                    if (branches >= .33f * gap || continued >= .31f * gap) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean joinedShaft(byte[] ink, int w, float x, float from, float to, float gap, int side) {
+        int a = Math.round(from), b = Math.round(to), hits = 0, missing = 0;
+        for (int v = a; v <= b; v++) {
+            int dark = 255;
+            for (int d = Math.round(.39f * gap); d <= .9f * gap; d++)
+                dark = Math.min(dark, ink[v * w + Math.round(x) + d * side] & 255);
+            int light = 0;
+            for (int d = 0; d <= Math.round(1.15f * gap); d++)
+                light = Math.max(light, ink[v * w + Math.round(x) + d * side] & 255);
+            if (dark < 110 || dark < 220 && light - dark >= 23) {
+                hits++;
+                missing = 0;
+            }
+            else if (++missing > .35f * gap) return false;
+        }
+        return hits>=(b - a + 1) * .81f;
+    }
+
     /** A downstem beside a beamed unison belongs to the sustained voice. A single
      * continuous beam over each group proves the moving notes' own subdivision. */
     static <T> List<ScoreNoteEvent> opposedBeamValues(List<ScoreNoteEvent> notes, List<T> owners,
@@ -428,18 +590,25 @@ final class UnisonPhraseInk {
         ArrayList<ScoreNoteEvent> changed = null;
         for (var entry : byBar.entrySet()) {
             var ids = entry.getValue();
-            if (ids.size() < 9 || ids.size() > 10) continue;
+            if (ids.size() < 9 || ids.size() > 12) continue;
             var bar = bars.get(entry.getKey());
             if (bar.cadenceQuarterBeats() != 0) continue;
             ids.sort(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
             var first = notes.get(ids.get(0));
-            float gap = 0;
+            float gap = 0, pulseGap = 0;
             for (var staff : staffs) {
-                if (staff.count() == 2 && staff.index() == 1
-                        && Math.abs(staff.bottom() - first.pageY() * h) < staff.gap() * 2.5f)
-                    gap = staff.gap();
+                if (staff.count() != 2 || staff.index() != 1) continue;
+                float dy = staff.bottom() - first.pageY() * h;
+                if (Math.abs(dy) < staff.gap() * 2.5f) gap = staff.gap();
+                if (Math.abs(dy - first.staffStep() * .5f * staff.gap()) < staff.gap() * 1.3f)
+                    pulseGap = pulseGap == 0 ? staff.gap() : -1;
             }
-            if (gap < 10 || gap > 30) continue;
+            var movingVoice = movingEighths(notes, owners, ids, bar, pulseGap, gray, raw, w, h, changed);
+            if (movingVoice != null) {
+                changed = movingVoice;
+                continue;
+            }
+            if (ids.size() > 10 || gap < 10 || gap > 30) continue;
             int[] moving = new int[8], held = {-1,-1};
             float[] x = new float[8];
             int count = 0;
