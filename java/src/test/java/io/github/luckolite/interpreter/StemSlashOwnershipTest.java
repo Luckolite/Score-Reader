@@ -145,12 +145,13 @@ public class StemSlashOwnershipTest {
         Object upper = constructor.newInstance(140, 52, 66, 62, 74, 59f, 68f);
         Object lower = constructor.newInstance(140, 52, 66, 86, 98, 59f, 92f);
         var method = OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",
-                byte[].class, byte[].class, int.class, int.class, List.class, List.class, java.util.Map.class);
+                byte[].class, byte[].class, int.class, int.class, List.class, List.class, java.util.Map.class,
+                byte[].class, java.util.Map.class);
         method.setAccessible(true);
         var roster = withLower ? List.of(upper, slash, lower) : List.of(upper, slash);
         var owners = new java.util.IdentityHashMap<Object, Integer>();
         boolean found = ((List<?>) method.invoke(null, prepared, original, WIDTH, HEIGHT, roster,
-                List.of(new OmrScoreInterpreter.Staff(26, 74, 12)), owners)).contains(slash);
+                List.of(new OmrScoreInterpreter.Staff(26, 74, 12)), owners, null, null)).contains(slash);
         if (found) assertTrue(owners.size() == 2 && owners.containsKey(upper) && owners.containsKey(lower));
         else assertTrue(owners.isEmpty());
         return found;

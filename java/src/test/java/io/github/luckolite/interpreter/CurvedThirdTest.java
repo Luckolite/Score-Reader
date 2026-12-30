@@ -50,13 +50,17 @@ public final class CurvedThirdTest {
             frame.resolvedRegions.put(new MeasureRegion(.1f, .9f, .15f, .7f), true);
             call("bindRegionalPitchFrames", List.of(staff), List.of(List.of(frame)), W, raw, gray);
         }
-        var frames = new IdentityHashMap<Object, float[]>();
+        var frames = new IdentityHashMap<Object, Object>();
         var children = (List<?>) call("splitCurvedThird", labels, gray, raw, W, H,
-                parts.get(0), List.of(staff), null, frames);
+                parts.get(0), List.of(staff), null, frames, parts);
         assertEquals(children.size(), frames.size());
         for (var child : children) {
-            assertEquals(150, frames.get(child)[0], 1);
-            assertEquals(12, frames.get(child)[1], .4f);
+            var frame = frames.get(child);
+            var accessor = frame.getClass().getDeclaredMethod("phase");
+            accessor.setAccessible(true);
+            float[] phase = (float[]) accessor.invoke(frame);
+            assertEquals(150, phase[0], 1);
+            assertEquals(12, phase[1], .4f);
         }
         return children.size();
     }
