@@ -989,7 +989,7 @@ public final class SheetInterpreter {
                                                         staffs,
                                                         finalScore.measures(),
                                                         width,
-                                                        height)),
+                                                        height, gray, annotationGray)),
                                 labels,
                                 gray,
                                 annotationGray,

@@ -38,7 +38,9 @@ final class NavigationSegnoGlyphs {
             int top =
                     Math.max(0, Math.round(staff.top()
                             - gap * (MAX_STAFF_DISTANCE + MAX_BODY_HEIGHT + .25f)));
-            int bottom = Math.min(height - 1, Math.round(staff.top() - gap * .5f));
+            int nominalEnd = Math.round(staff.top() - gap * .5f);
+            boolean paired = source != null && source != gray && source.length == gray.length;
+            int bottom = Math.min(height - 1, paired ? Math.round(staff.top() + gap * 1.2f) : nominalEnd);
             if (bottom <= top) continue;
             int rows = bottom - top + 1, bandSize = width * rows, offset = top * width;
             boolean fresh = seen.length < bandSize;
@@ -48,7 +50,10 @@ final class NavigationSegnoGlyphs {
             for (int threshold = 80; threshold <= 140; threshold += 60) {
                 if (threshold == 140 && !hasIntermediateInk) break;
                 if (!fresh || threshold != 80) Arrays.fill(seen, 0, bandSize, false);
-                for (int seed = 0; seed < bandSize; seed++) {
+                // Only follow connected ink into the staff. Do not scan the rules
+                // themselves as additional seeds for a navigation symbol.
+                int seeds = Math.max(0, Math.min(rows, nominalEnd - top + 1)) * width;
+                for (int seed = 0; seed < seeds; seed++) {
                     int tone = gray[offset + seed] & 255;
                     if (tone > threshold) {
                         if (!hasIntermediateInk && tone <= 140) hasIntermediateInk = true;
@@ -98,28 +103,25 @@ final class NavigationSegnoGlyphs {
                             || h > gap * MAX_BODY_HEIGHT
                             || w / h < .55f
                             || w / h > .95f) continue;
+                    float cx = (l + r) * .5f / width, cy = (2 * top + t + b) * .5f / height;
+                    if (alreadySeen(result, cx, cy, gap, width, height)) continue;
                     float glyphGap = Math.max(gap, Math.max(w / 3f, h / 3.5f));
+                    boolean extended = top + b >= nominalEnd;
+                    if (extended && !clearOfStaff(gray, source, width, height, (l + r) / 2, top + b, staff))
+                        continue;
                     boolean separate = SegnoFragmentInk.matches(gray, width, height, l, top + t, r, top + b, glyphGap);
+                    if (extended && separate)
+                        separate = SegnoFragmentInk.matches(source, width, height, l, top + t, r, top + b, glyphGap);
                     if (!separate) {
                         if (source == null || source == gray || source.length != gray.length) continue;
                         boolean cores = SegnoFragmentInk.darkDotCores(gray, width, height, l, top + t, r, top + b, glyphGap)
                                 && SegnoFragmentInk.darkDotCores(source, width, height, l, top + t, r, top + b, glyphGap);
+                        if (cores && w >= 12 && h >= 16)
+                            cores = curls(gray, width, l, top + t, r, top + b)
+                                    && curls(source, width, l, top + t, r, top + b);
                         if (!cores && !(joined(gray, width, l, top + t, r, top + b, gap)
                                 && joined(source, width, l, top + t, r, top + b, gap))) continue;
                     }
-                    float cx = (l + r) * .5f / width, cy = (2 * top + t + b) * .5f / height;
-                    if (result.stream()
-                            .anyMatch(
-                                    prior ->
-                                            Math.abs(prior.centerX() - cx) * width < gap
-                                                    && Math.abs(
-                                                                            (prior.top()
-                                                                                                    + prior
-                                                                                                            .bottom())
-                                                                                            * .5f
-                                                                                    - cy)
-                                                                    * height
-                                                            < gap)) continue;
                     result.add(
                             new ScoreNavigationDetector.Glyph(
                                     ScorePlaybackDirection.Kind.SEGNO,
@@ -130,6 +132,34 @@ final class NavigationSegnoGlyphs {
             }
         }
         return List.copyOf(result);
+    }
+
+    private static boolean alreadySeen(List<ScoreNavigationDetector.Glyph> result, float cx, float cy,
+            float gap, int width, int height) {
+        for (var prior : result)
+            if (Math.abs(prior.centerX() - cx) * width < gap
+                    && Math.abs((prior.top() + prior.bottom()) * .5f - cy) * height < gap)
+                return true;
+        return false;
+    }
+
+    // A tilted system can leave the nominal row above the local rules.
+    // Keep the same half-space clearance on both physical staff readings.
+    private static boolean clearOfStaff(byte[] gray, byte[] source, int width, int height, int x, int y,
+            PlayingTechniqueDetector.Staff staff) {
+        float gap = staff.gap(), center = (staff.top() + staff.bottom()) * .5f;
+        int radius = Math.round(1.5f * gap);
+        if (center < 6 * gap || center >= height - 6 * gap || x < radius || x + radius >= width) return false;
+        int a = CaptionedRepeatEdge.rowCenter(gray, width, center, gap, x - radius, x + radius);
+        int b = CaptionedRepeatEdge.rowCenter(source, width, center, gap, x - radius, x + radius);
+        return Math.abs(a - b) <= .25f * gap && Math.min(a, b) - y >= 2.5f * gap;
+    }
+
+    // A diagonal between two dots can also occur in dense lettering.
+    private static boolean curls(byte[] ink, int stride, int left, int top, int right, int bottom) {
+        int w = right - left + 1, h = bottom - top + 1;
+        return openCurl(ink, top * stride + left, 1, stride, w, h)
+                && openCurl(ink, bottom * stride + right, -1, -stride, w, h);
     }
 
     // A heavy impression may join the side dots to the diagonal at every
@@ -144,16 +174,8 @@ final class NavigationSegnoGlyphs {
 
     private static boolean curl(byte[] ink, int stride, int x, int y, int w, int h, int direction) {
         int origin = y * stride + x, dy = direction * stride;
-        int rim = Math.max(tone(ink, origin, direction, dy, w, h, .13f, .21f),
-                tone(ink, origin, direction, dy, w, h, .40f, .15f));
-        int opening = Math.min(tone(ink, origin, direction, dy, w, h, .27f, .23f),
-                tone(ink, origin, direction, dy, w, h, .50f, .29f));
-        if (opening < rim + 30 || tone(ink, origin, direction, dy, w, h, .30f, .40f) + 30 > opening)
-            return false;
+        if (!openCurl(ink, origin, direction, dy, w, h)) return false;
         int paper = tone(ink, origin, direction, dy, w, h, .66f, .13f);
-        int dot = tone(ink, origin, direction, dy, w, h, .88f, .38f);
-        if (paper < dot + 42 || tone(ink, origin, direction, dy, w, h, .91f, .52f) < dot + 30)
-            return false;
         // Follow the slash from this corner into the crossing.
         for (int i = 1; i <= 5; i++) {
             float f = i * .10f;
@@ -165,6 +187,20 @@ final class NavigationSegnoGlyphs {
                     darkest = Math.min(darkest, ink[row * stride + col] & 255);
             if (darkest + 35 > paper) return false;
         }
+        return true;
+    }
+
+    private static boolean openCurl(byte[] ink, int origin, int direction, int dy, int w, int h) {
+        int rim = Math.max(tone(ink, origin, direction, dy, w, h, .13f, .21f),
+                tone(ink, origin, direction, dy, w, h, .40f, .15f));
+        int opening = Math.min(tone(ink, origin, direction, dy, w, h, .27f, .23f),
+                tone(ink, origin, direction, dy, w, h, .50f, .29f));
+        if (opening < rim + 30 || tone(ink, origin, direction, dy, w, h, .30f, .40f) + 30 > opening)
+            return false;
+        int paper = tone(ink, origin, direction, dy, w, h, .66f, .13f);
+        int dot = tone(ink, origin, direction, dy, w, h, .88f, .38f);
+        if (paper < dot + 42 || tone(ink, origin, direction, dy, w, h, .91f, .52f) < dot + 30)
+            return false;
         return true;
     }
 

@@ -358,7 +358,7 @@ final class ScoreNavigationDetector {
 
     private static InlineCodaJump inlineBelowCodaJump(PlayingTechniqueDetector.Word word,
             List<Glyph> glyphs, List<PlayingTechniqueDetector.Staff> staffs,
-            List<MeasureRegion> measures, int width, int height) {
+            List<MeasureRegion> measures, int width, int height, byte[] gray, byte[] source) {
         String text = navigationText(word.text().toLowerCase(Locale.ROOT));
         ScorePlaybackDirection.Kind kind = switch (text) {
             case "dsal", "dalsegnoal" -> ScorePlaybackDirection.Kind.DAL_SEGNO_AL_CODA;
@@ -366,6 +366,13 @@ final class ScoreNavigationDetector {
             default -> null;
         };
         if (kind == null) return null;
+        var suffix = NavigationCodaGlyphs.suffix(gray, source, width, height, word);
+        if (suffix != null && glyphs.stream().noneMatch(mark -> mark.kind() == ScorePlaybackDirection.Kind.CODA
+                && Math.abs(mark.centerX() - suffix.centerX()) * width < (suffix.bottom() - suffix.top()) * height * .5f
+                && mark.top() < suffix.bottom() && mark.bottom() > suffix.top())) {
+            glyphs = new ArrayList<>(glyphs);
+            glyphs.add(suffix);
+        }
         InlineCodaJump result = null;
         for (var glyph : glyphs) {
             if (glyph.kind() != ScorePlaybackDirection.Kind.CODA) continue;
@@ -379,6 +386,7 @@ final class ScoreNavigationDetector {
             if (end <= word.left()) continue;
             var phrase = new Phrase(kind, word.left(), end, word.top(), word.bottom());
             int boundary = trailingBelowBoundary(phrase, staffs, measures, width, height);
+            if (boundary < 0 && suffix == glyph) boundary = localBoundary(word, staffs, measures, width, height, gray, source);
             if (boundary < 0) continue;
             if (result != null) return null;
             result = new InlineCodaJump(kind, glyph, boundary);
@@ -442,13 +450,17 @@ final class ScoreNavigationDetector {
     }
 
     private static boolean leadingCodaCaption(List<PlayingTechniqueDetector.Word> words,
-            PlayingTechniqueDetector.Staff staff, MeasureRegion bar, int width, int height) {
+            PlayingTechniqueDetector.Staff staff, MeasureRegion bar, int width, int height, Set<Glyph> boundCaptions) {
         for (var word : words) {
             if (kind(word.text()) != ScorePlaybackDirection.Kind.CODA) continue;
             float center = (word.top() + word.bottom()) * .5f * height;
             float distance = (bar.left() - word.right()) * width;
             if (center >= staff.top() && center <= staff.bottom()
-                    && distance >= 0 && distance <= staff.gap() * 10) return true;
+                    && distance >= 0 && distance <= staff.gap() * 10) {
+                boundCaptions.add(new Glyph(ScorePlaybackDirection.Kind.CODA,
+                        (word.left() + word.right()) * .5f, word.top(), word.bottom()));
+                return true;
+            }
         }
         return false;
     }
@@ -621,9 +633,29 @@ final class ScoreNavigationDetector {
             List<MeasureRegion> measures,
             int width,
             int height) {
+        return detect(input, glyphs, staffs, measures, width, height, null, null);
+    }
+
+    static List<ScorePlaybackDirection> detect(
+            List<PlayingTechniqueDetector.Word> input,
+            List<Glyph> glyphs,
+            List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures,
+            int width,
+            int height, byte[] gray, byte[] source) {
         if (width <= 0 || height <= 0 || staffs == null || measures == null) return List.of();
         var marks = new ArrayList<Glyph>();
-        if (glyphs != null) marks.addAll(glyphs);
+        if (glyphs != null) {
+            for (var glyph : glyphs) {
+                // The five rules at a shared barline can enclose four apparent counters.
+                // A sign above a system cannot also span another staff's full barline.
+                if (glyph.kind() == ScorePlaybackDirection.Kind.CODA && staffs.stream().anyMatch(staff ->
+                        Math.abs(glyph.top() * height - staff.top()) < staff.gap() * .4f
+                        && Math.abs(glyph.bottom() * height - staff.bottom()) < staff.gap() * .4f
+                        && codaBarline(glyph, staff, measures, width, height) >= 0)) continue;
+                marks.add(glyph);
+            }
+        }
         var phrases = new ArrayList<Phrase>();
         var punctuatedDaCapo = NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS ? new java.util.HashSet<Phrase>() : null;
         var words = new ArrayList<PlayingTechniqueDetector.Word>();
@@ -631,7 +663,7 @@ final class ScoreNavigationDetector {
         if (!marks.isEmpty()) words.removeIf(word -> signOwnsInk(word, marks, width, height));
         var inlineCodaJumps = new ArrayList<InlineCodaJump>();
         for (var word : words) {
-            var jump = inlineBelowCodaJump(word, marks, staffs, measures, width, height);
+            var jump = inlineBelowCodaJump(word, marks, staffs, measures, width, height, gray, source);
             if (jump != null) inlineCodaJumps.add(jump);
         }
         for (var jump : inlineCodaJumps) marks.remove(jump.suffix());
@@ -746,6 +778,7 @@ final class ScoreNavigationDetector {
         var belowSystemPhrases = NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS ? new java.util.HashMap<Glyph, Phrase>() : null;
         var labelledDestinations = new java.util.HashSet<Glyph>();
         var explicitCodaDestinations = new HashSet<Integer>();
+        var boundCaptions = new HashSet<Glyph>();
         var opticalCodaAnchors = new HashMap<ScorePlaybackDirection, Integer>();
         var closingSegnos = new HashSet<ScorePlaybackDirection>();
         for (var phrase : completePhrases) {
@@ -770,6 +803,9 @@ final class ScoreNavigationDetector {
         }
         ScorePlaybackDirection terminalDaCapo = null;
         for (var mark : marks) {
+            // Optical signs precede OCR marks. A label beside the opening clef
+            // belongs to that sign, even if it also lies above the following row.
+            if (boundCaptions.contains(mark) && (glyphs == null || !glyphs.contains(mark))) continue;
             var below = NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS ? belowSystemPhrases.get(mark) : null;
             if (NavigationEvidencePolicy.EXTENDED_PRINTED_DIRECTIONS && below != null) {
                 int boundary = trailingBelowBoundary(below, staffs, measures, width, height);
@@ -863,7 +899,7 @@ final class ScoreNavigationDetector {
                     && Math.abs(mark.centerX() - measures.get(picked).right()) * width <= owner.gap() * .7f)
                 closingSegnos.add(direction);
             if (mark.kind() == ScorePlaybackDirection.Kind.CODA && glyphs != null && glyphs.contains(mark)) {
-                if (firstOnStaff == picked && leadingCodaCaption(words, owner, measures.get(picked), width, height))
+                if (firstOnStaff == picked && leadingCodaCaption(words, owner, measures.get(picked), width, height, boundCaptions))
                     explicitCodaDestinations.add(boundary);
                 int opticalBoundary = codaBarline(mark, owner, measures, width, height);
                 if (opticalBoundary >= 0) opticalCodaAnchors.put(direction, opticalBoundary);
@@ -898,5 +934,31 @@ final class ScoreNavigationDetector {
                 Comparator.comparingInt(ScorePlaybackDirection::measureBoundary)
                         .thenComparingInt(d -> d.kind().wireId()));
         return List.copyOf(result);
+    }
+    private static int localBoundary(PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures, int width, int height, byte[] gray, byte[] source) {
+        float x = (word.left() + word.right()) * .5f * width;
+        float y = (word.top() + word.bottom()) * .5f * height;
+        int found = -1;
+        for (int i = 1; i < measures.size(); i++) {
+            var bar = measures.get(i);
+            if (i + 1 < measures.size() && measures.get(i + 1).left() >= bar.left()) continue;
+            float mid = (bar.top() + bar.bottom()) * .5f * height;
+            for (var staff : staffs) {
+                float gap = staff.gap();
+                if (staff.index() + 1 != staff.count() || !(gap >= 6)
+                        || Math.abs(x - bar.right() * width) > 2.5f * gap
+                        || Math.abs(y - staff.bottom()) > 9 * gap
+                        || Math.abs(mid - (staff.top() + staff.bottom()) * .5f) > 6 * gap
+                        || y < mid || y > bar.bottom() * height + 3 * gap) continue;
+                var frame = LocalDirectionRails.at(gray, source, width, height, measures.get(i - 1), bar, x, gap);
+                if (frame == null) continue;
+                float clearance = (y - frame.bottom()) / frame.gap();
+                if (clearance < 1 || clearance > 3.5f) continue;
+                if (found >= 0 && found != i + 1) return -1;
+                found = i + 1;
+            }
+        }
+        return found;
     }
 }

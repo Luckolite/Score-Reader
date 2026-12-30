@@ -181,4 +181,46 @@ public class NavigationSegnoGlyphsTest {
         heavySign(false);
         assertTrue(NavigationSegnoGlyphs.detect(gray, gray.clone(), W, H, staffs).isEmpty());
     }
+
+    private byte[] coreSign(boolean curls) {
+        if (curls) heavySign(true);
+        else {
+            line(99, 119, 128, 84);
+            line(103, 106, 110, 104);
+            line(124, 97, 117, 99);
+            dot(103, 106);
+            dot(124, 97);
+        }
+        // The two dark cores remain distinct below the first connected
+        // component threshold, while their lighter rims join the diagonal.
+        for (int i = 0; i < gray.length; i++) if (gray[i] == 0) gray[i] = 50;
+        dot(103, 106);
+        dot(124, 97);
+        assertTrue(SegnoFragmentInk.darkDotCores(gray, W, H, 98, 83, 129, 120, 16));
+        return gray.clone();
+    }
+
+    @Test public void dotCoresAndSlashRequireBothCurls() {
+        byte[] source = coreSign(false);
+        assertTrue(NavigationSegnoGlyphs.detect(gray, source, W, H, staffs).isEmpty());
+    }
+
+    @Test public void darkCoresOnJoinedGlyphStillIdentifyTheSign() {
+        byte[] source = coreSign(true);
+        assertEquals(1, NavigationSegnoGlyphs.detect(gray, source, W, H, staffs).size());
+    }
+
+    @Test public void displacedLineNeedsIndependentLocalRuleEvidence() {
+        heavySign(true);
+        var displaced = List.of(new PlayingTechniqueDetector.Staff(112, 176, 16, 0, 1));
+        byte[] noRules = gray.clone();
+        assertTrue(NavigationSegnoGlyphs.detect(gray, noRules, W, H, displaced).isEmpty());
+        for (int y = 132; y <= 196; y += 16) line(40, y, 185, y);
+        byte[] source = gray.clone();
+        assertEquals(1, NavigationSegnoGlyphs.detect(gray, source, W, H, displaced).size());
+        assertTrue(NavigationSegnoGlyphs.detect(gray, noRules, W, H, displaced).isEmpty());
+        assertTrue(NavigationSegnoGlyphs.detect(noRules, source, W, H, displaced).isEmpty());
+        Arrays.fill(source, 80 * W, 125 * W, (byte) 255);
+        assertTrue(NavigationSegnoGlyphs.detect(gray, source, W, H, displaced).isEmpty());
+    }
 }

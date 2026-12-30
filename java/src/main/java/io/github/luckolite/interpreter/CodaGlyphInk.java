@@ -27,6 +27,13 @@ final class CodaGlyphInk {
 
     static boolean matches(byte[] gray, int width, int height, int left, int top, int right, int bottom,
             float gap, int threshold) {
+        return matches(gray, width, height, left, top, right, bottom, gap, threshold, false);
+    }
+
+    // In small inline signs a single counter can shrink to just a few pixels.
+    // Only the OCR-guided, dual-raster check can use this alternative.
+    static boolean matches(byte[] gray, int width, int height, int left, int top, int right, int bottom,
+            float gap, int threshold, boolean inline) {
         if (gray == null
                 || width <= 0
                 || height <= 0
@@ -40,7 +47,8 @@ final class CodaGlyphInk {
                 || !Float.isFinite(gap)
                 || gap < 5) return false;
         int w = right - left + 1, h = bottom - top + 1;
-        if (!fits(w, h, gap) || (long) w * h > 65536) return false;
+        if ((!fits(w, h, gap) && !(inline && w >= gap && h >= gap * 1.4f && w <= gap * 3
+                && h <= gap * 3 && w >= .75f * h && w <= 1.25f * h)) || (long) w * h > 65536) return false;
         // A coda must have both cross strokes before its enclosed paper is examined.
         if (!hasCrossStroke(gray, width, left, top, w, h, 1, width, threshold)
                 || !hasCrossStroke(gray, width, left, top, h, w, width, 1, threshold)) return false;
@@ -51,7 +59,7 @@ final class CodaGlyphInk {
             for (int x = 0; x < w; x++) paper[crop + x] = (gray[row + x] & 255) >= threshold;
         }
         int[] queue = new int[w * h];
-        int holes = 0, quadrants = 0;
+        int holes = 0, quadrants = 0, small = 0;
         for (int seed = firstRow; seed < firstRow + h * stride; seed++) {
             if (!paper[seed]) continue;
             int count = 1, take = 0, l = w, r = 0, t = seed / stride - 1, b = t;
@@ -90,7 +98,8 @@ final class CodaGlyphInk {
                 }
             }
             if (border) continue;
-            if (count < w * h * .015f) return false;
+            boolean reduced = inline && count >= 2 && count >= w * h * .003f && count < w * h * .015f;
+            if (reduced && ++small > 1 || !reduced && count < w * h * .015f) return false;
             if (++holes > 4
                     || count > w * h * .15f
                     || l < w * .15f
@@ -98,7 +107,7 @@ final class CodaGlyphInk {
                     || t < h * .15f
                     || b > h * .85f) return false;
             float fill = count / (float) ((r - l + 1) * (b - t + 1));
-            if (fill < .35f || fill > .94f) return false;
+            if (fill < .35f || !reduced && fill > .94f) return false;
             float cx = sx / (float) count, cy = sy / (float) count;
             if (Math.abs(cx - (w - 1) * .5f) < w * .035f
                     || Math.abs(cy - (h - 1) * .5f) < h * .035f) return false;

@@ -193,19 +193,7 @@ final class RepeatBarlineNoteAliases {
         int x0 = col - Math.round(3.8f * gap), y0 = Math.round(owner.top() - gap);
         int width = Math.round(5.5f * gap), height = Math.round(6 * gap);
         if (y0 < 0 || y0 + height > h || x0 < 0 || x0 + width > w) return false;
-        float[] pixels = new float[width * height];
-        int[] histogram = new int[256];
-        for (int row = 0; row < height; row++) {
-            int offset = (row + y0) * w + x0;
-            for (int i = 0; i < width; i++) {
-                int tone = raw[offset + i] & 255;
-                pixels[row * width + i] = tone;
-                histogram[tone]++;
-            }
-        }
-        GlyphInkContrast.maskInPlace(pixels, histogram);
-        byte[] local = new byte[pixels.length];
-        for (int i = 0; i < pixels.length; i++) local[i] = (byte) Math.round(255 * (1 - pixels[i]));
+        byte[] local = contrastPatch(raw, w, x0, y0, width, height);
         var staff = new PlayingTechniqueDetector.Staff(owner.top() - y0, owner.bottom() - y0,
                 gap, owner.index(), owner.count());
         var check = outgoingRule(local, width, height, col - x0, staff);
@@ -262,6 +250,7 @@ final class RepeatBarlineNoteAliases {
         var terminal = new HashMap<Slot, List<Integer>>();
         for (int i = 0; i < score.notes().size(); i++) {
             var n = score.notes().get(i);
+            if (endingNumber(score, i, staffs, prepared, original, width, height)) removed.set(i);
             if (n.staffCount()==1 && n.positionInMeasure()==0
                     && openingFragment(score,i,staffs,prepared,original,width,height)) removed.set(i);
             if (n.staffCount() == 2 && n.positionInMeasure() >= .999f)
@@ -332,6 +321,125 @@ final class RepeatBarlineNoteAliases {
         var staff=new PlayingTechniqueDetector.Staff(mid-2*gap,mid+2*gap,gap,0,1);
         var a=openingRule(prepared,w,h,x,y,staff);
         if (a==null || !aligned(a,openingRule(raw,w,h,x,y,staff),gap)) return false;
+        return freeOfLinks(page, id);
+    }
+
+    // A broken second-ending numeral can look like a stemless ledger note.
+    // Keep the music unless the outgoing sign, roof and detached "2." agree.
+    private static boolean endingNumber(ScorePageInterpretation page, int id,
+            List<PlayingTechniqueDetector.Staff> staffs, byte[] prepared, byte[] raw, int w, int h) {
+        var n = page.notes().get(id);
+        int m = n.measureIndex();
+        if (m <= 0 || m >= page.measures().size() || n.staffIndex() != 0 || n.staffStep() < 10
+                || n.stemDirection() != 0 || n.beamCount() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tiedFromPrevious() || n.boundaryTies() != 0
+                || n.augmentationDots() != 0 || n.articulations() != 0 || n.tupletDivisor() != 1
+                || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || raw == prepared
+                || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.crossStaffBeam()
+                || page.clockContextSource().ownsNote(id) || page.tremoloSource().noteOrigins().get(id).isPresent())
+            return false;
+        var bar = page.measures().get(m);
+        var prev = page.measures().get(m - 1);
+        float x = w * (bar.left() + n.positionInMeasure() * (bar.right() - bar.left()));
+        float y = n.pageY() * h;
+        for (var staff : staffs) {
+            float g = staff.gap();
+            if (staff.index() != 0 || staff.count() != n.staffCount() || !(g >= 10 && g <= 32)
+                    || staff.top() < bar.top() * h - g || staff.bottom() > bar.bottom() * h + g
+                    || !(staff.top() - y > g && staff.top() - y < 2.4f * g)
+                    || !(x - bar.left() * w >= g && x - bar.left() * w <= 3 * g)
+                    || !(bar.left() > prev.right() && (bar.left() - prev.right()) * w < 2 * g)) continue;
+            int edge = Math.round(bar.left() * w);
+            var sign = outgoingRule(prepared, w, h, edge, staff);
+            if (sign == null) {
+                var fit = PrintedDirectionStaff.printedRules(prepared, w, h, edge, staff.bottom(), g);
+                if (fit == null || Math.abs(fit[0] - staff.bottom()) > .65f * g
+                        || Math.abs(fit[1] - g) > .12f * g) continue;
+                staff = new PlayingTechniqueDetector.Staff(fit[0] - 4 * fit[1], fit[0], fit[1], 0, staff.count());
+                sign = outgoingRule(prepared, w, h, edge, staff);
+            }
+            if (sign == null || !terminalRoof(prepared, w, h, staff, Math.round(sign.thin().center()), prev)
+                    || !selectorInk(prepared, raw, w, h, x, y, g)) continue;
+            for (var other : page.notes()) {
+                if (other.measureIndex() == m && other.staffIndex() == 0 && other.staffCount() == n.staffCount()
+                        && other.positionInMeasure() > n.positionInMeasure()
+                        && other.pageY() * h >= staff.top() && other.pageY() * h <= staff.bottom())
+                    return freeOfLinks(page, id);
+            }
+        }
+        return false;
+    }
+
+    private static byte[] contrastPatch(byte[] raw, int w, int x0, int y0, int width, int height) {
+        float[] pixels = new float[width * height];
+        int[] histogram = new int[256];
+        for (int row = 0; row < height; row++) {
+            int offset = (row + y0) * w + x0;
+            for (int i = 0; i < width; i++) {
+                int tone = raw[offset + i] & 255;
+                pixels[row * width + i] = tone;
+                histogram[tone]++;
+            }
+        }
+        GlyphInkContrast.maskInPlace(pixels, histogram);
+        byte[] local = new byte[pixels.length];
+        for (int i = 0; i < pixels.length; i++) local[i] = (byte) Math.round(255 * (1 - pixels[i]));
+        return local;
+    }
+
+    private static boolean selectorInk(byte[] prepared, byte[] raw, int w, int h, float x, float y, float gap) {
+        int left = Math.round(x - 1.15f * gap), top = Math.round(y - 1.05f * gap);
+        int width = Math.round(2.65f * gap), height = Math.round(2.2f * gap);
+        if (left < 0 || top < 0 || left + width > w || top + height > h) return false;
+        var graph = RawNumeralComponents.capture(prepared, w, h, left, top,
+                left + width - 1, top + height - 1, () -> {}, () -> {});
+        int l = w, t = h, r = 0, b = 0;
+        RawNumeralComponents.Component stop = null;
+        for (var c : graph.components()) {
+            if (c.size() < 3) continue;
+            if (c.left <= left || c.top <= top || c.right >= left + width - 1 || c.bottom >= top + height - 1)
+                return false;
+            if (c.left > x + gap * .45f) {
+                if (stop != null || c.right - c.left > .55f * gap || c.bottom - c.top > .5f * gap
+                        || c.size() < .05f * gap * gap) return false;
+                stop = c;
+            } else {
+                l = Math.min(l, c.left);
+                r = Math.max(r, c.right);
+                t = Math.min(t, c.top);
+                b = Math.max(b, c.bottom);
+            }
+        }
+        if (stop == null || !(l < x && x < r && t < y && y < b)
+                || stop.left <= r || stop.left - r > gap * .5f || Math.abs(stop.bottom - b) > .24f * gap
+                || r - l > 1.35f * gap || b - t < gap || b - t > 2 * gap) return false;
+        byte[] local = contrastPatch(raw, w, left, top, width, height);
+        int dotPixels = 0;
+        for (int row = stop.top; row <= stop.bottom; row++)
+            for (int col = stop.left; col <= stop.right; col++)
+                if ((local[(row - top) * width + col - left] & 255) < 120) dotPixels++;
+        return dotPixels >= stop.size() * .45f && secondDigit(prepared, w, h, l, t, r, b, true)
+                && secondDigit(local, width, height, l - left, t - top, r - left, b - top, false);
+    }
+
+    private static boolean secondDigit(byte[] ink, int w, int h, int left, int top, int right, int bottom, boolean primary) {
+        int l = w, t = h, r = -1, b = -1;
+        for (int y = top; y <= bottom; y++) {
+            for (int x = left; x <= right; x++) {
+                if ((ink[y * w + x] & 255) >= 120) continue;
+                l = Math.min(l, x);
+                r = Math.max(r, x);
+                t = Math.min(t, y);
+                b = Math.max(b, y);
+            }
+        }
+        if (r <= l || b <= t) return false;
+        var reading = JoinedDigitTemplates.inspect(ink, w, h, new BitSet(), l, t, r, b, () -> {}, true);
+        return reading != null && reading.best() >= .6f && (primary ? reading.digit() == 2
+                : reading.scores()[2] == reading.best() && reading.best() > reading.runner());
+    }
+
+    private static boolean freeOfLinks(ScorePageInterpretation page, int id) {
         var slur=page.slurSource().noteOrigins().get(id);
         if (slur.isPresent() && java.util.stream.Stream.concat(page.slurSource().spans().stream(),
                 page.slurSource().candidates().stream()).anyMatch(s->slur.get().equals(s.start())||slur.get().equals(s.end()))) return false;

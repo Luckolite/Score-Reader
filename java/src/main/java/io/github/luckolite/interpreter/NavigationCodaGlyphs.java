@@ -93,4 +93,39 @@ final class NavigationCodaGlyphs {
         }
         return false;
     }
+
+    static ScoreNavigationDetector.Glyph suffix(byte[] gray, byte[] source, int width, int height,
+            PlayingTechniqueDetector.Word word) {
+        if (gray == null || source == null || gray == source || gray.length != (long) width * height
+                || source.length != gray.length) return null;
+        float span = (word.right() - word.left()) * width;
+        float rise = (word.bottom() - word.top()) * height;
+        if (!(span >= 30 && span <= 512 && rise >= 12 && rise <= span * .75f)) return null;
+        int left = Math.max(0, (int) (word.left() * width + span * .55f));
+        int right = Math.min(width, Math.round(word.right() * width + span * .12f));
+        int top = Math.max(0, (int) (word.top() * height - rise * .15f));
+        int bottom = Math.min(height, Math.round(word.bottom() * height + rise * .15f));
+        var components = new PrintedInkComponents();
+        ScoreNavigationDetector.Glyph[] found = {null};
+        for (int level = 50; level <= 170; level += 10) {
+            int threshold = level;
+            components.scan(gray, width, left, top, right, bottom, threshold - 1, (l, t, r, b, count) -> {
+                if (l <= left || t <= top || r >= right || b >= bottom
+                        || r - l < span * .14f || r - l > span * .35f
+                        || b - t < rise * .28f || b - t > rise * 1.1f) return true;
+                float gap = span / 9;
+                if (!CodaGlyphInk.matches(gray, width, height, l, t, r - 1, b - 1, gap, threshold, true))
+                    return true;
+                for (int cut = 40; cut <= 180; cut += 5) {
+                    if (!CodaGlyphInk.matches(source, width, height, l, t, r - 1, b - 1, gap, cut, true)) continue;
+                    found[0] = new ScoreNavigationDetector.Glyph(ScorePlaybackDirection.Kind.CODA,
+                            (l + r - 1) * .5f / width, t / (float) height, (b - 1f) / height);
+                    return false;
+                }
+                return true;
+            });
+            if (found[0] != null) return found[0];
+        }
+        return null;
+    }
 }

@@ -116,4 +116,43 @@ public final class CodaInstructionSymbolTest {
             Arrays.fill(original, y * width + left, y * width + left + size, (byte) 255);
         assertTrue(NavigationCodaGlyphs.detect(prepared, original, width, height, staves).isEmpty());
     }
+
+    @Test
+    public void inlineSignRequiresFourCountersOnBothExposures() {
+        int w = 400, h = 110, size = 37;
+        var word = new PlayingTechniqueDetector.Word("D.S. al", .25f, .2f, .65f, .7f);
+        byte[] clean = null;
+        for (var shape : List.of("coda", "window", "theta", "broken", "circle", "plus")) {
+            byte[] page = new byte[w * h];
+            Arrays.fill(page, (byte) 255);
+            byte[] glyph = CodaGlyphInkTest.draw(size, shape);
+            for (int i = 0; i < size; i++)
+                System.arraycopy(glyph, i * size, page, (i + 30) * w + 217, size);
+            if (clean == null) {
+                clean = page;
+                assertNotNull(NavigationCodaGlyphs.suffix(clean, clean.clone(), w, h, word));
+                assertNull(NavigationCodaGlyphs.suffix(clean, clean, w, h, word));
+            } else {
+                assertNull(shape, NavigationCodaGlyphs.suffix(page, clean, w, h, word));
+                assertNull(shape, NavigationCodaGlyphs.suffix(clean, page, w, h, word));
+            }
+        }
+    }
+
+    @Test
+    public void staffHeightBarlineAndCaptionDoNotCreateExtraDestinations() {
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(100, 140, 10, 0, 1),
+                new PlayingTechniqueDetector.Staff(190, 230, 10, 0, 1));
+        var bars = List.of(new MeasureRegion(.30f, .59f, .2f, .4f),
+                new MeasureRegion(.61f, .9f, .2f, .4f),
+                new MeasureRegion(.2f, .9f, .45f, .6f));
+        var words = List.of(new PlayingTechniqueDetector.Word("Coda", .13f, .27f, .21f, .33f));
+        var sign = new ScoreNavigationDetector.Glyph(CODA, .29f, .17f, .23f);
+        var bar = new ScoreNavigationDetector.Glyph(CODA, .60f, .25f, .35f);
+        assertEquals(List.of(new ScorePlaybackDirection(0, CODA)),
+                ScoreNavigationDetector.detect(words, List.of(sign, bar), staffs, bars, 1000, 400));
+        assertTrue(ScoreNavigationDetector.detect(List.of(), List.of(bar), staffs, bars, 1000, 400).isEmpty());
+        assertEquals(List.of(new ScorePlaybackDirection(2, CODA)),
+                ScoreNavigationDetector.detect(words, List.of(), staffs, bars, 1000, 400));
+    }
 }
