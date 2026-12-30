@@ -4,6 +4,7 @@
 
 from collections import defaultdict
 import re
+from hashlib import sha256
 
 from . import clock_context, part_pitch
 from ._written_bars import written_successor
@@ -47,6 +48,54 @@ def opening_labels(events, pages=()):
             labels.setdefault((staff, len(confirmed)), name)
             labels.setdefault(staff, name)
     return labels
+
+
+def entrance_caption(page):
+    """Display only. A literal caption above the first added staff cannot prove a roster."""
+    try:
+        score = page['score']
+        source = score['clockContextSource']
+        origin = source['origin']
+        if (not origin['annotationRasterSha256'] or not origin['rasterSha256']
+                or not origin['documentSha256'] or origin['physicalPageIndex'] != page['sourcePage'] - 1
+                or page['width'] != origin['width'] or page['height'] != origin['height']):
+            return None
+        context = clock_context.bind_document(source, len(score['notes']), len(score['measures']),
+                                              len(score.get('rests', [])), origin['documentSha256'],
+                                              page['sourcePage'] - 1, origin['physicalPageCount'])
+        captions = [w for w in context['partWords'] if w['canonicalPart']]
+        if len(captions) != 1:
+            return None
+        word = captions[0]
+        if (word['status'] != 'OBSERVATION' or word['role'] != 'OUTSIDE_PART_SLOT'
+                or word['canonicalPart'] != 'voice' or word['text'].lower() != 'voice'
+                or word['textSha256'] != sha256(word['text'].encode()).hexdigest()):
+            return None
+        systems = page['printedSystemBraces']
+        bar = next((b['firstMeasureIndex'] for b in systems if b['staffCount'] == 3), 0)
+        if not bar or systems[0]['staffCount'] != 2:
+            return None
+        first = score['measures'][bar]
+        box = word['bounds']
+        height = box['bottom'] - box['top']
+        if (height <= 0 or not box['left'] < box['right'] <= first['right']
+                or abs(box['left'] - first['left']) * page['width'] > height * page['height']
+                or not -.75 * height <= first['top'] - box['bottom'] <= height
+                or box['top'] + height / 2 <= score['measures'][bar-1]['bottom']):
+            return None
+        pad = height * page['height'] / page['width']
+        for other in context['partWords']:
+            q = other['bounds']
+            if other is not word and (other['ordinal'] == word['ordinal']
+                    or q['left'] < box['right'] + pad and q['right'] > box['left'] - pad
+                    and q['bottom'] > box['top'] and q['top'] < box['bottom']):
+                return None
+        if any(n['pageY'] > box['bottom'] for n in score['notes']
+               if n['measureIndex'] == bar and n['staffCount'] == 3 and n['staffIndex'] == 0):
+            return word['text']
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+        pass
+    return None
 
 
 def _normalized(name):

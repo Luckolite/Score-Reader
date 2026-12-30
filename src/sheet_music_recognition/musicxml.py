@@ -1174,6 +1174,11 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     labels = opening_labels(label_expressions, roster) if not entering else {
         ((staff, 4) if full_rests else staff): text for staff, text in entering.items()
     }
+    if braced_accompaniment and accompaniment and roster and not labels:
+        from .printed_staff_labels import entrance_caption
+        caption = entrance_caption(roster[0])
+        if caption:
+            labels[(0, 3) if full_rests else 0] = caption
     for identity in staffs:
         staff, count = identity if full_rests else (identity, None)
         same_staff = lambda row: physical_staff(row) == identity if full_rests else physical_staff(row)[0] == staff

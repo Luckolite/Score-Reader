@@ -285,3 +285,39 @@ class LogicalRosterPerformanceTests(unittest.TestCase):
         played, mixed = playback(edited)
         self.assertFalse(mixed)
         self.assertNotIn('_logicalStaff', played['pages'][0]['events'][0])
+
+
+class EntranceCaptionTest(unittest.TestCase):
+    def test_overhead_voice_caption_needs_both_brace_and_source(self):
+        from hashlib import sha256
+        from sheet_music_recognition import clock_context
+        from tests.test_part_pitch import page
+        for variant in ('confirmed', 'stale', 'duplicate', 'misplaced', 'unbraced', 'foreign', 'rival'):
+            with self.subTest(variant=variant):
+                doc = MixedStaffLayoutTests.optically_braced_document()
+                p = doc['pages'][0]
+                s = p['score']
+                template = page('VOICE')
+                p.update(sourcePage=2 if variant == 'foreign' else 1,
+                         width=template['width'], height=template['height'])
+                context = clock_context.unavailable(len(s['notes']), len(s['measures']), 0)
+                context['origin'] = template['score']['clockContextSource']['origin']
+                word = dict(template['score']['clockContextSource']['partWords'][0],
+                            system=-1, firstMeasure=-1, measureAfterLast=-1,
+                            canonicalPart='voice', role='OUTSIDE_PART_SLOT', status='OBSERVATION',
+                            sampledMembers=0, sampledSha256='',
+                            textSha256=sha256(b'bad' if variant == 'stale' else b'VOICE').hexdigest(),
+                            bounds=dict(left=.1 if variant != 'misplaced' else .14,
+                                        right=.18, top=.33, bottom=.35))
+                context['partWords'] = [word, dict(word, ordinal=1)] if variant == 'duplicate' else [word]
+                if variant == 'rival':
+                    context['partWords'].append(dict(word, ordinal=1, text='of', canonicalPart='',
+                                                     textSha256=sha256(b'of').hexdigest()))
+                s['clockContextSource'] = context
+                if variant == 'unbraced':
+                    del p['printedSystemBraces']
+                root = MixedStaffLayoutTests().render(doc)
+                names = [e.text for e in root.findall('part-list/score-part/part-name')]
+                self.assertEqual(variant == 'confirmed', 'VOICE' in names)
+                if variant == 'confirmed':
+                    self.assertEqual(['VOICE', None], names)
