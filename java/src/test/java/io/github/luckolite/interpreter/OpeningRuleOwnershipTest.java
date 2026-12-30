@@ -143,4 +143,11 @@ public final class OpeningRuleOwnershipTest {
         assertEquals(0,OmrScoreInterpreter.oneRail(page,400,102,142,116,116,16,true),0);
     }
 
+
+    @Test public void narrowBodyBesideARepeatStillNeedsBothDotsAndTheRail() {
+        var ink = raster(true);
+        assertTrue(CaptionedRepeatEdge.ownsQuarterRest(ink, ink.clone(), 400, 240, 111, 120, 120, 47, 16));
+        assertFalse(CaptionedRepeatEdge.ownsQuarterRest(ink, raster(false), 400, 240, 111, 120, 120, 47, 16));
+        assertFalse(CaptionedRepeatEdge.ownsQuarterRest(ink, ink.clone(), 400, 240, 111, 120, 120, 28, 16));
+    }
 }

@@ -148,4 +148,29 @@ public class ShortDyadBeamTest {
         assertFalse(splitColumns(true, true, true, false));
         assertFalse(splitColumns(true, false, false, false));
     }
+
+    @Test public void detachedEighthMayPrecedeTheSplitPair() throws Exception {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var printed = new ArrayList<Object>();
+        for (int x : new int[]{12, 40, 88}) {
+            for (int y : new int[]{72, 102}) {
+                int level = x == 12 || x == 88 && y == 102 ? 1 : 2;
+                var n = new ScoreNoteEvent(0, (float) x / W, y == 72 ? 3 : -2, 0, 1,
+                        (float) y / H, false, 0, level).withBeamAndStem(level, 1, 0);
+                notes.add(n);
+                printed.add(IncomingTieGridScenes.make("DetectedNote", n,
+                        IncomingTieGridScenes.make("Component", 120, x - 7, x + 7, y - 4, y + 4, (float) x, (float) y),
+                        12f));
+            }
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("splitDyadLevel", List.class, List.class,
+                int.class, int.class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        var ink = scene(true, false);
+        for (int y = 32; y < 43; y++) ink[y * W + 46] = ink[y * W + 94] = 0;
+        assertEquals(5, method.invoke(null, printed, notes, 0, 6, ink, ink.clone(), W, H));
+        assertEquals(-1, method.invoke(null, printed, notes, 0, 6, ink, scene(false, false), W, H));
+        notes.set(5, notes.get(5).withStemDirection(-1));
+        assertEquals(-1, method.invoke(null, printed, notes, 0, 6, ink, ink.clone(), W, H));
+    }
 }

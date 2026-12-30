@@ -296,14 +296,18 @@ final class PrintedEighthRestRecovery {
     }
 
     private static boolean exchangeInk(byte[] ink, int w, int cx, float y, float gap) {
+        return exchangeInk(ink, w, cx, y, gap, 155, 165, 180);
+    }
+
+    private static boolean exchangeInk(byte[] ink, int w, int cx, float y, float gap, int bulbTone, int dark, int light) {
         // The bulb connects to the hook, then only a narrow diagonal remains below the middle rule.
         int start = Math.round(y - .61f * gap), bottom = Math.round(y - .26f * gap);
         int bulb = 0, hook = 0;
         for (int row = start; row <= bottom; row++) {
             int left = cx - Math.round(.48f * gap);
-            if ((ink[row * w + left] & 255) < 155 && (ink[row * w + left + Math.round(.27f * gap)] & 255) < 155)
+            if ((ink[row * w + left] & 255) < bulbTone && (ink[row * w + left + Math.round(.27f * gap)] & 255) < bulbTone)
                 bulb++;
-            if ((ink[row * w + cx + Math.round(.28f * gap)] & 255) < 155) hook++;
+            if ((ink[row * w + cx + Math.round(.28f * gap)] & 255) < bulbTone) hook++;
         }
         if (bulb < .23f * gap || hook < .14f * gap) return false;
         int first = Math.round(y + .23f * gap), last = Math.round(y + .68f * gap);
@@ -311,8 +315,8 @@ final class PrintedEighthRestRecovery {
         for (int row = first; row <= last; row++) {
             int mid = cx + Math.round(.22f * gap - .35f * (row - y));
             int pad = Math.round(.35f * gap);
-            if ((ink[row * w + mid] & 255) < 165 && (ink[row * w + mid - pad] & 255) > 180
-                    && (ink[row * w + mid + pad] & 255) > 180) tail++;
+            if ((ink[row * w + mid] & 255) < dark && (ink[row * w + mid - pad] & 255) > light
+                    && (ink[row * w + mid + pad] & 255) > light) tail++;
         }
         if (tail < .78f * (last - first + 1)) return false;
         // Preserve a genuine note even when a diagonal slur crosses it.
@@ -320,8 +324,8 @@ final class PrintedEighthRestRecovery {
         for (int col = cx - radius; col <= cx + radius; col++) {
             int up = 0, down = 0;
             for (int k = Math.round(.87f * gap); k <= Math.round(1.85f * gap); k++) {
-                if ((ink[(Math.round(y) - k) * w + col] & 255) < 165) up++;
-                if ((ink[(Math.round(y) + k) * w + col] & 255) < 165) down++;
+                if ((ink[(Math.round(y) - k) * w + col] & 255) < dark) up++;
+                if ((ink[(Math.round(y) + k) * w + col] & 255) < dark) down++;
             }
             if (up > .8f * gap || down > .8f * gap) return false;
         }
@@ -497,6 +501,14 @@ final class PrintedEighthRestRecovery {
     static ScoreRestEvent localFramedEighth(
             byte[] labels, byte[] pixels, int width, int height, List<MeasureRegion> measures,
             List<ScoreNoteEvent> notes, int measure, float x, float hint, float nominalGap, int staffCount, boolean dotted, boolean requireShift) {
+        return localFramedEighth(labels, pixels, width, height, measures, notes, measure,
+                x, hint, nominalGap, staffCount, dotted, requireShift, false);
+    }
+
+    static ScoreRestEvent localFramedEighth(
+            byte[] labels, byte[] pixels, int width, int height, List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, int measure, float x, float hint, float nominalGap,
+            int staffCount, boolean dotted, boolean requireShift, boolean betweenChords) {
         var frame = PrintedDirectionStaff.printedRules(pixels, width, height, x, hint, nominalGap);
         if (frame == null || Math.abs(frame[0] - hint) > nominalGap * .5f
                 || requireShift && Math.abs(frame[0] - hint) < nominalGap * .30f) return null;
@@ -542,7 +554,9 @@ final class PrintedEighthRestRecovery {
         if (maxY - minY < gap * 1.45f || maxY - minY > gap * 2.05f) return null;
         if (!FlaggedRestContourEvidence.completeFlaggedRestContour(pixels, width, height, measures, notes, staff,
                 scanTop, scanBottom, lines, left, right, minY, maxY, gap,
-                true, false, false, false, false, false, ink, false, null)) return null;
+                true, false, false, false, false, false, ink, false, null)
+                && !(betweenChords && chordRestInk(pixels, width, height, (left + right) / 2,
+                        frame[0] - 2 * gap, gap))) return null;
         var bar = measures.get(measure);
         var dots = PrintedRestDotEvidence.augmentationDots(pixels, width, height, staff, right, bar, notes, measure);
         if (dotted ? dots.size() != 1 || dots.get(0).x() - right > gap * 1.25f : !dots.isEmpty())
@@ -551,6 +565,28 @@ final class PrintedEighthRestRecovery {
         return new ScoreRestEvent(measure, position, (minY + maxY) * .5f / height, (maxY - minY + 1f) / height,
                 0, staffCount, dotted ? .75 : .5);
     }
+
+    // A shadow can join the diagonal foot to a staff rule. Require the
+    // complete bulb, hook and detached tail at the local paper contrast.
+    static boolean chordRestInk(byte[] ink, int w, int h, int x, float y, float gap) {
+        int radius = Math.round(gap * 1.25f), cy = Math.round(y);
+        if (gap < 8 || gap > 30 || x < radius || x + radius >= w || cy < gap * 2 || cy + gap * 2 >= h)
+            return false;
+        int low = 255, high = 0;
+        for (int row = cy - radius; row <= cy + radius; row++)
+            for (int col = x - radius; col <= x + radius; col++) {
+                int v = ink[row * w + col] & 255;
+                low = Math.min(low, v);
+                high = Math.max(high, v);
+            }
+        int contrast = high - low;
+        if (contrast < 90) return false;
+        int dark = low + Math.round(.55f * contrast), light = low + Math.round(.65f * contrast);
+        for (int dx = -Math.round(.16f * gap); dx <= Math.round(.16f * gap); dx++)
+            if (exchangeInk(ink, w, x + dx, y, gap, dark, dark, light)) return true;
+        return false;
+    }
+
     /** A returning eighth flag can look like a separate rest after staff suppression.
      * Check ink ownership before the rest contributes time to any voice. */
     static List<ScoreRestEvent> withoutAttachedFlags(List<ScoreRestEvent> rests,

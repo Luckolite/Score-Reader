@@ -154,4 +154,36 @@ public final class LocallyFramedEighthRestTest {
         assertTrue(recover(gray.clone(),0,List.of(voice.get(0),voice.get(1).withBoundaryTies(1),
                 voice.get(2),voice.get(3))).isEmpty());
     }
+
+    @Test public void verifiesAnInteriorRestBetweenTwoChordAttacks() {
+        draw();
+        var notes = List.of(note(97, 8, 1), note(97, 3, 1), note(97, -1, 1),
+                note(259, 7, 0), note(260, 4, 0));
+        var recovered = recover(gray.clone(), 0, notes);
+        assertEquals(1, recovered.size());
+        assertEquals(.5, recovered.get(0).durationBeats(), 0);
+        byte[] absent = gray.clone();
+        for (int y = 100; y < 135; y++)
+            Arrays.fill(absent, y * WIDTH + 160, y * WIDTH + 195, (byte) 255);
+        assertTrue(recover(absent, 0, notes).isEmpty());
+        assertTrue(recover(gray.clone(), 0, List.of(notes.get(0), note(120, 3, 1),
+                notes.get(2), notes.get(3), notes.get(4))).isEmpty());
+    }
+
+    @Test public void narrowBarsRequireOneClockOnsetBeforeRestRecovery() {
+        draw();
+        var bars = List.of(new MeasureRegion(76f / WIDTH, 269f / WIDTH, .2f, .95f));
+        var track = StaffPitchTrack.linear(WIDTH, BOTTOM, GAP, 0);
+        var staff = new SixteenthRestDetector.Staff(TOP, BOTTOM, GAP, 0, 1, track);
+        for (int offset : new int[]{0, 4}) {
+            var voice = List.of(note(97, 8, 1).withPositionInMeasure(21f / 193),
+                    note(98, 3, 1).withPositionInMeasure(22f / 193),
+                    note(97 + offset, -1, 1).withPositionInMeasure((21f + offset) / 193),
+                    note(259, 7, 0).withPositionInMeasure(183f / 193),
+                    note(260, 4, 0).withPositionInMeasure(184f / 193));
+            var rests = SixteenthRestDetector.recoverLocallyFramedEighths(
+                    List.of(), voice, bars, List.of(staff), labels, gray, gray.clone(), WIDTH, HEIGHT);
+            assertEquals(offset == 0 ? 1 : 0, rests.size());
+        }
+    }
 }

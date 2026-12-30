@@ -154,4 +154,30 @@ public final class LocalStaffAssignmentTest {
         Object head = page.ledgerHead(page.lower, 1, 6.5f, false, false);
         assertNull(page.owner(head));
     }
+
+    @Test public void localPrintedRulesOutweighAStemAimedAtTheNextRow() throws Exception {
+        int w = 1600, h = 400, x = 200, y = 207;
+        var first = new OmrScoreInterpreter.Staff(122, 170, 12);
+        var second = new OmrScoreInterpreter.Staff(242, 290, 12);
+        first.pitchSlope = second.pitchSlope = 77f / 600;
+        var head = HEAD.newInstance(154, x-7, x+7, y-6, y+6, (float)x, (float)y);
+        var proof = OmrScoreInterpreter.class.getDeclaredMethod("insideSlopingRow",
+                byte[].class, int.class, int.class, COMPONENT, first.getClass(), first.getClass());
+        proof.setAccessible(true);
+        var image = new byte[w*h];
+        Arrays.fill(image, (byte)255);
+        assertEquals(false, proof.invoke(null, image, w,h, head, second,first));
+        for (int col = x - 60; col <= x + 60; col++) {
+            if (Math.abs(col-x)<9) continue;
+            int floor = Math.round(290 + second.pitchSlope * (col-w/2));
+            for (int row = 0; row < 5; row++) image[(floor - row*12)*w+col]=0;
+        }
+        assertEquals(true, proof.invoke(null, image, w,h, head, second,first));
+        assertSame(second, OWNER.invoke(null,new byte[w*h],image,w,h,List.of(first,second),head));
+        first.count = 2;
+        assertEquals(false, proof.invoke(null, image, w,h, head, second,first));
+        first.count = 1;
+        first.pitchSlope = 0;
+        assertEquals(false, proof.invoke(null, image, w,h, head, second,first));
+    }
 }

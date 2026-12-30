@@ -239,4 +239,57 @@ public class StaffRestSilhouetteTest {
         }
         return ink;
     }
+
+    @Test public void aSingleFlaggedDyadNeedsTwoDistinctTrailingGlyphs() {
+        var bar = new MeasureRegion(116f / W, 228f / W, 0, 1);
+        var high = new ScoreNoteEvent(0, .15f, 2, 0, 1, 122f / H, false, 0, 1);
+        var low = new ScoreNoteEvent(0, .15f, -2, 0, 1, 150f / H, false, 0, 1).withStemDirection(1);
+        var notes = List.of(high, low);
+        byte[] labels = new byte[W * H], image = patternedRests(0);
+        byte[] tail = new byte[W * H];
+        Arrays.fill(tail, (byte) 255);
+        oval(tail, 182, 94, 6, 4);
+        for (int y = 95; y <= 116; y++) {
+            int edge = 188 - (y - 95) / 2;
+            Arrays.fill(tail, y * W + edge - 2, y * W + edge + 3, (byte) 0);
+        }
+        for (int i = 0; i < tail.length; i++) {
+            if (tail[i] != 0) continue;
+            labels[i] = OmrMeasurePostProcessor.STEM_OR_REST;
+            image[i] = 0;
+        }
+        var raw = image.clone();
+        for (int i = 0; i < raw.length; i++) if ((raw[i] & 255) > 180) raw[i] = (byte) 167;
+        var found = SixteenthRestDetector.recoverClosingQuarterRests(List.of(), notes,
+                List.of(bar), List.of(), labels, image, raw, W, H);
+        assertEquals(2, found.size());
+        assertEquals(.5, found.get(0).durationBeats(), 0);
+        assertEquals(1, found.get(1).durationBeats(), 0);
+        assertTrue(StaffRestSilhouette.trailingPair(notes, 0, bar, labels, image, patternedRests(0), W, H).isEmpty());
+        assertTrue(StaffRestSilhouette.trailingPair(notes, 0, bar, labels, patternedRests(2), raw, W, H).isEmpty());
+        assertTrue(StaffRestSilhouette.trailingPair(notes, 0, bar, new byte[W * H], image, raw, W, H).isEmpty());
+        assertTrue(StaffRestSilhouette.trailingPair(List.of(high, low, high), 0, bar, labels, image, raw, W, H).isEmpty());
+        assertTrue(StaffRestSilhouette.trailingPair(List.of(high.withStemDirection(1), low.withStemDirection(-1)),
+                0, bar, labels, image, raw, W, H).isEmpty());
+    }
+
+
+    @Test public void tiltedQuarterNeedsTheSameTurnInBothImages() {
+        var ink = patternedRests(0);
+        var altered = patternedRests(1);
+        for (float tilt : new float[]{0, -.1f, .1f}) {
+            byte[] gray = new byte[W * H], raw = new byte[W * H];
+            for (int x = 130; x < 296; x++) {
+                int shift = Math.round((x - 214) * tilt);
+                for (int y = 32; y < 200; y++) {
+                    gray[(y + shift) * W + x] = ink[y * W + x];
+                    raw[(y + shift) * W + x] = altered[y * W + x];
+                }
+            }
+            assertEquals(Float.toString(tilt), 214, StaffRestSilhouette.tiltedQuarter(gray, gray.clone(), W, H, 214, 108, GAP, tilt), 4);
+            assertTrue(Float.isNaN(StaffRestSilhouette.tiltedQuarter(gray, raw, W, H, 214, 108, GAP, tilt)));
+        }
+    }
+
+
 }

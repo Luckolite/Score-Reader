@@ -1191,6 +1191,14 @@ final class SixteenthRestDetector {
         List<ScoreRestEvent> added = null;
         for (int m = 0; m < bars.size(); m++) {
             var tail = last[m];
+            if (attacks[m] == 2 && trailing[m] == null && tail.beamCount() == 1
+                    && tail.positionInMeasure() <= .28f) {
+                var pair = StaffRestSilhouette.trailingPair(notes, m, bars.get(m), labels, prepared, original, width, height);
+                if (!pair.isEmpty()) {
+                    if (added == null) added = new ArrayList<>(existing);
+                    added.addAll(pair);
+                }
+            }
             if (tail == null || tail.beamCount() != 0 || tail.augmentationDots() != 0
                     || tail.tupletDivisor() != 1 || tail.unbeamedDurationBeats() != 1) continue;
             var closing = trailing[m];
@@ -4905,12 +4913,14 @@ final class SixteenthRestDetector {
             boolean quarterAndRun = plainQuarter(first)
                     && voice.subList(1, voice.size()).stream().allMatch(n ->
                             n.beamCount() == 2 && n.augmentationDots() == 0);
-            boolean openingChord = voice.size() == 5
+            var bar = measures.get(measure);
+            float span = (bar.right() - bar.left()) * width;
+            float nominal = (bar.bottom() - bar.top()) * height / 8.2f;
+            int chord = splitChordAttack(voice, span, nominal);
+            boolean openingChord = chord > 0 || voice.size() == 5
                     && voice.subList(0, 2).stream().allMatch(n ->
                             n.beamCount() == 1 && n.augmentationDots() == 0)
                     && voice.subList(2, 5).stream().allMatch(SixteenthRestDetector::plainQuarter);
-            var bar = measures.get(measure);
-            float span = (bar.right() - bar.left()) * width;
             int slot = quarterAndRun || openingChord ? -1
                     : interiorEighthGap(voice,span,(bar.bottom()-bar.top())*height/8.2f);
             if (!quarterAndRun && !openingChord && slot<0) continue;
@@ -4918,7 +4928,7 @@ final class SixteenthRestDetector {
                     ? (first.positionInMeasure() + voice.get(1).positionInMeasure()) * .5f
                     : first.positionInMeasure();
             if (slot>0) opening=voice.get(slot-1).positionInMeasure();
-            int following = slot>0?slot:openingChord?2:1;
+            int following = slot > 0 ? slot : chord > 0 ? chord : openingChord ? 2 : 1;
             float distance = (voice.get(following).positionInMeasure() - opening) * span;
             float x = bar.left() * width + opening * span + distance * .5f;
             for (var staff : staffs) {
@@ -4927,7 +4937,7 @@ final class SixteenthRestDetector {
                         || center < bar.top() || center > bar.bottom()) continue;
                 var tracked = PrintedRestFrameEvidence.restFrame(staff, x);
                 float gap = tracked[1];
-                if (gap < 8 || distance < gap * 5 || distance > gap * 11
+                if (gap < 8 || distance < gap * (chord > 0 ? 4 : 5) || distance > gap * 11
                         || openingChord && (voice.get(1).positionInMeasure() - first.positionInMeasure())
                                 * span > gap * .26f) continue;
                 float hint = tracked[0];
@@ -4944,10 +4954,10 @@ final class SixteenthRestDetector {
                     hint = (before + after) * .5f;
                 }
                 var a = PrintedEighthRestRecovery.localFramedEighth(labels, gray, width, height, measures, notes, measure,
-                        x, hint, gap, 1, false, !openingChord && slot<0);
+                        x, hint, gap, 1, false, !openingChord && slot<0, chord > 0);
                 if (a == null) continue;
                 var b = PrintedEighthRestRecovery.localFramedEighth(labels, source, width, height, measures, notes, measure,
-                        x, hint, gap, 1, false, !openingChord && slot<0);
+                        x, hint, gap, 1, false, !openingChord && slot<0, chord > 0);
                 if (b != null && Math.abs(a.positionInMeasure() - b.positionInMeasure()) * span <= gap * .16f
                         && Math.abs(a.pageY() - b.pageY()) * height <= gap * .16f) {
                     recovered.add(a);
@@ -4960,6 +4970,30 @@ final class SixteenthRestDetector {
         recovered.sort(java.util.Comparator.comparingInt(ScoreRestEvent::measureIndex)
                 .thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return List.copyOf(recovered);
+    }
+
+    // An eighth chord followed by a quarter chord can leave a slot for
+    // a printed rest. Head count is independent of each chord's duration.
+    private static int splitChordAttack(List<ScoreNoteEvent> notes, float span, float gap) {
+        if (notes.size() < 4 || notes.size() > 10 || !(gap >= 8 && gap <= 28)) return -1;
+        int split = 0;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.tiedFromPrevious() || n.boundaryTies() != 0 || n.augmentationDots() != 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) return -1;
+            if (n.beamCount() == 1 && split == 0) {
+                // In a narrow bar the physical tolerance can span distinct clock
+                // onsets. Preserve the later shaft alignment and rest ownership.
+                float offset = n.positionInMeasure() - notes.get(0).positionInMeasure();
+                if (offset > ScoreNoteTiming.SAME_ONSET_POSITION || offset * span > .26f * gap) return -1;
+            } else {
+                if (!plainQuarter(n) || i < 2) return -1;
+                if (split == 0) split = i;
+                if ((n.positionInMeasure() - notes.get(split).positionInMeasure()) * span > .34f * gap) return -1;
+            }
+        }
+        return split > 0 && notes.size() - split >= 2 ? split : -1;
     }
 
     private static boolean plainQuarter(ScoreNoteEvent note) {

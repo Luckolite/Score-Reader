@@ -8823,7 +8823,8 @@ final class OmrScoreInterpreter {
         if (!sameRaster(source, prepared) || source == prepared) return detected;
         List<ScoreRestEvent> recovered = new ArrayList<>(detected.size());
         for (var rest : detected) {
-            if (rest.kind() == ScoreRestEvent.Kind.LITERAL && rest.durationBeats() == 1
+            if (rest.kind() == ScoreRestEvent.Kind.LITERAL
+                    && (rest.durationBeats() == 1 || rest.durationBeats() == .25)
                     && rest.staffCount() == 1 && rest.measureIndex() >= 0 && rest.measureIndex() < measures.size()) {
                 var bar = measures.get(rest.measureIndex());
                 float x = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * width;
@@ -15867,7 +15868,8 @@ final class OmrScoreInterpreter {
         for (int j = start; j <= start + 1; j++) {
             var n = notes.get(j);
             if (n.staffCount() != 1 || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
-                    || n.followingRestBeats() != .5f || !regularDenseBeamHead(n.withFollowingRest(0))
+                    || n.followingRestBeats() != 0 && n.followingRestBeats() != .5f
+                    || !regularDenseBeamHead(n.withFollowingRest(0))
                     || n.stemDirection() != 1 || n.positionInMeasure() < .32f || n.positionInMeasure() > .63f) return;
         }
         int steps = a.staffStep() - b.staffStep();
@@ -15886,13 +15888,51 @@ final class OmrScoreInterpreter {
                     || rest.positionInMeasure() < .66f || Math.abs(rest.pageY() * h - middle) > .7f * gap) return;
             trailing = true;
         }
-        if (!trailing) return;
-        var leading = dyadRest(labels, gray, raw, w, h, gap, bar.left() * w, upper.centerX,
-                upper.centerX, middle, 0, m, bar, true);
-        if (leading == null) return;
-        recovered.add(leading);
-        notes.set(top, a.withLeadingRest(.5f));
-        notes.set(bottom, b.withLeadingRest(.5f));
+        if (trailing != (a.followingRestBeats() == .5f) || a.followingRestBeats() != b.followingRestBeats()) return;
+        // A single slanted stem may move the two centers outside the onset tolerance.
+        if (Math.abs(a.positionInMeasure() - b.positionInMeasure()) > ScoreNoteTiming.SAME_ONSET_POSITION) {
+            if (!sharedSlopingStem(raw, gray, w, h, upper.centerX, upper.centerY,
+                    lower.centerX, lower.centerY, gap)) return;
+            b = b.withPositionInMeasure(a.positionInMeasure());
+        }
+        if (trailing) {
+            var leading = dyadRest(labels, gray, raw, w, h, gap, bar.left() * w, upper.centerX,
+                    upper.centerX, middle, 0, m, bar, true);
+            if (leading != null) {
+                recovered.add(leading);
+                notes.set(top, a.withLeadingRest(.5f));
+                notes.set(bottom, b.withLeadingRest(.5f));
+                return;
+            }
+        }
+        var pair = registeredQuarterFlanks(gray, raw, w, h, gap, upper.centerX, upper.centerY, a.staffStep(), m, bar);
+        if (pair.isEmpty()) return;
+        recovered.add(pair.get(0));
+        if (!trailing) recovered.add(pair.get(1));
+        notes.set(top, a.withLeadingRest(.5f).withFollowingRest(.5f));
+        notes.set(bottom, b.withLeadingRest(.5f).withFollowingRest(.5f));
+    }
+
+    // A ledger head can overstate staff spacing. Register the rules across the
+    // entire bar and require both hooks on the same slope before assigning time.
+    static List<ScoreRestEvent> registeredQuarterFlanks(byte[] gray, byte[] raw, int w, int h, float gap,
+            float x, float y, int step, int measure, MeasureRegion bar) {
+        float left = bar.left() * w, right = bar.right() * w;
+        if (step < 0 || step > 2 || x - left < 2 * gap || right - x < 2 * gap
+                || y < 6 * gap || y + 6 * gap >= h) return List.of();
+        for (float slope : new float[] {0, .05f, -.05f, .10f, -.10f, .15f, -.15f}) {
+            float local = dyadRuleGap(gray, raw, w, h, left, y + (left - x) * slope, right, gap, slope, step);
+            if (local < 8 || local > 24) continue;
+            float middle = y + (step * .5f - 2) * local;
+            var before = registeredDyadRest(gray, raw, w, h, local, left, x, x, middle, slope, measure, bar);
+            if (before == null || before.positionInMeasure() > .3f) continue;
+            // The normal inset protects a following head. A barline needs only
+            // half a space, still keeping the optical center inside this measure.
+            var after = registeredDyadRest(gray, raw, w, h, local, x + .6f * local,
+                    right + .55f * local, x, middle, slope, measure, bar);
+            if (after != null && after.positionInMeasure() >= .66f) return List.of(before, after);
+        }
+        return List.of();
     }
 
     // The bar-level gap can follow a neighbouring staff or a compressed part
@@ -15953,6 +15993,10 @@ final class OmrScoreInterpreter {
     private static int splitDyadLevel(List<DetectedNote> printed, List<ScoreNoteEvent> notes, int start, int end,
             byte[] gray, byte[] raw, int w, int h) {
         int level = end - start == 4 ? 1 : 2;
+        // The detached eighth can precede or follow a pair of sixteenths.
+        boolean closing = level == 2 && notes.get(start).beamCount() == 1
+                && notes.get(start + 1).beamCount() == 1;
+        if (closing) start += 2;
         int split = -1;
         for (int i = start; i < start + 4; i++) {
             var n = notes.get(i);
@@ -15968,14 +16012,124 @@ final class OmrScoreInterpreter {
         float gap = printed.get(a).staffGap;
         if (!(gap >= 9 && gap <= 24) || notes.get(a).staffStep() != notes.get(b).staffStep()
                 || notes.get(c).staffStep() != notes.get(d).staffStep()) return -1;
+        if (closing) {
+            int steps = notes.get(a).staffStep() - notes.get(c).staffStep();
+            if (steps < 2 || steps > 6) return -1;
+            float measured = (printed.get(c).head.centerY - printed.get(a).head.centerY
+                    + printed.get(d).head.centerY - printed.get(b).head.centerY) / steps;
+            if (!(measured >= 9 && measured <= 24 && Math.abs(measured - gap) <= gap * .24f)) return -1;
+            gap = measured;
+            if (sharedDyadLevel(gray, raw, w, h, printed.get(a).head, printed.get(b).head,
+                    printed.get(c).head, printed.get(d).head, gap, false, 32, 104) == 2) return split;
+        }
         return sharedDyadLevel(gray, raw, w, h, printed.get(a).head, printed.get(b).head,
                 printed.get(c).head, printed.get(d).head, gap, level == 1, 32) == level ? split : -1;
+    }
+
+    private static List<ScoreRestEvent> restsAroundFlaggedDyads(List<ScoreRestEvent> rests,
+            List<ScoreNoteEvent> notes, List<DetectedNote> joined, List<Component> heads,
+            CompactRestArbitration ownership, Map<Component, Component> carries,
+            List<MeasureRegion> bars, byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw || !sameRaster(gray, raw) || gray.length != (long) w * h || joined.size() != notes.size())
+            return rests;
+        List<ScoreRestEvent> changed = null;
+        for (int end = notes.size(), start; end > 0; end = start) {
+            int m = notes.get(end - 1).measureIndex();
+            start = end - 1;
+            while (start > 0 && notes.get(start - 1).measureIndex() == m) start--;
+            if (m < 0 || m >= bars.size() || end - start < 2 || end - start > 3) continue;
+            int a = notes.get(start).staffStep() > notes.get(start + 1).staffStep() ? start : start + 1;
+            int b = a == start ? a + 1 : start;
+            var u = notes.get(a); var l = notes.get(b);
+            var top = joined.get(a).head; var low = joined.get(b).head;
+            int steps = u.staffStep() - l.staffStep();
+            if (steps < 2 || steps > 6 || u.positionInMeasure() < .29f || u.positionInMeasure() > .60f
+                    // Final stem directions may still be unknown here. The
+                    // fitted shared upstem below must be visible on both planes.
+                    || u.stemDirection() < 0 || l.beamCount() != 1
+                    || u.beamCount() > 1 || u.unbeamedDurationBeats() != (u.beamCount() == 0 ? 1 : 0)
+                    || !unopposedDyadMember(u.withBeamAndStem(1, 1, 0)) || !unopposedDyadMember(l)
+                    || u.followingRestBeats() > 1 || l.followingRestBeats() > 1
+                    || u.leadingRestBeats() > .5 || l.leadingRestBeats() > .5) continue;
+            float gap = 2 * (low.centerY - top.centerY) / steps;
+            var bar = bars.get(m);
+            float left = bar.left() * w, right = bar.right() * w;
+            if (!(gap >= 9 && gap <= 24 && right - left >= 6 * gap && right - left <= 13 * gap)
+                    || Math.abs(low.centerX - top.centerX) > .35f * gap) continue;
+            var alias = end - start == 3 ? joined.get(end - 1) : null;
+            if (alias != null && (alias.event != notes.get(end - 1) || alias.event.beamCount() != 0
+                    || alias.event.stemDirection() != 0 || alias.event.unbeamedDurationBeats() != 1
+                    || !unopposedDyadMember(alias.event.withBeamAndStem(1, 0, 0))
+                    || alias.event.articulations() != 0 || alias.head.area > .52f * gap * gap
+                    || alias.head.centerX - top.centerX < 2.5f * gap || !ownership.mayRemove(alias.head)
+                    || alias.event.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || carries.containsKey(alias.head)
+                    || attachedRawStem(gray, w, h, alias.head, gap) != null
+                    || attachedRawStem(raw, w, h, alias.head, gap) != null)) continue;
+            ScoreRestEvent prior = null;
+            boolean valid = true;
+            for (var r : rests) if (r.measureIndex() == m) {
+                if (prior != null || r.staffCount() != 1 || r.kind() != ScoreRestEvent.Kind.LITERAL
+                        || r.durationBeats() != .25 && r.durationBeats() !=
+                                (r.positionInMeasure() < u.positionInMeasure() ? .5 : 1)) valid = false;
+                prior = r;
+            }
+            if (!valid) continue;
+            for (float scale : new float[]{1, .96f, .92f, .88f}) {
+                float g = gap * scale;
+                var shaft = fittedDyadShaft(gray, raw, w, h, top, low, g, 32, 2.65f);
+                if (shaft == null) continue;
+                float slope = -shaft.lean;
+                float middle = top.centerY + (u.staffStep() * .5f - 2) * g;
+                var open = registeredDyadRest(gray, raw, w, h, g, left, top.centerX, top.centerX,
+                        middle, slope, m, bar);
+                if (open == null || prior != null && prior.positionInMeasure() < u.positionInMeasure()
+                        && Math.abs(open.positionInMeasure() - prior.positionInMeasure())
+                        * (right - left) > .6f * g) continue;
+                float center = right - 1.55f * g;
+                float row = middle + slope * (center - top.centerX);
+                float x = StaffRestSilhouette.tiltedQuarter(gray, raw, w, h, center, row, g, slope);
+                // A stem can lean slightly relative to the rules. Require
+                // the quarter to survive the same two-plane test after tilt.
+                for (int sign = -1; !Float.isFinite(x) && sign <= 1; sign += 2) {
+                    float tilt = slope + sign * .05f;
+                    row = middle + tilt * (center - top.centerX);
+                    x = StaffRestSilhouette.tiltedQuarter(gray, raw, w, h, center, row, g, tilt);
+                }
+                if (!Float.isFinite(x) || x - top.centerX < 2.5f * g || prior != null
+                        && prior.positionInMeasure() >= u.positionInMeasure()
+                        && Math.abs(left + prior.positionInMeasure() * (right - left) - x) > .6f * g
+                        || alias != null && (Math.abs(x - alias.head.centerX) > .5f * g
+                        || Math.abs(row - alias.head.centerY) > 1.35f * g)) continue;
+                if (changed == null) changed = new ArrayList<>(rests);
+                if (prior != null) changed.remove(prior);
+                changed.add(prior != null && prior.durationBeats() == .5 ? prior : open);
+                changed.add(prior != null && prior.durationBeats() == 1 ? prior : new ScoreRestEvent(m, (x - left) / (right - left), row / h, 2.8f * g / h, 0, 1, 1));
+                if (alias != null) {
+                    heads.remove(alias.head);
+                    notes.remove(end - 1);
+                    joined.remove(end - 1);
+                }
+                if (u.beamCount() == 0) {
+                    var event = u.withBeamAndStem(1, 1, 0);
+                    notes.set(a, event);
+                    joined.set(a, new DetectedNote(event, top, joined.get(a).staffGap));
+                }
+                break;
+            }
+        }
+        if (changed == null) return rests;
+        changed.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return changed;
     }
 
     private static List<ScoreRestEvent> openingDyadRests(List<ScoreRestEvent> rests,
             List<ScoreNoteEvent> result, List<DetectedNote> joined, List<Component> heads,
             CompactRestArbitration ownership, Map<Component, Component> carries,
             List<MeasureRegion> measures, byte[] labels, byte[] gray, byte[] annotationGray, int width, int height) {
+        rests = restsAroundFlaggedDyads(rests, result, joined, heads, ownership, carries,
+                measures, gray, annotationGray, width, height);
         var hookedAttacks = new IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
         rests = RawBeamedTwoBulbRests.recoverOpeningDyadRests(
                 rests, result, measures, labels, gray, annotationGray, width, height, hookedAttacks,
@@ -16284,7 +16438,13 @@ final class OmrScoreInterpreter {
                 b = b.withLeadingRest(0);
             }
             if (hasInner && ticks + (a.beamCount() == 1 ? 2 : 1) == 2) {
-                if (i + 2 >= end || a.followingRestBeats() != .5 || b.followingRestBeats() != .5
+                // An offset dyad can leave the intervening literal rest
+                // attached to only one head. Still require both rest slots.
+                boolean partial = end - start == 6 && i == start && split >= start + 2
+                        && anchor.kind() == ScoreRestEvent.Kind.LITERAL
+                        && (a.followingRestBeats() == .5 && b.followingRestBeats() == 0
+                            || b.followingRestBeats() == .5 && a.followingRestBeats() == 0);
+                if (i + 2 >= end || !partial && (a.followingRestBeats() != .5 || b.followingRestBeats() != .5)
                         || Math.max(a.positionInMeasure(), b.positionInMeasure()) >= anchor.positionInMeasure()
                         || notes.get(i + 2).positionInMeasure() <= anchor.positionInMeasure()) return;
                 a = a.withFollowingRest(0);
@@ -35507,6 +35667,27 @@ final class OmrScoreInterpreter {
         return visible.alignedColumns() <= width * .55f && visible.longestRun() >= gap * 5;
     }
 
+    // Near a skewed page edge, two untracked rows can look equidistant
+    // at page center even when the head is inside one printed staff.
+    // Before letting a stem decide, corroborate the nearer row locally.
+    private static boolean insideSlopingRow(byte[] gray, int width, int height,
+            Component head, Staff nearest, Staff other) {
+        if (gray == null || nearest.count != 1 || other.count != 1
+                || nearest.pitchGap < 6 || other.pitchGap < 6
+                || Math.abs(nearest.pitchSlope) < .025f) return false;
+        float dx = head.centerX - width * .5f;
+        float gap = nearest.pitchGap;
+        float below = nearest.pitchBottom + dx * nearest.pitchSlope - head.centerY;
+        if (below < 0 || below > 4 * gap) return false;
+        float distance = other.pitchBottom + dx * other.pitchSlope - head.centerY;
+        if (distance >= -6.75f * other.pitchGap && distance <= 10.75f * other.pitchGap) return false;
+        int x = Math.round(head.centerX), radius = Math.round(5 * gap);
+        var ink = PrintedStaffAdmission.railEvidence(gray, width, height, x - radius, x + radius, gap,
+                (line, col) -> nearest.pitchBottom + nearest.pitchSlope * (col - width * .5f) - (4 - line) * gap);
+        // A note or barline can interrupt an otherwise continuous group.
+        return ink.alignedColumns() >= .60f * ink.columns() && ink.longestRun() >= 1.5f * gap;
+    }
+
     private static Staff staffForHead(
             byte[] labels, byte[] gray, int width, int height, List<Staff> staffs, Component head) {
         Staff insetOwner = insetStaffLedgerOwner(labels, gray, width, height, staffs, head);
@@ -35539,6 +35720,9 @@ final class OmrScoreInterpreter {
         float lowerDistance = lowerFrame.top - head.centerY;
         float smaller = Math.max(.001f, Math.min(upperDistance, lowerDistance));
         if (Math.max(upperDistance, lowerDistance) > smaller * 1.55f) return nearest;
+
+        if (adjacentSoloRows && insideSlopingRow(gray, width, height, head, nearest,
+                nearest == upper ? lower : upper)) return nearest;
 
         // Beamed voices may keep an upward stem even above the bass staff.
         // The ledger chain, when visible, identifies the printed pitch staff
@@ -86367,16 +86551,21 @@ final class OmrScoreInterpreter {
                     || a.augmentationDots() != 0 || a.crossStaffBeam() || a.tupletDivisor() != 1
                     || a.kind() != ScoreNoteEvent.Kind.PITCHED || (a.articulations() & NoteOrnament.GRACE) != 0
                     || !(gap >= 8 && gap <= 32)) continue;
-            int partner = -1;
+            int partner = -1, third = -1;
             for (int j = first; j >= 0; j = next[j]) {
                 if (i == j || Math.abs(notes.get(j).head.centerX - upper.head.centerX) > gap * .72f) continue;
-                if (partner >= 0) {
+                if (partner < 0) partner = j;
+                else if (third < 0) third = j;
+                else {
                     partner = -1;
                     break;
                 }
-                partner = j;
             }
             if (partner < 0) continue;
+            if (third >= 0) {
+                shareSlopingStack(notes, upper, partner, third, labels, gray, raw, width, height);
+                continue;
+            }
             var lower = notes.get(partner);
             var b = lower.event;
             int steps = a.staffStep() - b.staffStep();
@@ -86393,6 +86582,46 @@ final class OmrScoreInterpreter {
             var joined = b.withBeamAndStem(a.beamCount(), 1, 0).withPositionInMeasure(a.positionInMeasure());
             notes.set(partner, new DetectedNote(joined, lower.head, lower.staffGap));
         }
+    }
+
+    // A long stem can leave the horizontal grouping window. Require the two
+    // lower heads to lie on one continuous, independently registered shaft.
+    private static void shareSlopingStack(List<DetectedNote> notes, DetectedNote top, int i, int j,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (!plainStemMember(top.event)) return;
+        if (notes.get(i).head.centerY > notes.get(j).head.centerY) {
+            int swap = i;
+            i = j;
+            j = swap;
+        }
+        var mid = notes.get(i);
+        var low = notes.get(j);
+        float gap = top.staffGap;
+        for (int k = 0; k < 2; k++) {
+            var note = k == 0 ? mid : low;
+            var n = note.event;
+            int steps = top.event.staffStep() - n.staffStep();
+            if (!plainStemMember(n) || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                    || n.articulations() != top.event.articulations() || steps < 2 || steps > 12
+                    || Math.abs(note.head.centerY - top.head.centerY - steps * .5f * gap) > .46f * gap
+                    || hasOpenCenter(labels, gray, w, h, note.head, gap)) return;
+        }
+        if (!slopingStackStem(raw, gray, w, h, top.head.centerX, top.head.centerY,
+                mid.head.centerX, mid.head.centerY, low.head.centerX, low.head.centerY, gap)) return;
+        for (int k = 0; k < 2; k++) {
+            var note = k == 0 ? mid : low;
+            var event = note.event.withBeamAndStem(top.event.beamCount(), 1, 0)
+                    .withPositionInMeasure(top.event.positionInMeasure());
+            notes.set(k == 0 ? i : j, new DetectedNote(event, note.head, note.staffGap));
+        }
+    }
+
+    static boolean slopingStackStem(byte[] raw, byte[] gray, int w, int h,
+            float x, float y, float mx, float my, float lx, float ly, float gap) {
+        if (my - y < .85f * gap || ly - my < .85f * gap || Math.abs(lx - x) < .25f * gap
+                || Math.abs(mx - x - (lx - x) * (my - y) / (ly - y)) > .16f * gap) return false;
+        return sharedSlopingStem(raw, gray, w, h, x, y, lx, ly, gap)
+                && sharedSlopingStem(raw, gray, w, h, x, y, mx, my, gap);
     }
 
     // A projected shaft can stop at an intervening oval on one plane. The upper

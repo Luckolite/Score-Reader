@@ -43,4 +43,16 @@ public final class InclinedDyadStemTest {
         assertFalse(joined(page, draw(true, false)));
         assertFalse(joined(draw(true, false), page));
     }
+
+    @Test public void inclinedStackRequiresEveryHeadOnTheProvedShaft() {
+        byte[] frame = draw(false, false);
+        for (int row = 52; row <= 64; row++)
+            for (int x = 53; x <= 69; x++)
+                if (Math.hypot((x - 61) / 8f, (row - 58) / 6f) < 1) frame[row * W + x] = 20;
+        var source = frame.clone();
+        assertTrue(OmrScoreInterpreter.slopingStackStem(frame, source, W, H, 61, 58, 64, 80, 67, 104, 12));
+        assertFalse(OmrScoreInterpreter.slopingStackStem(frame, source, W, H, 61, 58, 60, 80, 67, 104, 12));
+        assertFalse(OmrScoreInterpreter.slopingStackStem(frame, draw(false, true), W, H, 61, 58, 64, 80, 67, 104, 12));
+        assertFalse(OmrScoreInterpreter.slopingStackStem(frame, draw(true, false), W, H, 61, 58, 64, 80, 67, 104, 12));
+    }
 }

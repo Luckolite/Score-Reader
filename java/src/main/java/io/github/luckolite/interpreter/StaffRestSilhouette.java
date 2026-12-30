@@ -598,6 +598,42 @@ final class StaffRestSilhouette {
         return null;
     }
 
+    // Rectify a small window along the measured shared stem. Otherwise the
+    // five rules can fill in a turn of the quarter on an oblique photograph.
+    static float tiltedQuarter(byte[] gray, byte[] raw, int w, int h,
+            float x, float mid, float g, float slope) {
+        int radius = Math.round(g * 4.5f), depth = Math.round(g * 3.2f);
+        if (x < radius + 2 || x >= w - radius - 2 || mid < radius || mid >= h - radius
+                || !(g >= 8 && g <= 24) || Math.abs(slope) > .20f) return Float.NaN;
+        int width = 2 * radius + 1, size = width * (2 * depth + 1);
+        int paper = 0;
+        byte[] a = new byte[size], b = new byte[size];
+        for (int dx = -radius; dx <= radius; dx++) {
+            int source = Math.round(mid + slope * dx) * w + Math.round(x) + dx;
+            for (int dy = -depth; dy <= depth; dy++) {
+                int target = (depth + dy) * width + radius + dx;
+                a[target] = gray[source + dy * w];
+                b[target] = raw[source + dy * w];
+                paper = Math.max(paper, b[target] & 255);
+            }
+        }
+        if (paper < 120) return Float.NaN;
+        int cut = Math.min(155, Math.round(.62f * paper));
+        int first = -1, last = -1;
+        for (int i = radius - Math.round(.86f * g); i <= radius + .86f * g; i++) {
+            for (int t = 0; t < 3; t++) {
+                float y = depth + (t == 0 ? 0 : t == 1 ? .28f : -.28f) * g;
+                if (classify(a, width, i, y, g, 145) != 1 || classify(b, width, i, y, g, cut) != 1) continue;
+                if (last >= 0 && i - last > .3f * g) return Float.NaN;
+                if (first < 0) first = i;
+                last = i;
+                break;
+            }
+        }
+        return first < 0 || last == first || last - first > 1.35f * g ? Float.NaN : x + .5f * (first + last) - radius;
+    }
+
+
     static float registeredQuarter(byte[] prepared, byte[] raw, int w, int h, float x, float y, float gap) {
         if (prepared == null || raw == null || prepared == raw || prepared.length != (long) w * h
                 || raw.length != prepared.length || !(gap >= 10 && gap <= 25)
@@ -821,4 +857,100 @@ final class StaffRestSilhouette {
         if (compound) fixed = fixed.withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)));
         return fixed.withClockContextSource(score.clockContextSource().withRestCount(rests.size()));
     }
+
+    // A flagged attack can be followed by two separate silent values. A rule crossing
+    // the hook hides its notch, so verify its descending tail and the quarter separately.
+    static List<ScoreRestEvent> trailingPair(List<ScoreNoteEvent> notes, int m, MeasureRegion bar,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        ScoreNoteEvent high = null, low = null;
+        for (var n : notes) {
+            if (n.measureIndex() != m) continue;
+            if (low != null || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.staffCount() != 1
+                    || n.beamCount() != 1 || n.tupletDivisor() != 1 || n.augmentationDots() != 0
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.positionInMeasure() > .28f || n.crossStaffBeam() || n.leadingRestBeats() != 0
+                    || (n.articulations() & NoteOrnament.GRACE) != 0) return List.of();
+            if (high == null) high = n;
+            else if (n.staffStep() > high.staffStep()) { low = high; high = n; }
+            else low = n;
+        }
+        if (low == null || high.staffStep() - low.staffStep() < 3 || high.stemDirection() * low.stemDirection() < 0
+                || Math.abs(high.positionInMeasure() - low.positionInMeasure()) > ScoreNoteTiming.SAME_ONSET_POSITION)
+            return List.of();
+        float left = bar.left() * w, right = bar.right() * w, span = right - left;
+        float x = left + high.positionInMeasure() * span, y = high.pageY() * h;
+        float guess = 2 * h * (low.pageY() - high.pageY()) / (high.staffStep() - low.staffStep());
+        if (!(guess >= 9 && guess <= 28 && span >= 6 * guess && span < 12 * guess)) return List.of();
+        // Ledger pitches can sit outside the extrapolated staff. Blend with the measure span
+        // only for the initial search, then use the measured distances between the rules.
+        guess = Math.min(guess, span / 8);
+        float bottom = y + high.staffStep() * .5f * guess;
+        float[] a = PrintedDirectionStaff.printedRules(gray, w, h, x, bottom, guess);
+        float[] b = PrintedDirectionStaff.printedRules(raw, w, h, x, bottom, guess);
+        if (a == null || b == null || Math.abs(a[0] - b[0]) > .16f * guess
+                || Math.abs(a[1] - b[1]) > .08f * guess) return List.of();
+        float g = a[1], mid = a[0] - 2 * g;
+        if (!(g >= 9 && g <= 26 && x > 3 * g && right + 3 * g < w && mid > 3 * g && mid < h - 3 * g))
+            return List.of();
+        int paper = 0;
+        for (int j = Math.round(mid - g); j <= mid + g; j += 2)
+            for (int i = Math.round(x + 2 * g); i < right; i += 2)
+                paper = Math.max(paper, raw[j * w + i] & 255);
+        if (paper < 125) return List.of();
+        int cut = Math.min(155, Math.round(paper * .63f));
+        int first = -1, last = -1;
+        for (int i = Math.round(right - 1.9f * g); i <= right - .5f * g; i++) {
+            boolean matched = false;
+            for (int t = -1; t <= 1 && !matched; t++) {
+                float center = mid + t * .28f * g;
+                matched = classify(gray, w, i, center, g) == 1 && classify(raw, w, i, center, g, cut) == 1;
+            }
+            if (!matched) continue;
+            if (first < 0) first = i;
+            last = i;
+        }
+        if (first < 0 || last - first > g) return List.of();
+        float q = (first + last) * .5f;
+        int start = Math.round(Math.max(x + 1.65f * g, q - 3.3f * g)), end = Math.round(q - .78f * g);
+        int u = end, v = start, top = h, base = 0;
+        for (int j = Math.round(mid - 1.75f * g); j < mid + 1.35f * g; j++) {
+            for (int i = start; i <= end; i++) {
+                int k = j * w + i;
+                if (labels[k] != OmrMeasurePostProcessor.STEM_OR_REST || (gray[k] & 255) >= 155
+                        || (raw[k] & 255) >= cut) continue;
+                u = Math.min(u, i); v = Math.max(v, i);
+                top = Math.min(top, j); base = Math.max(base, j);
+            }
+        }
+        if (u <= start || v >= end || v - u < .62f * g || v - u > 1.35f * g
+                || base - top < 1.45f * g || base - top > 2.25f * g) return List.of();
+        if (!descendingHook(gray, w, u, v, top, base, g, 155)
+                || !descendingHook(raw, w, u, v, top, base, g, cut)) return List.of();
+        return List.of(new ScoreRestEvent(m, ((u + v) * .5f - left) / span,
+                        (top + base) * .5f / h, (base - top + 1f) / h, 0, 1, .5),
+                new ScoreRestEvent(m, (q - left) / span, mid / h, 2.7f * g / h, 0, 1, 1));
+    }
+
+    static boolean descendingHook(byte[] image, int w, int left, int right, int top, int base, float g, int cut) {
+        int wide = 0, broad = 0, narrow = 0, first = 0, last = 0;
+        for (int y = top; y <= base; y++) {
+            int row = y * w;
+            int margin = Math.round(.32f * g);
+            if ((image[row + left - margin] & 255) < cut || (image[row + right + margin] & 255) < cut)
+                continue; // staff line
+            int a = left - margin, b = right + margin;
+            while (a <= b && (image[row + a] & 255) >= cut) a++;
+            while (b >= a && (image[row + b] & 255) >= cut) b--;
+            float depth = (y - top) / (float) (base - top);
+            int length = b - a + 1;
+            if (depth < .42f && length >= .61f * g && length <= 1.3f * g) broad++;
+            if (depth < .43f || depth > .94f) continue;
+            if (length > .62f * g) { wide++; continue; }
+            if (length < .12f * g) continue;
+            if (narrow++ == 0) first = a + b;
+            last = a + b;
+        }
+        return wide <= .19f * g && broad >= .14f * g && narrow >= .4f * g && first - last >= .39f * g;
+    }
+
+
 }
