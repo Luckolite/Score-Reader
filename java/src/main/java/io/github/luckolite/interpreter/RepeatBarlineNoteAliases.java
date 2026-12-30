@@ -726,4 +726,65 @@ final class RepeatBarlineNoteAliases {
             if ((gray[row + x + distance * side] & 255) >= 151) return false;
         return true;
     }
+
+    // Some closing repeats have two short oblique stripes above the staff and
+    // their mirror below. The lower pair can merge into one apparent ledger note.
+    static boolean lowerRepeatWing(byte[] ink, byte[] raw, int w, int h,
+            float right, float middle, float gap, float hx, float hy) {
+        if (ink == null || raw == null || ink == raw || w <= 0 || h <= 0
+                || (long) w * h > Math.min(ink.length, raw.length)
+                || !(gap >= 8 && gap <= 24 && right >= 10 * gap && right < w - 6 * gap
+                && middle >= 8 * gap && middle < h - 8 * gap
+                && Math.abs(hx - right) <= gap * 2.6f && hy >= middle + gap && hy <= middle + 5 * gap)) {
+            return false;
+        }
+        var prepared = wingEdge(ink, w, h, right, middle, gap);
+        if (prepared == null) return false;
+        var source = wingEdge(raw, w, h, right, middle, gap);
+        if (source == null || Math.abs(prepared.dots().x() - source.dots().x()) > gap * .3f
+                || Math.abs(prepared.dots().center() - source.dots().center()) > gap * .3f) return false;
+        float x = (prepared.dots().x() + source.dots().x()) * .5f;
+        float y = (prepared.dots().center() + source.dots().center()) * .5f;
+        if (Math.abs(hx - x) > gap * .9f || hy - y < gap * 2.3f || hy - y > gap * 3.95f) return false;
+        return wingStripes(ink, raw, w, gap, x, y, 1, hx, hy)
+                && wingStripes(ink, raw, w, gap, x, y, -1, hx, hy);
+    }
+
+    private static CaptionedRepeatEdge.Witness wingEdge(byte[] ink, int w, int h,
+            float x, float y, float gap) {
+        var edge = CaptionedRepeatEdge.find(ink, w, h, x, y, gap, true);
+        if (edge == null) edge = CaptionedRepeatEdge.closingAtRoof(ink, w, h, x, y, gap);
+        if (edge == null) edge = CaptionedRepeatEdge.find(ink, w, h, x, y, gap * .95f, true);
+        if (edge == null) edge = CaptionedRepeatEdge.find(ink, w, h, x, y, gap * 1.05f, true);
+        return edge;
+    }
+
+    private static boolean wingStripes(byte[] ink, byte[] raw, int w, float gap, float dx, float dy,
+            int side, float hx, float hy) {
+        int span = Math.round(gap * .30f), outer = Math.round(gap * .67f);
+        int stripe = span * w, flank = outer * w;
+        for (int x = Math.round(dx - gap * .36f); x <= dx + gap * .63f; x++) {
+            if (side > 0 && Math.abs(hx - x) > .49f * gap) continue;
+            for (int d = Math.round(2.55f * gap); d < 3.70f * gap; d++) {
+                int y = Math.round(dy) + side * d;
+                if (side > 0 && Math.abs(hy - y) > .55f * gap) continue;
+                for (int divisor = 2; divisor <= 3; divisor++) {
+                    int covered = 0, separated = 0;
+                    for (int i = -span; i <= span; i++) {
+                        int k = (y - side * Math.round(i / (float) divisor)) * w + x + i;
+                        int core = Math.max(ink[k - stripe] & 255, ink[k + stripe] & 255);
+                        int original = Math.max(raw[k - stripe] & 255, raw[k + stripe] & 255);
+                        if (core > 132 || original > 138) continue;
+                        int light = Math.min(ink[k - flank] & 255, ink[k + flank] & 255);
+                        int paper = Math.min(raw[k - flank] & 255, raw[k + flank] & 255);
+                        if (light - core < 28 || paper - original < 18) continue;
+                        covered++;
+                        if ((ink[k] & 255) - core >= 26 && (raw[k] & 255) - original >= 16) separated++;
+                    }
+                    if (covered >= .65f * (span * 2 + 1) && separated >= .42f * (span * 2 + 1)) return true;
+                }
+            }
+        }
+        return false;
+    }
 }

@@ -367,12 +367,67 @@ final class RawBeamedTwoBulbRests {
 
 
     /** Recover a small two-hook rest suspended above an independently proved double beam. */
+    // A rest crossing a staff rule can lose its upper bulb. Only overrule the
+    // classified value when two distinct marks carry the same two-bulb proof.
+    static List<ScoreRestEvent> confirmRepeatedSixteenths(List<ScoreRestEvent> rests,
+            List<MeasureRegion> bars, List<SixteenthRestDetector.Staff> staffs, byte[] labels,
+            byte[] prepared, byte[] raw, int width, int height) {
+        if (rests.size() < 2 || prepared == raw || raw == null || labels == null || prepared == null
+                || raw.length != (long) width * height || labels.length != raw.length
+                || prepared.length != raw.length) return rests;
+        List<ScoreRestEvent> result = null;
+        for (int start = 0, end; start < rests.size(); start = end) {
+            int m = rests.get(start).measureIndex();
+            end = start + 1;
+            while (end < rests.size() && rests.get(end).measureIndex() == m) end++;
+            if (end - start < 2 || m < 0 || m >= bars.size()) continue;
+            var bar = bars.get(m);
+            float mid = (bar.top() + bar.bottom()) * height * .5f;
+            float left = bar.left() * width, span = bar.right() * width - left;
+            for (var staff : staffs) {
+                float g = staff.gap();
+                if (staff.count() != 1 || !Float.isFinite(mid + span) || !(g >= 9 && g <= 26)
+                        || Math.abs(staff.bottom() - 2 * g - mid) > g || span < 4 * g) continue;
+                int first = -1;
+                float previous = Float.NEGATIVE_INFINITY;
+                for (int j = start; j < end; j++) {
+                    var r = rests.get(j);
+                    float x = left + r.positionInMeasure() * span;
+                    if (r.staffCount() != 1 || !Float.isFinite(x + r.pageY()) || r.kind() != ScoreRestEvent.Kind.LITERAL
+                            || r.durationBeats() != .25 && r.durationBeats() != .5 && r.durationBeats() != 1
+                            || Math.abs(r.pageY() * height - mid) > g) continue;
+                    var glyph = dyadPrefixInk(labels, prepared, raw, width, height,
+                            x - 1.25f * g, 2.75f * g, mid + 2 * g, g, true);
+                    if (glyph == null || Math.abs(glyph.upper().x() - x) > .46f * g
+                            || glyph.upper().x() - previous < 1.3f * g) continue;
+                    previous = glyph.upper().x();
+                    if (first < 0) {
+                        first = j;
+                        continue;
+                    }
+                    if (result == null) result = new ArrayList<>(rests);
+                    if (result.get(first).durationBeats() != .25) result.set(first, sixteenth(rests.get(first)));
+                    if (r.durationBeats() != .25) result.set(j, sixteenth(r));
+                }
+                break;
+            }
+        }
+        return result == null ? rests : List.copyOf(result);
+    }
+
+    private static ScoreRestEvent sixteenth(ScoreRestEvent rest) {
+        return new ScoreRestEvent(rest.measureIndex(), rest.positionInMeasure(), rest.pageY(),
+                rest.pageHeight(), rest.staffIndex(), rest.staffCount(), .25);
+    }
+
+
     static List<ScoreRestEvent> recoverCompactBeamRests(
             List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes, List<MeasureRegion> bars,
             List<SixteenthRestDetector.Staff> staffs, byte[] labels, byte[] prepared,
             byte[] original, int width, int height) {
         if (original == null || prepared == original || original.length != (long) width * height
                 || prepared.length != original.length || labels.length != original.length) return rests;
+        rests = confirmRepeatedSixteenths(rests, bars, staffs, labels, prepared, original, width, height);
         var notesByBar = new HashMap<Integer, List<ScoreNoteEvent>>();
         for (var note : notes)
             if (note.staffIndex() == 0 && note.staffCount() == 2

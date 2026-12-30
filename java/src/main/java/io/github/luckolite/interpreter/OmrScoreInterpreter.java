@@ -3311,11 +3311,8 @@ final class OmrScoreInterpreter {
                     recoveredHead, longLedgerSteps.containsKey(head));
             if (measureIndex < 0) continue;
             MeasureRegion measure = measures.get(measureIndex);
-            // Repeated geometry represents an expanded multi-measure rest. Its printed count
-            // can look like a hollow notehead, but every logical bar in that span is silent.
-            if ((measureIndex > 0 && measure.equals(measures.get(measureIndex - 1)))
-                    || (measureIndex + 1 < measures.size()
-                            && measure.equals(measures.get(measureIndex + 1)))) continue;
+            if (nonNoteAtRule(measures, measureIndex, measure, staff, head,
+                    gray, annotationGray, width, height)) continue;
             float position =
                     ((bassGraceCompanion == null ? ruledHalfChordColumns.getOrDefault(head, head.centerX) : bassGraceCompanion.centerX) / width - measure.left())
                             / Math.max(0.0001f, measure.right() - measure.left());
@@ -65385,6 +65382,18 @@ final class OmrScoreInterpreter {
     }
 
 
+    private static boolean nonNoteAtRule(List<MeasureRegion> measures, int index, MeasureRegion measure,
+            Staff staff, Component head, byte[] gray, byte[] annotationGray, int width, int height) {
+        // Repeated geometry represents an expanded multi-measure rest. Its printed count
+        // can look like a hollow notehead, but every logical bar in that span is silent.
+        if ((index > 0 && measure.equals(measures.get(index - 1)))
+                || (index + 1 < measures.size() && measure.equals(measures.get(index + 1)))) return true;
+        return staff.count == 1 && RepeatBarlineNoteAliases.lowerRepeatWing(
+                gray, annotationGray, width, height, measure.right() * width,
+                (measure.top() + measure.bottom()) * height * .5f, staff.gap,
+                head.centerX(), head.centerY());
+    }
+
     private static int noteMeasure(Component head, Staff staff, List<MeasureRegion> measures, byte[] gray,
             int width, int height, RecoveredStaffHead recovered, boolean longLedger) {
         if (recovered != null) return measures.indexOf(recovered.measure);
@@ -66131,10 +66140,72 @@ final class OmrScoreInterpreter {
                 int slot = Math.round(step);
                 if (slot >= 0 && slot <= 8 && Math.abs(step - slot) <= .34f
                         && head.area >= gap * gap * .25f) return phase;
+                if (frame.track == frame.measuredTail.track() && slot >= -3 && slot <= 8
+                        && head.area >= gap * gap * .25f && frame.measuredTail.at(head.centerX) != null) {
+                    var refined = trackedLowerRules(frame.track, prepared, raw, width, height, head.centerX, phase);
+                    if (refined == null) return null;
+                    float actual = 2 * (refined[0] - head.centerY) / refined[1];
+                    int written = Math.round(actual);
+                    if (written == -2 && Math.abs(actual + 2) > .34f) {
+                        // At a bend the fitted spacing extrapolates below the last rule.
+                        // Recenter only on a visible first ledger through the head itself.
+                        int row = Math.round(head.centerY), margin = Math.round(.14f * refined[1]);
+                        for (int y = row - margin; y <= row + margin; y++) {
+                            if (Math.abs(y - refined[0] - refined[1]) > refined[1] * .24f
+                                    || !attachedDyadLedgerWing(raw, width, height, head, y, refined[1])
+                                    || !attachedDyadLedgerWing(prepared, width, height, head, y, refined[1])) continue;
+                            if (provedMeasuredLedgerStep(raw, prepared, width, height, head,
+                                    refined[0], refined[1], written)) return new float[]{y - refined[1], refined[1]};
+                        }
+                    }
+                    if (written >= -2 && written <= 8 && Math.abs(written - actual) <= .34f
+                            && provedMeasuredLedgerStep(raw, prepared, width, height, head,
+                                    refined[0], refined[1], written)) return refined;
+                }
             }
         }
         return displacedClosingLedgerPhase(prepared, raw, width, height, head, measure.right() * width,
                 nominalPitch);
+    }
+
+    // A fitted track can be a few pixels off at a bend. Refine only against
+    // three consecutive, contrast-supported rules on both exposures.
+    static float[] trackedLowerRules(StaffPitchTrack track, byte[] prepared, byte[] raw,
+            int w, int h, float center, float[] phase) {
+        int x = Math.round(center);
+        float gap = phase[1];
+        int reach = Math.round(2.5f * gap), flank = Math.round(.37f * gap), radius = Math.round(.22f * gap);
+        if (x < reach || x + reach >= w || gap < 9 || gap > 26) return null;
+        int step = Math.round(1.5f * gap);
+        float slope = (track.at(x + step)[0] - track.at(x - step)[0]) / (2 * step);
+        if (Math.abs(slope) > .34f) return null;
+        float[] offset = new float[3];
+        int[] votes = new int[2 * radius + 1];
+        for (int line = 0; line < 3; line++) {
+            Arrays.fill(votes, 0);
+            int peak = 0;
+            for (int dx = -reach; dx <= reach; dx++) {
+                int y = Math.round(phase[0] - line * gap + dx * slope);
+                if (y < radius + flank || y + radius + flank >= h) return null;
+                for (int dy = -radius; dy <= radius; dy++) {
+                    int i = (y + dy) * w + x + dx;
+                    if (Math.min(prepared[i - flank*w] & 255, prepared[i + flank*w] & 255) - (prepared[i] & 255) > 25
+                            && Math.min(raw[i - flank*w] & 255, raw[i + flank*w] & 255) - (raw[i] & 255) > 25)
+                        peak = Math.max(peak, ++votes[dy + radius]);
+                }
+            }
+            if (peak < (2 * reach + 1) * .22f) return null;
+            int hits = 0;
+            for (int dy = -radius; dy <= radius; dy++)
+                if (votes[dy + radius] >= peak * .86f) {
+                    offset[line] += dy;
+                    hits++;
+                }
+            offset[line] /= hits;
+        }
+        float delta = (offset[0] - offset[2]) * .5f;
+        if (Math.abs(delta) > .10f * gap || Math.abs(offset[1] - offset[0] + delta) > .10f * gap) return null;
+        return new float[]{phase[0] + offset[0], gap + delta};
     }
 
     private static float[] refitMeasuredTailGap(SelectedMeasureOrigins.RegisteredPitch tail,

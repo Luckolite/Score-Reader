@@ -374,4 +374,35 @@ public class RawBeamedTwoBulbRestTest {
                 old,
                 RawBeamedTwoBulbRests.add(old, new byte[2], s.w, s.h, s.bars, s.staffs, s.notes));
     }
+
+    @Test
+    public void requireTwoIndependentDoubleFlagsBeforeChangingValues() {
+        int w = 200, h = 120;
+        byte[] gray = new byte[w*h], labels = new byte[w*h];
+        Arrays.fill(gray, (byte) 245);
+        Arrays.fill(labels, OmrMeasurePostProcessor.STEM_OR_REST);
+        for (int x : new int[]{55, 130}) {
+            for (int dy = 0; dy <= 35; dy++) {
+                int at = (44 + dy) * w + x + Math.round(14 - .58f * dy);
+                Arrays.fill(gray, at - 1, at + 2, (byte) 25);
+            }
+            for (int center : new int[]{44 * w + x, 60 * w + x - 8})
+                for (int dy = -4; dy <= 4; dy++)
+                    Arrays.fill(gray, center + dy*w - 4, center + dy*w + 5, (byte) 25);
+        }
+        var bars = List.of(new MeasureRegion(0, 1, 0, 1));
+        var staffs = List.of(new SixteenthRestDetector.Staff(28, 92, 16, 0, 1));
+        var rests = List.of(new ScoreRestEvent(0, .275f, .5f, .35f, 0, 1, 1),
+                new ScoreRestEvent(0, .65f, .5f, .35f, 0, 1, .5));
+        byte[] raw = gray.clone();
+        var found = RawBeamedTwoBulbRests.confirmRepeatedSixteenths(
+                rests, bars, staffs, labels, gray, raw, w, h);
+        assertEquals(.25, found.get(0).durationBeats(), 0);
+        assertEquals(.25, found.get(1).durationBeats(), 0);
+        assertSame(rests, RawBeamedTwoBulbRests.confirmRepeatedSixteenths(
+                rests, bars, staffs, labels, gray, gray, w, h));
+        for (int y = 55; y <= 65; y++) Arrays.fill(raw, y*w+112, y*w+129, (byte) 245);
+        assertSame(rests, RawBeamedTwoBulbRests.confirmRepeatedSixteenths(
+                rests, bars, staffs, labels, gray, raw, w, h));
+    }
 }

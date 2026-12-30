@@ -1887,7 +1887,7 @@ final class OmrMeasurePostProcessor {
 
     /** Refit only between two physical dividers. A dense beam can hide the local
      * five-line window even when the staff is visible across the bar as a whole. */
-    private static void proveInteriorSegments(List<SystemRun> systems, byte[] prepared, byte[] raw,
+    static void proveInteriorSegments(List<SystemRun> systems, byte[] prepared, byte[] raw,
             int width, int height, SelectedMeasureOrigins origins) {
         if (origins == null || prepared == null || raw == null || raw == prepared
                 || raw.length != prepared.length) return;
@@ -1925,7 +1925,52 @@ final class OmrMeasurePostProcessor {
                 left = right;
             }
             if (!spans.isEmpty()) origins.markMeasuredTail(staff, new StaffPitchTrack(points), List.copyOf(spans));
+            else if (staff.track != null)
+                proveTrackedClosing(staff, cuts, raw, prepared, width, height, origins);
         }
+    }
+
+    // At the curl the local tangent can point opposite the system-wide slope.
+    // The track proposes the phase only. Both dividers and the intervening
+    // five rules must be visible on each raster.
+    private static void proveTrackedClosing(StaffRun staff, List<Integer> cuts, byte[] raw, byte[] prepared,
+            int w, int h, SelectedMeasureOrigins origins) {
+        int n = cuts.size() - 1, first = cuts.get(n - 2), last = cuts.get(n - 1);
+        float gap = staff.gap;
+        if (first < w * .52f || last - first < gap * 6 || last - first > gap * 26) return;
+        int reach = Math.round(1.5f * gap);
+        if (last + reach >= staff.right) return;
+        float tangent = (staff.track.at(last + reach)[0] - staff.track.at(last - reach)[0]) / (2 * reach);
+        if (Math.abs(tangent - staff.slope) <= .12f || Math.abs(tangent) > .34f
+                || Math.abs(staff.track.at(last)[0] - staff.bottom) <= gap * 2.5f) return;
+        float approach = (staff.track.at(first + reach)[0] - staff.track.at(first - reach)[0]) / (2 * reach);
+        if (Math.abs(approach - tangent) > .17f) return;
+        var a = staffTailAnchor(staff, prepared, raw, w, h, first, approach);
+        var b = staffTailAnchor(staff, prepared, raw, w, h, last, tangent);
+        if (a == null || b == null || Math.abs(a.gap - b.gap) >= gap * .12f) return;
+        float slope = (b.floor - a.floor) / (b.x - a.x);
+        if (Math.abs(slope) <= .09f || Math.abs(slope) >= .34f || Math.abs(slope - tangent) > .12f
+                || Math.abs(b.floor - staff.track.at(b.x)[0]) > gap * .25f
+                || Math.abs(a.floor - staff.track.at(a.x)[0]) > gap * .25f
+                || !boundedRailProof(a, b, raw, prepared, w, h, gap)) return;
+        int mid = (a.x + b.x) / 2;
+        float[] at = staff.track.at(mid);
+        var bend = new Rail(mid, at[0], at[1]);
+        if (!boundedRailProof(a, bend, raw, prepared, w, h, gap)
+                || !boundedRailProof(bend, b, raw, prepared, w, h, gap)) return;
+        int end = b.x;
+        int x = cuts.get(n);
+        if (x <= staff.right && x - b.x > gap * 5 && x - b.x < gap * 20) {
+            float[] cap = staff.track.at(x);
+            var edge = new Rail(x, cap[0], cap[1]);
+            if (Math.abs(edge.gap - b.gap) < gap * .12f
+                    && Math.abs((edge.floor - b.floor) / (x - b.x) - tangent) < .10f
+                    && finitePrefixRule(prepared, raw, w, h, x, Math.round(edge.floor - 4 * edge.gap),
+                            Math.round(edge.floor), edge.gap)
+                    && boundedRailProof(b, edge, raw, prepared, w, h, gap)) end = x;
+        }
+        if (end == b.x) return;
+        origins.markMeasuredTail(staff, staff.track, List.of(new SelectedMeasureOrigins.StaffSpan(a.x, end)));
     }
 
     private static boolean boundedRailProof(Rail a, Rail b, byte[] raw, byte[] prepared, int w, int h, float gap) {
@@ -2027,12 +2072,17 @@ final class OmrMeasurePostProcessor {
 
     private static Rail staffTailAnchor(StaffRun staff, byte[] prepared, byte[] source,
             int width,int height,int expected) {
+        return staffTailAnchor(staff, prepared, source, width, height, expected, staff.slope);
+    }
+
+    private static Rail staffTailAnchor(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int expected, float slope) {
         for (int d : new int[]{0,-1,1,-2,2,-3,3}) {
             int x=expected+d;
             var shaft=observedInteriorShaft(source,prepared,width,height,x,sourcePrefixFloor(staff,x,width),
                     staff.gap,true);
             if (shaft==null)continue;
-            var rails=refitShaftRails(source,prepared,width,height,x,shaft,staff.slope,staff.gap);
+            var rails=refitShaftRails(source,prepared,width,height,x,shaft,slope,staff.gap);
             if (rails==null)continue;
             int top=Math.round(rails.floor-4*rails.gap), floor=Math.round(rails.floor);
             for(int dy=-2;dy<=2;dy++) for(int dz=-3;dz<=2;dz++) {

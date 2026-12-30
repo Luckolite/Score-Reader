@@ -308,4 +308,33 @@ public class TurnedEndingTest {
             assertEquals(Arrays.toString(missing), List.of(0, 1, 2, 3, 4, 5), slopedRoute(prepared, tilted(cut), STAFFS));
         }
     }
+
+    private static boolean lowerWing(byte[] ink, byte[] raw, float x) {
+        return RepeatBarlineNoteAliases.lowerRepeatWing(ink, raw, W, H, 853, 152, 16, x, 202);
+    }
+
+    @Test public void ledgerHeadNeedsBothMirroredStripePairsAndClosingDotsToBeExcluded() {
+        byte[] ink = page();
+        for (int side : new int[]{-1, 1}) {
+            for (int dx = -9; dx <= 9; dx++) {
+                int y = 152 + side * (50 - Math.round(dx / 3f));
+                rect(ink, 837 + dx, y - 8, 1, 7, 20);
+                rect(ink, 837 + dx, y + 2, 1, 7, 20);
+            }
+        }
+        assertEquals(true, lowerWing(ink, ink.clone(), 837));
+        assertEquals(false, lowerWing(ink, ink.clone(), 814));
+        assertEquals(false, lowerWing(ink, null, 837));
+        assertEquals(false, lowerWing(ink, ink, 837));
+        assertEquals(false, lowerWing(ink, new byte[10], 837));
+        for (int y : new int[]{88, 138, 188}) {
+            byte[] partial = ink.clone();
+            rect(partial, 825, y, 22, 28, 255);
+            assertEquals(false, lowerWing(ink, partial, 837));
+            assertEquals(false, lowerWing(partial, ink, 837));
+        }
+        // A filled ledger head below a repeat has no channel separating two stripes.
+        rect(ink, 828, 194, 19, 17, 20);
+        assertEquals(false, lowerWing(ink, ink.clone(), 837));
+    }
 }
