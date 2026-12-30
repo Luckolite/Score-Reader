@@ -185,4 +185,58 @@ public class StaffRestSilhouetteTest {
         assertEquals(7, events.size());
         assertEquals(0, events.get(0).beamCount());
     }
+
+    @Test public void blurredEighthRequiresShoulderAndDiagonalTailOnBothPlanes() {
+        var staff = List.of(new SixteenthRestDetector.Staff(80, 120, 10, 0, 1));
+        var body = new ScoreNoteEvent(0, 128f / W, 5, 0, 1, 95f / H, false, 0, 0, 2, 1);
+        var tail = new ScoreNoteEvent(0, 128f / W, 3, 0, 1, 104f / H, false, 0, 0, 2, 1);
+        var note = new ScoreNoteEvent(0, 103f / W, 0, 0, 1, 120f / H, false, 0, 1)
+                .withStemDirection(1);
+        var roster = List.of(note, body, tail);
+        byte[] ink = blurred(true, true);
+        var displaced = List.of(new SixteenthRestDetector.Staff(92, 132, 10, 0, 1));
+        assertEquals(1, StaffRestSilhouette.find(roster, List.of(), BARS, displaced,
+                ink, ink.clone(), W, H).size());
+        byte[] erased = ink.clone();
+        for (int y = 80; y <= 120; y += 10)
+            Arrays.fill(erased, y * W, (y + 1) * W, (byte) 240);
+        assertTrue(StaffRestSilhouette.find(roster, List.of(), BARS, displaced,
+                ink, erased, W, H).isEmpty());
+        var undecided = note.withStemDirection(0);
+        var third = new ScoreNoteEvent(0, 104f / W, 2, 0, 1, 110f / H, false, 0, 1);
+        assertTrue(StaffRestSilhouette.find(List.of(undecided, body), List.of(), BARS, staff,
+                ink, ink.clone(), W, H).isEmpty());
+        assertEquals(1, StaffRestSilhouette.find(List.of(undecided, third, body), List.of(),
+                BARS, staff, ink, ink.clone(), W, H).size());
+        var claims = StaffRestSilhouette.find(roster, List.of(), BARS, staff, ink, ink.clone(), W, H);
+        assertEquals(1, claims.size());
+        assertEquals(.5, claims.get(0).rest().durationBeats(), .001);
+        assertEquals(List.of(body, tail), claims.get(0).aliases());
+        assertEquals(List.of(body), StaffRestSilhouette.find(List.of(note, body),
+                List.of(), BARS, staff, ink, ink.clone(), W, H).get(0).aliases());
+        assertTrue(StaffRestSilhouette.find(roster, List.of(), BARS, staff,
+                ink, blurred(false, true), W, H).isEmpty());
+        assertTrue(StaffRestSilhouette.find(roster, List.of(), BARS, staff,
+                blurred(true, false), ink, W, H).isEmpty());
+        assertTrue(StaffRestSilhouette.find(List.of(note, body, tail.withStemDirection(-1)),
+                List.of(), BARS, staff, ink, ink.clone(), W, H).isEmpty());
+        assertTrue(StaffRestSilhouette.find(List.of(body, tail),
+                List.of(), BARS, staff, ink, ink.clone(), W, H).isEmpty());
+        assertTrue(StaffRestSilhouette.find(roster, List.of(claims.get(0).rest()),
+                BARS, staff, ink, ink.clone(), W, H).isEmpty());
+    }
+
+    private static byte[] blurred(boolean shoulder, boolean diagonal) {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 240);
+        for (int y = 80; y <= 120; y += 10)
+            Arrays.fill(ink, y * W, (y + 1) * W, (byte) 36);
+        for (int y = 91; y < 100; y++)
+            Arrays.fill(ink, y * W + 123, y * W + (shoulder && y >= 95 ? 133 : 129), (byte) 25);
+        for (int y = 101; y <= 109; y++) {
+            int x = 128 + (diagonal ? Math.round((104 - y) * .4f) : 0);
+            Arrays.fill(ink, y * W + x - 1, y * W + x + 2, (byte) 25);
+        }
+        return ink;
+    }
 }

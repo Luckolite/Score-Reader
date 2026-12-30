@@ -255,13 +255,19 @@ final class StaffRestSilhouette {
             float span = (bar.right() - bar.left()) * w;
             int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
             int y = Math.round(n.pageY() * h);
-            float gap = 0, distance = Float.POSITIVE_INFINITY;
+            float gap = 0, middle = 0, distance = Float.POSITIVE_INFINITY;
             for (var staff : staffs) {
                 float offset = Math.abs(y - (staff.top() + staff.bottom()) / 2);
                 if (staff.count() == 1 && offset < distance) {
                     gap = staff.gap();
                     distance = offset;
+                    middle = (staff.top() + staff.bottom()) / 2;
                 }
+            }
+            var blurred = blurredBulb(notes, rests, prepared, raw, w, h, n, x, y, span, middle, gap);
+            if (blurred != null) {
+                claims.add(blurred);
+                continue;
             }
             if (!(gap >= 10 && gap <= 32 && distance < 1.6f * gap && span >= gap * 4)
                     || x < gap * 2 || x + gap * 2 >= w || y < gap || y + 2.5f * gap >= h) continue;
@@ -303,6 +309,98 @@ final class StaffRestSilhouette {
         }
         return claims;
     }
+
+    // On a blurred scan the bulb can touch its hook. A widened shoulder followed
+    // by a separate, sloping tail can also be segmented into two false heads.
+    private static Claim blurredBulb(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            byte[] prepared, byte[] raw, int w, int h, ScoreNoteEvent n,
+            int x, int y, float span, float middle, float gap) {
+        if (n.staffStep() != 5 || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                || gap < 9 || gap > 32 || span < gap * 4 || Math.abs(middle - y) > 2 * gap
+                || x < 2 * gap || x + 2 * gap >= w
+                || y < 2 * gap || y + 2.8f * gap >= h) return null;
+        // Correct a tilted staff only if both planes agree on its local rules.
+        if (gap < 10 || Math.abs(middle - y - .5f * gap) > .35f * gap) {
+            float hint = y + 2.5f * gap;
+            float[] a = PrintedDirectionStaff.printedRules(prepared, w, h, x, hint, gap);
+            if (a == null) return null;
+            float[] b = PrintedDirectionStaff.printedRules(raw, w, h, x, hint, gap);
+            if (b == null || Math.abs(a[0] - b[0]) > .16f * gap
+                    || Math.abs(a[1] - b[1]) > .06f * gap) return null;
+            middle = (a[0] + b[0]) * .5f - a[1] - b[1];
+            gap = (a[1] + b[1]) * .5f;
+            if (gap < 9 || gap > 32 || Math.abs(middle - y - .5f * gap) > .35f * gap
+                    || x < 2 * gap || x + 2 * gap >= w || y < 2 * gap || y + 2.8f * gap >= h) return null;
+        }
+        ScoreNoteEvent split = null;
+        boolean nearbyEighth = false;
+        ScoreNoteEvent pending = null;
+        for (var other : notes) {
+            if (other == n || other.measureIndex() != n.measureIndex()) continue;
+            float distance = Math.abs(other.positionInMeasure() - n.positionInMeasure()) * span;
+            if (distance <= gap) {
+                if (split != null || distance > .25f * gap || !bulbCandidate(other)
+                        || other.staffStep() != 3 || other.beamCount() != 0
+                        || other.unbeamedDurationBeats() != 1
+                        || Math.abs(other.pageY() * h - middle - .4f * gap) > .36f * gap) return null;
+                split = other;
+            } else if (distance < 4.5f * gap && other.beamCount() == 1 && other.stemDirection() >= 0
+                    && !other.crossStaffBeam() && other.kind() == ScoreNoteEvent.Kind.PITCHED) {
+                // Staff normalization may still leave chord stems undecided here.
+                if (other.stemDirection() == 1 || pending != null && pending.staffStep() != other.staffStep()
+                        && Math.abs(pending.positionInMeasure() - other.positionInMeasure()) * span < .3f * gap)
+                    nearbyEighth = true;
+                pending = other;
+            }
+        }
+        if (!nearbyEighth) return null;
+        for (var rest : rests)
+            if (rest.measureIndex() == n.measureIndex()
+                    && Math.abs(rest.positionInMeasure() - n.positionInMeasure()) * span < gap) return null;
+        for (int row = Math.round(middle - .25f * gap); row <= middle + .25f * gap; row++) {
+            if (Math.abs(row - y - .5f * gap) > .26f * gap
+                    || !blurredHook(prepared, w, x, row, gap) || !blurredHook(raw, w, x, row, gap)) continue;
+            return new Claim(new ScoreRestEvent(n.measureIndex(), n.positionInMeasure(),
+                    (float) row / h, 1.8f * gap / h, 0, 1, .5), split == null ? List.of(n) : List.of(n, split));
+        }
+        return null;
+    }
+
+    private static boolean blurredHook(byte[] ink, int w, int x, int y, float gap) {
+        int radius = Math.round(.88f * gap);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int at = (y + sign * Math.round(1.5f * gap)) * w + x;
+            for (int i = -radius; i <= radius; i++)
+                if ((ink[at + i] & 255) < 140) return false;
+        }
+        int high = 0, highRight = 0, width = 0, slope = 0;
+        for (int i = 0; i < 5; i++) {
+            float offset = switch (i) { case 0 -> -.7f; case 1 -> -.35f; case 2 -> .3f;
+                case 3 -> .5f; default -> .68f; };
+            int at = (y + Math.round(offset * gap)) * w + x;
+            int left = -radius, right = radius;
+            while (left <= radius && (ink[at + left] & 255) >= 110) left++;
+            while (right >= left && (ink[at + right] & 255) >= 110) right--;
+            if (left > right || left == -radius || right == radius) return false;
+            for (int c = left; c <= right; c++) if ((ink[at + c] & 255) >= 110) return false;
+            int length = right - left + 1;
+            if (i == 0) {
+                if (length < gap * .33f || length > gap * .78f || left > -.24f * gap) return false;
+                high = length;
+                highRight = right;
+            } else if (i == 1) {
+                if (length < .78f * gap || length > 1.27f * gap || length < high + .18f * gap
+                        || right < highRight + .22f * gap || left > -.2f * gap) return false;
+                width = length;
+            } else {
+                if (length > width * .58f || length < .12f * gap) return false;
+                if (i == 2) slope = left + right;
+                if (i == 4 && (slope - left - right < Math.round(.12f * gap) || right > .12f * gap)) return false;
+            }
+        }
+        return true;
+    }
+
 
     private static boolean betweenChords(List<ScoreNoteEvent> notes, List<Claim> claims, ScoreNoteEvent n) {
         boolean opening = false;
