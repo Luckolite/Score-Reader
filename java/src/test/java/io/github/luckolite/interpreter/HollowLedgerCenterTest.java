@@ -112,4 +112,35 @@ public class HollowLedgerCenterTest {
         page(70, true);
         assertEquals(15, decodedPitch());
     }
+
+    private int boundaryPitch(byte[] raw) throws Exception {
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var create = type.getDeclaredConstructors()[0];
+        create.setAccessible(true);
+        var head = create.newInstance(550, 65, 95, 65, 95, 80f, 80f);
+        var pitch = OmrScoreInterpreter.class.getDeclaredMethod("printedPitchStep",
+                byte[].class, byte[].class, int.class, int.class, type, float.class, float.class);
+        pitch.setAccessible(true);
+        return (int) pitch.invoke(null, gray, raw, W, H, head, 185.5f, 20f);
+    }
+
+    @Test public void expandedHollowMaskOnUpperLedger() throws Exception {
+        page(80, true);
+        assertEquals(11, boundaryPitch(gray.clone()));
+        Arrays.fill(gray, 105*W, 106*W, (byte) 20);
+        assertEquals(10, boundaryPitch(gray.clone()));
+        byte[] missing = gray.clone();
+        Arrays.fill(missing, (byte) 255);
+        assertEquals(11, boundaryPitch(missing));
+    }
+
+    @Test public void spaceAndUnboundedRuleStayUnchanged() throws Exception {
+        page(70, true);
+        Arrays.fill(gray, 105*W, 106*W, (byte) 20);
+        assertEquals(11, boundaryPitch(gray.clone()));
+        page(80, true);
+        Arrays.fill(gray, 105*W, 106*W, (byte) 20);
+        Arrays.fill(gray, 80*W, 81*W, (byte) 20);
+        assertEquals(11, boundaryPitch(gray.clone()));
+    }
 }

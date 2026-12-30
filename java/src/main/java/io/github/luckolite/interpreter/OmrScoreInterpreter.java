@@ -1796,7 +1796,7 @@ final class OmrScoreInterpreter {
                     && !paleChordRhythmHeads.containsKey(head)
                     && !recoveredCreaseGraces.containsKey(head)) {
                 Component originalHead = head;
-                head = completeRawCrossHead(gray, width, height, head, staff);
+                head = completeStemmedSeed(labels, gray, annotationGray, width, height, head, staff);
                 if (head != originalHead) {
                     var origin = restHeadOrigins.get(originalHead);
                     if (origin != null) restHeadOrigins.put(head, origin);
@@ -5040,6 +5040,14 @@ final class OmrScoreInterpreter {
                 beamCount = 0;
                 unbeamedDuration = ScoreNoteEvent.DURATION_QUARTER;
                 admissions.add("BARE_QUARTER_BESIDE_HALF_DYAD");
+            }
+            if (!unpitched && staff.count == 2 && staff.index == 1 && (step == 7 || step == 8)
+                    && (beamCount == 1 || beamCount == 2) && augmentationDots == 0 && tremolo[0] == 0
+                    && !flaggedTremolos.containsKey(head) && !detachedTremolos.containsKey(head)
+                    && lowerRuleStem(gray, annotationGray, width, height, head, localPitch[0], localGap)) {
+                beamCount = 0;
+                unbeamedDuration = ScoreNoteEvent.DURATION_QUARTER;
+                admissions.add("BARE_LOWER_RULE_STEM");
             }
             boolean shortHighBassQuarter = !unpitched && staff.count == 2 && staff.index == 1
                     && step == 11 && beamCount == 2 && augmentationDots == 0
@@ -49224,6 +49232,50 @@ final class OmrScoreInterpreter {
      * Preserve a complete shaft-owned X even when only a small corner is labelled. Its measured raw
      * body, rather than the clipped semantic area, owns nearby dots.
      */
+    // A thin slur-like label may be the core of a filled head. Require a separate
+    // labelled shaft, an ink bridge to it and white space on either side of the body.
+    private static Component completeStemmedSeed(byte[] labels, byte[] gray, byte[] raw, int width,
+            int height, Component head, Staff staff) {
+        Component cross = completeRawCrossHead(gray, width, height, head, staff);
+        return cross == head ? filledDownstemCore(labels, gray, raw, width, height, head, staff.gap) : cross;
+    }
+
+    private static Component filledDownstemCore(byte[] labels, byte[] gray, byte[] raw, int width,
+            int height, Component head, float gap) {
+        int w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
+        if (w <= h * 1.8f || w > 1.15f * gap || h < .3f * gap || h > .6f * gap
+                || head.area < .18f * gap * gap || head.area > .48f * gap * gap
+                || !(gap >= 10 && gap <= 30) || gray == raw || !sameRaster(gray, raw)
+                || labels == null || labels.length != gray.length || labels.length != (long) width * height)
+            return head;
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        if (x < gap * 2 || x + gap * 2 >= width || y < gap || y + 4 * gap >= height) return head;
+        int first = y + Math.round(gap), last = y + Math.round(3.1f * gap);
+        for (int left = x - Math.round(.94f * gap); left <= x - Math.round(.62f * gap); left++) {
+            int stem = 0;
+            for (int row = first; row <= last; row++) {
+                int i = row * width + left;
+                if (labels[i] == 1 && (gray[i] & 255) < 165 && (raw[i] & 255) < 165) stem++;
+            }
+            if (stem < .8f * (last - first + 1)) continue;
+            int right = x + Math.round(.64f * gap), half = Math.round(.25f * gap);
+            int area = (right - left + 1) * (2 * half + 1);
+            if (boundedFilledCore(gray, width, left, right, y, half, first, area)
+                    && boundedFilledCore(raw, width, left, right, y, half, first, area))
+                return new Component(area, left, right, y - half, y + half, head.centerX, head.centerY);
+        }
+        return head;
+    }
+
+    private static boolean boundedFilledCore(byte[] ink, int width, int left, int right, int y,
+            int half, int first, int area) {
+        int band = half / 2;
+        return grayInk(ink, width, left, right, y - half, y + half, 165) >= .9f * area
+                && grayInk(ink, width, left, left, y + half, first, 165) >= .9f * (first - y - half + 1)
+                && grayInk(ink, width, left - half, left - 1, y - band, y + band, 165) <= half
+                && grayInk(ink, width, right + 3, right + 2 + half, y - band, y + band, 165) <= half;
+    }
+
     private static Component completeRawCrossHead(
             byte[] gray, int width, int height, Component head, Staff staff) {
         Component cross = unpitchedCrossHead(gray, width, height, head, staff);
@@ -66242,11 +66294,25 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    private static float upperHollowFirst(byte[] ink, int width, int height,
+            Component head, float bottom, float gap) {
+        float line = hollowFirstLedger(ink, width, height, head, head.centerY, gap);
+        if (!Float.isFinite(line)) return Float.NaN;
+        // The next inward line must be a staff rule, not a second short ledger.
+        int x = Math.round(head.centerX), arm = Math.round(2.4f * gap);
+        int top = Math.round(bottom - gap * 4), tolerance = Math.round(gap * .18f);
+        if (x < arm || x + arm >= width || top < tolerance || top + tolerance >= height) return Float.NaN;
+        for (int y = top - tolerance; y <= top + tolerance; y++)
+            if (grayInk(ink, width, x - arm, x + arm, y, y, 165) >= (2 * arm + 1) * .91f)
+                return line;
+        return Float.NaN;
+    }
+
     // A neighbouring ledger can occupy the outer probe. Bound the connected
     // stroke through the whole note, and require a white pocket on either side.
     private static float hollowFirstLedger(byte[] gray, int width, int height,
-            Component head, float bottom, float gap) {
-        float line = printedLedgerLine(gray, width, height, head, bottom + gap, gap, false);
+            Component head, float expectedY, float gap) {
+        float line = printedLedgerLine(gray, width, height, head, expectedY, gap, false);
         return Math.abs(line - head.centerY) <= gap * .16f
                 && shortLedgerRule(gray, width, Math.round(line), head, gap)
                 && HollowLedgerCenter.straddles(gray, width, height, head.centerX, line, gap) ? line : Float.NaN;
@@ -66682,12 +66748,21 @@ final class OmrScoreInterpreter {
                 && Math.abs((bottom - head.centerY) * 2 / gap - 10.5f) <= .12f
                 && compactFirstLedger(gray, width, height, head, bottom, gap)
                 && compactFirstLedger(raw, width, height, head, bottom, gap)) return 10;
+        // A hollow head can share its mask with the ledger and the start of a slur.
+        // At the line/space boundary, locate the short rule through the two open pockets.
+        if (step == 11 && gap >= 10 && gap <= 30 && gray != raw && sameRaster(gray, raw)
+                && head.maxX - head.minX + 1 <= gap * 2.2f && head.maxY - head.minY + 1 <= gap * 1.8f
+                && head.area >= gap * gap * .65f && Math.abs((bottom - head.centerY) / gap - 5) <= .38f) {
+            float a = upperHollowFirst(gray, width, height, head, bottom, gap);
+            if (Float.isFinite(a) && Math.abs(a - upperHollowFirst(raw, width, height, head, bottom, gap))
+                    <= gap * .1f) return 10;
+        }
         if (step == -3 && gap >= 10 && gap <= 30 && gray != raw && sameRaster(gray, raw)
                 && head.maxX - head.minX + 1 > gap * 1.8f && head.maxX - head.minX + 1 <= gap * 2.4f
                 && head.maxY - head.minY + 1 <= gap * 1.45f
                 && Math.abs((head.centerY - bottom) / gap - 1) <= .36f) {
-            float a = hollowFirstLedger(gray, width, height, head, bottom, gap);
-            if (Float.isFinite(a) && Math.abs(a - hollowFirstLedger(raw, width, height, head, bottom, gap))
+            float a = hollowFirstLedger(gray, width, height, head, bottom + gap, gap);
+            if (Float.isFinite(a) && Math.abs(a - hollowFirstLedger(raw, width, height, head, bottom + gap, gap))
                     <= gap * .1f) return -2;
         }
         if (expandedSecondLowerLedger(gray, raw, width, height, head, bottom, gap, step)) return -4;
@@ -82633,6 +82708,72 @@ final class OmrScoreInterpreter {
         }
         return false;
     }
+
+    // Two shafts can terminate on the same staff line. The connection is
+    // not a beam when both flanks contain only ordinary ruling and the
+    // spaces where the flag would return are clear on both exposures.
+    private static boolean lowerRuleStem(byte[] gray, byte[] raw, int w, int h,
+            Component head, float bottom, float gap) {
+        if (gray == raw || !sameRaster(gray, raw) || !(gap >= 10 && gap <= 24)
+                || !Float.isFinite(bottom) || Math.abs(head.centerY - bottom + 3.75f * gap) > .50f * gap)
+            return false;
+        var shaft = attachedRawStem(gray, w, h, head, gap);
+        if (shaft == null || shaft[2] != 1 || Math.abs(shaft[1] - bottom) > .46f * gap
+                || head.centerX - shaft[0] < .30f * gap || head.centerX - shaft[0] > .96f * gap) return false;
+        int x = shaft[0], tip = Math.round(bottom);
+        int cut = BeamInkThreshold.at(raw, w, h, x, Math.round(head.centerY), tip, gap);
+        var second = attachedRawStem(raw, w, h, head, gap, Math.max(1, Math.round(gap * .16f)), cut);
+        if (second == null || second[2] != 1 || Math.abs(second[1] - shaft[1]) > .22f * gap
+                || Math.abs(second[0] - x) > .22f * gap) return false;
+        x = Math.max(x, second[0]);
+        return thinRuleTip(gray, w, h, x, bottom, gap, 124)
+                && thinRuleTip(raw, w, h, x, bottom, gap, Math.round(.73f * cut));
+    }
+
+    static boolean thinRuleTip(byte[] ink, int w, int h, int x, float bottom, float gap, int cut) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 10 && gap <= 24)
+                || x < 2 * gap || x + 2 * gap >= w || !(bottom >= 3 * gap && bottom + gap < h)) return false;
+        int first = Math.round(1.17f * gap), last = Math.round(1.72f * gap);
+        for (int side = -1; side <= 1; side += 2) {
+            int support = 0, dark = 0, upper = 0;
+            for (int dx = first; dx <= last; dx++) {
+                int col = x + side * dx, count = 0;
+                for (int row = Math.round(bottom - .44f * gap); row <= bottom + .45f * gap; row++)
+                    if ((ink[row * w + col] & 255) < cut) count++;
+                for (int row = Math.round(bottom - 1.44f * gap); row < bottom - .55f * gap; row++)
+                    if ((ink[row * w + col] & 255) < cut) upper++;
+                if (count > 0) support++;
+                dark += count;
+            }
+            int columns = last - first + 1;
+            if (support < .85f * columns || dark > columns * gap * .37f
+                    || upper > columns * gap * .36f) return false;
+            if (side < 0) continue;
+            int filled = 0;
+            for (int dx = Math.round(.36f * gap); dx <= last; dx++) {
+                int col = x + side * dx, count = 0;
+                for (int row = Math.round(bottom - 1.66f * gap); row <= bottom + .55f * gap; row++)
+                    if ((ink[row * w + col] & 255) < cut) count++;
+                if (count > gap) filled++;
+            }
+            if (filled > gap * .16f) return false;
+        }
+        // A downstem flag curls up to the right. It must cross the
+        // intervening space even when the root is hidden in a rule.
+        int clear = 0;
+        for (int row = Math.round(bottom - .78f * gap); row <= bottom - .25f * gap; row++) {
+            boolean light = true;
+            for (int dx = Math.round(.27f * gap); dx <= last; dx++) {
+                if ((ink[row * w + x + dx] & 255) >= cut) continue;
+                light = false;
+                break;
+            }
+            if (light) clear++;
+        }
+        return clear >= .13f * gap;
+    }
+
+
 
     private static boolean bareRuleTerminatedStem(
             byte[] gray, int width, int height, Component head, Staff staff, List<Component> heads) {

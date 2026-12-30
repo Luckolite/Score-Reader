@@ -1,0 +1,70 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.Arrays;
+import org.junit.Test;
+
+import static org.junit.Assert.*;
+
+public class ThinRuleTipTest {
+    private static final int W = 164, H = 144, X = 81, Y = 110, GAP = 16;
+
+    private static byte[] staff(int paper, float slope) {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) paper);
+        for (int x = 0; x < W; x++) {
+            for (int i = 0; i < 5; i++) {
+                int center = Y - i * GAP + Math.round((x - X) * slope);
+                for (int y = center - 1; y <= center + 1; y++) ink[y * W + x] = 19;
+            }
+        }
+        mark(ink, X - 1, X + 1, Y - 4 * GAP, Y);
+        return ink;
+    }
+
+    private static void mark(byte[] ink, int x1, int x2, int top, int bottom) {
+        for (int y = top; y <= bottom; y++)
+            Arrays.fill(ink, y * W + x1, y * W + x2 + 1, (byte) 19);
+    }
+
+    private static boolean bare(byte[] ink) {
+        return OmrScoreInterpreter.thinRuleTip(ink, W, H, X, Y, GAP, 104);
+    }
+
+    @Test public void bareRuleMaySlopeInEitherDirection() {
+        for (float slope : new float[] {-.1f, 0, .1f}) {
+            byte[] ink = staff(159, slope);
+            assertTrue(bare(ink));
+            mark(ink, X - 9, X - 5, Y - 3, Y - 1);
+            assertTrue(bare(ink));
+        }
+    }
+
+    @Test public void flagsStillReturnAcrossTheSpace() {
+        byte[] ink = staff(255, 0);
+        mark(ink, X + 7, X + 9, Y - GAP, Y - 4);
+        mark(ink, X, X + 7, Y - 4, Y - 1);
+        assertFalse(bare(ink));
+    }
+
+    @Test public void singleAndDoubleBeamsVetoEitherSide() {
+        for (int direction : new int[] {-1, 1}) {
+            byte[] ink = staff(255, .03f);
+            mark(ink, direction < 0 ? X - 40 : X, direction < 0 ? X : X + 40, Y - 5, Y + 2);
+            assertFalse(bare(ink));
+            mark(ink, direction < 0 ? X - 40 : X, direction < 0 ? X : X + 40, Y - 18, Y - 12);
+            assertFalse(bare(ink));
+        }
+    }
+
+    @Test public void noRuleNoProof() {
+        assertFalse(bare(new byte[W * H]));
+        byte[] paper = new byte[W * H];
+        Arrays.fill(paper, (byte) 200);
+        mark(paper, X - 1, X + 1, Y - 4 * GAP, Y);
+        assertFalse(bare(paper));
+        assertFalse(OmrScoreInterpreter.thinRuleTip(paper, W, H, X, Float.NaN, GAP, 104));
+        assertFalse(OmrScoreInterpreter.thinRuleTip(paper, W, H, 2, Y, GAP, 104));
+    }
+}
