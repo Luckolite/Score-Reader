@@ -185,6 +185,9 @@ public final class SparseStaffProjectionTest {
             1061636643,
             1063046769
         },
+        // In the two grayscale fixtures, the outer rows end at the printed
+        // rule 20 px from the edge. Apply the 6 px inset once. The sloping
+        // rows also project the lower bound at the recovered rule.
         {
             1032358025,
             1051372203,
@@ -195,7 +198,7 @@ public final class SparseStaffProjectionTest {
             1035673272,
             1046743613,
             1059725858,
-            1064234735,
+            Float.floatToRawIntBits((480f - 20 - 6) / 480),
             1035673272,
             1046743613,
             1041305873,
@@ -219,7 +222,7 @@ public final class SparseStaffProjectionTest {
             1059546071,
             1061749391,
             1060599671,
-            1064269687,
+            Float.floatToRawIntBits((480f - 20 - 6) / 480),
             1059546071,
             1061749391
         },
@@ -233,9 +236,9 @@ public final class SparseStaffProjectionTest {
             1035393931,
             1046881397,
             1059725858,
-            1064234735,
+            Float.floatToRawIntBits((480f - 20 - 6) / 480),
             1035948838,
-            1047147525,
+            1047158850,
             1041305873,
             1052420779,
             1052585493,
@@ -257,9 +260,9 @@ public final class SparseStaffProjectionTest {
             1059546071,
             1061781482,
             1060599671,
-            1064269687,
+            Float.floatToRawIntBits((480f - 20 - 6) / 480),
             1059604376,
-            1061861932
+            1061866452
         }
     };
 

@@ -35,9 +35,10 @@ public final class PairMemberEdgeTest {
         row.lastStaff = lower;
         row.boundaries = EXTRA;
         var method = OmrMeasurePostProcessor.class.getDeclaredMethod("reconcileUnsupportedMemberCuts",
-                OmrMeasurePostProcessor.SystemRun.class, byte[].class, byte[].class, int.class, int.class);
+                OmrMeasurePostProcessor.SystemRun.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
-        return (List<Integer>)method.invoke(null, row, image(joined, preparedRule), image(joined, rawRule), WIDTH, HEIGHT);
+        return (List<Integer>)method.invoke(null, row, new byte[WIDTH * HEIGHT],
+                image(joined, preparedRule), image(joined, rawRule), WIDTH, HEIGHT);
     }
     private static byte[] image(boolean joined, boolean independentRule) {
         var ink = new byte[WIDTH * HEIGHT];

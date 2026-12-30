@@ -52,11 +52,12 @@ public class StackedChordSignsTest {
         var staff = new OmrScoreInterpreter.Staff(30, 110, 20);
         var result = new IdentityHashMap<Object, Object>();
         var split = omr.getDeclaredMethod("separateStackedChordSigns", byte[].class, int.class, int.class,
-                candidate, List.class, List.class, OmrScoreInterpreter.Staff.class, Map.class);
+                candidate, List.class, List.class, OmrScoreInterpreter.Staff.class, Map.class,
+                byte[].class, byte[].class, ExactComponentMembers.Collector.class);
         split.setAccessible(true);
         var before = ink.clone();
         split.invoke(null, ink, W, 145, parent, extraHead ? List.of(high, other, low) : List.of(high, low),
-                List.of(staff), staff, result);
+                List.of(staff), staff, result, null, null, null);
         assertArrayEquals(before, ink);
         if (result.isEmpty()) return new int[0];
         assertEquals(2, result.size());
