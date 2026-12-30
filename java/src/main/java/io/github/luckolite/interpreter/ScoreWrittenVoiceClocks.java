@@ -130,6 +130,14 @@ final class ScoreWrittenVoiceClocks {
         if (close < 4 || close == groups.size()) return Double.NaN;
         double start = groups.get(0).position, width = groups.get(close).position - start;
         if (!(width >= .52 && width <= .9)) return Double.NaN;
+        // A release can have its own spacing, especially under syllables.
+        double release = groups.get(close).position;
+        if (release >= 1) return Double.NaN;
+        // A leading rest assigned to the held chord would overfill its complete voice.
+        // The final rest of the opposing chords must confirm the shorter inner span.
+        boolean displaced = first.leadingRestBeats() == .5 && groups.get(0).notes.size() > 1
+                && groups.get(0).notes.stream().allMatch(n -> n.leadingRestBeats() == .5)
+                && groups.get(close - 1).notes.stream().allMatch(n -> n.followingRestBeats() == .5);
         double moving = .5, melody = 0, onset = Double.NaN;
         for (int i = 0; i < groups.size(); i++) {
             var group = groups.get(i);
@@ -139,14 +147,17 @@ final class ScoreWrittenVoiceClocks {
             double length = ScoreNoteTiming.writtenDurationBeats(lead);
             if (chord && (group.notes.size() < 2 || group.notes.stream()
                     .noneMatch(n -> n.staffStep() != lead.staffStep()))) return Double.NaN;
-            // Normalize horizontal spacing against the independently printed dotted span.
-            if (Math.abs((group.position - start) * 1.5 / width - at) > .18) return Double.NaN;
+            if (i > close) {
+                double offset = (group.position - release) / (1 - release);
+                if (Math.abs(offset - (at - 1.5) * 2) > .24) return Double.NaN;
+            } else if (Math.abs((group.position - start) * 1.5 / width - at) > .18) return Double.NaN;
             for (var n : group.notes) {
                 if (!Float.isFinite(n.positionInMeasure()) || n.stemDirection() != (chord ? -stem : stem) || n.crossStaffBeam()
                         || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                         || ScoreNoteTiming.grace(n) || n.tupletDivisor() != 1 || n.tupletNormalNotes() != 1
                         || NoteOrnament.tremoloBeams(n.articulations()) != 0
-                        || n.leadingRestBeats() != 0 && (i != 1 || n.leadingRestBeats() != at)
+                        || n.leadingRestBeats() != 0 && !(i == 0 && displaced)
+                                && (i != 1 || displaced || n.leadingRestBeats() != at)
                         || n.followingRestBeats() != 0 && (i != close - 1 || n.followingRestBeats() != 2 - at - length)
                         || n.augmentationDots() != (i == 0 ? 1 : 0)
                         || ScoreNoteTiming.writtenDurationBeats(n) != length) return Double.NaN;
@@ -194,9 +205,64 @@ final class ScoreWrittenVoiceClocks {
         return onset;
     }
 
+    // Offset noteheads inside a held chord can start a second voice at the same
+    // pulse. Require the beamed chords and the hold to reach the same next beat.
+    private static double insetChordOnset(ScoreNoteEvent target, List<ScoreNoteEvent> voice) {
+        var first = voice.get(0);
+        int stem = first.stemDirection();
+        if (stem == 0 || first.beamCount() != 0 || first.augmentationDots() != 0
+                || first.unbeamedDurationBeats() != 1 || first.positionInMeasure() > .16f)
+            return Double.NaN;
+        var groups = ScoreNoteTiming.rhythmGroups(voice);
+        if (groups.size() < 4) return Double.NaN;
+        var opening = groups.get(0);
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        for (var note : opening.notes) {
+            if (!plainBassOwner(note) || note.stemDirection() != stem || note.beamCount() != 0
+                    || note.augmentationDots() != 0 || note.unbeamedDurationBeats() != 1) return Double.NaN;
+            low = Math.min(low, note.staffStep());
+            high = Math.max(high, note.staffStep());
+        }
+        float start = groups.get(1).position;
+        if (high <= low || start - opening.position < .04f || start - opening.position > .13f)
+            return Double.NaN;
+        double onset = opening.contains(target) ? 0 : Double.NaN;
+        double pulse = 0;
+        for (int i = 1; i < groups.size(); i++) {
+            var group = groups.get(i);
+            if (pulse == 1) {
+                if (group.position < .43f || group.position > .68f) return Double.NaN;
+                int owners = 0;
+                for (var note : group.notes) {
+                    if (note.stemDirection() != -stem) continue;
+                    if (!plainBassOwner(note) || note.beamCount() != 0
+                            || note.augmentationDots() != 0 || note.unbeamedDurationBeats() != 1)
+                        return Double.NaN;
+                    owners++;
+                    if (target.equals(note)) onset = 1;
+                }
+                return owners >= 2 ? onset : Double.NaN;
+            }
+            int beams = group.notes.get(0).beamCount();
+            if (beams < 1 || beams > 2 || group.notes.size() < 2
+                    || Math.abs(group.position - start - pulse * .5) > .085) return Double.NaN;
+            for (var note : group.notes) {
+                if (!plainBassOwner(note) || note.stemDirection() != -stem
+                        || note.beamCount() != beams || note.augmentationDots() != 0
+                        || i == 1 && (note.staffStep() <= low || note.staffStep() >= high))
+                    return Double.NaN;
+                if (target.equals(note)) onset = pulse;
+            }
+            pulse += beams == 1 ? .5 : .25;
+            if (pulse > 1) return Double.NaN;
+        }
+        return Double.NaN;
+    }
+
     static double onsetBesideHold(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
         if (beats == 2 && voice.size() >= 8) {
-            double onset = chordsUnderDottedHold(target, voice);
+            double onset = voice.get(0).augmentationDots() == 0
+                    ? insetChordOnset(target, voice) : chordsUnderDottedHold(target, voice);
             if (Double.isFinite(onset)) return onset;
         }
         if (beats == 4 && target.staffCount() == 2 && target.staffIndex() == 1

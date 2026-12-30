@@ -76121,6 +76121,31 @@ final class OmrScoreInterpreter {
     }
 
     /** A freestanding mark above two closed rails can extend only the permissive shaft trace. */
+    static boolean interiorPairProfile(byte[] gray, int width, int height, int x, int y, float gap) {
+        int near=Math.round(.43f*gap), far=Math.round(1.04f*gap);
+        int top=Math.round(-.8f*gap), bottom=Math.round(2.25f*gap);
+        if (x < far || x+far >= width || y+top < 0 || y+bottom >= height) return false;
+        int span=far-near+1;
+        for (int side=-1; side<=1; side+=2) {
+            boolean separated=false;
+            for (int dy=top; dy<=bottom; dy++) {
+                int sum=0;
+                int pos=(y+dy)*width+x;
+                for (int dx=near; dx<=far; dx++) sum+=gray[pos+side*dx]&255;
+                if (dy < -.08f*gap || dy > 1.86f*gap) {
+                    if (sum < span*90) return false;
+                } else if ((dy >= .22f*gap && dy <= .52f*gap)
+                        || (dy >= 1.12f*gap && dy <= 1.45f*gap)) {
+                    if (sum > span*80) return false;
+                } else if (dy >= .64f*gap && dy <= .95f*gap && sum > span*110) {
+                    separated=true;
+                }
+            }
+            if (!separated) return false;
+        }
+        return true;
+    }
+
     private static boolean detachedMarkAboveDoubleBeam(
             byte[] gray, int width, int height, Component head, List<Component> heads, float gap) {
         if (gray == null || gap < 10 || gap > 24 || head.maxX - head.minX + 1 < gap) return false;
@@ -76131,9 +76156,27 @@ final class OmrScoreInterpreter {
                 || stem[2] != -1
                 || bridged[2] != -1
                 || Math.abs(stem[0] - bridged[0]) > gap * .19f
-                || stem[1] - bridged[1] < gap * .85f
+                || stem[1] - bridged[1] < gap * .55f
                 || stem[1] - bridged[1] > gap * 1.45f
                 || head.centerY - stem[1] < gap * 3) return false;
+        if (stem[1] - bridged[1] < gap * .85f) {
+            // An annotation can extend the traced shaft between two beamed chords.
+            // Check both flanks for a separated pair without a hook on either side.
+            if (!interiorPairProfile(gray, width, height, stem[0], stem[1], gap)) return false;
+            boolean leftPeer = false, rightPeer = false;
+            for (var peer : heads) {
+                float dx = peer.centerX-head.centerX;
+                if (Math.abs(dx) < 1.55f*gap || Math.abs(dx) > 2.65f*gap
+                        || Math.abs(peer.centerY-head.centerY) > .45f*gap
+                        || peer.maxX-peer.minX+1 < gap*.92f) continue;
+                var other = attachedRawStem(gray,width,height,peer,gap,0);
+                if (other == null || other[2] != -1 || Math.abs(other[1]-stem[1]) > gap*.2f) continue;
+                if (dx < 0) leftPeer=true;
+                else rightPeer=true;
+                if (leftPeer && rightPeer) return true;
+            }
+            return false;
+        }
         int left = Math.round(head.centerX - gap * 1.17f);
         int right = Math.round(head.centerX + gap * 1.17f);
         int top = Math.round(bridged[1] - gap * .57f);
