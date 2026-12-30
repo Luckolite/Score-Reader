@@ -960,20 +960,10 @@ final class OmrScoreInterpreter {
         var sharedTailBeams = new IdentityHashMap<Component, TailChordAttack>();
         var curvedThirds = new IdentityHashMap<Component, float[]>();
         var compactMiddleBows = new IdentityHashMap<Component, List<Component>>();
+        var unlabelledHalfShafts = new java.util.IdentityHashMap<Component, Integer>(4);
         for (Component original : rawHeadComponents) {
-            List<Component> exactSplit = packedSteps ? splitSteppedAttacks(labels, gray, width, height, original,
-                    staffs.get(0), memberCollector) : List.of();
-            if (!exactSplit.isEmpty()) {
-                for (var part : exactSplit) separateAttacks.put(part, original);
-            } else exactSplit =
-                    splitStackedHeads(
-                            labels,
-                            gray,
-                            width,
-                            height,
-                            List.of(original),
-                            staffs,
-                            memberCollector);
+            List<Component> exactSplit = initialHeadSplit(labels, gray, annotationGray, width, height,
+                    original, staffs, rawHeadComponents, packedSteps, separateAttacks, memberCollector, unlabelledHalfShafts);
             if (!packedSteps && exactSplit.size() >= 3 && exactSplit.get(0).maxX < exactSplit.get(1).minX
                     && exactSplit.get(1).maxX < exactSplit.get(2).minX) {
                 if (separateAttacks == null) separateAttacks = new IdentityHashMap<>();
@@ -1526,7 +1516,6 @@ final class OmrScoreInterpreter {
         // Sparse raw ovals already prove a complete contrasted rim and an owned
         // labelled shaft. A genuine hollow unflagged head needs no beam partner.
         java.util.Map<Component, Staff> finiteCapFilledHeads = new java.util.HashMap<>();
-        var unlabelledHalfShafts = new java.util.IdentityHashMap<Component, Integer>(4);
         recoverHalfHeadFragments(labels, gray, annotationGray, width, height, staffs, measures,
                 rawHeadComponents, recoveredFadedHeads, unlabelledHalfShafts);
         recoverRuledHalfDyads(labels, gray, annotationGray, width, height, staffs, measures,
@@ -52268,6 +52257,102 @@ final class OmrScoreInterpreter {
     }
 
     /** A narrow model fragment can cover the attached edge rather than the center of a printed half. */
+    private static List<Component> initialHeadSplit(byte[] labels, byte[] gray, byte[] annotationGray,
+            int width, int height, Component original, List<Staff> staffs, List<Component> rawHeads, boolean packedSteps,
+            IdentityHashMap<Component, Component> separateAttacks, ExactComponentMembers.Collector memberCollector,
+            Map<Component, Integer> unlabelledHalfShafts) {
+        if (ruledHalfBody(original, staffs, gray, annotationGray, width, height)
+                && isolatedRuledHead(original, rawHeads)) {
+            unlabelledHalfShafts.put(original, -1);
+            return List.of(original);
+        }
+        List<Component> exactSplit = packedSteps ? splitSteppedAttacks(labels, gray, width, height, original,
+                staffs.get(0), memberCollector) : List.of();
+        if (!exactSplit.isEmpty()) {
+            for (var part : exactSplit) separateAttacks.put(part, original);
+        } else exactSplit =
+                splitStackedHeads(
+                        labels,
+                        gray,
+                        width,
+                        height,
+                        List.of(original),
+                        staffs,
+                        memberCollector);
+        return exactSplit;
+    }
+
+    // The upper counter of a ruled half head may be the only surviving aperture.
+    // Confirm a single enclosed oval and its two ledger lines before splitting.
+    private static boolean ruledHalfBody(Component c, List<Staff> staffs, byte[] a, byte[] b, int w, int h) {
+        if (c.area < 100 || a == b || !sameRaster(a,b)) return false;
+        Staff st = nearestHeadStaff(staffs, c.centerY);
+        if (st == null || st.count != 1 || st.gap < 11 || st.gap > 28 || c.centerY > st.top - st.gap*1.5f)
+            return false;
+        float g = st.gap;
+        int x = Math.round(c.centerX), y = Math.round(c.centerY);
+        if (c.maxX-c.minX+1 < .9f*g || c.maxX-c.minX+1 > 1.58f*g
+                || c.maxY-c.minY+1 < .85f*g || c.maxY-c.minY+1 > 1.56f*g
+                || x < 2*g || x+2*g >= w || y < 1.4f*g || y+2*g >= h
+                || !pairedLedgerPocket(a,b,w,x,y,g)) return false;
+        int[] u = attachedRawStem(a,w,h,c,g,0,170,4,null,1.8f);
+        int[] v = attachedRawStem(b,w,h,c,g,0,170,4,null,1.8f);
+        return u != null && v != null && u[2]==1 && v[2]==1
+                && Math.abs(u[0]-v[0]) < .14f*g && Math.abs(u[1]-v[1]) < .3f*g
+                && Math.abs(u[0]-c.minX) < .22f*g && u[1]-y > 2.5f*g;
+    }
+
+    static boolean pairedLedgerPocket(byte[] a, byte[] b, int w, int x, int y, float g) {
+        if (w <= 0 || a == null || b == null || a.length != b.length || !(g >= 11 && g <= 28)
+                || x < 2*g || x+2*g >= w || y < 1.4f*g || y+2*g >= a.length/w) return false;
+        int reach = Math.round(.79f*g);
+        int center = -1;
+        for (int i = 0; i < 2; i++) {
+            int expected = i == 0 ? y : center + Math.round(g);
+            int lo = -1, hi = -1;
+            for (int r = expected-Math.round(g*.29f); r <= expected+Math.round(g*.29f); r++) {
+                int hits = 0;
+                for (int p = r*w + x - reach; p <= r*w + x + reach; p++)
+                    if (Math.max(a[p]&255,b[p]&255)<125) hits++;
+                if (hits < .88f*(2*reach+1)) continue;
+                if (lo < 0) lo = r;
+                hi = r;
+            }
+            if (lo < 0 || hi-lo > .44f*g) return false;
+            if (i == 0) center = (lo+hi)/2;
+            else if (Math.abs((lo+hi)*.5f-expected) > .22f*g) return false;
+        }
+        int pixels = 0, rows = 0;
+        for (int r = center - Math.round(.52f*g); r <= center - .1f*g; r++) {
+            int hits = 0;
+            for (int col = x+1; col <= x+.50f*g; col++) {
+                int p = r*w+col;
+                if (Math.min(a[p]&255,b[p]&255)<106 || Math.max(a[p]&255,b[p]&255)<150) continue;
+                boolean enclosed = true;
+                for (int ray = 0; ray < 4; ray++) {
+                    int dir = ray < 2 ? (ray == 0 ? -1 : 1) : (ray == 2 ? -w : w);
+                    int d = 1;
+                    while (d <= .55f*g && Math.max(a[p+d*dir]&255,b[p+d*dir]&255)>92) d++;
+                    if (d > .55f*g) { enclosed = false; break; }
+                }
+                if (enclosed) hits++;
+            }
+            if (hits > 0) rows++;
+            pixels += hits;
+        }
+        return rows >= 2 && pixels >= Math.max(3,Math.round(.016f*g*g));
+    }
+
+    private static boolean isolatedRuledHead(Component head, List<Component> others) {
+        int span = head.maxX - head.minX + 1;
+        for (var other : others) {
+            if (other != head && other.area > head.area * .15f
+                    && Math.abs(other.centerX - head.centerX) < span * .9f
+                    && Math.abs(other.centerY - head.centerY) < span * 2.6f) return false;
+        }
+        return true;
+    }
+
     private static boolean clippedHollowDownstem(
             byte[] gray, byte[] raw, int width, int height, Component head, float gap) {
         int w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;

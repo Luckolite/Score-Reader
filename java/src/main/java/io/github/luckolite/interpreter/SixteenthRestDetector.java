@@ -3303,6 +3303,10 @@ final class SixteenthRestDetector {
             ScoreRestEvent mapped =
                     PrintedRestFrameEvidence.sourceCounterRest(
                             rest, staff, measures, width, height, first, bandHeight, counter);
+            if (belongsToLowerLedger(mapped, notes, measures, width, height, staff.gap())) {
+                rejectedViewRests.add(rest);
+                continue;
+            }
             int[] contour = contourBounds.get(rest);
             if (contour != null
                     && mapped.durationBeats() == 1
@@ -6685,4 +6689,31 @@ final class SixteenthRestDetector {
         }
         return false;
     }
+    // A rectified band can contain ledger notes from the following system.
+    // Use the original page coordinates before transferring either rest or dots.
+    static boolean belongsToLowerLedger(ScoreRestEvent rest, List<ScoreNoteEvent> notes,
+            List<MeasureRegion> bars, int width, int height, float gap) {
+        int m = rest.measureIndex();
+        if (rest.staffCount() != 1 || rest.kind() != ScoreRestEvent.Kind.LITERAL
+                || rest.durationBeats() != .25 || m < 0 || m >= bars.size() || gap < 6) return false;
+        var bar = bars.get(m);
+        if ((rest.pageY() - bar.bottom()) * height < gap || rest.pageHeight()*height < 1.8f*gap)
+            return false;
+        float x = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * width;
+        for (var n : notes) {
+            int j = n.measureIndex();
+            if (j <= m || j >= bars.size() || n.staffCount() != 1 || n.staffStep() < 12
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.stemDirection() > 0
+                    || n.crossStaffBeam() || ScoreNoteTiming.grace(n)) continue;
+            var lower = bars.get(j);
+            if (n.stemDirection() == 0 && n.pageY() >= lower.top()) continue;
+            if (lower.top() <= bar.bottom() || rest.pageY() < lower.top()
+                    || rest.pageY() > lower.bottom() || n.pageY() <= bar.bottom()
+                    || Math.abs(n.pageY() - rest.pageY())*height > gap) continue;
+            float nx = (lower.left() + n.positionInMeasure() * (lower.right() - lower.left())) * width;
+            if (Math.abs(nx - x) <= gap*.28f) return true;
+        }
+        return false;
+    }
+
 }
