@@ -263,7 +263,13 @@ final class PrintedBeamCompletion {
                     if (direction == 0 || !filledChordInk(notes, chord, region, gap, planes)) continue;
                     for (int owner : chord) edited.set(owner, notes.get(owner).withBeamAndStem(1, direction, 0));
                     var candidate = beamStem(edited, source, planes, blocked, order, range[0], range[1], gap, region, true, false);
-                    if (candidate == null || !corroboratedEighth(score, planes, blocked, order, ranges, index, gap, region, candidate)) {
+                    float lean = 0;
+                    if (candidate == null) {
+                        lean = filledChordLean(notes, chord, region, planes, gap);
+                        if (lean != 0) candidate = beamStem(edited, source, planes, blocked, order,
+                                range[0], range[1], gap, region, true, false, lean);
+                    }
+                    if (candidate == null || !corroboratedEighth(score, planes, blocked, order, ranges, index, gap, region, candidate, lean)) {
                         for (int owner : chord) edited.set(owner, notes.get(owner));
                         continue;
                     }
@@ -310,27 +316,76 @@ final class PrintedBeamCompletion {
         return true;
     }
 
+    // A tall tilted chord can move the shaft outside a vertical probe even
+    // when each head is centered on the same printed stem.
+    private static float filledChordLean(List<ScoreNoteEvent> notes, List<Integer> chord,
+            MeasureRegion region, Planes p, float gap) {
+        if (chord.size() < 3) return 0;
+        var top = notes.get(chord.get(0));
+        var bottom = top;
+        for (int id : chord) {
+            var n = notes.get(id);
+            if (n.stemDirection() == 0 || n.unbeamedDurationBeats() > 1) return 0;
+            if (n.pageY() < top.pageY()) top = n;
+            if (n.pageY() > bottom.pageY()) bottom = n;
+        }
+        float extent = (bottom.pageY() - top.pageY()) * p.height;
+        if (extent < 2.5f * gap) return 0;
+        float span = (region.right() - region.left()) * p.width;
+        float lean = (bottom.positionInMeasure() - top.positionInMeasure()) * span / extent;
+        return Math.abs(lean) >= .04f && Math.abs(lean) <= .15f ? lean : 0;
+    }
+
+    private static Tip tiltedTip(byte[] ink, int width, int height, float x, float low, float high,
+            int dir, float gap, float lean) {
+        int near = Math.round(dir > 0 ? low : high), far = Math.round(dir > 0 ? high : low);
+        int limit = Math.round(gap * 5);
+        int from = far - dir * Math.round(gap * .25f), until = near - dir * limit;
+        int threshold = BeamInkThreshold.at(ink, width, height, Math.round(x),
+                Math.min(from, until), Math.max(from, until), gap);
+        int best = 0, bestX = 0;
+        for (int offset = Math.round(.4f * gap); offset <= Math.round(.85f * gap); offset++) {
+            for (int y = from; y != until; y -= dir) {
+                int col = Math.round(x + dir * offset + (y - near) * lean);
+                if (col < 1 || col >= width - 1 || y < 0 || y >= height) break;
+                int i = y * width + col;
+                if ((ink[i] & 255) >= threshold && (ink[i - 1] & 255) >= threshold
+                        && (ink[i + 1] & 255) >= threshold) break;
+                int d = (near - y) * dir;
+                if (d >= gap * 1.75f && d > best) {
+                    best = d;
+                    bestX = col;
+                }
+            }
+        }
+        return best == 0 || best >= limit - 1 ? null
+                : new Tip(bestX, near - dir * (best - Math.round(gap * .28f)));
+    }
+
     private static boolean corroboratedEighth(ScorePageInterpretation score, Planes planes,
             Set<ScoreBeamSource.Anchor> blocked, List<Integer> order, List<int[]> ranges, int index,
-            float gap, MeasureRegion region, BeamStem candidate) {
+            float gap, MeasureRegion region, BeamStem candidate, float lean) {
         for (int side : new int[] {-1, 1}) {
             int adjacent = index + side;
             if (adjacent < 0 || adjacent >= ranges.size()) continue;
             int[] other = ranges.get(adjacent);
-            var neighbor = beamStem(score, planes, blocked, order, other[0], other[1], gap, region, true);
+            var neighbor = beamStem(score.notes(), score.beamSource(), planes, blocked, order,
+                    other[0], other[1], gap, region, true, false, lean);
             if (neighbor == null || neighbor.note().beamCount() != 1) continue;
             var left = side < 0 ? neighbor : candidate;
             var right = side < 0 ? candidate : neighbor;
             if (linked(score, planes, left, right, true)
-                    && thickStripe(planes.raw(), planes, left.raw, right.raw, gap)
-                    && thickStripe(planes.prepared(), planes, left.prepared, right.prepared, gap)) return true;
+                    && thickStripe(planes.raw(), planes, left.raw, right.raw, gap, lean != 0)
+                    && thickStripe(planes.prepared(), planes, left.prepared, right.prepared, gap, lean != 0)) return true;
         }
         return false;
     }
 
-    private static boolean thickStripe(byte[] ink, Planes planes, Tip a, Tip b, float gap) {
+    private static boolean thickStripe(byte[] ink, Planes planes, Tip a, Tip b, float gap, boolean tilted) {
         int dx = b.x - a.x;
         if (dx < gap * 1.25f || dx > gap * 8 || Math.abs(b.y - a.y) > dx * .45f) return false;
+        int cutoff = tilted ? Math.min(160, BeamInkThreshold.at(ink, planes.width, planes.height,
+                (a.x + b.x) / 2, Math.min(a.y, b.y), Math.max(a.y, b.y), gap)) : 160;
         int pad = Math.round(gap * .35f), samples = dx - 2 * pad;
         if (samples < 6) return false;
         // Reject a thin staff rule that might have biased the shaft-tip estimate.
@@ -342,8 +397,8 @@ final class PrintedBeamCompletion {
                 int y = Math.round(a.y + shift + x * (b.y - a.y) / (float) dx);
                 if (y - thickness < 0 || y + thickness >= planes.height()) continue;
                 int at = y * planes.width() + a.x + x, vertical = thickness * planes.width();
-                if ((ink[at - vertical] & 255) < 160 && (ink[at] & 255) < 160
-                        && (ink[at + vertical] & 255) < 160) count++;
+                if ((ink[at - vertical] & 255) < cutoff && (ink[at] & 255) < cutoff
+                        && (ink[at + vertical] & 255) < cutoff) count++;
             }
             if (count >= samples * .85f) return true;
         }
@@ -1407,6 +1462,12 @@ final class PrintedBeamCompletion {
     private static BeamStem beamStem(List<ScoreNoteEvent> notes, ScoreBeamSource source, Planes planes,
             Set<ScoreBeamSource.Anchor> occupied, List<Integer> order, int start, int end,
             float gap, MeasureRegion bar, boolean search, boolean continuous) {
+        return beamStem(notes, source, planes, occupied, order, start, end, gap, bar, search, continuous, 0);
+    }
+
+    private static BeamStem beamStem(List<ScoreNoteEvent> notes, ScoreBeamSource source, Planes planes,
+            Set<ScoreBeamSource.Anchor> occupied, List<Integer> order, int start, int end,
+            float gap, MeasureRegion bar, boolean search, boolean continuous, float lean) {
         if (end - start > 6) return null;
         var first = notes.get(order.get(start));
         if (!continuous && planes.prepared == planes.raw && (end != start + 1 || first.beamCount() != 1
@@ -1437,17 +1498,21 @@ final class PrintedBeamCompletion {
             if (!members.isEmpty() && members.get(0).pageIndex() != anchor.pageIndex()) return null;
             members.add(anchor);
             float cx = (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * planes.width();
+            if (lean != 0) cx -= lean * (n.pageY() - first.pageY()) * planes.height();
             if (k == start) x = cx;
-            if (Math.abs(cx - x) > gap * .32f) return null;
+            if (Math.abs(cx - x) > gap * (lean == 0 ? .32f : .15f)) return null;
             float y = n.pageY() * planes.height();
             low = Math.min(low, y);
             high = Math.max(high, y);
         }
         if (members.size() > 1 && (high - low < gap * .85f || high - low > 5 * gap)) return null;
-        var a = tip(planes.prepared, planes, x, low, high, dir, gap, search, continuous);
+        if (lean != 0) x += lean * ((dir > 0 ? low : high) - first.pageY() * planes.height());
+        var a = lean != 0 ? tiltedTip(planes.prepared, planes.width, planes.height, x, low, high, dir, gap, lean)
+                : tip(planes.prepared, planes, x, low, high, dir, gap, search, continuous);
         if (a == null) return null;
         if (planes.raw == planes.prepared) return new BeamStem(first, new ScoreBeamSource.Column(members), gap, a, a);
-        var b = tip(planes.raw, planes, x, low, high, dir, gap, search, continuous);
+        var b = lean != 0 ? tiltedTip(planes.raw, planes.width, planes.height, x, low, high, dir, gap, lean)
+                : tip(planes.raw, planes, x, low, high, dir, gap, search, continuous);
         if (b == null || Math.abs(a.x - b.x) > gap * .25f || Math.abs(a.y - b.y) > gap * .35f) return null;
         return new BeamStem(first, new ScoreBeamSource.Column(members), gap, a, b);
     }

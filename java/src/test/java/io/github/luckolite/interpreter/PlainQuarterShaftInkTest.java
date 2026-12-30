@@ -84,4 +84,45 @@ public class PlainQuarterShaftInkTest {
 
         assertFalse(PlainQuarterShaftInk.clear(labels, gray, WIDTH, HEIGHT, X, 32, -1, 16));
     }
+
+    @Test public void separateLedgerAndStaffRulesDoNotSupplyFlags() {
+        for (int ledger = 2; ledger <= 3; ledger++) {
+            byte[] p = new byte[192 * 240];
+            Arrays.fill(p, (byte) 237);
+            int first = 40 + ledger * 16;
+            for (int line = 0; line < 5; line++)
+                stripe(p, 15, 175, first + line*16, 3);
+            for (int line = 0; line < ledger; line++)
+                stripe(p, 78, 114, 40 + line*16, 4);
+            stripe(p, 86, 106, 40, 13);
+            for (int row = 40; row <= first + 23; row++)
+                Arrays.fill(p, row*192 + 85, row*192 + 88, (byte) 40);
+            assertTrue(clearLedger(p, p.clone()));
+            assertFalse(clearLedger(p, p));
+            assertTrue(PlainQuarterShaftInk.bareLedger(p, p.clone(), 192, 240, 96, 40, 16, first + 16));
+            assertFalse(PlainQuarterShaftInk.bareLedger(p, p.clone(), 192, 240, 96, 40, 16, first + 8));
+            byte[] held = p.clone();
+            stripe(held, 85, 160, first + 16, 9);
+            assertFalse(clearLedger(p, held));
+            assertFalse(clearLedger(held, p));
+            held = p.clone();
+            stripe(held, 60, 87, first + 8, 6);
+            assertFalse(clearLedger(p, held));
+            held = p.clone();
+            Arrays.fill(held, (first + 62)*192, (first + 67)*192, (byte) 237);
+            assertFalse(clearLedger(held, p));
+            held = p.clone();
+            Arrays.fill(held, (first - 18)*192, (first - 12)*192, (byte) 237);
+            assertFalse(clearLedger(p, held));
+        }
+    }
+
+    private static boolean clearLedger(byte[] a, byte[] b) {
+        return PlainQuarterShaftInk.bareLedger(a, b, 192, 240, 96, 40, 16, -1);
+    }
+
+    private static void stripe(byte[] p, int left, int right, int center, int thickness) {
+        for (int y = center - thickness/2; y < center - thickness/2 + thickness; y++)
+            Arrays.fill(p, y*192 + left, y*192 + right, (byte) 40);
+    }
 }

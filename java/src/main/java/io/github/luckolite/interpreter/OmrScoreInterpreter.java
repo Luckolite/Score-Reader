@@ -3660,7 +3660,7 @@ final class OmrScoreInterpreter {
                     && !detachedTremolos.containsKey(head) && !recoveredSingleBeamHeads.contains(head)
                     && !shortDyadEndOwners.containsKey(head) && !backwardHookOwners.contains(head)) {
                 if (bareBeamOrCrossing(gray, annotationGray, width, height, head,
-                        physicalStaff.bottom, localGap, beamCount, tremolo)) {
+                        physicalStaff.bottom, localGap, beamCount, tremolo, staff, step, heads)) {
                     beamCount = 0;
                     tremolo = new int[] {0, 0};
                 }
@@ -67319,6 +67319,9 @@ final class OmrScoreInterpreter {
         if (unpitched || staff.count != 1) return new HeadFrames(null, nominal, false);
         var selected = selectedPhysicalPitch(staff, head, prepared, raw, width, height, measure, nominal);
         if (selected != null) return new HeadFrames(selected, selected, false);
+        var lead = projectedLeadPitch(staff.provedContinuation, measure, head.centerX, head.centerY, nominal[0]);
+        if (lead != null && provedMeasuredLedgerStep(raw, prepared, width, height, head, lead[0], lead[1],
+                Math.round(2 * (lead[0] - head.centerY) / lead[1]))) return new HeadFrames(lead, lead, false);
         var regional = regionalPhysicalPitch(staff, head, prepared, raw, width, height, measure, nominal);
         if (regional != null) return new HeadFrames(regional, nominal, false);
         if (!staff.printedPhase && staff.clipped == null && staff.pitchTrack != null
@@ -67380,6 +67383,19 @@ final class OmrScoreInterpreter {
                         head.centerX,head.centerY,gap,physical.slope)
                 || !provedMeasuredLedgerStep(raw,prepared,w,h,head,floor,gap,-2)) return null;
         return new float[]{floor,gap};
+    }
+
+    // A traced staff may start before the final divider that extended the bar grid.
+    // Preserve its measured lead-in only on the same selected physical row.
+    static float[] projectedLeadPitch(SelectedMeasureOrigins.PhysicalMember frame, MeasureRegion bar,
+            float x, float y, float nominalFloor) {
+        if (frame == null || frame.continuationEnd <= frame.continuationStart || frame.verifiedSuffix == null
+                || x >= frame.continuationStart || !frame.resolvedRegions.containsKey(bar)) return null;
+        float[] phase = frame.verifiedSuffix.at(x);
+        if (phase == null || !(phase[1] > 0) || Math.abs(phase[0] - nominalFloor) < 1.5f * phase[1]) return null;
+        float slot = 2 * (phase[0] - y) / phase[1];
+        int step = Math.round(slot);
+        return step >= -2 && step <= 8 && Math.abs(slot - step) < .4f ? phase : null;
     }
 
     private static float[] selectedPhysicalPitch(Staff staff, Component head,
@@ -71957,11 +71973,26 @@ final class OmrScoreInterpreter {
     }
 
     private static boolean bareBeamOrCrossing(byte[] prepared, byte[] source, int w, int h,
-            Component head, float floor, float gap, int beamCount, int[] tremolo) {
+            Component head, float floor, float gap, int beamCount, int[] tremolo, Staff staff, int step,
+            List<Component> heads) {
         int[] shaft = attachedRawStem(prepared, w, h, head, gap);
         if (shaft == null || shaft[2] != 1) return false;
         if (StaffLocalRules.bareRuledDownstem(prepared, source, w, h, head.centerX, head.centerY,
                 head.minX, head.maxX, floor, gap, shaft[0], shaft[1])) return true;
+        if (staff.count == 2 && staff.index == 1 && step >= 12 && step <= 14
+                && beamCount > 0 && (tremolo[0] == 0
+                        || tremolo[0] == 1 && tremolo.length == 6 && tremolo[5] == 1 && tremolo[2] >= 0)
+                && PlainQuarterShaftInk.bareLedger(prepared, source, w, h, head.centerX, head.centerY, gap,
+                        tremolo[0] == 0 ? -1 : tremolo[2])) {
+            boolean isolated = true;
+            for (var other : heads)
+                if (other != head && Math.abs(head.centerX - other.centerX) < gap * 1.25f
+                        && Math.abs(head.centerY - other.centerY) < gap * 5) {
+                    isolated = false;
+                    break;
+                }
+            if (isolated) return true;
+        }
         if (!(beamCount == 1 && tremolo[0] == 0 || beamCount <= 2 && tremolo[0] == 1)) return false;
         // Near a tip, require redundant beam and stroke readings before
         // treating the marks as a single pair of crossed printed rules.

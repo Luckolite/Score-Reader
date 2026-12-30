@@ -2557,9 +2557,14 @@ final class OmrMeasurePostProcessor {
         }
         if (!agrees) return;
         int start = first.rails.get(0).x;
+        var confirmed = new StaffPitchTrack(first.rails.stream()
+                .map(r -> new float[]{r.x, r.floor, r.gap}).toList());
+        var lead = sparseLead(staff, prepared, source, width, height, retained, start, confirmed);
+        int measured = lead.isEmpty() ? start : Math.round(lead.get(0)[0]);
         var points = new ArrayList<float[]>();
-        for (int x = staff.left; x < start; x += Math.round(gap))
+        for (int x = staff.left; x < measured; x += Math.round(gap))
             points.add(new float[]{x, sourcePrefixFloor(staff, x, width), gap});
+        points.addAll(lead);
         int proved = start;
         for (var rail : first.rails) {
             if (rail.x >= first.end.x) break;
@@ -2574,9 +2579,36 @@ final class OmrMeasurePostProcessor {
             var member = next.firstStaff;
             origins.reframedTrack(staff, member, member.gap, member.left, member.right, member.slope, member.track);
             origins.markBoundedContinuation(member, start, proved);
-            origins.markVerifiedSuffix(member, start, proved);
+            origins.markVerifiedSuffix(member, measured, proved);
         }
         systems.set(rowIndex, next);
+    }
+
+    // Start upstream of the sparse closing trace, but keep only a continuous
+    // two-exposure fit that rejoins the measured suffix over multiple spaces.
+    static List<float[]> sparseLead(StaffRun staff, byte[] prepared, byte[] source,
+            int width, int height, int retained, int start, StaffPitchTrack suffix) {
+        float gap = staff.gap;
+        if (prepared == null || source == null || source == prepared || !(gap >= 9 && gap <= 24)
+                || start - retained < 11 * gap || start + 4 * gap >= width) return List.of();
+        int seed = start - Math.round(10 * gap);
+        var rails = traceLocalClosingRails(staff, prepared, source, width, height,
+                seed, start + Math.round(3 * gap), true, true);
+        var samples = new ArrayList<float[]>();
+        int previous = seed, votes = 0;
+        for (var rail : rails) {
+            if (rail.x - previous > 2.5f * gap) return List.of();
+            previous = rail.x;
+            if (rail.x < start) {
+                samples.add(new float[]{rail.x, rail.floor, rail.gap});
+                continue;
+            }
+            var expected = suffix.at(rail.x);
+            if (Math.abs(expected[0] - rail.floor) > .26f * gap
+                    || Math.abs(expected[1] - rail.gap) > .12f * gap) return List.of();
+            votes++;
+        }
+        return samples.size() >= 6 && votes >= 3 && previous >= start + 1.5f * gap ? samples : List.of();
     }
 
     private record SparseTail(List<Rail> rails, List<Integer> cuts, Rail end) {}

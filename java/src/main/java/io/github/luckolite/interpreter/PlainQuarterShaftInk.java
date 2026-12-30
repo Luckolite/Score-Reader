@@ -92,4 +92,86 @@ final class PlainQuarterShaftInk {
         for (int at = first; at <= last; at++) sum += gray[at] & 255;
         return sum / (last - first + 1);
     }
+
+    /** A high downstem can cross several short ledgers and the first two staff rules.
+     * A competing single tremolo may be dismissed only on that second rule. */
+    static boolean bareLedger(byte[] gray, byte[] raw, int w, int h, float x, float y, float g, int strokeY) {
+        if (gray == null || raw == null || raw == gray || g < 10 || g > 24
+                || gray.length != (long) w * h || raw.length != gray.length || !Float.isFinite(x + y + g)
+                || x < 4 * g || x + 4 * g >= w || y < g || y + 9 * g >= h) return false;
+        for (int ledger = 2; ledger <= 3; ledger++) {
+            float hint = y + (4 + ledger) * g;
+            var a = PrintedDirectionStaff.printedRules(gray, w, h, x, hint, g);
+            if (a == null || Math.abs(a[0] - y - (4 + ledger) * a[1]) > .32f * g) continue;
+            var b = PrintedDirectionStaff.printedRules(raw, w, h, x, hint, g);
+            if (b == null || Math.abs(a[0] - b[0]) > .15f * g || Math.abs(a[1] - b[1]) > .08f * g)
+                continue;
+            if (strokeY >= 0 && (Math.abs(strokeY - a[0] + 3 * a[1]) > .18f * g
+                    || Math.abs(strokeY - b[0] + 3 * b[1]) > .18f * g)) continue;
+            int left = Math.round(x - .85f * g), right = Math.round(x - .37f * g);
+            for (int stem = left; stem <= right; stem++)
+                if (ledgerShaft(gray, w, stem, y, a[0], a[1], ledger)
+                        && ledgerShaft(raw, w, stem, y, b[0], b[1], ledger)) return true;
+        }
+        return false;
+    }
+
+    private static boolean ledgerShaft(byte[] p, int w, int stem, float y, float floor, float g, int ledger) {
+        int second = Math.round(floor - 3 * g);
+        int from = Math.round(y + .55f * g);
+        int end = second + Math.round(.8f * g);
+        int lo = 255, hi = 0;
+        for (int row = from; row <= end; row++) {
+            int off = row * w + stem;
+            int v = p[off] & 255;
+            lo = Math.min(lo, v);
+            hi = Math.max(hi, p[off - Math.round(g)] & 255);
+        }
+        if (hi - lo < 65) return false;
+        int cut = lo + (hi - lo) * 3 / 5;
+        int last = from;
+        while (last < end && (p[last * w + stem] & 255) < cut) last++;
+        if (last < second + g * .18f || last >= end) return false;
+        int near = Math.round(.42f * g), far = Math.round(1.14f * g);
+        for (int k = 1; k < ledger; k++) {
+            int center = Math.round(y + k * g);
+            if ((p[center * w + stem - Math.round(g)] & 255) < cut) return false;
+            if ((p[center * w + stem + near] & 255) >= cut
+                    && (p[(center + 1) * w + stem + near] & 255) >= cut
+                    && (p[(center - 1) * w + stem + near] & 255) >= cut) return false;
+        }
+        // A beam can hide on a staff line. Require thin rules on both sides
+        // and compare the ink beside the shaft to the exposed outer rules.
+        for (int i = 3; i <= 4; i++) {
+            int line = Math.round(floor - i * g);
+            for (int side = -1; side <= 1; side += 2) {
+                int next = 0, farSide = 0;
+                for (int d = 0; d < 3; d++) {
+                    int wing = stem + side * Math.round(g * (.52f + .17f * d));
+                    int flank = stem + side * Math.round(g * (1.54f + .17f * d));
+                    for (int row = line - Math.round(g * .46f); row <= line + Math.round(g * .46f); row++) {
+                        if ((p[row * w + wing] & 255) < cut) next++;
+                        if ((p[row * w + flank] & 255) < cut) farSide++;
+                    }
+                }
+                if (farSide < g * .25f || next < g * .25f || next > g * 1.28f || next > farSide + .39f * g)
+                    return false;
+            }
+        }
+        int run = 0;
+        int stop = Math.round(floor - 4 * g);
+        for (int row = Math.round(y + 1.42f * g); row <= last; row++) {
+            int off = row * w + stem;
+            float d = row < stop - .5f * g ? row - y : row - floor;
+            if (Math.abs(Math.round(d / g) * g - d) < .31f * g) {
+                run = 0;
+                continue;
+            }
+            if (hasRun(p, off - far, off - near, cut, 3) || hasRun(p, off + near, off + far, cut, 3))
+                run++;
+            else run = 0;
+            if (run >= 2) return false;
+        }
+        return true;
+    }
 }
