@@ -113,4 +113,22 @@ public class StemOwnedBeamletTest {
             Arrays.fill(ink, y * WIDTH + X - 30, y * WIDTH + X, (byte) 20);
         assertFalse(StemOwnedBeamlet.clippedPair(ink, ink.clone(), WIDTH, HEIGHT, X, TIP, GAP));
     }
+
+    @Test
+    public void extendedShaftNeedsSeparateClosedRails() throws Exception {
+        var test = OmrScoreInterpreter.class.getDeclaredMethod("closedDownstemRibbon",
+                byte[].class, int.class, int.class, int.class, int.class, int.class, float.class, int.class);
+        test.setAccessible(true);
+        byte[] gray = new byte[WIDTH * HEIGHT];
+        Arrays.fill(gray, (byte) 255);
+        for (int center : new int[]{62, 75})
+            for (int y = center - 3; y <= center + 3; y++)
+                Arrays.fill(gray, y * WIDTH + 30, y * WIDTH + 69, (byte) 22);
+        assertTrue((boolean) test.invoke(null, gray, WIDTH, HEIGHT, 30, 68, 81, 16f, 45));
+        gray[75 * WIDTH + 77] = 19;
+        assertFalse((boolean) test.invoke(null, gray, WIDTH, HEIGHT, 30, 68, 81, 16f, 45));
+        gray[75 * WIDTH + 77] = (byte) 255;
+        for (int y = 65; y <= 72; y++) Arrays.fill(gray, y * WIDTH + 30, y * WIDTH + 69, (byte) 22);
+        assertFalse((boolean) test.invoke(null, gray, WIDTH, HEIGHT, 30, 68, 81, 16f, 45));
+    }
 }

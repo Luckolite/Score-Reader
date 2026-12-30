@@ -321,18 +321,57 @@ final class CaptionedRepeatEdge {
         return near < 0 ? null : closingAtCenter(ink, width, near, anchor, gap);
     }
 
+    // A one-pixel slit can disappear after deskewing. Reuse the contrast
+    // proof from the repeat detector before assigning an augmentation dot.
+    static boolean closingDot(byte[] ink, int w, int h, float x, float y, float middle, float gap) {
+        if (gap < 8 || gap > 30 || x < 6*gap || x >= w-6*gap || middle < 3*gap || middle >= h-3*gap)
+            return false;
+        int column = Math.round(x + 1.72f*gap);
+        for (int i = -1; i <= 1; i++) {
+            if ((ink[Math.round(middle+i*gap)*w+column] & 255) > 130) return false;
+        }
+        var hit = closingAtCenter(ink, w, Math.round(middle), x + 1.45f*gap, gap);
+        return hit != null && Math.abs(hit.dots.x - x) < .25f*gap
+                && Math.min(Math.abs(hit.dots.upper - y), Math.abs(hit.dots.lower - y)) < .22f*gap;
+    }
+
+    // A mask at a system end can straddle both vertical rules. The
+    // two images must cover its full width and agree on the slit and dots.
+    static boolean closingMask(byte[] a, byte[] b, int w, int h, float edge, float middle, float gap,
+            int left, int right, int top, int bottom) {
+        if (a == b || b == null || a == null || a.length != (long) w*h || b.length != a.length
+                || gap < 8 || gap > 30 || edge < 6*gap || edge >= w-6*gap
+                || middle < 3*gap || middle >= h-3*gap || top < middle-2.3f*gap || bottom > middle+2.3f*gap
+                || left > edge || right < edge || right-left > 1.35f*gap || bottom-top > 1.5f*gap) return false;
+        int center = Math.round(middle);
+        var first = closingAtCenter(a, w, center, edge, gap, left, right);
+        if (first == null) return false;
+        var second = closingAtCenter(b, w, center, edge, gap, left, right);
+        return second != null && Math.abs(second.x-first.x)*w < .16f*gap
+                && Math.abs(first.dots.x-second.dots.x) <= .2f*gap
+                && Math.abs(first.dots.upper-second.dots.upper) <= .2f*gap
+                && Math.abs(first.dots.lower-second.dots.lower) <= .2f*gap;
+    }
+
     private static Witness closingAtCenter(byte[] ink, int width, int center, float anchor, float gap) {
+        return closingAtCenter(ink, width, center, anchor, gap, -1, -1);
+    }
+
+    private static Witness closingAtCenter(byte[] ink, int width, int center, float anchor, float gap,
+            int left, int right) {
         var rails = uprightInk(ink, width, center, gap, Math.round(anchor - 1.8f * gap),
                 Math.round(anchor + 1.8f * gap));
         if (rails.isEmpty() || rails.size() > 2) return null;
         int first = rails.get(0).first(), last = rails.get(rails.size() - 1).last();
         if (last - first < .9f * gap || last - first > 1.75f * gap) return null;
+        if (left >= 0 && (left < first || right > last + .1f * gap)) return null;
         var dots = pairedDots(ink, width, center, gap, first, -1, false, .48f);
         if (dots == null) return null;
         // A fractional inset can miss a dark core by one pixel. Verify the
         // complete slit on either adjacent sample grid, never mixing rows.
         for (int inset = Math.round(.25f * gap); inset <= Math.ceil(.25f * gap); inset++) {
             for (int slit = first + inset; slit < first + gap * .70f && slit + inset * 2 <= last; slit++) {
+                if (left >= 0 && (left > slit || right < slit + 2 * inset)) continue;
                 int clear = 0;
                 for (int y = Math.round(center - 1.6f * gap); y < center + 1.6f * gap; y++) {
                     int i = y * width + slit;

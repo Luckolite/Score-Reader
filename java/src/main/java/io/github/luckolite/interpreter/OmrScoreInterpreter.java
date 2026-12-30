@@ -13750,6 +13750,13 @@ final class OmrScoreInterpreter {
                 var staff = nearestHeadStaff(staffs, mask.centerY);
                 if (staff == null || staff.count != 1 || mask.maxX - mask.minX > 1.2f * staff.gap) return false;
                 for (var bar : bars) {
+                    if (mask.minX <= bar.right()*width && mask.maxX >= bar.right()*width
+                            && mask.centerY >= bar.top()*height && mask.centerY <= bar.bottom()*height) {
+                        var end = headerPrintedFrame(staff, mask.centerX);
+                        if (CaptionedRepeatEdge.closingMask(prepared, original, width, height, bar.right()*width,
+                                (end.top+end.bottom)*.5f, end.gap, mask.minX, mask.maxX, mask.minY, mask.maxY))
+                            return true;
+                    }
                     if (Math.abs(mask.centerX - bar.left() * width) > 1.75f * staff.gap
                             || mask.centerY < bar.top() * height || mask.centerY > bar.bottom() * height) continue;
                     var lane = headerPrintedFrame(staff, mask.centerX);
@@ -14433,6 +14440,51 @@ final class OmrScoreInterpreter {
     }
 
     /** A short print dropout can obscure the terminal downstem without adding a beam rail. */
+    // A nearby marking can extend a shaft past the beam on a blurred scan.
+    // Use the clean tip as the anchor and require two separate ribbons across the pair.
+    private static boolean closedDownstemRibbon(byte[] page, int w, int h, int left, int right,
+            int tip, float gap, int contrast) {
+        int depth = Math.round(.4f * gap), spacing = Math.round(.82f * gap);
+        int outer = tip - depth, inner = outer - spacing;
+        int flank = Math.round(.56f * gap), radius = Math.max(1, Math.round(.11f * gap));
+        if (inner <= radius || tip >= h || left < flank || right + flank >= w
+                || right - left < gap * 1.9f || right - left > gap * 2.85f) return false;
+        for (int x : new int[]{left - flank, right + flank})
+            if ((page[outer * w + x] & 255) < 105) return false;
+        int bright = 0, checked = 0;
+        for (int x = left + depth; x <= right - depth; x++) {
+            int dark = 0, light = 0;
+            for (int d = -radius; d <= radius; d++) {
+                dark = Math.max(dark, page[(inner + d) * w + x] & 255);
+                dark = Math.max(dark, page[(outer + d) * w + x] & 255);
+            }
+            if (dark > 100) return false;
+            for (int y = inner + radius + 1; y < outer - radius; y++)
+                light = Math.max(light, page[y * w + x] & 255);
+            if (light >= dark + contrast) bright++;
+            checked++;
+        }
+        return bright >= .80f * checked;
+    }
+
+    private static boolean overextendedDoubleBeam(byte[] gray, byte[] raw, int w, int h,
+            Component a, Component b, float gap) {
+        if (gap < 9 || gap > 26 || b.centerX - a.centerX < gap * 1.9f || b.centerX - a.centerX > gap * 2.85f
+                || Math.abs(b.centerY - a.centerY) > gap * .36f) return false;
+        int[] left = attachedRawStem(gray, w, h, a, gap, -1);
+        int[] right = attachedRawStem(gray, w, h, b, gap, -1);
+        if (left == null || right == null || left[2] != 1 || right[2] != 1
+                || left[1] - right[1] < gap * .5f || left[1] - right[1] > gap * 1.4f
+                || right[1] - b.centerY < gap * 3.1f || right[1] - b.centerY > gap * 4.4f) return false;
+        int[] x = attachedRawStem(raw, w, h, a, gap, -1);
+        int[] y = attachedRawStem(raw, w, h, b, gap, -1);
+        return x != null && y != null && x[2] == 1 && y[2] == 1
+                && Math.abs(x[0] - left[0]) <= .2f * gap && Math.abs(y[0] - right[0]) <= .2f * gap
+                && x[1] >= right[1] && y[1] >= right[1] - .2f * gap
+                && closedDownstemRibbon(gray, w, h, left[0], right[0], right[1], gap, 45)
+                && closedDownstemRibbon(raw, w, h, left[0], right[0], right[1], gap, 30);
+    }
+
     private static List<Component> recoverInterruptedTerminalDoubleBeams(
             List<DetectedNote> printed, List<ScoreNoteEvent> voiced, List<Staff> staffs,
             byte[] labels, byte[] gray, byte[] original, int w, int h) {
@@ -14441,6 +14493,23 @@ final class OmrScoreInterpreter {
         var recovered = new ArrayList<Component>();
         for (int i = 0; i < voiced.size(); i++) {
             var note = voiced.get(i);
+            if (i > 0 && note.staffCount() == 1 && note.beamCount() == 1 && note.stemDirection() == -1
+                    && regularTerminalBeamHead(note) && NoteOrnament.tremoloBeams(note.articulations()) == 0) {
+                var prev = voiced.get(i - 1);
+                var a = printed.get(i - 1);
+                var b = printed.get(i);
+                if (prev.measureIndex() == note.measureIndex() && prev.staffCount() == 1
+                        && prev.staffStep() == note.staffStep() && prev.stemDirection() == -1
+                        && prev.beamCount() == 1 && regularTerminalBeamHead(prev)
+                        && NoteOrnament.tremoloBeams(prev.articulations()) == 0
+                        && overextendedDoubleBeam(gray, original, w, h, a.head, b.head, b.staffGap)) {
+                    voiced.set(i - 1, prev.withBeamAndStem(2, -1));
+                    voiced.set(i, note.withBeamAndStem(2, -1));
+                    recovered.add(a.head);
+                    recovered.add(b.head);
+                }
+                continue;
+            }
             if (!regularTerminalBeamHead(note) || note.staffCount() != 2 || note.staffIndex() != 0
                     || note.beamCount() != 3 || note.stemDirection() != 0) continue;
             var terminal = printed.get(i);
@@ -48053,7 +48122,7 @@ final class OmrScoreInterpreter {
                     && candidateHeight >= gap * .66f && candidateHeight <= gap * 1.12f;
             boolean paired = gap >= 8 && candidateWidth <= gap * 1.5f
                     && candidateHeight <= gap * 2.1f && candidate.area <= gap * gap * 1.3f;
-            boolean down = gap >= 9 && gap <= 32 && candidateWidth <= gap * 1.5f
+            boolean down = gap >= 9 && gap <= 32 && candidateWidth <= Math.round(gap * 1.5f)
                     && candidateHeight <= gap * 2 && candidate.area <= gap * gap * 1.8f;
             if (!compact && !broad && !paired && !down) continue;
             int firstOwner = i;
@@ -58496,8 +58565,59 @@ final class OmrScoreInterpreter {
     }
 
     /** Conflicting SYMBOL ink can follow the preceding shaft into its flag. */
+    // Mixed key and symbol labels can split one flag into a short and
+    // a long flat. Test the whole shaft and its opening hook on both planes.
+    private static boolean mixedFlag(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            Component glyph, Component target, List<Component> heads, float gap) {
+        if (gray == raw || !sameRaster(gray,raw) || gap < 9 || gap > 26
+                || glyph.maxX-glyph.minX < gap || glyph.maxX-glyph.minX > 1.55f*gap
+                || glyph.maxY-glyph.minY < 1.55f*gap || glyph.maxY-glyph.minY > 2.8f*gap
+                || target.centerX-glyph.minX < 2.2f*gap || target.centerX-glyph.minX > 3.8f*gap) return false;
+        int symbols=0, keys=0;
+        for (int y=glyph.minY; y<=glyph.maxY; y++) for (int x=glyph.minX; x<=glyph.maxX; x++) {
+            int id=labels[y*w+x];
+            if (id == OmrMeasurePostProcessor.SYMBOL) symbols++;
+            if (id == OmrMeasurePostProcessor.CLEF_OR_KEY) keys++;
+        }
+        if (keys == 0 || symbols < .65f*gap*gap) return false;
+        for (var prior : heads) {
+            if (Math.abs(prior.centerX-glyph.minX) > .48f*gap
+                    || prior.centerY-glyph.minY < 3.05f*gap || prior.centerY-glyph.minY > 4.15f*gap
+                    || prior.maxX-prior.minX < .9f*gap || prior.area < .55f*gap*gap) continue;
+            int tip=glyph.minX+Math.round(.16f*gap), foot=prior.maxX-Math.round(.10f*gap);
+            if (Math.abs(tip-foot) > .56f*gap) continue;
+            int bottom=Math.round(prior.centerY);
+            if (openingHook(gray,w,h,tip,foot,glyph.minY,bottom,gap)
+                    && openingHook(raw,w,h,tip,foot,glyph.minY,bottom,gap)) return true;
+        }
+        return false;
+    }
+
+    static boolean openingHook(byte[] pixels, int w, int h, int tip, int foot, int top, int bottom, float gap) {
+        if (top < 0 || bottom >= h || Math.min(tip,foot) < gap || Math.max(tip,foot) >= w-2*gap) return false;
+        int shoulder=0, pocket=0, shaft=0;
+        int inside=Math.round(.32f*gap), outside=Math.round(.8f*gap);
+        for (int y=top; y<bottom; y++) {
+            int at=y*w+Math.round(tip+(foot-tip)*(y-top)/(float)(bottom-top));
+            int core=Math.min(pixels[at]&255, Math.min(pixels[at-1]&255,pixels[at+1]&255));
+            if (core >= 145) continue;
+            shaft++;
+            int inner=pixels[at+inside]&255;
+            if (y-top >= .55f*gap && y-top <= 1.2f*gap) {
+                if (inner < 115 && (pixels[at+outside]&255) >= Math.max(core,inner)+45) shoulder++;
+            } else if (y-top > 1.2f*gap && y-top < 2.5f*gap) {
+                int arm=255;
+                for (int x=Math.round(.64f*gap); x<=Math.round(1.08f*gap); x++)
+                    arm=Math.min(arm,pixels[at+x]&255);
+                if (arm < 130 && inner >= Math.max(core,arm)+52) pocket++;
+            }
+        }
+        return shaft >= .9f*(bottom-top) && shoulder >= .23f*gap && pocket >= .42f*gap;
+    }
+
     private static boolean priorStemOwnsFlatShapedFlag(byte[] labels, byte[] gray, byte[] source,
             int width, int height, Component glyph, Component target, List<Component> heads, float gap) {
+        if (mixedFlag(labels, gray, source, width, height, glyph, target, heads, gap)) return true;
         if (!sameRaster(gray, source) || gap < 5.5 || gap > 16
                 || glyph.maxX - glyph.minX + 1 > 1.32 * gap
                 || glyph.maxY - glyph.minY + 1 < 1.45 * gap
@@ -59146,9 +59266,75 @@ final class OmrScoreInterpreter {
     /** A short crossbar of a complete printed sharp can be mistaken for a beamed note. */
     /** A short second beam touching a rule can look like a small independent head.
      * Require its owner's shaft, the continuing rail and a free end on both planes. */
+    // One member of a downstem chord can lose its eighth beam when
+    // skew separates its attack from the lower head. Require a complete
+    // shared shaft on both chords and a single rail visible in both images.
+    private static void downstemDyadBand(List<DetectedNote> notes, int i, byte[] gray, byte[] raw,
+            int w, int h) {
+        var a = notes.get(i);
+        var b = notes.get(i+1);
+        var c = notes.get(i+2);
+        var d = notes.get(i+3);
+        var u = a.head.centerY < b.head.centerY ? a : b;
+        var l = u == a ? b : a;
+        var v = c.head.centerY < d.head.centerY ? c : d;
+        var r = v == c ? d : c;
+        float gap = u.staffGap;
+        int measure = u.event.measureIndex();
+        if (gap < 10 || gap > 30 || u.event.staffCount() != 1 || u.event.beamCount() != 0
+                || u.event.unbeamedDurationBeats() != 1 || l.event.beamCount() != 1
+                || v.event.beamCount() != 1 || r.event.beamCount() != 1
+                || u.event.staffStep() != v.event.staffStep()
+                || Math.abs(u.head.centerY-v.head.centerY) > .32f*gap
+                || Math.abs(l.head.centerY-r.head.centerY) > .75f*gap
+                || Math.abs(v.head.centerX-r.head.centerX) < .12f*gap
+                || i > 0 && notes.get(i-1).event.measureIndex()==measure
+                   && Math.abs(notes.get(i-1).head.centerX-u.head.centerX)<gap
+                || i+4<notes.size() && notes.get(i+4).event.measureIndex()==measure
+                   && Math.abs(notes.get(i+4).head.centerX-v.head.centerX)<gap) return;
+        for (int j=i; j<i+4; j++) {
+            var e = notes.get(j).event;
+            if (e.measureIndex() != measure || e.staffCount() != 1 || e.stemDirection() > 0
+                    || e.augmentationDots() != 0 || e.crossStaffBeam() || e.tupletDivisor() != 1
+                    || e.kind() != ScoreNoteEvent.Kind.PITCHED || e.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || (e.articulations() & NoteOrnament.GRACE) != 0) return;
+        }
+        float floor=(l.head.centerY+r.head.centerY)*.5f;
+        int x1 = u.head.minX+Math.round(.16f*gap), x2 = v.head.minX+Math.round(.16f*gap);
+        if (x2-x1 < gap*1.9f || x2-x1 > gap*3.8f || x1 < 2*gap || x2 >= w-2*gap
+                || floor+4.2f*gap >= h || floor < 4*gap) return;
+        float band=oneRail(gray,w,x1,x2,floor,floor,gap,true);
+        if (band == 0 || Math.abs(band-oneRail(raw,w,x1,x2,floor,floor,gap,true)) > .2f*gap) return;
+        int end=Math.round(floor+band-.42f*gap);
+        if (!downstemPair(gray,raw,w,u.head,l.head,end,gap)
+                || !downstemPair(gray,raw,w,v.head,r.head,end,gap)) return;
+        for (int j=i; j<i+4; j+=2) {
+            float pos=(notes.get(j).event.positionInMeasure()+notes.get(j+1).event.positionInMeasure())*.5f;
+            for (int k=j; k<=j+1; k++) {
+                var old=notes.get(k);
+                var value=old.event.withPositionInMeasure(pos).withBeamAndStem(1,-1,0);
+                notes.set(k,new DetectedNote(value,old.head,old.staffGap));
+            }
+        }
+    }
+
+    private static boolean downstemPair(byte[] gray, byte[] raw, int w, Component up, Component lo,
+            int end, float gap) {
+        if (Math.abs(up.centerX-lo.centerX) > .34f*gap || lo.centerY-up.centerY < 1.15f*gap
+                || lo.centerY-up.centerY > 2.45f*gap || up.minX < gap || up.minX >= w-gap) return false;
+        var pair=List.of(up,lo);
+        int flank=Math.round(.29f*gap);
+        for (int x=up.minX; x<=up.minX+.32f*gap; x++)
+            if (bassChordShaft(gray,raw,w,x,pair,end,flank,gap,.28f)) return true;
+        return false;
+    }
+
     private static void confirmLevelBeams(List<DetectedNote> notes, byte[] gray, byte[] raw,
             int width, int height) {
         if (gray == raw || !sameRaster(gray,raw)) return;
+        for (int i=0; i+3<notes.size(); i++)
+            if (notes.get(i).event.beamCount()==0 || notes.get(i+1).event.beamCount()==0)
+                downstemDyadBand(notes, i, gray, raw, width, height);
         for (int i=1; i<notes.size(); i++) {
             var left=notes.get(i-1);
             var right=notes.get(i);
@@ -85941,13 +86127,17 @@ final class OmrScoreInterpreter {
     }
 
     private static float oneRail(byte[] plane, int w, int x1, int x2, float y1, float y2, float gap) {
+        return oneRail(plane,w,x1,x2,y1,y2,gap,false);
+    }
+
+    static float oneRail(byte[] plane, int w, int x1, int x2, float y1, float y2, float gap, boolean below) {
         int inset = Math.round(.27f*gap), length = x2-x1+1-2*inset;
         int run=0;
         float band=0;
         for (int dy=Math.round(4*gap); dy>=Math.round(1.3f*gap); dy--) {
             int dark=0;
             for (int x=x1+inset; x<=x2-inset; x++) {
-                int y=Math.round(y1+(y2-y1)*(x-x1)/(x2-x1))-dy;
+                int y=Math.round(y1+(y2-y1)*(x-x1)/(x2-x1))+(below ? dy : -dy);
                 int k=y*w+x;
                 if ((plane[k]&255)<125) dark++;
             }

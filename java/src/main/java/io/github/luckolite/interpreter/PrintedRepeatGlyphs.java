@@ -1077,7 +1077,8 @@ final class PrintedRepeatGlyphs {
                     || staffRails(ink, w, h, x, middle, gap, 1,
                             Math.round(gap * .4f), Math.round(gap * 1.25f))) return true;
         }
-        return false;
+        return CaptionedRepeatEdge.closingDot(ink, w, h, x, y, y - gap*.5f, gap)
+                || CaptionedRepeatEdge.closingDot(ink, w, h, x, y, y + gap*.5f, gap);
     }
 
     private static boolean staffRails(

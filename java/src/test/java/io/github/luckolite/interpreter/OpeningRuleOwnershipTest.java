@@ -93,4 +93,54 @@ public final class OpeningRuleOwnershipTest {
         assertFalse(CaptionedRepeatEdge.heavyOpening(page, page.clone(), 400, 240,
                 310, 120, 16, 292, 309, 120, 149));
     }
+
+    private static byte[] blurredEnd(boolean dots) {
+        byte[] page = new byte[400 * 240];
+        Arrays.fill(page, (byte) 245);
+        for (int y = 92; y <= 148; y++) {
+            int offset = y * 400;
+            if ((y - 92) % 14 <= 1) Arrays.fill(page, offset, offset + 303, (byte) 45);
+            Arrays.fill(page, offset + 285, offset + 304, (byte) 22);
+            page[offset + 291] = 121;
+            if (dots && Math.abs(Math.abs(y-120)-7) <= 2)
+                Arrays.fill(page, offset+270, offset+275, (byte) 20);
+        }
+        return page;
+    }
+
+    @Test public void blurredEndOwnsDotsAndMaskAcrossBothRails() {
+        byte[] page = blurredEnd(true), peer = page.clone();
+        assertTrue(PrintedRepeatGlyphs.outgoingDot(page, 400, 240, 272, 127, 14));
+        assertFalse(PrintedRepeatGlyphs.outgoingDot(page, 400, 240, 258, 127, 14));
+        assertFalse(PrintedRepeatGlyphs.outgoingDot(blurredEnd(false), 400, 240, 272, 127, 14));
+        assertTrue(CaptionedRepeatEdge.closingMask(page, peer, 400, 240, 294, 120, 14, 288, 303, 134, 147));
+        assertFalse(CaptionedRepeatEdge.closingMask(page, blurredEnd(false), 400, 240, 294, 120, 14, 288, 303, 134, 147));
+        assertFalse(CaptionedRepeatEdge.closingMask(page, peer, 400, 240, 294, 120, 14, 284, 301, 134, 147));
+        assertFalse(CaptionedRepeatEdge.closingMask(page, peer, 400, 240, 294, 120, 14, 293, 303, 134, 147));
+    }
+
+    @Test public void curvedFlagNeedsUpperShoulderThenOpenPocket() {
+        byte[] page = new byte[400 * 240];
+        Arrays.fill(page, (byte) 245);
+        for (int y=90; y<146; y++) {
+            Arrays.fill(page, y*400 + 100, y*400 + 103, (byte) 30);
+            if (y>=112 && y<=128) Arrays.fill(page, y*400+112, y*400+115, (byte) 35);
+        }
+        assertFalse(OmrScoreInterpreter.openingHook(page,400,240,101,101,90,146,16));
+        for (int y=102; y<=108; y++) Arrays.fill(page, y*400+101, y*400+109, (byte) 35);
+        assertTrue(OmrScoreInterpreter.openingHook(page,400,240,101,101,90,146,16));
+        for (int y=112; y<=128; y++) Arrays.fill(page, y*400+101, y*400+115, (byte) 35);
+        assertFalse(OmrScoreInterpreter.openingHook(page,400,240,101,101,90,146,16));
+    }
+
+    @Test public void lowerChordRailNeedsExactlyOneBroadBand() {
+        byte[] page = new byte[400*240];
+        Arrays.fill(page, (byte)255);
+        for (int y=153; y<=160; y++) Arrays.fill(page,y*400+101,y*400+144,(byte)10);
+        assertEquals(40.5f,OmrScoreInterpreter.oneRail(page,400,102,142,116,116,16,true),.01f);
+        assertEquals(0,OmrScoreInterpreter.oneRail(page,400,102,142,116,116,16,false),0);
+        for (int y=138; y<=144; y++) Arrays.fill(page,y*400+101,y*400+144,(byte)10);
+        assertEquals(0,OmrScoreInterpreter.oneRail(page,400,102,142,116,116,16,true),0);
+    }
+
 }

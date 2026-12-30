@@ -292,6 +292,14 @@ public class StemSlashOwnershipTest {
                     ink[(center + dy - Math.round(.6f * dx)) * WIDTH + 90 + dx] = 22;
         byte[] source = ink.clone();
         assertTrue((boolean) method.invoke(null, ink, source, WIDTH, HEIGHT, stroke, head, 16f));
+        Object rounded = constructor.newInstance(209, 79, 102, 64, 84, 90f, 74f);
+        var filter = OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",
+                byte[].class, byte[].class, int.class, int.class, List.class, List.class);
+        filter.setAccessible(true);
+        var staff = new OmrScoreInterpreter.Staff(20, 83, 15.875f);
+        var result = (List<?>) filter.invoke(null, ink, source, WIDTH, HEIGHT,
+                List.of(head, rounded), List.of(staff));
+        assertTrue(result.contains(rounded));
         assertFalse((boolean) method.invoke(null, ink, ink, WIDTH, HEIGHT, stroke, head, 16f));
         for (int y = 55; y <= 86; y++) Arrays.fill(source, y * WIDTH + 80, y * WIDTH + 101, (byte) 20);
         assertFalse((boolean) method.invoke(null, ink, source, WIDTH, HEIGHT, stroke, head, 16f));
