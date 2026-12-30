@@ -150,10 +150,14 @@ final class PrintedRepeatNavigation {
             List<PlayingTechniqueDetector.Word> words, List<PlayingTechniqueDetector.Staff> staffs,
             List<MeasureRegion> measures, byte[] ink, int width, int height) {
         int limit = Integer.MAX_VALUE;
-        if (words == null || ink == null || ink.length != (long) width * height) return limit;
-        var openings = new ArrayList<PrintedRepeatGlyphs.Mark>();
+        if (words == null || width <= 0 || height <= 0) return limit;
+        var openings = new LinkedHashMap<Integer, PrintedRepeatGlyphs.Mark>();
+        var captions = new HashMap<Integer, Integer>();
+        var conflicts = new HashSet<Integer>();
         for (var word : words) {
-            if (!OpeningPartTempo.valid(word) || !"Vamp".equalsIgnoreCase(word.text().strip())) continue;
+            if (!OpeningPartTempo.valid(word)) continue;
+            String cue = word.text().strip();
+            if (!"Vamp".equalsIgnoreCase(cue) && !"Vamp.".equalsIgnoreCase(cue)) continue;
             for (var staff : staffs) {
                 float gap = staff.gap(), middle = (staff.top() + staff.bottom()) * .5f;
                 float clearance = staff.top() - word.bottom() * height;
@@ -166,16 +170,18 @@ final class PrintedRepeatNavigation {
                             || Math.abs(word.left() * width - x) > 1.7f * gap
                             || word.right() > opening.right()) continue;
                     int first = bar;
+                    // A system break moves the closing sign vertically, not in reading order.
+                    // The first close owns this cue even if the visible roster changes.
                     int end = repeats.stream().filter(mark -> mark.outgoing() && mark.boundary() > first
-                            && mark.boundary() <= measures.size()
-                            && mark.staffCount() == staff.count()
-                            && middle >= measures.get(mark.boundary() - 1).top() * height
-                            && middle <= measures.get(mark.boundary() - 1).bottom() * height)
+                            && mark.boundary() <= measures.size())
                             .mapToInt(PrintedRepeatGlyphs.Mark::boundary).min().orElse(Integer.MAX_VALUE);
-                    if (end == Integer.MAX_VALUE
-                            || repeats.stream().anyMatch(mark -> !mark.outgoing()
-                                && mark.boundary() >= first && mark.boundary() < end)) continue;
+                    if (end == Integer.MAX_VALUE || repeats.stream().anyMatch(mark -> !mark.outgoing()
+                            && mark.boundary() >= first && mark.boundary() < end)) continue;
                     limit = Math.min(limit, end);
+                    Integer prior = captions.putIfAbsent(end, first);
+                    if (prior != null && prior != first) conflicts.add(end);
+                    if (repeats.stream().noneMatch(mark -> mark.outgoing() && mark.boundary() == end
+                            && mark.staffCount() == staff.count())) continue;
                     var before = measures.get(bar - 1);
                     float rail = before.right() <= opening.left() && middle >= before.top() * height
                             && middle <= before.bottom() * height
@@ -190,12 +196,13 @@ final class PrintedRepeatNavigation {
                         var copy = CaptionedRepeatEdge.find(ink, width, height, rail, center, other.gap(), false);
                         return copy != null && Math.abs(copy.x() - proof.x()) * width < .45f * gap;
                     });
-                    if (corroborated) openings.add(new PrintedRepeatGlyphs.Mark(
+                    if (corroborated) openings.putIfAbsent(end, new PrintedRepeatGlyphs.Mark(
                             first, false, proof.x(), staff.index(), staff.count()));
                 }
             }
         }
-        repeats.addAll(openings);
+        for (var opening : openings.entrySet())
+            if (!conflicts.contains(opening.getKey())) repeats.add(opening.getValue());
         return limit;
     }
 
@@ -1082,7 +1089,7 @@ final class PrintedRepeatNavigation {
         return assemble(repeats, endings, pageIndex, scoreBeginning, Integer.MAX_VALUE);
     }
 
-    private static Result assemble(
+    static Result assemble(
             List<PrintedRepeatGlyphs.Mark> repeats, List<PrintedEndingBrackets.Mark> endings,
             int pageIndex, boolean scoreBeginning, int implicitOpeningLimit) {
         var directions = new ArrayList<ScorePlaybackDirection>();

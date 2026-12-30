@@ -11441,21 +11441,22 @@
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
-      "source_sha256": "ca4d760f31124772e2b85afbb454839fb02fb02c7fb24e03da2a07f08a6fc2cd",
-      "source_normalized_sha256": "d9072cea581d63047919df8f6492261cc7a131e001956aa59401637796d6213d",
-      "standalone_sha256": "005e3a175db56196fa19128eab49d4e377762bd45832bd8363860ecd2cc473b7",
+      "source_sha256": "b43cfc1722dcc79dca4549a4812ace02c790cee1400397432c502e280a8ea4fb",
+      "source_normalized_sha256": "80aad85a293a7678f2c0dd45bd9f4a8d714e1d6ba27c59a0745c548120634b5f",
+      "standalone_sha256": "f8132b90086296f6fd717158c497928e1c14bf270f19f109f7a3b77896fa5e43",
       "review_note": "Canonicalize only exact bar ends and suppress disputed explicit repeat counts while retaining the sign. Portable classes now agree after package normalization.",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "dcc0c60121b497f6c2d9163a671996c55f0321d2",
+      "reviewed_app_commit": "727272ae83c700b4a37d68be607e3c1dbe02b416",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatNavigation.java",
-      "standalone_normalized_sha256": "7bf1f6c845441da2aed11483c89cee2e8000a133d7ca8f4f0997e966c090a6a8",
+      "standalone_normalized_sha256": "8f60f5bde8705f935723901017d958c01fdf4757840c1fa5d8aa507710d55ef0",
       "paired_source_review": "The same helper is used on both sides after package normalization. Removed unused app-only constants and aligned placement of PLAY_COUNT.",
       "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files.",
       "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation.",
       "covered_ending_review": "Paired print evidence verifies both selectors and the covered roof before route assembly. Source bodies match modulo namespace.",
       "notation_review": "Admit the supported cross-system ending route alongside existing jumps.",
       "staff_registration_review": "Use paired local ending selectors and a corroborated outgoing edge when resolving the repeat route.",
-      "printed_evidence_review": "Verify paired ending selectors on the projected rail and retry dim bracket strips with local paper and interpolated sampling."
+      "printed_evidence_review": "Verify paired ending selectors on the projected rail and retry dim bracket strips with local paper and interpolated sampling.",
+      "system_vamp_review": "Resolve an interior vamp against the first closing boundary in reading order across system breaks. Require matching printed evidence for a local opening and abstain on conflicting starts."
     },
     "PrintedRestBarHeads.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestBarHeads.java",

@@ -122,4 +122,71 @@ public class PrintedRepeatCaptionTest {
                 java.util.List.of(new PlayingTechniqueDetector.Word("Vamp", .13f, .01f, .21f, .04f)),
                 staffs, bars, gray, 400, 120));
     }
+
+    private static PrintedRepeatNavigation.Result vamp(boolean wrapped, boolean dots, String caption) {
+        return vamp(wrapped, dots, caption, 1, null);
+    }
+
+    private static PrintedRepeatNavigation.Result vamp(boolean wrapped, boolean dots, String caption,
+            int closingStaves, PlayingTechniqueDetector.Word extra) {
+        var bars = List.of(new MeasureRegion(.1f, .35f, .14f, .39f),
+                new MeasureRegion(.35f, .6f, .14f, .39f),
+                wrapped ? new MeasureRegion(.1f, .6f, .6f, .9f) : new MeasureRegion(.6f, .9f, .14f, .39f));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(60, 100, 10, 0, 1),
+                new PlayingTechniqueDetector.Staff(200, 240, 10, 0, 1));
+        var signs = new ArrayList<>(List.of(new PrintedRepeatGlyphs.Mark(3, true, .6f, 0, closingStaves)));
+        var words = new ArrayList<>(List.of(new PlayingTechniqueDetector.Word(caption, .36f, .12f, .43f, .18f)));
+        if (extra != null) words.add(extra);
+        byte[] ink = new byte[800 * 300];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int y = 60; y <= 100; y += 10)
+            java.util.Arrays.fill(ink, y * 800 + 80, y * 800 + 480, (byte) 0);
+        for (int y = 60; y <= 100; y++) {
+            java.util.Arrays.fill(ink, y * 800 + 277, y * 800 + 283, (byte) 0);
+            java.util.Arrays.fill(ink, y * 800 + 287, y * 800 + 289, (byte) 0);
+        }
+        if (dots) for (int y : new int[]{74, 75, 76, 84, 85, 86})
+            java.util.Arrays.fill(ink, y * 800 + 294, y * 800 + 299, (byte) 0);
+        int limit = PrintedRepeatNavigation.resolveVampOpenings(signs, words, staffs, bars, ink, 800, 300);
+        return PrintedRepeatNavigation.assemble(signs, List.of(), 0, true, limit);
+    }
+
+    @Test public void captionAndDotEvidenceSurviveSystemBreaks() {
+        for (boolean wrapped : List.of(false, true)) {
+            var result = vamp(wrapped, true, "Vamp");
+            assertTrue(result.unresolved().isEmpty());
+            var plan = ScoreNavigationPlan.create(3, result.directions());
+            assertEquals(5, plan.measureCount());
+            assertEquals(1, plan.sourceMeasure(3));
+        }
+    }
+
+    @Test public void unsupportedInteriorCueCannotSendPlaybackToTheBeginning() {
+        for (boolean wrapped : List.of(false, true)) {
+            var result = vamp(wrapped, false, "Vamp");
+            assertTrue(result.directions().isEmpty());
+            assertTrue(!result.unresolved().isEmpty());
+        }
+    }
+
+    @Test public void unrelatedCaptionPreservesBackwardOnlyShorthand() {
+        var result = vamp(true, false, "Piano");
+        assertEquals(6, ScoreNavigationPlan.create(3, result.directions()).measureCount());
+    }
+
+    @Test public void aChangingRosterDoesNotProveAMissingRepeatStart() {
+        var result = vamp(true, true, "Vamp.", 2, null);
+        assertTrue(result.directions().isEmpty());
+        assertTrue(!result.unresolved().isEmpty());
+    }
+
+    @Test public void repeatedCaptionReadsAgreeButCompetingStartsStayUnresolved() {
+        var copy = new PlayingTechniqueDetector.Word("VAMP", .36f, .12f, .43f, .18f);
+        var repeated = vamp(false, true, "Vamp.", 1, copy);
+        assertEquals(5, ScoreNavigationPlan.create(3, repeated.directions()).measureCount());
+        var different = new PlayingTechniqueDetector.Word("Vamp", .61f, .12f, .74f, .18f);
+        var conflict = vamp(false, true, "Vamp", 1, different);
+        assertTrue(conflict.directions().isEmpty());
+        assertTrue(!conflict.unresolved().isEmpty());
+    }
 }
