@@ -1,0 +1,86 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import static org.junit.Assert.*;
+import java.util.*;
+import org.junit.Test;
+
+public class ShortDyadBeamTest {
+    private static final int W = 160, H = 150;
+    private static byte[] scene(boolean second, boolean broken) {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 42; y <= 90; y += 12)
+            Arrays.fill(ink, y * W, (y + 1) * W, (byte) 0);
+        for (int y = 42; y <= 102; y++) {
+            ink[y * W + 46] = 0;
+            if (!broken || y >= 65) ink[y * W + 94] = 0;
+        }
+        for (int y = 42; y < 48; y++) {
+            Arrays.fill(ink, y * W + 46, y * W + 95, (byte) 0);
+            if (second) Arrays.fill(ink, (y - 10) * W + 46, (y - 10) * W + 95, (byte) 0);
+        }
+        return ink;
+    }
+
+    private static boolean accepts(byte[] gray, byte[] raw) throws Exception {
+        var printed = new ArrayList<Object>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[]{40, 88}) {
+            for (int y : new int[]{72, 102}) {
+                int count = x == 40 ? 1 : 2;
+                var n = new ScoreNoteEvent(0, (float) x / W, y == 72 ? 3 : -2, 0, 1,
+                        (float) y / H, false, 0, count, 2, 0f).withBeamAndStem(count, 1, 0);
+                notes.add(n);
+                printed.add(IncomingTieGridScenes.make("DetectedNote", n,
+                        IncomingTieGridScenes.make("Component", 120, x - 7, x + 7, y - 4, y + 4, (float) x, (float) y),
+                        12f));
+            }
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("singleDyadRail", List.class, List.class,
+                byte[].class, byte[].class, int.class, int.class, boolean.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, printed, notes, gray, raw, W, H, false);
+    }
+
+    @Test public void bothRastersMustSupportOneShortBeamAndBothStems() throws Exception {
+        var single = scene(false, false);
+        var pair = scene(true, false);
+        var broken = scene(false, true);
+        assertTrue(accepts(single, single.clone()));
+        assertFalse(accepts(pair, pair.clone()));
+        assertFalse(accepts(single, pair));
+        assertFalse(accepts(pair, single));
+        assertFalse(accepts(single, broken));
+    }
+
+    @Test public void literalInterruptionRequiresBothSlotsAndOneVoice() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("clearTiesAcrossSharedRests",
+                List.class, List.class);
+        method.setAccessible(true);
+        var a = new ScoreNoteEvent(0, .3f, 3, 0, 1, .4f, false, 0, 1, 2, 0f)
+                .withBeamAndStem(1, 1, 0).withLeadingRest(.5f).withFollowingRest(.5f);
+        var b = new ScoreNoteEvent(0, .8f, 3, 0, 1, .4f, true, 0, 1, 2, 0f)
+                .withBeamAndStem(1, 1, 0);
+        var rest = List.of(new ScoreRestEvent(0, .6f, .4f, .02f, 0, 1, .5));
+        assertEquals(List.of(a, b.withoutIncomingTie()), method.invoke(null, List.of(a, b), rest));
+        for (var notes : List.of(List.of(a.withLeadingRest(0), b), List.of(a, b.withStemDirection(-1)),
+                List.of(a, a.withPositionInMeasure(.6f), b)))
+            assertSame(notes, method.invoke(null, notes, rest));
+        var original = List.of(a, b);
+        assertSame(original, method.invoke(null, original, List.of()));
+    }
+
+    @Test public void provedPairsUseTheClockWindowEvenInSparseBars() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("alignDyadColumns", List.class);
+        method.setAccessible(true);
+        var n = new ScoreNoteEvent(0, .3f, 3, 0, 1, .4f, false, 0, 1, 2, 0f);
+        var notes = new ArrayList<>(List.of(n, n.withPositionInMeasure(.316f),
+                n.withPositionInMeasure(.8f), n.withPositionInMeasure(.819f)));
+        method.invoke(null, notes);
+        assertSame(n, notes.get(0));
+        assertEquals(.316f, notes.get(1).positionInMeasure(), .0001f);
+        for (int i = 2; i < 4; i++) assertEquals(.8095f, notes.get(i).positionInMeasure(), .0001f);
+    }
+}
