@@ -439,4 +439,41 @@ public final class MeasureGridReviewTest {
             assertTrue(MeasureGridReview.comparable(staggeredPair(false, shape[0], shape[1], false),
                     staggeredPair(true, shape[0], shape[1], false)));
     }
+
+    @Test public void aSeparateRegisteredChordToneCannotCoverAStaffTransfer() {
+        var source = staggeredPair(false, 0, .08, false);
+        var target = staggeredPair(true, 0, .08, false);
+        var mate = MeasureGridReview.located(.25, .606, new int[]{3}, 0, 0, 2);
+        target.add(mate);
+        // An extra upper note could be the original. Its proximity alone is inconclusive.
+        assertTrue(MeasureGridReview.comparable(source, target));
+        source.add(MeasureGridReview.located(.25, .606, new int[]{1}, 0, 0, 2));
+        target.set(54, MeasureGridReview.located(.251, .601, new int[]{3}, 0, 1, 2));
+        assertFalse(MeasureGridReview.comparable(source, target));
+        java.util.Collections.reverse(target);
+        assertFalse(MeasureGridReview.comparable(source, target));
+        // The same registered tone on a different system is not a usable witness.
+        target.set(0, MeasureGridReview.located(.25, .606, new int[]{2}, 0, 0, 2));
+        assertTrue(MeasureGridReview.comparable(source, target));
+    }
+
+    @Test public void nearbyUpperToneCannotBeClaimedAgainByASecondDisplacedHead() {
+        var source = staggeredPair(false, 0, .08, false);
+        var target = staggeredPair(true, 0, .08, false);
+        source.add(MeasureGridReview.located(.25, .611, new int[]{1}, 0, 0, 2));
+        target.add(MeasureGridReview.located(.25, .611, new int[]{3}, 0, 0, 2));
+        assertFalse(MeasureGridReview.comparable(source, target));
+        // A second plausible center close to the first still prevents the inference.
+        target.add(MeasureGridReview.located(.25, .601, new int[]{3}, 0, 0, 2));
+        assertTrue(MeasureGridReview.comparable(source, target));
+    }
+
+    @Test public void aDisputedUnisonCannotProveWhichToneMoved() {
+        var source = staggeredPair(false, 0, .08, false);
+        var target = staggeredPair(true, 0, .08, false);
+        source.add(MeasureGridReview.located(.25, .606, new int[]{1}, 0, 0, 2));
+        target.add(MeasureGridReview.located(.25, .606, new int[]{3}, 0, 0, 2));
+        source.add(MeasureGridReview.located(.25, .601, new int[]{1}, 0, 0, 2));
+        assertTrue(MeasureGridReview.comparable(source, target));
+    }
 }

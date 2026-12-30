@@ -187,14 +187,17 @@ def _same_signature_owners(page, candidate):
 
 
 def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
-                       key_fifths=0, width=None, annotations=None, progress=None, instrument=None,
+                       key_fifths=None, width=None, annotations=None, progress=None, instrument=None,
                        _release_after_prediction=False, _rendered_raster=False):
     """Recognize a file. Call progress(completed, total, source_page) after each page."""
     source = Path(source)
     if not 15 <= bpm <= 400:
         raise ValueError("BPM must be 15..400")
     allow_meter = meter is _DEFAULT_METER
-    allow_key = key_fifths == 0
+    # An explicit zero is a key choice, just as an explicit 4/4 is a meter.
+    allow_key = key_fifths is None
+    if allow_key:
+        key_fifths = 0
     if not allow_meter:
         meter = tuple(meter)
     if len(meter) != 2 or any(type(value) is not int for value in meter):

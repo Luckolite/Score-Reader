@@ -409,11 +409,26 @@ class BoundarySignatureContextTest(unittest.TestCase):
                 else:
                     self.assertNotIn('openingSignatureContext', selected)
 
+    def test_cli_distinguishes_natural_fallback_from_omitted_key(self):
+        from sheet_music_recognition import cli
+
+        for key in (None, 0, -2, 3):
+            args = ['score-reader', 'selection.pdf', '--pages', '2', '-o', 'score.json']
+            if key is not None:
+                args.extend(['--key-fifths', str(key)])
+            with (self.subTest(key=key), patch.object(sys, 'argv', args),
+                  patch.object(cli, 'Interpreter'),
+                  patch.object(cli, 'interpret_document', side_effect=StopIteration) as decode):
+                with self.assertRaises(StopIteration):
+                    cli.main()
+                self.assertEqual(key, decode.call_args.kwargs['key_fifths'])
+
     def test_first_annotated_selection_uses_only_visual_predecessor_evidence(self):
         from sheet_music_recognition.reader import Interpreter
 
         for options, key, meter in (
             ({}, -2, (6, 8)), (dict(meter=(3, 4)), -2, (3, 4)),
+            (dict(key_fifths=0), 0, (6, 8)), (dict(key_fifths=0, meter=(4, 4)), 0, (4, 4)),
             (dict(key_fifths=1), 1, (6, 8)), (dict(key_fifths=1, meter=(3, 4)), 1, (3, 4)),
         ):
             with self.subTest(options=options):
@@ -445,7 +460,7 @@ class BoundarySignatureContextTest(unittest.TestCase):
                       patch.object(Path, 'read_bytes', return_value=b'original input'),
                       patch.object(Interpreter, '_prepare_page', prepare),
                       patch.object(Interpreter, '_decode_page', decode)):
-                    doc = interpret_document(engine, Path('selection.pdf'), pages=[2], width=64,
+                    doc = engine.interpret_document(Path('selection.pdf'), pages=[2], width=64,
                                              annotations=[supplied], **options)
                 page, = doc['pages']
                 self.assertEqual(2, page['sourcePage'])
@@ -565,6 +580,7 @@ class BoundarySignatureContextTest(unittest.TestCase):
             ('broken', (0, (4, 4)), {}),
             ('key-dispute', (0, (2, 2)), {}),
             ('meter-dispute', (-1, (4, 4)), {}),
+            ('natural-override', (0, (2, 2)), dict(key_fifths=0)),
             ('key-override', (3, (2, 2)), dict(key_fifths=3)),
             ('meter-override', (-1, (6, 8)), dict(meter=(6, 8))),
             ('override', (3, (6, 8)), dict(key_fifths=3, meter=(6, 8))),

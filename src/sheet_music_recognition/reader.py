@@ -404,13 +404,14 @@ class Interpreter:
         return True
 
     def interpret_document(self, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
-                           key_fifths=0, width=None, annotations=None, progress=None):
+                           key_fifths=None, width=None, annotations=None, progress=None):
         """Recognize an image or PDF path and return the CLI's score document.
 
         PDF page numbers are one-based and strictly increasing. By default,
         all pages are read. If supplied, progress(completed, total, source_page)
         runs synchronously after each selected page is recognized. Pass width to
-        require a fixed analysis width.
+        require a fixed analysis width. Omitting key_fifths allows the
+        preceding page to supply the key. Pass 0 for a natural fallback.
         """
         from .document import interpret_document
 

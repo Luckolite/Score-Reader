@@ -119,6 +119,21 @@ public final class ScoreDynamicContinuation {
 
     private static final String ABSOLUTE_LEVEL_SOURCE = "printed-absolute-dynamic";
 
+    private static final String SHARED_LEVEL_SOURCE = "printed-shared-absolute-dynamic";
+
+    private static boolean floatingLevel(ScoreExpressiveEvent event) {
+        String id = event.eventId();
+        if (!id.startsWith(ABSOLUTE_LEVEL_SOURCE + ":")
+                && !id.startsWith(SHARED_LEVEL_SOURCE + ":")) return false;
+        return event.kind() == ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION
+                && event.scope() == ScoreExpressiveEvent.Scope.UNRESOLVED
+                && event.start().isEmpty() && event.end().isEmpty()
+                && event.targetEventId().filter(id::equals).isPresent()
+                && event.evidence().stream().anyMatch(e -> id.startsWith(e.sourceId() + ":")
+                        && e.staffIndex() == event.staffIndex() && e.staffCount() == event.staffCount()
+                        && e.printedText().equals(event.qualifierText()));
+    }
+
     static ScoreExpressiveEvent floatingLevelEvidence(PlayingTechniqueDetector.Word word,
             PlayingTechniqueDetector.Staff staff, int measure, float position) {
         return floatingLevelEvidence(word, staff, measure, position, false);
@@ -126,7 +141,7 @@ public final class ScoreDynamicContinuation {
 
     static ScoreExpressiveEvent floatingLevelEvidence(PlayingTechniqueDetector.Word word,
             PlayingTechniqueDetector.Staff staff, int measure, float position, boolean shared) {
-        String source = shared ? "printed-shared-absolute-dynamic" : ABSOLUTE_LEVEL_SOURCE;
+        String source = shared ? SHARED_LEVEL_SOURCE : ABSOLUTE_LEVEL_SOURCE;
         String text = word.text().strip().toLowerCase(Locale.ROOT);
         String id = source + ":" + measure + ":" + Float.floatToIntBits(position)
                 + ":" + staff.index() + ":" + staff.count();
@@ -170,6 +185,11 @@ public final class ScoreDynamicContinuation {
     static Optional<String> remapCompound(
             ScoreExpressiveEvent event, java.util.function.IntUnaryOperator measures) {
         if (!ownsCompound(event)) return event.targetEventId();
+        return remapLevelTarget(event, measures);
+    }
+
+    private static Optional<String> remapLevelTarget(
+            ScoreExpressiveEvent event, java.util.function.IntUnaryOperator measures) {
         String target = event.targetEventId().orElseThrow();
         String[] fields = target.split(":", -1);
         if (fields.length != 5) return event.targetEventId();
@@ -572,21 +592,25 @@ public final class ScoreDynamicContinuation {
             return ExpressionColumns.offsetEvidence(event, offset, page);
         if (ScoreFermataDetector.owns(event))
             return ScoreFermataDetector.offsetEvidence(event, offset, page);
+        boolean floating = floatingLevel(event);
         boolean compound = ownsCompound(event);
-        if (!compound && !event.eventId().startsWith(HAIRPIN_EDGE)
+        if (!floating && !compound && !event.eventId().startsWith(HAIRPIN_EDGE)
                 && !event.eventId().startsWith(NIENTE + ":")
                 && (!event.eventId().startsWith(WORD_ID)
                 || event.evidence().stream().noneMatch(e -> e.sourceId().equals(WORD_SOURCE))))
             return event.offset(offset);
+        var target = floating || compound
+                ? remapLevelTarget(event, m -> Math.addExact(m, offset)) : event.targetEventId();
+        // A floating level binds by exact equality of its event and target IDs.
         return new ScoreExpressiveEvent(
-                "page:" + page + "/" + offsetLexicalId(event, offset),
+                floating ? target.orElseThrow() : "page:" + page + "/" + offsetLexicalId(event, offset),
                 event.kind(),
                 event.start().map(a -> a.offset(offset)),
                 event.end().map(a -> a.offset(offset)),
                 event.scope(),
                 event.staffIndex(),
                 event.staffCount(),
-                compound ? remapCompound(event, m -> Math.addExact(m, offset)) : event.targetEventId(),
+                target,
                 event.strength(),
                 event.qualifierText(),
                 event.evidence().stream()

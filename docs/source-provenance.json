@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "FloatingDynamicPageTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Paired regression verifies joined silent-lane level evidence and self references.",
+      "reviewed_app_commit": "7334cde0f7b7682c447d143577d521b7ba179509",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/FloatingDynamicPageTest.java",
+      "source_sha256": "64755418aecb9449232a3985e36706b6319b7e9da866be3fea43c6f065628977",
+      "source_normalized_sha256": "64755418aecb9449232a3985e36706b6319b7e9da866be3fea43c6f065628977",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FloatingDynamicPageTest.java",
+      "standalone_sha256": "99bcdc1bc6c7a04090db5cc6e1b81a8e14264abbf1293e31c9eca351d680c3fd",
+      "standalone_normalized_sha256": "99bcdc1bc6c7a04090db5cc6e1b81a8e14264abbf1293e31c9eca351d680c3fd"
+    },
     "CameraPerspectiveSamplingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CameraPerspectiveSamplingTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CameraPerspectiveSamplingTest.java",
@@ -2652,11 +2663,12 @@
       "standalone_path": "tests/test_boundary_signature_context.py",
       "license": "Apache-2.0",
       "origin": "Original signature continuity and logical staff regression coverage.",
-      "standalone_sha256": "e3cc0c181786909c9c9576e262c5bbe8d63a2408626e1ec727924f5bbd606270",
-      "standalone_normalized_sha256": "e3cc0c181786909c9c9576e262c5bbe8d63a2408626e1ec727924f5bbd606270",
+      "standalone_sha256": "736979b7140f7348a6c25e6f102ad54a64f8095a8f6c52ba47c496bf135332cc",
+      "standalone_normalized_sha256": "736979b7140f7348a6c25e6f102ad54a64f8095a8f6c52ba47c496bf135332cc",
       "reviewed_app_commit": "89bf85562f33cf178f054a7a958131a6a3dfebe2",
       "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
-      "selection_review": "Standalone PDF selection uses empty annotations for omitted predecessor images to avoid leaking caller words or meters. Preserve annotated sequences, axis-specific defaults and existing visual proof requirements."
+      "selection_review": "Standalone PDF selection uses empty annotations for omitted predecessor images to avoid leaking caller words or meters. Preserve annotated sequences, axis-specific defaults and existing visual proof requirements.",
+      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently."
     },
     "src/sheet_music_recognition/staff_layout.py": {
       "standalone_path": "src/sheet_music_recognition/staff_layout.py",
@@ -2680,11 +2692,12 @@
       "standalone_path": "src/sheet_music_recognition/document.py",
       "license": "Apache-2.0",
       "origin": "Original signature continuity and logical staff regression coverage.",
-      "standalone_sha256": "5e87c9b0a0629e44034e3c485b2c5be66e3d162fb434191012e4ed450aaebfdf",
-      "standalone_normalized_sha256": "5e87c9b0a0629e44034e3c485b2c5be66e3d162fb434191012e4ed450aaebfdf",
+      "standalone_sha256": "240107367eea297621309c8b0b6c06fa4f163d520b56bb543cf03c5562de7936",
+      "standalone_normalized_sha256": "240107367eea297621309c8b0b6c06fa4f163d520b56bb543cf03c5562de7936",
       "reviewed_app_commit": "89bf85562f33cf178f054a7a958131a6a3dfebe2",
       "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
-      "selection_review": "Standalone PDF selection uses empty annotations for omitted predecessor images to avoid leaking caller words or meters. Preserve annotated sequences, axis-specific defaults and existing visual proof requirements."
+      "selection_review": "Standalone PDF selection uses empty annotations for omitted predecessor images to avoid leaking caller words or meters. Preserve annotated sequences, axis-specific defaults and existing visual proof requirements.",
+      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently."
     },
     "src/sheet_music_recognition/clef_continuity.py": {
       "standalone_path": "src/sheet_music_recognition/clef_continuity.py",
@@ -3622,14 +3635,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "302e0e34a749ecbd97d33accc606e5a79a0d258aab9f4dcdd83229000b4000e7",
-      "standalone_sha256": "cf4622d43a9862b3b5b9d3a61511f1645c0e86b457281200a50b34512d54ba81",
-      "reviewed_app_commit": "4a134b71e11fb6e5d8477ac6ce32f183bd2d1d3c",
+      "source_sha256": "3e30007fbfb2424244873c626a0937336aeb4fde56b9135dd748f930f6e67bce",
+      "standalone_sha256": "b759c0c19905ce4ec57793dca82acba23d95fdfe5f070bac8f927273ed9ec321",
+      "reviewed_app_commit": "7334cde0f7b7682c447d143577d521b7ba179509",
       "review_note": "The paired grid review fits every selected staff along a connected original-ink divider and checks staff spacing, shaft continuity and head ownership before proposing a missing cut.",
       "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "registered_route_review": "Local rail revalidation and source-backed recovery of a missing divider even when a wrong divider keeps the count unchanged.",
-      "source_normalized_sha256": "302e0e34a749ecbd97d33accc606e5a79a0d258aab9f4dcdd83229000b4000e7",
-      "standalone_normalized_sha256": "cf4622d43a9862b3b5b9d3a61511f1645c0e86b457281200a50b34512d54ba81",
+      "source_normalized_sha256": "3e30007fbfb2424244873c626a0937336aeb4fde56b9135dd748f930f6e67bce",
+      "standalone_normalized_sha256": "b759c0c19905ce4ec57793dca82acba23d95fdfe5f070bac8f927273ed9ec321",
       "registered_staff_grid_review": "Structural review continues using the same finite-end rule through the shared evidence helper.",
       "localized_multirest_review": "Only logical boundaries inside an identical printed rest box are exempt from structural review.",
       "photo_geometry_review": "Compare head coverage using one-to-one assignments independent of order, preserving typed witnesses on registered standalone frame retries.",
@@ -3638,20 +3651,21 @@
       "structural_trace_review": "Use the same boundary, run and multi-rest checks in traced and regular reads. Host observers never alter score or guide serialization.",
       "reviewed_source_state": "committed-app-source",
       "opening_ink_review": "Reject repeated paired staff inversions using independent columns on the same two rows.",
-      "paired_lane_review": "Reject alternating transfers with sustained vertical order, accounting for ambiguous chord neighbors."
+      "paired_lane_review": "Reject alternating transfers with sustained vertical order, accounting for ambiguous chord neighbors.",
+      "page_context_review": "Require separate registered centers before counting split chord transfers near corroborated staff changes."
     },
     "MeasureGridReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasureGridReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasureGridReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "8dc5ea34f758281ad6fd3c3747dbcbeeb09398c2b6e3a599f7f63d87c9d88856",
-      "standalone_sha256": "b2b4408a9894df1715c4bb55b1a9841a52b4bdee9c369038168d197c5fcb121c",
-      "reviewed_app_commit": "4a134b71e11fb6e5d8477ac6ce32f183bd2d1d3c",
+      "source_sha256": "0ced25ccb322c96e124eb73f42a455f2d4008d61b75b5be7ec42d8613e11718c",
+      "standalone_sha256": "07cbf7b5d5c46f9f0549f4d00daaf6cd7e3171456628c52a56ce3bf5aaa0bacb",
+      "reviewed_app_commit": "7334cde0f7b7682c447d143577d521b7ba179509",
       "review_note": "Paired controls cover true missing single, paired and ensemble dividers, including failed source connection, unregistered middle staff and off-axis branch.",
       "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "registered_route_review": "Original angled, locally displaced staff proof and same-count boundary swap with prepared-only and crease counterexamples.",
-      "source_normalized_sha256": "8dc5ea34f758281ad6fd3c3747dbcbeeb09398c2b6e3a599f7f63d87c9d88856",
-      "standalone_normalized_sha256": "b2b4408a9894df1715c4bb55b1a9841a52b4bdee9c369038168d197c5fcb121c",
+      "source_normalized_sha256": "0ced25ccb322c96e124eb73f42a455f2d4008d61b75b5be7ec42d8613e11718c",
+      "standalone_normalized_sha256": "07cbf7b5d5c46f9f0549f4d00daaf6cd7e3171456628c52a56ce3bf5aaa0bacb",
       "localized_multirest_review": "The paired fixture checks that an actual collapsed rest does not hide a missing divider elsewhere.",
       "photo_geometry_review": "Paired synthetic regression for MeasureGridReviewTest.",
       "layout_grid_review": "Compare source-registered row and staff ownership across grid candidates and reject concentrated note losses with intact local anchors.",
@@ -3659,7 +3673,8 @@
       "structural_trace_review": "Use the same boundary, run and multi-rest checks in traced and regular reads. Host observers never alter score or guide serialization.",
       "reviewed_source_state": "committed-app-source",
       "opening_ink_review": "Reject repeated paired staff inversions using independent columns on the same two rows.",
-      "paired_lane_review": "Reject alternating transfers with sustained vertical order, accounting for ambiguous chord neighbors."
+      "paired_lane_review": "Reject alternating transfers with sustained vertical order, accounting for ambiguous chord neighbors.",
+      "page_context_review": "Require separate registered centers before counting split chord transfers near corroborated staff changes."
     },
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",
@@ -14044,15 +14059,15 @@
     "ScoreDynamicContinuation.java": {
       "physical_page_review": "Page-edge continuations require consecutive physical pages when source identity is known. The Android conversion caller passes its selection roster, and standalone tempo export reads decoded sourcePage identities.",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicContinuation.java",
-      "source_sha256": "d0c703bce0244998ce6d232c030f106aaf84cbb0384933652f9ea090e4bf841f",
-      "source_normalized_sha256": "d0c703bce0244998ce6d232c030f106aaf84cbb0384933652f9ea090e4bf841f",
-      "reviewed_app_commit": "89bf85562f33cf178f054a7a958131a6a3dfebe2",
+      "source_sha256": "aa92504b88cc44d98a8fc5e3107a10ec5c616faa7dfabf76d7fcdf6e70b03082",
+      "source_normalized_sha256": "aa92504b88cc44d98a8fc5e3107a10ec5c616faa7dfabf76d7fcdf6e70b03082",
+      "reviewed_app_commit": "7334cde0f7b7682c447d143577d521b7ba179509",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
       "review_note": "Propagate the original hairpin owner across each adjacent pair of proved apertures. A disputed entrance cannot extend again. Existing timeline adapters remain independent.",
-      "standalone_sha256": "e43f6d3ffc3ba113da48fa95e171cd04cc004f22a8103282b1c683c3b912b9a3",
+      "standalone_sha256": "47cc832af984d9593fb67aa4396ef2db846c3c5fdf18fab49d74824d1fc726bf",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicContinuation.java",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "e43f6d3ffc3ba113da48fa95e171cd04cc004f22a8103282b1c683c3b912b9a3",
+      "standalone_normalized_sha256": "47cc832af984d9593fb67aa4396ef2db846c3c5fdf18fab49d74824d1fc726bf",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting.",
       "recognition151_review_note": "Both implementations attach the verified compound to the exact dynamic column and remap its target through page assembly. Formatting differs.",
       "tempo_restore_review": "Namespace direct barline tempo, metric, and feel events by physical page when concatenating scores.",
@@ -14062,7 +14077,8 @@
       "accuracy_review": "Propagate the original hairpin owner across each adjacent pair of proved apertures. A disputed entrance cannot extend again. Existing timeline adapters remain independent.",
       "accuracy_reviewed_app_base": "20acc12543cf52ef255c215e9cfca5625154ec8c",
       "accuracy_reviewed_reader_base": "654283d140310392e8b2632f3b4d00e976be7cb3",
-      "signature_dynamic_review": "Resolve piano dynamics by logical staff across roster changes and keep conflicting signature evidence independent per axis."
+      "signature_dynamic_review": "Resolve piano dynamics by logical staff across roster changes and keep conflicting signature evidence independent per axis.",
+      "page_context_review": "Rebase floating printed dynamics and their matching self-targets together when joining pages."
     },
     "ScoreDynamicsDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicsDetector.java",
@@ -14602,11 +14618,11 @@
     },
     "ScorePageInterpretation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScorePageInterpretation.java",
-      "source_sha256": "aaab2cab8759ea0731d95534a2b772474def2ee704afe63d710e9b57085a56ae",
-      "source_normalized_sha256": "aaab2cab8759ea0731d95534a2b772474def2ee704afe63d710e9b57085a56ae",
+      "source_sha256": "ad7d151c62582ce3db88cfd3c05868be479c0a0bf8f133579539337521a4d4ef",
+      "source_normalized_sha256": "ad7d151c62582ce3db88cfd3c05868be479c0a0bf8f133579539337521a4d4ef",
       "standalone_sha256": "0a10415a0d2a34a2609d9be7925ba1d7373ae56e980020814e3fe046c67b9b90",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScorePageInterpretation.",
-      "reviewed_app_commit": "061a1fdf63a266551b5c0313af032fb9d2779634",
+      "reviewed_app_commit": "7334cde0f7b7682c447d143577d521b7ba179509",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScorePageInterpretation.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
@@ -14625,7 +14641,8 @@
       "sequence69_review": "Reviewed corresponding optical and timing changes in both implementations of ScorePageInterpretation.",
       "accuracy_review": "Verify closing note flags in both planes and preserve literal barlines. Use written bar ownership and source-page adjacency for direction continuations. The removed worker source remains represented by the generated guide fragment.",
       "printed_review": "Guide 323 stores acceptance in the app record. Python carries crossStaffGrace and writtenPlacement per accepted page and event. The standalone 302 cache schema does not add Android fields.",
-      "parallel_rest_review": "Recover outside-rule whole rests alongside fully timed voices with aligned plate evidence. Keep note and rest ordinals intact when removing duplicate tail time."
+      "parallel_rest_review": "Recover outside-rule whole rests alongside fully timed voices with aligned plate evidence. Keep note and rest ordinals intact when removing duplicate tail time.",
+      "page_context_review": "Keep brace and grace evidence when copying unchanged page geometry, invalidating timing on meter edits. Standalone holds the brace evidence separately."
     },
     "ScorePageTimeline.java": {
       "physical_page_review": "Page-edge continuations require consecutive physical pages when source identity is known. The Android conversion caller passes its selection roster, and standalone tempo export reads decoded sourcePage identities.",
@@ -28430,8 +28447,8 @@
       "source_sha256": "3485eadf3c20b94d12d504bdd3a6f36458f31fd60ca75a4ca8ea6faeac4f6bec",
       "source_normalized_sha256": "3485eadf3c20b94d12d504bdd3a6f36458f31fd60ca75a4ca8ea6faeac4f6bec",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "201859beabb4e2a2b095eb1e1e2a22ba25ac36d2237a101ba653f550ebb05aa4",
-      "standalone_normalized_sha256": "201859beabb4e2a2b095eb1e1e2a22ba25ac36d2237a101ba653f550ebb05aa4",
+      "standalone_sha256": "364df8f8b268084cfc777ab6f5e88f489ea1de5befb8fa2f6801fd7a14823ccd",
+      "standalone_normalized_sha256": "364df8f8b268084cfc777ab6f5e88f489ea1de5befb8fa2f6801fd7a14823ccd",
       "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
@@ -28451,7 +28468,8 @@
       "navigation_band_review": "Forward existing decoder and OCR asset paths for Windows printed pages and previews.",
       "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
       "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation.",
-      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper.",
+      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -36850,10 +36868,11 @@
       "standalone_path": "src/sheet_music_recognition/cli.py",
       "license": "Apache-2.0",
       "origin": "Original standalone adapter, reviewed against paired application and desktop behavior.",
-      "standalone_sha256": "b3bb92248d04a8f37c3c90b005a15f2e34851d6832c53c7fff4df02f6369a2f2",
-      "standalone_normalized_sha256": "b3bb92248d04a8f37c3c90b005a15f2e34851d6832c53c7fff4df02f6369a2f2",
+      "standalone_sha256": "e4ff58210ca2d5e720f267ee2693a12441545c8921f2d8d0c08c002c3d2f3a40",
+      "standalone_normalized_sha256": "e4ff58210ca2d5e720f267ee2693a12441545c8921f2d8d0c08c002c3d2f3a40",
       "accuracy_review": "Apply original printed instrument intervals only to verified staff placements and preserve source pitches and complete written measures.",
-      "review_note": "Standalone CLI exposes page-specific recognition advisories using the physical source page number."
+      "review_note": "Standalone CLI exposes page-specific recognition advisories using the physical source page number.",
+      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently. Reviewed bundled PDF export, output collision guards and empty page selection checks."
     },
     "IsolatedSextupletTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IsolatedSextupletTest.java",
@@ -37009,8 +37028,8 @@
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "201859beabb4e2a2b095eb1e1e2a22ba25ac36d2237a101ba653f550ebb05aa4",
-      "standalone_normalized_sha256": "201859beabb4e2a2b095eb1e1e2a22ba25ac36d2237a101ba653f550ebb05aa4",
+      "standalone_sha256": "364df8f8b268084cfc777ab6f5e88f489ea1de5befb8fa2f6801fd7a14823ccd",
+      "standalone_normalized_sha256": "364df8f8b268084cfc777ab6f5e88f489ea1de5befb8fa2f6801fd7a14823ccd",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
       "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
@@ -37023,7 +37042,8 @@
       "photo_meter_review": "Reader verifies the selected camera crop and its meter response. Android and Windows read those selected cells directly via OriginalMeterCells.",
       "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
       "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation.",
-      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper.",
+      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently."
     },
     "tests/test_recognition_review.py": {
       "standalone_path": "tests/test_recognition_review.py",

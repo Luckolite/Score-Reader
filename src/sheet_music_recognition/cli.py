@@ -61,7 +61,8 @@ def main():
     parser.add_argument("--no-retry", action="store_true", help="Skip the second-scale meter check")
     parser.add_argument("--meter", help="Explicit initial meter (default fallback: 4/4)")
     parser.add_argument("--bpm", type=float, default=120, help="Initial quarter-note BPM for exports")
-    parser.add_argument("--key-fifths", type=int, default=0, help="Fallback key: sharps positive, flats negative")
+    parser.add_argument("--key-fifths", type=int,
+                        help="Fallback key: sharps positive, flats negative, zero for no sharps or flats")
     parser.add_argument("--instrument", choices=("violin",),
                         help="Use standard violin tuning to resolve printed open-string harmonics")
     parser.add_argument("--width", type=int, help="Use a fixed analysis width in pixels")

@@ -502,12 +502,14 @@ final class MeasureGridReview {
             if (head.lane != null) lanes.computeIfAbsent(head.lane, k -> new java.util.ArrayList<>()).add(head);
         record Pair(int sourceRow, int targetRow) {}
         var transfers = new java.util.HashMap<Pair, java.util.ArrayList<Head>>();
+        var extensions = new java.util.HashMap<Pair, java.util.ArrayList<Head>>();
         for (var row : lanes.values()) {
             boolean paired = row.get(0).lane.count == 2;
             if (row.size() < (paired ? 2 : 7)) continue;
             row.sort(java.util.Comparator.comparingDouble(Head::x));
             var support = new Lane[row.size()];
             int missing = 0, lo = 0;
+            double first = Double.POSITIVE_INFINITY, last = Double.NEGATIVE_INFINITY;
             for (int i = 0; i < row.size(); i++) {
                 var head = row.get(i);
                 // Both sequences are x-ordered on dense pages.
@@ -517,6 +519,8 @@ final class MeasureGridReview {
                 }
                 var match = neighbor(head, candidates, sorted, lo);
                 if (match != null && match != UNCERTAIN && match.staff != head.lane.staff) {
+                    if (head.x < first) first = head.x;
+                    last = head.x;
                     if (paired) transfers.computeIfAbsent(new Pair(head.lane.row, match.row),
                             k -> new java.util.ArrayList<>()).add(head);
                 } else support[i] = match;
@@ -524,8 +528,36 @@ final class MeasureGridReview {
             }
             if (missing >= 4 && row.size() - missing >= 3
                     && (brokenRun(row, support, 1) || brokenRun(row, support, -1))) return true;
+            // Check split chords only near an already established transfer.
+            // Keep the original inversion and continuity proofs independent.
+            if (!paired || first > last) continue;
+            lo = 0;
+            int before = missing;
+            for (int i = 0; i < row.size(); i++) {
+                if (support[i] == null || row.get(i).x < first - 10 * RADIUS) continue;
+                if (row.get(i).x > last + 10 * RADIUS) break;
+                var head = row.get(i);
+                if (sorted) {
+                    double left = head.x - NEIGHBOR_RADIUS;
+                    while (lo < candidates.length && candidates[lo].x < left) lo++;
+                }
+                var owner = splitChord(row, i, candidates, sorted, lo);
+                if (owner == null) continue;
+                var key = new Pair(head.lane.row, owner.row);
+                if (!transfers.containsKey(key)) continue;
+                extensions.computeIfAbsent(key, k -> new java.util.ArrayList<>()).add(head);
+                support[i] = null;
+                missing++;
+            }
+            if (missing > before && missing >= 4 && row.size() - missing >= 3
+                    && (brokenRun(row, support, 1) || brokenRun(row, support, -1))) return true;
         }
         for (var moves : transfers.values()) if (repeatedInversion(moves)) return true;
+        for (var entry : extensions.entrySet()) {
+            var moves = entry.getValue();
+            moves.addAll(transfers.get(entry.getKey()));
+            if (repeatedInversion(moves)) return true;
+        }
         return false;
     }
 
@@ -585,6 +617,51 @@ final class MeasureGridReview {
     private static final Lane UNCERTAIN = new Lane(-1, -1, 0);
 
     private static final double NEIGHBOR_RADIUS = RADIUS * 1.5;
+
+    // A tone from a chord can appear to support its displaced neighbor. Accept
+    // the transfer only if the retained tone has a separate registered center.
+    private static Lane splitChord(List<Head> row, int index, Head[] candidates, boolean sorted, int lo) {
+        var head = row.get(index);
+        double radius = RADIUS / 4;
+        Head transfer = null;
+        int targetRow = -1;
+        Head mate = null;
+        for (int i = lo; i < candidates.length; i++) {
+            var other = candidates[i];
+            double dx = other.x - head.x, dy = other.y - head.y;
+            if (sorted && dx > NEIGHBOR_RADIUS) break;
+            double d = dx * dx + dy * dy;
+            if (!(d < NEIGHBOR_RADIUS * NEIGHBOR_RADIUS)) continue;
+            if (other.lane == null || other.lane.count != 2) return null;
+            if (targetRow >= 0 && other.lane.row != targetRow) return null;
+            targetRow = other.lane.row;
+            if (head.lane.staff == other.lane.staff) {
+                if (d <= 4 * radius * radius || mate != null) return null;
+                mate = other;
+            } else if (d < radius * radius) {
+                if (transfer != null) return null;
+                transfer = other;
+            }
+        }
+        if (transfer == null || mate == null) return null;
+        return registeredOwner(row, index, transfer, radius) == head
+                && registeredOwner(row, index, mate, radius) != null ? transfer.lane : null;
+    }
+
+    private static Head registeredOwner(List<Head> row, int index, Head candidate, double radius) {
+        int start = index;
+        while (start > 0 && row.get(start - 1).x >= candidate.x - radius) start--;
+        Head owner = null;
+        for (int i = start; i < row.size(); i++) {
+            var source = row.get(i);
+            double dx = source.x - candidate.x, dy = source.y - candidate.y;
+            if (dx > radius) break;
+            if (dx * dx + dy * dy >= radius * radius) continue;
+            if (owner != null) return null;
+            owner = source;
+        }
+        return owner;
+    }
 
     // A changed roster, competing systems or a marginal distance leave ownership unclear.
     private static Lane neighbor(Head head, Head[] candidates, boolean sorted, int lo) {
