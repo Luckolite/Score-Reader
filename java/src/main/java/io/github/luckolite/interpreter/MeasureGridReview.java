@@ -500,12 +500,51 @@ final class MeasureGridReview {
         var lanes = new java.util.HashMap<Lane, java.util.ArrayList<Head>>();
         for (var head : primary)
             if (head.lane != null) lanes.computeIfAbsent(head.lane, k -> new java.util.ArrayList<>()).add(head);
+        record Pair(int sourceRow, int targetRow) {}
+        var transfers = new java.util.HashMap<Pair, java.util.ArrayList<Head>>();
         for (var row : lanes.values()) {
-            if (row.size() < 7) continue;
+            boolean paired = row.get(0).lane.count == 2;
+            if (row.size() < (paired ? 2 : 7)) continue;
             row.sort(java.util.Comparator.comparingDouble(Head::x));
             var support = new Lane[row.size()];
-            for (int i = 0; i < row.size(); i++) support[i] = neighbor(row.get(i), candidates, sorted);
-            if (brokenRun(row, support, 1) || brokenRun(row, support, -1)) return true;
+            int missing = 0, lo = 0;
+            for (int i = 0; i < row.size(); i++) {
+                var head = row.get(i);
+                // Both sequences are x-ordered on dense pages.
+                if (sorted) {
+                    double left = head.x - NEIGHBOR_RADIUS;
+                    while (lo < candidates.length && candidates[lo].x < left) lo++;
+                }
+                var match = neighbor(head, candidates, sorted, lo);
+                if (match != null && match != UNCERTAIN && match.staff != head.lane.staff) {
+                    if (paired) transfers.computeIfAbsent(new Pair(head.lane.row, match.row),
+                            k -> new java.util.ArrayList<>()).add(head);
+                } else support[i] = match;
+                if (support[i] == null) missing++;
+            }
+            if (missing >= 4 && row.size() - missing >= 3
+                    && (brokenRun(row, support, 1) || brokenRun(row, support, -1))) return true;
+        }
+        for (var moves : transfers.values()) if (repeatedInversion(moves)) return true;
+        return false;
+    }
+
+    // Opposite transfers in two disjoint columns reverse a proved upper/lower
+    // order. One contested chord or a different system cannot establish this.
+    private static boolean repeatedInversion(java.util.ArrayList<Head> moves) {
+        if (moves.size() < 4) return false;
+        moves.sort(java.util.Comparator.comparingDouble(Head::x));
+        double first = Double.NaN;
+        for (int i = 0; i < moves.size(); i++) {
+            var a = moves.get(i);
+            for (int j = i + 1; j < moves.size(); j++) {
+                var b = moves.get(j);
+                if (b.x - a.x >= RADIUS) break;
+                if ((b.y - a.y) * (b.lane.staff - a.lane.staff) <= 3 * RADIUS) continue;
+                if (Double.isNaN(first)) first = a.x;
+                if (a.x - first > 2 * RADIUS) return true;
+                break;
+            }
         }
         return false;
     }
@@ -522,11 +561,11 @@ final class MeasureGridReview {
 
     private static final Lane UNCERTAIN = new Lane(-1, -1, 0);
 
-    // A nearby mark on a different staff, or slightly outside the pairing
-    // radius, is ambiguous rather than proof that the column has disappeared.
-    private static Lane neighbor(Head head, Head[] candidates, boolean sorted) {
-        double limit = RADIUS * 1.5;
-        int lo = sorted ? lowerBound(candidates, head.x - limit) : 0;
+    private static final double NEIGHBOR_RADIUS = RADIUS * 1.5;
+
+    // A changed roster, competing systems or a marginal distance leave ownership unclear.
+    private static Lane neighbor(Head head, Head[] candidates, boolean sorted, int lo) {
+        double limit = NEIGHBOR_RADIUS;
         Lane found = null;
         for (int i = lo; i < candidates.length; i++) {
             var candidate = candidates[i];
@@ -537,8 +576,8 @@ final class MeasureGridReview {
             var other = candidate.lane;
             if (d < RADIUS * RADIUS && other != null && head.lane.count == other.count) {
                 if (head.lane.staff == other.staff) return other;
-                // Within an unchanged roster a head on another staff cannot
-                // support this lane. Keep looking for a same-staff chord mate.
+                // A same-staff chord mate still takes priority.
+                found = found == null || found.equals(other) ? other : UNCERTAIN;
                 continue;
             }
             found = UNCERTAIN;

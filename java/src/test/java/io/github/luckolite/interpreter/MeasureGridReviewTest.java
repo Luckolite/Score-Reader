@@ -383,4 +383,25 @@ public final class MeasureGridReviewTest {
             regrouped.set(54 + i, MeasureGridReview.located(.2 + .03 * i, .7, new int[]{2}, 0, 0, 1));
         assertTrue(MeasureGridReview.comparable(original, regrouped));
     }
+
+    @Test public void twoIndependentColumnsCannotInvertBothMembersOfAPair() {
+        var source = twoRows(1, 0);
+        var swap = new ArrayList<>(source);
+        for (int column = 0; column < 2; column++) {
+            for (int staff = 0; staff < 2; staff++) {
+                double x = .3 + .05 * column, y = .6 + staff * .08;
+                source.add(MeasureGridReview.located(x, y, new int[]{1}, 0, staff, 2));
+                swap.add(MeasureGridReview.located(x, y, new int[]{3}, 0, 1 - staff, 2));
+            }
+        }
+        assertFalse(MeasureGridReview.comparable(source, swap));
+        // A chord mate, a different system or one disputed column is inconclusive.
+        swap.add(source.get(54));
+        assertTrue(MeasureGridReview.comparable(source, swap));
+        swap.remove(swap.size() - 1);
+        swap.set(54, MeasureGridReview.located(.3, .6, new int[]{2}, 0, 1, 2));
+        assertTrue(MeasureGridReview.comparable(source, swap));
+        swap.set(54, source.get(54));
+        assertTrue(MeasureGridReview.comparable(source, swap));
+    }
 }
