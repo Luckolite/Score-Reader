@@ -70,4 +70,25 @@ public class StemOwnedBeamletTest {
         }
         assertFalse(StemOwnedBeamlet.proves(ruled, WIDTH, HEIGHT, shaft, GAP));
     }
+
+    @Test
+    public void terminalHookFlattensOnlyTheInsideOfACrossedRule() throws Exception {
+        var probe = OmrScoreInterpreter.class.getDeclaredMethod("terminalHookOnRule",
+                byte[].class, byte[].class, int.class, int.class, float.class, int[].class);
+        probe.setAccessible(true);
+        int w = 170, h = 120;
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 30; y <= 38; y++) Arrays.fill(ink, y * w + 38, y * w + 91, (byte) 26);
+        for (int y = 43; y <= 51; y++) Arrays.fill(ink, y * w + 78, y * w + 91, (byte) 26);
+        for (int y = 30; y <= 85; y++) ink[y * w + 90] = 30;
+        for (int y = 50; y <= 52; y++) Arrays.fill(ink, y * w, (y + 1) * w, (byte) 66);
+        int[] mark = {1, 1, 51, 90, 30, -1};
+        byte[] source = ink.clone();
+        assertTrue((boolean) probe.invoke(null, ink, source, w, h, 16f, mark));
+        Arrays.fill(source, 47 * w + 91, 47 * w + 104, (byte) 26);
+        assertFalse((boolean) probe.invoke(null, ink, source, w, h, 16f, mark));
+        Arrays.fill(ink, 50 * w, 53 * w, (byte) 255);
+        assertFalse((boolean) probe.invoke(null, ink, ink.clone(), w, h, 16f, mark));
+    }
 }

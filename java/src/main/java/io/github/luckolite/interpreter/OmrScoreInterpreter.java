@@ -3657,7 +3657,7 @@ final class OmrScoreInterpreter {
                 tremolo = new int[] {0, 0};
             if (!unpitched && tremolo.length == 6
                     && (beamCount == 1 ? ruleInsideDownFlag(labels, gray, annotationGray, width, height,
-                            head, physicalStaff, tremolo) : beamCount >= 2 && tremolo[1] == 0
+                            head, physicalStaff, tremolo) : beamCount >= 2
                     && crossedInnerStaffRule(gray, annotationGray, width, height, head,
                             physicalStaff, tremolo)))
                 tremolo = new int[] {0, 0};
@@ -34564,12 +34564,21 @@ final class OmrScoreInterpreter {
                 staff.pitchTrack = staff.pitchTrack.extendOpening(gray, raw, width, height);
         }
         for (var staff : staffs) {
-            if (staff.count < 3 || !staff.printedSlope || staff.printedPhase || staff.clipped != null
-                    || staff.pitchTrack == null || staff.pitchTrack.verified()) continue;
+            boolean projected = staff.count == 1 && staff.printedPhase && staff.pitchTrack == null
+                    && staff.clipped == null && staff.provedContinuation == null
+                    && Math.abs(staff.pitchBottom - staff.bottom) >= .3f * staff.gap
+                    && Math.abs(staff.pitchBottom - staff.bottom) <= .65f * staff.gap;
+            if (!projected && (staff.count < 3 || !staff.printedSlope || staff.printedPhase || staff.clipped != null
+                    || staff.pitchTrack == null || staff.pitchTrack.verified())) continue;
             float mid = (staff.top + staff.bottom) * .5f / height;
             int end = 0;
             for (var bar : measures)
                 if (bar.top() < mid && bar.bottom() > mid) end = Math.max(end, Math.round(bar.right() * width));
+            if (projected) {
+                staff.pitchTrack = CurvedStaffTrack.projectedTail(gray, raw, width, height, end,
+                        staff.pitchBottom, staff.pitchGap, staff.pitchSlope);
+                continue;
+            }
             staff.pitchTrack = CurvedStaffTrack.ensembleTail(gray, raw, width, height, end, staff.gap, staff.pitchTrack);
         }
     }
@@ -74811,10 +74820,38 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // A terminal hook landing on a staff rule broadens it only inside the beam.
+    // A real stroke would also thicken the exposed shoulder beyond the stem.
+    private static boolean terminalHookOnRule(byte[] gray, byte[] raw, int w, int h,
+            float gap, int[] mark) {
+        if (mark[0] != 1 || mark[1] != 1 || mark[5] != -1 || gap < 9 || gap > 40) return false;
+        int x = mark[3], row = mark[2], tip = mark[4];
+        // Allow a single pixel of uncertainty where the rule thickens a beam edge.
+        int[] shaft = {x, tip, -1};
+        if (row - tip < gap * 1.1f || row - tip > gap * 1.6f || gray == raw
+                || !StemOwnedBeamlet.proves(gray, w, h, shaft, gap)
+                        && !StemOwnedBeamlet.proves(gray, w, h, shaft, gap + 1)
+                || !FlagRootStaffRule.matches(gray, w, h, row, x, gap, 155)
+                || !FlagRootStaffRule.matches(raw, w, h, row, x, gap, 155)) return false;
+        int reach = Math.round(gap * .72f), offset = Math.round(gap * .26f);
+        if (x + reach >= w || x < reach || row + offset >= h || row < offset) return false;
+        for (int dx = Math.round(gap * .4f); dx <= reach; dx++) {
+            int index = row * w + x + dx;
+            if ((gray[index] & 255) > 155 || (raw[index] & 255) > 155
+                    || (gray[index - offset * w] & 255) < 160 || (raw[index - offset * w] & 255) < 125
+                    || (gray[index + offset * w] & 255) < 160 || (raw[index + offset * w] & 255) < 125
+                    || (gray[index - 2 * dx - offset * w] & 255) > 105
+                    || (raw[index - 2 * dx - offset * w] & 255) > 105) return false;
+        }
+        return true;
+    }
+
     /** A long downstem can cross a thin interior staff rule on its way to an owned beam. */
     private static boolean crossedInnerStaffRule(byte[] gray, byte[] raw, int width, int height,
             Component head, Staff staff, int[] tremolo) {
         if (!sameRaster(gray, raw)) return false;
+        if (tremolo[1] != 0)
+            return terminalHookOnRule(gray, raw, width, height, staff.pitchGap, tremolo);
         int shaft = tremolo[3], row = tremolo[2];
         if (tremolo[5] == -1 && head.minY > staff.bottom && tremolo[4] < staff.top
                 && head.minY - row >= 3 * staff.pitchGap && row - tremolo[4] > 2 * staff.pitchGap) {

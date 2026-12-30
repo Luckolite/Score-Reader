@@ -91,6 +91,54 @@ final class CurvedStaffTrack {
         return prior.continuePrintedTail(fitted, center, end, null);
     }
 
+    // A center fit can project the final bars a rule away on a bowed
+    // single staff. Preserve that fit unless both images contradict it
+    // and support the continuous five-line path up to the closing bar.
+    static StaffPitchTrack projectedTail(byte[] gray, byte[] raw, int width, int height,
+            int right, float bottom, float gap, float slope) {
+        int center = width / 2;
+        if (gap < 9 || gap > 24 || right > width - 3 || right - center < 22 * gap
+                || right - center > 85 * gap || Math.abs(slope) * width < gap
+                || gray == null || raw == null || gray == raw || gray.length != (long) width * height
+                || raw.length != gray.length) return null;
+        var prior = StaffPitchTrack.linear(width, bottom, gap, slope);
+        int from = right - Math.round(18 * gap);
+        if (agrees(gray, width, height, from, right, gap, prior, .48f)
+                || agrees(raw, width, height, from, right, gap, prior, .48f)) return null;
+        var trail = extend(gray, width, height, right, new float[]{center, bottom, gap});
+        if (trail.isEmpty()) return null;
+        int end = Math.round(trail.get(trail.size()-1)[0]);
+        var dense = new StaffPitchTrack(trail);
+        float error = Math.abs(prior.at(end)[0] - dense.at(end)[0]);
+        if (error < .72f * gap || error > 1.5f * gap) return null;
+        var samples = new ArrayList<float[]>();
+        samples.add(new float[]{center, bottom, gap});
+        for (int i = 1; i <= 8; i++) {
+            int x = center + (end - center) * i / 8;
+            var at = dense.at(x);
+            if (Math.abs(at[1] - gap) > gap * .10f) return null;
+            samples.add(new float[]{x, at[0], at[1]});
+        }
+        var fitted = StaffPitchTrack.fromVerifiedSamples(samples);
+        for (int i = 0; i < 3; i++) {
+            int left = center + (end - center) * i / 3, limit = center + (end - center) * (i+1) / 3;
+            if (!agrees(gray, width, height, left, limit, gap, fitted, .62f)
+                    || !agrees(raw, width, height, left, limit, gap, fitted, .62f)) return null;
+        }
+        var joined = prior.continuePrintedTail(fitted, center, end, null);
+        return joined == prior ? null : joined;
+    }
+
+    private static boolean agrees(byte[] source, int width, int height, int left, int right,
+            float gap, StaffPitchTrack track, float fraction) {
+        var evidence = PrintedStaffAdmission.railEvidence(source, width, height, left, right, gap, (line, x) -> {
+            var local = track.at(x);
+            return local[0] - (4 - line) * local[1];
+        });
+        return evidence.alignedColumns() >= fraction * evidence.columns()
+                && evidence.longestRun() >= 1.6f * gap;
+    }
+
     private static boolean printedSpan(byte[] source, int width, int height, int left, int right,
             float gap, StaffPitchTrack track) {
         var evidence = PrintedStaffAdmission.railEvidence(source, width, height, left, right, gap, (line, x) -> {

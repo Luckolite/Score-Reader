@@ -179,4 +179,23 @@ public class CurvedStaffTailTest {
             assertEquals(12, Math.round((local[0] - (bottom(x) - 72)) * 2 / local[1]));
         }
     }
+
+    @Test public void bowedSingleStaffNeedsBothPlanesAndContraryTail() {
+        byte[] ink = new byte[W*H];
+        Arrays.fill(ink, (byte) 240);
+        for (int x = 0; x <= END; x++) {
+            float d = Math.max(0, x - W/2);
+            int floor = Math.round(150 + .04f * (x - W/2) - .00012f * d * d);
+            for (int y = floor; y >= floor-48; y -= 12) {
+                ink[y*W+x] = 20;
+                ink[(y+1)*W+x] = 40;
+            }
+        }
+        var track = CurvedStaffTrack.projectedTail(ink, ink.clone(), W, H, END, 150, 12, .04f);
+        assertNotNull(track);
+        assertEquals(150, track.at(END)[0], 2);
+        assertEquals(142, track.at(200)[0], .1);
+        assertNull(CurvedStaffTrack.projectedTail(ink, new byte[W*H], W, H, END, 150, 12, .04f));
+        assertNull(CurvedStaffTrack.projectedTail(ink, ink.clone(), W, H, END, 150, 12, 0));
+    }
 }
