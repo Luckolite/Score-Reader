@@ -92,4 +92,21 @@ public final class ProjectedSystemBraceTest {
                 new CameraPerspective.Point(0, 0));
         assertFalse(restore(turned, BRACES).containsKey("printedSystemBraces"));
     }
+
+    @Test public void onlyARegisteredSpreadRestoresAnOverlappingSystemBoundary() throws Exception {
+        var gray = new byte[1200 * 850];
+        java.util.Arrays.fill(gray, (byte) 255);
+        var regions = List.of(new ScoreImageLayout.Region(0, 0, .5, 1, 0),
+                new ScoreImageLayout.Region(.5, 0, 1, 1, 0));
+        var layout = ScoreLayoutMapping.prepare(regions, gray, 1200, 850, null);
+        var result = new LinkedHashMap<String, Object>();
+        result.put("events", List.of());
+        result.put("printedSystemBraces", BRACES);
+        CameraSourceProjection.restoreLayout(result, new ScorePageInterpretation(BARS, List.of()), layout, 1200, 850);
+        var pairs = (List<?>) result.get("printedSystemBraces");
+        assertEquals(2, pairs.size());
+        var boxes = (List<?>) ((Map<?, ?>) result.get("score")).get("measures");
+        assertEquals(bounds((MeasureRegion) boxes.get(2)), ((MixedStaffBrace.SystemPair) pairs.get(1)).openingBounds());
+        assertTrue(((MeasureRegion) boxes.get(1)).bottom() >= ((MeasureRegion) boxes.get(2)).top());
+    }
 }

@@ -127,7 +127,26 @@ final class MixedStaffBrace {
     }
 
     /** Fail closed when notation processing has changed the proved system boundaries. */
+    // The two leaves of a spread share vertical coordinates after projection. Only
+    // a witnessed boundary between two wholly separate columns can survive that reset.
+    static boolean separateLeaves(List<MeasureRegion> measures, int split) {
+        if (split <= 0 || split >= measures.size()) return false;
+        float leftEnd = 0, rightStart = 1;
+        for (int i = 0; i < measures.size(); i++) {
+            var m = measures.get(i);
+            if (!(0 <= m.left() && m.left() < m.right() && m.right() <= 1
+                    && 0 <= m.top() && m.top() < m.bottom() && m.bottom() <= 1)) return false;
+            if (i < split) leftEnd = Math.max(leftEnd, m.right());
+            else rightStart = Math.min(rightStart, m.left());
+        }
+        return (double) rightStart - leftEnd >= .02;
+    }
+
     static List<SystemPair> retain(List<SystemPair> braces, List<MeasureRegion> measures) {
+        return retain(braces, measures, -1);
+    }
+
+    static List<SystemPair> retain(List<SystemPair> braces, List<MeasureRegion> measures, int leafStart) {
         int first = 0;
         for (var proof : braces) {
             int end = first + proof.measureCount();
@@ -136,8 +155,9 @@ final class MixedStaffBrace {
                     || !proof.closingBounds().equals(bounds(measures.get(end - 1)))) return List.of();
             for (int bar = first + 1; bar < end; bar++)
                 if (measures.get(bar - 1).bottom() < measures.get(bar).top()) return List.of();
-            if (end < measures.size() && measures.get(end - 1).bottom() >= measures.get(end).top())
-                return List.of();
+            if (end < measures.size() && measures.get(end - 1).bottom() >= measures.get(end).top()) {
+                if (leafStart != end || !separateLeaves(measures, end)) return List.of();
+            }
             first = end;
         }
         return first == measures.size() ? braces : List.of();

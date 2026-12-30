@@ -71,6 +71,7 @@ def entrance_caption(page):
                 or word['canonicalPart'] != 'voice' or word['text'].lower() != 'voice'
                 or word['textSha256'] != sha256(word['text'].encode()).hexdigest()):
             return None
+        from ._mixed_staff_layout import spread_boundary
         systems = page['printedSystemBraces']
         bar = next((b['firstMeasureIndex'] for b in systems if b['staffCount'] == 3), 0)
         if not bar or systems[0]['staffCount'] != 2:
@@ -81,7 +82,8 @@ def entrance_caption(page):
         if (height <= 0 or not box['left'] < box['right'] <= first['right']
                 or abs(box['left'] - first['left']) * page['width'] > height * page['height']
                 or not -.75 * height <= first['top'] - box['bottom'] <= height
-                or box['top'] + height / 2 <= score['measures'][bar-1]['bottom']):
+                or (box['top'] + height / 2 <= score['measures'][bar-1]['bottom']
+                    and (spread_boundary(page) != bar or box['left'] <= score['measures'][bar-1]['right']))):
             return None
         pad = height * page['height'] / page['width']
         for other in context['partWords']:

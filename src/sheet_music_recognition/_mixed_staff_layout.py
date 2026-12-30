@@ -15,6 +15,40 @@ _BRACES = 'printedSystemBraces'
 _EDGES = ('left', 'right', 'top', 'bottom')
 
 
+def spread_boundary(page):
+    """Recover only a registered leaf division with disjoint source columns."""
+    layout = page.get('pageLayout')
+    if not isinstance(layout, dict) or not page.get(_BRACES):
+        return None
+    try:
+        regions = page['score']['measures']
+        boxes = layout['analysisMeasureBoxes']
+        division = layout['division']
+        if len(layout['regions']) != 2 or len(boxes) != len(regions) or not 0 < division < 1:
+            return None
+        split = next((i for i, box in enumerate(boxes) if box['top'] >= division), None)
+        if (not split or any(box['bottom'] > division for box in boxes[:split])
+                or any(box['top'] < division for box in boxes[split:])
+                or not any(row['firstMeasureIndex'] == split for row in page[_BRACES])
+                or min(m['left'] for m in regions[split:]) - max(m['right'] for m in regions[:split]) < .02):
+            return None
+        return split
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def system_stops(page, system_breaks):
+    score = page['score']
+    size = len(score['measures'])
+    breaks = system_breaks(score, size)
+    split = spread_boundary(page)
+    if split and split not in breaks:
+        stops = [0, *sorted(breaks | {split}), size]
+        if _braces(page, score['measures'], stops):
+            return stops
+    return [0, *sorted(breaks), size]
+
+
 def _braces(page, regions, stops):
     """Match source witnesses to the exact printed systems they describe."""
     rows = page.get(_BRACES)
@@ -88,7 +122,7 @@ def braced_page_seam(before, after):
         if (not regions or len(regions) != len(page.get('measureBeats', ()))
                 or page.get('tablatureWarnings') or page.get('printedMeasureContinuations')):
             return None
-        stops = [0, *sorted(system_breaks(score, len(regions))), len(regions)]
+        stops = system_stops(page, system_breaks)
         counts = _braces(page, regions, stops)
         if not counts:
             return None
@@ -114,7 +148,7 @@ def _systems(page, system_breaks):
                 or note.get('kind', 'PITCHED') != 'PITCHED'):
             return []
         by_measure[measure].append(note)
-    stops = [0, *sorted(system_breaks(score, len(regions))), len(regions)]
+    stops = system_stops(page, system_breaks)
     braces = _braces(page, regions, stops)
     systems = []
     counts_by_measure = []

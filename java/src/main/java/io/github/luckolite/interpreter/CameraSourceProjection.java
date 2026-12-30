@@ -125,8 +125,17 @@ final class CameraSourceProjection {
         }
         if (MixedStaffBrace.retain(original, analysis).isEmpty()) return;
         var mapped = new ArrayList<MixedStaffBrace.SystemPair>(original.size());
+        int leafStart = -1;
         for (var pair : original) {
             int first = pair.firstMeasureIndex(), last = first + pair.measureCount() - 1;
+            if (first > 0 && projected.get(first - 1).bottom() >= projected.get(first).top()) {
+                if (leafStart != -1 || !(result.get("pageLayout") instanceof Map<?, ?> layout)
+                        || !(layout.get("regions") instanceof List<?> regions) || regions.size() != 2
+                        || !(layout.get("division") instanceof Number split)
+                        || analysis.get(first - 1).bottom() > split.doubleValue()
+                        || analysis.get(first).top() < split.doubleValue()) return;
+                leafStart = first;
+            }
             for (int i = first; i <= last; i++) {
                 if (!validBox(analysis.get(i)) || !validBox(projected.get(i))) return;
                 if (i != first && projected.get(i).right() < projected.get(i - 1).left()) return;
@@ -134,7 +143,7 @@ final class CameraSourceProjection {
             mapped.add(new MixedStaffBrace.SystemPair(first, pair.measureCount(), pair.staffCount(),
                     bounds(projected.get(first)), bounds(projected.get(last))));
         }
-        if (!MixedStaffBrace.retain(mapped, projected).isEmpty())
+        if (!MixedStaffBrace.retain(mapped, projected, leafStart).isEmpty())
             result.put("printedSystemBraces", List.copyOf(mapped));
     }
 

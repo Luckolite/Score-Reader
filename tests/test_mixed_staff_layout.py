@@ -121,6 +121,47 @@ class MixedStaffLayoutTests(unittest.TestCase):
                 self.assertFalse(result['pages'][0]['pedalControls'])
                 self.assertTrue(result['expressivePerformance'][0]['diagnostics'])
 
+    @staticmethod
+    def spread_document():
+        source = MixedStaffLayoutTests.optically_braced_document()
+        page = source['pages'][0]
+        score = page['score']
+        page['pageLayout'] = dict(division=.3, regions=[dict(left=0, right=.5), dict(left=.5, right=1)],
+                                  analysisMeasureBoxes=copy.deepcopy(score['measures']))
+        for i, (m, row) in enumerate(zip(score['measures'], page['printedSystemBraces'])):
+            m.update(left=.55 if i else .05, right=.95 if i else .45)
+            if i:
+                m.update(top=m['top']-.25, bottom=m['bottom']-.25)
+            bounds = [m[key] for key in ('left', 'right', 'top', 'bottom')]
+            row.update(openingBounds=bounds, closingBounds=list(bounds))
+        for note in score['notes']:
+            if note['measureIndex']:
+                note['pageY'] -= .25
+        return source
+
+    def test_spread_uses_only_the_proved_page_seam(self):
+        from sheet_music_recognition.staff_layout import accompaniment_counts, has_braced_accompaniment
+        source = self.spread_document()
+        page = source['pages'][0]
+        self.assertEqual({0: 2, 1: 3, 2: 3}, accompaniment_counts(page))
+        voice, piano = self.render(source).findall('part')
+        self.assertEqual([0, 3, 3], [len(m.findall('note[pitch]')) for m in voice.findall('measure')])
+        self.assertEqual([6, 6, 6], [len(m.findall('note[pitch]')) for m in piano.findall('measure')])
+        for kind in ('no_layout', 'misregistered', 'overlap', 'stale'):
+            variant = copy.deepcopy(source)
+            p = variant['pages'][0]
+            if kind == 'no_layout':
+                del p['pageLayout']
+            if kind == 'misregistered':
+                p['pageLayout']['division'] = .6
+            if kind == 'overlap':
+                p['score']['measures'][0]['right'] = .65
+                for key in ('openingBounds', 'closingBounds'):
+                    p['printedSystemBraces'][0][key][1] = .65
+            if kind == 'stale':
+                p['printedSystemBraces'][0]['openingBounds'][0] += .1
+            self.assertFalse(has_braced_accompaniment(variant), kind)
+
     def test_proven_braces_export_one_piano_through_the_voice_entrance(self):
         root = self.render(self.optically_braced_document())
         voice, piano = root.findall('part')
@@ -365,9 +406,10 @@ class EntranceCaptionTest(unittest.TestCase):
         from hashlib import sha256
         from sheet_music_recognition import clock_context
         from tests.test_part_pitch import page
-        for variant in ('confirmed', 'stale', 'duplicate', 'misplaced', 'unbraced', 'foreign', 'rival'):
+        for variant in ('confirmed', 'spread', 'stale', 'duplicate', 'misplaced', 'unbraced', 'foreign', 'rival'):
             with self.subTest(variant=variant):
-                doc = MixedStaffLayoutTests.optically_braced_document()
+                doc = (MixedStaffLayoutTests.spread_document() if variant == 'spread'
+                       else MixedStaffLayoutTests.optically_braced_document())
                 p = doc['pages'][0]
                 s = p['score']
                 template = page('VOICE')
@@ -382,6 +424,8 @@ class EntranceCaptionTest(unittest.TestCase):
                             textSha256=sha256(b'bad' if variant == 'stale' else b'VOICE').hexdigest(),
                             bounds=dict(left=.1 if variant != 'misplaced' else .14,
                                         right=.18, top=.33, bottom=.35))
+                if variant == 'spread':
+                    word['bounds'] = dict(left=.55, right=.63, top=.08, bottom=.10)
                 context['partWords'] = [word, dict(word, ordinal=1)] if variant == 'duplicate' else [word]
                 if variant == 'rival':
                     context['partWords'].append(dict(word, ordinal=1, text='of', canonicalPart='',
@@ -391,6 +435,6 @@ class EntranceCaptionTest(unittest.TestCase):
                     del p['printedSystemBraces']
                 root = MixedStaffLayoutTests().render(doc)
                 names = [e.text for e in root.findall('part-list/score-part/part-name')]
-                self.assertEqual(variant == 'confirmed', 'VOICE' in names)
-                if variant == 'confirmed':
+                self.assertEqual(variant in ('confirmed', 'spread'), 'VOICE' in names)
+                if variant in ('confirmed', 'spread'):
                     self.assertEqual(['VOICE', None], names)

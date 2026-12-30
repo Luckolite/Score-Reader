@@ -49,6 +49,8 @@ def _source_digest(pages):
                         [occupancy(rest) for rest in score.get('rests', ())]))
         if _mixed_staff_layout._BRACES in page:
             witness[-1] += (page[_mixed_staff_layout._BRACES],)
+            if 'pageLayout' in page:
+                witness[-1] += (page['pageLayout'],)
         if any(note.get('crossStaffBeam') for note in score.get('notes', ())):
             witness[-1] += (score.get('beamSource'),)
     return hashlib.sha256(json.dumps(witness, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
@@ -110,7 +112,7 @@ def accompaniment_counts(page):
     """Read the physical widths of already-proved systems, including their silent bars."""
     score = page['score']
     size = len(page['measureBeats'])
-    stops = [0, *sorted(system_breaks(score, size)), size]
+    stops = _mixed_staff_layout.system_stops(page, system_breaks)
     counts = {n['measureIndex']: n['staffCount'] for n in score.get('notes', ())}
     counts.update(_mixed_staff_layout._braces(page, score['measures'], stops))
     result = {}
