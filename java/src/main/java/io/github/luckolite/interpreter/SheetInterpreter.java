@@ -1640,6 +1640,7 @@ public final class SheetInterpreter {
         complete = ClosedHalfStack.apply(complete, annotationGray, width, height, staffs);
         complete = PairedChordHeads.repeatedQuarters(complete, width, staffs);
         complete = JoinedTremoloStrokes.ensemble(complete, gray, annotationGray, width, height, staffs);
+        complete = PrintedRuleInkOwnership.singleStrokes(complete, physicalStaffs, labels, gray, annotationGray, width, height);
         complete = EnsembleRestInk.apply(complete, labels, gray, width, height, staffs);
         complete = EnsembleMeterMargins.apply(complete, labels, gray, annotationGray, width, height, staffs);
         complete = EnsembleRestColumns.apply(complete, gray, width, height, staffs);

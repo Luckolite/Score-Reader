@@ -123,6 +123,7 @@ final class AlignedStaffDurations {
         }
         if (silent && !down.get(0).isEmpty() || anchors < 2 || up.get(0).isEmpty()) return false;
         int offbeats = 0;
+        boolean dotted = false;
         for (int i = 0; i < 8; i++) {
             var line = up.get(i);
             if (line.isEmpty()) continue;
@@ -134,12 +135,17 @@ final class AlignedStaffDurations {
             double value = (end - i) * .5;
             var n = line.get(0);
             if (ScoreNoteTiming.writtenDurationBeats(n) != value) {
-                if (value != .5 || n.beamCount() != 2 || n.augmentationDots() != 0) return false;
+                // A slur touching the shaft can resemble a flag. Keep the dot
+                // only when two intact quarter lines bracket the next offbeat.
+                if (value == 1.5 && i % 2 == 0 && !silent && n.beamCount() == 1
+                        && n.augmentationDots() == 1 && !down.get(i / 2 + 1).isEmpty()
+                        && !down.get(i / 2).isEmpty()) dotted = true;
+                else if (value != .5 || n.beamCount() != 2 || n.augmentationDots() != 0) return false;
                 repairs++;
             }
             plan.put(n, new GrandStaffPulseClock.Placement(i * .5, value, 4));
         }
-        if (offbeats == 0 || repairs > 2 || plan.size() != row.size()) return false;
+        if (offbeats == 0 || repairs > (dotted ? 1 : 2) || plan.size() != row.size()) return false;
         result.putAll(plan);
         return true;
     }
@@ -175,7 +181,8 @@ final class AlignedStaffDurations {
                         var n = notes.get(i);
                         var duration = plan.get(n).duration();
                         if (ScoreNoteTiming.writtenDurationBeats(n) != duration)
-                            changes.put(i, n.withBeamDotsAndStem(duration == .5 ? 1 : 0, 0, n.stemDirection(),
+                            changes.put(i, duration == 1.5 ? n.withBeamDotsAndStem(0, 1, n.stemDirection(), 1)
+                                    : n.withBeamDotsAndStem(duration == .5 ? 1 : 0, 0, n.stemDirection(),
                                     duration == .5 ? 0 : (float) duration));
                     }
                     continue;

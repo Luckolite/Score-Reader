@@ -46,4 +46,17 @@ public class JoinedOpeningTempoTest {
         for (int y = 30; y <= 64; y++) Arrays.fill(ink, y * W + 69, y * W + 83, (byte) 255);
         assertTrue(detect(ink).isEmpty());
     }
+
+    @Test public void separatedDigitsMayExtendBeyondAPickupButRequireABeat() {
+        var ink = print();
+        for (int y = 39; y < 66; y++) {
+            System.arraycopy(ink, y * W + 136, ink, y * W + 140, 16);
+            Arrays.fill(ink, y * W + 136, y * W + 140, (byte) 255);
+        }
+        var pickup = List.of(new MeasureRegion(.2f, .36f, .43f, .8f));
+        assertEquals(List.of(new ScoreTempoChange(0, 0, 154, 2)),
+                TempoChangeDetector.detectWithWords(List.of(), List.of(), ink, W, H, pickup));
+        for (int y = 30; y <= 64; y++) Arrays.fill(ink, y * W + 69, y * W + 83, (byte) 255);
+        assertTrue(TempoChangeDetector.detectWithWords(List.of(), List.of(), ink, W, H, pickup).isEmpty());
+    }
 }

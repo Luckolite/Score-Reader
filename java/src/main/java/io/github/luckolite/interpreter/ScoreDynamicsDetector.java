@@ -1984,6 +1984,8 @@ final class ScoreDynamicsDetector {
                         arrivalLevels,
                         ownershipGray);
             if (paperProposals)
+                recoverRuledPiano(result, arrivalLevels, shared, measures, notes, ownershipGray, original, width, height);
+            if (paperProposals)
                 recoverStaffJoinedDiminuendos(result, arrivalLevels, shared, staffs, measures, notes,
                         ownershipGray, original, width, height);
             for (var shape : OpenHairpinPairs.detect(ownershipGray, width, height, staffs)) {
@@ -3080,6 +3082,77 @@ final class ScoreDynamicsDetector {
                 && note.tupletDivisor() == 1 && (note.articulations() & NoteOrnament.GRACE) == 0;
     }
 
+
+    // Across a bottom rule the bowl of italic p cannot be separated by a
+    // component flood. The counter above the line and the descending diagonal
+    // below it must agree on the stem, without borrowing a neighbouring rest.
+    static boolean ruledPiano(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (gap < 11 || gap > 32 || x < 1.3f*gap || x + 1.25f*gap >= w
+                || y < gap || y + gap >= h) return false;
+        int strip = Math.round(.75f*gap);
+        int rule = 0;
+        for (int i = -strip; i <= strip; i++)
+            if ((ink[y*w+x+i] & 255) < 145) rule++;
+        if (rule < 1.28f*gap) return false;
+        int split = 0, stem = 0;
+        for (int j = Math.round(.24f*gap); j <= .61f*gap; j++) {
+            int cx = x + Math.round(.46f*j);
+            int up = (y-j)*w+cx;
+            int down = (y+j)*w+x-Math.round(.48f*j);
+            int half = Math.round(.14f*gap), hole = Math.round(.43f*gap);
+            int bowl = Math.round(.81f*gap);
+            if ((ink[up-half]&255) < 145 && (ink[up+half]&255) < 145
+                    && (ink[up+hole]&255) > 155 && (ink[up+bowl]&255) < 145) split++;
+            if ((ink[down-half]&255) < 145 && (ink[down+half]&255) < 145
+                    && (ink[down-hole]&255) > 155 && (ink[down+hole]&255) > 155) stem++;
+        }
+        if (split < .22f*gap || stem < .19f*gap) return false;
+        int cap = (y-Math.round(.72f*gap))*w+x;
+        int foot = (y+Math.round(.9f*gap))*w+x;
+        int bridge = 0;
+        for (int i = 0; i < strip; i++) {
+            if ((ink[cap+i]&255) < 145) bridge++;
+            if ((ink[foot-i]&255) < 145) return false;
+        }
+        return bridge >= .62f*gap;
+    }
+
+    private static void recoverRuledPiano(List<ScoreDynamicChange> levels, List<PrintedHairpinArrival.Level> arrivals,
+            List<GrandStaffDynamics.Pair> pairs, List<MeasureRegion> bars, List<ScoreNoteEvent> notes,
+            byte[] prepared, byte[] original, int w, int h) {
+        if (original == null || prepared == original || original.length != prepared.length) return;
+        for (var pair : pairs) {
+            var upper = pair.upper();
+            float g = upper.gap();
+            if (upper.count() != 2 || g < 11 || g > 32) continue;
+            float previous = -1;
+            for (var n : notes) {
+                int m = n.measureIndex();
+                if (n.staffCount() != 2 || n.staffIndex() != 0 || m < 0 || m >= bars.size()) continue;
+                var bar = bars.get(m);
+                if (upper.top() > h*bar.bottom() || upper.bottom() < h*bar.top()) continue;
+                float at = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * w;
+                float distance = at - previous;
+                previous = at;
+                if (distance < 3*g || n.beamCount() == 0 || n.staffStep() < 3 || n.staffStep() > 8) continue;
+                if (levels.stream().anyMatch(d -> d.measureIndex() == m && d.direction() == 0
+                        && Math.abs(d.positionInMeasure() - n.positionInMeasure()) < .18f)) continue;
+                int floor = Math.round(n.pageY() * h + n.staffStep() * g / 2);
+                if (Math.abs(floor - upper.bottom()) > g) continue;
+                search: for (int x = Math.round(at - 2.1f*g); x < at - .6f*g; x++)
+                    for (int y = floor - 3; y <= floor + 3; y++) {
+                        if (!ruledPiano(original,w,h,x,y,g) || !ruledPiano(prepared,w,h,x,y,g)) continue;
+                        var local = PrintedDirectionStaff.local(upper, bars, notes, prepared, w, h, at);
+                        if (local == null || Math.abs(y - local.bottom()) > .3f * g) continue;
+                        var word = new PlayingTechniqueDetector.Word("p", (x-g)/w, (y-g)/h, (x+g)/w, (y+g)/h);
+                        var slot = new Slot(m, n.positionInMeasure());
+                        if (addChange(levels, upper, slot, slot, level("p"), 0, true))
+                            arrivals.add(new PrintedHairpinArrival.Level(word, upper, m, slot.position, true));
+                        break search;
+                    }
+            }
+        }
+    }
 
     private static void recoverStaffJoinedDiminuendos(List<ScoreDynamicChange> result,
             List<PrintedHairpinArrival.Level> arrivals, List<GrandStaffDynamics.Pair> shared,

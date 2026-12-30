@@ -579,6 +579,66 @@ final class TempoEquationDetection {
         return b.digit() < 0 || b.best() < .65f ? -1 : a.digit() * 10 + b.digit();
     }
 
+    // A direction above a short pickup can extend into the next bar. Search
+    // only the opening heading, with a little vertical room for overhanging
+    // digits. Never read a suffix of a longer number as a separate rate.
+    private static ScoreTempoChange separateOpeningDigits(
+            byte[] gray, int w, int h, List<MeasureRegion> measures) {
+        if (OpeningPartTempo.firstMeasure(measures) != 0) return null;
+        var first = measures.get(0);
+        int y = Math.round(first.top() * h), x = Math.round(first.left() * w);
+        var parts = PrintedTempoInk.scanCompleteComponents(gray, w, h, x - 50,
+                x + Math.min(820, Math.max(320, Math.round((first.right()-first.left()) * w))),
+                y - 180, y + 16);
+        if (parts.isEmpty() || parts.size() > 200) return null;
+        var digits = new ArrayList<PrintedTempoInk>();
+        for (var c : parts) {
+            int size = c.height();
+            if (size >= 16 && size <= 64 && c.width() >= .25f * size && c.width() <= size
+                    && c.bottom < y + .3f * size) digits.add(c);
+        }
+        digits.sort(Comparator.comparingInt(c -> c.left));
+        ScoreTempoChange found = null;
+        var mask = new java.util.BitSet();
+        var group = new ArrayList<PrintedTempoInk>();
+        for (var firstDigit : digits) {
+            int size = firstDigit.height();
+            if (firstDigit.left < x) continue;
+            group.clear();
+            for (var next : digits) {
+                if (Math.abs(firstDigit.top - next.top) > .14f * size
+                        || Math.abs(firstDigit.bottom - next.bottom) > .14f * size) continue;
+                if (!group.isEmpty() && next.left - group.get(group.size() - 1).right > .34f * size) {
+                    if (group.contains(firstDigit)) break;
+                    group.clear();
+                }
+                group.add(next);
+            }
+            if (group.size() < 2 || group.size() > 3 || group.get(0) != firstDigit) continue;
+            var token = new MeasureNumberReconciler.NumberToken(0, firstDigit.left / (float) w,
+                    firstDigit.top / (float) h, group.get(group.size()-1).right / (float) w, firstDigit.bottom / (float) h);
+            int eq = TempoEquationInk.equalsSignLeft(token, gray, w, h);
+            if (eq < 0 || firstDigit.left-eq > 1.65f*size) continue;
+            double unit = TempoEquationInk.printedBeatUnit(token, gray, w, h, eq, 125);
+            if ((unit != 1 && unit != 2) || unit != TempoEquationInk.printedBeatUnit(token, gray, w, h, eq, 115))
+                continue;
+            int rate = 0;
+            for (var d : group) {
+                var glyph = JoinedDigitTemplates.inspect(gray, w, h, mask, d.left, d.top, d.right, d.bottom, () -> {});
+                if (glyph.digit() < 0 || glyph.best() < .64f || glyph.best() - glyph.runner() < .08f
+                        || d == firstDigit && glyph.digit() == 0) {
+                    rate = -1;
+                    break;
+                }
+                rate = 10 * rate + glyph.digit();
+            }
+            if (rate < MIN_HALF_NOTE_RATE || rate > 300) continue;
+            if (found != null) return null;
+            found = new ScoreTempoChange(0, 0, rate * unit, unit);
+        }
+        return found;
+    }
+
     static List<ScoreTempoChange> detectWithWords(
             List<MeasureNumberReconciler.NumberToken> tokens,
             List<PlayingTechniqueDetector.Word> words,
@@ -595,6 +655,10 @@ final class TempoEquationDetection {
         if (all.isEmpty() && words.isEmpty()) {
             var opening = joinedOpeningTempo(gray, width, height, measures);
             if (opening != null) all.add(opening);
+            else {
+                var separate = separateOpeningDigits(gray, width, height, measures);
+                if (separate != null) return List.of(separate);
+            }
         }
         var proved = new java.util.HashMap<MeasureNumberReconciler.NumberToken, Integer>();
         var decimalRates = new java.util.HashMap<MeasureNumberReconciler.NumberToken, Double>();

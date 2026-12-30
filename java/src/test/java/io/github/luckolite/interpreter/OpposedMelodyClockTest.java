@@ -28,6 +28,23 @@ public class OpposedMelodyClockTest {
         return notes;
     }
 
+    @Test public void isolatedFlagErrorKeepsTheDotBetweenTwoQuarterLines() {
+        var row = row();
+        row.set(8, row.get(8).withBeamDotsAndStem(1, 1, 1, 0));
+        assertFalse(AlignedStaffDurations.opposedMelody(row, List.of(), new IdentityHashMap<>()));
+        row.set(9, row.get(9).withBeamCount(1));
+        var source = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)),
+                row, 0, List.of(), List.of(), List.of(new ScoreMeterChange(0, 2, 2)));
+        var repaired = AlignedStaffDurations.apply(source);
+        var first = repaired.notes().get(8);
+        assertEquals(0, first.beamCount());
+        assertEquals(1, first.augmentationDots());
+        assertEquals(1.5, ScoreNoteTiming.writtenDurationBeats(first), 0);
+        assertSame(repaired, AlignedStaffDurations.apply(repaired));
+        row.set(8, row.get(8).withBeamDotsAndStem(1, 0, 1, 0));
+        assertFalse(AlignedStaffDurations.opposedMelody(row, List.of(), new IdentityHashMap<>()));
+    }
+
     @Test public void dottedVoiceIsIndependentOfBothQuarterLines() {
         var source = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)),
                 row(), 0, List.of(), List.of(), List.of(new ScoreMeterChange(0, 2, 2)));

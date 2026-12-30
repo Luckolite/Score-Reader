@@ -927,6 +927,33 @@ final class GrandStaffPulseClock {
     }
 
 
+    /** A chord and rest can precede the split into opposing stems. Close both
+     * voices independently and check their common end before placing either. */
+    private static boolean sharedVoicePickup(List<ScoreNoteEvent> row,List<ScoreRestEvent> rests,int staff,
+            Lane moving,Lane sustained,float span,Map<ScoreNoteEvent,Placement> out) {
+        if (!moving.valid || !sustained.valid || moving.attacks.size()<4 || sustained.attacks.size()<2
+                || moving.span+.5!=span || sustained.span+1!=span || rests.size()!=1) return false;
+        var pickup=moving.attacks.get(0);
+        var rest=rests.get(0);
+        if (pickup.owners.size()<2 || pickup.length!=.5 || rest.staffIndex()!=staff
+                || rest.kind()!=ScoreRestEvent.Kind.LITERAL || rest.durationBeats()!=.5
+                || rest.positionInMeasure()<pickup.x+.035f || rest.positionInMeasure()>moving.attacks.get(1).x-.035f
+                || Math.abs(moving.attacks.get(1).x-sustained.attacks.get(0).x)>.022f) return false;
+        for (int id:pickup.owners) if (row.get(id).followingRestBeats()!=.5f) return false;
+        var a=moving.attacks.get(moving.attacks.size()-1);
+        var b=sustained.attacks.get(sustained.attacks.size()-1);
+        if (Math.abs(a.x-b.x)>.022f || a.length!=b.length) return false;
+        for (var lane:List.of(moving,sustained)) {
+            double beat=0;
+            for (var attack:lane.attacks) {
+                if (attack!=pickup && beat<1) beat=1;
+                for (int i:attack.owners) out.put(row.get(i),new Placement(beat,attack.length,span));
+                beat+=attack.length;
+            }
+        }
+        return true;
+    }
+
     // A voice that fills the bar can keep its own clock when another
     // voice reattacks during a sustain. Reject unexplained horizontal gaps.
     private static void independentVoices(ScorePageInterpretation score, List<ScoreNoteEvent> row,
@@ -996,6 +1023,8 @@ final class GrandStaffPulseClock {
                 placeAgainstSustain(row, ids, rests, lane, span, result);
                 continue;
             }
+            if (sharedVoicePickup(row,rests,staff,lower,upper,span,result)
+                    || sharedVoicePickup(row,rests,staff,upper,lower,span,result)) continue;
             // A reversal between consecutive beam groups can just follow the
             // melody across the staff. Do not close one part of a single run
             // against the whole bar unless the two voices actually overlap.
@@ -1762,6 +1791,7 @@ final class GrandStaffPulseClock {
             row.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
             var bass = new ArrayList<ScoreNoteEvent>();
             for (var n : row) if (n.staffIndex() == 1) bass.add(n);
+            if (bass.size() > 16) dividedOctaveBass(row, result);
             if (bass.size() < 5 || bass.size() > 16) continue;
             if (bass.size() == 16 && bass.stream().allMatch(n -> n.beamCount() == 2 && n.augmentationDots() == 0)) {
                 fitPianoMelody(row, bass, result);
@@ -1790,6 +1820,71 @@ final class GrandStaffPulseClock {
                 mixedPianoGrid(row, result);
             }
         }
+    }
+
+    // A sustained inner half may be displaced to clear the opening
+    // octave. The beamed octave pairs establish the eighths above the
+    // sixteenth run. Later, independently aligned quarter chords bound
+    // two groups of three bass attacks.
+    private static void dividedOctaveBass(List<ScoreNoteEvent> row, Map<ScoreNoteEvent, Placement> result) {
+        var bass = new ArrayList<List<ScoreNoteEvent>>();
+        var upper = new ArrayList<List<ScoreNoteEvent>>();
+        ScoreNoteEvent hold = null;
+        for (var n : row) {
+            if (n.staffIndex() == 0 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 2) {
+                if (hold != null || n.augmentationDots() != 0) return;
+                hold = n;
+                continue;
+            }
+            var line = n.staffIndex() == 0 ? upper : bass;
+            if (line.isEmpty() || n.positionInMeasure() - line.get(line.size()-1).get(0).positionInMeasure() > .023f)
+                line.add(new ArrayList<>());
+            line.get(line.size()-1).add(n);
+        }
+        if (hold == null || bass.size() != 14 || upper.size() != 6) return;
+        var plan = new IdentityHashMap<ScoreNoteEvent, Placement>();
+        for (int i = 0; i < 8; i++) {
+            var group = bass.get(i);
+            var b = group.get(0);
+            if (group.size() != 1 || b.beamCount() != 2 || b.augmentationDots() != 0) return;
+            plan.put(b, new Placement(.25*i, .25, 4));
+            if (i % 2 != 0) continue;
+            var pair = upper.get(i/2);
+            if (pair.size() != 2 || Math.abs(pair.get(0).staffStep()-pair.get(1).staffStep()) != 7
+                    || pair.stream().noneMatch(n -> n.beamCount() == 1)) return;
+            for (var n : pair) {
+                if (Math.abs(n.positionInMeasure() - b.positionInMeasure()) > .019f
+                        || n.augmentationDots() != 0 || n.beamCount() == 0) return;
+                plan.put(n, new Placement(.25*i, .5, 4));
+            }
+        }
+        if (hold.positionInMeasure() <= upper.get(0).get(0).positionInMeasure()
+                || hold.positionInMeasure() >= upper.get(1).get(0).positionInMeasure()
+                || (hold.staffStep() - upper.get(0).get(0).staffStep())
+                        * (hold.staffStep() - upper.get(0).get(1).staffStep()) >= 0) return;
+        plan.put(hold, new Placement(0, 2, 4));
+        for (int beat = 2; beat < 4; beat++) {
+            int start = 8 + 3*(beat-2);
+            float x = bass.get(start).get(0).positionInMeasure();
+            var chord = upper.get(beat+2);
+            if (chord.size() < 2 || chord.stream().noneMatch(n -> n.beamCount() == 0
+                    && n.unbeamedDurationBeats() == 1)) return;
+            for (var n : chord) {
+                if (Math.abs(x - n.positionInMeasure()) > .025f) return;
+                plan.put(n, new Placement(beat, 1, 4));
+            }
+            float dx = (bass.get(start+2).get(0).positionInMeasure()-x)*.5f;
+            if (dx < .035f || dx > .12f || Math.abs(bass.get(start+1).get(0).positionInMeasure()-x-dx) > .25f*dx)
+                return;
+            for (int i = 0; i < 3; i++) {
+                var group = bass.get(start+i);
+                if (group.size() > 2 || group.stream().noneMatch(n -> n.beamCount() == 1)
+                        || group.size() == 2 && Math.abs(group.get(0).staffStep()-group.get(1).staffStep()) != 7)
+                    return;
+                for (var n : group) plan.put(n, new Placement(beat + i/3.0, 1/3.0, 4));
+            }
+        }
+        result.putAll(plan);
     }
 
     private static void fitPianoMelody(List<ScoreNoteEvent> row, List<ScoreNoteEvent> bass,

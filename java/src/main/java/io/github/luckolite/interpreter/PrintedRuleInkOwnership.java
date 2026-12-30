@@ -596,4 +596,153 @@ final class PrintedRuleInkOwnership {
         }
         return true;
     }
+
+    // A rule can be useful evidence of a crossing in the original mask.
+    // Recheck the final written shaft after voice and beam assignment:
+    // a long uninterrupted rule is not an extra performed subdivision.
+    static ScorePageInterpretation singleStrokes(ScorePageInterpretation score,
+            java.util.List<PlayingTechniqueDetector.Staff> staffs, byte[] labels,
+            byte[] gray, byte[] source, int w, int h) {
+        if (gray==null || labels==null || source==null || gray.length!=(long)w*h
+                || source.length!=gray.length || labels.length!=gray.length
+                || !score.tremoloSource().pairs().isEmpty()) return score;
+        java.util.ArrayList<ScoreNoteEvent> updated=null;
+        for (int i=0;i<score.notes().size();i++) {
+            var n=score.notes().get(i);
+            int total=NoteOrnament.tremoloBeams(n.articulations());
+            if (total==0 || n.staffCount()!=2 || n.stemDirection()==0 || n.measureIndex()<0
+                    || n.measureIndex()>=score.measures().size() || n.kind()!=ScoreNoteEvent.Kind.PITCHED
+                    || n.unbeamedDurationBeats()>1 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)) continue;
+            var region=score.measures().get(n.measureIndex());
+            int x=Math.round((region.left()+n.positionInMeasure()*(region.right()-region.left()))*w);
+            int y=Math.round(n.pageY()*h);
+            PlayingTechniqueDetector.Staff owner=null;
+            float best=Float.POSITIVE_INFINITY;
+            for (var staff : staffs) if (staff.index()==n.staffIndex() && staff.count()==2) {
+                float error=Math.abs(y-staff.bottom()+n.staffStep()*.5f*staff.gap());
+                if (error<best) { owner=staff; best=error; }
+            }
+            if (owner==null || owner.gap()<8 || best>owner.gap()*1.4f) continue;
+            // A recovered rhythm beam can already account for the entire subdivision.
+            if (total>n.beamCount()) {
+                var shaft=PairedTremoloInk.stem(gray,w,h,x,y,owner.gap(),n.stemDirection());
+                if (shaft==null) shaft=PairedTremoloInk.stem(gray,w,h,x,y,owner.gap(),-n.stemDirection());
+                if (shaft==null || !ruledShaft(labels,gray,w,h,shaft,owner,n.beamCount())
+                        || source!=gray && !ruledShaft(labels,source,w,h,shaft,owner,n.beamCount())) continue;
+            }
+            if (updated==null) updated=new java.util.ArrayList<>(score.notes());
+            updated.set(i,n.withArticulations(NoteOrnament.withTremolo(n.articulations(),0)));
+        }
+        if (updated==null) return score;
+        return score.withNotes(updated,java.util.stream.IntStream.range(0,updated.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource());
+    }
+
+    private static boolean ruledShaft(byte[] labels, byte[] ink, int w, int h,
+            PairedTremoloInk.Stem shaft, PlayingTechniqueDetector.Staff staff, int beams) {
+        float gap=staff.gap();
+        int x=shaft.x(),dir=Integer.signum(shaft.endY()-shaft.headY());
+        int length=Math.abs(shaft.endY()-shaft.headY());
+        int radius=Math.round(.40f*gap), far=Math.round(1.44f*gap);
+        if (x<far || x+far>=w || Math.min(shaft.headY(),shaft.endY())<gap
+                || Math.max(shaft.headY(),shaft.endY())+gap>=h) return false;
+        int run=0, rules=0, terminal=0;
+        for (int d=Math.round(.84f*gap);d<=length+1;d++) {
+            int offset=(shaft.headY()+dir*d)*w+x;
+            if (d<=length && (ink[offset-radius]&255)<175 && (ink[offset+radius]&255)<175) {
+                run++;
+                continue;
+            }
+            if (run==1 && length-d>gap*.5f && independentCut(ink,w,x,shaft.headY()+dir*(d-1),gap)) return false;
+            if (run>=2) {
+                int cy=shaft.headY()+dir*(d-(run+1)/2);
+                float phase=(cy-staff.top())/gap;
+                int left=0,right=0;
+                for (int dx=1;dx<=far;dx++) {
+                    if (StemStrokeEvidence.rawColumnInk(ink,w,x-dx,cy)) left++;
+                    if (StemStrokeEvidence.rawColumnInk(ink,w,x+dx,cy)) right++;
+                }
+                int rail=0;
+                for (int dx=-far;dx<=far;dx++)
+                    if (labels[cy*w+x+dx]==OmrMeasurePostProcessor.STAFF) rail++;
+                boolean continuous=left>=.90f*far && right>=.90f*far
+                        || rail>=far && Math.abs(phase-Math.round(phase))<.2f;
+                boolean onRule=labels[cy*w+x-radius]==OmrMeasurePostProcessor.STAFF
+                        || labels[cy*w+x+radius]==OmrMeasurePostProcessor.STAFF;
+                boolean ledger=(phase<-.22f || phase>4.37f) && Math.max(left,right)>=.94f*gap
+                        && Math.min(left,right)<=1.3f*gap
+                        && (Math.max(left,right)>=Math.round(1.22f*gap)
+                                || Math.abs(left-right)>=.20f*gap || adjacentLevels(ink,w,h,x,cy,gap))
+                        && Math.abs(phase-Math.round(phase))<.46f
+                        && Math.abs(cy-shaft.headY())>=.84f*gap;
+                boolean cap=beams>0 && Math.abs(shaft.endY()-cy)<=.47f*gap;
+                if (!cap && independentCut(ink,w,x,cy,gap)) return false;
+                if (continuous || onRule && Math.max(left,right)>=.92f*gap || ledger) rules++;
+                else if (cap) terminal++;
+                else return false;
+            }
+            run=0;
+        }
+        return rules>0 || terminal==1 && extendedCap(ink,w,shaft,gap);
+    }
+
+    // Thickened ledger lines can be centered on the shaft. Require two
+    // other horizontal bands a staff space apart for this ambiguous case.
+    private static boolean adjacentLevels(byte[] ink,int w,int h,int x,int y,float gap) {
+        if (y<1.3f*gap || y+1.3f*gap>=h) return false;
+        int span=Math.round(.66f*gap);
+        for (int side=-1;side<=1;side+=2) {
+            boolean band=false;
+            for (int dy=Math.round(.78f*gap);dy<=1.26f*gap;dy++) {
+                int at=(y+side*dy)*w+x;
+                int black=0;
+                for (int dx=-span;dx<=span;dx++) if ((ink[at+dx]&255)<195) black++;
+                if (black>=1.02f*gap) { band=true; break; }
+            }
+            if (!band) return false;
+        }
+        return true;
+    }
+
+    // An inclined slash can coincide with a staff rule in the middle.
+    // Preserve it when the two short wings emerge on opposite sides.
+    private static boolean independentCut(byte[] ink,int w,int x,int y,float gap) {
+        for (int slope=-1;slope<=1;slope+=2) {
+            int wings=0;
+            for (int side=-1;side<=1;side+=2) {
+                int support=0;
+                for (int dx=Math.round(.40f*gap);dx<=.76f*gap;dx++) {
+                    int at=y*w+x+side*dx;
+                    for (int dy=Math.round(.12f*gap);dy<=.43f*gap;dy++) {
+                        int offset=slope*side*dy*w;
+                        if ((ink[at+offset]&255)>174) break;
+                        if ((ink[at+offset]&255)<130 && (ink[at-offset]&255)>190
+                                && (ink[(y+slope*side*dy)*w+x+side*Math.round(1.3f*gap)]&255)>155) {
+                            support++;
+                            break;
+                        }
+                    }
+                }
+                if (support>=.23f*gap) wings++;
+            }
+            if (wings==2) return true;
+        }
+        return false;
+    }
+
+    private static boolean extendedCap(byte[] ink,int w,PairedTremoloInk.Stem stem,float gap) {
+        int reach=Math.round(1.3f*gap);
+        for (int side=-1;side<=1;side+=2) {
+            int hits=0;
+            for (int d=1;d<=reach;d++) {
+                int x=stem.x()+side*d;
+                int r=Math.round(gap*.53f);
+                for (int cy=stem.endY()-r;cy<=stem.endY()+r;cy++) {
+                    if ((ink[cy*w+x]&255)<200) { hits++; break; }
+                }
+            }
+            if (hits<.68f*reach) return false;
+        }
+        return true;
+    }
 }
