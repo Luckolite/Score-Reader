@@ -3974,8 +3974,9 @@ final class OmrScoreInterpreter {
                             ? wholeChordDotAnchor(
                                     labels, gray, width, height, head, heads, staff.gap)
                             : unbeamedDuration == ScoreNoteEvent.DURATION_HALF
-                                    ? halfChordDotAnchor(
-                                            labels, gray, width, height, head, heads, staff.gap)
+                                    ? lineDotAnchor(halfChordDotAnchor(
+                                            labels, gray, width, height, head, heads, staff.gap),
+                                            head, step, gray, annotationGray, width, height, localGap)
                                     : head;
             float dotGap =
                     (staff.printedPhase || staff.printedSlope || staff.pitchTrack != null)
@@ -5527,7 +5528,7 @@ final class OmrScoreInterpreter {
         var releases = printedReleases(detected, measures, staffs, labels, gray, annotationGray, width, height);
         compactChordInk(detected, measures, staffs, releases, labels, gray, annotationGray, width, height);
         restoreLedgerColumns(detected, heads, staffs, measures, labels, gray, annotationGray, width, height);
-        detected = alignDisplacedSeconds(detected, gray, width, height, separateAttacks);
+        detected = alignDisplacedSeconds(detected, gray, width, height, separateAttacks, labels, annotationGray);
         detected = reconcileSingleShaftChords(detected, labels, gray, annotationGray, width, height);
         detected =
                 applyPrintedClefs(
@@ -6428,14 +6429,11 @@ final class OmrScoreInterpreter {
                                             accidentalInk,
                                             event.unbeamedDurationBeats()
                                                             == ScoreNoteEvent.DURATION_HALF
-                                                    ? halfChordDotAnchor(
-                                                            labels,
-                                                            gray,
-                                                            width,
-                                                            height,
-                                                            note.head,
-                                                            resolvedHeads,
-                                                            note.staffGap)
+                                                    ? lineDotAnchor(halfChordDotAnchor(
+                                                            labels, gray, width, height, note.head,
+                                                            resolvedHeads, note.staffGap),
+                                                            note.head, event.staffStep(), gray, annotationGray,
+                                                            width, height, dotValidationGap)
                                                     : event.unbeamedDurationBeats()
                                                                     == ScoreNoteEvent.DURATION_WHOLE
                                                             ? wholeChordDotAnchor(
@@ -16253,12 +16251,12 @@ final class OmrScoreInterpreter {
      */
     private static List<DetectedNote> alignDisplacedSeconds(
             List<DetectedNote> source, byte[] gray, int width, int height) {
-        return alignDisplacedSeconds(source, gray, width, height, null);
+        return alignDisplacedSeconds(source, gray, width, height, null, null, null);
     }
 
     private static List<DetectedNote> alignDisplacedSeconds(
             List<DetectedNote> source, byte[] gray, int width, int height,
-            IdentityHashMap<Component, Component> separateAttacks) {
+            IdentityHashMap<Component, Component> separateAttacks, byte[] labels, byte[] raw) {
         if (gray == null) return source;
         List<DetectedNote> result = new ArrayList<>(source);
         for (int i = 0; i < result.size(); i++)
@@ -16370,9 +16368,11 @@ final class OmrScoreInterpreter {
                     chord.add(index);
                     position = Math.min(position, e.positionInMeasure());
                 }
+                var opposed = shared && chord.size() == 3
+                        ? opposedChord(labels, gray, raw, width, height, result, chord, a, b, gap) : null;
                 for (int index : chord) {
                     DetectedNote n = result.get(index);
-                    ScoreNoteEvent e = n.event;
+                    ScoreNoteEvent e = opposed == null ? n.event : opposed.assign(n.event, n.head);
                     result.set(
                             index,
                             new DetectedNote(
@@ -29553,8 +29553,42 @@ final class OmrScoreInterpreter {
         }
     }
 
+    // Two independently segmented heads can straddle the same stem seam.
+    // A third head intercepts the lower shaft. Verify the connecting ink and
+    // require a labeled stem beyond the last filled head before changing time.
+    private static OpposedSecond opposedChord(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, List<DetectedNote> notes, List<Integer> chord,
+            DetectedNote a, DetectedNote b, float gap) {
+        var upper = a.head.centerY < b.head.centerY ? a : b;
+        var lower = upper == a ? b : a;
+        if (upper.event.beamCount() != 1 || upper.event.stemDirection() < 0
+                || !sameRaster(gray, raw) || !sameRaster(gray, labels)) return null;
+        DetectedNote end = null;
+        for (int index : chord) {
+            var n = notes.get(index);
+            var e = n.event;
+            if (e.augmentationDots() != 0 || e.tupletDivisor() != 1 || e.crossStaffBeam()
+                    || e.articulations() != 0) return null;
+            if (n == upper) continue;
+            if (e.beamCount() != 0 || e.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_QUARTER
+                    || e.stemDirection() > 0) return null;
+            if (n != lower) end = n;
+        }
+        if (end == null || Math.abs(end.head.centerX - lower.head.centerX) > .25f * gap
+                || end.head.centerY - lower.head.centerY < .8f * gap
+                || end.head.centerY - lower.head.centerY > 2.2f * gap) return null;
+        var proof = opposedSecond(labels, gray, raw, width, height, List.of(upper.head, lower.head),
+                gap, end.head);
+        return proof != null && proof.open == upper.head ? proof : null;
+    }
+
     private static OpposedSecond opposedSecond(byte[] labels, byte[] gray, byte[] raw,
             int width, int height, List<Component> seconds, float gap) {
+        return opposedSecond(labels, gray, raw, width, height, seconds, gap, null);
+    }
+
+    private static OpposedSecond opposedSecond(byte[] labels, byte[] gray, byte[] raw,
+            int width, int height, List<Component> seconds, float gap, Component end) {
         if (seconds.size() != 2 || !(gap >= 5 && gap <= 16)
                 || !sameRaster(gray, raw) || !sameRaster(gray, labels)) return null;
         var left = seconds.get(0);
@@ -29565,6 +29599,13 @@ final class OmrScoreInterpreter {
                 || left.minY < gap * 2 || right.maxY + gap * 2 >= height) return null;
         int seam = Math.round((left.centerX + right.centerX) * .5f);
         int top = Math.min(left.minY, right.minY), bottom = Math.max(left.maxY, right.maxY);
+        if (end != null) {
+            if (end.maxY + gap * 2 >= height || end.minX < gap || end.maxX + gap >= width
+                    || !seamStem(labels, gray, raw, width, height, seam, top, bottom, gap, 1, false)
+                    || opposedBody(gray, width, end, gap) != -1
+                    || opposedBody(raw, width, end, gap) != -1) return null;
+            bottom = end.maxY;
+        }
         if (!seamStem(labels, gray, raw, width, height, seam, top, bottom, gap, -1, true)
                 || !seamStem(labels, gray, raw, width, height, seam, top, bottom, gap, 1, true)) return null;
         int a = opposedBody(gray, width, left, gap);
@@ -64725,9 +64766,47 @@ final class OmrScoreInterpreter {
     // A first ledger may be printed farther from the staff than the rule spacing.
     // Search at the head itself, but only accept a short stroke through its centre
     // with matching left and right flanks on both raster planes.
+    // A heavy shaft can pull the semantic center of a hollow oval off its
+    // ledger. Locate the short rule on both images without moving the head.
+    private static float hollowLedgerAxis(byte[] gray, byte[] raw, int width, int height,
+            Component head, float gap) {
+        if (gap < 10 || gap > 28 || gray == raw || !sameRaster(gray, raw)
+                || head.minX < gap || head.maxX + gap >= width
+                || head.minY < gap || head.maxY + gap >= height
+                || head.maxX - head.minX + 1 < gap || head.maxX - head.minX + 1 > gap * 1.7f
+                || head.maxY - head.minY + 1 < gap * .8f || head.maxY - head.minY + 1 > gap * 1.4f)
+            return Float.NaN;
+        float a = printedLedgerLine(gray, width, height, head, head.centerY, gap, true);
+        if (!Float.isFinite(a) || Math.abs(a - head.centerY) > .20f * gap
+                || !shortLedgerRule(gray, width, Math.round(a), head, gap)) return Float.NaN;
+        float b = printedLedgerLine(raw, width, height, head, head.centerY, gap, true);
+        return Math.abs(a - b) <= .06f * gap && shortLedgerRule(raw, width, Math.round(b), head, gap)
+                ? (a + b) * .5f : Float.NaN;
+    }
+
+    private static boolean secondLedgerAxis(byte[] gray, byte[] raw, int width, int height,
+            Component head, float bottom, float gap) {
+        float line = hollowLedgerAxis(gray, raw, width, height, head, gap);
+        if (!Float.isFinite(line) || Math.abs(line - bottom - 2 * gap) > .22f * gap) return false;
+        float a = printedLedgerLine(gray, width, height, head, bottom + gap, gap, true);
+        float b = printedLedgerLine(raw, width, height, head, bottom + gap, gap, true);
+        return Math.abs(a - b) <= .06f * gap && Math.abs(line - a - gap) <= .16f * gap
+                && a < head.minY && shortLedgerRule(gray, width, Math.round(a), head, gap)
+                && shortLedgerRule(raw, width, Math.round(b), head, gap);
+    }
+
+    private static Component lineDotAnchor(Component anchor, Component head, int step,
+            byte[] gray, byte[] raw, int width, int height, float gap) {
+        if (anchor != head || step != 10 && step != -2 && step != -4) return anchor;
+        float line = hollowLedgerAxis(gray, raw, width, height, head, gap);
+        if (!(Math.abs(line - head.centerY) >= .06f * gap)) return anchor;
+        return new Component(head.area, head.minX, head.maxX, head.minY, head.maxY, head.centerX, line);
+    }
+
     private static int staffLedgerStep(Staff staff, byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, raw, width, height, head, bottom, gap);
+        if (step == -5 && secondLedgerAxis(gray, raw, width, height, head, bottom, gap)) return -4;
         if (step == -8 && raw != gray && (head.centerY - bottom) <= 3.95f * gap
                 && head.maxX - head.minX + 1 <= 1.65f * gap && head.maxY - head.minY + 1 <= 1.5f * gap
                 && LedgerSpaceRails.belowThree(gray, width, height, Math.round(head.centerX), Math.round(head.centerY), gap)

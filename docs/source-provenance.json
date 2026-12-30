@@ -9732,15 +9732,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "248b78c9060e99a6bf611ffee14ab79020fa75764b6d8047dc8af0b80279805a",
+      "source_sha256": "ccac0a266843b0d1337b4e606aa606e2a3f41fe3542c809aa835f12989fede17",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "248b78c9060e99a6bf611ffee14ab79020fa75764b6d8047dc8af0b80279805a",
+      "source_normalized_sha256": "ccac0a266843b0d1337b4e606aa606e2a3f41fe3542c809aa835f12989fede17",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "ac0174340321d324c00569d9ee1a644e5ea9f1979c8fa189d23ea8642f3bd05a",
+      "standalone_sha256": "5f1a1467388a1e5e3258240417cde87d650b8d8ac9be4cd3d7e025571971a431",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "6bc80b17b5e943fc961316096f833787eb4bac91",
+      "reviewed_app_commit": "ab002c61b284d090919460b8825c57e9d1959273",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9751,7 +9751,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "ac0174340321d324c00569d9ee1a644e5ea9f1979c8fa189d23ea8642f3bd05a",
+      "standalone_normalized_sha256": "5f1a1467388a1e5e3258240417cde87d650b8d8ac9be4cd3d7e025571971a431",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10015,7 +10015,8 @@
       "split_accidental_review": "Require same-source fragments and original ink before resolving a flat or natural split by a staff rule.",
       "opposing_stem_review": "Protect independent opposing rhythms when an interior head has no clear stem and verify curved slur paths on both rasters before excluding a beam layer.",
       "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads.",
-      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support."
+      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support.",
+      "opposed_shaft_and_axis_review": "Verify opposing shafts through an aligned third chord member. Require short ledger rules on both planes before using their axes for pitch and dot placement."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -22006,16 +22007,17 @@
     },
     "ExpandedSecondLowerLedgerTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ExpandedSecondLowerLedgerTest.java",
-      "source_sha256": "3fdb02405427320234ec75627f151ad0e0a029cd5664d32304ecce0e3823415b",
-      "source_normalized_sha256": "3fdb02405427320234ec75627f151ad0e0a029cd5664d32304ecce0e3823415b",
+      "source_sha256": "948cd0a4755a89cb0b7f42a891d11f6ec71b0d52efe43b01cd89c932276fcab2",
+      "source_normalized_sha256": "948cd0a4755a89cb0b7f42a891d11f6ec71b0d52efe43b01cd89c932276fcab2",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ExpandedSecondLowerLedgerTest.java",
-      "standalone_sha256": "ace9149c3f0c853d51f44b8f4199071d19ecbd168abe17e29a87e9fe4066cf3a",
-      "reviewed_app_commit": "b7921331f74881b6f0ee39d8a09f62845dd91d24",
+      "standalone_sha256": "4afecfb02e8e4c3e5020b7a594117e26de2fc19ec25166416aa175797ca1b545",
+      "reviewed_app_commit": "ab002c61b284d090919460b8825c57e9d1959273",
       "license": "Apache-2.0",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "ace9149c3f0c853d51f44b8f4199071d19ecbd168abe17e29a87e9fe4066cf3a",
-      "reviewed_source_state": "Committed.",
-      "historical_piano_ledger_and_octave_review": "Exact generated Java regression after namespace normalization. Requires a bounded second ledger near a barline independently on both source planes."
+      "standalone_normalized_sha256": "4afecfb02e8e4c3e5020b7a594117e26de2fc19ec25166416aa175797ca1b545",
+      "reviewed_source_state": "committed-app-source",
+      "historical_piano_ledger_and_octave_review": "Exact generated Java regression after namespace normalization. Requires a bounded second ledger near a barline independently on both source planes.",
+      "opposed_shaft_and_axis_review": "Verify opposing shafts through an aligned third chord member. Require short ledger rules on both planes before using their axes for pitch and dot placement."
     },
     "RegionalStaffTail.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RegionalStaffTail.java",
@@ -35238,12 +35240,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpposedSecondTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpposedSecondTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "bbc608b047731f92887a4de075b0d6045d7b6499d26f5636f1c82d48edc0113a",
-      "source_normalized_sha256": "bbc608b047731f92887a4de075b0d6045d7b6499d26f5636f1c82d48edc0113a",
-      "standalone_sha256": "63325c3c060723225d1788f49551ddc84bfb3a0f1d95a80024f6dc6a85e5c82e",
-      "standalone_normalized_sha256": "63325c3c060723225d1788f49551ddc84bfb3a0f1d95a80024f6dc6a85e5c82e",
-      "reviewed_app_commit": "bb10f95dce8f6824b74991d6fe9bc34646122442",
-      "accuracy_review": "Use both shafts and opposed hollow/solid evidence to assign independent written durations. Port the same early-exit vertical rule and outward branch scans to both readers."
+      "source_sha256": "007f3d2cfd770d94103b79891f8aeb690ea109d09a8263f4cce6293b35d67801",
+      "source_normalized_sha256": "007f3d2cfd770d94103b79891f8aeb690ea109d09a8263f4cce6293b35d67801",
+      "standalone_sha256": "d672fb5259c0124f4367a70822c373e31ce1fb15c2dc6acebc55c45d982bb1ce",
+      "standalone_normalized_sha256": "d672fb5259c0124f4367a70822c373e31ce1fb15c2dc6acebc55c45d982bb1ce",
+      "reviewed_app_commit": "ab002c61b284d090919460b8825c57e9d1959273",
+      "accuracy_review": "Use both shafts and opposed hollow/solid evidence to assign independent written durations. Port the same early-exit vertical rule and outward branch scans to both readers.",
+      "reviewed_source_state": "committed-app-source",
+      "opposed_shaft_and_axis_review": "Verify opposing shafts through an aligned third chord member. Require short ledger rules on both planes before using their axes for pitch and dot placement."
     },
     "CompactStrokeOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactStrokeOwnershipTest.java",

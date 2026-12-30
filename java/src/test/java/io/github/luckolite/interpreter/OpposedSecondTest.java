@@ -73,4 +73,49 @@ public final class OpposedSecondTest {
         assertNull(new Voices(false, false).proof());
         assertNull(new Voices(true, true).proof());
     }
+
+    private List<?> aligned(boolean open, boolean original, boolean shaft) throws Exception {
+        var v = new Voices(open, false);
+        var end = v.body(54, 56, false);
+        if (original) v.raw = v.gray.clone();
+        if (!shaft) Arrays.fill(v.labels, 62 * W, H * W, (byte) 0);
+        var notes = new java.util.ArrayList<>();
+        int index = 0;
+        for (Object head : List.of(v.upper, v.lower, end)) {
+            boolean top = index == 0;
+            Object n = IncomingTieGridScenes.note(0, top ? 42 : 54, new int[]{38, 44, 56}[index],
+                    top ? 1 : 0, top ? 0 : 1, 5 - index++);
+            var read = n.getClass().getDeclaredMethod("event");
+            read.setAccessible(true);
+            notes.add(IncomingTieGridScenes.make("DetectedNote", read.invoke(n), head, 11f));
+        }
+        var align = OmrScoreInterpreter.class.getDeclaredMethod("alignDisplacedSeconds", List.class,
+                byte[].class, int.class, int.class, java.util.IdentityHashMap.class,
+                byte[].class, byte[].class);
+        align.setAccessible(true);
+        return (List<?>) align.invoke(null, notes, v.gray, W, H, null, v.labels, v.raw);
+    }
+
+    private static ScoreNoteEvent read(Object note) throws Exception {
+        var getter = note.getClass().getDeclaredMethod("event");
+        getter.setAccessible(true);
+        return (ScoreNoteEvent) getter.invoke(note);
+    }
+
+    @Test public void independentlySegmentedVoicesKeepTheUpperHalf() throws Exception {
+        var notes = aligned(true, true, true);
+        assertEquals(2, read(notes.get(0)).unbeamedDurationBeats(), 0f);
+        assertEquals(0, read(notes.get(0)).beamCount());
+        assertEquals(1, read(notes.get(0)).stemDirection());
+        for (int i : new int[]{1, 2}) {
+            assertEquals(1, read(notes.get(i)).unbeamedDurationBeats(), 0f);
+            assertEquals(-1, read(notes.get(i)).stemDirection());
+        }
+    }
+
+    @Test public void separateMasksStillRequireBothStemsAndOriginalBodies() throws Exception {
+        assertEquals(1, read(aligned(false, true, true).get(0)).beamCount());
+        assertEquals(1, read(aligned(true, false, true).get(0)).beamCount());
+        assertEquals(1, read(aligned(true, true, false).get(0)).beamCount());
+    }
 }

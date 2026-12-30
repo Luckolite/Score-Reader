@@ -107,4 +107,44 @@ public class ExpandedSecondLowerLedgerTest {
         for (int y = row - 1; y <= row + 1; y++)
             Arrays.fill(page, y * WIDTH + left, y * WIDTH + right + 1, (byte) 35);
     }
+
+    private static Object oval() throws Exception {
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var constructor = type.getDeclaredConstructors()[0];
+        constructor.setAccessible(true);
+        return constructor.newInstance(270, 65, 85, CY - 9, CY + 9, 75f, (float) CY);
+    }
+
+    private static boolean offset(byte[] prepared, byte[] source) throws Exception {
+        var head = oval();
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("secondLedgerAxis",
+                byte[].class, byte[].class, int.class, int.class, head.getClass(), float.class, float.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, prepared, source, WIDTH, HEIGHT, head, 85f, GAP);
+    }
+
+    @Test public void shiftedCenterNeedsTwoShortLedgerRulesOnBothImages() throws Exception {
+        byte[] ink = page(105, 127);
+        assertTrue(offset(ink, ink.clone()));
+        assertFalse(offset(ink, page(105, 120)));
+        assertFalse(offset(ink, page(98, 127)));
+        assertFalse(offset(ink, ink));
+        line(ink, 10, WIDTH - 10, 127);
+        assertFalse(offset(ink, ink.clone()));
+    }
+
+    @Test public void dotWindowUsesTheLineAndPreservesExistingChordAnchors() throws Exception {
+        var head = oval();
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("lineDotAnchor", head.getClass(),
+                head.getClass(), int.class, byte[].class, byte[].class, int.class, int.class, float.class);
+        method.setAccessible(true);
+        byte[] ink = page(105, 127);
+        Object corrected = method.invoke(null, head, head, 10, ink, ink.clone(), WIDTH, HEIGHT, GAP);
+        var center = head.getClass().getDeclaredMethod("centerY");
+        center.setAccessible(true);
+        assertTrue(Math.abs((float) center.invoke(corrected) - 127f) < .5f);
+        assertTrue(head == method.invoke(null, head, head, 11, ink, ink.clone(), WIDTH, HEIGHT, GAP));
+        assertTrue(head == method.invoke(null, head, head, 10, ink, page(105, 121), WIDTH, HEIGHT, GAP));
+        assertTrue(head == method.invoke(null, head, oval(), 10, ink, ink.clone(), WIDTH, HEIGHT, GAP));
+    }
 }
