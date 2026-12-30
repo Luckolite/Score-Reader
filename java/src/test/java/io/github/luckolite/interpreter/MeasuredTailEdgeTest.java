@@ -90,4 +90,19 @@ public class MeasuredTailEdgeTest {
         }
         assertFalse(OmrScoreInterpreter.inclinedDownHook(beam(false, 10), W, H, 100, 100, 140, 111, GAP, TILT));
     }
+    @Test public void shadedSpaceDotNeedsShortBackwardHook() {
+        for (int length : new int[]{0, 10, 42}) {
+            var ink = white();
+            Arrays.fill(ink, (byte) 149);
+            for (int x = 88; x <= 130; x++) {
+                for (int y = 38; y <= 44; y++) ink[(100 + y)*W + x] = 14;
+                if (x > 130 - length)
+                    for (int y = 31; y <= 35; y++) ink[(100 + y)*W + x] = 14;
+            }
+            assertFalse(OmrScoreInterpreter.inclinedDownHook(ink, W, H, 100, 100, 140, 106, GAP, 0));
+            dot(ink, 116, 100);
+            assertEquals(length == 10, OmrScoreInterpreter.inclinedDownHook(
+                    ink, W, H, 100, 100, 140, 106, GAP, 0));
+        }
+    }
 }

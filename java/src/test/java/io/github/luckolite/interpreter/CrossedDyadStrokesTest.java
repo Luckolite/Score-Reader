@@ -68,4 +68,38 @@ public final class CrossedDyadStrokesTest {
         Arrays.fill(labels, OmrMeasurePostProcessor.NOTEHEAD);
         assertFalse(passes(ink.clone()));
     }
+
+    private static boolean dotted(byte[] a, byte[] b, int width, int head) {
+        return OmrScoreInterpreter.dottedDyadCuts(a, b, WIDTH, HEIGHT,
+                STEM + 1, head, head + Math.round(1.5f*width), width);
+    }
+
+    private void dots(int count, float slope) {
+        int y = head + Math.round(2.1f * scale);
+        for (int i = 0; i < count; i++) {
+            int dx = Math.round((i - 1.5f) * .43f * scale);
+            int cx = STEM + 1 - scale / 2 + dx;
+            int cy = y + Math.round(slope * dx);
+            int r = Math.max(1, Math.round(.1f * scale));
+            for (int j = cy - r; j <= cy + r; j++)
+                Arrays.fill(ink, j*WIDTH + cx - r, j*WIDTH + cx + r + 1, (byte) 0);
+        }
+    }
+
+    @Test public void partialCutMaskRequiresDotsAndTwoIndependentPrintedCuts() {
+        draw(20, 2, .45);
+        dots(4, .18f);
+        var source = ink.clone();
+        assertTrue(dotted(ink, source, scale, head));
+        assertFalse(dotted(ink, ink, scale, head));
+        draw(20, 1, .45);
+        dots(4, .18f);
+        assertFalse(dotted(source, ink, scale, head));
+        draw(20, 2, .45);
+        dots(3, .18f);
+        assertFalse(dotted(ink, source, scale, head));
+        draw(20, 2, 0);
+        dots(4, 0);
+        assertFalse(dotted(ink, ink.clone(), scale, head));
+    }
 }

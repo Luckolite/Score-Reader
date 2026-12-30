@@ -61,4 +61,25 @@ public final class OpeningRuleOwnershipTest {
         assertFalse(CaptionedRepeatEdge.ownsQuarterRest(ink, source, 400, 240, 111, 120, 135, 52, 16));
         assertFalse(CaptionedRepeatEdge.ownsQuarterRest(ink, ink, 400, 240, 111, 120, 120, 52, 16));
     }
+
+    private static byte[] leaningClosingRule(boolean dots) {
+        byte[] flat = mirrored(dots), result = flat.clone();
+        for (int y = 87; y <= 153; y++) {
+            int shift = Math.round((y - 120) * .04f);
+            System.arraycopy(flat, y * 400 + 260, result, y * 400 + 260 + shift, 60);
+        }
+        return result;
+    }
+
+    @Test public void closingRepeatFollowsTheHeavyRailNearItsFoot() {
+        var a = leaningClosingRule(true);
+        assertFalse(CaptionedRepeatEdge.heavyOpening(mirrored(true), mirrored(true),
+                400, 240, 304, 120, 16, 294, 305, 138, 149));
+        assertTrue(CaptionedRepeatEdge.heavyOpening(a, a.clone(), 400, 240, 304, 120, 16, 294, 305, 138, 149));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(a, leaningClosingRule(false), 400, 240,
+                298, 120, 16, 294, 305, 138, 149));
+        assertFalse(CaptionedRepeatEdge.heavyOpening(a, a.clone(), 400, 240,
+                298, 120, 16, 300, 313, 138, 149));
+    }
+
 }

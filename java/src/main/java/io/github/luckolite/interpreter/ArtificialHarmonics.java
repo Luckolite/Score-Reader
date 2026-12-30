@@ -373,6 +373,20 @@ final class ArtificialHarmonics {
                     pairedTouch = upper;
                     break;
                 }
+            // On a measured third the upper chord head and the tie or cuts
+            // can enclose paper where a fourth's touch would otherwise lie.
+            if (pairedTouch == null && NoteOrnament.tremoloBeams(n.articulations()) > 0
+                    && notes.stream().anyMatch(upper ->
+                            upper.kind() == ScoreNoteEvent.Kind.PITCHED
+                            && upper.measureIndex() == n.measureIndex() && upper.staffIndex() == n.staffIndex()
+                            && upper.staffStep() - n.staffStep() == 2
+                            && upper.stemDirection() + n.stemDirection() != 0
+                            && NoteOrnament.tremoloBeams(upper.articulations())
+                                    == NoteOrnament.tremoloBeams(n.articulations())
+                            && Math.abs(upper.pageY() * h - (y - gap)) < .3f * gap
+                            && Math.abs(upper.positionInMeasure() - n.positionInMeasure())
+                                    * (m.right() - m.left()) * w < .35f * gap)) continue;
+
             if (pairedTouch != null && filledOpeningFourth(n, pairedTouch, notes, m, gray, original, w, h, gap))
                 continue;
             if (pairedTouch != null && sharedFilledStem(n, pairedTouch, notes, replacements,

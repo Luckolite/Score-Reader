@@ -13478,6 +13478,15 @@ final class OmrScoreInterpreter {
                     if (upper.minY > lower.minY) { lower = upper; upper = tip; }
                 } else { upper = null; break; }
             }
+            if (lower == null && (upper == null || upper.maxX - upper.minX + 1 <= .85f*w
+                    && upper.maxY - upper.minY + 1 <= 1.2f*w
+                    && base.minY - upper.maxY >= .21f*w && base.minY - upper.maxY <= w
+                    && !rejected.contains(upper))
+                    && dottedDyadCuts(gray, raw, width, height, base.maxX, base.minY, base.maxY, w)) {
+                if (upper != null) rejected.add(upper);
+                owners.addAll(parts);
+                continue;
+            }
             if (upper == null || !rightCutTip(upper, w) || base.minY - upper.maxY < .21f * w) continue;
             int bottom = lower == null ? upper.maxY : lower.maxY;
             if (lower == null) {
@@ -13560,12 +13569,49 @@ final class OmrScoreInterpreter {
     }
 
     private static boolean fourDots(byte[] a, int width, int x, int y, int w) {
+        return dotRows(a, width, x, y-Math.round(1.36f*w), y-Math.round(.78f*w), w, 0);
+    }
+
+    // Repeated articulation dots provide an independent check when just one
+    // fragment of a pair of measured strokes survives the mask.
+    static boolean dottedDyadCuts(byte[] gray, byte[] raw, int width, int height,
+            int right, int top, int bottom, int w) {
+        if (w < 11 || w > 48 || top < 3*w || bottom + 2*w >= height || right < 2*w
+                || right + w >= width || raw == gray || !sameRaster(gray, raw)
+                || gray.length != (long)width*height) return false;
+        int cx = right - w/2;
+        if (!dotRows(gray, width, cx, bottom + Math.round(.32f*w), bottom+w, w, 0)
+                && !dotRows(gray, width, cx, bottom + Math.round(.32f*w), bottom+w, w, .18f)
+                && !dotRows(gray, width, cx, bottom + Math.round(.32f*w), bottom+w, w, -.18f)) return false;
+        for (int x = right - Math.round(.32f*w); x <= right+1; x++) {
+            for (int shift = -Math.round(.2f*w); shift <= Math.round(.2f*w); shift++) {
+                int run = Math.round(1.55f*w), dark = 0;
+                for (int d = 1; d <= run; d++) {
+                    int i = (top-d)*width + x + Math.round(shift*d/(float)run);
+                    if ((gray[i]&255)<145 && (raw[i]&255)<145) dark++;
+                }
+                if (dark < .92f*run) continue;
+                for (int band=Math.round(.53f*w); band<=Math.round(.73f*w); band++) {
+                    for (int mid=top-Math.round(1.11f*w);mid<=top-Math.round(.74f*w);mid++) {
+                        for (int wing=Math.round(.25f*w);wing<=Math.round(.4f*w);wing++) {
+                            if (risingStemCut(gray,raw,width,x+Math.round(shift*.8f),wing,mid-band+1,mid)
+                                    && risingStemCut(gray,raw,width,x+Math.round(shift*.4f),wing,mid+1,mid+band))
+                                return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean dotRows(byte[] a, int width, int x, int first, int last, int w, float slope) {
         int rows=0;
-        for (int row=y-Math.round(1.36f*w); row<=y-Math.round(.78f*w); row++) {
+        for (int row=first; row<=last; row++) {
             int run=0, count=0;
             float previous=0, pitch=0, start=0;
             for (int col=x-w; col<=x+Math.round(1.18f*w); col++) {
-                if ((a[row*width+col]&255) < 145) { run++; continue; }
+                if ((a[(row+Math.round((col-x)*slope))*width+col]&255) < 145) { run++; continue; }
                 if (run==0) continue;
                 if (run < .11f*w || run > .38f*w) { count=-1; break; }
                 float center=col-(run+1)*.5f;
@@ -14484,7 +14530,7 @@ final class OmrScoreInterpreter {
             var a = notes.get(i);
             var b = notes.get(i + 1);
             if (a.staffCount() != 1 || b.staffCount() != 1 || a.measureIndex() != b.measureIndex()
-                    || a.beamCount() != 2 || b.beamCount() != 2 || a.stemDirection() != -1
+                    || (a.beamCount() != 2 && a.beamCount() != 1) || b.beamCount() != 2 || a.stemDirection() != -1
                     || b.stemDirection() > 0 || !regularDenseBeamHead(a) || !regularDenseBeamHead(b)
                     || a.tiedFromPrevious() || b.tiedFromPrevious()) continue;
             var left = printed.get(i).head;
@@ -14497,7 +14543,13 @@ final class OmrScoreInterpreter {
                     || i + 2 < notes.size() && a.measureIndex() == notes.get(i+2).measureIndex()
                             && printed.get(i+2).head.centerX - right.centerX < 1.5f * gap) continue;
             float slope = (right.centerY - left.centerY - (a.staffStep()-b.staffStep()) * gap * .5f) / dx;
-            if (Math.abs(slope) < .08f || !inclinedDownHook(gray, w, h, left.centerX,
+            // A single left beam can already be correct even when the dot
+            // in its space joined the rule. Require both descending stems.
+            if (a.beamCount() == 1) {
+                if (Math.abs(slope) >= .08f || b.stemDirection() != -1
+                        || (a.staffStep() & 1) == 0 || a.staffStep() - b.staffStep() != 1) continue;
+            } else if (Math.abs(slope) < .08f) continue;
+            if (!inclinedDownHook(gray, w, h, left.centerX,
                     left.centerY, right.centerX, right.centerY, gap, slope)
                     || !inclinedDownHook(raw, w, h, left.centerX, left.centerY,
                             right.centerX, right.centerY, gap, slope)) continue;
@@ -14513,15 +14565,18 @@ final class OmrScoreInterpreter {
         if (gap < 9 || gap > 24 || ax < gap * 2 || bx + gap >= w || ay < gap
                 || Math.max(ay, by) + gap * 6 >= h || Math.abs(slope) > .25f || bx - ax < gap * 2.8f
                 || bx - ax > gap * 5.4f) return false;
+        // Keep the margin test relative to local paper on shaded scans.
+        int threshold = Math.abs(slope) < .08f ? BeamInkThreshold.at(ink, w, h,
+                Math.round((ax + bx) * .5f), Math.round(ay), Math.round(ay + gap * 4), gap) - 20 : 145;
         int x0 = Math.round(ax + gap * .9f), x1 = Math.round(Math.min(ax + gap * 1.95f, bx - gap));
         int core = Math.round(gap * .1f), side = Math.round(gap * .38f);
         boolean dot = false;
         for (int x = x0; x <= x1 && !dot; x++) {
             int y = Math.round(ay + (x - ax) * slope);
             for (int j = y - Math.round(gap * .35f); j <= y + Math.round(gap * .22f); j++) {
-                if (grayInk(ink, w, x-core, x+core, j-core, j+core, 120) < (2*core+1)*(2*core+1)*.78f
-                        || (ink[j*w+x-side] & 255) < 160 || (ink[j*w+x+side] & 255) < 160
-                        || (ink[(j+side)*w+x] & 255) < 160) continue;
+                if (grayInk(ink, w, x-core, x+core, j-core, j+core, threshold - 25) < (2*core+1)*(2*core+1)*.78f
+                        || (ink[j*w+x-side] & 255) < threshold + 15 || (ink[j*w+x+side] & 255) < threshold + 15
+                        || (ink[(j+side)*w+x] & 255) < threshold + 15) continue;
                 dot = true;
                 break;
             }
@@ -14535,13 +14590,13 @@ final class OmrScoreInterpreter {
             int count = 0;
             for (int x = l + pad; x <= r - pad; x++) {
                 int y = Math.round(ay + offset + slope * (x - ax));
-                if ((ink[y*w+x] & 255) < 145) count++;
+                if ((ink[y*w+x] & 255) < threshold) count++;
             }
             if (offset >= gap * 3.1f) {
                 if (count >= (r-l-2*pad+1)*.88f) primary++;
             } else {
                 int y = Math.round(ay + offset + slope * (r - pad - ax));
-                if ((ink[y*w+r-pad] & 255) < 145 && count >= gap*.20f && count < gap*.85f) hook++;
+                if ((ink[y*w+r-pad] & 255) < threshold && count >= gap*.20f && count < gap*.85f) hook++;
             }
         }
         return primary >= gap*.42f && primary <= gap*.78f && hook >= gap*.27f;

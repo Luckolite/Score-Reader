@@ -433,4 +433,14 @@ public class ArtificialHarmonicsTest {
         assertEquals(2, ArtificialHarmonics.apply(symbols, prepared, prepared.clone(), width, height,
                 measures, notes, staffs).get(0).octaveShift());
     }
+
+    @Test public void aMeasuredThirdOwnsTheApparentTouchPocket() {
+        shape(true);
+        int cuts = NoteOrnament.withTremolo(0, 2);
+        var lower = note(0, Y).withStemDirection(1).withArticulations(cuts);
+        var upper = note(2, Y - G).withStemDirection(0).withArticulations(cuts);
+        assertEquals(0, apply(List.of(lower, upper)).get(0).octaveShift());
+        assertEquals(2, apply(List.of(lower)).get(0).octaveShift());
+    }
+
 }

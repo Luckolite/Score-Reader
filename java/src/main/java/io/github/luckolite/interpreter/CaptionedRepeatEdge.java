@@ -44,11 +44,14 @@ final class CaptionedRepeatEdge {
         // A closing repeat can extend into the next box when the divider
         // lands on the dots. Search from the mask for the reversed rail pair.
         var a = left > edge + gap ? null : find(prepared, w, h, edge, mid, gap, false);
-        boolean closing = !covers(a, left, right, gap) && x > edge + gap;
+        boolean closing = !covers(a, left, right, gap) && right >= edge - .18f * gap;
         if (closing) a = find(prepared, w, h, x, mid, gap, true);
-        if (!covers(a, left, right, gap)) return false;
+        if (!covers(a, left, right, gap)
+                && !(closing && localRail(a, prepared, w, left, right, top, bottom, gap))) return false;
         var b = find(source, w, h, closing ? x : edge, mid, gap, closing);
-        return covers(b, left, right, gap) && Math.abs(a.x - b.x) * w <= .16f * gap
+        return (covers(b, left, right, gap)
+                || closing && localRail(b, source, w, left, right, top, bottom, gap))
+                && Math.abs(a.x - b.x) * w <= .16f * gap
                 && Math.abs(a.staffCenter - b.staffCenter) <= .25f * gap
                 && Math.abs(a.dots.x - b.dots.x) <= .18f * gap;
     }
@@ -71,6 +74,33 @@ final class CaptionedRepeatEdge {
         return mark != null && x >= mark.x * width && x <= mark.dots.x
                 && Math.abs(y - mark.staffCenter) <= .35f * gap;
     }
+
+    // A slanted rule can shift relative to its measured center as it crosses
+    // the staff. At the mask, require a bounded run connected to the rail core.
+    private static boolean localRail(Witness mark, byte[] ink, int width,
+            int left, int right, int top, int bottom, float gap) {
+        if (mark == null || mark.heavyLeft < 0 || right - left > gap || bottom - top > gap
+                || left < mark.heavyLeft - .4f * gap || right > mark.heavyRight + .4f * gap) return false;
+        int core = (mark.heavyLeft + mark.heavyRight) / 2;
+        int mid = (left + right) / 2;
+        int radius = Math.round(.42f * gap), center = (top + bottom) / 2;
+        if (center < radius || center >= ink.length / width - radius || core < 2*gap || core >= width - 2*gap)
+            return false;
+        int hits = 0;
+        for (int y = center - radius; y <= center + radius; y++) {
+            int at = y * width;
+            if ((ink[at + core] & 255) >= 115) continue;
+            int start = core, end = core;
+            while (core - start <= gap && (ink[at + start - 1] & 255) < 115) start--;
+            while (end - core <= gap && (ink[at + end + 1] & 255) < 115) end++;
+            if (end - start + 1 >= .4f * gap && end - start + 1 <= 1.15f * gap
+                    && mid >= start && mid <= end
+                    && left >= start - .19f * gap && right <= end + .19f * gap
+                    && ++hits >= Math.max(2, Math.round(.18f * gap))) return true;
+        }
+        return false;
+    }
+
 
     private static boolean covers(Witness mark, int left, int right, float gap) {
         return mark != null && mark.heavyLeft >= 0 && left >= mark.heavyLeft - .19f * gap

@@ -1814,6 +1814,28 @@
     }
   },
   "files": {
+    "CrossedDyadStrokesTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
+      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CrossedDyadStrokesTest.java",
+      "source_sha256": "9166994e2238e4d8252b0f57d53a1a1f0bb373f490e5b1d08bf60470296cf941",
+      "source_normalized_sha256": "9166994e2238e4d8252b0f57d53a1a1f0bb373f490e5b1d08bf60470296cf941",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CrossedDyadStrokesTest.java",
+      "standalone_sha256": "cf1fd86ab8a3571af904b8b3d3f882977fcc79b484a01b1ec8ef582a24725db9",
+      "standalone_normalized_sha256": "cf1fd86ab8a3571af904b8b3d3f882977fcc79b484a01b1ec8ef582a24725db9"
+    },
+    "ArtificialHarmonicsTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
+      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ArtificialHarmonicsTest.java",
+      "source_sha256": "bc24050acef0fdca07804799998e913f8b94b70dd849536b8311b1e252741514",
+      "source_normalized_sha256": "bc24050acef0fdca07804799998e913f8b94b70dd849536b8311b1e252741514",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ArtificialHarmonicsTest.java",
+      "standalone_sha256": "ebb35b5d09f802496920b494d314790b592a80fd2b828c17e7acf67aa8d04528",
+      "standalone_normalized_sha256": "ebb35b5d09f802496920b494d314790b592a80fd2b828c17e7acf67aa8d04528"
+    },
     "IsolatedLedgerApertureTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check dual-plane upper aperture and neighboring ledger ownership before splitting heads or retaining rests.",
@@ -2052,15 +2074,16 @@
     "OpeningRuleOwnershipTest.java": {
       "license": "Apache-2.0",
       "review_note": "Require full containment within the heavy repeat bar and agreement on both rasters before rejecting a note mask.",
-      "reviewed_app_commit": "67075da981b75e80b293250c3d22e5e42cb3b972",
+      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningRuleOwnershipTest.java",
-      "source_sha256": "3be118b42a78b6977d66574fcb4741d58796506902915ff60928cce0c4543845",
-      "source_normalized_sha256": "3be118b42a78b6977d66574fcb4741d58796506902915ff60928cce0c4543845",
+      "source_sha256": "60e2c5fb5d059c97302dba525f437e0fc850623cbe1626645aea7ede9ae21986",
+      "source_normalized_sha256": "60e2c5fb5d059c97302dba525f437e0fc850623cbe1626645aea7ede9ae21986",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningRuleOwnershipTest.java",
-      "standalone_sha256": "d7118c5397e3fd7fc567487bf4f06f94d2403f862700d33a446e594dbab59eb8",
-      "standalone_normalized_sha256": "d7118c5397e3fd7fc567487bf4f06f94d2403f862700d33a446e594dbab59eb8",
+      "standalone_sha256": "725ee16b0a48ed250436a409b2ec89eeffadf9ea148aa838136ec612b4bc55da",
+      "standalone_normalized_sha256": "725ee16b0a48ed250436a409b2ec89eeffadf9ea148aa838136ec612b4bc55da",
       "stem_evidence_review": "Require both image layers to verify a closing repeat at a measure boundary.",
-      "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches."
+      "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches.",
+      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes."
     },
     "BowedGraceSlurTest.java": {
       "license": "Apache-2.0",
@@ -2807,12 +2830,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired staff endpoint and beam controls with matching source after namespace normalization.",
-      "source_sha256": "c7375deaa1d528c6733af73bb1df49a60e797519129d57f48b3398e1d3d2158e",
-      "source_normalized_sha256": "c7375deaa1d528c6733af73bb1df49a60e797519129d57f48b3398e1d3d2158e",
-      "standalone_sha256": "9093de81ddf221644807da4f7d36ac2e1fbcbffa7a72cde0745b773dd3a7844b",
-      "standalone_normalized_sha256": "9093de81ddf221644807da4f7d36ac2e1fbcbffa7a72cde0745b773dd3a7844b",
-      "reviewed_app_commit": "bc466c0f8b03f965a0d54f4c1d1cf1d075180cfe",
-      "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership."
+      "source_sha256": "9a14cceff64a44f92d9e5ed970f73eda871a477ff561fc25e611d5fb07450490",
+      "source_normalized_sha256": "9a14cceff64a44f92d9e5ed970f73eda871a477ff561fc25e611d5fb07450490",
+      "standalone_sha256": "a1ad61547c3418eb4194f00199f33a9883abf70957163f88c87ef608b6311e72",
+      "standalone_normalized_sha256": "a1ad61547c3418eb4194f00199f33a9883abf70957163f88c87ef608b6311e72",
+      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
+      "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
+      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes."
     },
     "StemOwnedBeamTipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemOwnedBeamTipTest.java",
@@ -6108,15 +6132,15 @@
         "scope": "Unbeamed artificial-harmonic repair. Production diffs match. Existing desktop adapter calls the shared recognizer."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArtificialHarmonics.java",
-      "source_sha256": "ddf4ac3d04c4a0dd7f3d4ff42c8db09018a0a0c48ad986580d7eb6315382a321",
-      "reviewed_app_commit": "21c4fd43bfa15ed33f9794c6b1073340ecf10289",
-      "source_normalized_sha256": "ddf4ac3d04c4a0dd7f3d4ff42c8db09018a0a0c48ad986580d7eb6315382a321",
+      "source_sha256": "f04addd3ed62e72aec56c6b47ee3eedef2b197d9c16e806424699a00613a4024",
+      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
+      "source_normalized_sha256": "f04addd3ed62e72aec56c6b47ee3eedef2b197d9c16e806424699a00613a4024",
       "reviewed_app_state": "Reviewed uncommitted app902 source on released app901; origin app commit retained.",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Keep paired hollow half notes when their registered contours agree on each available raster despite a weak rule-crossed diamond match.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ArtificialHarmonics.java",
-      "standalone_sha256": "d9c19830ba314eb7e1a7c05f9d8eb47b77ccf757a17f385493e29021bf596917",
-      "standalone_normalized_sha256": "d9c19830ba314eb7e1a7c05f9d8eb47b77ccf757a17f385493e29021bf596917",
+      "standalone_sha256": "5fd3c5df24ef1365bae56da8f5b0cc142aa6d593e0520aa53751a08748630dfc",
+      "standalone_normalized_sha256": "5fd3c5df24ef1365bae56da8f5b0cc142aa6d593e0520aa53751a08748630dfc",
       "current_source_review": "Conservative third-touch recognition and retained harmonic pitch offsets match. Standalone also retains its existing key-aware audio event projection. The combined audit sources match after normalizing line endings and the Java namespace.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -6139,7 +6163,8 @@
       "notation_review": "Protect filled chord members from diamond harmonic suppression with agreeing source and prepared ink.",
       "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads.",
       "opening_ink_review": "Apply the same outline and staff rule tests before enclosed-counter scanning.",
-      "unlabelled_touch_review": "Require inside and outside paper on each sloped side before assigning an unlabelled harmonic above a beamed upstem."
+      "unlabelled_touch_review": "Require inside and outside paper on each sloped side before assigning an unlabelled harmonic above a beamed upstem.",
+      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes."
     },
     "AttachedApproachBranches.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AttachedApproachBranches.java",
@@ -10796,15 +10821,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "05ff0f7da66e03a6e1e1261811fcc23cb547bc09d47e130f2516fd760accf9a2",
+      "source_sha256": "942a00db925002be0aea8545c7cb57137e6967f877e8e33f5fea2e373832fdb2",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "05ff0f7da66e03a6e1e1261811fcc23cb547bc09d47e130f2516fd760accf9a2",
+      "source_normalized_sha256": "942a00db925002be0aea8545c7cb57137e6967f877e8e33f5fea2e373832fdb2",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "cdf7befc94ee89a1622d1f8b80247c9bc2329a5e1ed94274449f30786e1adc28",
+      "standalone_sha256": "3d6ba26198506c616e514d9331133c138a0c2a0918ae5b31df144f2432d8f262",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "25ec8934688d66ffe69cc0418b601f77fe5af704",
+      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10815,7 +10840,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "cdf7befc94ee89a1622d1f8b80247c9bc2329a5e1ed94274449f30786e1adc28",
+      "standalone_normalized_sha256": "3d6ba26198506c616e514d9331133c138a0c2a0918ae5b31df144f2432d8f262",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11105,7 +11130,8 @@
       "curve_review": "Follow five printed lines before decoding a curved opening and require independent flat bowls and spines.",
       "isolated_header_review": "Require the three independent printed flat shapes, a clear terminal edge and confirmed staff points before accepting the cropped signature.",
       "tremolo_entry_review": "Check shared tremolo strokes, paired chord values and delayed entrance rests.",
-      "ledger_owner_review": "Check dual-plane upper aperture and neighboring ledger ownership before splitting heads or retaining rests."
+      "ledger_owner_review": "Check dual-plane upper aperture and neighboring ledger ownership before splitting heads or retaining rests.",
+      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -21213,14 +21239,14 @@
     },
     "CaptionedRepeatEdge.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatEdge.java",
-      "source_sha256": "1afb755971d7aad6edca9f0414eb17ec6e05c186815deaf7d1f895c6b22deef7",
-      "source_normalized_sha256": "1afb755971d7aad6edca9f0414eb17ec6e05c186815deaf7d1f895c6b22deef7",
+      "source_sha256": "f88e83da189d2b01cff90dec318d027486958af867870b13b94893ad4ce2043f",
+      "source_normalized_sha256": "f88e83da189d2b01cff90dec318d027486958af867870b13b94893ad4ce2043f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CaptionedRepeatEdge.java",
-      "standalone_sha256": "8ceba005c6f7ebc30725ae9e9378d6c8938893bb39d43ff3e8c48925deb99672",
-      "reviewed_app_commit": "67075da981b75e80b293250c3d22e5e42cb3b972",
+      "standalone_sha256": "40ba2b9136b7eb48e5f8e0d9cdcf7ef31ad1efb9b55230620487a3d2017a1af7",
+      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
       "license": "Apache-2.0",
       "review_note": "Shared repeat evidence and playback helper. The committed source matches after line ending and namespace normalization.",
-      "standalone_normalized_sha256": "8ceba005c6f7ebc30725ae9e9378d6c8938893bb39d43ff3e8c48925deb99672",
+      "standalone_normalized_sha256": "40ba2b9136b7eb48e5f8e0d9cdcf7ef31ad1efb9b55230620487a3d2017a1af7",
       "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves.",
       "notation_review": "Confirm repeat edge strokes against the gutter and dots on both rasters.",
       "reviewed_source_state": "committed-app-source",
@@ -21228,7 +21254,8 @@
       "glyph_ownership_review": "Require full containment within the heavy repeat bar and agreement on both rasters before rejecting a note mask.",
       "early_rule_review": "Reject isolated heads and thin stems before the two-layer repeat bar fit.",
       "stem_evidence_review": "Require both image layers to verify a closing repeat at a measure boundary.",
-      "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches."
+      "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches.",
+      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes."
     },
     "CaptionedRepeatOpeningMeter.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatOpeningMeter.java",
