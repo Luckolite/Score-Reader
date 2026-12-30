@@ -7588,6 +7588,9 @@ final class OmrScoreInterpreter {
                                     205);
                     if (FilledSparseBeamHead.rootedEnds(
                                     labels, gray, width, height, own, other, owner.gap)
+                            && (retained == null
+                                    || !FilledSparseBeamHead.continuingRule(
+                                            gray, width, height, own, other, owner.gap))
                             && (retained != null
                                     || !sparseCandidate
                                     || FilledSparseBeamHead.completeInterior(

@@ -92,6 +92,54 @@ final class FilledSparseBeamHead {
         return gap <= 1024 ? (int) Math.ceil(gap * .5f) : reach;
     }
 
+    /** A blurred staff may carry SYMBOL labels across both tips. Check the local
+     * ruling on either side before reclassifying two already detected heads. */
+    static boolean continuingRule(byte[] gray, int w, int h, int[] a, int[] b, float gap) {
+        if (a[0] > b[0]) return continuingRule(gray, w, h, b, a, gap);
+        int reach = Math.round(1.2f * gap), inset = Math.round(.55f * gap);
+        if (a[0] < reach || b[0] + reach >= w || b[0] - a[0] < 2 * inset + 1) return false;
+        float slope = (b[1] - a[1]) / (float) (b[0] - a[0]);
+        float left = ruleWeight(gray, w, h, a, slope, gap, a[0] - reach, a[0] - inset);
+        if (left == 0) return false;
+        float right = ruleWeight(gray, w, h, a, slope, gap, b[0] + inset, b[0] + reach);
+        if (right == 0) return false;
+        float middle = ruleWeight(gray, w, h, a, slope, gap, a[0] + inset, b[0] - inset);
+        return middle > 0 && Math.max(Math.abs(left - middle), Math.abs(right - middle)) <= .07f * gap;
+    }
+
+    private static float ruleWeight(byte[] gray, int w, int h, int[] a, float slope,
+            float gap, int start, int end) {
+        int count = 0, total = 0, radius = Math.round(gap * 2);
+        for (int x = start; x <= end; x++) {
+            int y = Math.round(a[1] + slope * (x - a[0]));
+            if (y < radius || y + radius >= h) return 0;
+            int prev = 0, mid = 0;
+            float last = 0;
+            for (int k = -radius; k < radius; k++) {
+                if ((gray[(y + k) * w + x] & 255) >= 165) continue;
+                int top = k;
+                while (k < radius && (gray[(y + k) * w + x] & 255) < 165) k++;
+                int size = k - top;
+                if (size < 2) continue;
+                float center = (top + k - 1) * .5f;
+                boolean matches = prev >= 2 && Math.max(size, prev) <= .42f * gap
+                        && Math.abs(size - prev) <= .15f * gap
+                        && Math.abs(center - last - gap) <= .2f * gap;
+                if (mid != 0) {
+                    if (matches) {
+                        count++;
+                        total += mid;
+                    }
+                    break;
+                }
+                if (matches && Math.abs(center) <= .45f * gap) mid = size;
+                prev = size;
+                last = center;
+            }
+        }
+        return count * 4 >= 3 * (end - start + 1) ? (float) total / count : 0;
+    }
+
     static boolean rootedEnds(
             byte[] labels, byte[] gray, int w, int h, int[] a, int[] b, float gap) {
         if (labels == null

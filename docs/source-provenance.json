@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "ContinuingRuleTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check local staff ruling across both tips before promoting retained noteheads into a sparse beam.",
+      "reviewed_app_commit": "484d95562c43939e0975b48612e4d938339ba3b1",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ContinuingRuleTest.java",
+      "source_sha256": "cee44b41ff5963d5edd6f93a289bee296e951a3616e48d07d7f0fc2ee91b593b",
+      "source_normalized_sha256": "cee44b41ff5963d5edd6f93a289bee296e951a3616e48d07d7f0fc2ee91b593b",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ContinuingRuleTest.java",
+      "standalone_sha256": "5b8e4a62daf039024a08a68c8b0fe6185d86807ca65586ee08c6236a6c805c6f",
+      "standalone_normalized_sha256": "5b8e4a62daf039024a08a68c8b0fe6185d86807ca65586ee08c6236a6c805c6f"
+    },
     "BareRuledTipTest.java": {
       "license": "Apache-2.0",
       "review_note": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence.",
@@ -7815,16 +7826,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FilledSparseBeamHead.java",
       "license": "Apache-2.0",
       "origin": "Original project helper, first port in this reviewed working tree.",
-      "source_sha256": "91701395b304b21c49e8cd5ddfe51082a2d47ed2797f5215ffd83ac2bb6d0059",
-      "source_normalized_sha256": "91701395b304b21c49e8cd5ddfe51082a2d47ed2797f5215ffd83ac2bb6d0059",
-      "standalone_sha256": "a63a6397b15217509a1198fb9a58e6bffdccd395c9e58afd0799521b618293bc",
+      "source_sha256": "689d4f0f90c8d7d334123850b0996bfa43eaa350cdb536ac075d06499f269b32",
+      "source_normalized_sha256": "689d4f0f90c8d7d334123850b0996bfa43eaa350cdb536ac075d06499f269b32",
+      "standalone_sha256": "5ac4a6936601addbbaf696bbcc55e7a67fa9b328f6e5b2e9e7cbd51025fb77bb",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Recover a faint filled head only with its owned shaft and an independently complete rooted donor beam, bounded coarse-grid phase refinement and one coherent corroborated ink path. Require independently complete sparse-head interior sectors and rooted rail ends before ordinary two-head recovery; preserve broken filled ovals while rejecting hooks and hollow halves. Separate a detached slur from two independently proved terminal rails using an exact strict-shaft recount. Fifty-six original procedural regressions; no song predicates, private score pixels, weights or wire-layout changes.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/FilledSparseBeamHead.java",
-      "standalone_normalized_sha256": "a63a6397b15217509a1198fb9a58e6bffdccd395c9e58afd0799521b618293bc",
-      "reviewed_app_commit": "78d67949000dcfda23728a3da5836cc618d8b646",
+      "standalone_normalized_sha256": "5ac4a6936601addbbaf696bbcc55e7a67fa9b328f6e5b2e9e7cbd51025fb77bb",
+      "reviewed_app_commit": "484d95562c43939e0975b48612e4d938339ba3b1",
       "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
-      "sparse_cap_review": "Check sparse beam caps on the connected path before using them as rhythm evidence."
+      "sparse_cap_review": "Check sparse beam caps on the connected path before using them as rhythm evidence.",
+      "stroke_review": "Check local staff ruling across both tips before promoting retained noteheads into a sparse beam."
     },
     "FilledTurnRibbon.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/FilledTurnRibbon.java",
@@ -10476,15 +10488,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "2b63a6af8c4c1739c1c035243814204a67dcd9c5e69624263ac4b7c38ce3ab29",
+      "source_sha256": "7ed7b1015585ea73f6106b9b289bdba82605bbe73248cfd98fdc56578eb97dff",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "2b63a6af8c4c1739c1c035243814204a67dcd9c5e69624263ac4b7c38ce3ab29",
+      "source_normalized_sha256": "7ed7b1015585ea73f6106b9b289bdba82605bbe73248cfd98fdc56578eb97dff",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "8b229d69b628c14d0d5c3a130e69fd1c347fd1c7cba70a6c08d182916cbd5f10",
+      "standalone_sha256": "5fadb02d1e5a8a23815a90b29e5574586ec7e129428826f8b47f08f329a7d957",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "bf97ac6630ff78c6df01db1a030a7302424f3da1",
+      "reviewed_app_commit": "484d95562c43939e0975b48612e4d938339ba3b1",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10495,7 +10507,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "8b229d69b628c14d0d5c3a130e69fd1c347fd1c7cba70a6c08d182916cbd5f10",
+      "standalone_normalized_sha256": "5fadb02d1e5a8a23815a90b29e5574586ec7e129428826f8b47f08f329a7d957",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10767,7 +10779,8 @@
       "opening_ink_review": "Check both exposures for nested curved fragments before assigning chord dots or independent attacks.",
       "sparse_cap_review": "Check sparse beam caps on the connected path before using them as rhythm evidence.",
       "camera_divider_review": "Check exact label ties on unit-scale axes and exposed stems plus leaning barline ink at the original mask center.",
-      "beam_ownership_review": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence."
+      "beam_ownership_review": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence.",
+      "stroke_review": "Check local staff ruling across both tips before promoting retained noteheads into a sparse beam."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
