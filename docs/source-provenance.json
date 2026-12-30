@@ -1852,13 +1852,14 @@
     "CrossedDyadStrokesTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
-      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
+      "reviewed_app_commit": "e59d635102e036ab90022f37ba7149eacf94a3a6",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CrossedDyadStrokesTest.java",
-      "source_sha256": "9166994e2238e4d8252b0f57d53a1a1f0bb373f490e5b1d08bf60470296cf941",
-      "source_normalized_sha256": "9166994e2238e4d8252b0f57d53a1a1f0bb373f490e5b1d08bf60470296cf941",
+      "source_sha256": "4754ffee8c75091a26fa47f395f707a81742a664612b79a4a555d40b91541984",
+      "source_normalized_sha256": "4754ffee8c75091a26fa47f395f707a81742a664612b79a4a555d40b91541984",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CrossedDyadStrokesTest.java",
-      "standalone_sha256": "cf1fd86ab8a3571af904b8b3d3f882977fcc79b484a01b1ec8ef582a24725db9",
-      "standalone_normalized_sha256": "cf1fd86ab8a3571af904b8b3d3f882977fcc79b484a01b1ec8ef582a24725db9"
+      "standalone_sha256": "c545d08cdba5210cb6ecaf7f4d9f0e3864da71f5b59f5c1f22c2958f56cb9ee2",
+      "standalone_normalized_sha256": "c545d08cdba5210cb6ecaf7f4d9f0e3864da71f5b59f5c1f22c2958f56cb9ee2",
+      "dyad_stroke_review": "Check dyad stem slashes, repeated hooks, paired dark cores and barline continuity."
     },
     "ArtificialHarmonicsTest.java": {
       "license": "Apache-2.0",
@@ -2871,16 +2872,17 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired staff endpoint and beam controls with matching source after namespace normalization.",
-      "source_sha256": "29194dd27323f56c0814b875f171f29559bbba3d6fe7a1c8668e0fa4ea28a80d",
-      "source_normalized_sha256": "29194dd27323f56c0814b875f171f29559bbba3d6fe7a1c8668e0fa4ea28a80d",
-      "standalone_sha256": "ba564d882d34b100202898dd2e02685f1b2856e7507f0473b458c2e3ed03be26",
-      "standalone_normalized_sha256": "ba564d882d34b100202898dd2e02685f1b2856e7507f0473b458c2e3ed03be26",
-      "reviewed_app_commit": "d8d930c3e91e5029f5d989a20b627bddfc0c631e",
+      "source_sha256": "d16443d67b0501e84ee00e03e37eca1d9fdc1a96782b22a36145f4c904fa4546",
+      "source_normalized_sha256": "d16443d67b0501e84ee00e03e37eca1d9fdc1a96782b22a36145f4c904fa4546",
+      "standalone_sha256": "8e8e598fee0f455ff7f032e29cc26f5d62d456c8085c9de5aa5d8343cf884236",
+      "standalone_normalized_sha256": "8e8e598fee0f455ff7f032e29cc26f5d62d456c8085c9de5aa5d8343cf884236",
+      "reviewed_app_commit": "e59d635102e036ab90022f37ba7149eacf94a3a6",
       "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
       "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
       "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership.",
       "tilted_shaft_review": "Check both images for tilted shafts, broken beams and paired articulation marks.",
-      "projected_attack_review": "Check local rule centers, shared stem axes and repeated beamed attacks."
+      "projected_attack_review": "Check local rule centers, shared stem axes and repeated beamed attacks.",
+      "dyad_stroke_review": "Check dyad stem slashes, repeated hooks, paired dark cores and barline continuity."
     },
     "StemOwnedBeamTipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemOwnedBeamTipTest.java",
@@ -10870,15 +10872,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "a83d6f4847582761d531dcfd357196289267de42a6c93d9a22fcf49ee72277bf",
+      "source_sha256": "70b24b46aa93327835da52cb2087c76b9c6f00817c69b37123dd110ba98b09b5",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "a83d6f4847582761d531dcfd357196289267de42a6c93d9a22fcf49ee72277bf",
+      "source_normalized_sha256": "70b24b46aa93327835da52cb2087c76b9c6f00817c69b37123dd110ba98b09b5",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "d3e96ec5be07c3f9b247bb28d3c75c41f7b9a544c7851d263430dcf859d08aef",
+      "standalone_sha256": "84a9ccb6fa6756c8adf8f530375d97a8c0637515d7894ad044f53b356a4ebcea",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "d8d930c3e91e5029f5d989a20b627bddfc0c631e",
+      "reviewed_app_commit": "e59d635102e036ab90022f37ba7149eacf94a3a6",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10889,7 +10891,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "d3e96ec5be07c3f9b247bb28d3c75c41f7b9a544c7851d263430dcf859d08aef",
+      "standalone_normalized_sha256": "84a9ccb6fa6756c8adf8f530375d97a8c0637515d7894ad044f53b356a4ebcea",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11187,7 +11189,8 @@
       "curved_center_review": "Check matched rule centers before replacing a straight extrapolation on a curved staff.",
       "tilted_shaft_review": "Check both images for tilted shafts, broken beams and paired articulation marks.",
       "repeat_shaft_review": "Check repeat borders and shaft ownership before accepting dots, tremolo fragments or a second beam.",
-      "projected_attack_review": "Check local rule centers, shared stem axes and repeated beamed attacks."
+      "projected_attack_review": "Check local rule centers, shared stem axes and repeated beamed attacks.",
+      "dyad_stroke_review": "Check dyad stem slashes, repeated hooks, paired dark cores and barline continuity."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -19371,13 +19374,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RetainedStackLobeOriginalTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RetainedStackLobeOriginalTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "c8ee9fe3e17dd3b7e3219ad45943641baceb4e76c6949a4e7b4c4c0b8871b95d",
-      "source_normalized_sha256": "c8ee9fe3e17dd3b7e3219ad45943641baceb4e76c6949a4e7b4c4c0b8871b95d",
+      "source_sha256": "f0c7fbe31ac36b7a9e6eb611467a72449328056acd36169887a83409d172eb81",
+      "source_normalized_sha256": "f0c7fbe31ac36b7a9e6eb611467a72449328056acd36169887a83409d172eb81",
       "review_note": "Paired original regression tests for unsupported hollow fragments and true chord owners.",
-      "standalone_sha256": "da3ce4a764fd6a2ceb09d928576f6f22940462638e82eaecf0cc1f2ef0d020ad",
-      "standalone_normalized_sha256": "da3ce4a764fd6a2ceb09d928576f6f22940462638e82eaecf0cc1f2ef0d020ad",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
-      "upstream_ownership_review": "Both packages verify the same original compressed-stack fixture."
+      "standalone_sha256": "6ba2b7c09b7392acc64643d994c224455a6357721e8003462b76b3bbebf5f3b7",
+      "standalone_normalized_sha256": "6ba2b7c09b7392acc64643d994c224455a6357721e8003462b76b3bbebf5f3b7",
+      "reviewed_app_commit": "e59d635102e036ab90022f37ba7149eacf94a3a6",
+      "upstream_ownership_review": "Both packages verify the same original compressed-stack fixture.",
+      "dyad_stroke_review": "Check dyad stem slashes, repeated hooks, paired dark cores and barline continuity."
     },
     "LedgerHalfUnisonOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerHalfUnisonOriginalTest.java",

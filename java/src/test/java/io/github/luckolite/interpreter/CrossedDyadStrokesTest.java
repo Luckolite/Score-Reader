@@ -102,4 +102,58 @@ public final class CrossedDyadStrokesTest {
         dots(4, 0);
         assertFalse(dotted(ink, ink.clone(), scale, head));
     }
+
+    @Test public void measuredShaftJoinsIndependentMasksOnlyAtTheSlashes() throws Exception {
+        draw(20, 2, .45);
+        dots(4, 0);
+        for (int y=head; y<=head+28; y++) ink[y*WIDTH+STEM]=20;
+        var raw=ink.clone();
+        assertTrue(separate(raw, STEM));
+        assertFalse(separate(raw, STEM-5));
+        for (int y=head+11; y<=head+18; y++) raw[y*WIDTH+STEM]=(byte)230;
+        assertFalse(separate(raw, STEM));
+    }
+
+    @Test public void ledgerPartnerNeedsBothLinesOnBothImages() throws Exception {
+        Arrays.fill(ink,(byte)230);
+        for (int line=30; line<=90; line+=15) Arrays.fill(ink,line*WIDTH,line*WIDTH+WIDTH,(byte)20);
+        for (int line : new int[]{105,120}) Arrays.fill(ink,line*WIDTH+49,line*WIDTH+82,(byte)20);
+        var raw=ink.clone();
+        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var create=component.getDeclaredConstructors()[0];
+        create.setAccessible(true);
+        var note=Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote");
+        var detect=note.getDeclaredConstructors()[0];
+        detect.setAccessible(true);
+        var a=detect.newInstance(new ScoreNoteEvent(0,.3f,0,0,1,.5f,false,0,0),
+                create.newInstance(220,56,75,83,97,65f,90f),15f);
+        var b=detect.newInstance(new ScoreNoteEvent(0,.3f,-2,0,1,.7f,false,0,0),
+                create.newInstance(220,56,75,121,135,65f,127.5f),15f);
+        var method=OmrScoreInterpreter.class.getDeclaredMethod("printedLedgerPartner",
+                note,note,byte[].class,byte[].class,int.class,int.class);
+        method.setAccessible(true);
+        assertEquals(-5,method.invoke(null,a,b,ink,raw,WIDTH,HEIGHT));
+        Arrays.fill(raw,120*WIDTH,121*WIDTH,(byte)230);
+        assertEquals(0,method.invoke(null,a,b,ink,raw,WIDTH,HEIGHT));
+    }
+
+    private boolean separate(byte[] raw, int markX) throws Exception {
+        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var create=component.getDeclaredConstructors()[0];
+        create.setAccessible(true);
+        var mark=create.newInstance(136, markX-7, markX+7, TOP, bottom, (float)markX, (TOP+bottom)*.5f);
+        var a=create.newInstance(220, 56, 75, head, head+14, 65f, head+7f);
+        var b=create.newInstance(220, 56, 75, head+19, head+33, 65f, head+26f);
+        var group=java.lang.reflect.Array.newInstance(component,2);
+        java.lang.reflect.Array.set(group,0,a);
+        java.lang.reflect.Array.set(group,1,b);
+        var method=OmrScoreInterpreter.class.getDeclaredMethod("separateDyadCuts",byte[].class,
+                byte[].class,int.class,int.class,component,component,group.getClass(),int.class,
+                float.class,java.util.Map.class);
+        method.setAccessible(true);
+        var owners=new java.util.IdentityHashMap<>();
+        boolean owned=(boolean)method.invoke(null, ink,raw,WIDTH,HEIGHT,mark,a,group,0,14f,owners);
+        assertEquals(owned ? 2 : 0,owners.size());
+        return owned;
+    }
 }

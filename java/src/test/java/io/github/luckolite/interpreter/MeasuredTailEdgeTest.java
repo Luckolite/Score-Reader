@@ -165,5 +165,36 @@ public class MeasuredTailEdgeTest {
             assertEquals(beats[i], ScoreNoteTiming.beatInMeasure(events.get(i), events, 2), 1e-6);
             assertEquals(original.get(i).withPositionInMeasure(events.get(i).positionInMeasure()), events.get(i));
         }
+
+        // A repeated descent is only corroboration. Require the dot and
+        // a secondary hook, rather than a second rail, in both planes.
+        method = OmrScoreInterpreter.class.getDeclaredMethod("inclinedHookPairs", List.class,
+                List.class, byte[].class, byte[].class, int.class, int.class,
+                java.util.IdentityHashMap.class, java.util.IdentityHashMap.class);
+        method.setAccessible(true);
+        var admissions = new java.util.IdentityHashMap<>();
+        var routes = new java.util.IdentityHashMap<>();
+        var expected = List.copyOf(events);
+        events.set(4, events.get(4).withBeamDotsAndStem(2, 0, -1, 0));
+        var before = List.copyOf(events);
+        var pair = white();
+        for (int y = 138; y <= 144; y++) Arrays.fill(pair, y*W+153, y*W+192, (byte)14);
+        for (int y = 131; y <= 135; y++) Arrays.fill(pair, y*W+182, y*W+192, (byte)14);
+        for (int y = 99; y <= 101; y++) Arrays.fill(pair, y*W+177, y*W+180, (byte)14);
+        pair[99*W+177] = pair[101*W+179] = (byte)247;
+        var weak = pair.clone();
+        weak[101*W+177] = (byte)247;
+        var rail = pair.clone();
+        for (int y = 131; y <= 135; y++) Arrays.fill(rail, y*W+153, y*W+182, (byte)14);
+        for (byte[] raw : new byte[][] {weak, rail}) {
+            method.invoke(null, printed, events, pair, raw, W, H, admissions, routes);
+            assertEquals(before, events);
+        }
+        events.set(0, events.get(0).withBeamDotsAndStem(1, 0, 1, 0));
+        method.invoke(null, printed, events, pair, pair.clone(), W, H, admissions, routes);
+        assertEquals(before.get(4), events.get(4));
+        events.set(0, before.get(0));
+        method.invoke(null, printed, events, pair, pair.clone(), W, H, admissions, routes);
+        assertEquals(expected, events);
     }
 }

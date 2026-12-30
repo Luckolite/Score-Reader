@@ -483,4 +483,53 @@ public class RetainedStackLobeOriginalTest {
         ambiguous.bind(20, true);
         assertEquals(1, ambiguous.split().size());
     }
+
+    @Test public void splitSolidBridgeOnlyWithTwoMatchingDarkCores() throws Exception {
+        Scene scene = new Scene(0, false);
+        Arrays.fill(scene.labels, (byte) 0);
+        Arrays.fill(scene.gray, (byte) 255);
+        for (int y = 113; y <= 143; y++) {
+            int half = y == 128 ? 5 : 8;
+            Arrays.fill(scene.labels, y * scene.w + 170, y * scene.w + 191, (byte) 2);
+            Arrays.fill(scene.gray, y * scene.w + 170, y * scene.w + 191, (byte) 40);
+            Arrays.fill(scene.gray, y * scene.w + 180 - half, y * scene.w + 181 + half, (byte) 8);
+        }
+        var head = scene.head();
+        var split = OmrScoreInterpreter.class.getDeclaredMethod("darkCoreThird",
+                byte[].class, byte[].class, byte[].class, int.class, int.class,
+                head.getClass(), List.class, ExactComponentMembers.Collector.class);
+        split.setAccessible(true);
+        byte[] other = scene.gray.clone();
+        var frames = List.of(scene.staff());
+        assertEquals(2, ((List<?>) split.invoke(null, scene.labels, scene.gray, other, scene.w, scene.h,
+                head, frames, null)).size());
+        Arrays.fill(other, 128 * scene.w + 172, 128 * scene.w + 189, (byte) 8);
+        assertTrue(((List<?>) split.invoke(null, scene.labels, scene.gray, other, scene.w, scene.h,
+                head, frames, null)).isEmpty());
+        assertTrue(((List<?>) split.invoke(null, scene.labels, other, other.clone(), scene.w, scene.h,
+                head, frames, null)).isEmpty());
+    }
+
+    @Test public void requireAContinuousDividerBetweenBarsToExcludeAFlat() throws Exception {
+        Scene s = new Scene(0, false);
+        Arrays.fill(s.labels, (byte) 0);
+        Arrays.fill(s.gray, (byte) 255);
+        for (int y = 80; y <= 144; y++) {
+            int x = 180 + Math.round((y - 112) * .1f);
+            Arrays.fill(s.gray, y * s.w + x - 1, y * s.w + x + 2, (byte) 30);
+            if (y >= 93 && y <= 131)
+                Arrays.fill(s.labels, y * s.w + x - 1, y * s.w + x + 2, (byte) 2);
+        }
+        Object fragment = s.head();
+        var test = OmrScoreInterpreter.class.getDeclaredMethod("separatorFragment", byte[].class,
+                byte[].class, int.class, int.class, fragment.getClass(), float.class, List.class);
+        test.setAccessible(true);
+        var bars = List.of(new MeasureRegion(.1f, .48f, .1f, .8f), new MeasureRegion(.52f, .9f, .1f, .8f));
+        assertTrue((boolean) test.invoke(null, s.gray, s.gray.clone(), s.w, s.h, fragment, 16f, bars));
+        assertFalse((boolean) test.invoke(null, s.gray, s.gray.clone(), s.w, s.h, fragment, 16f,
+                List.of(new MeasureRegion(.1f, .9f, .1f, .8f))));
+        byte[] clipped = s.gray.clone();
+        Arrays.fill(clipped, 132 * s.w, 145 * s.w, (byte) 255);
+        assertFalse((boolean) test.invoke(null, s.gray, clipped, s.w, s.h, fragment, 16f, bars));
+    }
 }
