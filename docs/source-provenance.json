@@ -38153,10 +38153,10 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AndroidPrintedPage.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "3bbbf64c8c1a4d0f6541d2873ec82b40bcc8dc5408d9e460c153a6981734c3aa",
-      "source_normalized_sha256": "9c147aca6ad13d5b7d7ce8ca220e47ab42b4ee3bf0eee804d20baf05ed506071",
-      "review_note": "Android exposes selected V4 note, rhythm and tempo advisory bars through Chaquopy, preserving the previous optional note-only metadata route and leaving guide bytes unchanged.",
-      "reviewed_app_commit": "14f941d932b88cdfe9cc6bd8ea872104ec170449"
+      "source_sha256": "891f82206725a4a18172ca5ea4a67f4f0e3c6980e7f01cea314ab61e94df0396",
+      "source_normalized_sha256": "891f82206725a4a18172ca5ea4a67f4f0e3c6980e7f01cea314ab61e94df0396",
+      "review_note": "Android exposes selected V4 note, rhythm and tempo advisory bars through Chaquopy, preserving the previous optional note-only metadata route and leaving guide bytes unchanged. AndroidPrintedPage now observes tile and decoding progress from PrintedPageHost for ReaderScanOverlay. PrintedReaderInstrumentedTest checks both stages. This Android-only observer leaves inference and standalone decoding unchanged.",
+      "reviewed_app_commit": "0427921fbc0b883a257c13bb17d9ea81dc6972ae"
     },
     "ContextualPrintedConversion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContextualPrintedConversion.java",
