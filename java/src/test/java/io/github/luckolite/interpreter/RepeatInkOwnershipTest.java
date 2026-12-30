@@ -61,4 +61,19 @@ public class RepeatInkOwnershipTest {
         assertTrue(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 220, 104, 16));
         assertFalse(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 199, 120, 16));
     }
+
+    @Test public void broadInnerRailNeedsBothStrokesAcrossTheStaff() {
+        var ink = paper();
+        for (int y = 80; y <= 144; y += 16) Arrays.fill(ink, y * W + 100, y * W + 257, (byte) 0);
+        for (int y : new int[]{104, 120}) for (int dy = -2; dy <= 2; dy++)
+            Arrays.fill(ink, (y + dy) * W + 218, (y + dy) * W + 223, (byte) 0);
+        for (int y = 80; y <= 144; y++) {
+            Arrays.fill(ink, y * W + 237, y * W + 241, (byte) 0);
+            Arrays.fill(ink, y * W + 244, y * W + 256, (byte) 0);
+        }
+        assertTrue(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 220, 120, 16));
+        assertFalse(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 219, 120, 16));
+        for (int y = 81; y <= 89; y++) Arrays.fill(ink, y * W + 237, y * W + 241, (byte) 255);
+        assertFalse(PrintedRepeatGlyphs.outgoingDot(ink, W, H, 220, 120, 16));
+    }
 }

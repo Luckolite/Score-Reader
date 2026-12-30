@@ -142,4 +142,47 @@ public class PaperTailStemTest {
         assertArrayEquals(before, gray);
         assertArrayEquals(mask, labels);
     }
+
+    @Test public void touchingLetteringNeedsTwoRailsAndASemanticEndpoint() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        draw(79, 81, 50, 114, 1);
+        draw(82, 114, 106, 114, 5);
+        gray[115 * W + 80] = (byte) 185;
+        draw(81, 83, 115, 116, 5);
+        draw(78, 90, 117, 135, 5);
+        assertEquals(135, trim(135)[1]);
+        draw(82, 114, 92, 101, 5);
+        assertEquals(114, trim(135)[1]);
+        draw(79, 81, 122, 128, 1);
+        assertEquals(135, trim(135)[1]);
+    }
+
+    private boolean onFlag(byte[] raw) throws Exception {
+        var head = IncomingTieGridScenes.make("Component", 180, 80, 98, 45, 60, 89f, 52f);
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
+        ctor.setAccessible(true);
+        var staff = ctor.newInstance(40f, 104f, 16f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("ruleInsideDownFlag",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, head.getClass(), type, int[].class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, labels, gray, raw, W, H, head, staff, new int[]{1, 1, 88, 80, 116, 1});
+    }
+
+    @Test public void theTwoWingsMustBeRuleInkOnBothPlanes() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        draw(6, 180, 87, 89, 4);
+        draw(79, 81, 50, 116, 1);
+        assertFalse(onFlag(gray.clone()));
+        for (int y = 92; y <= 114; y++) {
+            int x = 80 + Math.min(16, 116 - y);
+            draw(x, x + 3, y, y, 5);
+        }
+        assertTrue(onFlag(gray.clone()));
+        var raw = gray.clone();
+        for (int y = 82; y <= 94; y++) raw[y * W + 72] = 0;
+        assertFalse(onFlag(raw));
+        draw(70, 90, 85, 91, 5);
+        assertFalse(onFlag(gray.clone()));
+    }
 }

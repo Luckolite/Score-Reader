@@ -3649,9 +3649,11 @@ final class OmrScoreInterpreter {
             if (!unpitched && beamCount >= 2 && tremolo.length == 6 && tremolo[1] == 0 && tremolo[5] == -1
                     && longCurveOnStrokeRule(gray, annotationGray, width, height, tremolo[3], tremolo[2], localGap))
                 tremolo = new int[] {0, 0};
-            if (!unpitched && beamCount >= 2 && tremolo.length == 6 && tremolo[1] == 0
+            if (!unpitched && tremolo.length == 6
+                    && (beamCount == 1 ? ruleInsideDownFlag(labels, gray, annotationGray, width, height,
+                            head, physicalStaff, tremolo) : beamCount >= 2 && tremolo[1] == 0
                     && crossedInnerStaffRule(gray, annotationGray, width, height, head,
-                            physicalStaff, tremolo))
+                            physicalStaff, tremolo)))
                 tremolo = new int[] {0, 0};
             if (!unpitched && (beamCount > 0 || tremolo[0] > 0) && physicalStaff != null
                     && !attachedTremolos.containsKey(head) && !flaggedTremolos.containsKey(head)
@@ -80048,7 +80050,13 @@ final class OmrScoreInterpreter {
                     CappedStemBeam.extend(
                             gray, width, height, attached, head.centerY, gap, stemThreshold);
         attached = stemBelowDetachedBow(gray, width, height, head, gap, attached);
+        int[] beforeTail = attached;
         attached = stemBeforePaperTail(labels, gray, width, height, head, gap, attached);
+        // Only constrain the window when this exact beam endpoint survives
+        // later shaft arbitration, including the opposing voice override.
+        int[] clipped = beforeTail != attached && attached[2] == 1
+                && beforeTail[1] - head.centerY <= 7 * gap
+                && (gray[(attached[1] + 1) * width + attached[0]] & 255) < 205 ? attached : null;
         attached = stemToReturningFlag(labels, gray, width, height, head, gap, attached);
         if (voiceStem == null && faintStem == null && !smallHead)
             attached =
@@ -80074,7 +80082,7 @@ final class OmrScoreInterpreter {
                     labels, gray, width, height, bestX, stemEnd, head.centerX, head.centerY, upward, gap);
         // Secondary beams sit just inside the stem endpoint. Searching symmetrically toward
         // the notehead reaches ordinary staff lines and makes every note look beamed.
-        int outside = Math.max(2, Math.round(gap * .50f));
+        int outside = clipped != null && clipped == attached ? 0 : Math.max(2, Math.round(gap * .50f));
         int inside = Math.max(4, Math.round(gap * 1.85f));
         int top = Math.max(0, stemEnd - (upward ? outside : inside));
         int bottom = Math.min(height - 1, stemEnd + (upward ? inside : outside));
@@ -81630,6 +81638,63 @@ final class OmrScoreInterpreter {
         return tip;
     }
 
+    // A down flag and the preceding barline can thicken opposite ends
+    // of a rule. Inspect only the two inner wings clear of both marks.
+    private static boolean ruleInsideDownFlag(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            Component head, Staff staff, int[] stroke) {
+        if (staff == null || stroke[5] != 1 || stroke[1] != 1 || gray == raw
+                || !sameRaster(gray, raw) || !sameRaster(gray, labels)) return false;
+        int x = stroke[3], y = stroke[2];
+        float gap = staff.pitchGap;
+        if (gap < 10 || gap > 26 || x < gap || x + gap >= w || y < gap || y + gap >= h
+                || stroke[4] - y < gap || Math.abs(y - staffRuleAt(staff, 3, x, w)) > gap * .2f)
+            return false;
+        if (!FlagRootStaffRule.matches(gray, w, h, y, x, gap, 145)
+                || !FlagRootStaffRule.matches(raw, w, h, y, x, gap, 145)) return false;
+        int radius = Math.round(.4f * gap), max = Math.round(.30f * gap);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            for (int dx = Math.round(.34f * gap); dx <= .76f * gap; dx++) {
+                int dark = 0, ruled = 0;
+                for (int v = y - radius; v <= y + radius; v++) {
+                    int p = v * w + x + sign * dx;
+                    if (Math.min(gray[p] & 255, raw[p] & 255) < 145) dark++;
+                    if (Math.max(gray[p] & 255, raw[p] & 255) < 145
+                            && labels[p] == OmrMeasurePostProcessor.STAFF) ruled++;
+                }
+                if (dark > max || ruled == 0) return false;
+            }
+        }
+        return hasCurvedFlag(labels, gray, w, h, head, gap, x, stroke[4], false)
+                && hasCurvedFlag(labels, raw, w, h, head, gap, x, stroke[4], false);
+    }
+
+    // The bordering shaft pixel may bleed into lettering even where
+    // the traced column breaks. Confirm a second horizontal beam and
+    // the end of the semantic shaft before accepting that narrow gap.
+    private static boolean beamBeforeLettering(byte[] labels, byte[] gray, int w, int h,
+            int x, int end, int tail, float gap) {
+        if (gap < 10 || gap > 26 || end < gap * 2 || tail - end < .75f * gap
+                || tail - end > 2.25f * gap || x < gap * 2 || x + gap * 2 >= w) return false;
+        if ((gray[(end + 1) * w + x] & 255) < 170 || (gray[(end + 2) * w + x] & 255) < 205)
+            return false;
+        int tip = StemStrokeEvidence.findStemEnd(labels, w, x, false, end - Math.round(gap), tail);
+        if (Math.abs(tip - end) > .22f * gap) return false;
+        int depth = Math.round(1.6f * gap), reach = Math.round(1.55f * gap);
+        for (int side = -1; side <= 1; side += 2) {
+            int count = 0, run = 0;
+            for (int y = end; y >= end - depth; y--) {
+                int dark = 0;
+                for (int dx = 1; dx <= reach; dx++)
+                    if ((gray[y * w + x + side * dx] & 255) < 145) dark++;
+                if (dark >= reach * .93f) {
+                    if (++run == Math.round(.38f * gap)) count++;
+                } else run = 0;
+            }
+            if (count == 2) return true;
+        }
+        return false;
+    }
+
     private static int[] stemBeforePaperTail(
             byte[] labels,
             byte[] gray,
@@ -81653,7 +81718,11 @@ final class OmrScoreInterpreter {
             if (gapY < 0 || gapY >= height) return original;
             for (int x = Math.max(0, original[0] - 1);
                     x <= Math.min(width - 1, original[0] + 1);
-                    x++) if ((gray[gapY * width + x] & 255) < 205) return original;
+                    x++) if ((gray[gapY * width + x] & 255) < 205) {
+                    if (original[2] != 1 || !beamBeforeLettering(labels, gray, width, height,
+                            original[0], end, original[1], gap)) return original;
+                    break;
+                }
         }
         if (Math.abs(end - head.centerY) < gap * 2.3f
                 || (original[1] - end) * original[2] < gap * .75f) return original;

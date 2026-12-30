@@ -1064,10 +1064,18 @@ final class PrintedRepeatGlyphs {
                     && pair.get(0).width() <= gap * 1.9f)
                 pair = bars(ink, w, h, x, middle, gap, gap, 1, 140);
             var inner = repeatInner(pair, x, gap);
-            if (inner != null && inner.center() - x < gap * 1.1f
-                    && (staffRails(ink, w, h, x, middle, gap, 1)
-                        || staffRails(ink, w, h, x, middle, gap, 1,
-                                Math.round(gap * .4f), Math.round(gap * 1.25f)))) return true;
+            if (inner == null) continue;
+            if (inner.center() - x >= gap * 1.1f) {
+                // On broad strokes the center can be too far even though the
+                // near edge is in range. Require both rails through both spaces.
+                int top = Math.round(middle - 2 * gap), bottom = Math.round(middle + 2 * gap);
+                if (inner.left() - x >= gap * 1.1f || inner.center() - x >= gap * 1.2f
+                        || !reachesBothSpaces(ink, w, inner, top, bottom, gap)
+                        || !reachesBothSpaces(ink, w, pair.get(1), top, bottom, gap)) continue;
+            }
+            if (staffRails(ink, w, h, x, middle, gap, 1)
+                    || staffRails(ink, w, h, x, middle, gap, 1,
+                            Math.round(gap * .4f), Math.round(gap * 1.25f))) return true;
         }
         return false;
     }
