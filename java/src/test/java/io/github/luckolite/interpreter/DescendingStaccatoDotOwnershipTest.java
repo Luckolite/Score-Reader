@@ -160,4 +160,34 @@ public class DescendingStaccatoDotOwnershipTest {
         return (int) method.invoke(null, List.of(), neighbors.get(0), STAFF_GAP, gray, WIDTH, HEIGHT,
                 false, List.of(), neighbors);
     }
+    @Test
+    public void upperLedgerStaccatosNeedARepeatedColumn() throws Exception {
+        assertEquals(0, underLedgers(true, true, true, false, 32));
+        assertEquals(1, underLedgers(false, true, true, false, 32));
+        assertEquals(1, underLedgers(true, false, true, false, 32));
+        assertEquals(1, underLedgers(true, true, false, false, 32));
+        assertEquals(1, underLedgers(true, true, true, true, 32));
+        assertEquals(1, underLedgers(true, true, true, false, 21));
+    }
+
+    private static int underLedgers(boolean mark, boolean ledgers, boolean body, boolean rule, int dx)
+            throws Exception {
+        var gray = new byte[WIDTH * HEIGHT];
+        Arrays.fill(gray, (byte) 255);
+        int cx = 37, y = 109;
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = component.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var head = ctor.newInstance(250, cx - 12, cx + 12, y - 7, y + 7, (float) cx, (float) y);
+        for (int x : new int[]{cx + dx, cx + dx + 30}) {
+            if (x == cx + dx || mark) oval(gray, x, y, 3, 3);
+            rectangle(gray, rule ? 0 : x - 2, y - 12, x + 17, y - 9);
+            if (x == cx + dx || ledgers) rectangle(gray, x - 2, y - 28, x + 17, y - 25);
+            if (x == cx + dx || body) oval(gray, x + 7, y - 44, 10, 7);
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("countAugmentationDots",
+                List.class, component, float.class, byte[].class, int.class, int.class, boolean.class);
+        method.setAccessible(true);
+        return (int) method.invoke(null, List.of(), head, 16f, gray, WIDTH, HEIGHT, true);
+    }
 }

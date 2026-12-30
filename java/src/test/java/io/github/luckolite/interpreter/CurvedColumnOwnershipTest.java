@@ -44,4 +44,30 @@ public class CurvedColumnOwnershipTest {
         assertFalse(OmrScoreInterpreter.displacedColumnFrame(7, 12, 8, true));
         assertTrue(OmrScoreInterpreter.displacedColumnFrame(12, 12, 11, false));
     }
+
+    private void wideReturn(int direction) {
+        Arrays.fill(gray, (byte) 235);
+        Arrays.fill(raw, (byte) 140);
+        Arrays.fill(labels, (byte) 0);
+        for (int y = 10; y <= 55; y++) ink(29, y, 1);
+        for (int j = -3; j <= 11; j++) ink(j < 1 ? 36 : 40, 30 + j * direction, 5);
+        for (int j = 17; j <= 22; j++)
+            for (int x = 1; x <= 12; x++) ink(29 - direction * x, 30 + j * direction, 2);
+    }
+
+    @Test public void wideReturnsNeedBothArmsAndTheSameShaftOnBothPlanes() {
+        for (int direction : new int[] {-1, 1}) {
+            wideReturn(direction);
+            assertTrue(pocket());
+            for (int j = 6; j <= 11; j++) raw[(30 + j * direction) * W + 40] = (byte) 140;
+            assertFalse(pocket());
+            wideReturn(direction);
+            for (int j = 17; j <= 22; j++)
+                Arrays.fill(labels, (30 + j * direction) * W, (31 + j * direction) * W, (byte) 0);
+            assertFalse(pocket());
+            wideReturn(direction);
+            for (int j = 4; j <= 13; j++) gray[(30 + j * direction) * W + 29] = (byte) 235;
+            assertFalse(pocket());
+        }
+    }
 }

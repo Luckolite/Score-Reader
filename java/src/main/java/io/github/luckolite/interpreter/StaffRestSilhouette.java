@@ -241,11 +241,164 @@ final class StaffRestSilhouette {
         return result==null?rests:result;
     }
 
+    // A small model head on a staff line can cover only the notch in a rest.
+    // Require the full two-lobed cap and the taper below it on both planes.
+    private static List<Claim> singleStaffBulbs(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            List<MeasureRegion> measures, List<SixteenthRestDetector.Staff> staffs,
+            byte[] prepared, byte[] raw, int w, int h) {
+        var claims = new ArrayList<Claim>();
+        for (var n : notes) {
+            if (!bulbCandidate(n) || n.staffStep() < 2 || n.staffStep() > 6
+                    || n.measureIndex() < 0 || n.measureIndex() >= measures.size()) continue;
+            var bar = measures.get(n.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            int x = Math.round(bar.left() * w + n.positionInMeasure() * span);
+            int y = Math.round(n.pageY() * h);
+            float gap = 0, distance = Float.POSITIVE_INFINITY;
+            for (var staff : staffs) {
+                float offset = Math.abs(y - (staff.top() + staff.bottom()) / 2);
+                if (staff.count() == 1 && offset < distance) {
+                    gap = staff.gap();
+                    distance = offset;
+                }
+            }
+            if (!(gap >= 10 && gap <= 32 && distance < 1.6f * gap && span >= gap * 4)
+                    || x < gap * 2 || x + gap * 2 >= w || y < gap || y + 2.5f * gap >= h) continue;
+            int tip = hookedCap(prepared, w, x, y, gap);
+            int otherTip = tip < 0 ? -1 : hookedCap(raw, w, x, y, gap);
+            // A staff rule can fill the notch on the second of two rests.
+            // A confirmed opening plus beamed chords on both sides lets us
+            // test the complete middle glyph independently on both planes.
+            if (tip < 0 && n.positionInMeasure() > .35f && n.positionInMeasure() < .8f
+                    && gap <= 24 && x >= 3 * gap && x < w - 3 * gap && y >= 3 * gap && y < h - 4 * gap
+                    && betweenChords(notes, claims, n)) {
+                int radius = Math.round(.2f * gap);
+                search:
+                for (int v = y; v <= y + .65f * gap; v++) {
+                    for (int u = x - radius; u <= x + radius; u++) {
+                        if (OmrMeasurePostProcessor.isolatedEighthInk(prepared, w, u, v, gap, 1, Float.NaN, raw)
+                                && OmrMeasurePostProcessor.isolatedEighthInk(raw, w, u, v, gap, 1, Float.NaN)) {
+                            tip = otherTip = v;
+                            break search;
+                        }
+                    }
+                }
+            }
+            if (tip < 0 || otherTip < 0 || Math.abs(tip - otherTip) > .2f * gap) continue;
+            boolean blocked = false;
+            for (var other : notes) {
+                if (other != n && other.measureIndex() == n.measureIndex()
+                        && Math.abs(other.positionInMeasure() - n.positionInMeasure()) * span <= gap) {
+                    blocked = true;
+                    break;
+                }
+            }
+            for (var rest : rests)
+                if (rest.measureIndex() == n.measureIndex()
+                        && Math.abs(rest.positionInMeasure() - n.positionInMeasure()) * span < gap)
+                    blocked = true;
+            if (!blocked) claims.add(new Claim(new ScoreRestEvent(n.measureIndex(), n.positionInMeasure(),
+                    (y + .7f * gap) / h, 1.8f * gap / h, 0, 1, .5), List.of(n)));
+        }
+        return claims;
+    }
+
+    private static boolean betweenChords(List<ScoreNoteEvent> notes, List<Claim> claims, ScoreNoteEvent n) {
+        boolean opening = false;
+        for (var claim : claims)
+            if (claim.rest().measureIndex() == n.measureIndex() && claim.rest().positionInMeasure() < .3f)
+                opening = true;
+        if (!opening) return false;
+        int left = 0, right = 0;
+        float first = -1, last = -1;
+        for (var other : notes) {
+            if (other.measureIndex() != n.measureIndex() || other == n) continue;
+            if (other.positionInMeasure() < .3f && claims.stream().anyMatch(c -> c.owns(other))) continue;
+            if (other.beamCount() < 1 || other.stemDirection() < 0 || other.staffCount() != 1) return false;
+            if (other.positionInMeasure() < n.positionInMeasure()) {
+                if (left++ == 0) first = other.positionInMeasure();
+                else if (Math.abs(other.positionInMeasure() - first) > ScoreNoteTiming.SAME_ONSET_POSITION) return false;
+            } else {
+                if (right++ == 0) last = other.positionInMeasure();
+                else if (Math.abs(other.positionInMeasure() - last) > ScoreNoteTiming.SAME_ONSET_POSITION) return false;
+            }
+        }
+        return left == 2 && right == 2;
+    }
+
+    private static boolean bulbCandidate(ScoreNoteEvent n) {
+        return n.staffCount() == 1 && n.staffIndex() == 0 && n.beamCount() <= 1
+                && n.stemDirection() == 0 && n.tupletDivisor() == 1 && !n.crossStaffBeam()
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.augmentationDots() == 0 && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                && !n.tiedFromPrevious() && n.boundaryTies() == 0 && n.articulations() == 0;
+    }
+
+    static int hookedCap(byte[] ink, int w, int x, int y, float g) {
+        int radius = Math.round(g * 1.5f);
+        int light = 0, dark = 255;
+        for (int line = y; line <= y + radius; line += 2)
+            for (int u = x - radius; u <= x + radius; u += 2) {
+                int value = ink[line * w + u] & 255;
+                light = Math.max(light, value);
+                dark = Math.min(dark, value);
+            }
+        if (light - dark < 90) return -1;
+        int cut = Math.round(dark + .55f * (light - dark));
+        for (int v = y - Math.round(g * .25f); v <= y + Math.round(g * .25f); v++) {
+            int row = v * w;
+            for (int u = x - radius; u <= x + radius;) {
+                if ((ink[row + u] & 255) >= cut) { u++; continue; }
+                int left = u;
+                while (u <= x + radius && (ink[row + u] & 255) < cut) u++;
+                if (u - left < g * .35f || u - left > g * .88f) continue;
+                int tip = u;
+                while (tip < x + radius && (ink[row + tip] & 255) >= cut) tip++;
+                if (tip == x + radius || tip - u < g * .14f || tip - u > g * .55f) continue;
+                int right = tip;
+                while (right < x + radius && (ink[row + right + 1] & 255) < cut) right++;
+                if (right - tip + 1 > .38f * g || right - left < .8f * g || right - left > 1.35f * g
+                        || right < x || right - x > g || !tailBelow(ink, w, left, right, v, g, cut)) continue;
+                return right;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean tailBelow(byte[] ink, int w, int left, int right, int y, float g, int cut) {
+        int joined = 0;
+        for (int v = y + 1; v <= y + .35f * g; v++) {
+            int row = v * w, u = left + 2;
+            while (u <= right - 2 && (ink[row + u] & 255) < cut) u++;
+            if (u > right - 2) joined++;
+        }
+        if (joined < 2) return false;
+        int first = 0, last = 0, count = 0;
+        for (int v = y + Math.round(.65f * g); v <= y + 1.55f * g; v++) {
+            int row = v * w, a = right - Math.round(1.25f * g), b = right;
+            while (a <= b && (ink[row + a] & 255) >= cut) a++;
+            while (b >= a && (ink[row + b] & 255) >= cut) b--;
+            if (b - a + 1 < .14f * g || b - a + 1 > .55f * g
+                    || right - b < .16f * g || right - b > .84f * g) {
+                if (count > 0) break;
+                continue;
+            }
+            for (int p = a; p <= b; p++) if ((ink[row + p] & 255) >= cut) return false;
+            if (count > 0 && Math.abs(a + b - last) > .35f * g) return false;
+            if (count++ == 0) first = a + b;
+            last = a + b;
+        }
+        return count >= .36f * g && first - last >= .23f * g;
+    }
+
     static List<Claim> find(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
             List<MeasureRegion> measures, List<SixteenthRestDetector.Staff> staffs,
             byte[] prepared, byte[] raw, int w, int h) {
-        if (staffs == null || staffs.size() != 2 || prepared == null || raw == null || raw == prepared
+        if (staffs == null || staffs.isEmpty() || prepared == null || raw == null || raw == prepared
                 || prepared.length != (long) w * h || raw.length != prepared.length) return List.of();
+        if (staffs.get(0).count() == 1)
+            return singleStaffBulbs(notes, rests, measures, staffs, prepared, raw, w, h);
+        if (staffs.size() != 2) return List.of();
         var claims = new ArrayList<Claim>();
         var bars = new HashMap<Integer, List<ScoreNoteEvent>>();
         for (var n : notes) bars.computeIfAbsent(n.measureIndex(), key -> new ArrayList<>()).add(n);

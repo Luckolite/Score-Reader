@@ -185,4 +185,52 @@ public final class DyadPrefixRestTest {
         notes.set(8, head(.93f, 0, 1, 0));
         assertSame(prior, tryRepeated(prior, notes));
     }
+
+    private List<ScoreNoteEvent> entrance(int secondBeams) {
+        return List.of(head(.25f, 1, 2, 0).withStemDirection(1),
+                head(.25f, -3, 2, 0).withStemDirection(1),
+                head(.52f, 1, secondBeams, 0).withStemDirection(1),
+                head(.52f, -3, secondBeams, 0).withStemDirection(1));
+    }
+
+    private void raised(boolean upper, boolean lower, boolean tail, boolean hook) {
+        shape(upper, lower, tail);
+        for (byte[] raster : new byte[][] {ink, labels})
+            System.arraycopy(raster, 13 * W, raster, 0, (H - 13) * W);
+        band(80, 82, 56, 134);
+        band(80, 124, 51, 61);
+        band(20, 170, 71, 73);
+        if (hook) band(80, 92, 67, 77);
+    }
+
+    @Test public void raisedRestAndHookProveTheFirstBeatWithoutSettledClosingVoices() {
+        raised(true, true, true, true);
+        for (double prior : new double[] {0, .5, 1}) {
+            List<ScoreRestEvent> old = prior == 0 ? List.of()
+                    : List.of(new ScoreRestEvent(0, .14f, .42f, .20f, 0, 1, prior));
+            var updated = RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                    old, entrance(1), bars, labels, ink, ink.clone(), W, H);
+            assertEquals(1, updated.size());
+            assertEquals(.25, updated.get(0).durationBeats(), 0);
+        }
+    }
+
+    @Test public void raisedGlyphDoesNotOverrideAnotherVoiceOrAContradictoryRaster() {
+        var old = List.of(new ScoreRestEvent(0, .14f, .42f, .20f, 0, 1, 1));
+        for (int i = 0; i < 4; i++) {
+            raised(i != 0, i != 1, i != 2, i != 3);
+            assertSame(old, RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                    old, entrance(1), bars, labels, ink, ink.clone(), W, H));
+        }
+        raised(true, true, true, true);
+        var blank = new byte[ink.length];
+        Arrays.fill(blank, (byte) 240);
+        assertSame(old, RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                old, entrance(1), bars, labels, ink, blank, W, H));
+        assertSame(old, RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                old, entrance(2), bars, labels, ink, ink.clone(), W, H));
+        var unrelated = List.of(new ScoreRestEvent(0, .8f, .42f, .20f, 0, 1, 1));
+        assertSame(unrelated, RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                unrelated, entrance(1), bars, labels, ink, ink.clone(), W, H));
+    }
 }

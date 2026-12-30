@@ -602,6 +602,16 @@ final class RawBeamedTwoBulbRests {
             float gap = 2 * (a.pageY() - b.pageY()) * height / delta;
             var bar = bars.get(i);
             float left = bar.left() * width, span = (bar.right() - bar.left()) * width;
+            if (alias == null && a.beamCount() == 2 && b.beamCount() == 2
+                    && v.get(2).beamCount() == 1 && v.get(3).beamCount() == 1) {
+                var raised = raisedPrefix(v, priorRest, labels, prepared, original, width, height, left, span, gap);
+                if (raised != null) {
+                    if (result == null) result = new ArrayList<>(rests);
+                    if (priorRest != null) result.remove(priorRest);
+                    result.add(raised);
+                    continue;
+                }
+            }
             boolean rowStart = i > 0 && bar.left() < bars.get(i - 1).left() && bar.top() > bars.get(i - 1).top();
             boolean repeated = alias == null && repeatedColumns(v, span, gap)
                     && (priorRest == null || priorRest.kind() == ScoreRestEvent.Kind.LITERAL
@@ -741,6 +751,37 @@ final class RawBeamedTwoBulbRests {
         return List.copyOf(result);
     }
 
+    // The first beat can be read before the closing voices resolve. The
+    // two-bulb rest, first short hook and following eighth must all agree.
+    private static ScoreRestEvent raisedPrefix(List<ScoreNoteEvent> v, ScoreRestEvent priorRest,
+            byte[] labels, byte[] prepared, byte[] original, int width, int height,
+            float left, float span, float gap) {
+        var a = v.get(0);
+        var b = v.get(1);
+        float attack = a.positionInMeasure() * span;
+        if (!(gap >= 9 && gap <= 26 && attack >= 2 * gap && attack <= 4 * gap)
+                || a.stemDirection() <= 0 || b.stemDirection() <= 0 || a.tiedFromPrevious() || b.tiedFromPrevious()
+                || a.augmentationDots() != 0 || b.augmentationDots() != 0
+                || v.get(2).augmentationDots() != 0 || v.get(3).augmentationDots() != 0
+                || (b.positionInMeasure() - a.positionInMeasure()) * span > .22f * gap
+                || (v.get(3).positionInMeasure() - v.get(2).positionInMeasure()) * span > .22f * gap
+                || priorRest != null && (priorRest.kind() != ScoreRestEvent.Kind.LITERAL
+                        || priorRest.positionInMeasure() >= a.positionInMeasure())) return null;
+        float x = left + attack, next = left + span * v.get(2).positionInMeasure();
+        float top = Math.min(a.pageY(), b.pageY()) * height;
+        float floor = a.pageY() * height + a.staffStep() * gap * .5f;
+        if (floor < 4.5f * gap || !ruledOpeningHook(prepared, original, width, height, x, next, top, gap))
+            return null;
+        var glyph = dyadPrefixInk(labels, prepared, original, width, height, left, attack, floor,
+                gap, false, false, false, true);
+        if (glyph == null || priorRest != null
+                && (Math.abs(left + priorRest.positionInMeasure() * span - glyph.upper().x()) >= .45f * gap
+                || priorRest.pageY() * height < glyph.top() || priorRest.pageY() * height > glyph.bottom())) return null;
+        return new ScoreRestEvent(a.measureIndex(), (glyph.upper().x() - left) / span,
+                (glyph.top() + glyph.bottom()) * .5f / height,
+                (glyph.bottom() - glyph.top() + 1f) / height, 0, 1, .25);
+    }
+
     // A short secondary beam on the first stem can touch a rule. Require
     // ink continuing to the next stem above it and blank paper on both
     // sides of the hook. A genuine stem-crossing stroke has no such gap.
@@ -793,18 +834,26 @@ final class RawBeamedTwoBulbRests {
     private static Glyph dyadPrefixInk(byte[] labels, byte[] prepared, byte[] original, int width,
             int height, float left, float start, float floor, float gap, boolean recheck,
             boolean lowerMask, boolean upperKeyMask) {
+        return dyadPrefixInk(labels, prepared, original, width, height, left, start, floor, gap,
+                recheck, lowerMask, upperKeyMask, false);
+    }
+
+    private static Glyph dyadPrefixInk(byte[] labels, byte[] prepared, byte[] original, int width,
+            int height, float left, float start, float floor, float gap, boolean recheck,
+            boolean lowerMask, boolean upperKeyMask, boolean raised) {
         if (left < gap || left + start + gap >= width || floor - gap * 4 < 0 || floor >= height)
             return null;
         int radius = Math.round(.16f * gap), flank = Math.round(.5f * gap);
         int low = Math.round(left + .85f * gap), high = Math.round(left + start - .95f * gap);
         int best = 0, bx = -1, by = -1;
         for (int x = low; x < high; x++) {
-            for (int y = Math.round(floor - 3.45f * gap); y <= Math.round(floor - 2.48f * gap); y++) {
+            for (int y = Math.round(floor - (raised ? 4.08f : 3.45f) * gap);
+                    y <= Math.round(floor - (raised ? 3.48f : 2.48f) * gap); y++) {
                 int a = pairedBulb(labels, prepared, original, width, x, y, radius, upperKeyMask, upperKeyMask && lowerMask);
                 if (a == 0) continue;
                 int b = pairedBulb(labels, prepared, original, width, x - flank, y + Math.round(gap), radius, recheck, lowerMask);
                 if (b == 0) continue;
-                int shaft = 0, tail = 0, paper = 0;
+                int shaft = 0, tail = 0, paper = 0, outer = 0;
                 for (int t = Math.round(.2f * gap); t < Math.round(2.2f * gap); t++) {
                     int center = Math.round(x + .88f * gap - .58f * t);
                     int at = (y + t) * width + center;
@@ -816,13 +865,21 @@ final class RawBeamedTwoBulbRests {
                         if (t >= 1.45f * gap) tail++;
                         break;
                     }
+                    if (raised && t > .65f * gap) {
+                        int edge = at + flank;
+                        if ((prepared[edge] & 255) > 158 && (original[edge] & 255) > 125) outer++;
+                    }
                     if (t > .36f * gap && t < .7f * gap || t > 1.36f * gap && t < 1.72f * gap) {
                         int flankAt = at - Math.round(.53f * gap);
                         if ((prepared[flankAt] & 255) > 158 && (original[flankAt] & 255) > 125) paper++;
                     }
                 }
                 int score = a + b + shaft + tail + paper;
-                if (shaft >= gap * 1.5f && paper >= gap * .36f && tail >= gap * .48f && score > best) {
+                // The raised bulb crosses the inner paper probe. Require
+                // extra shaft and exposed outer paper before relaxing that probe.
+                boolean contour = raised ? shaft >= gap * 1.8f && outer >= gap * .78f && paper >= gap * .2f
+                        : shaft >= gap * 1.5f && paper >= gap * .36f;
+                if (contour && tail >= gap * .48f && score > best) {
                     best = score;
                     bx = x;
                     by = y;

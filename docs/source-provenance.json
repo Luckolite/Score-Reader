@@ -1814,6 +1814,28 @@
     }
   },
   "files": {
+    "SplitDyadChordTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check shared rails and shaft ownership when voicing changes after a rest.",
+      "reviewed_app_commit": "c17082cdc4a2f753a46625bc816f8943e9ba5eec",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SplitDyadChordTest.java",
+      "source_sha256": "c217ea814047115f0f651dab9534d971ec2e255cb471eeecd81857a5dd416c06",
+      "source_normalized_sha256": "c217ea814047115f0f651dab9534d971ec2e255cb471eeecd81857a5dd416c06",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SplitDyadChordTest.java",
+      "standalone_sha256": "55d251e9cbb019ba7f1a587e9407cb6150f0f6e03c0041a70c5b8d22c14a776a",
+      "standalone_normalized_sha256": "55d251e9cbb019ba7f1a587e9407cb6150f0f6e03c0041a70c5b8d22c14a776a"
+    },
+    "LineCrossingRestTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Require both rasters to prove rest hooks and check beamed chords before recovering a second obscured rest.",
+      "reviewed_app_commit": "c17082cdc4a2f753a46625bc816f8943e9ba5eec",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LineCrossingRestTest.java",
+      "source_sha256": "0a9f2534bee4e664f5f5bcfa4aee92684a9a6240227ca1baef5eb5db5700688e",
+      "source_normalized_sha256": "0a9f2534bee4e664f5f5bcfa4aee92684a9a6240227ca1baef5eb5db5700688e",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LineCrossingRestTest.java",
+      "standalone_sha256": "73ecf4e24d3d1cdd704c1748e14400d6fc28da28be984c595cba9cbbbe979922",
+      "standalone_normalized_sha256": "73ecf4e24d3d1cdd704c1748e14400d6fc28da28be984c595cba9cbbbe979922"
+    },
     "HarmonicSideEvidenceTest.java": {
       "license": "Apache-2.0",
       "review_note": "Require inside and outside paper on each sloped side before assigning an unlabelled harmonic above a beamed upstem.",
@@ -3382,17 +3404,18 @@
       "photo_geometry_review": "Paired synthetic regression for EnsembleOpeningEvidenceTest."
     },
     "DyadPrefixRestTest.java": {
-      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
+      "reviewed_app_commit": "c17082cdc4a2f753a46625bc816f8943e9ba5eec",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DyadPrefixRestTest.java",
-      "standalone_sha256": "f92d640bda291186f76da5789f4d749ee3eac72157e9affdcb26c29a358d471c",
+      "standalone_sha256": "467336afb7766aeb5e8d93c4157e99116bba8cd676c37edb3d859b7b6ba5008c",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DyadPrefixRestTest.java",
-      "standalone_normalized_sha256": "f92d640bda291186f76da5789f4d749ee3eac72157e9affdcb26c29a358d471c",
-      "source_sha256": "ec1bb24113452f5c6ecaeebfe28c41f8d700331df028f8ef2e8f5dafc114835b",
-      "source_normalized_sha256": "ec1bb24113452f5c6ecaeebfe28c41f8d700331df028f8ef2e8f5dafc114835b",
+      "standalone_normalized_sha256": "467336afb7766aeb5e8d93c4157e99116bba8cd676c37edb3d859b7b6ba5008c",
+      "source_sha256": "a62c4c100c6065b35f58def5fb9cc6e5234221da99e82ca0dfddc4b8fc7d560c",
+      "source_normalized_sha256": "a62c4c100c6065b35f58def5fb9cc6e5234221da99e82ca0dfddc4b8fc7d560c",
       "registered_evidence_review": "Both decoders test the joint hook and rest condition.",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters.",
+      "ledger_flag_review": "Read raised two-bulb openings only with matching beam and tail evidence."
     },
     "DottedStemCutsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedStemCutsTest.java",
@@ -3442,12 +3465,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CurvedColumnOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CurvedColumnOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "2a716d4b9e9394771a0d63221215f2fd417ec35225417afd8d6b949148a1343b",
-      "source_normalized_sha256": "2a716d4b9e9394771a0d63221215f2fd417ec35225417afd8d6b949148a1343b",
-      "standalone_sha256": "54d4669d898dfcf8226ed3f5487f0567e6cb4a28441ebd59639937bda0f2b11f",
-      "standalone_normalized_sha256": "54d4669d898dfcf8226ed3f5487f0567e6cb4a28441ebd59639937bda0f2b11f",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
-      "photo_geometry_review": "Guard compressed staff frames and distinguish returned flags from open heads."
+      "source_sha256": "497122f82f8de2c0fe448c29a4cf3fd85748e595f989720b96f3a0090cbf9352",
+      "source_normalized_sha256": "497122f82f8de2c0fe448c29a4cf3fd85748e595f989720b96f3a0090cbf9352",
+      "standalone_sha256": "466e01a6b27ba9612e503fb214b9f21189c5cfb9c7323aafe56d9b62133abc22",
+      "standalone_normalized_sha256": "466e01a6b27ba9612e503fb214b9f21189c5cfb9c7323aafe56d9b62133abc22",
+      "reviewed_app_commit": "c17082cdc4a2f753a46625bc816f8943e9ba5eec",
+      "photo_geometry_review": "Guard compressed staff frames and distinguish returned flags from open heads.",
+      "ledger_flag_review": "Retain true notehead ink when a flag returns next to the stem in either direction."
     },
     "AttachedFirstLedgerTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AttachedFirstLedgerTest.java",
@@ -4618,20 +4642,21 @@
     },
     "StaffRestSilhouette.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffRestSilhouette.java",
-      "source_sha256": "d89a7b8cbde2e5c63edb60ea09329c6877090f5952b5c560219660c22fb02df6",
-      "source_normalized_sha256": "d89a7b8cbde2e5c63edb60ea09329c6877090f5952b5c560219660c22fb02df6",
+      "source_sha256": "57151b137100a980e1d03b35521ad87a9c1685aa2482967121865c742c423fe7",
+      "source_normalized_sha256": "57151b137100a980e1d03b35521ad87a9c1685aa2482967121865c742c423fe7",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffRestSilhouette.java",
-      "standalone_sha256": "3ca832fa12ffae30c8938f866344aee0613d7689331375bb9e4129bc30d97324",
-      "standalone_normalized_sha256": "3ca832fa12ffae30c8938f866344aee0613d7689331375bb9e4129bc30d97324",
+      "standalone_sha256": "431acb96c7ae12ec13d42fffe5ba19abc5e12dc2ad0bd170c4296b90a9fd4030",
+      "standalone_normalized_sha256": "431acb96c7ae12ec13d42fffe5ba19abc5e12dc2ad0bd170c4296b90a9fd4030",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "a135d6390c888134d502d960f2492faf2422448a",
+      "reviewed_app_commit": "c17082cdc4a2f753a46625bc816f8943e9ba5eec",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers require two rasters, preserved rest owners and a closed duration before accepting missing rests.",
       "review_note": "Reuse enclosed rest proof when meter is absent.",
       "opening_sixteenth_rest_review": "Recognize an opening sixteenth-rest stemless-note alias only when two raw and prepared rounded bulbs with descending tail are supported by the next independent double-beamed event. Validate the recovered position.",
       "sequence108_review": "Reuse enclosed rest proof when meter is absent.",
       "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes.",
-      "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm."
+      "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm.",
+      "ledger_flag_review": "Require both rasters to prove rest hooks and check beamed chords before recovering a second obscured rest."
     },
     "ArpeggioBarline.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArpeggioBarline.java",
@@ -10552,15 +10577,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "5430fadfbf95a08ce12ae76e1a839779442df8179c60f35f07351efa0ba2508d",
+      "source_sha256": "b4080f0bb79168d5a2854b0a7087a410166af821043a9dc6ab48b47a273c7cd2",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "5430fadfbf95a08ce12ae76e1a839779442df8179c60f35f07351efa0ba2508d",
+      "source_normalized_sha256": "b4080f0bb79168d5a2854b0a7087a410166af821043a9dc6ab48b47a273c7cd2",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "77683d09cab2ecab099f0a42f89745a812658f38d9835eecbfc638dbfa1eed14",
+      "standalone_sha256": "977b47d921615254e72b3660fe49a738ceea69b5b8a26821b19cdb7196a8d99d",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "c6f4f0f5b8b964598db066c1c60c8631c80f3fe0",
+      "reviewed_app_commit": "c17082cdc4a2f753a46625bc816f8943e9ba5eec",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10571,7 +10596,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "77683d09cab2ecab099f0a42f89745a812658f38d9835eecbfc638dbfa1eed14",
+      "standalone_normalized_sha256": "977b47d921615254e72b3660fe49a738ceea69b5b8a26821b19cdb7196a8d99d",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10847,7 +10872,8 @@
       "stroke_review": "Check local staff ruling across both tips before promoting retained noteheads into a sparse beam.",
       "tilted_dyad_review": "Use matching inclined stems and printed rests to keep all members of an eighth chord together.",
       "glyph_ownership_review": "Remove masks owned by repeat rules before head splitting and resolve bowed grace slurs using stem evidence.",
-      "early_rule_review": "Keep tilted chords aligned after recovering both literal rests in one pass."
+      "early_rule_review": "Keep tilted chords aligned after recovering both literal rests in one pass.",
+      "ledger_flag_review": "Check flags, ledger dots, shared shafts and literal rest slots before setting chord durations."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13269,14 +13295,14 @@
     "RawBeamedTwoBulbRests.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RawBeamedTwoBulbRests.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RawBeamedTwoBulbRests.java",
-      "source_sha256": "e413712e78ecb71307460ec3ca50c81664279f42b92fb9ed0a03fb49f7e4159b",
-      "source_normalized_sha256": "e413712e78ecb71307460ec3ca50c81664279f42b92fb9ed0a03fb49f7e4159b",
-      "standalone_sha256": "bed5aa1396a66ef6eda290c24e28c06e5314f406da496f2fe0a23ea5f4eaf3b7",
+      "source_sha256": "8343b1254f57d968d8851a13cf1da777ee3fb8e6fc7dfe0a3700eaa2805ced98",
+      "source_normalized_sha256": "8343b1254f57d968d8851a13cf1da777ee3fb8e6fc7dfe0a3700eaa2805ced98",
+      "standalone_sha256": "a9518450671b3ef04a707e63aa2876708163c7abad2e22d1f2a9a776cd3f6d93",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
-      "reviewed_app_commit": "16157cfba71eb66be1d503cbd092b855892c88cf",
+      "reviewed_app_commit": "c17082cdc4a2f753a46625bc816f8943e9ba5eec",
       "reviewed_app_state": "Reviewed recognition95 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "bed5aa1396a66ef6eda290c24e28c06e5314f406da496f2fe0a23ea5f4eaf3b7",
+      "standalone_normalized_sha256": "a9518450671b3ef04a707e63aa2876708163c7abad2e22d1f2a9a776cd3f6d93",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Package-normalized equality on the reviewed clock, hollow-head and camera geometry changes.",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
@@ -13285,7 +13311,8 @@
       "registered_evidence_review": "Both paths corroborate the prefix rest and its hook before revising timing.",
       "notation_review": "Recover leading two-bulb rests using source and prepared ink and preserve the next attack.",
       "printed_evidence_review": "Require two distinct double-flag glyphs on both raster planes before revising literal rest values on a single staff.",
-      "opening_ink_review": "Check detached rule fringes and masked rest bulbs against independent staff and rhythm evidence."
+      "opening_ink_review": "Check detached rule fringes and masked rest bulbs against independent staff and rhythm evidence.",
+      "ledger_flag_review": "Read raised two-bulb openings only with matching beam and tail evidence."
     },
     "RawHeadFringeCapOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RawHeadFringeCapOriginalTest.java",
@@ -32120,15 +32147,16 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DescendingStaccatoDotOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DescendingStaccatoDotOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "3036f2a88a58de037d30c63f9128ba47f187e251d300fd2cfd7d8e7cb09798e7",
-      "source_normalized_sha256": "3036f2a88a58de037d30c63f9128ba47f187e251d300fd2cfd7d8e7cb09798e7",
-      "standalone_sha256": "f0f502db236e00a4cd1a11eb5fe76ce7ca44a5b216457b48945df66641d25338",
-      "standalone_normalized_sha256": "f0f502db236e00a4cd1a11eb5fe76ce7ca44a5b216457b48945df66641d25338",
-      "reviewed_app_commit": "a2a9a7afdb2174181616d24b36b3efef7bfc007f",
+      "source_sha256": "cfd07951eda172f7e067cdbb17047300ab83f1b322387537ed29bb45c70bbe2a",
+      "source_normalized_sha256": "cfd07951eda172f7e067cdbb17047300ab83f1b322387537ed29bb45c70bbe2a",
+      "standalone_sha256": "36be670e3befe2e8dd42b0d35b1b9917d6137fdd1cb07386cb7b0d5c94a2eb63",
+      "standalone_normalized_sha256": "36be670e3befe2e8dd42b0d35b1b9917d6137fdd1cb07386cb7b0d5c94a2eb63",
+      "reviewed_app_commit": "c17082cdc4a2f753a46625bc816f8943e9ba5eec",
       "reviewed_source_state": "committed-app-source",
       "sequence72_review": "Procedural paired controls for DescendingStaccatoDotOwnership.",
       "review_note": "Procedural paired controls for DescendingStaccatoDotOwnership.",
-      "printed_evidence_review": "Reject augmentation borrowed from an adjacent attack, retaining real dots and incomplete runs."
+      "printed_evidence_review": "Reject augmentation borrowed from an adjacent attack, retaining real dots and incomplete runs.",
+      "ledger_flag_review": "Distinguish a detached pair of ledger staccatos from an augmentation dot."
     },
     "FlaggedLedgerOctaveTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlaggedLedgerOctaveTest.java",
