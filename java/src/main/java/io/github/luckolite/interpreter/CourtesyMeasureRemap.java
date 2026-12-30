@@ -146,21 +146,22 @@ final class CourtesyMeasureRemap {
                         .toList();
         var expressions =
                 s.expressiveEvents().stream()
-                        .map(
-                                e ->
-                                        new ScoreExpressiveEvent(
-                                                ScoreDynamicContinuation.remapLexicalId(
-                                                        e, s.dynamicChanges(), dynamics),
-                                                e.kind(),
-                                                e.start().map(a -> anchor(a, cut)),
-                                                e.end().map(a -> anchor(a, cut)),
-                                                e.scope(),
-                                                e.staffIndex(),
-                                                e.staffCount(),
-                                                remapTarget(e, cut),
-                                                e.strength(),
-                                                PairedDynamicWedges.remap(e, i -> map(i, cut)),
-                                                e.evidence()))
+                        .map(e -> {
+                            var level = ScoreDynamicContinuation.remapFloatingLevel(e, i -> map(i, cut));
+                            return new ScoreExpressiveEvent(
+                                    level.orElseGet(() -> ScoreDynamicContinuation.remapLexicalId(
+                                            e, s.dynamicChanges(), dynamics)),
+                                    e.kind(),
+                                    e.start().map(a -> anchor(a, cut)),
+                                    e.end().map(a -> anchor(a, cut)),
+                                    e.scope(),
+                                    e.staffIndex(),
+                                    e.staffCount(),
+                                    level.or(() -> remapTarget(e, cut)),
+                                    e.strength(),
+                                    PairedDynamicWedges.remap(e, i -> map(i, cut)),
+                                    e.evidence());
+                        })
                         .toList();
         return new ScorePageInterpretation(
                 measures,

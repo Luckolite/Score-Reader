@@ -188,6 +188,11 @@ public final class ScoreDynamicContinuation {
         return remapLevelTarget(event, measures);
     }
 
+    static Optional<String> remapFloatingLevel(
+            ScoreExpressiveEvent event, java.util.function.IntUnaryOperator measures) {
+        return floatingLevel(event) ? remapLevelTarget(event, measures) : Optional.empty();
+    }
+
     private static Optional<String> remapLevelTarget(
             ScoreExpressiveEvent event, java.util.function.IntUnaryOperator measures) {
         String target = event.targetEventId().orElseThrow();

@@ -1817,13 +1817,14 @@
     "FloatingDynamicPageTest.java": {
       "license": "Apache-2.0",
       "review_note": "Paired regression verifies joined silent-lane level evidence and self references.",
-      "reviewed_app_commit": "7334cde0f7b7682c447d143577d521b7ba179509",
+      "reviewed_app_commit": "9620c470e6a8d4bbf811c6b18cd7304aa5c1c724",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FloatingDynamicPageTest.java",
-      "source_sha256": "64755418aecb9449232a3985e36706b6319b7e9da866be3fea43c6f065628977",
-      "source_normalized_sha256": "64755418aecb9449232a3985e36706b6319b7e9da866be3fea43c6f065628977",
+      "source_sha256": "a588dbf772a080250e59576016911b60f189745f932402c3fdbd603f0e6b6e1a",
+      "source_normalized_sha256": "a588dbf772a080250e59576016911b60f189745f932402c3fdbd603f0e6b6e1a",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FloatingDynamicPageTest.java",
-      "standalone_sha256": "99bcdc1bc6c7a04090db5cc6e1b81a8e14264abbf1293e31c9eca351d680c3fd",
-      "standalone_normalized_sha256": "99bcdc1bc6c7a04090db5cc6e1b81a8e14264abbf1293e31c9eca351d680c3fd"
+      "standalone_sha256": "b5bf7084a14a3c92b029efa1b648b12022627469bc6512a2e09656d85defb06f",
+      "standalone_normalized_sha256": "b5bf7084a14a3c92b029efa1b648b12022627469bc6512a2e09656d85defb06f",
+      "courtesy_context_review": "Retain self-targeting printed dynamics when courtesy measure removal renumbers a page."
     },
     "CameraPerspectiveSamplingTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CameraPerspectiveSamplingTest.java",
@@ -6817,16 +6818,16 @@
     },
     "CourtesyMeasureRemap.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CourtesyMeasureRemap.java",
-      "source_sha256": "e2650793bdfe24967fbbd81c8e56918ba7b872f3a77fce1593aaf840dac0c27f",
-      "source_normalized_sha256": "e2650793bdfe24967fbbd81c8e56918ba7b872f3a77fce1593aaf840dac0c27f",
-      "standalone_sha256": "2dd58cdbe5484c7d006b4f7dd4c6f12236cc6ec6df1d310601d7cc49233935b0",
+      "source_sha256": "7d128278ae437f5d73533b709f6f6ca6a317620d68a2a4bb088ce9b211c7be5d",
+      "source_normalized_sha256": "7d128278ae437f5d73533b709f6f6ca6a317620d68a2a4bb088ce9b211c7be5d",
+      "standalone_sha256": "fc1841c9771ccee322ba4b840f67636a07f693c3335ffa1ba37f345f23fb127e",
       "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
-      "reviewed_app_commit": "7e364b920c8a78e11b3ac46801604ce241a7c79d",
+      "reviewed_app_commit": "9620c470e6a8d4bbf811c6b18cd7304aa5c1c724",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CourtesyMeasureRemap.java",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "e52bd112e32b5cc8ac643b12e4d95e021fffebcae215d97a0ef10b4338b3c1dd",
+      "standalone_normalized_sha256": "fc1841c9771ccee322ba4b840f67636a07f693c3335ffa1ba37f345f23fb127e",
       "current_source_review": "Namespace-only port including retained harmonic evidence and legacy neutral-field controls.",
       "recognition151_review_note": "Both preserve the compound's target when courtesy measures are removed.",
       "november_24_flesch_app_review": {
@@ -6835,7 +6836,8 @@
       },
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "shared_expression_column_review": "Direct caller of the relocated expression ownership and rebasing code.",
-      "shared_notation_review": "Direct call to the relocated arpeggio optical ownership and rebasing code."
+      "shared_notation_review": "Direct call to the relocated arpeggio optical ownership and rebasing code.",
+      "courtesy_context_review": "Retain self-targeting printed dynamics when courtesy measure removal renumbers a page."
     },
     "CoverTitlePunctuationEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/CoverTitlePunctuationEvidence.java",
@@ -14059,15 +14061,15 @@
     "ScoreDynamicContinuation.java": {
       "physical_page_review": "Page-edge continuations require consecutive physical pages when source identity is known. The Android conversion caller passes its selection roster, and standalone tempo export reads decoded sourcePage identities.",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicContinuation.java",
-      "source_sha256": "aa92504b88cc44d98a8fc5e3107a10ec5c616faa7dfabf76d7fcdf6e70b03082",
-      "source_normalized_sha256": "aa92504b88cc44d98a8fc5e3107a10ec5c616faa7dfabf76d7fcdf6e70b03082",
-      "reviewed_app_commit": "7334cde0f7b7682c447d143577d521b7ba179509",
+      "source_sha256": "3abc9f00cf12a458f25ec5b5b6419de15c450defdcdcbd3902401667950f06f2",
+      "source_normalized_sha256": "3abc9f00cf12a458f25ec5b5b6419de15c450defdcdcbd3902401667950f06f2",
+      "reviewed_app_commit": "9620c470e6a8d4bbf811c6b18cd7304aa5c1c724",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
       "review_note": "Propagate the original hairpin owner across each adjacent pair of proved apertures. A disputed entrance cannot extend again. Existing timeline adapters remain independent.",
-      "standalone_sha256": "47cc832af984d9593fb67aa4396ef2db846c3c5fdf18fab49d74824d1fc726bf",
+      "standalone_sha256": "9b7e0629fdadc79242f51acc58374881ef7eacc1c1cc443e571947e37604b28f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicContinuation.java",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "47cc832af984d9593fb67aa4396ef2db846c3c5fdf18fab49d74824d1fc726bf",
+      "standalone_normalized_sha256": "9b7e0629fdadc79242f51acc58374881ef7eacc1c1cc443e571947e37604b28f",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting.",
       "recognition151_review_note": "Both implementations attach the verified compound to the exact dynamic column and remap its target through page assembly. Formatting differs.",
       "tempo_restore_review": "Namespace direct barline tempo, metric, and feel events by physical page when concatenating scores.",
@@ -14078,7 +14080,8 @@
       "accuracy_reviewed_app_base": "20acc12543cf52ef255c215e9cfca5625154ec8c",
       "accuracy_reviewed_reader_base": "654283d140310392e8b2632f3b4d00e976be7cb3",
       "signature_dynamic_review": "Resolve piano dynamics by logical staff across roster changes and keep conflicting signature evidence independent per axis.",
-      "page_context_review": "Rebase floating printed dynamics and their matching self-targets together when joining pages."
+      "page_context_review": "Rebase floating printed dynamics and their matching self-targets together when joining pages.",
+      "courtesy_context_review": "Retain self-targeting printed dynamics when courtesy measure removal renumbers a page."
     },
     "ScoreDynamicsDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicsDetector.java",
