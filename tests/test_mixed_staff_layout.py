@@ -406,9 +406,9 @@ class EntranceCaptionTest(unittest.TestCase):
         from hashlib import sha256
         from sheet_music_recognition import clock_context
         from tests.test_part_pitch import page
-        for variant in ('confirmed', 'spread', 'stale', 'duplicate', 'misplaced', 'unbraced', 'foreign', 'rival'):
+        for variant in ('confirmed', 'spread', 'stacked', 'wrongPlane', 'foreignSize', 'rotated', 'tilted', 'invalidEdge', 'stale', 'duplicate', 'misplaced', 'unbraced', 'foreign', 'rival'):
             with self.subTest(variant=variant):
-                doc = (MixedStaffLayoutTests.spread_document() if variant == 'spread'
+                doc = (MixedStaffLayoutTests.spread_document() if variant in ('spread', 'stacked', 'wrongPlane', 'foreignSize', 'rotated', 'tilted', 'invalidEdge')
                        else MixedStaffLayoutTests.optically_braced_document())
                 p = doc['pages'][0]
                 s = p['score']
@@ -424,6 +424,17 @@ class EntranceCaptionTest(unittest.TestCase):
                             textSha256=sha256(b'bad' if variant == 'stale' else b'VOICE').hexdigest(),
                             bounds=dict(left=.1 if variant != 'misplaced' else .14,
                                         right=.18, top=.33, bottom=.35))
+                if variant in ('stacked', 'wrongPlane', 'foreignSize', 'rotated', 'tilted', 'invalidEdge'):
+                    p['width'], p['height'] = 1500, 980
+                    layout = p['pageLayout']
+                    layout.update(analysisWidth=1024, analysisHeight=512 if variant != 'foreignSize' else 520)
+                    layout['regions'][1].update(turns=0, top=.05 if variant != 'wrongPlane' else .1, bottom=.75)
+                    if variant == 'rotated':
+                        layout['regions'][1]['turns'] = 1
+                    if variant == 'tilted':
+                        layout['regions'][1]['plane'] = [1]
+                    if variant == 'invalidEdge':
+                        layout['regions'][1]['right'] = float('nan')
                 if variant == 'spread':
                     word['bounds'] = dict(left=.55, right=.63, top=.08, bottom=.10)
                 context['partWords'] = [word, dict(word, ordinal=1)] if variant == 'duplicate' else [word]
@@ -435,6 +446,6 @@ class EntranceCaptionTest(unittest.TestCase):
                     del p['printedSystemBraces']
                 root = MixedStaffLayoutTests().render(doc)
                 names = [e.text for e in root.findall('part-list/score-part/part-name')]
-                self.assertEqual(variant in ('confirmed', 'spread'), 'VOICE' in names)
-                if variant in ('confirmed', 'spread'):
+                self.assertEqual(variant in ('confirmed', 'spread', 'stacked'), 'VOICE' in names)
+                if variant in ('confirmed', 'spread', 'stacked'):
                     self.assertEqual(['VOICE', None], names)

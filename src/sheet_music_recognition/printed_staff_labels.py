@@ -58,7 +58,7 @@ def entrance_caption(page):
         origin = source['origin']
         if (not origin['annotationRasterSha256'] or not origin['rasterSha256']
                 or not origin['documentSha256'] or origin['physicalPageIndex'] != page['sourcePage'] - 1
-                or page['width'] != origin['width'] or page['height'] != origin['height']):
+                or not origin['width'] or not origin['height']):
             return None
         context = clock_context.bind_document(source, len(score['notes']), len(score['measures']),
                                               len(score.get('rests', [])), origin['documentSha256'],
@@ -76,23 +76,52 @@ def entrance_caption(page):
         bar = next((b['firstMeasureIndex'] for b in systems if b['staffCount'] == 3), 0)
         if not bar or systems[0]['staffCount'] != 2:
             return None
-        first = score['measures'][bar]
+        regions = score['measures']
         box = word['bounds']
+        floor = box['bottom']
+        width_px, height_px = origin['width'], origin['height']
+        split = spread_boundary(page)
+        if (page['width'], page['height']) != (width_px, height_px):
+            # The caption detector saw a stacked raster. Test its original box in that
+            # coordinate system and map the lower edge back for the physical-note check.
+            layout = page['pageLayout']
+            if split != bar or (width_px, height_px) != (layout['analysisWidth'], layout['analysisHeight']):
+                return None
+            leaf = layout['regions'][1]
+            if leaf.get('plane') or leaf['turns'] or box['top'] < layout['division']:
+                return None
+            left, top = leaf['left'], leaf['top']
+            if not (0 <= left < leaf['right'] <= 1 and 0 <= top < leaf['bottom'] <= 1):
+                return None
+            dx = leaf['right'] - left
+            dy = (leaf['bottom'] - top) / (1 - layout['division'])
+            regions = layout['analysisMeasureBoxes']
+            opening = regions[bar]
+            actual = score['measures'][bar]
+            if (not (0 <= opening['left'] < opening['right'] <= 1
+                     and layout['division'] <= opening['top'] < opening['bottom'] <= 1)
+                    or any(abs(left + opening[k] * dx - actual[k]) > 1e-6 for k in ('left', 'right'))
+                    or any(abs(top + (opening[k] - layout['division']) * dy - actual[k]) > 1e-6
+                           for k in ('top', 'bottom'))):
+                return None
+            floor = top + (floor - layout['division']) * dy
+            split = None
+        first = regions[bar]
         height = box['bottom'] - box['top']
         if (height <= 0 or not box['left'] < box['right'] <= first['right']
-                or abs(box['left'] - first['left']) * page['width'] > height * page['height']
+                or abs(box['left'] - first['left']) * width_px > height * height_px
                 or not -.75 * height <= first['top'] - box['bottom'] <= height
-                or (box['top'] + height / 2 <= score['measures'][bar-1]['bottom']
-                    and (spread_boundary(page) != bar or box['left'] <= score['measures'][bar-1]['right']))):
+                or (box['top'] + height / 2 <= regions[bar-1]['bottom']
+                    and (split != bar or box['left'] <= regions[bar-1]['right']))):
             return None
-        pad = height * page['height'] / page['width']
+        pad = height * height_px / width_px
         for other in context['partWords']:
             q = other['bounds']
             if other is not word and (other['ordinal'] == word['ordinal']
                     or q['left'] < box['right'] + pad and q['right'] > box['left'] - pad
                     and q['bottom'] > box['top'] and q['top'] < box['bottom']):
                 return None
-        if any(n['pageY'] > box['bottom'] for n in score['notes']
+        if any(n['pageY'] > floor for n in score['notes']
                if n['measureIndex'] == bar and n['staffCount'] == 3 and n['staffIndex'] == 0):
             return word['text']
     except (KeyError, TypeError, ValueError, IndexError, AttributeError):
