@@ -2163,12 +2163,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired beam and ledger controls with matching source after namespace normalization.",
-      "source_sha256": "e66b1cf5f5bcc538a28144644c2dffd92580c1fce3022a4bbba85a4f8ae7297c",
-      "source_normalized_sha256": "e66b1cf5f5bcc538a28144644c2dffd92580c1fce3022a4bbba85a4f8ae7297c",
-      "standalone_sha256": "a87bac8f6c49a7e01931a720d8a05ba38ad1edc01de59c38da3b78a230c215a4",
-      "standalone_normalized_sha256": "a87bac8f6c49a7e01931a720d8a05ba38ad1edc01de59c38da3b78a230c215a4",
-      "reviewed_app_commit": "9ebeadc699e810e9a1f24b45e6432ff5ee9130a2",
-      "opening_ink_review": "Require two raster witnesses for short beams and hollow ledger heads. Check literal rests interrupt a single voice."
+      "source_sha256": "67e3cf158669e82c68e5447055527b36275222e3f8d4130a8648fcfc599dd3d4",
+      "source_normalized_sha256": "67e3cf158669e82c68e5447055527b36275222e3f8d4130a8648fcfc599dd3d4",
+      "standalone_sha256": "2400325c0129313c45615956e270f5ffbf64cdabc2c3949895191771b4c50fb5",
+      "standalone_normalized_sha256": "2400325c0129313c45615956e270f5ffbf64cdabc2c3949895191771b4c50fb5",
+      "reviewed_app_commit": "4e722fa114833a898c40770619ee725a0b8260c5",
+      "opening_ink_review": "Require two raster witnesses for short beams and hollow ledger heads. Check literal rests interrupt a single voice.",
+      "tilted_dyad_review": "Use matching inclined stems and printed rests to keep all members of an eighth chord together."
     },
     "BowedOpeningTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/BowedOpeningTest.java",
@@ -3298,16 +3299,17 @@
       "photo_geometry_review": "Paired synthetic regression for InteriorRuleEvidenceTest."
     },
     "InclinedDyadBeamTest.java": {
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "reviewed_app_commit": "4e722fa114833a898c40770619ee725a0b8260c5",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InclinedDyadBeamTest.java",
-      "standalone_sha256": "a99abcbeeb17dd6206faaf6f3e5308275efb72d2dfc3da8006031c1934ba9d95",
+      "standalone_sha256": "2fda379da7a73a58b87484469afdc98f014e0a6dbe4eb0a4558986e212ed7e42",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/InclinedDyadBeamTest.java",
-      "standalone_normalized_sha256": "a99abcbeeb17dd6206faaf6f3e5308275efb72d2dfc3da8006031c1934ba9d95",
-      "source_sha256": "003f321da62e97d91b46cd69aeaeb5852d550c358f0509240e3358f6199113f6",
-      "source_normalized_sha256": "003f321da62e97d91b46cd69aeaeb5852d550c358f0509240e3358f6199113f6",
+      "standalone_normalized_sha256": "2fda379da7a73a58b87484469afdc98f014e0a6dbe4eb0a4558986e212ed7e42",
+      "source_sha256": "2de887e0d1f4f81a9e3ed791c457c709a1d6c7972068183278fb9578839b11d9",
+      "source_normalized_sha256": "2de887e0d1f4f81a9e3ed791c457c709a1d6c7972068183278fb9578839b11d9",
       "registered_evidence_review": "Both decoders test original synthetic inclined dyads and missing beam, stem, bulb or rest evidence.",
       "license": "Apache-2.0",
-      "photo_geometry_review": "Paired synthetic regression for InclinedDyadBeamTest."
+      "photo_geometry_review": "Paired synthetic regression for InclinedDyadBeamTest.",
+      "tilted_dyad_review": "Exercise the current dyad solver with explicit admission and route maps."
     },
     "EnsemblePulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsemblePulseTest.java",
@@ -10510,15 +10512,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "7ed7b1015585ea73f6106b9b289bdba82605bbe73248cfd98fdc56578eb97dff",
+      "source_sha256": "2f3783bca59650cb36a543d8d4464d51606fd816d990b068b86f33c9f6c568f0",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "7ed7b1015585ea73f6106b9b289bdba82605bbe73248cfd98fdc56578eb97dff",
+      "source_normalized_sha256": "2f3783bca59650cb36a543d8d4464d51606fd816d990b068b86f33c9f6c568f0",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "5fadb02d1e5a8a23815a90b29e5574586ec7e129428826f8b47f08f329a7d957",
+      "standalone_sha256": "0dabab31d492dec96e35d5c6bba1ca24d3da7e5d401a7593aeb238e38f99b42c",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "484d95562c43939e0975b48612e4d938339ba3b1",
+      "reviewed_app_commit": "4e722fa114833a898c40770619ee725a0b8260c5",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10529,7 +10531,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "5fadb02d1e5a8a23815a90b29e5574586ec7e129428826f8b47f08f329a7d957",
+      "standalone_normalized_sha256": "0dabab31d492dec96e35d5c6bba1ca24d3da7e5d401a7593aeb238e38f99b42c",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10802,7 +10804,8 @@
       "sparse_cap_review": "Check sparse beam caps on the connected path before using them as rhythm evidence.",
       "camera_divider_review": "Check exact label ties on unit-scale axes and exposed stems plus leaning barline ink at the original mask center.",
       "beam_ownership_review": "Separate slurs and bare staff lines from curved flags using local paper contrast and neighboring rule evidence.",
-      "stroke_review": "Check local staff ruling across both tips before promoting retained noteheads into a sparse beam."
+      "stroke_review": "Check local staff ruling across both tips before promoting retained noteheads into a sparse beam.",
+      "tilted_dyad_review": "Use matching inclined stems and printed rests to keep all members of an eighth chord together."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",

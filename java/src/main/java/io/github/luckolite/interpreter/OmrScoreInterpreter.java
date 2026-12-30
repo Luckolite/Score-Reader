@@ -14736,7 +14736,11 @@ final class OmrScoreInterpreter {
             }
             var pair = printed.subList(start, end);
             var attacks = notes.subList(start, end);
-            boolean anchored = hasDyadRestSlots(attacks, existing);
+            int slots = dyadRestSlots(attacks, existing);
+            boolean anchored = slots == 2;
+            boolean eighths = attacks.get(0).beamCount() == 1 && attacks.get(1).beamCount() == 1
+                    && attacks.get(2).beamCount() == 1 && attacks.get(3).beamCount() == 1;
+            if (eighths && slots == 0) continue;
             if (!singleDyadRail(pair, attacks, gray, raw, w, h, anchored)) continue;
             // Correct apparent extra flags only after verifying both rest slots.
             var candidate = new ArrayList<ScoreNoteEvent>(4);
@@ -14745,6 +14749,12 @@ final class OmrScoreInterpreter {
                 for (int j = 0; j < 2; j++)
                     candidate.set(j, candidate.get(j).withLeadingRest(.5f).withFollowingRest(.5f));
             } else {
+                // A split onset attaches the intervening glyph to only the later head.
+                // Share its ownership provisionally until the opening glyph is proved.
+                if (eighths) {
+                    for (int j = 0; j < 2; j++)
+                        candidate.set(j, candidate.get(j).withFollowingRest(.5f));
+                }
                 dyadRestPair(pair, candidate, 0, 4, bars.get(m), existing, recovered, labels, gray, raw, w, h);
                 if (previous == recovered.size()) continue;
             }
@@ -14847,9 +14857,8 @@ final class OmrScoreInterpreter {
         }
     }
 
-    // A pair already recognised before beam repair must bracket the first
-    // attack, with both tones on the same staff and no competing rest.
-    private static boolean hasDyadRestSlots(List<ScoreNoteEvent> attacks, List<ScoreRestEvent> existing) {
+    // Count only literal eighths bracketing the first attack, with no competing rest.
+    private static int dyadRestSlots(List<ScoreNoteEvent> attacks, List<ScoreRestEvent> existing) {
         int measure = attacks.get(0).measureIndex();
         float first = attacks.get(0).positionInMeasure();
         float end = attacks.get(1).positionInMeasure();
@@ -14857,20 +14866,20 @@ final class OmrScoreInterpreter {
         boolean before = false, between = false;
         for (var rest : existing) {
             if (rest.measureIndex() != measure) continue;
-            if (rest.staffCount() != 1 || rest.durationBeats() != .5) return false;
+            if (rest.staffCount() != 1 || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .5) return 0;
             float x = rest.positionInMeasure();
             if (x < first && !before) before = true;
             else if (x > end && x < next && !between) between = true;
-            else return false;
+            else return 0;
         }
-        if (!before || !between) return false;
+        if (!between) return 0;
         for (int i = 0; i < 4; i++) {
             var a = attacks.get(i);
             if (a.staffCount() != 1 || a.crossStaffBeam() || a.tupletDivisor() != 1
-                    || a.leadingRestBeats() != 0 && (i > 1 || a.leadingRestBeats() != .5)
-                    || a.followingRestBeats() != 0 && (i > 1 || a.followingRestBeats() != .5)) return false;
+                    || a.leadingRestBeats() != 0 && (!before || i > 1 || a.leadingRestBeats() != .5)
+                    || a.followingRestBeats() != 0 && (i > 1 || a.followingRestBeats() != .5)) return 0;
         }
-        return true;
+        return before ? 2 : 1;
     }
 
     private static boolean singleDyadRail(List<DetectedNote> printed, List<ScoreNoteEvent> attacks,
@@ -14881,13 +14890,16 @@ final class OmrScoreInterpreter {
                     || attack.unbeamedDurationBeats() != 0 || attack.augmentationDots() != 0) return false;
             extra |= attack.beamCount() > 1;
         }
-        if (!extra) return false;
+        if (!extra && attacks.get(1).positionInMeasure() - attacks.get(0).positionInMeasure()
+                        <= ScoreNoteTiming.SAME_ONSET_POSITION
+                && attacks.get(3).positionInMeasure() - attacks.get(2).positionInMeasure()
+                        <= ScoreNoteTiming.SAME_ONSET_POSITION) return false;
         int a = attacks.get(0).staffStep() > attacks.get(1).staffStep() ? 0 : 1;
         int b = attacks.get(2).staffStep() > attacks.get(3).staffStep() ? 2 : 3;
         int steps = attacks.get(a).staffStep() - attacks.get(1 - a).staffStep();
         int shift = attacks.get(b).staffStep() - attacks.get(a).staffStep();
         if (steps < 2 || steps > 6 || steps + shift < 2 || steps + shift > 6
-                || shift != 0 && (!anchored || Math.abs(shift) != 1)
+                || shift != 0 && (extra && !anchored || Math.abs(shift) != 1)
                 || attacks.get(1 - a).staffStep() != attacks.get(5 - b).staffStep()) return false;
         var u = printed.get(a).head;
         var v = printed.get(b).head;
@@ -14905,6 +14917,19 @@ final class OmrScoreInterpreter {
             staff = dyadRuleGap(gray, raw, w, h, u.centerX, u.centerY, v.centerX, gap, slope,
                     attacks.get(a).staffStep());
             if (!(staff >= 9 && staff <= 24 && Math.abs(staff - gap) < .12f * gap)) return false;
+        }
+        if (!extra) {
+            // A moving upper tone changes stem length, not staff slope. Follow
+            // the stationary lower pair and verify the single beam on both planes.
+            if (Math.abs(v.centerY - u.centerY - (r.centerY - l.centerY) + shift * .5f * gap) > .24f * gap)
+                return false;
+            var first = fittedDyadShaft(gray, raw, w, h, u, l, gap, 32, 2.25f);
+            var last = fittedDyadShaft(gray, raw, w, h, v, r, gap, 32, 2.25f);
+            if (first == null || last == null || Math.abs(first.lean - last.lean) > .10f
+                    || Math.abs(last.x - first.x - span) > .32f * gap) return false;
+            float end = u.centerY + r.centerY - l.centerY;
+            return singleBeamCore(gray, w, h, first.x, last.x, u.centerY, end, gap, 2.8f)
+                    && singleBeamCore(raw, w, h, first.x, last.x, u.centerY, end, gap, 2.8f);
         }
         int level = sharedDyadLevel(gray, raw, w, h, u, v, l, r, gap, true, 32);
         if (level == 0 && staff != gap)

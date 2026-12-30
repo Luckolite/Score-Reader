@@ -57,10 +57,11 @@ public final class InclinedDyadBeamTest {
     private int solve() throws Exception {
         var method = OmrScoreInterpreter.class.getDeclaredMethod("restoreInclinedDyadBeams",
                 List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class,
-                List.class, List.class, List.class);
+                List.class, List.class, List.class, java.util.IdentityHashMap.class, java.util.IdentityHashMap.class);
         method.setAccessible(true);
         return ((java.util.Map<?, ?>) method.invoke(null, printed, notes, labels, gray, source, W, H,
-                List.of(new MeasureRegion(20f / W, 280f / W, 0, 1)), existing, rests)).size();
+                List.of(new MeasureRegion(20f / W, 280f / W, 0, 1)), existing, rests,
+                new java.util.IdentityHashMap<>(), new java.util.IdentityHashMap<>())).size();
     }
 
     @Test public void twoStemsAndTwoRestsCloseTheBar() throws Exception {
