@@ -239,4 +239,54 @@ public final class CenteredWholeMeasureRestTest {
         assertSame(page, CenteredWholeMeasureRest.recover(page, printed, original, WIDTH, HEIGHT));
     }
 
+    private static ScorePageInterpretation parallel(boolean conflict) {
+        var upper = new ScoreNoteEvent(0,.62f,-1,0,2,(BOTTOM+8f)/HEIGHT,false,0,0)
+                .withBeamDotsAndStem(0,0,-1,2).withLeadingRest(2);
+        var bass = new ScoreNoteEvent(0,.12f,6,1,2,216f/HEIGHT,false,0,0)
+                .withBeamDotsAndStem(0,0,0,4).withFollowingRest(4);
+        var notes = conflict ? List.of(upper, bass,
+                new ScoreNoteEvent(0,.15f,8,0,2,(float)TOP/HEIGHT,false,0,0),
+                new ScoreNoteEvent(0,.65f,1,1,2,256f/HEIGHT,false,0,0)) : List.of(upper,bass);
+        return new ScorePageInterpretation(List.of(BAR),notes,1,List.of(),List.of(),
+                List.of(new ScoreMeterChange(0,4,4)),List.of(
+                new ScoreRestEvent(0,.15f, (BOTTOM-3f)/HEIGHT,7f/HEIGHT,0,2,2),
+                new ScoreRestEvent(0,.5f, (TOP+4f)/HEIGHT,9f/HEIGHT,0,2,4),
+                new ScoreRestEvent(0,.5f, 268f/HEIGHT,9f/HEIGHT,1,2,4)));
+    }
+
+    private static byte[] outsideRests(boolean bodies, boolean closed) {
+        var ink = raster(false,closed);
+        for (int y = 200; y <= 264; y += GAP)
+            Arrays.fill(ink, y*WIDTH+60, y*WIDTH+511, (byte)0);
+        if (closed)
+            for (int y = 200; y <= 264; y++) ink[y*WIDTH+CLOSE] = 0;
+        if (bodies)
+            for (int line : List.of(TOP, 264)) for (int y=line; y<=line+8; y++)
+                Arrays.fill(ink, y*WIDTH+CENTER-10, y*WIDTH+CENTER+11, (byte)0);
+        return ink;
+    }
+
+    @Test public void outsideSilenceDoesNotExtendThePlayingVoice() {
+        var p = parallel(false);
+        byte[] g = outsideRests(true,true);
+        var result = CenteredWholeMeasureRest.recover(p,g.clone(),g,WIDTH,HEIGHT);
+        assertEquals(List.of(false,true,true),result.rests().stream().map(ScoreRestEvent::isFullMeasure).toList());
+        assertEquals(p.notes().get(0),result.notes().get(0));
+        assertEquals(p.notes().get(1).withFollowingRest(0),result.notes().get(1));
+        assertEquals(p.clockContextSource(),result.clockContextSource());
+        assertEquals(4,p.notes().get(1).followingRestBeats(),0);
+    }
+
+    @Test public void competingVoicesAndMissingOpticalEvidenceRemainLiteral() {
+        byte[] g = outsideRests(true,true);
+        var p = parallel(false);
+        for (var altered : List.of(parallel(true), p.withMeterChanges(List.of()),
+                p.withMeterChanges(List.of(new ScoreMeterChange(0,6,4))),
+                p.withRests(p.rests().subList(0,2))))
+            assertSame(altered,CenteredWholeMeasureRest.recover(altered,g,g.clone(),WIDTH,HEIGHT));
+        for (var altered : List.of(outsideRests(false,true),outsideRests(true,false))) {
+            assertSame(p,CenteredWholeMeasureRest.recover(p,altered,g,WIDTH,HEIGHT));
+            assertSame(p,CenteredWholeMeasureRest.recover(p,g,altered,WIDTH,HEIGHT));
+        }
+    }
 }

@@ -521,6 +521,11 @@ final class CenteredWholeMeasureRest {
             byte[] source, int width, int height) {
         if (gray == null || source == null || gray.length != (long)width*height
                 || source.length != gray.length) return page;
+        return recoverSilence(outerVoiceRests(page, gray, source, width, height), labels, gray, source, width, height);
+    }
+
+    private static ScorePageInterpretation recoverSilence(ScorePageInterpretation page, byte[] labels,
+            byte[] gray, byte[] source, int width, int height) {
         var occupied = new BitSet();
         for (var note : page.notes()) occupied.set(note.measureIndex());
         for (var rest : page.rests()) occupied.set(rest.measureIndex());
@@ -579,6 +584,102 @@ final class CenteredWholeMeasureRest {
                 before.partWords(),before.numbers(),before.meters(),before.printedValues(),before.glyphLedgers(),
                 before.restValues(),before.voiceGroups(),before.syncAnchors(),before.missing());
         return page.withRests(result).withClockContextSource(after);
+    }
+
+    /** An outside-rule whole rest can silence a separate voice while this staff is playing. */
+    private static ScorePageInterpretation outerVoiceRests(ScorePageInterpretation page,
+            byte[] gray, byte[] source, int width, int height) {
+        ArrayList<ScoreRestEvent> rests = null;
+        ArrayList<ScoreNoteEvent> notes = null;
+        for (int i = 0; i < page.rests().size(); i++) {
+            var r = page.rests().get(i);
+            int m = r.measureIndex();
+            if (r.isFullMeasure() || r.durationBeats() != 4 || r.staffCount() < 2
+                    || m < 0 || m >= page.measures().size() || m == 0 && page.openingPickup()
+                    || !(Math.abs(r.positionInMeasure() - .5f) <= .045f)
+                    || page.measures().get(m).cadenceQuarterBeats() != 0 || !fourBeats(page, m)) continue;
+            int owner = -1;
+            for (int j = 0; j < page.notes().size(); j++) {
+                var n = page.notes().get(j);
+                if (n.measureIndex() != m || n.staffIndex() != r.staffIndex()) continue;
+                if (owner >= 0 || n.staffCount() != r.staffCount()) { owner = -1; break; }
+                owner = j;
+            }
+            if (owner < 0 || page.clockContextSource().ownsRest(i, m)) continue;
+            var n = page.notes().get(owner);
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || n.augmentationDots() != 0 || n.beamCount() != 0 || n.tupletDivisor() != 1
+                    || n.followingRestBeats() != 0 && n.followingRestBeats() != 4) continue;
+            boolean above = r.pageY() < n.pageY();
+            if (!independentVoice(page.rests(), r, n, above)) continue;
+            // Vertical distance from the notehead's printed step to the outside rule.
+            float steps = above ? 4 - n.staffStep() * .5f : n.staffStep() * .5f;
+            float gap = Math.abs(n.pageY() - r.pageY()) * height / (steps + (above ? -.25f : .25f));
+            if (!(steps >= 3 && gap >= 8 && gap <= 32 && r.pageHeight() * height >= .25f * gap
+                    && r.pageHeight() * height <= .75f * gap)) continue;
+            var bar = page.measures().get(m);
+            if ((bar.right() - bar.left()) * width < 7 * gap) continue;
+            var original = outsidePlate(r, bar, source, width, height, gap, above);
+            if (original == null) continue;
+            var prepared = source == gray ? original : outsidePlate(r, bar, gray, width, height, gap, above);
+            if (prepared == null || Math.abs(original.x() - prepared.x()) > .26f * gap
+                    || Math.abs(original.y() - prepared.y()) > .25f * gap) continue;
+            if (rests == null) {
+                rests = new ArrayList<>(page.rests());
+                notes = new ArrayList<>(page.notes());
+            }
+            rests.set(i, ScoreRestEvent.fullMeasure(m, r.positionInMeasure(), r.pageY(), r.pageHeight(),
+                    r.staffIndex(), r.staffCount()));
+            // The same plate may also have become a trailing pause on the sounding note.
+            if (n.followingRestBeats() == 4) notes.set(owner, n.withFollowingRest(0));
+        }
+        return rests == null ? page : page.withRestTiming(notes, rests);
+    }
+
+    private static boolean fourBeats(ScorePageInterpretation page, int bar) {
+        ScoreMeterChange current = null;
+        for (var meter : page.meterChanges()) {
+            if (meter.measureIndex() > bar) continue;
+            if (current == null || current.measureIndex() < meter.measureIndex()) current = meter;
+            else if (current.measureIndex() == meter.measureIndex() && !current.equals(meter)) return false;
+        }
+        return current != null && current.quarterBeats() == 4;
+    }
+
+    private static boolean independentVoice(List<ScoreRestEvent> rests, ScoreRestEvent plate,
+            ScoreNoteEvent n, boolean above) {
+        boolean lead = false, aligned = false;
+        for (var other : rests) {
+            if (other == plate || other.measureIndex() != plate.measureIndex()) continue;
+            if (other.staffCount() != plate.staffCount()) return false;
+            if (other.staffIndex() != plate.staffIndex()) {
+                if (other.durationBeats() == 4
+                        && Math.abs(other.positionInMeasure() - plate.positionInMeasure()) < .03f)
+                    aligned = true;
+                continue;
+            }
+            if (lead || other.durationBeats() != 2 || other.positionInMeasure() > .25f
+                    || other.pageY() <= plate.pageY()) return false;
+            lead = true;
+        }
+        if (!aligned) return false;
+        if (lead) return above && n.stemDirection() == -1 && n.leadingRestBeats() == 2
+                && n.followingRestBeats() == 0 && n.unbeamedDurationBeats() == 2
+                && n.positionInMeasure() > plate.positionInMeasure();
+        return n.stemDirection() == 0 && n.unbeamedDurationBeats() == 4
+                && n.positionInMeasure() <= .25f && n.leadingRestBeats() == 0;
+    }
+
+    private static Plate outsidePlate(ScoreRestEvent r, MeasureRegion bar, byte[] ink,
+            int w, int h, float gap, boolean above) {
+        float left = bar.left() * w, right = bar.right() * w;
+        float x = left + (right - left) * r.positionInMeasure(), y = r.pageY() * h;
+        float hint = y + (above ? 3.75f : -.25f) * gap;
+        var rails = printedRules(ink, w, h, x, hint, gap);
+        var mark = plate(ink, w, h, left, right, hint, gap, rails, 155, above ? 4 : 0);
+        if (mark == null || Math.abs(mark.x() - x) > .30f * gap || Math.abs(mark.y() - y) > .26f * gap
+                || !hasClosingRule(ink, w, h, right, mark)) return null;
+        return mark;
     }
 
     /** A whole rest hung below the ordinary staff belongs to its silent voice. */

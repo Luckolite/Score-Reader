@@ -426,6 +426,16 @@ public record ScorePageInterpretation(
                 clockContextSource);
     }
 
+    /** Same source ordinals and geometry, with a whole rest assigned to its own voice. */
+    ScorePageInterpretation withRestTiming(List<ScoreNoteEvent> attacks, List<ScoreRestEvent> silence) {
+        if (attacks.size() != notes.size() || silence.size() != rests.size())
+            throw new IllegalArgumentException("Rest timing requires unchanged source ordinals");
+        return new ScorePageInterpretation(
+                measures, attacks, firstMeasureNumber, keyChanges, tempoChanges, meterChanges,
+                silence, techniqueChanges, dynamicChanges, playbackDirections, expressiveEvents,
+                slurSource, openingPickup, tremoloSource, multiRestGroups, beamSource, clockContextSource);
+    }
+
     ScorePageInterpretation withRests(List<ScoreRestEvent> replacement) {
         return new ScorePageInterpretation(
                 measures, notes, firstMeasureNumber, keyChanges, tempoChanges, meterChanges,
