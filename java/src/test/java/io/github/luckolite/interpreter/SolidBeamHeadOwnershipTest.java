@@ -117,6 +117,20 @@ public class SolidBeamHeadOwnershipTest {
         assertFalse(span(page, page.clone(), 30));
     }
 
+    @Test
+    public void downstemsRequireConsistentSideAndBothRailEnds() {
+        int[] stem = {60, 51, 1};
+        assertTrue(ContinuousBeamInk.descendingPair(stem, new int[]{61, 67, 1}, 70, 46, 20));
+        assertFalse(ContinuousBeamInk.descendingPair(stem, new int[]{61, 67, -1}, 70, 46, 20));
+        assertFalse(ContinuousBeamInk.descendingPair(stem, new int[]{61, 67, 1}, 56, 46, 20));
+        assertFalse(ContinuousBeamInk.descendingPair(stem, new int[]{61, 44, 1}, 70, 46, 20));
+        assertFalse(ContinuousBeamInk.descendingPair(stem, new int[]{61, 74, 1}, 70, 46, 20));
+        assertFalse(ContinuousBeamInk.descendingPair(stem, null, 70, 46, 20));
+        byte[] page = twoRails(.15f);
+        assertTrue(ContinuousBeamInk.spansThree(page, page.clone(), WIDTH, HEIGHT, 58, 46, 20,
+                new int[]{20, 56}, new int[]{60, 62}, new int[]{103, 69}));
+    }
+
     private static boolean span(byte[] decoder, byte[] source, int middle) {
         return ContinuousBeamInk.spansThree(decoder, source, WIDTH, HEIGHT, 58, 46, 20,
                 new int[]{20, 24}, new int[]{60, middle}, new int[]{103, 37});

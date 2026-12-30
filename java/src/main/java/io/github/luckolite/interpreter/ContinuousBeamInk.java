@@ -43,6 +43,15 @@ final class ContinuousBeamInk {
         return false;
     }
 
+    static boolean descendingPair(int[] a, int[] b, float headX, float beamY, float gap) {
+        return b != null && a[2] == 1 && b[2] == 1
+                && Math.max(a[0], b[0]) <= headX - .25f * gap
+                && Math.abs(a[0] - b[0]) <= .2f * gap
+                && Math.min(a[1], b[1]) >= beamY
+                && Math.max(a[1], b[1]) <= beamY + 1.5f * gap
+                && Math.abs(a[1] - b[1]) <= gap;
+    }
+
     static boolean spansThree(byte[] gray, byte[] raw, int w, int h, float x, float y, float g,
             int[] left, int[] middle, int[] right) {
         int first = left[0], last = right[0];

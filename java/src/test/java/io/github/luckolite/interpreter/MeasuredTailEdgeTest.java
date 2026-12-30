@@ -105,4 +105,15 @@ public class MeasuredTailEdgeTest {
                     ink, W, H, 100, 100, 140, 106, GAP, 0));
         }
     }
+
+    @Test public void separatedUpperFragmentRequiresRailAndMissingLedger() {
+        var ink = white();
+        dot(ink, 120, 6);
+        assertFalse(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 120, 6, GAP));
+        for (int y = 24; y <= 25; y++) Arrays.fill(ink, y*W + 80, y*W + 161, (byte) 15);
+        assertTrue(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 120, 6, GAP));
+        Arrays.fill(ink, 36*W + 108, 36*W + 133, (byte) 15);
+        assertFalse(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 120, 6, GAP));
+        assertFalse(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 2, 6, GAP));
+    }
 }

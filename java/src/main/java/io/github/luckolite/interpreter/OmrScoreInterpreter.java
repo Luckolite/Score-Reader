@@ -432,9 +432,34 @@ final class OmrScoreInterpreter {
     }
 
 
+    static boolean aboveSeparateRail(byte[] gray, int width, int height, float cx, float cy, float gap) {
+        int x = Math.round(cx), half = Math.round(gap * 3), core = Math.round(gap * .66f);
+        if (gray == null || gap < 9 || x < half || x + half >= width || cy < 0 || cy + gap * 4 >= height)
+            return false;
+        int start = Math.round(cy + gap), end = Math.round(cy + gap * 2.4f);
+        int cut = BeamInkThreshold.at(gray, width, height, x, start, end, gap);
+        int first = -1, last = -1;
+        for (int y = start; y <= end; y++) {
+            if (grayInk(gray, width, x-half, x+half, y, y, cut) < (2*half+1) * .87f) continue;
+            if (first < 0) first = y;
+            last = y;
+        }
+        if (first < 0 || last - first + 1 > gap * .38f) return false;
+        int rail = (first + last) / 2;
+        for (int y = rail + Math.round(gap * .35f); y <= rail + Math.round(gap * 1.36f); y++)
+            if (grayInk(gray, width, x-core, x+core, y, y, cut) >= (2*core+1) * .73f) return false;
+        return true;
+    }
+
     /** A borrowed beam cannot turn a small unstemmed fragment on a recovered tail into an attack. */
     private static boolean unsupportedContinuationBeamHead(Component head, Staff owner, float gap, int beams,
             byte[] prepared, byte[] original, int width, int height) {
+        // A tight crop can leave the previous system's last heads above
+        // an ending line. A real high note needs intervening ledgers.
+        if (owner.count == 1 && gap >= 9 && head.minY <= gap * .25f && head.centerY <= gap
+                && staffRuleAt(owner, 0, Math.round(head.centerX), width) - head.centerY >= gap * 3.3f
+                && aboveSeparateRail(prepared, width, height, head.centerX, head.centerY, gap)
+                && aboveSeparateRail(original, width, height, head.centerX, head.centerY, gap)) return true;
         var continuation = owner.provedContinuation;
         if (continuation == null || !continuation.continuationOwnsStaff
                 || head.centerX <= continuation.continuationStart || head.centerX > continuation.continuationEnd
@@ -1945,12 +1970,8 @@ final class OmrScoreInterpreter {
                 new java.util.IdentityHashMap<Component, Boolean>());
         rejectedBeamHeads.addAll(risingPairBeamCapMasks(
                 labels, gray, annotationGray, width, height, heads, staffs, risingCapOwners));
-        rejectedBeamHeads.addAll(thickGrandStaffRailHeads(
-                labels, gray, annotationGray, width, height, heads, staffs));
-        rejectedBeamHeads.addAll(solidBeamBodyAliases(
-                gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads));
-        rejectedBeamHeads.addAll(terminalTrebleBeamBodyAliases(
-                labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads));
+        var verifiedRails = rejectBeamBodyMasks(
+                labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads);
         var closedEighthOwners = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
         var knownDownstems = rejectTaperedBeamEnds(
                 labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads);
@@ -1994,6 +2015,7 @@ final class OmrScoreInterpreter {
         heads.removeAll(detachedFingeringHeads(gray, width, height, heads, staffs));
         heads.removeAll(detachedTallFingeringHeads(
                 gray, annotationGray, width, height, heads, staffs));
+        if (!verifiedRails.isEmpty()) rejectedBeamHeads.removeAll(verifiedRails);
         byte[] beamLabels = withoutBeamHeadIslands(labels, width, rejectedBeamHeads);
         heads.removeAll(ownedDyadRailMasks(gray, width, height, heads, staffs));
         var curvedEntranceOwners = new java.util.HashSet<Component>();
@@ -2928,7 +2950,11 @@ final class OmrScoreInterpreter {
             }
             if (physicalStaff == null) {
                 physicalStaff = curvedPairAt(staff, head.centerX) ? staff : nearestHeadStaff(staffs, head.centerY);
-                if (!unpitched && supportedDistantOwner(labels, gray, annotationGray, width, height,
+                if (!unpitched && retainedSoloDyad(labels, gray, annotationGray, width, height,
+                        head, staff, physicalStaff, staffs, heads)) {
+                    physicalStaff = staff;
+                    supportedContinuationChord = true;
+                } else if (!unpitched && supportedDistantOwner(labels, gray, annotationGray, width, height,
                         head, staff, physicalStaff)) physicalStaff = staff;
             }
             if (recoveredHead == null && !unpitched && physicalStaff == staff)
@@ -34428,14 +34454,36 @@ final class OmrScoreInterpreter {
         return proposed;
     }
 
+    // A global nearest-row fallback can undo the local assignment of a
+    // ledger dyad near the midpoint of two solo systems. Preserve the owner
+    // only when its local rules and the physical upstem agree.
+    private static boolean retainedSoloDyad(byte[] labels, byte[] ink, byte[] raw, int w, int h,
+            Component head, Staff owner, Staff nearest, List<Staff> staffs, List<Component> heads) {
+        if (owner == null || nearest == null || owner == nearest || owner.count != 1 || nearest.count != 1
+                || owner.bottom >= head.centerY || nearest.top <= head.centerY
+                || !sameRaster(ink, raw) || ink == raw) return false;
+        float depth = head.centerY - owner.bottom;
+        if (Math.abs(nearest.top - head.centerY - depth) > owner.gap * .3f) return false;
+        float[] local = ownedHeadPitch(labels, ink, w, h, owner, head);
+        if (nearest.top - head.centerY < head.centerY - local[0]) return false;
+        return sharedSoloLedgerChord(labels, ink, raw, w, h, head, owner, nearest, staffs, heads, true);
+    }
+
     // A short line between solo systems can match the following system's
     // ledger phase even though this head shares an upstem into the nearer row.
     private static boolean sharedSoloLedgerChord(byte[] labels, byte[] prepared, byte[] source,
             int width, int height, Component head, Staff upper, Staff lower,
             List<Staff> staffs, List<Component> heads) {
+        return sharedSoloLedgerChord(labels, prepared, source, width, height, head,
+                upper, lower, staffs, heads, false);
+    }
+
+    private static boolean sharedSoloLedgerChord(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, Component head, Staff upper, Staff lower,
+            List<Staff> staffs, List<Component> heads, boolean locallyNearer) {
         float gap = upper.gap, depth = head.centerY - upper.bottom;
         if (gap < 7 || depth < gap * 1.65f || depth > gap * 3.5f
-                || lower.top - head.centerY < depth || Math.abs(gap - lower.gap) > gap * .18f
+                || !locallyNearer && lower.top - head.centerY < depth || Math.abs(gap - lower.gap) > gap * .18f
                 || head.area < gap * gap * .5f || !plausibleHead(head, gap)
                 || attachedStemReach(labels, width, height, head, gap, true) < gap * .75f
                 || attachedStemReach(labels, width, height, head, gap, false) >= gap * .45f
@@ -85481,6 +85529,76 @@ final class OmrScoreInterpreter {
         return DetachedRisingSlur.bowedAcrossTip(ink, w, h, b[0], b[1], gap, 1, 120) ? b : null;
     }
 
+    // A tie through the returning flag can look like an additional beam on
+    // the upper head. Look for an open flag interior on the shared shaft.
+    private static void repeatedFlagDyad(List<DetectedNote> notes, List<Integer> lane,
+            Map<Component,Integer> cuts, byte[] prepared, byte[] raw, int w, int h) {
+        if (lane.size() != 4) return;
+        var order = new ArrayList<>(lane);
+        order.sort(Comparator.comparingDouble(i -> notes.get(i).head.centerX));
+        for (int k : new int[]{0, 2}) {
+            if (notes.get(order.get(k)).head.centerY > notes.get(order.get(k + 1)).head.centerY)
+                java.util.Collections.swap(order, k, k + 1);
+        }
+        var a = notes.get(order.get(0));
+        var b = notes.get(order.get(1));
+        var c = notes.get(order.get(2));
+        var d = notes.get(order.get(3));
+        float gap = a.staffGap;
+        if (gap < 8 || gap > 40 || a.event.beamCount() != 2 || b.event.beamCount() != 1
+                || a.event.staffStep() != c.event.staffStep() || b.event.staffStep() != d.event.staffStep()
+                || !Integer.valueOf(1).equals(cuts.get(c.head)) || !Integer.valueOf(1).equals(cuts.get(d.head))
+                || cuts.containsKey(a.head) || cuts.containsKey(b.head)
+                || c.head.centerX - a.head.centerX < gap * 1.9f) return;
+        for (int k : order) {
+            var event = notes.get(k).event;
+            if (event.staffCount() != 1 || !plainStemMember(event)) return;
+        }
+        for (int k : new int[]{0, 2}) {
+            var top = notes.get(order.get(k)).head;
+            var base = notes.get(order.get(k + 1)).head;
+            if (Math.abs(base.centerX - top.centerX) > gap * .25f
+                    || base.centerY - top.centerY < gap * 1.4f || base.centerY - top.centerY > gap * 3) return;
+            int[] tip = attachedRawStem(prepared, w, h, top, gap, 1);
+            int[] stem = attachedRawStem(raw, w, h, base, gap, 1);
+            if (tip == null || stem == null || tip[2] != -1 || stem[2] != -1
+                    || Math.abs(tip[0] - stem[0]) > .32f * gap || top.centerY - stem[1] < gap
+                    || !shaftBetween(prepared, w, h, top, base, tip[0], gap)
+                    || !shaftBetween(raw, w, h, top, base, tip[0], gap)) return;
+            if (k == 0) {
+                int[] up = attachedRawStem(raw, w, h, top, gap, 1);
+                if (up == null || up[2] != -1 || Math.abs(up[0] - tip[0]) > gap * .2f
+                        || !hasCurvedFlag(null, raw, w, h, top, gap, up[0], up[1], true)
+                        || !openFlagInterior(prepared, w, h, top, tip[0], gap)
+                        || !openFlagInterior(raw, w, h, top, tip[0], gap)) return;
+            }
+        }
+        notes.set(order.get(0), new DetectedNote(a.event.withBeamAndStem(1, 1, 0), a.head, gap));
+        notes.set(order.get(1), new DetectedNote(b.event.withPositionInMeasure(a.event.positionInMeasure()), b.head, b.staffGap));
+        notes.set(order.get(3), new DetectedNote(d.event.withPositionInMeasure(c.event.positionInMeasure()), d.head, d.staffGap));
+    }
+
+    private static boolean openFlagInterior(byte[] ink, int w, int h, Component top, int x, float gap) {
+        int start = Math.round(top.centerY - gap * 2.65f), end = Math.round(top.centerY - gap * 1.5f);
+        if (start < 0 || end >= h || x < 0 || x + 1.7f * gap >= w) return false;
+        int open = 0;
+        for (int y = start; y <= end; y++) {
+            int i = y * w + x;
+            int first = Math.round(.16f * gap), last = Math.round(.95f * gap);
+            int white = 0;
+            for (int u = first; u <= last; u++) {
+                if ((ink[i + u] & 255) >= 158) white++;
+                else if (white >= gap * .24f && u >= gap * .45f
+                        && Math.min(ink[i + u + 1] & 255, ink[i + u + 2] & 255) < 115
+                        && (ink[i + Math.round(1.55f * gap)] & 255) >= 150) {
+                    open++;
+                    break;
+                } else white = 0;
+            }
+        }
+        return open >= Math.round(gap * .25f);
+    }
+
     // A partially erased shaft can leave its low member looking like an
     // independent quarter. Resolve the attack before searching for silence.
     private static void carryUpstemRhythm(List<DetectedNote> notes, Map<Component,Integer> cuts,
@@ -85493,6 +85611,7 @@ final class OmrScoreInterpreter {
             var lane = measures.get(notes.get(i).event.measureIndex());
             if (lane != null) lane.add(i);
         }
+        for (var lane : measures.values()) repeatedFlagDyad(notes, lane, cuts, prepared, raw, w, h);
         for (var lane : measures.values()) for (int i : lane) {
             var upper = notes.get(i);
             var a = upper.event;
@@ -87602,10 +87721,22 @@ final class OmrScoreInterpreter {
 
     private static final float[] SOLID_BEAM_SLOPES = {0, -.06f, .06f, -.12f, .12f, -.18f, .18f};
 
+    private static List<Component> rejectBeamBodyMasks(byte[] labels, byte[] gray, byte[] annotationGray,
+            int width, int height, List<Component> heads, List<Staff> staffs, List<Component> rejectedBeamHeads) {
+        rejectedBeamHeads.addAll(thickGrandStaffRailHeads(
+                labels, gray, annotationGray, width, height, heads, staffs));
+        var verifiedRails = new ArrayList<Component>();
+        rejectedBeamHeads.addAll(solidBeamBodyAliases(
+                gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads, verifiedRails));
+        rejectedBeamHeads.addAll(terminalTrebleBeamBodyAliases(
+                labels, gray, annotationGray, width, height, heads, staffs, rejectedBeamHeads));
+        return verifiedRails;
+    }
+
     /** A dense beam can contain note-sized semantic islands without containing a notehead. */
     private static List<Component> solidBeamBodyAliases(
             byte[] gray, byte[] raw, int width, int height, List<Component> heads,
-            List<Staff> staffs, List<Component> rejected) {
+            List<Staff> staffs, List<Component> rejected, List<Component> verifiedRails) {
         if (gray == null || raw == null || gray.length != raw.length) return List.of();
         var known = new java.util.HashSet<>(rejected);
         var aliases = new ArrayList<Component>();
@@ -87617,7 +87748,7 @@ final class OmrScoreInterpreter {
             Staff staff = nearestHeadStaff(staffs, head.centerY);
             if (staff == null) continue;
             float gap = staff.gap;
-            if (broadBeamMask(gray, raw, width, height, head, staff, columns)) {
+            if (broadBeamMask(gray, raw, width, height, head, staff, columns, verifiedRails)) {
                 aliases.add(head);
                 continue;
             }
@@ -87653,30 +87784,54 @@ final class OmrScoreInterpreter {
     // downstroke of an up-stemmed note. Require three independently printed
     // shafts before treating the entire island as part of their beam.
     private static boolean broadBeamMask(byte[] gray, byte[] raw, int w, int h, Component mark, Staff staff,
-            java.util.NavigableMap<Integer, List<Component>> columns) {
+            java.util.NavigableMap<Integer, List<Component>> columns, List<Component> verifiedRails) {
         float g = staff.pitchGap;
         if (staff.count != 1 || raw == null || raw == gray || !(g >= 10 && g <= 26)
                 || mark.maxX - mark.minX + 1 < 1.75f * g || mark.maxX - mark.minX + 1 > 3f * g
                 || mark.maxY - mark.minY + 1 > 2 * g || mark.area < 1.2f * g * g) return false;
         int[][] shafts = new int[3][];
+        int[][] down = null;
         for (var bucket : columns.subMap(Math.round(mark.centerX - 5*g), true,
                 Math.round(mark.centerX + 4*g), true).values()) {
             for (var note : bucket) {
                 float rise = (note.centerY - mark.centerY) / g;
-                if (rise < 2 || rise > 5.2f || note.area < .65f * g*g
+                if (Math.abs(rise) < 2 || Math.abs(rise) > 5.2f || note.area < .65f * g*g
                         || note.maxX - note.minX + 1 > 1.65f*g) continue;
                 int[] a = attachedRawStem(gray, w, h, note, g);
+                if (rise < 0) {
+                    // Thick rails can stop the two shaft traces on different edges.
+                    if (a == null || a[2] != 1) continue;
+                    int[] source = attachedRawStem(raw, w, h, note, g);
+                    if (!ContinuousBeamInk.descendingPair(a, source, note.centerX, mark.centerY, g))
+                        continue;
+                    if (down == null) down = new int[3][];
+                    keepNearestShaft(down, a, mark.centerX, g);
+                    continue;
+                }
                 if (a == null || a[2] != -1 || a[0] < note.centerX + .25f * g
                         || a[1] > mark.centerY || a[1] < mark.centerY - 1.5f * g) continue;
                 int[] b = attachedRawStem(raw, w, h, note, g);
                 if (b == null || b[2] != -1 || Math.abs(a[0] - b[0]) > .2f*g
                         || Math.abs(a[1] - b[1]) > .6f*g) continue;
-                float dx = a[0] - mark.centerX;
-                int side = dx < -g ? 0 : dx > g ? 2 : 1;
-                if (shafts[side] == null || Math.abs(dx) < Math.abs(shafts[side][0] - mark.centerX))
-                    shafts[side] = a;
+                keepNearestShaft(shafts, a, mark.centerX, g);
             }
         }
+        if (broadSpan(gray, raw, w, h, mark, g, shafts)) return true;
+        if (down == null || !broadSpan(gray, raw, w, h, mark, g, down)) return false;
+        // Reject the attack but retain the connected ink used to count its owner's beams.
+        verifiedRails.add(mark);
+        return true;
+    }
+
+    private static void keepNearestShaft(int[][] shafts, int[] a, float x, float g) {
+        float dx = a[0] - x;
+        int side = dx < -g ? 0 : dx > g ? 2 : 1;
+        if (shafts[side] == null || Math.abs(dx) < Math.abs(shafts[side][0] - x))
+            shafts[side] = a;
+    }
+
+    private static boolean broadSpan(byte[] gray, byte[] raw, int w, int h, Component mark,
+            float g, int[][] shafts) {
         if (shafts[0] == null || shafts[1] == null || shafts[2] == null) return false;
         return ContinuousBeamInk.spansThree(gray, raw, w, h, mark.centerX, mark.centerY, g,
                 shafts[0], shafts[1], shafts[2]);

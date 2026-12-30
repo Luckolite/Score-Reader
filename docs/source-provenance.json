@@ -1850,13 +1850,14 @@
     "SolidBeamHeadOwnershipTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches.",
-      "reviewed_app_commit": "67075da981b75e80b293250c3d22e5e42cb3b972",
+      "reviewed_app_commit": "7da074ad731cf4fb8693d2b1f90721c0c21d6b5d",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SolidBeamHeadOwnershipTest.java",
-      "source_sha256": "e8c44552aecc3d49d9896929967bfdd06235f31fb8efe40ab82e88a122a7b9a8",
-      "source_normalized_sha256": "e8c44552aecc3d49d9896929967bfdd06235f31fb8efe40ab82e88a122a7b9a8",
+      "source_sha256": "c24140ecdacecca3d5f6be14437f4adfb7844bed9ed431e1bc4914c50e673a8e",
+      "source_normalized_sha256": "c24140ecdacecca3d5f6be14437f4adfb7844bed9ed431e1bc4914c50e673a8e",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SolidBeamHeadOwnershipTest.java",
-      "standalone_sha256": "49426e9e3b96940d80fbf0f35197e6cd1d5720dbe2dde50bfdab75d7840a465e",
-      "standalone_normalized_sha256": "49426e9e3b96940d80fbf0f35197e6cd1d5720dbe2dde50bfdab75d7840a465e"
+      "standalone_sha256": "e9099c00d782939da940f14d0315746380ae86108e0a9c48145a4cb35f6e3a1c",
+      "standalone_normalized_sha256": "e9099c00d782939da940f14d0315746380ae86108e0a9c48145a4cb35f6e3a1c",
+      "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership."
     },
     "WholeAgainstChordsTest.java": {
       "license": "Apache-2.0",
@@ -2830,13 +2831,14 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired staff endpoint and beam controls with matching source after namespace normalization.",
-      "source_sha256": "9a14cceff64a44f92d9e5ed970f73eda871a477ff561fc25e611d5fb07450490",
-      "source_normalized_sha256": "9a14cceff64a44f92d9e5ed970f73eda871a477ff561fc25e611d5fb07450490",
-      "standalone_sha256": "a1ad61547c3418eb4194f00199f33a9883abf70957163f88c87ef608b6311e72",
-      "standalone_normalized_sha256": "a1ad61547c3418eb4194f00199f33a9883abf70957163f88c87ef608b6311e72",
-      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
+      "source_sha256": "39561eec6bcebf5308f4eed3e3c7160c6941c42cc896deb6e82f3716568a47b0",
+      "source_normalized_sha256": "39561eec6bcebf5308f4eed3e3c7160c6941c42cc896deb6e82f3716568a47b0",
+      "standalone_sha256": "fd162eb6f82a48995ae2b6e7470e3843a78192b96232584299ef5333f7651655",
+      "standalone_normalized_sha256": "fd162eb6f82a48995ae2b6e7470e3843a78192b96232584299ef5333f7651655",
+      "reviewed_app_commit": "7da074ad731cf4fb8693d2b1f90721c0c21d6b5d",
       "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
-      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes."
+      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
+      "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership."
     },
     "StemOwnedBeamTipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemOwnedBeamTipTest.java",
@@ -2979,12 +2981,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Paired synthetic controls with the same source after namespace normalization.",
-      "source_sha256": "a9ef5ba4cb030f5374c5f605c1a2a1bf8bff49eb7a960fe3b055dcaefd785270",
-      "source_normalized_sha256": "a9ef5ba4cb030f5374c5f605c1a2a1bf8bff49eb7a960fe3b055dcaefd785270",
-      "standalone_sha256": "6ef2b39ba783bc4df133fc6513e09f00a9335e4873903db261374130e890d4e6",
-      "standalone_normalized_sha256": "6ef2b39ba783bc4df133fc6513e09f00a9335e4873903db261374130e890d4e6",
-      "reviewed_app_commit": "6cd4eb6086a87254f738a3a0788b11c699f601c0",
-      "solo_ledger_review": "Resolve conflicting ledger phase between solo systems using shared upstem evidence and a unique upper chord partner."
+      "source_sha256": "20a378ea5922549c28160bca74d96924d73c70645cac010bd4143fb3666a508d",
+      "source_normalized_sha256": "20a378ea5922549c28160bca74d96924d73c70645cac010bd4143fb3666a508d",
+      "standalone_sha256": "475653f30ca3f698c5efb8f7ebc535de984269a42fd8496134c36001c65bd549",
+      "standalone_normalized_sha256": "475653f30ca3f698c5efb8f7ebc535de984269a42fd8496134c36001c65bd549",
+      "reviewed_app_commit": "7da074ad731cf4fb8693d2b1f90721c0c21d6b5d",
+      "solo_ledger_review": "Resolve conflicting ledger phase between solo systems using shared upstem evidence and a unique upper chord partner.",
+      "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership."
     },
     "tests/test_mixed_staff_layout.py": {
       "silent_roster_review": "A proved lower brace keeps all three logical lanes when a printed lane carries no pitches or full rests. Android already projects every lane via MusicXmlIndependentStaffs. Synthetic cases check both voices and piano staff ownership.",
@@ -4280,16 +4283,17 @@
     },
     "ContinuousBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ContinuousBeamInk.java",
-      "source_sha256": "e34e5c17f850785993f9c6afe8901cf5bf5c663af556ed4e26dd19ea038e273f",
-      "source_normalized_sha256": "e34e5c17f850785993f9c6afe8901cf5bf5c663af556ed4e26dd19ea038e273f",
+      "source_sha256": "99d2ef6ae6f8eca7fdb1fd1cbc371c484caeb823a3e499fbd93311d7512751ab",
+      "source_normalized_sha256": "99d2ef6ae6f8eca7fdb1fd1cbc371c484caeb823a3e499fbd93311d7512751ab",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ContinuousBeamInk.java",
-      "standalone_sha256": "95af26d9441a8b8661027098d129b6108f04e8f7c4322b83f0e34a83f99784ef",
-      "standalone_normalized_sha256": "95af26d9441a8b8661027098d129b6108f04e8f7c4322b83f0e34a83f99784ef",
+      "standalone_sha256": "2c52e74a50dcd43f1855b9493b59cac4363aa8350be563e0e1176eff1199ea8e",
+      "standalone_normalized_sha256": "2c52e74a50dcd43f1855b9493b59cac4363aa8350be563e0e1176eff1199ea8e",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "67075da981b75e80b293250c3d22e5e42cb3b972",
+      "reviewed_app_commit": "7da074ad731cf4fb8693d2b1f90721c0c21d6b5d",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Matched shared source after Java package normalization.",
-      "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches."
+      "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches.",
+      "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership."
     },
     "SemanticBarlineHaloTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SemanticBarlineHaloTest.java",
@@ -5422,14 +5426,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemSlashOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StemSlashOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "acc6241b9406eb6b5bcea4a9c69179b0f6dd2706bdb2f2351ce8027a5573a20e",
-      "source_normalized_sha256": "acc6241b9406eb6b5bcea4a9c69179b0f6dd2706bdb2f2351ce8027a5573a20e",
-      "standalone_sha256": "2acc85f7886949753aa79f7188395172c929b1861639e57e0f9297cf9f95dfbe",
-      "standalone_normalized_sha256": "2acc85f7886949753aa79f7188395172c929b1861639e57e0f9297cf9f95dfbe",
-      "reviewed_app_commit": "5f11c91f958384cae5ce3c90357e17ad23319457",
+      "source_sha256": "8a7aa8307e1c340f8a5f98543ae688b5b7454675ed904a5bccde3049b45616ba",
+      "source_normalized_sha256": "8a7aa8307e1c340f8a5f98543ae688b5b7454675ed904a5bccde3049b45616ba",
+      "standalone_sha256": "5ce07f58200b4647e0c7075268941fe84da112a44335ee73863f8a6fcc4614ce",
+      "standalone_normalized_sha256": "5ce07f58200b4647e0c7075268941fe84da112a44335ee73863f8a6fcc4614ce",
+      "reviewed_app_commit": "7da074ad731cf4fb8693d2b1f90721c0c21d6b5d",
       "reviewed_source_state": "committed-app-source",
       "photo_recognition_review": "Same generated symbol regressions and negative controls.",
-      "tremolo_entry_review": "Check shared tremolo strokes, paired chord values and delayed entrance rests."
+      "tremolo_entry_review": "Check shared tremolo strokes, paired chord values and delayed entrance rests.",
+      "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership."
     },
     "CommonTimeNoteOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CommonTimeNoteOwnershipTest.java",
@@ -10821,15 +10826,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "942a00db925002be0aea8545c7cb57137e6967f877e8e33f5fea2e373832fdb2",
+      "source_sha256": "6eb786fd22587f6ea3afc03c9fe498928c9d28479f28138da61a911a60db6147",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "942a00db925002be0aea8545c7cb57137e6967f877e8e33f5fea2e373832fdb2",
+      "source_normalized_sha256": "6eb786fd22587f6ea3afc03c9fe498928c9d28479f28138da61a911a60db6147",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "3d6ba26198506c616e514d9331133c138a0c2a0918ae5b31df144f2432d8f262",
+      "standalone_sha256": "d3945994cf767fb90d9ef729601f3191199caaad1fd4d3c4207e5e39d6b572d7",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "05a97ea415de1a38e5aac7a4c517c82dff52ca1e",
+      "reviewed_app_commit": "7da074ad731cf4fb8693d2b1f90721c0c21d6b5d",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -10840,7 +10845,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "3d6ba26198506c616e514d9331133c138a0c2a0918ae5b31df144f2432d8f262",
+      "standalone_normalized_sha256": "d3945994cf767fb90d9ef729601f3191199caaad1fd4d3c4207e5e39d6b572d7",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11131,7 +11136,8 @@
       "isolated_header_review": "Require the three independent printed flat shapes, a clear terminal edge and confirmed staff points before accepting the cropped signature.",
       "tremolo_entry_review": "Check shared tremolo strokes, paired chord values and delayed entrance rests.",
       "ledger_owner_review": "Check dual-plane upper aperture and neighboring ledger ownership before splitting heads or retaining rests.",
-      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes."
+      "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
+      "beam_ledger_review": "Check downstem beam masks, cropped staff boundaries, flags and local ledger ownership."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",

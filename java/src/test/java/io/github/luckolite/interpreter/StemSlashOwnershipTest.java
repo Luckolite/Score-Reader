@@ -250,4 +250,24 @@ public class StemSlashOwnershipTest {
         assertTrue(((List<?>) recover.invoke(null, List.of(), notes, cuts, bars,
                 staff, staff.clone(), w, h)).isEmpty());
     }
+
+    @Test
+    public void returningFlagNeedsAnInteriorAndADetachedDarkWall() throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
+                int.class, int.class, float.class, float.class);
+        constructor.setAccessible(true);
+        Object top = constructor.newInstance(124, 52, 66, 62, 74, 59f, 68f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("openFlagInterior",
+                byte[].class, int.class, int.class, component, int.class, float.class);
+        method.setAccessible(true);
+        byte[] plane = new byte[WIDTH * HEIGHT];
+        Arrays.fill(plane, (byte) 235);
+        for (int y = 26; y <= 68; y++) plane[y * WIDTH + 66] = 24;
+        assertFalse((boolean) method.invoke(null, plane, WIDTH, HEIGHT, top, 66, 12f));
+        for (int y = 38; y <= 47; y++) Arrays.fill(plane, y * WIDTH + 74, y * WIDTH + 77, (byte) 21);
+        assertTrue((boolean) method.invoke(null, plane, WIDTH, HEIGHT, top, 66, 12f));
+        for (int y = 35; y <= 50; y++) Arrays.fill(plane, y * WIDTH + 67, y * WIDTH + 80, (byte) 21);
+        assertFalse((boolean) method.invoke(null, plane, WIDTH, HEIGHT, top, 66, 12f));
+    }
 }

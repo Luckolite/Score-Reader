@@ -19,8 +19,14 @@ public final class SoloLedgerChordOwnerTest {
 
     private static boolean transfers(boolean broken, boolean opposing, boolean duplicate, boolean pair)
             throws Exception {
+        return testOwner(broken, opposing, duplicate, pair, 0);
+    }
+
+    private static boolean testOwner(boolean broken, boolean opposing, boolean duplicate, boolean pair,
+            int nextTop) throws Exception {
         var upper = new OmrScoreInterpreter.Staff(48, 112, 16);
-        var lower = new OmrScoreInterpreter.Staff(208, 272, 16);
+        var lower = nextTop == 0 ? new OmrScoreInterpreter.Staff(208, 272, 16)
+                : new OmrScoreInterpreter.Staff(nextTop, nextTop + 64, 16);
         var partner = head(120);
         var outer = head(152);
         var labels = new byte[W * H];
@@ -55,6 +61,14 @@ public final class SoloLedgerChordOwnerTest {
                 outer.getClass(), upper.getClass(), List.class, List.class);
         method.setAccessible(true);
         var heads = duplicate ? List.of(partner, outer, head(121)) : pair ? List.of(partner, outer) : List.of(outer);
+        if (nextTop != 0) {
+            var keep = OmrScoreInterpreter.class.getDeclaredMethod("retainedSoloDyad", byte[].class,
+                    byte[].class, byte[].class, int.class, int.class, outer.getClass(), upper.getClass(),
+                    upper.getClass(), List.class, List.class);
+            keep.setAccessible(true);
+            return (boolean) keep.invoke(null, labels, ink, source, W, H, outer, upper, lower,
+                    List.of(upper, lower), heads);
+        }
         return method.invoke(null, labels, ink, source, W, H, outer, lower,
                 List.of(upper, lower), heads) == upper;
     }
@@ -68,5 +82,14 @@ public final class SoloLedgerChordOwnerTest {
         assertFalse(transfers(false, true, false, true));
         assertFalse(transfers(false, false, true, true));
         assertFalse(transfers(false, false, false, false));
+    }
+
+    @Test public void midpointRequiresLocalOwnerAndAnUnopposedUpstem() throws Exception {
+        assertTrue(testOwner(false, false, false, true, 192));
+        assertFalse(testOwner(false, false, false, true, 186));
+        assertFalse(testOwner(true, false, false, true, 192));
+        assertFalse(testOwner(false, true, false, true, 192));
+        assertFalse(testOwner(false, false, true, true, 192));
+        assertFalse(testOwner(false, false, false, false, 192));
     }
 }
