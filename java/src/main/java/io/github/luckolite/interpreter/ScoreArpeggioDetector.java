@@ -1120,6 +1120,38 @@ public final class ScoreArpeggioDetector {
                 && rightTurns.turns >= 6;
     }
 
+    /** Resolve an interior label island against both edges of a continuous printed wave. */
+    static boolean ownsHeadFragment(byte[] ink, byte[] raw, int width, int height, float x, float y,
+            float chordTop, float chordBottom, float gap) {
+        if (ink == null || raw == null || ink.length != (long) width * height || raw.length != ink.length
+                || gap < 8 || gap > 32 || !Float.isFinite(x + y + gap + chordTop + chordBottom)
+                || chordBottom - chordTop < 3.5f * gap || chordBottom - chordTop > 7 * gap
+                || y - chordTop < .35f * gap || chordBottom - y < .35f * gap) return false;
+        int top = Math.round(chordTop - .4f * gap), bottom = Math.round(chordBottom + .32f * gap);
+        // Check the full island before scanning narrower corridors. A real oval
+        // can mask a short portion of an otherwise continuous neighboring wave.
+        int reach = Math.round(gap * .65f), cx = Math.round(x), cy = Math.round(y);
+        if (cx < reach || cx + reach >= width || top < 0 || bottom >= height) return false;
+        int band = Math.round(gap * .2f);
+        for (int row = cy - band; row <= cy + band; row++) {
+            int a = 0, b = 0;
+            for (int col = cx - reach; col <= cx + reach; col++) {
+                if (dark(ink, width, col, row)) a++;
+                if (dark(raw, width, col, row)) b++;
+            }
+            if (Math.max(a, b) >= .8f * gap) return false;
+        }
+        int radius = Math.round(gap * .30f);
+        int drift = Math.round(gap * .12f);
+        for (int center = Math.round(x) - drift; center <= Math.round(x) + drift; center++) {
+            int left = center - radius, right = center + radius;
+            if (wave(ink, width, height, left, right, top, bottom, gap, 3.5f)
+                    && (ink == raw || wave(raw, width, height, left, right, top, bottom, gap, 3.5f)))
+                return true;
+        }
+        return false;
+    }
+
     /** A tall, independently oscillating stroke can own an apparent quarter rest beside a chord. */
     static boolean ownsQuarterRestBesideChord(byte[] ink, int width, int height, float restX,
             float restTop, float restBottom, float chordTop, float chordBottom, float gap) {

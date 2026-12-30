@@ -1814,6 +1814,19 @@
     }
   },
   "files": {
+    "StemOwnedBeamTipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StemOwnedBeamTipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StemOwnedBeamTipTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired beam and displaced pitch controls with matching source after namespace normalization.",
+      "source_sha256": "db1231f9eda453c96d791a2f246c5cc0b8daf41793cd6bf4938fb7ece9a17ff9",
+      "source_normalized_sha256": "db1231f9eda453c96d791a2f246c5cc0b8daf41793cd6bf4938fb7ece9a17ff9",
+      "standalone_sha256": "62ca1982a4d1c40b583429907fa3ebc2fdee7348bdb62d86c636154849049fb4",
+      "standalone_normalized_sha256": "62ca1982a4d1c40b583429907fa3ebc2fdee7348bdb62d86c636154849049fb4",
+      "reviewed_app_commit": "6bc80b17b5e943fc961316096f833787eb4bac91",
+      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support."
+    },
     "SharedHalfChordHarmonicTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedHalfChordHarmonicTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharedHalfChordHarmonicTest.java",
@@ -9719,15 +9732,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "01c7cc73097126c851131fd28872fc9ee273e89b0f5bb8dc0e3bccb9edbc20a8",
+      "source_sha256": "248b78c9060e99a6bf611ffee14ab79020fa75764b6d8047dc8af0b80279805a",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "01c7cc73097126c851131fd28872fc9ee273e89b0f5bb8dc0e3bccb9edbc20a8",
+      "source_normalized_sha256": "248b78c9060e99a6bf611ffee14ab79020fa75764b6d8047dc8af0b80279805a",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "cf4a44e37fc10209bf3c107b9253cbf1498ab4165f86d91664696fb79e527c84",
+      "standalone_sha256": "ac0174340321d324c00569d9ee1a644e5ea9f1979c8fa189d23ea8642f3bd05a",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "bdd0e0dc18606b643127e1e0fa035bee1887d56f",
+      "reviewed_app_commit": "6bc80b17b5e943fc961316096f833787eb4bac91",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9738,7 +9751,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "cf4a44e37fc10209bf3c107b9253cbf1498ab4165f86d91664696fb79e527c84",
+      "standalone_normalized_sha256": "ac0174340321d324c00569d9ee1a644e5ea9f1979c8fa189d23ea8642f3bd05a",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10001,7 +10014,8 @@
       "registered_ink_review": "Resolve outer ledger spaces against three separate short lines with no fourth wing on both raster planes.",
       "split_accidental_review": "Require same-source fragments and original ink before resolving a flat or natural split by a staff rule.",
       "opposing_stem_review": "Protect independent opposing rhythms when an interior head has no clear stem and verify curved slur paths on both rasters before excluding a beam layer.",
-      "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads."
+      "local_pitch_and_clock_review": "Check local staff lines against two ledger rules and a detached stem tip. Verify split flat fragments and reject harmonic candidates contradicted by shared chord heads.",
+      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -12954,18 +12968,19 @@
     "ScoreArpeggioDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreArpeggioDetector.java",
       "license": "Apache-2.0",
-      "source_sha256": "f7faa0c1f553c1901a73532d91388ebbaa8d1b3bcd9f5292a43de036f6a3c7ad",
-      "source_normalized_sha256": "c16eaccc61663196f5c79f31ff5ffe1d5bbce5f3e25d7e88a1203112b4c657fe",
-      "standalone_sha256": "cc9084b33495f5a045d7211b294f84d34704ecaa4ef821116fd38b51516b8505",
+      "source_sha256": "0b203232705fe79d334f5438b6d8160f3651df3d2aa5e6c9c6cc1e5fa9dc1d55",
+      "source_normalized_sha256": "81afe31ea450c78472b46bbc72c2246801ea77ce803f3b1a3d08078a8150bb38",
+      "standalone_sha256": "1b93d8f5d4d41d96363f045a0a7f15ae76a7af1428f9f75bd609ec4ba6c8562d",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScoreArpeggioDetector.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreArpeggioDetector.java",
-      "standalone_normalized_sha256": "9cfda0ae42a0a3f394536a619397b187462171b2c187aa5ae2351203210341fc",
-      "reviewed_app_commit": "b1ddea0b1703c2d3cf39e1d437e670a0119428d2",
+      "standalone_normalized_sha256": "5d5b5c9dc4ef8062f5c50f58f728b7aca27ec0a0b66ec70a9ad8b8e7557a3406",
+      "reviewed_app_commit": "6bc80b17b5e943fc961316096f833787eb4bac91",
       "shared_detector_review": "Namespace-equivalent arpeggio detection. ArpeggioEvidencePolicy preserves raised ledger admission and ownership only in the paired decoder.",
       "parallel_interpreter_review": "Shared arpeggio detector uses the direct overload path with the same values.",
       "paired_source_review": "The 3.5 staff-gap wave floor is numerically identical. Android and Windows use MIN_WAVE_GAPS and the equivalent wrapper overload. Standalone passes the constant and nullable rule array directly.",
-      "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreArpeggioDetector."
+      "sequence49_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreArpeggioDetector.",
+      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support."
     },
     "ScoreArpeggioNotation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreArpeggioNotation.java",
@@ -15525,16 +15540,17 @@
     },
     "StemOwnedBeamTip.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StemOwnedBeamTip.java",
-      "source_sha256": "275e96b3221666e3086d283a8b94c81ef4579e379026126e7ce8159b48941ada",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
-      "source_normalized_sha256": "275e96b3221666e3086d283a8b94c81ef4579e379026126e7ce8159b48941ada",
-      "reviewed_source_state": "Committed source; paired deployment and whole-library acceptance pending.",
+      "source_sha256": "38d8c8fd6200e157ecce5b23f1ce89a11c0e3518f6fe459daca5673e42b7f03f",
+      "reviewed_app_commit": "6bc80b17b5e943fc961316096f833787eb4bac91",
+      "source_normalized_sha256": "38d8c8fd6200e157ecce5b23f1ce89a11c0e3518f6fe459daca5673e42b7f03f",
+      "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed matching single-beam tip ownership: larger partial masks require two real stem owners and a continuous non-bulging band; dark-core fallback allows only narrow outer contact. Sixteen original procedural regressions; no private score assets or model changes.",
       "scoped_reviewed_app_commit": "0a805317ca2c737cba57a2596680cadfabc0627f",
-      "standalone_sha256": "fd570c2a01fbd44e3a7057255ca98f2c47ec7e5f0c6eb5eec7b81ecdf0abd63e",
+      "standalone_sha256": "975baa00da0dedb5d31fc6f00e1aa99082d8fbdfdf6366d6c6fdafe41d1e68f5",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StemOwnedBeamTip.java",
-      "standalone_normalized_sha256": "fd570c2a01fbd44e3a7057255ca98f2c47ec7e5f0c6eb5eec7b81ecdf0abd63e",
-      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
+      "standalone_normalized_sha256": "975baa00da0dedb5d31fc6f00e1aa99082d8fbdfdf6366d6c6fdafe41d1e68f5",
+      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
+      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support."
     },
     "StemOwnedBeamlet.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StemOwnedBeamlet.java",
@@ -22076,15 +22092,16 @@
     },
     "ScoreArpeggioExtentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreArpeggioExtentTest.java",
-      "source_sha256": "33e85971386db4f426c5cc8b6b9ad64421e3c950ba8a888c7069a87e68761e3f",
-      "source_normalized_sha256": "33e85971386db4f426c5cc8b6b9ad64421e3c950ba8a888c7069a87e68761e3f",
+      "source_sha256": "a0b51866779ed44e1889c368673ca5b00274ff362200e2a623b29f612f8537c9",
+      "source_normalized_sha256": "a0b51866779ed44e1889c368673ca5b00274ff362200e2a623b29f612f8537c9",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreArpeggioExtentTest.java",
-      "standalone_sha256": "1c15c2960c9ae8ea84aa65496a1ee5805b2d3bc7942b4d8947a9a53c7e33857d",
-      "reviewed_app_commit": "45b9b3936a4d27a55d99ad8ab8afee640f36630b",
+      "standalone_sha256": "04563d39c5c8c90215e3690710bd947c1825ab80b37b326054ce83500d6eb45e",
+      "reviewed_app_commit": "6bc80b17b5e943fc961316096f833787eb4bac91",
       "license": "Apache-2.0",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_normalized_sha256": "1c15c2960c9ae8ea84aa65496a1ee5805b2d3bc7942b4d8947a9a53c7e33857d",
-      "reviewed_source_state": "Committed."
+      "standalone_normalized_sha256": "04563d39c5c8c90215e3690710bd947c1825ab80b37b326054ce83500d6eb45e",
+      "reviewed_source_state": "committed-app-source",
+      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support."
     },
     "InlineSharpCopyCoreTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/InlineSharpCopyCoreTest.java",
@@ -28340,14 +28357,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedSecondFlatTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DisplacedSecondFlatTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "bb7f1eb0402776122a642efdd11ea99bb833355155d49e3a53f38a44dae8cb1e",
-      "source_normalized_sha256": "bb7f1eb0402776122a642efdd11ea99bb833355155d49e3a53f38a44dae8cb1e",
-      "standalone_sha256": "98e57832f1dbcae7571f258e55e33bcbc2ad20fb06a6a39292936f59b4247d8b",
-      "standalone_normalized_sha256": "98e57832f1dbcae7571f258e55e33bcbc2ad20fb06a6a39292936f59b4247d8b",
-      "reviewed_app_commit": "52fbdeb553bc3bbd1befecd0f3181875d27a6455",
+      "source_sha256": "2c8c2ccb1d3833ebc205f4d2214a89a63a989ae069f1255559173082549c21c1",
+      "source_normalized_sha256": "2c8c2ccb1d3833ebc205f4d2214a89a63a989ae069f1255559173082549c21c1",
+      "standalone_sha256": "7eeb04762dbd966e407feb9323943b354c48065c94971178efcaaab90aa95be1",
+      "standalone_normalized_sha256": "7eeb04762dbd966e407feb9323943b354c48065c94971178efcaaab90aa95be1",
+      "reviewed_app_commit": "6bc80b17b5e943fc961316096f833787eb4bac91",
       "reviewed_source_state": "committed-app-source",
       "sequence44_review": "Procedural paired controls for DisplacedSecondFlat.",
-      "review_note": "Procedural paired controls for DisplacedSecondFlat."
+      "review_note": "Procedural paired controls for DisplacedSecondFlat.",
+      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support."
     },
     "DisplacedSecondTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DisplacedSecondTest.java",

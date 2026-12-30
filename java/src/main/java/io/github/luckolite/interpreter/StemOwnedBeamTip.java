@@ -497,4 +497,39 @@ final class StemOwnedBeamTip {
                 && longest <= Math.max(1, Math.round(gap * .25f));
     }
 
+    // When a staff rule touches the beam, the uncorrected cross-section can
+    // be as tall as a head. Require the apparent head to borrow the real
+    // shaft in reverse, and account for every protrusion by a printed rule.
+    static boolean crossedSingle(byte[] ink, int w, int h, int[] a, int[] b, int[] reverse,
+            float cx, float cy, float gap) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 10 && gap <= 32)
+                || a == null || b == null || reverse == null || a[2] != b[2] || a[2] != -reverse[2]
+                || Math.abs(a[0] - reverse[0]) > .18f * gap
+                || Math.abs(a[0] - cx) > .65f * gap || Math.abs(a[1] - cy) > .65f * gap)
+            return false;
+        int dx = b[0] - a[0];
+        if (Math.abs(dx) < 2 * gap || Math.abs(dx) > 5 * gap || (cx - a[0]) * dx < 0) return false;
+        float slope = (b[1] - a[1]) / (float) dx;
+        float center = a[1] - a[2] * gap * .34f;
+        if (Math.abs(slope) < .18f || Math.abs(slope) > .58f
+                || Math.abs(center + slope * (cx - a[0]) - cy) > .19f * gap) return false;
+        int left = Math.min(a[0], b[0]), right = Math.max(a[0], b[0]);
+        int margin = Math.round(.24f * gap), core = Math.round(.17f * gap);
+        int outer = Math.round(.54f * gap), reach = Math.round(.8f * gap);
+        if (left < reach || right + reach >= w) return false;
+        int crossed = 0;
+        for (int x = left + margin; x <= right - margin; x++) {
+            int y = Math.round(center + slope * (x - a[0]));
+            if (y < outer || y + outer >= h) return false;
+            for (int j = y - core; j <= y + core; j++)
+                if ((ink[j * w + x] & 255) >= 160) return false;
+            for (int j = y - outer; j <= y + outer; j += 2 * outer) {
+                if ((ink[j * w + x] & 255) >= 160) continue;
+                if ((ink[j * w + left - reach] & 255) >= 160
+                        || (ink[j * w + right + reach] & 255) >= 160) return false;
+                crossed++;
+            }
+        }
+        return crossed >= margin;
+    }
 }

@@ -20,6 +20,20 @@ public final class ScoreArpeggioExtentTest {
         return b;
     }
 
+    @Test
+    public void interiorIslandNeedsAnUnbrokenWaveOnBothRasters() {
+        var ink = wave(48, 118);
+        var raw = ink.clone();
+        assertTrue(ScoreArpeggioDetector.ownsHeadFragment(ink, raw, f.W, f.H, 63, 79, 54, 112, f.GAP));
+        for (var rival : List.of(f.paper(), wave(48, 85), wave(48, 118))) {
+            f.line(rival, 56, 79, 70, 79);
+            assertFalse(ScoreArpeggioDetector.ownsHeadFragment(ink, rival, f.W, f.H, 63, 79, 54, 112, f.GAP));
+            assertFalse(ScoreArpeggioDetector.ownsHeadFragment(rival, ink, f.W, f.H, 63, 79, 54, 112, f.GAP));
+        }
+        assertFalse(ScoreArpeggioDetector.ownsHeadFragment(ink, raw, f.W, f.H, 63, 50, 54, 112, f.GAP));
+        assertFalse(ScoreArpeggioDetector.ownsHeadFragment(ink, raw, f.W, f.H, 63, 79, 68, 95, f.GAP));
+    }
+
     ScorePageInterpretation detect(byte[] g) {
         return ScoreArpeggioDetector.apply(
                 f.page(),

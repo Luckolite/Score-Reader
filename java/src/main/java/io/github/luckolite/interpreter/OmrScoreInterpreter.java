@@ -1818,9 +1818,7 @@ final class OmrScoreInterpreter {
                 }
             }
             if (staff != null && plausibleHead(head, staff.gap)) {
-                if ((flatStemlessFragment(gray, width, height, head, staff.gap)
-                        && !clippedChordHead(head, staff, height, headComponents))
-                        || staffCrossedNestedSlur(gray, width, height, head, staff))
+                if (ownedByCurvedStroke(gray, annotationGray, width, height, head, staff, headComponents))
                     rejectedSlurHeads.add(head);
                 else heads.add(head);
             } else if (staff != null && staff.count == 1 && staff.gap >= 12
@@ -5442,22 +5440,12 @@ final class OmrScoreInterpreter {
                     if (partCross != null && partStem == null) continue;
                     boolean partUnpitched = partCross != null;
                     if (partUnpitched) part = partCross;
-                    int partStep =
-                            printedPitchStep(gray, width, height, part, localBottom, localGap);
-                    // A displaced pair separated by one space step cannot span a third.
-                    if (staff.clipped != null && !partUnpitched && seconds.size() == 2 && partStep >= 12) {
-                        var lower = seconds.get(0) == part ? seconds.get(1) : seconds.get(0);
-                        float dy = lower.centerY - part.centerY;
-                        float dx = Math.abs(lower.centerX - part.centerX);
-                        if (dy >= .35f * localGap && dy <= .72f * localGap
-                                && dx > .78f * localGap && dx < 1.4f * localGap
-                                && printedPitchStep(gray, width, height, lower, localBottom, localGap) == partStep - 2)
-                            partStep--;
-                    }
+                    int partStep = displacedPitchStep(gray, width, height, part, localBottom, localGap,
+                            staff, partUnpitched, seconds);
                     int partAccidental =
                             partUnpitched
                                     ? ScoreNoteEvent.ACCIDENTAL_FROM_KEY
-                                    : displacedSecondAccidental(
+                                    : displacedPairAccidental(
                                             labels,
                                             gray,
                                             width,
@@ -5467,7 +5455,7 @@ final class OmrScoreInterpreter {
                                             part,
                                             seconds,
                                             accidentalGap,
-                                            heads);
+                                            heads, annotationGray, accidentalFragments);
                     // Displaced seconds share the stem/attack, despite their two horizontal
                     // centres.
                     int partBeams =
@@ -42725,7 +42713,7 @@ final class OmrScoreInterpreter {
     }
 
     private static List<Component> wideSingleBeamTipHeads(
-            byte[] gray, int width, int height, List<Component> heads, List<Staff> staffs) {
+            byte[] gray, byte[] raw, int width, int height, List<Component> heads, List<Staff> staffs) {
         List<Component> rejected = new ArrayList<>();
         if (gray == null) return rejected;
         for (Component head : heads) {
@@ -42744,12 +42732,23 @@ final class OmrScoreInterpreter {
                         || Math.abs(main.centerY - head.centerY) < gap * 2
                         || Math.abs(main.centerY - head.centerY) > gap * 6) continue;
                 int[] stem = attachedRawStem(gray, width, height, main, gap);
-                if (stem != null && Math.abs(stem[1] - head.centerY) < gap * 1.1f) owners.add(stem);
+                if (stem != null && Math.abs(stem[1] - head.centerY) < gap * 1.8f) owners.add(stem);
             }
+            if (owners.size() < 2) continue;
+            int[] reverse = raw == gray || raw == null ? null : attachedRawStem(gray, width, height, head, gap);
             boolean found = false;
             for (int[] a : owners)
                 for (int[] b : owners) {
                     if (a == b || found) continue;
+                    if (reverse != null && StemOwnedBeamTip.crossedSingle(gray, width, height,
+                            a, b, reverse, head.centerX, head.centerY, gap)
+                            && StemOwnedBeamTip.crossedSingle(raw, width, height,
+                                    a, b, reverse, head.centerX, head.centerY, gap)) {
+                        found = true;
+                        continue;
+                    }
+                    if (Math.abs(a[1] - head.centerY) >= gap * 1.1f
+                            || Math.abs(b[1] - head.centerY) >= gap * 1.1f) continue;
                     if (StemOwnedBeamTip.wideSingleBeam(
                             gray,
                             width,
@@ -45093,6 +45092,35 @@ final class OmrScoreInterpreter {
         var protectedHeads = new ArrayList<Component>(components);
         protectedHeads.removeAll(rejected);
         return tieLabelsWithoutSlurHeads(labels, width, rejected, protectedHeads);
+    }
+
+    private static boolean ownedByCurvedStroke(byte[] gray, byte[] raw, int width, int height,
+            Component head, Staff staff, List<Component> components) {
+        float gap = staff.gap;
+        if (flatStemlessFragment(gray, width, height, head, gap)
+                && !clippedChordHead(head, staff, height, components)
+                || staffCrossedNestedSlur(gray, width, height, head, staff)) return true;
+        // A wave turn can just clear the semantic size gate. Only test small
+        // islands inside the vertical extent of an independent chord column.
+        if (gray == null || raw == null || gap < 8 || gap > 32
+                || head.area > gap * gap * .22f || head.maxX - head.minX + 1 > gap * .75f
+                || head.maxY - head.minY + 1 > gap * .7f || components.size() > 2048) return false;
+        float x = 0, top = Float.POSITIVE_INFINITY, bottom = Float.NEGATIVE_INFINITY;
+        int members = 0;
+        for (var other : components) {
+            float dx = other.centerX - head.centerX;
+            if (other.centerY < staff.top - 2.5f * gap || other.centerY > staff.bottom + 2.5f * gap
+                    || dx < 1.25f * gap || dx > 2.6f * gap || Math.abs(other.centerY - head.centerY) > gap * 6
+                    || other.area < .55f * gap * gap || other.area > 2.2f * gap * gap
+                    || other.maxX - other.minX + 1 < .8f * gap || other.maxY - other.minY + 1 < .6f * gap) continue;
+            if (members == 0) x = other.centerX;
+            else if (Math.abs(other.centerX - x) > gap * .25f) return false;
+            top = Math.min(top, other.centerY);
+            bottom = Math.max(bottom, other.centerY);
+            members++;
+        }
+        return members >= 3 && ScoreArpeggioDetector.ownsHeadFragment(
+                gray, raw, width, height, head.centerX, head.centerY, top, bottom, gap);
     }
 
     /** Both thin traces must outspan the island after removing the intersecting staff rule. */
@@ -52951,7 +52979,7 @@ final class OmrScoreInterpreter {
 
     private static List<SixteenthBeamRailAlias.Tip> rejectBeamMasks(byte[] labels, byte[] gray, byte[] annotationGray, int width, int height,
             List<Component> heads, List<Staff> staffs, List<Component> rejectedBeamHeads) {
-        rejectedBeamHeads.addAll(wideSingleBeamTipHeads(gray, width, height, heads, staffs));
+        rejectedBeamHeads.addAll(wideSingleBeamTipHeads(gray, annotationGray, width, height, heads, staffs));
         rejectedBeamHeads.addAll(partialBeamContourHeads(gray, width, height, heads, staffs));
         rejectedBeamHeads.addAll(mergedPartialBeamMaskHeads(gray, width, height, heads, staffs));
         rejectedBeamHeads.addAll(mergedBeamInteriorHeads(gray, width, height, heads, staffs));
@@ -56907,6 +56935,7 @@ final class OmrScoreInterpreter {
         float bestDistance = Float.MAX_VALUE;
         boolean ambiguous = false, repeatedSharp = false;
         Component printedBowl = null;
+        AccidentalCandidate assembled = null;
         for (AccidentalCandidate candidate : candidates) {
             Component glyph = candidate.component;
             float horizontal = head.minX - glyph.maxX;
@@ -57150,6 +57179,20 @@ final class OmrScoreInterpreter {
                     printedBowl = candidate.component;
                     continue;
                 }
+                if (accidental == ScoreNoteEvent.ACCIDENTAL_SHARP && bestAccidental == ScoreNoteEvent.ACCIDENTAL_FLAT
+                        && assembledSharp(labels, gray, original, width, height, gap,
+                                head, head, candidate, best, accidentalFragments)) {
+                    best = assembled = candidate;
+                    bestAccidental = accidental;
+                    printedBowl = null;
+                    continue;
+                }
+                if (bestAccidental == ScoreNoteEvent.ACCIDENTAL_SHARP && accidental == ScoreNoteEvent.ACCIDENTAL_FLAT
+                        && assembledSharp(labels, gray, original, width, height, gap,
+                                head, head, best, candidate, accidentalFragments)) {
+                    assembled = best;
+                    continue;
+                }
                 if (accidental == bestAccidental && accidental == ScoreNoteEvent.ACCIDENTAL_FLAT
                         && staffJoinedFlatSource(labels, gray, width, best, candidate, gap, accidentalFragments)) {
                     if (best.label == 0) best = candidate;
@@ -57189,13 +57232,14 @@ final class OmrScoreInterpreter {
                             best,
                             accidentalFragments.get(best.component));
         }
-        return new WrittenAccidentalChoice(
+        var choice = new WrittenAccidentalChoice(
                 best == null ? ScoreNoteEvent.ACCIDENTAL_FROM_KEY : bestAccidental,
                 best == null ? null : printedBowl != null ? printedBowl : best.component,
                 head,
                 candidates.size(),
                 heads == null ? 0 : heads.size(),
                 ambiguous);
+        return assembled != null && assembled == best && !ambiguous ? choice.withProvedSharp() : choice;
     }
 
     /** A neighboring downstem can make the outer edge of a natural look like a sharp. */
@@ -61094,6 +61138,94 @@ final class OmrScoreInterpreter {
             return false;
         var fragments = accidentalFragments.get(joinedBounds);
         return fragments != null && fragments.stream().anyMatch(piece -> piece == originalBounds);
+    }
+
+    private static int displacedPitchStep(
+            byte[] gray, int width, int height, Component part, float localBottom, float localGap,
+            Staff staff, boolean partUnpitched, List<Component> seconds) {
+        int partStep =
+                printedPitchStep(gray, width, height, part, localBottom, localGap);
+        // A displaced pair separated by one space step cannot span a third.
+        if (staff.clipped != null && !partUnpitched && seconds.size() == 2 && partStep >= 12) {
+            var lower = seconds.get(0) == part ? seconds.get(1) : seconds.get(0);
+            float dy = lower.centerY - part.centerY;
+            float dx = Math.abs(lower.centerX - part.centerX);
+            if (dy >= .35f * localGap && dy <= .72f * localGap
+                    && dx > .78f * localGap && dx < 1.4f * localGap
+                    && printedPitchStep(gray, width, height, lower, localBottom, localGap) == partStep - 2)
+                partStep--;
+        }
+        return partStep;
+    }
+
+    // A clipped part of a sharp can mimic a flat. Verify the assembled
+    // crossbar pitch against a constituent's own source and prepared crops.
+    private static boolean assembledSharp(
+            byte[] labels, byte[] gray, byte[] source, int width, int height, float gap,
+            Component head, Component owner, AccidentalCandidate sign, AccidentalCandidate clipped,
+            Map<Object, List<Object>> fragments) {
+        if (sign.label != 0 || fragments == null || !sameRaster(gray, source) || gray == source
+                || gap < 9 || gap > 30) return false;
+        Component c = sign.component;
+        var parts = fragments.get(c);
+        if (parts == null || parts.size() < 2 || parts.size() > 16
+                || c.maxY - c.minY + 1 < gap * 2.55f || c.maxY - c.minY + 1 > gap * 3.55f
+                || c.maxX - c.minX + 1 < gap * .80f || c.maxX - c.minX + 1 > gap * 1.50f
+                || c.maxX >= head.minX || head.minX - c.maxX > gap * 2.75f
+                || Math.abs(c.centerY - owner.centerY) > gap * .32f) return false;
+        if (clipped != null) {
+            var pieces = fragments.get(clipped.component);
+            if (clipped.label != OmrMeasurePostProcessor.SYMBOL
+                    || clipped.component.minX != c.minX || clipped.component.maxX != c.maxX
+                    || clipped.component.minY - c.minY < gap * .25f
+                    || c.maxY - clipped.component.maxY < gap * .25f
+                    || pieces == null || pieces.isEmpty() || !parts.containsAll(pieces)) return false;
+        }
+        float center = sharpPitchCenter(labels, width, height, sign, gap);
+        if (!Float.isFinite(center) || Math.abs(center - owner.centerY) > .22f * gap) return false;
+        for (var piece : parts) {
+            Component p = (Component) piece;
+            if (p.area < gap * gap * .30f || p.maxX - p.minX + 1 < .65f * gap) continue;
+            var seed = new AccidentalCandidate(p, (byte) 0);
+            float a = displacedAccidentalPitch(gray, width, height, seed, head, gap, ScoreNoteEvent.ACCIDENTAL_SHARP);
+            if (!Float.isFinite(a) || Math.abs(a - owner.centerY) > .20f * gap) continue;
+            float b = displacedAccidentalPitch(source, width, height, seed, head, gap, ScoreNoteEvent.ACCIDENTAL_SHARP);
+            if (Math.abs(a - b) <= .10f * gap && Math.abs(b - owner.centerY) <= .20f * gap) return true;
+        }
+        return false;
+    }
+
+    private static int displacedPairAccidental(
+            byte[] labels,
+            byte[] gray,
+            int width,
+            int height,
+            List<AccidentalCandidate> candidates,
+            Component merged,
+            Component part,
+            List<Component> seconds,
+            float gap,
+            List<Component> heads, byte[] original, Map<Object, List<Object>> fragments) {
+        int result = displacedSecondAccidental(labels, gray, width, height, candidates,
+                merged, part, seconds, gap, heads);
+        if (result == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && seconds.size() == 2) {
+            var other = seconds.get(0) == part ? seconds.get(1) : seconds.get(0);
+            for (var sign : candidates) {
+                if (merged.minX - sign.component.maxX < gap * 1.35f
+                        || !assembledSharp(labels, gray, original, width, height, gap,
+                                merged, part, sign, null, fragments)) continue;
+                for (var peer : candidates) {
+                    if (peer.label != OmrMeasurePostProcessor.CLEF_OR_KEY
+                            || peer.component.minX <= sign.component.maxX
+                            || peer.component.maxX >= merged.minX) continue;
+                    float y = sharpPitchCenter(labels, width, height, peer, gap);
+                    if (Math.abs(y - other.centerY) < gap * .18f
+                            && Math.abs(y - part.centerY) > gap * .30f)
+                        return ScoreNoteEvent.ACCIDENTAL_SHARP;
+                }
+            }
+        }
+        return result;
     }
 
     /**

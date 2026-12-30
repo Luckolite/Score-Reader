@@ -78,4 +78,37 @@ public class StemOwnedBeamTipTest {
         match();
         assertArrayEquals(before, gray);
     }
+
+    private boolean crossed(int[] reverse) {
+        return StemOwnedBeamTip.crossedSingle(gray, W, H, new int[]{100, 110, -1},
+                new int[]{144, 98, -1}, reverse, 106, 114, 16);
+    }
+
+    private void crossedInk() {
+        Arrays.fill(gray, (byte) 235);
+        for (int x = 100; x <= 144; x++) {
+            int top = Math.round(110 - (x - 100) * 12f / 44);
+            for (int y = top; y <= top + 10; y++) gray[y * W + x] = 0;
+        }
+        for (int row : new int[]{105, 121})
+            for (int y = row - 1; y <= row + 1; y++) Arrays.fill(gray, y * W, (y + 1) * W, (byte) 30);
+    }
+
+    @Test public void crossingRuleExplainsThicknessOnlyOnAReversedShaft() {
+        crossedInk();
+        assertTrue(crossed(new int[]{100, 163, 1}));
+        assertFalse(crossed(new int[]{100, 163, -1}));
+        assertFalse(crossed(new int[]{111, 163, 1}));
+        assertFalse(crossed(null));
+    }
+
+    @Test public void independentInkAndMissingBeamCorePreserveTheHead() {
+        crossedInk();
+        int[] reverse = {100, 163, 1};
+        for (int y = 119; y <= 126; y++) Arrays.fill(gray, y * W + 104, y * W + 111, (byte) 20);
+        assertFalse(crossed(reverse));
+        crossedInk();
+        for (int y = 98; y <= 121; y++) gray[y * W + 122] = (byte) 235;
+        assertFalse(crossed(reverse));
+    }
 }
