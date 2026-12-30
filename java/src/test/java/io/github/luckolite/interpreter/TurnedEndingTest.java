@@ -73,4 +73,48 @@ public class TurnedEndingTest {
             assertEquals(List.of(0, 1, 2, 3, 4, 5, 6), read(original, missing));
         }
     }
+
+    private static final List<MeasureRegion> INLINE = List.of(
+            bar(75, 250, 120), bar(258, 427, 120), bar(441, 509, 120), bar(516, 615, 120),
+            bar(621, 724, 120), bar(730, 853, 120));
+
+    private static byte[] inlinePage() {
+        var image = page();
+        // Move the first bracket and back repeat away from the system break.
+        for (int y = 65; y < 190; y++)
+            System.arraycopy(image, y * W + 670, image, y * W + 434, 200);
+        rect(image, 634, 65, 245, 130, 255);
+        for (int i = 0; i < 5; i++) rect(image, 634, 120 + i * 16, 236, 2, 20);
+        // The first hook is aligned to the written third bar.
+        rect(image, 617, 120, 4, 65, 255);
+        for (int y = 70; y <= 105; y++)
+            System.arraycopy(image, (y + 198) * W + 120, image, y * W + 622, 224);
+        rect(image, 846, 70, 3, 22, 25);
+        return image;
+    }
+
+    private static List<Integer> inlineRead(byte[] prepared, byte[] source, boolean rival) {
+        var marks = new ArrayList<PrintedRepeatGlyphs.Mark>();
+        if (rival) marks.add(new PrintedRepeatGlyphs.Mark(2, false, .4f, 0, 1));
+        var endings = new ArrayList<PrintedEndingBrackets.Mark>();
+        PrintedRepeatNavigation.recoverInlineEndings(INLINE, STAFFS, prepared, source, W, H, marks, endings, List.of());
+        return ScoreNavigationPlan.create(INLINE.size(),
+                PrintedRepeatNavigation.assemble(marks, endings, 0).directions()).sourceMeasures();
+    }
+
+    @Test public void closedSecondRoofCoversTwoBars() {
+        assertEquals(List.of(0, 1, 2, 3, 1, 4, 5), inlineRead(inlinePage(), inlinePage(), false));
+    }
+
+    @Test public void conflictOrUnpairedEvidenceAbstains() {
+        var expected = List.of(0, 1, 2, 3, 4, 5);
+        assertEquals(expected, inlineRead(inlinePage(), inlinePage(), true));
+        for (int[] missing : new int[][] {{245, 115, 40, 75}, {595, 138, 9, 30},
+                {449, 79, 20, 24}, {634, 77, 16, 25}, {845, 74, 6, 25}}) {
+            byte[] onePlane = inlinePage();
+            rect(onePlane, missing[0], missing[1], missing[2], missing[3], 255);
+            assertEquals(expected, inlineRead(inlinePage(), onePlane, false));
+        }
+    }
+
 }

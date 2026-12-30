@@ -396,6 +396,10 @@ final class PairedStaffHeader {
     }
 
     private static int soloStart(byte[] image, int w, int h, float top, float gap, float first) {
+        return soloStart(image, w, h, top, gap, first, 5);
+    }
+
+    private static int soloStart(byte[] image, int w, int h, float top, float gap, float first, int required) {
         if (top < gap * .2f || top + gap * 4.2f >= h || !(gap >= 9 && gap <= 55)) return -1;
         if (!Float.isFinite(top) || !Float.isFinite(first)) return -1;
         int count = 0, pad = Math.round(gap * .11f);
@@ -406,9 +410,9 @@ final class PairedStaffHeader {
                 int y = Math.round(top + i * gap);
                 for (int row = y - pad; row <= y + pad; row++)
                     if ((image[row * w + x] & 255) < 160) { dark++; break; }
-                if (dark <= i) break;
+                if (dark + 4 - i < required) break;
             }
-            count = dark == 5 ? count + 1 : 0;
+            count = dark >= required ? count + 1 : 0;
             if (count >= gap) return start > 0 && x - count + 1 == start ? -1 : x - count + 1;
         }
         return -1;
@@ -1809,12 +1813,31 @@ final class PairedStaffHeader {
         if (!Float.isFinite(firstStem)) return null;
         CommonKeyCopy upper = null;
         float edge = bar.left() * w;
+        int commonShift = 0;
         for (var staff : staffs) {
             float[] rails = PrintedDirectionStaff.printedRules(source, w, h, edge + staff.gap(),
                     staff.bottom(), staff.gap());
-            if (rails == null) return null;
+            int shift = 0;
+            if (rails == null) {
+                // A sloping system can move both local header baselines one rule
+                // away from the row estimate. Require a unique complete fit on
+                // the header itself and the same displacement on both staves.
+                for (int step = -1; step <= 1; step += 2) {
+                    var local = PrintedDirectionStaff.printedRules(source, w, h, edge - 2 * staff.gap(),
+                            staff.bottom() + step * staff.gap(), staff.gap());
+                    if (local == null) continue;
+                    if (rails != null) return null;
+                    rails = local;
+                    shift = step;
+                }
+                if (rails == null) return null;
+            }
+            if (upper != null && commonShift != shift) return null;
+            commonShift = shift;
             float gap = rails[1], top = rails[0] - 4 * gap;
-            int origin = soloStart(source, w, h, top, gap, edge);
+            // One rail can fade near the brace. This origin only proposes a
+            // crop for the two independent clef, accidental and meter checks.
+            int origin = soloStart(source, w, h, top, gap, edge, shift == 0 ? 5 : 4);
             if (origin < 0) return null;
             var raw = commonKeyCopy(new Strip(labels, source, w, h, origin, top, gap), origin, gap, fifths);
             var decoded = source == gray ? raw

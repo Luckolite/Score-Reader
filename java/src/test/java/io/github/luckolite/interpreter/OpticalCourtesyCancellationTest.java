@@ -105,4 +105,44 @@ public class OpticalCourtesyCancellationTest {
         assertEquals(-1, CourtesyCancellationClosing.trailingPreview(p.labels, p.prepared,
                 p.source, W, H, List.of(25, 80, 137, 178), BOTTOM, GAP));
     }
+
+    private CourtesyCancellationClosing.Witness padded(Page p, int edge) {
+        int w = 320, h = 300;
+        byte[] labels = new byte[w * h], fixed = new byte[w * h], source = new byte[w * h];
+        Arrays.fill(fixed, (byte) 255);
+        Arrays.fill(source, (byte) 255);
+        for (int y = 0; y < H; y++) {
+            int at = (y + 84) * w + 64;
+            System.arraycopy(p.labels, y * W, labels, at, W);
+            System.arraycopy(p.prepared, y * W, fixed, at, W);
+            System.arraycopy(p.source, y * W, source, at, W);
+        }
+        for (int y = 67; y < 81; y++) labels[(y + 84) * w + 64 + 144] = 3;
+        return CourtesyCancellationClosing.atPaddedEnding(labels, fixed, source,
+                w, h, edge + 64, BOTTOM + 84, GAP);
+    }
+
+    @Test
+    public void paddedEstimateCanLandBeforeTheLeftBarlineShaft() {
+        var p = page(true, 74);
+        assertNotNull(padded(p, CLOSING - 16));
+        assertNull(padded(p, CLOSING - 26));
+        assertNull(padded(page(false, 74), CLOSING - 16));
+    }
+
+    @Test
+    public void lowerStaffRuleSeparatedFromNaturalIsNotAStem() {
+        var p = page(true, 74);
+        p.labels[BOTTOM * W + 157] = 1;
+        assertNotNull(padded(p, CLOSING));
+        p.draw(157, BOTTOM - 9, 2, 18, 1);
+        assertNull(padded(p, CLOSING));
+    }
+
+    @Test
+    public void occupiedPaddedTailStillBlocksPreview() {
+        var p = page(true, 74);
+        p.draw(171, 81, 6, 5, 2);
+        assertNull(padded(p, CLOSING - 16));
+    }
 }

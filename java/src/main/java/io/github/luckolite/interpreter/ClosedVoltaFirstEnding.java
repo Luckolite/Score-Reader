@@ -319,9 +319,14 @@ final class ClosedVoltaFirstEnding {
 
     private static Hook hook(byte[] ink, int width, int height, PlayingTechniqueDetector.Staff staff,
             int nominal, int armDirection, Hook left, float clearance) {
+        return hook(ink, width, height, staff, nominal, armDirection, left, clearance, 7f);
+    }
+
+    private static Hook hook(byte[] ink, int width, int height, PlayingTechniqueDetector.Staff staff,
+            int nominal, int armDirection, Hook left, float clearance, float reach) {
         float gap = staff.gap();
         int xInset = Math.round(.9f * gap), arm = Math.round(2.9f * gap), depth = Math.round(1.55f * gap);
-        int top = Math.max(2, Math.round(staff.top() - 7f * gap));
+        int top = Math.max(2, Math.round(staff.top() - reach * gap));
         int bottom = Math.min(height - depth - 2, Math.round(staff.top() - clearance * gap));
         Hook best = null;
         int most = -1;
@@ -535,6 +540,67 @@ final class ClosedVoltaFirstEnding {
             int below = 0;
             for (int d = 3; d < gap; d++) if (darkCenter(ink, w, stop, y + d)) below++;
             if (below < gap * .35f) return true;
+        }
+        return false;
+    }
+
+    // With adjoining brackets the first hook and the shared upright can
+    // be almost a line of music apart. Restrict the search to the local
+    // staff so the opposite edge cannot snap to an earlier row.
+    static EndingPair inlinePair(List<MeasureRegion> bars, int boundary, int end,
+            PlayingTechniqueDetector.Staff staff, byte[] gray, byte[] raw, int w, int h) {
+        float gap = staff.gap(), cy = (staff.top() + staff.bottom()) * .5f / h;
+        int right = Math.round(bars.get(boundary - 1).right() * w);
+        int finish = Math.round(bars.get(end - 1).right() * w);
+        EndingPair result = null;
+        for (int i = boundary - 1; i >= 0; i--) {
+            var bar = bars.get(i);
+            if (cy < bar.top() || cy > bar.bottom()) break;
+            int left = Math.round(bar.left() * w);
+            if (right - left < gap * 8) continue;
+            var a = hook(gray, w, h, staff, left, 1, null, 1.4f, 4.8f);
+            if (a == null) continue;
+            var b = hook(raw, w, h, staff, left, 1, null, 1.4f, 4.8f);
+            if (b == null || !near(a, b, gap) || !pairedDigit(a, b, gray, raw, w, h, gap, 1)) continue;
+            var c = hook(gray, w, h, staff, right, -1, a, 1.4f, 4.8f);
+            var d = hook(raw, w, h, staff, right, -1, b, 1.4f, 4.8f);
+            if (c == null || d == null || !near(c, d, gap)
+                    || !sharedCoveredRoof(gray, raw, w, h, a, c, b, d, gap)) continue;
+            // The second numeral is inset beyond the common upright.
+            int pad = Math.round(.35f * gap), lift = Math.round(.15f * gap);
+            if (!pairedDigit(new Hook(c.x() + pad, c.roofY() - lift), new Hook(d.x() + pad, d.roofY() - lift),
+                    gray, raw, w, h, gap, 2)) continue;
+            boolean closed = end > boundary + 1;
+            if (closed ? !pairedReturn(gray, raw, w, h, c, d, finish, gap)
+                    : !openTail(gray, w, h, c, finish, gap) || !openTail(raw, w, h, d, finish, gap)) continue;
+            if (result != null) return null;
+            result = new EndingPair(
+                    new PrintedEndingBrackets.Mark(i, boundary, List.of(1), "1", a.x() / (float) w, 0, 1),
+                    new PrintedEndingBrackets.Mark(boundary, end, List.of(2), "2", c.x() / (float) w, 0, 1, !closed, true));
+        }
+        return result;
+    }
+
+    // The return hook may lean. Require the connected roof and downstroke on
+    // both source planes, not just a long horizontal fragment above the staff.
+    private static boolean pairedReturn(byte[] gray, byte[] raw, int w, int h, Hook a, Hook b, int end, float gap) {
+        int left = end - Math.round(1.9f * gap), right = end + Math.round(.7f * gap);
+        if (left <= a.x() + 5 * gap || right + gap >= w) return false;
+        int drift = Math.round((end - a.x()) * .035f);
+        for (int x = left; x <= right; x++) {
+            for (int y = a.roofY() - drift; y <= a.roofY() + drift; y++) {
+                if (y < 3 || y + 2 * gap >= h || !darkCenter(gray, w, x, y) || !darkCenter(raw, w, x, y))
+                    continue;
+                for (int slope = 0; slope <= 2; slope++) {
+                    int hits = 0;
+                    for (int dy = 2; dy <= 1.35f * gap; dy++) {
+                        int col = x + Math.round(slope * .16f * dy);
+                        if (darkCenter(gray, w, col, y + dy) && darkCenter(raw, w, col, y + dy)) hits++;
+                    }
+                    if (hits >= .86f * gap && roof(gray, w, h, a, new Hook(x, y), gap)
+                            && roof(raw, w, h, b, new Hook(x, y), gap)) return true;
+                }
+            }
         }
         return false;
     }

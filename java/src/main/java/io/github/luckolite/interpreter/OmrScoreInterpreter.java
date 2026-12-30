@@ -25469,26 +25469,18 @@ final class OmrScoreInterpreter {
     private static int countHeaderFlatSpines(
             byte[] labels, byte[] gray, int width, int height, float boundary, float right,
             Staff staff, boolean doubleBar, boolean endpoints, byte[] source) {
-        return Math.max(
-                countFlatSpines(
-                        labels, gray, width, height, boundary, right, staff, doubleBar, false,
-                        endpoints, source),
-                countFlatSpines(
-                        labels, gray, width, height, boundary, right, staff, doubleBar, true,
-                        endpoints, source));
+        var strict = flatSpines(labels, gray, width, height, boundary, right, staff, doubleBar, false, endpoints);
+        var recovered = flatSpines(labels, gray, width, height, boundary, right, staff, doubleBar, true, endpoints);
+        // A recovered bowl can join the two stems of a local natural. Once either
+        // pass verifies both connectors, the same ink ends both signature runs.
+        float stop = Math.min(naturalBoundary(labels, gray, source, width, strict, staff.gap),
+                naturalBoundary(labels, gray, source, width, recovered, staff.gap));
+        return Math.max(signatureSpines(strict, staff, endpoints, stop),
+                signatureSpines(recovered, staff, endpoints, stop));
     }
 
-    private static int countFlatSpines(
-            byte[] labels,
-            byte[] gray,
-            int width,
-            int height,
-            float boundary,
-            float right,
-            Staff staff,
-            boolean doubleBar,
-            boolean recover,
-            boolean endpoints, byte[] source) {
+    private static List<float[]> flatSpines(byte[] labels, byte[] gray, int width, int height,
+            float boundary, float right, Staff staff, boolean doubleBar, boolean recover, boolean endpoints) {
         int leftX = Math.max(0, Math.round(boundary + (doubleBar ? staff.gap * .42f : 0f)));
         int rightX = Math.min(width - 1, Math.round(right));
         int top = Math.max(0, Math.round(staff.top - staff.gap * 2.25f));
@@ -25600,15 +25592,19 @@ final class OmrScoreInterpreter {
                             Math.round(edge[3]),
                             staff.gap)) spines.remove(0);
         }
-        // A note's natural can follow a flat with exactly the expected spacing
-        // for the next flat. Its two linked, offset stems end the header run.
-        for (int i = 0; i + 1 < spines.size(); i++) {
-            if (headerNaturalOwnsSpines(labels, gray, source, width, spines.get(i), spines.get(i + 1),
-                    staff.gap)) {
-                spines.subList(i, spines.size()).clear();
-                break;
-            }
-        }
+        return spines;
+    }
+
+    private static float naturalBoundary(byte[] labels, byte[] gray, byte[] source, int width,
+            List<float[]> spines, float gap) {
+        for (int i = 0; i + 1 < spines.size(); i++)
+            if (headerNaturalOwnsSpines(labels, gray, source, width, spines.get(i), spines.get(i + 1), gap))
+                return spines.get(i)[4];
+        return Float.POSITIVE_INFINITY;
+    }
+
+    private static int signatureSpines(List<float[]> spines, Staff staff, boolean endpoints, float stop) {
+        if (Float.isFinite(stop)) spines.removeIf(p -> p[0] >= stop);
         if (spines.isEmpty()) return 0;
         // Full flat shafts may pick up an extra rule at their upper end. Their lower
         // endpoints retain the signature pattern; shorter clef/meter strokes do not.

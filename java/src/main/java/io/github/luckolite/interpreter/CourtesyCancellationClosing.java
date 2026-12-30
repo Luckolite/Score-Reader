@@ -168,7 +168,11 @@ final class CourtesyCancellationClosing {
                     || Math.abs(localRules[1] - localGap) > localGap * .12f) continue;
             var proof = prove(localLabels, localNormalized, localSource, w, tail,
                     Math.round(localRules[0] - 4 * localRules[1]), localRules, closing, true);
-            if (proof == null || Math.abs(proof.x() - edge) > localGap * 2) continue;
+            // The estimated end may be the left shaft (or its leading edge).
+            // Allow the width of the double bar only with a nearby proved right shaft.
+            if (proof == null || Math.abs(proof.x() - edge) > localGap * 2
+                    && (closing.center() <= edge || closing.center() > edge + localGap * 1.3f
+                            || proof.x() > edge + localGap * 2.6f)) continue;
             if (accepted != null && (Math.abs(proof.x() - accepted.x()) > localGap * .4f
                     || Math.abs(proof.pitchY() - accepted.pitchY()) > localGap * .3f)) return null;
             accepted = proof;
@@ -332,6 +336,12 @@ final class CourtesyCancellationClosing {
                 if (label == NOTEHEAD) return null;
                 if (label == STEM_OR_REST) {
                     if (refinedPitch && unsupportedVerticalLabel(normalized, source, width, x, y, gap)) continue;
+                    // A label under the natural may belong to the lowest staff rule.
+                    // Require a paper break on both sides of the rule in both exposures.
+                    if (refinedPitch && x >= sign.left() && x <= sign.right()
+                            && y > sign.bottom() && Math.abs(y - frame[0]) <= gap * .28f
+                            && separatedRule(normalized, width, x, frame[0], gap)
+                            && separatedRule(source, width, x, frame[0], gap)) continue;
 
                     int fringe = Math.max(1, Math.round(gap * .25f));
                     if (x <= sign.right() || x > sign.right() + fringe
@@ -343,6 +353,13 @@ final class CourtesyCancellationClosing {
             }
         }
         return key >= gap * .55f ? new Witness(closing.center(), (sign.left() + sign.right()) * .5f, sign.pitchY(), frame[0], gap) : null;
+    }
+
+    private static boolean separatedRule(byte[] ink, int width, int x, float bottom, float gap) {
+        int at = Math.round(bottom) * width + x;
+        int distance = Math.round(gap * .45f) * width;
+        int paper = Math.min(ink[at - distance] & 255, ink[at + distance] & 255);
+        return paper >= 170 && paper - (ink[at] & 255) >= 60;
     }
 
     private static boolean unsupportedVerticalLabel(byte[] normalized, byte[] source, int width,
@@ -395,12 +412,25 @@ final class CourtesyCancellationClosing {
             int from, int to, int top, float gap, int tailEnd) {
         var borders = new ArrayList<Integer>();
         int limit = Math.round(gap * .4f);
+        int[] viable = new int[2 * limit + 1];
+        int minSpan = Math.round(gap * .42f), maxSpan = Math.round(gap * .95f);
         for (int left = from; left <= to; left++) {
-            for (int right = left + Math.round(gap * .42f); right <= left + Math.round(gap * .95f); right++) {
-                if (right + limit + 7 >= width) break;
-                for (int drift = -limit; drift <= limit; drift++) {
-                    if (pairedRule(normalized, width, left, right, drift, top, gap)
-                            && pairedRule(source, width, left, right, drift, top, gap)) {
+            int last = Math.min(left + maxSpan, width - limit - 8);
+            if (last < left + minSpan) break;
+            // Every paired row needs contrast on its left stroke. Test this
+            // necessary condition once per drift, independent of separation.
+            // Keep the original drift order and the first vote for each pair.
+            int count = 0;
+            for (int drift = -limit; drift <= limit; drift++) {
+                if (ruleSupport(normalized, width, left, left, drift, top, gap, true))
+                    viable[count++] = drift;
+            }
+            if (count == 0) continue;
+            for (int right = left + minSpan; right <= last; right++) {
+                for (int i = 0; i < count; i++) {
+                    int drift = viable[i];
+                    if (ruleSupport(normalized, width, left, right, drift, top, gap, false)
+                            && ruleSupport(source, width, left, right, drift, top, gap, false)) {
                         borders.add(right + Math.round(drift * .5f));
                         break;
                     }
@@ -481,8 +511,8 @@ final class CourtesyCancellationClosing {
         return paper - (ink[row + middle] & 255);
     }
 
-    private static boolean pairedRule(byte[] ink, int width, int first, int last,
-            int drift, int top, float gap) {
+    private static boolean ruleSupport(byte[] ink, int width, int first, int last,
+            int drift, int top, float gap, boolean leftOnly) {
         int distinct = 0, rows = 0, spaces = 0;
         for (int space = 0; space < 4; space++) {
             int matches = 0, tested = 0;
@@ -491,16 +521,21 @@ final class CourtesyCancellationClosing {
             for (int y = from; y <= to; y++) {
                 int shift = Math.round((y - top) * drift / (4 * gap));
                 int left = first + shift, right = last + shift, row = y * width;
-                int leftInk = lowest(ink, row, left), rightInk = lowest(ink, row, right);
+                tested++;
+                int leftInk = lowest(ink, row, left);
+                if ((ink[row + left - 6] & 255) < leftInk + 30) continue;
+                if (leftOnly) {
+                    matches++;
+                    continue;
+                }
+                int rightInk = lowest(ink, row, right);
+                if ((ink[row + right + 7] & 255) < rightInk + 30) continue;
                 int middle = ((ink[row + (left + right) / 2] & 255)
                         + (ink[row + (left + right + 1) / 2] & 255)) / 2;
-                int leftPaper = ink[row + left - 6] & 255;
-                int rightPaper = ink[row + right + 7] & 255;
-                if (middle >= Math.max(leftInk, rightInk) + 19
-                        && leftPaper >= leftInk + 30 && rightPaper >= rightInk + 30) matches++;
-                tested++;
+                if (middle >= Math.max(leftInk, rightInk) + 19) matches++;
             }
             if (matches >= tested * .60f) spaces++;
+            else if (space > spaces) return false;
             distinct += matches;
             rows += tested;
         }

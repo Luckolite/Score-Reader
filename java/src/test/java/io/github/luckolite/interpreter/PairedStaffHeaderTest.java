@@ -1006,4 +1006,38 @@ public class PairedStaffHeaderTest {
         Arrays.fill(labels, 120 * W, labels.length, (byte) 0);
         assertFalse(PairedStaffHeader.pairedBassEntry(labels, gray, gray, W, H, 40, 10, 140, 10, 129));
     }
+
+    @Test public void sharedHeaderDriftRequiresTwoCompleteCopiesAndARecurringKey() {
+        common(false, false);
+        for (int top : new int[] {40, 140}) {
+            for (int y = top; y <= top + 40; y++) {
+                System.arraycopy(gray, y * W + 81, gray, y * W + 102, 35);
+                System.arraycopy(labels, y * W + 81, labels, y * W + 102, 35);
+                if (y % 10 != 0) {
+                    Arrays.fill(gray, y * W + 81, y * W + 102, (byte) 255);
+                    Arrays.fill(labels, y * W + 81, y * W + 102, (byte) 0);
+                }
+            }
+            stamp(83, top + 12, FLAT, 3);
+            // The physical rules sit one space below the segmented rails.
+            for (int y = top - 10; y <= top + 40; y += 10)
+                Arrays.fill(labels, y * W + 40, (y + 1) * W, (byte) (y == top + 40 ? 0 : 4));
+            Arrays.fill(gray, top * W + 40, top * W + 55, (byte) 255);
+        }
+        var notes = List.of(event(0, 0, .28f, 0));
+        var score = new OmrScoreInterpreter.Analysis(notes, List.of(new ScoreKeyChange(1, -1)), List.of());
+        var bars = List.of(bar(114), new MeasureRegion(.1f, .9f, .92f, .99f));
+        var evidence = PairedStaffHeader.opening(score, bars, labels, gray, W, H);
+        assertNotNull(evidence);
+        assertEquals(-1, evidence.fifths());
+        assertEquals(new ScoreMeterChange(0, 4, 4), evidence.meter());
+        var conflict = new OmrScoreInterpreter.Analysis(notes, List.of(new ScoreKeyChange(1, 1)), List.of());
+        assertNull(PairedStaffHeader.opening(conflict, bars, labels, gray, W, H));
+        byte[] erased = gray.clone();
+        for (int y = 140; y < 180; y++) if (y % 10 != 0)
+            Arrays.fill(erased, y * W + 81, y * W + 100, (byte) 255);
+        assertNull(PairedStaffHeader.opening(score, bars, labels, gray, erased, W, H));
+        Arrays.fill(gray, 160 * W, 161 * W, (byte) 255);
+        assertNull(PairedStaffHeader.opening(score, bars, labels, gray, W, H));
+    }
 }
