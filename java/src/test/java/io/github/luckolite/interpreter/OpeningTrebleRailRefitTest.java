@@ -49,6 +49,35 @@ public class OpeningTrebleRailRefitTest {
         assertFalse(OpeningTrebleInk.localOpening(source, header(true, false), WIDTH, HEIGHT, attached, 304, 17, 202));
     }
 
+    @Test public void delayedLowerEntryNeedsTheOpeningRuleAndSystemDivider() {
+        byte[] source = header(true, true);
+        block(source, 101, 181, 108, 222);
+        block(source, 43, 215, 47, 301);
+        byte[] alone = source.clone();
+        block(source, 273, 110, 277, 300);
+        var merged = new OpeningTrebleInk.Box(40, 178, 124, 331);
+        assertTrue(OpeningTrebleInk.localOpening(source.clone(), source, WIDTH, HEIGHT, merged,
+                304, 17, 408));
+        assertFalse(OpeningTrebleInk.localOpening(alone, source, WIDTH, HEIGHT, merged,
+                304, 17, 408));
+        assertFalse(OpeningTrebleInk.localOpening(source, alone, WIDTH, HEIGHT, merged,
+                304, 17, 408));
+        assertFalse(OpeningTrebleInk.localOpening(source.clone(), source, WIDTH, HEIGHT, merged,
+                304, 17, 118));
+        byte[] missing = source.clone();
+        for (int y = 200; y < 315; y++)
+            Arrays.fill(missing, y * WIDTH + 40, y * WIDTH + 52, (byte) 255);
+        assertFalse(OpeningTrebleInk.localOpening(source, missing, WIDTH, HEIGHT, merged,
+                304, 17, 408));
+        assertFalse(OpeningTrebleInk.localOpening(missing, source, WIDTH, HEIGHT, merged,
+                304, 17, 408));
+        var incomplete = header(true, false);
+        block(incomplete, 273, 110, 277, 300);
+        block(incomplete, 43, 215, 47, 301);
+        assertFalse(OpeningTrebleInk.localOpening(source, incomplete, WIDTH, HEIGHT, merged,
+                304, 17, 408));
+    }
+
     private static byte[] header(boolean lines, boolean crown) {
         byte[] raster = new byte[WIDTH * HEIGHT];
         Arrays.fill(raster, (byte) 255);

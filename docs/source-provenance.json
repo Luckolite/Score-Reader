@@ -1814,6 +1814,19 @@
     }
   },
   "files": {
+    "ProjectedRestFrameTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ProjectedRestFrameTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ProjectedRestFrameTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Reviewed paired projected rest and opening clef controls with matching source after namespace normalization.",
+      "source_sha256": "0e4aeef59d673f77ffcca0402039e8235148175cd6f54f7aa0e770459515f9af",
+      "source_normalized_sha256": "0e4aeef59d673f77ffcca0402039e8235148175cd6f54f7aa0e770459515f9af",
+      "standalone_sha256": "34f85ca06f6be99b8765ee0cb5c1840e9c413d27aca49b68c21b91e1ef938e7d",
+      "standalone_normalized_sha256": "34f85ca06f6be99b8765ee0cb5c1840e9c413d27aca49b68c21b91e1ef938e7d",
+      "reviewed_app_commit": "96e627872b8061c0469822de33e8e1c1de8344a2",
+      "opening_ink_review": "Verify delayed treble entry, contrast between rails and register rest contours on locally confirmed projected staves. App passes labels into both rest recovery calls, already available in standalone detectOwnedRests."
+    },
     "MovingEighthsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MovingEighthsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MovingEighthsTest.java",
@@ -1846,12 +1859,12 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired beam and split rest controls with matching source after namespace normalization.",
-      "source_sha256": "711233353fdc784c0520526deee31620dc905b457913475a43f7e9733a15487b",
-      "source_normalized_sha256": "711233353fdc784c0520526deee31620dc905b457913475a43f7e9733a15487b",
-      "standalone_sha256": "dd27c71ed15c61e110bfaf10c839d50eff888d2ed53f9fbc67fee64bedf5934a",
-      "standalone_normalized_sha256": "dd27c71ed15c61e110bfaf10c839d50eff888d2ed53f9fbc67fee64bedf5934a",
-      "reviewed_app_commit": "5fbc0343ecfd90526a91a5fab8188f5ec1ede1ba",
-      "opening_ink_review": "Read opposed double beams and split quarter rest contours on both raster planes."
+      "source_sha256": "7ec97f31373a49950c0a442e724625f53ea36838136a19f3890f1bb6e6d87c83",
+      "source_normalized_sha256": "7ec97f31373a49950c0a442e724625f53ea36838136a19f3890f1bb6e6d87c83",
+      "standalone_sha256": "395f27086ebb6fa23e93c967d6c55aa7f795ca55c373bbffbabaf298ecbbb381",
+      "standalone_normalized_sha256": "395f27086ebb6fa23e93c967d6c55aa7f795ca55c373bbffbabaf298ecbbb381",
+      "reviewed_app_commit": "96e627872b8061c0469822de33e8e1c1de8344a2",
+      "opening_ink_review": "Verify delayed treble entry, contrast between rails and register rest contours on locally confirmed projected staves. App passes labels into both rest recovery calls, already available in standalone detectOwnedRests."
     },
     "RepeatedFlatCornersTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatedFlatCornersTest.java",
@@ -9910,15 +9923,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "837fac7c91c3be51b755e1bbc4e2a716842695e69748cd3b691a407d829ddcf6",
+      "source_sha256": "db05251dfb5aa18c2df983cb9c0aa53abebb7b4653b61b5ae2f0d6b3c91d8b13",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "837fac7c91c3be51b755e1bbc4e2a716842695e69748cd3b691a407d829ddcf6",
+      "source_normalized_sha256": "db05251dfb5aa18c2df983cb9c0aa53abebb7b4653b61b5ae2f0d6b3c91d8b13",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "ad81ccc6d6ad1d89b094453801d98ea3804ffd0c1ca65e50ebe23578e87624f4",
+      "standalone_sha256": "14589b60e00c9c9a81c574c1540c8fb5fbfcf165d67cb401313effbbcfacbc75",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "09025c956b7ea7af5e48be0008969360b4560437",
+      "reviewed_app_commit": "96e627872b8061c0469822de33e8e1c1de8344a2",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9929,7 +9942,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "ad81ccc6d6ad1d89b094453801d98ea3804ffd0c1ca65e50ebe23578e87624f4",
+      "standalone_normalized_sha256": "14589b60e00c9c9a81c574c1540c8fb5fbfcf165d67cb401313effbbcfacbc75",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -10198,7 +10211,7 @@
       "inclined_endpoint_review": "Require consistent printed rows at a tilted staff endpoint. Confirm double beams and hook direction on both image planes before changing attack ownership.",
       "curved_pair_review": "Validate both staves against original and prepared rules before using local geometry. Cross-check short ledgers and whole quarter-rest turns in shadow.",
       "interstaff_head_review": "Check adjacent staff and ledger evidence before rejecting remote heads, distinguish fused hollow thirds and assign paired staccatos before dot propagation. Require paired optical evidence for thick natural signs.",
-      "opening_ink_review": "Verify independent stems, crossing arcs and lower rest ownership in both rasters."
+      "opening_ink_review": "Verify delayed treble entry, contrast between rails and register rest contours on locally confirmed projected staves. App passes labels into both rest recovery calls, already available in standalone detectOwnedRests."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -10877,13 +10890,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "81e04cb07eaad7828c9432ef60b6054382a083535ffda0287ce380b7a26379ab",
-      "source_normalized_sha256": "81e04cb07eaad7828c9432ef60b6054382a083535ffda0287ce380b7a26379ab",
+      "source_sha256": "5a73008c997a6323558f5154cfcc6de7500375ba5d532bef0e0500bc35fadff2",
+      "source_normalized_sha256": "5a73008c997a6323558f5154cfcc6de7500375ba5d532bef0e0500bc35fadff2",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "993a33b896dfd6c3f6b4cc6e19ae46acf91a60ef80eb7c4e7a58c1872ffb0a71",
+      "standalone_sha256": "7f4050cacd2885a37ff61b2d191294cbee1221ef22e0647d00d5eaa8784f7f4e",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "5fbc0343ecfd90526a91a5fab8188f5ec1ede1ba",
-      "standalone_normalized_sha256": "993a33b896dfd6c3f6b4cc6e19ae46acf91a60ef80eb7c4e7a58c1872ffb0a71",
+      "reviewed_app_commit": "96e627872b8061c0469822de33e8e1c1de8344a2",
+      "standalone_normalized_sha256": "7f4050cacd2885a37ff61b2d191294cbee1221ef22e0647d00d5eaa8784f7f4e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -10900,7 +10913,7 @@
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence.",
       "photo_geometry_review": "Both implementations retain optically connected dyads across corroborated literal rests.",
-      "opening_ink_review": "Read opposed double beams and split quarter rest contours on both raster planes."
+      "opening_ink_review": "Verify delayed treble entry, contrast between rails and register rest contours on locally confirmed projected staves. App passes labels into both rest recovery calls, already available in standalone detectOwnedRests."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -19080,18 +19093,19 @@
     "OpeningTrebleInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningTrebleInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpeningTrebleInk.java",
-      "source_sha256": "0681e0c4f62834397b335742e8c92b98298552f44bc19718f2a174cf33ef3d2f",
-      "source_normalized_sha256": "0681e0c4f62834397b335742e8c92b98298552f44bc19718f2a174cf33ef3d2f",
-      "standalone_sha256": "1178746c75101d9fd0c4925429f4571264cc668b8bf9e68bfa1a9f8683363340",
-      "standalone_normalized_sha256": "1178746c75101d9fd0c4925429f4571264cc668b8bf9e68bfa1a9f8683363340",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
-      "reviewed_source_state": "committed",
+      "source_sha256": "ec888ede176e23cb1f933b751765946d0a100260a08c93f974c0ca5905351c13",
+      "source_normalized_sha256": "ec888ede176e23cb1f933b751765946d0a100260a08c93f974c0ca5905351c13",
+      "standalone_sha256": "c03bcd2628c6b72ae696e8d889bb10ecea1ee66dd385830eedf8562e9228ba6f",
+      "standalone_normalized_sha256": "c03bcd2628c6b72ae696e8d889bb10ecea1ee66dd385830eedf8562e9228ba6f",
+      "reviewed_app_commit": "96e627872b8061c0469822de33e8e1c1de8344a2",
+      "reviewed_source_state": "committed-app-source",
       "review_note": "Accept a narrower cropped curl only when both lower eyes and the crown remain enclosed on the same body.",
       "license": "Apache-2.0",
       "oversized_meter_and_clipped_treble_review": "Paired raw and corrected ink distinguish clipped treble curls and reserve verified tall 3/4 header fragments before interpreting noteheads and incoming ties.",
       "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef.",
       "tall_opening_crown_review": "A source-registered opening G-clef can extend farther above the staff when both planes show continuous crown ink and the existing body, lower curl, octave and dot checks hold.",
-      "registered_evidence_review": "Both paths check the enlarged header opening against printed rails."
+      "registered_evidence_review": "Both paths check the enlarged header opening against printed rails.",
+      "opening_ink_review": "Verify delayed treble entry, contrast between rails and register rest contours on locally confirmed projected staves. App passes labels into both rest recovery calls, already available in standalone detectOwnedRests."
     },
     "PairedOpeningFourInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedOpeningFourInk.java",
@@ -38194,16 +38208,17 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningTrebleRailRefitTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningTrebleRailRefitTest.java",
       "license": "Apache-2.0",
-      "reviewed_source_state": "paired-local-source",
+      "reviewed_source_state": "committed-app-source",
       "review_note": "Original tilted staff and G-clef fixture with independent missing-rule and missing-crown controls.",
-      "source_sha256": "843c3a92d215181e3743068bebe6ffb0064d342ebd0587caefaf6ba2b2e18afe",
-      "source_normalized_sha256": "843c3a92d215181e3743068bebe6ffb0064d342ebd0587caefaf6ba2b2e18afe",
-      "standalone_sha256": "83b563a379f5102e24baf5dfe3a1a66a13040ed88a9689166a8b56d9e6978aa9",
-      "standalone_normalized_sha256": "83b563a379f5102e24baf5dfe3a1a66a13040ed88a9689166a8b56d9e6978aa9",
+      "source_sha256": "4a628a67f56d80d15dec8062f95f9c84aa7746eb1aaa3d74800094448365f942",
+      "source_normalized_sha256": "4a628a67f56d80d15dec8062f95f9c84aa7746eb1aaa3d74800094448365f942",
+      "standalone_sha256": "a6fc08cba4a896a6d79ad434af10e47ae7c20d3a0fdb6f482a77b6633824302b",
+      "standalone_normalized_sha256": "a6fc08cba4a896a6d79ad434af10e47ae7c20d3a0fdb6f482a77b6633824302b",
       "local_opening_clef_review": "Both decoders require agreeing original and prepared staff rails and G-clef ink before inferring an otherwise missing lower opening clef.",
       "tall_opening_crown_review": "A source-registered opening G-clef can extend farther above the staff when both planes show continuous crown ink and the existing body, lower curl, octave and dot checks hold.",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
-      "registered_evidence_review": "Both decoders test separation between the left rule and an enlarged clef."
+      "reviewed_app_commit": "96e627872b8061c0469822de33e8e1c1de8344a2",
+      "registered_evidence_review": "Both decoders test separation between the left rule and an enlarged clef.",
+      "opening_ink_review": "Verify delayed treble entry, contrast between rails and register rest contours on locally confirmed projected staves. App passes labels into both rest recovery calls, already available in standalone detectOwnedRests."
     },
     "ConfirmedCurvedPitchTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ConfirmedCurvedPitchTest.java",

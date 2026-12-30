@@ -57,4 +57,26 @@ public final class SplitAttackTest {
         verify(ink(true, false), a, 0, 1);
         verify(a, ink(true, true), 1, 1);
     }
+    private static byte[] shaded(int from, int to, int start, int end, int value) {
+        byte[] a = ink(true, false);
+        for (int y = 125; y <= 148; y++) {
+            Arrays.fill(a, y * W + 50, y * W + 133,
+                    (byte) (y >= from && y <= to ? value : 48));
+        }
+        line(a, 50, start, from, to);
+        line(a, end, 133, from, to);
+        return a;
+    }
+
+    @Test public void requiresTwoDistinctBroadCoresAcrossBothPlanes() {
+        var a = shaded(135, 137, 53, 130, 102);
+        verify(a, a.clone(), 0, 2);
+        verify(a, shaded(135, 137, 53, 130, 48), 0, 1);
+        verify(a, shaded(135, 137, 53, 130, 71), 0, 1);
+        verify(a, shaded(136, 136, 53, 130, 102), 0, 1);
+        verify(a, shaded(135, 137, 53, 89, 102), 0, 1);
+        var rule = ink(true, false);
+        line(rule, 50, 133, 132, 133);
+        verify(rule, a, 0, 1);
+    }
 }

@@ -131,9 +131,12 @@ final class OpeningTrebleInk {
                 || glyph.top < 0 || glyph.bottom >= h || glyph.left >= w * .27f) return false;
         float seed = (glyph.bottom - glyph.top + 1) / 8f;
         float span = glyph.right - glyph.left + 1;
-        if (seed < scale || seed > scale * 1.25f || span < 2.6f * seed || span > 4.4f * seed
-                || firstNote - glyph.right > seed * 13
+        if (seed < scale || seed > scale * 1.25f || span < 2.6f * seed
                 || Math.abs((glyph.top + glyph.bottom) * .5f - (bottom - 2 * scale)) > seed * 3.2f) return false;
+        if (span > 4.4f * seed || firstNote - glyph.right > seed * 13) {
+            if (span <= 4.4f * seed || span > 5.6f * seed || firstNote - glyph.right <= seed * 13
+                    || !pairedOpeningRules(gray, source, w, glyph, seed)) return false;
+        }
         // The opening vertical can merge with the left edge of the mask.
         // Leave the right edge intact, where the staff fit is measured.
         int inset = Math.max(0, Math.round(span - 3.4f * seed));
@@ -145,6 +148,42 @@ final class OpeningTrebleInk {
         return clean != null && clean.strength() >= .40f && Math.abs(raw.first() - clean.first()) <= seed * .22f
                 && Math.abs(raw.gap() - clean.gap()) <= seed * .08f && Math.abs(raw.slope() - clean.slope()) <= .06f
                 && readsUndottedTreble(source, w, h, body, raw) && readsUndottedTreble(gray, w, h, body, raw);
+    }
+
+    // With a delayed lower entry, the system divider rather than the first
+    // note locates the end of the header. Require a separate vertical inside
+    // the left edge of the mask before stripping the merged opening rule.
+    private static boolean pairedOpeningRules(byte[] gray, byte[] source, int w, Box glyph, float seed) {
+        int above = glyph.top - Math.round(1.6f * seed);
+        if (above < 0) return false;
+        int first = glyph.top + Math.round(seed * 2.35f);
+        int last = glyph.top + Math.round(seed * 5.85f);
+        int separation = Math.round(seed * .5f);
+        int limit = Math.min(w - 1, glyph.right + Math.round(13 * seed));
+        boolean divider = false;
+        for (int x = glyph.right + Math.round(2 * seed); x <= limit; x++) {
+            int y = above;
+            while (y <= last && (gray[y * w + x] & 255) < 155 && (source[y * w + x] & 255) < 155) y++;
+            if (y > last) {
+                divider = true;
+                break;
+            }
+        }
+        if (!divider) return false;
+        for (int x = glyph.left; x <= glyph.left + seed; x++) {
+            if (glyph.right - x > seed * 4.4f) continue;
+            int supported = 0, isolated = 0;
+            for (int y = first; y <= last; y++) {
+                int at = y * w + x;
+                if ((gray[at] & 255) < 155 && (source[at] & 255) < 155) supported++;
+                int flank = at + separation;
+                if ((gray[flank] & 255) > (gray[at] & 255) + 32
+                        && (source[flank] & 255) > (source[at] & 255) + 32) isolated++;
+            }
+            if (supported >= (last - first + 1) * .95f && isolated >= (last - first + 1) * .45f)
+                return true;
+        }
+        return false;
     }
 
     private record ClefSite(float first, float gap, float slope, float strength) {}

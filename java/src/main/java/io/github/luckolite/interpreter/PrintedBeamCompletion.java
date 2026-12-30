@@ -522,8 +522,37 @@ final class PrintedBeamCompletion {
         var b = OpposedSixteenthVoice.sourceStem(tail, bar, ink, p.width, p.height, gap, -1);
         return a != null && b != null
                 && OpposedSixteenthVoice.sourceStem(high, bar, ink, p.width, p.height, gap, 1) != null
-                && OpposedSixteenthVoice.doubleRails(ink, p.width, p.height, gap, -1,
-                        new PairedTremoloInk.Stem[]{a, b}, 0, 1, 2.5f, .4f, 140);
+                && (OpposedSixteenthVoice.doubleRails(ink, p.width, p.height, gap, -1,
+                        new PairedTremoloInk.Stem[]{a, b}, 0, 1, 2.5f, .4f, 140)
+                || shadedRails(ink, p.width, p.height, gap, a, b));
+    }
+
+    // In shadows the narrow channel between two beams may be darker than
+    // the ink threshold. Require a sustained trough in ink density between
+    // two continuous dark cores, following the slope of the stem tips.
+    private static boolean shadedRails(byte[] ink, int width, int height, float gap,
+            PairedTremoloInk.Stem a, PairedTremoloInk.Stem b) {
+        int span = b.x() - a.x(), rise = b.endY() - a.endY();
+        if (span < 2.5f * gap || Math.abs(rise) > .4f * span) return false;
+        int inset = Math.round(.42f * gap);
+        int near = Math.round(.32f * gap), far = Math.round(.56f * gap);
+        int samples = span - 2 * inset + 1;
+        for (int d = Math.round(.6f * gap); d <= Math.round(.8f * gap); d++) {
+            int supported = 0;
+            for (int dx = inset; dx <= span - inset; dx++) {
+                int y = a.endY() + Math.round(rise * dx / (float) span) - d;
+                if (y < far || y + far >= height) return false;
+                int at = y * width + a.x() + dx;
+                int channel = Math.min(ink[at] & 255, ink[at - width] & 255);
+                int limit = Math.min(120, channel - 32);
+                int i = near;
+                while (i <= far && (ink[at + i * width] & 255) <= limit
+                        && (ink[at - i * width] & 255) <= limit) i++;
+                if (i > far) supported++;
+            }
+            if (supported >= .8f * samples) return true;
+        }
+        return false;
     }
 
     static ScorePageInterpretation secondary(ScorePageInterpretation score, byte[] prepared, byte[] raw,

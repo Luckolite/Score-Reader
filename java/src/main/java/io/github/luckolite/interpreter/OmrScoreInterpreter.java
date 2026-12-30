@@ -8762,13 +8762,15 @@ final class OmrScoreInterpreter {
         for (var staff : staffs) {
             addCurvedQuarters(recovered, staff, measures, width, height);
             var frame = staff.provedContinuation;
-            if (staff.count != 1 || frame == null || !frame.continuationSuffixOnly || frame.verifiedSuffix == null)
-                continue;
+            if (staff.count != 1 || frame == null || frame.track == null) continue;
             for (int index = 0; index < measures.size(); index++) {
                 var bar = measures.get(index);
                 if (!frame.resolvedRegions.containsKey(bar) || bar.left() * width < frame.continuationStart
                         || bar.left() * width > frame.continuationEnd) continue;
-                addPrintedTailRests(recovered, prepared, source, width, height, staff, frame, bar, index, notes);
+                projectedOpeningQuarter(recovered, labels, prepared, source, width, height, frame.track,
+                        bar, index, notes);
+                if (frame.continuationSuffixOnly && frame.verifiedSuffix != null)
+                    addPrintedTailRests(recovered, prepared, source, width, height, staff, frame, bar, index, notes);
             }
         }
         if (recovered.size() == detected.size()) return recovered;
@@ -8776,6 +8778,75 @@ final class OmrScoreInterpreter {
                 .thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return recovered;
     }
+
+    // The nominal staff can miss a strongly curled continuation by several
+    // spaces. Anchor the rest on the same projected rules as the chord.
+    private static void projectedOpeningQuarter(List<ScoreRestEvent> rests, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height, StaffPitchTrack track,
+            MeasureRegion bar, int index, List<ScoreNoteEvent> notes) {
+        float left = bar.left() * width, span = (bar.right() - bar.left()) * width;
+        var seed = track.at(left);
+        if (seed == null || !(seed[1] >= 8 && seed[1] <= 24 && span >= 5 * seed[1])) return;
+        int x = Math.round(left + 1.5f * seed[1]);
+        float[] phase = track.at(x);
+        float gap = phase[1];
+        float slope = (track.at(x + gap)[0] - track.at(x - gap)[0]) / (2 * gap);
+        if (!(Math.abs(slope) >= .16f && Math.abs(slope) <= .45f)) return;
+        for (var r : rests)
+            if (r.measureIndex() == index && r.positionInMeasure() * span < 3 * gap) return;
+        float first = Float.MAX_VALUE;
+        for (var n : notes)
+            if (n.measureIndex() == index) first = Math.min(first, n.positionInMeasure() * span);
+        if (!(first >= 3 * gap && first <= 5.5f * gap)) return;
+        int attacks = 0;
+        for (var n : notes) {
+            if (n.measureIndex() != index || n.positionInMeasure() * span - first > .4f * gap) continue;
+            if (n.staffCount() != 1 || n.staffIndex() != 0 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.leadingRestBeats() > 0
+                    || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || n.tiedFromPrevious()) return;
+            attacks++;
+        }
+        if (attacks < 2) return;
+        float[] fit = projectedQuarterFrame(labels, prepared, source, width, height, x, phase[0], gap, slope);
+        if (fit != null) rests.add(new ScoreRestEvent(index, (x - left) / span, fit[0] / height,
+                3 * fit[1] / height, 0, 1, 1));
+    }
+
+    static float[] projectedQuarterFrame(byte[] labels, byte[] prepared, byte[] source, int w, int h,
+            int x, float floor, float gap, float slope) {
+        if (prepared == null || source == null || prepared == source || labels == null
+                || labels.length != (long) w * h || prepared.length != labels.length || source.length != labels.length
+                || !(gap >= 8 && gap <= 24 && x > 4 * gap && x + 4 * gap < w
+                && floor > 7 * gap && floor + 3 * gap < h && Math.abs(slope) >= .16f && Math.abs(slope) <= .45f))
+            return null;
+        int radius = Math.round(.45f * gap);
+        var a = StaffPitchTrack.localRulesWithSlope(labels, prepared, w, h, x, x - radius, x + radius, floor, gap, slope);
+        var b = StaffPitchTrack.localRulesWithSlope(labels, source, w, h, x, x - radius, x + radius, floor, gap, slope);
+        if (a == null || b == null || Math.abs(a[0] - b[0]) > .15f * gap
+                || Math.abs(a[1] - b[1]) > .08f * gap || Math.abs(a[0] - floor) > .35f * gap
+                || Math.abs(a[1] - gap) > .12f * gap) return null;
+        float center = (a[0] + b[0]) * .5f - (a[1] + b[1]);
+        float local = (a[1] + b[1]) * .5f;
+        // Register the two exposures at twice the original sampling density.
+        // In a camera view vertical strokes may remain upright even as the
+        // staff tilts, or share some of its rotation.
+        int r = (int) Math.ceil(5.4f * local), size = 2 * r + 1;
+        byte[] flat = new byte[size * size], raw = new byte[flat.length];
+        for (int pass = 0; pass < 2; pass++) {
+            for (int j = -r; j <= r; j++)
+                for (int i = -r; i <= r; i++) {
+                    int sy = Math.round(center + .5f * (j + slope * i));
+                    int sx = x + Math.round(.5f * (i - pass * slope * j / 3));
+                    if (sx < 0 || sx >= w || sy < 0 || sy >= h) return null;
+                    int target = (j + r) * size + i + r;
+                    flat[target] = prepared[sy * w + sx];
+                    raw[target] = source[sy * w + sx];
+                }
+            if (printedQuarterTurn(flat, raw, size, size, r, r, 2 * local)) return new float[]{center, local};
+        }
+        return null;
+    }
+
 
     private static void addPrintedTailRests(List<ScoreRestEvent> rests, byte[] prepared, byte[] source,
             int width, int height, Staff staff, SelectedMeasureOrigins.PhysicalMember frame,
