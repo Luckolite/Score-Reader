@@ -46,6 +46,30 @@ public final class RegisteredRepeatOpeningTest {
         assertTrue(detect(raster(3, true), raster(3, false)).isEmpty());
     }
 
+    @Test
+    public void excludedDotsStillOwnTheStartOfThePlayableBar() {
+        var confirmed = trimmed(raster(3, true), raster(3, true), 209);
+        assertEquals(2, confirmed.size());
+        assertTrue(confirmed.stream().allMatch(m -> m.boundary() == 1 && !m.outgoing()));
+        assertTrue(PrintedRepeatNavigation.assemble(confirmed, List.of(), 0).directions().isEmpty());
+        assertTrue(trimmed(raster(0, true), raster(0, true), 209).isEmpty());
+        assertTrue(trimmed(raster(3, true), raster(1, true), 209).isEmpty());
+        assertTrue(trimmed(raster(3, true), raster(3, false), 209).isEmpty());
+        assertTrue(trimmed(raster(3, true), raster(3, true), 220).isEmpty());
+        var displaced = raster(3, true);
+        paint(displaced, 202, TOPS[0] + GAP + 3, 10, 10, 245);
+        assertTrue(trimmed(raster(3, true), displaced, 209).isEmpty());
+        var stem = raster(3, true);
+        paint(stem, 202, TOPS[1] + GAP + 3, 8, 24, 21);
+        assertTrue(trimmed(stem, stem.clone(), 209).isEmpty());
+    }
+
+    private static List<PrintedRepeatGlyphs.Mark> trimmed(byte[] prepared, byte[] raw, int edge) {
+        var bars = new ArrayList<>(MEASURES);
+        bars.set(1, new MeasureRegion(edge / (float) WIDTH, .85f, .21f, .84f));
+        return PrintedRepeatGlyphs.detect(prepared, raw, WIDTH, HEIGHT, STAFFS, bars);
+    }
+
     private static List<PrintedRepeatGlyphs.Mark> detect(byte[] prepared, byte[] raw) {
         return PrintedRepeatGlyphs.detect(prepared, raw, WIDTH, HEIGHT, STAFFS, MEASURES);
     }

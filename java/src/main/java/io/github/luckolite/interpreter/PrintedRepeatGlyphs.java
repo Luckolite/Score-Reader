@@ -495,7 +495,7 @@ final class PrintedRepeatGlyphs {
             var upper = rows.get(0);
             var lower = rows.get(1);
             float gap = (upper.gap() + lower.gap()) * .5f;
-            if (gap < 8 || gap > 27 || Math.abs(upper.gap() - lower.gap()) > gap * .15f) continue;
+            if (gap < 8 || gap > 27 || Math.abs(upper.gap() - lower.gap()) > gap * .20f) continue;
             int edge = Math.round(bar.left() * width);
             int sample = edge + Math.round(gap * 2);
             if (sample + gap * 4 >= width || edge - gap * 3 < 0) continue;
@@ -505,20 +505,62 @@ final class PrintedRepeatGlyphs {
             float from = high[0] + gap * .5f, to = low[0] - low[1] * 4 - gap * .5f;
             if (from < 0 || to >= height || to - from < gap * 1.75f || to - from > gap * 10) continue;
             float center = (from + to) * .5f, heightGap = (to - from) * .25f;
-            float guessDot = edge + gap * .55f;
-            var first = bars(prepared, width, height, guessDot, center, heightGap, gap, -1, 145);
-            var second = bars(source, width, height, guessDot, center, heightGap, gap, -1, 145);
-            var inner = repeatInner(first, guessDot, gap, .95f);
-            var other = repeatInner(second, guessDot, gap, .95f);
-            if (inner == null || other == null || Math.abs(inner.center() - edge) > gap * .85f
-                    || Math.abs(inner.center() - other.center()) > gap * .2f
-                    || Math.abs(first.get(0).center() - second.get(0).center()) > gap * .2f) continue;
-            int dotLeft = Math.max(inner.right(), other.right()) + Math.round(gap * .13f);
-            int dotRight = edge + Math.round(gap * 1.65f);
-            if (!registeredOpeningDotPair(prepared, source, width, height, dotLeft, dotRight, high)
-                    || !registeredOpeningDotPair(prepared, source, width, height, dotLeft, dotRight, low)) continue;
-            for (var staff : rows) result.add(new Mark(boundary, false, inner.center() / width, staff.index(), 2));
+            Bar opening = Math.abs(upper.gap() - lower.gap()) <= gap * .15f
+                    ? registeredDivider(prepared, source, width, height, edge, center, heightGap, gap, high, low, false)
+                    : null;
+            if (opening == null && Math.abs(high[1] - low[1]) <= gap * .15f)
+                opening = registeredDivider(prepared, source, width, height, edge, center, heightGap,
+                        (high[1] + low[1]) * .5f, high, low, true);
+            if (opening == null) continue;
+            for (var staff : rows) result.add(new Mark(boundary, false, opening.center() / width, staff.index(), 2));
         }
+    }
+
+    /** The playable edge can already exclude every repeat dot. In that case look
+     * behind it and require the rightmost dot to terminate at the playable edge. */
+    private static Bar registeredDivider(byte[] prepared, byte[] source, int width, int height,
+            int edge, float center, float heightGap, float gap, float[] high, float[] low, boolean trimmed) {
+        float guessDot = edge + gap * (trimmed ? -.42f : .55f);
+        var first = bars(prepared, width, height, guessDot, center, heightGap, gap, -1, 145);
+        var second = bars(source, width, height, guessDot, center, heightGap, gap, -1, 145);
+        var inner = repeatInner(first, guessDot, gap, .95f);
+        var other = repeatInner(second, guessDot, gap, .95f);
+        if (inner == null || other == null || Math.abs(inner.center() - edge) > gap * (trimmed ? 1.75f : .85f)
+                || Math.abs(inner.center() - other.center()) > gap * .2f
+                || Math.abs(first.get(0).center() - second.get(0).center()) > gap * .2f) return null;
+        int rail = Math.max(inner.right(), other.right());
+        int dotLeft = rail + Math.round(gap * .13f);
+        if (trimmed) {
+            int start = rail + 1, stop = rail + Math.round(gap * 1.7f);
+            if (start + 2 * Math.max(high[1], low[1]) >= width || edge - rail < .8f * gap || high[0] - 4 * high[1] < 0
+                    || low[0] >= height) return null;
+            int a = separatedDotEnd(prepared, source, width, start, high);
+            int b = separatedDotEnd(prepared, source, width, start, low);
+            if (Math.abs(Math.max(a, b) + 1 - edge) > gap * .2f) return null;
+            if (a >= 0 && b >= 0) return Math.abs(a - b) <= gap * .35f ? inner : null;
+            return registeredOpeningDotPair(prepared, source, width, height, start, stop,
+                    a < 0 ? high : low) ? inner : null;
+        }
+        int dotRight = edge + Math.round(gap * 1.65f);
+        return registeredOpeningDotPair(prepared, source, width, height, dotLeft, dotRight, high)
+                && registeredOpeningDotPair(prepared, source, width, height, dotLeft, dotRight, low) ? inner : null;
+    }
+
+    private static int separatedDotEnd(byte[] prepared, byte[] source, int width, int start, float[] frame) {
+        float gap = frame[1];
+        int end = OmrMeasurePostProcessor.printedDots(prepared, source, width, start,
+                Math.round(frame[0] - 4 * gap), gap);
+        if (end < 0) return -1;
+        // Vertical ink running through both spaces belongs to a stroke, not two dots.
+        int middle = Math.round(frame[0] - 2 * gap), radius = Math.round(.32f * gap);
+        int joined = 0;
+        for (int x = start + Math.round(.24f * gap); x <= end; x++) {
+            int y = middle - radius;
+            while (y <= middle + radius && (prepared[y * width + x] & 255) < 145
+                    && (source[y * width + x] & 255) < 145) y++;
+            if (y > middle + radius && ++joined >= .25f * gap) return -1;
+        }
+        return end;
     }
 
     private static float[] registeredOpeningRules(byte[] prepared, byte[] source, int width, int height, int x,

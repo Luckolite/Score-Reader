@@ -1814,6 +1814,19 @@
     }
   },
   "files": {
+    "HeldChordPulseTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/HeldChordPulseTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/HeldChordPulseTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Paired synthetic controls with the same source after namespace normalization.",
+      "source_sha256": "140e95d580d69539566cc0448be2ce651b910ebca6a734596145c1b352c26e6e",
+      "source_normalized_sha256": "140e95d580d69539566cc0448be2ce651b910ebca6a734596145c1b352c26e6e",
+      "standalone_sha256": "5881f35c3e670a6b46da4aef2cf35a1d94553b25ea0085913d47397cec513fd8",
+      "standalone_normalized_sha256": "5881f35c3e670a6b46da4aef2cf35a1d94553b25ea0085913d47397cec513fd8",
+      "reviewed_app_commit": "de340238b97adc00db7ce958eee1392737e0bdf8",
+      "printed_pulse_divider_review": "Preserve independent chord rhythm against a displaced whole note anchored by another staff, with complete printed duration and spacing checks."
+    },
     "SoloLedgerChordOwnerTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SoloLedgerChordOwnerTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SoloLedgerChordOwnerTest.java",
@@ -3881,13 +3894,13 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "72f843a3436cc37a173f25e7c5851292e1e4029e52f874a1350948d8b2bfbc31",
-      "source_normalized_sha256": "72f843a3436cc37a173f25e7c5851292e1e4029e52f874a1350948d8b2bfbc31",
+      "source_sha256": "43eb111d4ba186a3f1d0ca6c7f91cfbd18c1157284a9c764324ac2cbbcdce3ea",
+      "source_normalized_sha256": "43eb111d4ba186a3f1d0ca6c7f91cfbd18c1157284a9c764324ac2cbbcdce3ea",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "7ab005639ee6aa7cf2d9966fd31b9cb256df6049d0618b40d99d1fdd40f6b2b2",
-      "standalone_normalized_sha256": "7ab005639ee6aa7cf2d9966fd31b9cb256df6049d0618b40d99d1fdd40f6b2b2",
+      "standalone_sha256": "9c983d58b056b5f773ad66af3857f5679149d3cc8aea24c928d1f19886e2bc2b",
+      "standalone_normalized_sha256": "9c983d58b056b5f773ad66af3857f5679149d3cc8aea24c928d1f19886e2bc2b",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
+      "reviewed_app_commit": "de340238b97adc00db7ce958eee1392737e0bdf8",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "review_note": "Both runtimes independently confirm the opposed stems and matching written flags in both raster planes before closing a full compound-meter bar. Cross-staff timing allows a near-exact confirmed peer only where the note fits between its own surrounding attacks. The standalone scanner also accepts inherited meter.",
@@ -3919,7 +3932,8 @@
       "accuracy_review": "Verify note and staff ownership at higher detail. Count complete printed flags, protect literal rests, and align timing across independently supported attacks.",
       "notation_review": "Keep a sustained part independent of a shorter chord run when another staff and a printed rest confirm their attacks.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
-      "printed_evidence_review": "Separate the sustained attack from the rest in the accompanying lane before resolving the clock."
+      "printed_evidence_review": "Separate the sustained attack from the rest in the accompanying lane before resolving the clock.",
+      "printed_pulse_divider_review": "Preserve independent chord rhythm against a displaced whole note anchored by another staff, with complete printed duration and spacing checks."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -9389,13 +9403,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "26d76342a1f4463c83fe9cf2aabeaed9ae8f9fbc9efc9d7349185423fb1a75d0",
+      "source_sha256": "6fd0d1cdf87307f51254a4b97ecc8f34f79728dae02b54f791a8234747c0f1ac",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "26d76342a1f4463c83fe9cf2aabeaed9ae8f9fbc9efc9d7349185423fb1a75d0",
+      "source_normalized_sha256": "6fd0d1cdf87307f51254a4b97ecc8f34f79728dae02b54f791a8234747c0f1ac",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "c47c18ba02654f65dee6919cecaeabb02c74e1adf8cd4cd4ccddfa564a00e33f",
-      "reviewed_app_commit": "24c49864d23d121ccbc51b4319bb38325b37906f",
+      "standalone_sha256": "1bbec8aab7f34d3d260e3cc3d7f5e82b7e59431882567a5da7330eb94f81a829",
+      "reviewed_app_commit": "de340238b97adc00db7ce958eee1392737e0bdf8",
       "scoped_reviewed_app_commit": "42d22548ca96afabb2f35a4a6488dbcbe316a63c",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -9414,7 +9428,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "c47c18ba02654f65dee6919cecaeabb02c74e1adf8cd4cd4ccddfa564a00e33f",
+      "standalone_normalized_sha256": "1bbec8aab7f34d3d260e3cc3d7f5e82b7e59431882567a5da7330eb94f81a829",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -9507,7 +9521,8 @@
       "registered_evidence_review": "Both paths check the two printed dividers independently at a curled end before extending a clipped track.",
       "photo_geometry_review": "Both paths verify both shafts and adjoining rests before restoring a missing dyad beam level. Both paths use local staff and divider evidence and protect optically supported opening rests from header clipping.",
       "notation_review": "Preserve clipped openings, paired cut review, and connected repeat rules with four verified dots.",
-      "printed_evidence_review": "Follow the measured local slope while requiring three physical boundaries and continuous local rules on both raster planes."
+      "printed_evidence_review": "Follow the measured local slope while requiring three physical boundaries and continuous local rules on both raster planes.",
+      "printed_pulse_divider_review": "Confirm paired opening rails before the playable edge using repeat dots on both staves and rasters."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
@@ -11539,24 +11554,25 @@
     },
     "PrintedRepeatGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphs.java",
-      "source_sha256": "0b60e05655521f33ad7d2ecd9d205ca7e2452b2df080f5e00ff5b0a319e0caab",
-      "source_normalized_sha256": "0b60e05655521f33ad7d2ecd9d205ca7e2452b2df080f5e00ff5b0a319e0caab",
-      "standalone_sha256": "8d79e1b38e97653a2922aaa9f67e4dd2498a12b2c7e668820ce5a499df5e0818",
+      "source_sha256": "827271b0c8f51d9acf592f0dc6a4b93007f629592f343987395a0aa571de9123",
+      "source_normalized_sha256": "30d72569f7c7111660bd80098a201b05ec9dac7e4583baa0e90323114bc83296",
+      "standalone_sha256": "74701b601cf0087758f9e15bff561b0b76c5ea2deca5224051ba1bafe5773ccd",
       "review_note": "Global recognition/performance repairs; namespace-equivalent portable helpers and separately reviewed caller adapters. Original synthetic regressions; no private score assets.",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "ee68fd58814fce9bdea005822e494ea7b302e468",
+      "reviewed_app_commit": "de340238b97adc00db7ce958eee1392737e0bdf8",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatGlyphs.java",
       "faded_outer_bar_review": "Both repeat and geometry readers join the two dark cores of a thick outside rule only when a bounded faded stripe contains sufficient vertical ink.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "license": "Apache-2.0",
       "parallel_interpreter_review": "Shared printed repeat scan source with original ordered dot and bar-pair paths.",
-      "standalone_normalized_sha256": "8d79e1b38e97653a2922aaa9f67e4dd2498a12b2c7e668820ce5a499df5e0818",
+      "standalone_normalized_sha256": "74701b601cf0087758f9e15bff561b0b76c5ea2deca5224051ba1bafe5773ccd",
       "accuracy_review": "Require physical support for separate flag strokes and validate both clocks on rescan. Exclude stem fragments from accents and repeat rails, recover shared flags and two-rail manuscript sharps.",
       "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files.",
       "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves.",
       "registered_repeat_opening_review": {
         "scope": "Both routes recover a repeat at a staff opening only when the same heavy/thin divider and independent compact dot cores on both staves agree across source and prepared rasters."
-      }
+      },
+      "printed_pulse_divider_review": "Confirm paired opening rails before the playable edge using repeat dots on both staves and rasters."
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
@@ -37800,13 +37816,16 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredRepeatOpeningTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredRepeatOpeningTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "b1c4d1e7d4164a8b8343bc9df9a1902fbe3a3debd1a5b1f73a6251b65b706038",
-      "source_normalized_sha256": "b1c4d1e7d4164a8b8343bc9df9a1902fbe3a3debd1a5b1f73a6251b65b706038",
-      "standalone_sha256": "07f63a99bf642abe09f32a322348c805ccaaa8aec5466237caf0cac91f736f7b",
-      "standalone_normalized_sha256": "07f63a99bf642abe09f32a322348c805ccaaa8aec5466237caf0cac91f736f7b",
+      "source_sha256": "177c8a3d8b16660539d200a9bbb5734ad572354e3a4c4f0ff940fa129b90022d",
+      "source_normalized_sha256": "177c8a3d8b16660539d200a9bbb5734ad572354e3a4c4f0ff940fa129b90022d",
+      "standalone_sha256": "7ac92f681aa86cdefca0744243a7a6ccdc2816292973d3d5e5c18149aee3ede4",
+      "standalone_normalized_sha256": "7ac92f681aa86cdefca0744243a7a6ccdc2816292973d3d5e5c18149aee3ede4",
       "registered_repeat_opening_review": {
         "scope": "Original pixel tests cover obscured dots on both staves, missing source cores, a disconnected divider, and traversal with and without the closing edge."
-      }
+      },
+      "reviewed_source_state": "committed-app-source",
+      "reviewed_app_commit": "de340238b97adc00db7ce958eee1392737e0bdf8",
+      "printed_pulse_divider_review": "Confirm paired opening rails before the playable edge using repeat dots on both staves and rasters."
     },
     "OpeningTrebleRailRefitTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningTrebleRailRefitTest.java",

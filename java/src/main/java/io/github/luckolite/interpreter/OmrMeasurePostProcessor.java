@@ -11306,7 +11306,7 @@ final class OmrMeasurePostProcessor {
         return null;
     }
 
-    private static int printedDots(byte[] a, byte[] b, int w, int edge, int top, float gap) {
+    static int printedDots(byte[] a, byte[] b, int w, int edge, int top, float gap) {
         int right = 0;
         for (float space = 1.5f; space <= 2.5f; space++) {
             int start = -1, last = -1;

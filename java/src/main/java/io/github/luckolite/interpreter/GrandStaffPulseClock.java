@@ -959,9 +959,11 @@ final class GrandStaffPulseClock {
     private static void independentVoices(ScorePageInterpretation score, List<ScoreNoteEvent> row,
             List<ScoreRestEvent> rests, float span,
             Map<ScoreNoteEvent, Placement> result) {
+        int count = row.get(0).staffCount();
+        if (count < 2 || count > 12 || count > 2 && span != 4) return;
         int up = 0, down = 0, sustained = 0;
         for (var n : row) {
-            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1) return;
+            if (n.staffCount() != count || n.staffIndex() < 0 || n.staffIndex() >= count) return;
             if (n.stemDirection() > 0) up |= 1 << n.staffIndex();
             if (n.stemDirection() < 0) down |= 1 << n.staffIndex();
             if (n.stemDirection() == 0 && n.unbeamedDurationBeats() >= 4
@@ -971,9 +973,11 @@ final class GrandStaffPulseClock {
         // A full-bar stemless note supplies the second voice only when all
         // stems in the moving line agree. Preserve the two-stem path.
         int moving = (up ^ down) & sustained;
-        int voices = (up & down) | moving;
+        // Larger ensembles can confirm a held downbeat, but the two-stem
+        // routines below assume exactly two staves.
+        int voices = count == 2 ? (up & down) | moving : moving;
         if (voices == 0) return;
-        for (int staff = 0; staff < 2; staff++) {
+        for (int staff = 0; staff < count; staff++) {
             if ((voices & (1 << staff)) == 0) continue;
             var ids = new ArrayList<Integer>();
             boolean safe = true, divided = false;
@@ -1222,7 +1226,8 @@ final class GrandStaffPulseClock {
             float offset = Math.abs(n.positionInMeasure() - first.x);
             if (n.unbeamedDurationBeats() < 4
                     || ScoreNoteTiming.writtenDurationBeats(n) != span
-                    || offset > limit) return;
+                    || (offset > limit || n.staffCount() > 2)
+                            && !confirmedHeldOpening(row, n, lane, span)) return;
             if (offset >= .018f) displaced = true;
         }
         if (!displaced || !placeClosed(row, lane, span, out, true)) return;
@@ -1230,6 +1235,27 @@ final class GrandStaffPulseClock {
             var n = row.get(id);
             if (n.stemDirection() == 0) out.put(n, new Placement(0, span, span));
         }
+    }
+
+
+    // A displaced whole note can leave a full head width before the first
+    // stem. Require another staff at that downbeat and a complete chord line.
+    private static boolean confirmedHeldOpening(List<ScoreNoteEvent> row, ScoreNoteEvent hold,
+            Lane lane, float span) {
+        var first = lane.attacks.get(0);
+        float offset = first.x - hold.positionInMeasure();
+        if (span != 4 || offset <= 0 || offset > .15f || hold.positionInMeasure() > .20f
+                || lane.attacks.size() < 3 || offset >= lane.attacks.get(1).x - first.x) return false;
+        for (var a : lane.attacks) if (a.owners.size() < 2) return false;
+        for (var n : row) {
+            if (n.staffIndex() != hold.staffIndex() && n.stemDirection() == 0
+                    && Math.abs(n.positionInMeasure() - hold.positionInMeasure()) <= .025f
+                    && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                    && !n.crossStaffBeam() && !silentGap(n) && n.beamCount() == 0
+                    && n.tupletDivisor() == 1 && n.unbeamedDurationBeats() == span
+                    && ScoreNoteTiming.writtenDurationBeats(n) == span) return true;
+        }
+        return false;
     }
 
     // A slower compound voice has fewer attacks than quarter beats. Only
