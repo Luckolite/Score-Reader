@@ -229,4 +229,19 @@ public class SingleShaftChordRhythmTest {
         bassChordWithSideInk(false, false);
         assertTrue(run().stream().allMatch(n -> n.beamCount() == 1));
     }
+
+    @Test
+    public void middleHeadCannotMergeOpposingShafts() throws Exception {
+        notes.remove(3);
+        counts(new int[]{1, 0, 0}, new int[3]);
+        for (int y = 108; y <= 145; y++) {
+            labels[y * W + 110] = 0;
+            gray[y * W + 110] = (byte) 255;
+        }
+        shaft(91, 98, 175);
+        Collections.swap(notes, 0, 1);
+        assertEquals(1, run().get(1).beamCount());
+        assertEquals(0, run().get(2).beamCount());
+    }
+
 }

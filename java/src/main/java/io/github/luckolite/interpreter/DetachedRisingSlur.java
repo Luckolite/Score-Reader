@@ -89,4 +89,65 @@ final class DetachedRisingSlur {
     private static boolean dark(byte[] gray, int i, int darkness) {
         return (gray[i] & 255) < darkness;
     }
+
+    // A broad phrase arc can graze a bare stem or pass over its true beam.
+    // Follow the two arms together: the sum of the heights cancels local tilt.
+    // Stop as soon as the bend is clear, before another symbol cuts the curve.
+    static boolean bowedAcrossTip(byte[] gray, int width, int height, int x, int tip,
+            float gap, int count) {
+        if (gray == null || gray.length != (long) width * height || !(gap >= 12 && gap <= 32)
+                || count < 1 || count > 2 || x < 3 * gap || x + 3 * gap >= width
+                || tip < 3 * gap || tip + 3 * gap >= height)
+            return false;
+        int start = Math.round(gap * .36f), middle = Math.round(gap * 1.9f);
+        int left = count == 2 ? tip - Math.round(.4f * gap) : tip, right = left;
+        int first = 0, mid = 0, total = 0, primary = 0;
+        int end = Math.min(Math.round(gap * 6.5f), Math.min(x, width - 1 - x));
+        for (int d = start; d <= end; d++) {
+            for (int side = -1; side <= 1; side += 2) {
+                int col = x + d * side;
+                int center = side < 0 ? left : right;
+                int search = d == start ? Math.round(.65f * gap) : 1;
+                int row = center;
+                for (int i = 0; i <= search; i++) {
+                    if ((gray[(center - i) * width + col] & 255) < 160) { row = center - i; break; }
+                    if ((gray[(center + i) * width + col] & 255) < 160) { row = center + i; break; }
+                }
+                if ((gray[row * width + col] & 255) >= 160) return false;
+                int lo = row, hi = row;
+                while (row - lo <= gap && lo > 0 && (gray[(lo - 1) * width + col] & 255) < 160) lo--;
+                while (hi - row <= gap && hi + 1 < height && (gray[(hi + 1) * width + col] & 255) < 160) hi++;
+                int thickness = hi - lo + 1;
+                if (thickness < .12f * gap || thickness > .57f * gap) return false;
+                int next = (lo + hi) / 2;
+                if (Math.abs(next - tip) > 2 * gap || d != start && Math.abs(next - center) > 2) return false;
+                total += thickness;
+                if (side < 0) left = next;
+                else right = next;
+                if (d == start || d == Math.round(gap * .65f)) {
+                    // Subtracting a second rail requires one visible primary beam.
+                    int dark = 0;
+                    for (int y = tip - Math.round(gap); y <= tip + Math.round(gap); y++)
+                        if ((y < lo || y > hi) && (gray[y * width + col] & 255) < 160) dark++;
+                    if (dark > .49f * gap) {
+                        if (d == start) primary = primary == 0 ? side : 2;
+                        else if (primary != side) return false;
+                    }
+                    else if (dark > .16f * gap || d != start && primary == side) return false;
+                }
+            }
+            if (d == start) {
+                if (Math.abs(left - right) > gap * .25f || Math.abs(primary) != count - 1) return false;
+                first = left + right;
+            }
+            if (d == middle) mid = left + right;
+            if (d < 3 * gap || total > 2 * (d - start + 1) * gap * .45f) continue;
+            int bend = left + right - first;
+            float fraction = (middle - start) / (float) (d - start);
+            if (Math.abs(bend) >= .30f * gap && Math.abs(bend) <= 1.6f * gap
+                    && Math.abs(mid - first - fraction * fraction * bend) <= .13f * gap)
+                return true;
+        }
+        return false;
+    }
 }

@@ -3664,11 +3664,12 @@ final class OmrScoreInterpreter {
                         gray, beamLabels, width, height, head, staff, beamCount, tremolo);
             if (flaggedTremolos.containsKey(head)) beamCount = 1;
             if (!unpitched
-                    && beamCount == 1
+                    && (beamCount == 1 || beamCount == 2 && staff.count >= 2)
                     && tremolo[0] == 0
                     && !flaggedTremolos.containsKey(head)
-                    && slurOwnsSingleBeam(beamLabels, gray, annotationGray, width, height, head, localGap))
-                beamCount = 0;
+                    && slurOwnsBeamLayer(beamLabels, gray, annotationGray, width, height, head, localGap,
+                            staff.count, beamCount))
+                beamCount--;
             if (!unpitched && beamCount > 0 && staff.count == 2 && staff.index == 1
                     && !recoveredSingleBeamHeads.contains(head) && !flaggedTremolos.containsKey(head)
                     && tremolo[0] == 0
@@ -76750,6 +76751,9 @@ final class OmrScoreInterpreter {
             stemEnd = attached[1];
             upward = attached[2] < 0;
         }
+        if (attached == null && !smallHead)
+            stemEnd = StemStrokeEvidence.nearerBareTip(
+                    labels, gray, width, height, bestX, stemEnd, head.centerX, head.centerY, upward, gap);
         // Secondary beams sit just inside the stem endpoint. Searching symmetrically toward
         // the notehead reaches ordinary staff lines and makes every note look beamed.
         int outside = Math.max(2, Math.round(gap * .50f));
@@ -77396,12 +77400,21 @@ final class OmrScoreInterpreter {
         return false;
     }
 
-    private static boolean slurOwnsSingleBeam(
-            byte[] labels, byte[] gray, byte[] original, int width, int height, Component head, float gap) {
+    private static boolean slurOwnsBeamLayer(
+            byte[] labels, byte[] gray, byte[] original, int width, int height, Component head, float gap,
+            int staffCount, int count) {
         var shaft = attachedRawStem(gray, width, height, head, gap);
         if (shaft == null) return false;
         float length = Math.abs(shaft[1] - head.centerY);
         boolean up = shaft[2] < 0;
+        if (staffCount >= 2 && (count == 1 || up) && gray != original && original != null
+                && length >= 2.55f * gap && length <= 4.6f * gap
+                && DetachedRisingSlur.bowedAcrossTip(gray, width, height, shaft[0], shaft[1], gap, count)
+                && DetachedRisingSlur.bowedAcrossTip(original, width, height, shaft[0], shaft[1], gap, count)
+                && !hasCurvedFlag(labels, gray, width, height, head, gap, shaft[0], shaft[1], up)
+                && !hasCurvedFlag(labels, original, width, height, head, gap, shaft[0], shaft[1], up))
+            return true;
+        if (count != 1) return false;
         if (up && length >= gap * 2.8f && length <= gap * 4.5f
                 && head.maxX - head.minX + 1 >= gap * .95f
                 && head.maxY - head.minY + 1 >= gap * .70f
@@ -80722,6 +80735,10 @@ final class OmrScoreInterpreter {
             int seedDirection =
                     PrintedStemDirection.detect(
                             gray, width, height, seed.head.centerX, seed.head.centerY, gap);
+            // A middle head can touch neither shaft. It cannot decide which
+            // rhythm to share when both outer stems continue independently.
+            if (seedDirection == 0 && rhythmDiffers && group.size() >= 3
+                    && provedOpposingChordVoices(group, source, gray, width, height, gap)) continue;
             boolean opposing = false;
             if (seedDirection != 0)
                 for (int j : group) {

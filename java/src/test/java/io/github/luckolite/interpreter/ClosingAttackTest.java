@@ -50,4 +50,25 @@ public class ClosingAttackTest {
         assertEquals(3.75, align(score(a, b, note(.97f, 2)), a, 3.75), 0);
         assertEquals(3.75, align(score(a, b.withTupletRatio(3, 2)), a, 3.75), 0);
     }
+
+    @Test public void aTieWithinTheNextBarDoesNotSplitTheClosingChord() {
+        var a = note(.91f, 3);
+        var b = note(.915f, 5);
+        var start = new ScoreNoteEvent(1, .15f, 3, 0, 1, .4f, false, 0, 1,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1);
+        var end = new ScoreNoteEvent(1, .4f, 3, 0, 1, .4f, true, 0, 1,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1);
+        var measures = List.of(new MeasureRegion(.1f, .5f, .1f, .9f),
+                new MeasureRegion(.5f, .9f, .1f, .9f));
+        var internal = new ScorePageInterpretation(measures, List.of(a, b, start, end));
+        assertEquals(3.5, align(internal, a, 3.75), 0);
+        assertEquals(3.5, align(internal, b, 3.75), 0);
+        for (var peer : List.of(start.withStemDirection(1), start.withPositionInMeasure(.40f),
+                start.withArticulations(NoteOrnament.GRACE), start.withPositionInMeasure(.60f))) {
+            var uncertain = new ScorePageInterpretation(measures, List.of(a, b, peer, end));
+            assertEquals(3.75, align(uncertain, a, 3.75), 0);
+        }
+        var incoming = new ScorePageInterpretation(measures, List.of(a, b, end));
+        assertEquals(3.75, align(incoming, a, 3.75), 0);
+    }
 }

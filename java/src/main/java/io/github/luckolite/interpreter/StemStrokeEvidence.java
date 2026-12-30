@@ -305,6 +305,50 @@ final class StemStrokeEvidence {
         return count;
     }
 
+    /** A semantic search can see a second, opposing stem across a clear strip
+     * of paper. Retain the nearer endpoint only when both shafts are bare. */
+    static int nearerBareTip(byte[] labels, byte[] gray, int width, int height, int x, int end,
+            float headX, float headY, boolean up, float gap) {
+        int dir = up ? -1 : 1;
+        float side = (headX - x) * dir;
+        if (gray == null || labels == null || gray.length != labels.length || gray.length != (long) width * height
+                || !(gap >= 10 && gap <= 32) || !(side >= .32f * gap && side <= .9f * gap)
+                || (end - headY) * dir < 3 * gap || x < gap || x + gap >= width
+                || end < 0 || end >= height || !(headY >= 0 && headY < height))
+            return end;
+        int radius = Math.round(.2f * gap);
+        int tip = -1, blank = 0, near = 0, far = 0;
+        for (int y = Math.round(headY + dir * 1.3f * gap); y != end; y += dir) {
+            int at = y * width + x;
+            boolean ink = false, stem = false;
+            for (int dx = -radius; dx <= radius; dx++) {
+                boolean dark = (gray[at + dx] & 255) < 190;
+                ink |= dark;
+                if (labels[at + dx] == OmrMeasurePostProcessor.STEM_OR_REST) stem = true;
+            }
+            if (!ink) {
+                if (far > 0 || stem) return end;
+                if (blank++ == 0) tip = y - dir;
+            } else if (blank == 0) {
+                if (stem) near++;
+            } else {
+                if (!stem || near < gap * .5f || blank < gap * .75f || (tip - headY) * dir > 3.2f * gap)
+                    return end;
+                if (++far >= gap * .5f) {
+                    int reach = Math.round(.65f * gap), span = Math.round(.45f * gap);
+                    for (int j = -span; j <= blank + span; j++) {
+                        int k = (tip + j * dir) * width + x;
+                        for (int dx = radius + 1; dx <= reach; dx++)
+                            if ((gray[k - dx] & 255) < 190 || (gray[k + dx] & 255) < 190)
+                                return end;
+                    }
+                    return tip;
+                }
+            }
+        }
+        return end;
+    }
+
     static int findStemEnd(
             byte[] labels, int width, int stemX, boolean upward, int top, int bottom) {
         int end = upward ? bottom : top;

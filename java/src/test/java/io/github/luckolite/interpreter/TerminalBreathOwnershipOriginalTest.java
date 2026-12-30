@@ -233,4 +233,28 @@ public final class TerminalBreathOwnershipOriginalTest {
         assertTrue(result.expressiveEvents().isEmpty());
         System.out.println("printed-punctuation PASS");
     }
+
+    @Test public void aRaisedCommaNeedsTwoAdjacentLettersOnTheSameBaselineToBePunctuation()
+            throws Exception {
+        var sprite = ImageIO.read(originalResources().resolve("breath-comma.png").toFile());
+        var input = score(660, false);
+        var glyphs = glyphs();
+        for (int offset : new int[]{0, 5, 40}) {
+            var image = page();
+            var g = image.createGraphics();
+            int width = Math.round(sprite.getWidth() * 14f / sprite.getHeight());
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(sprite, 560, 123, width, 14, null);
+            g.setColor(Color.BLACK);
+            g.fillRect(542, 137, 4, 17);
+            g.fillRect(542, 137, 15, 4);
+            g.fillRect(553, 137, 4, 17);
+            g.fillRect(562 + width, 137 + offset, 14, 4);
+            g.fillRect(566 + width, 134 + offset, 4, 20);
+            g.dispose();
+            boolean comma = glyphs.detect(input, STAFFS, gray(image), W, H).stream()
+                    .anyMatch(mark -> mark.text().equals("breath comma"));
+            assertEquals(offset != 0, comma);
+        }
+    }
 }

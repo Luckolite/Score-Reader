@@ -25,8 +25,10 @@ final class ClosingAttack {
         for (var n : ScoreNoteTiming.measureNotes(target, score.notes()))
             if (ScoreNoteTiming.grace(n)) return onset;
         if (span == 4 && length == 2 && restAbovePedal(score, target)) return start;
-        for (var n : ScoreNoteTiming.measureVoice(bar + 1, target, score.notes()))
-            if (n.tiedFromPrevious() && n.staffStep() == target.staffStep()) return onset;
+        var next = ScoreNoteTiming.measureVoice(bar + 1, target, score.notes());
+        for (var n : next)
+            if (n.tiedFromPrevious() && n.staffStep() == target.staffStep()
+                    && !internalTie(next, n)) return onset;
         var voice = ScoreNoteTiming.measureVoice(target, notes);
         if (voice.size() > 48 || onset * 8 != Math.rint(onset * 8)) return onset;
         // A tuplet or a separately established shorter value can already fit.
@@ -213,6 +215,21 @@ final class ClosingAttack {
             found = true;
         }
         return found;
+    }
+
+    // An internal tie in the next bar cannot extend the preceding bar's chord.
+    // Retain the veto for a seam tie or an uncertain predecessor in another voice.
+    private static boolean internalTie(List<ScoreNoteEvent> next, ScoreNoteEvent end) {
+        if (end.stemDirection() == 0 || end.boundaryTies() != 0
+                || end.kind() != ScoreNoteEvent.Kind.PITCHED || ScoreNoteTiming.grace(end)) return false;
+        for (var start : next)
+            if (start.staffStep() == end.staffStep() && start.stemDirection() == end.stemDirection()
+                    && start.diatonicPitchIdentity() == end.diatonicPitchIdentity()
+                    && start.octaveShift() == end.octaveShift()
+                    && start.writtenAccidental() == end.writtenAccidental()
+                    && start.positionInMeasure() + ScoreNoteTiming.SAME_ONSET_POSITION < end.positionInMeasure()
+                    && plain(start)) return true;
+        return false;
     }
 
     private static boolean plain(ScoreNoteEvent n) {

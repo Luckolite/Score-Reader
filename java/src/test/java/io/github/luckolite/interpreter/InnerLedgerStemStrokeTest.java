@@ -90,4 +90,36 @@ public final class InnerLedgerStemStrokeTest {
         for (int y = top; y <= bottom; y++)
             Arrays.fill(ink, y * W + left, y * W + right + 1, (byte) tone);
     }
+
+    @Test public void stopsAtTheFirstBareStemWhenAnotherFacesIt() {
+        for (int dir : new int[] {-1, 1}) {
+            byte[] ink = new byte[W * H], labels = new byte[W * H];
+            Arrays.fill(ink, (byte) 255);
+            int head = H / 2;
+            for (int d = 0; d <= 74; d++) {
+                if (d > 34 && d < 54) continue;
+                int row = head + d * dir;
+                ink[row * W + X] = 0;
+                labels[row * W + X] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+            int tip = head + 34 * dir, end = head + 74 * dir;
+            int headX = X + 9 * dir;
+            assertTrue(StemStrokeEvidence.nearerBareTip(labels, ink, W, H, X, end,
+                    headX, head, dir < 0, 16) == tip);
+            assertTrue(StemStrokeEvidence.nearerBareTip(labels, ink, W, H, X, end,
+                    X - 9 * dir, head, dir < 0, 16) == end);
+            int middle = (head + 44 * dir) * W + X;
+            labels[middle] = OmrMeasurePostProcessor.STEM_OR_REST;
+            assertTrue(StemStrokeEvidence.nearerBareTip(labels, ink, W, H, X, end,
+                    headX, head, dir < 0, 16) == end);
+            labels[middle] = 0;
+            ink[middle] = 0;
+            assertTrue(StemStrokeEvidence.nearerBareTip(labels, ink, W, H, X, end,
+                    headX, head, dir < 0, 16) == end);
+            ink[middle] = (byte) 255;
+            Arrays.fill(ink, tip * W + X, tip * W + X + 20, (byte) 0);
+            assertTrue(StemStrokeEvidence.nearerBareTip(labels, ink, W, H, X, end,
+                    headX, head, dir < 0, 16) == end);
+        }
+    }
 }

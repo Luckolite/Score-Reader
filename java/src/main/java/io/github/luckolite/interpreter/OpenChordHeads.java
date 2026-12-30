@@ -345,10 +345,41 @@ final class OpenChordHeads {
             var note = notes.get(index);
             float px = x(region, note, width), py = note.pageY() * height;
             if ((rawStem - px) * direction < gap * .12f || (rawStem - px) * direction > gap * 1.1f) return null;
+            if (!paired && note.stemDirection() == 0 && note.unbeamedDurationBeats() == 4
+                    && py == (direction < 0 ? top : bottom)
+                    && detachedWhole(source, width, height, px, py, gap, rawStem, direction)
+                    && detachedWhole(prepared, width, height, px, py, gap, preparedStem, direction))
+                return null;
             var edited = note.withBeamDotsAndStem(0, 0, direction, 2);
             edits.add(edited);
         }
         return edits;
+    }
+
+    // A shared shaft may stop at the penultimate head. Require a broad hollow
+    // rim on both sides away from the staff line and clear paper across the shaft.
+    private static boolean detachedWhole(byte[] ink, int width, int height,
+            float px, float py, float gap, int stem, int direction) {
+        int x = Math.round(px), y = Math.round(py);
+        int radius = Math.round(.83f * gap), reach = Math.round(.90f * gap);
+        if (x < radius || x + radius >= width || y < reach || y + reach >= height
+                || stem < 1 || stem + 1 >= width) return false;
+        int left = 0, right = 0;
+        for (int dy = Math.round(.12f * gap) + 1; dy <= Math.round(.40f * gap); dy++) {
+            for (int row = y - dy; row <= y + dy; row += 2 * dy) {
+                if ((ink[row * width + x - radius] & 255) < 155) left++;
+                if ((ink[row * width + x + radius] & 255) < 155) right++;
+            }
+        }
+        if (Math.min(left, right) < Math.round(.30f * gap)) return false;
+        int clear = 0;
+        for (int dy = Math.round(.33f * gap); dy <= reach; dy++) {
+            int at = (y - direction * dy) * width + stem;
+            if ((ink[at - 1] & 255) < 205 || (ink[at] & 255) < 205 || (ink[at + 1] & 255) < 205)
+                clear = 0;
+            else if (++clear >= Math.round(.20f * gap)) return true;
+        }
+        return false;
     }
 
     // Adjacent half notes are printed on opposite sides of their shaft.

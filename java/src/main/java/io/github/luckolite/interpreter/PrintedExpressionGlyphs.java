@@ -35,6 +35,25 @@ final class PrintedExpressionGlyphs {
         }
     }
 
+    // A raised apostrophe can sit above both adjacent letters. Their lower
+    // edges share a baseline even when their centres miss the ordinary text band.
+    private static boolean raisedPunctuation(Part mark, List<Part> parts, float gap) {
+        if (mark.width() > .70f * gap || mark.height() > 1.15f * gap) return false;
+        Part left = null, right = null;
+        for (Part p : parts) {
+            if (p == mark || p.width() < .45f * gap || p.width() > 2.7f * gap
+                    || p.height() < .70f * gap || p.height() > 2f * gap
+                    || p.top < mark.top + .28f * gap || p.top > mark.bottom + .35f * gap
+                    || p.bottom < mark.bottom + .65f * gap) continue;
+            if (p.left < mark.left && Math.abs(p.right - mark.left) <= .45f * gap
+                    && (left == null || p.right > left.right)) left = p;
+            if (p.right > mark.right && Math.abs(p.left - mark.right) <= .45f * gap
+                    && (right == null || p.left < right.left)) right = p;
+        }
+        return left != null && right != null && left.right < right.left
+                && Math.abs(left.bottom - right.bottom) <= .25f * gap;
+    }
+
     private record Pulse(Part part, int kind, double value, Part head, Part shaft) {
         Pulse(Part part, int kind, double value) { this(part, kind, value, part, null); }
         boolean owns(Part input) { return input == head || input == shaft; }
@@ -155,6 +174,7 @@ final class PrintedExpressionGlyphs {
                                                                         Math.abs(p.left - part.right),
                                                                         Math.abs(part.left - p.right))
                                                                 < gap * .85f)) continue;
+                        if (match.kind() == 13 && raisedPunctuation(part, parts, gap)) continue;
                         if (PrintedDirectionStaff.at(
                                         List.of(staff),
                                         score.measures(),

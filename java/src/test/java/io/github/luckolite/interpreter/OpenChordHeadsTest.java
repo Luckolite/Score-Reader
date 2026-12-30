@@ -28,6 +28,39 @@ public class OpenChordHeadsTest {
         assertSame(input, OpenChordHeads.apply(input, missing, missing.clone(), W, H, STAFFS));
     }
 
+    @Test public void separateWholeDoesNotBorrowTheChordShaft() {
+        for (int direction : new int[]{1, -1}) {
+            int terminal = direction > 0 ? 90 : 50;
+            var notes = List.of(note(terminal, direction > 0 ? 2 : 6, 4, 0),
+                    note(70, 4, 2, direction), note(140 - terminal, direction > 0 ? 6 : 2, 2, direction));
+            var input = new ScorePageInterpretation(page().measures(), notes);
+            byte[] separate = broadOval(direction, false), joined = broadOval(direction, true);
+            assertSame(input, OpenChordHeads.apply(input, separate.clone(), separate, W, H, STAFFS));
+            for (byte[] source : new byte[][]{joined.clone(), separate}) {
+                var repaired = OpenChordHeads.apply(input, joined, source, W, H, STAFFS);
+                assertEquals(2f, repaired.notes().get(0).unbeamedDurationBeats(), 0f);
+                assertEquals(direction, repaired.notes().get(0).stemDirection());
+            }
+        }
+    }
+
+    private static byte[] broadOval(int direction, boolean joined) {
+        byte[] ink = raster(true, true);
+        for (int dy = -9; dy <= 9; dy++)
+            for (int dx = -21; dx <= 21; dx++) {
+                double radius = dx * dx / 441.0 + dy * dy / 100.0;
+                if (radius <= 1 && radius >= .13) ink[(90 + dy) * W + 200 + dx] = 0;
+            }
+        if (!joined) for (int y = 77; y <= 82; y++) ink[y * W + 210] = (byte) 255;
+        if (direction > 0) return ink;
+        byte[] flipped = new byte[ink.length];
+        Arrays.fill(flipped, (byte) 255);
+        for (int y = 0; y <= 140; y++)
+            for (int x = 1; x < W; x++) flipped[(140 - y) * W + W - x] = ink[y * W + x];
+        return flipped;
+    }
+
+
     private static ScorePageInterpretation page() {
         var notes = List.of(note(50, 6, 2, 1), note(70, 4, 1, 1), note(90, 2, 4, 0));
         return new ScorePageInterpretation(List.of(new MeasureRegion(.05f, .95f, .1f, .8f)), notes);

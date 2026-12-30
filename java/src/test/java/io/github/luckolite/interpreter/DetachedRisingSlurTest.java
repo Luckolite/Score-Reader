@@ -96,9 +96,50 @@ public class DetachedRisingSlurTest {
         constructor.setAccessible(true);
         var component = constructor.newInstance(145, X - 16, X, headY - 6, headY + 6,
                 X - 7f, (float) headY);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("slurOwnsSingleBeam",
-                byte[].class, byte[].class, byte[].class, int.class, int.class, head, float.class);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("slurOwnsBeamLayer",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, head, float.class, int.class, int.class);
         method.setAccessible(true);
-        return (boolean) method.invoke(null, new byte[W * H], gray, gray.clone(), W, H, component, GAP);
+        return (boolean) method.invoke(null, new byte[W * H], gray, gray.clone(), W, H, component, GAP, 2, 1);
+    }
+
+    private byte[] acrossTip(boolean curved) {
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 225);
+        for (int row = TIP; row <= TIP + 54; row++) gray[row * W + X] = 25;
+        for (int dx = -68; dx <= 68; dx++) {
+            int center = TIP + Math.round(.08f * dx + (curved ? .0014f * dx * dx : 0));
+            for (int y = center - 2; y <= center + 2; y++) gray[y * W + X + dx] = 40;
+        }
+        return gray;
+    }
+
+    @Test public void longTiltedBowMustTurnAndReachBothSides() {
+        byte[] ink = acrossTip(true);
+        assertTrue(DetachedRisingSlur.bowedAcrossTip(ink, W, H, X, TIP, GAP, 1));
+        assertFalse(DetachedRisingSlur.bowedAcrossTip(acrossTip(false), W, H, X, TIP, GAP, 1));
+        assertFalse(DetachedRisingSlur.bowedAcrossTip(ink, W, H, X, TIP, GAP, 2));
+        assertFalse(DetachedRisingSlur.bowedAcrossTip(ink, W, H, X, TIP, Float.NaN, 1));
+        assertFalse(DetachedRisingSlur.bowedAcrossTip(ink, W, H, 2, TIP, GAP, 1));
+        for (int y = TIP - 12; y <= TIP + 12; y++) ink[y * W + X + 30] = (byte) 225;
+        assertFalse(DetachedRisingSlur.bowedAcrossTip(ink, W, H, X, TIP, GAP, 1));
+    }
+
+    @Test public void overlappingArcLeavesItsAttachedSingleBeamIntact() {
+        byte[] ink = acrossTip(true);
+        for (int y = TIP + 6; y <= TIP + 15; y++)
+            Arrays.fill(ink, y * W + X - 60, y * W + X, (byte) 30);
+        assertFalse(DetachedRisingSlur.bowedAcrossTip(ink, W, H, X, TIP, GAP, 1));
+        assertTrue(DetachedRisingSlur.bowedAcrossTip(ink, W, H, X, TIP, GAP, 2));
+        for (int y = TIP + 6; y <= TIP + 15; y++)
+            Arrays.fill(ink, y * W + X + 1, y * W + X + 60, (byte) 30);
+        assertFalse(DetachedRisingSlur.bowedAcrossTip(ink, W, H, X, TIP, GAP, 2));
+    }
+
+    @Test public void linkedQuarterStemWithCrossingArcHasNoBeam() throws Exception {
+        byte[] ink = acrossTip(true);
+        int headY = TIP + 54;
+        for (int y = headY - 6; y <= headY + 6; y++)
+            Arrays.fill(ink, y * W + X - 16, y * W + X + 1, (byte) 40);
+        assertTrue(slurOwnsSingleBeam(ink, headY));
     }
 }
