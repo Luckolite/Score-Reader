@@ -94,6 +94,60 @@ public final class CodaInstructionSymbolTest {
                 .stream().anyMatch(mark -> mark.kind() == DAL_SEGNO_AL_CODA));
     }
 
+    private static void sharedSign(byte[] ink, int x, String shape) {
+        int size = 31, y = 86;
+        byte[] sign = CodaGlyphInkTest.draw(size, shape);
+        for (int i = 0; i < size; i++)
+            System.arraycopy(sign, i * size, ink, (y + i) * 1000 + x - 15, size);
+        for (int i = y + size; i <= 160; i++) ink[i * 1000 + x] = 0;
+    }
+
+    @Test
+    public void usesPairedLocalRailsOnlyForAnOtherwiseCompleteReturn() {
+        var words = List.of(
+                new PlayingTechniqueDetector.Word("D.S.al", .66f, .49f, .846f, .53f),
+                new PlayingTechniqueDetector.Word("Coda", .11f, .64f, .20f, .68f));
+        var staffs = List.of(
+                new PlayingTechniqueDetector.Staff(100, 140, 10, 0, 1),
+                new PlayingTechniqueDetector.Staff(250, 290, 10, 0, 1),
+                new PlayingTechniqueDetector.Staff(380, 420, 10, 0, 1));
+        var bars = List.of(
+                new MeasureRegion(.10f, .23f, .14f, .25f),
+                new MeasureRegion(.25f, .47f, .14f, .25f),
+                new MeasureRegion(.49f, .63f, .14f, .25f),
+                new MeasureRegion(.65f, .80f, .14f, .25f),
+                new MeasureRegion(.25f, .48f, .39f, .51f),
+                new MeasureRegion(.50f, .80f, .39f, .51f),
+                new MeasureRegion(.27f, .57f, .60f, .73f));
+        var signs = List.of(
+                new ScoreNavigationDetector.Glyph(SEGNO, .24f, .12f, .153f),
+                new ScoreNavigationDetector.Glyph(CODA, .81f, .50f, .53f),
+                new ScoreNavigationDetector.Glyph(CODA, .25f, .60f, .622f));
+        byte[] rules = new byte[600000];
+        Arrays.fill(rules, (byte) 255);
+        for (int y = 120; y <= 160; y += 10)
+            Arrays.fill(rules, y * 1000 + 350, y * 1000 + 750, (byte) 0);
+        byte[] image = rules.clone();
+        sharedSign(image, 480, "coda");
+        var found = ScoreNavigationDetector.detect(words, signs, staffs, bars, 1000, 600, image, image.clone());
+        assertEquals(List.of(new ScorePlaybackDirection(1, SEGNO),
+                new ScorePlaybackDirection(2, TO_CODA),
+                new ScorePlaybackDirection(6, DAL_SEGNO_AL_CODA),
+                new ScorePlaybackDirection(6, CODA)), found);
+        assertFalse(ScoreNavigationDetector.detect(words.subList(1, 2), signs, staffs, bars, 1000, 600, image, image.clone())
+                .stream().anyMatch(d -> d.kind() == TO_CODA));
+        for (String shape : List.of("circle", "broken", "window", "plus")) {
+            byte[] other = rules.clone();
+            sharedSign(other, 480, shape);
+            assertEquals(-1, NavigationCodaGlyphs.barlineTrigger(image, other, 1000, 600, staffs, bars, 1, 6));
+            assertEquals(-1, NavigationCodaGlyphs.barlineTrigger(other, image, 1000, 600, staffs, bars, 1, 6));
+        }
+        assertEquals(-1, NavigationCodaGlyphs.barlineTrigger(image, image, 1000, 600, staffs, bars, 1, 6));
+        assertEquals(-1, NavigationCodaGlyphs.barlineTrigger(image, image.clone(), 1000, 600, staffs, bars, 2, 6));
+        sharedSign(image, 640, "coda");
+        assertEquals(-1, NavigationCodaGlyphs.barlineTrigger(image, image.clone(), 1000, 600, staffs, bars, 1, 6));
+    }
+
     @Test
     public void completeCodaAtStaffRailRequiresBothRasterPlanes() {
         int width = 400, height = 220, left = 170, top = 50, size = 37;
@@ -154,5 +208,67 @@ public final class CodaInstructionSymbolTest {
         assertTrue(ScoreNavigationDetector.detect(List.of(), List.of(bar), staffs, bars, 1000, 400).isEmpty());
         assertEquals(List.of(new ScorePlaybackDirection(2, CODA)),
                 ScoreNavigationDetector.detect(words, List.of(), staffs, bars, 1000, 400));
+    }
+
+    @Test
+    public void captionFollowsMeasuredRulesAndSignDespiteTiltedPageEstimate() {
+        int w = 640, h = 400, size = 31;
+        byte[] page = new byte[w * h];
+        Arrays.fill(page, (byte) 255);
+        byte[] symbol = CodaGlyphInkTest.draw(size, "coda");
+        for (int i = 0; i < size; i++)
+            System.arraycopy(symbol, i * size, page, (i + 106) * w + 211, size);
+        byte[] withoutRules = page.clone();
+        for (int y = 144; y <= 192; y += 12)
+            Arrays.fill(page, y * w + 130, y * w + 610, (byte) 0);
+        var bars = List.of(new MeasureRegion(.65f, .92f, .05f, .25f),
+                new MeasureRegion(.375f, .68f, .30f, .55f),
+                new MeasureRegion(.70f, .92f, .30f, .55f));
+        var label = new PlayingTechniqueDetector.Word("Coda", .08f, .3675f, .225f, .4725f);
+        var words = List.of(label);
+        var staff = List.of(new PlayingTechniqueDetector.Staff(207, 255, 12, 0, 1));
+        var marks = List.of(new ScoreNavigationDetector.Glyph(CODA, 226f / w, 106f / h, 136f / h));
+        assertEquals(List.of(new ScorePlaybackDirection(1, CODA)),
+                ScoreNavigationDetector.detect(words, marks, staff, bars, w, h, page, page.clone()));
+        byte[] noSign = page.clone();
+        Arrays.fill(noSign, 106 * w, 137 * w, (byte) 255);
+        for (var absent : List.of(noSign, withoutRules)) {
+            for (boolean first : new boolean[]{true, false}) {
+                assertEquals(-1, NavigationCodaGlyphs.captionedStart(first ? absent : page, first ? page : absent,
+                        w, h, bars, label.right(), label.top(), label.bottom(), new ArrayList<>()));
+            }
+        }
+        var duplicate = new ArrayList<>(bars);
+        duplicate.add(bars.get(1));
+        assertEquals(-1, NavigationCodaGlyphs.captionedStart(page, page.clone(), w, h, duplicate,
+                label.right(), label.top(), label.bottom(), new ArrayList<>()));
+    }
+    @Test
+    public void measuredTiltKeepsInlineSignOnBothImages() {
+        int w = 480, h = 300;
+        byte[] page = new byte[w * h];
+        Arrays.fill(page, (byte) 255);
+        var bars = List.of(new MeasureRegion(.10f, .29f, .22f, .52f),
+                new MeasureRegion(.30f, .49f, .284f, .584f),
+                new MeasureRegion(.50f, .69f, .348f, .648f));
+        var word = new PlayingTechniqueDetector.Word("D.S. al", .5f, .50f, .90f, .80f);
+        double slope = .20, cos = 1 / Math.sqrt(1 + slope * slope), sin = slope * cos;
+        for (int y = 150; y < 240; y++)
+            for (int x = 240; x < 432; x++) {
+                double u = cos * (x - 336) + sin * (y - 195) - 62;
+                double v = cos * (y - 195) - sin * (x - 336);
+                if (Math.abs(Math.hypot(u, v) - 13) <= 2
+                        || Math.max(Math.abs(u), Math.abs(v)) <= 20 && Math.min(Math.abs(u), Math.abs(v)) <= 2)
+                    page[y * w + x] = 0;
+            }
+        var recovered = NavigationCodaGlyphs.tiltedSuffix(page, page.clone(), w, h, word, bars, 3);
+        assertNotNull(recovered);
+        assertEquals(397, recovered.centerX() * w, 2);
+        assertEquals(207, (recovered.top() + recovered.bottom()) * h / 2, 2);
+        byte[] erased = new byte[page.length];
+        Arrays.fill(erased, (byte) 255);
+        assertNull(NavigationCodaGlyphs.tiltedSuffix(page, erased, w, h, word, bars, 3));
+        assertNull(NavigationCodaGlyphs.tiltedSuffix(erased, page, w, h, word, bars, 3));
+        assertNull(NavigationCodaGlyphs.tiltedSuffix(page, page.clone(), w, h, word, bars, 2));
     }
 }

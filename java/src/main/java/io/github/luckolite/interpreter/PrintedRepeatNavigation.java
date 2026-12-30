@@ -312,7 +312,7 @@ final class PrintedRepeatNavigation {
                 return score.withPlaybackDirections(loops);
         }
         var endings = new ArrayList<>(PrintedEndingBrackets.detect(
-                gray, width, height, staffs, score.measures(), words, repeats));
+                gray, annotationGray, width, height, staffs, score.measures(), words, repeats));
         var pendingEndings = new ArrayList<PrintedRepeatGlyphs.Mark>();
         recoverAfterSecondEndings(score.measures(), staffs, gray, annotationGray, width, height,
                 repeats, endings, pendingEndings);

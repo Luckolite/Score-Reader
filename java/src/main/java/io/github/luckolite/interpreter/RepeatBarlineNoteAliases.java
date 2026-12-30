@@ -370,7 +370,7 @@ final class RepeatBarlineNoteAliases {
         return false;
     }
 
-    private static byte[] contrastPatch(byte[] raw, int w, int x0, int y0, int width, int height) {
+    static byte[] contrastPatch(byte[] raw, int w, int x0, int y0, int width, int height) {
         float[] pixels = new float[width * height];
         int[] histogram = new int[256];
         for (int row = 0; row < height; row++) {
@@ -446,6 +446,27 @@ final class RepeatBarlineNoteAliases {
         var source=page.beamSource().resolve();
         return java.util.stream.Stream.concat(source.groups().stream().flatMap(q->q.columns().stream()),
                 source.detachedColumns().stream()).noneMatch(c->c.owners().contains(id));
+    }
+
+    // A lone compact mask can be the foot of an opening repeat. Unlike
+    // paired fragments, it must fit wholly inside the heavy stroke on both
+    // rasters, with the thin stroke, dots and empty shoulders independently visible.
+    static boolean openingMask(byte[] prepared, byte[] source, int width, int height,
+            PlayingTechniqueDetector.Staff staff, int left, int right, int top, int bottom) {
+        float gap = staff.gap();
+        if (prepared == null || source == null || source == prepared
+                || prepared.length != (long) width * height || source.length != prepared.length
+                || !(gap >= 8 && gap <= 32 && left >= 4 * gap && right + 4 * gap < width)
+                || right < left || bottom < top || top < staff.top() - 1 || bottom > staff.bottom() + 1
+                || right - left + 1 > .77f * gap || bottom - top + 1 > 1.08f * gap) return false;
+        float y = (top + bottom) * .5f;
+        for (int x = right + 1; x <= right + .5f * gap; x++) {
+            var a = openingRule(prepared, width, height, x, y, staff);
+            if (a == null || left < a.heavy().left() || right > a.heavy().right()) continue;
+            var b = openingRule(source, width, height, x, y, staff);
+            if (aligned(a, b, gap) && left >= b.heavy().left() && right <= b.heavy().right()) return true;
+        }
+        return false;
     }
 
     private static Closing openingRule(byte[] image,int w,int h,int x,float y,PlayingTechniqueDetector.Staff staff) {

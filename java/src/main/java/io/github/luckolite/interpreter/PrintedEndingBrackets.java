@@ -78,6 +78,13 @@ final class PrintedEndingBrackets {
             byte[] gray, int width, int height, List<PlayingTechniqueDetector.Staff> staffs,
             List<MeasureRegion> measures, List<PlayingTechniqueDetector.Word> words,
             List<PrintedRepeatGlyphs.Mark> repeats) {
+        return detect(gray, null, width, height, staffs, measures, words, repeats);
+    }
+
+    static List<Mark> detect(
+            byte[] gray, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> measures, List<PlayingTechniqueDetector.Word> words,
+            List<PrintedRepeatGlyphs.Mark> repeats) {
         if (gray == null
                 || width <= 0
                 || height <= 0
@@ -234,6 +241,9 @@ final class PrintedEndingBrackets {
                             matched = optical.word();
                             needsPair = optical.needsPair();
                         }
+                        if (matched == null && profile.hookCount() == 2 && hookIndex == 0)
+                            matched = insetSelector(gray, source, width, height, staff, segmentLeft,
+                                    segmentRight, roofY, hook, repeats, selectors);
                         if (matched == null) continue;
                         matchedText = matched.text();
                         passes = passes(matchedText);
@@ -461,6 +471,78 @@ final class PrintedEndingBrackets {
         var next = measures.get(bar + 1);
         float y = (staff.top() + staff.bottom()) * .5f / height;
         return y < next.top() - staff.gap() / height;
+    }
+
+    // Some closed voltas use a short hook with a deeper, inset selector.
+    // Check the digit and period on both planes. Neither weak read may
+    // stand alone, and a printed repeat must separate the two spans.
+    private static PlayingTechniqueDetector.Word insetSelector(byte[] gray, byte[] source, int w, int h,
+            PlayingTechniqueDetector.Staff staff, int left, int right, double roof, int hook,
+            List<PrintedRepeatGlyphs.Mark> repeats, List<Selector> selectors) {
+        float gap = staff.gap();
+        if (source == null || source == gray || source.length != gray.length || repeats == null
+                || hook < gap || right - left < 8 * gap || staff.index() != 0) return null;
+        int expected = 0;
+        for (var mark : repeats) {
+            if (!mark.outgoing() || mark.staffIndex() != staff.index() || mark.staffCount() != staff.count()) continue;
+            int value = Math.abs(mark.x() * w - right) <= gap ? 1
+                    : Math.abs(mark.x() * w - left) <= gap * 1.4f ? 2 : 0;
+            if (value == 0) continue;
+            if (expected != 0) return null;
+            expected = value;
+        }
+        if (expected == 0) return null;
+        int x = left + Math.round(.45f * gap), y = (int) Math.round(roof + .45f * gap);
+        int width = Math.round(3.4f * gap), height = Math.round(2.6f * gap);
+        if (x < 0 || y < 0 || x + width > w || y + height > h || y + height > staff.top()
+                || (long) width * height > 16_384) return null;
+        for (var selector : selectors) {
+            var word = selector.word();
+            if (word.left() * w <= x + width && word.right() * w >= left
+                    && word.top() * h <= y + height && word.bottom() * h >= roof
+                    && !selector.passes().equals(List.of(expected))) return null;
+        }
+        for (var plane : new byte[][]{gray, source}) {
+            byte[] image = RepeatBarlineNoteAliases.contrastPatch(plane, w, x, y, width, height);
+            if (!punctuatedDigit(image, width, height, gap, expected)) return null;
+        }
+        return new PlayingTechniqueDetector.Word(expected + ".", x / (float) w, y / (float) h,
+                (x + width) / (float) w, (y + height) / (float) h);
+    }
+
+    private static boolean punctuatedDigit(byte[] image, int w, int h, float gap, int expected) {
+        var graph = RawNumeralComponents.capture(image, w, h, 0, 0, w - 1, h - 1, () -> {}, () -> {});
+        RawNumeralComponents.Component digit = null, dot = null;
+        for (var c : graph.components()) {
+            if (c.size() < .03f * gap * gap) continue;
+            if (c.left == 0 || c.top == 0 || c.right == w - 1 || c.bottom == h - 1) return false;
+            int width = c.right - c.left + 1, height = c.bottom - c.top + 1;
+            if (height >= gap && height <= 2 * gap && width <= 1.4f * gap && digit == null) digit = c;
+            else if (height <= .55f * gap && width <= Math.ceil(.72f * gap) && dot == null
+                    && c.size() >= .5f * height * width && c.size() >= .06f * gap * gap) dot = c;
+            else return false;
+        }
+        if (digit == null || dot == null || dot.left <= digit.right || dot.left - digit.right > .65f * gap
+                || Math.abs(dot.bottom - digit.bottom) > .30f * gap) return false;
+        // Compare the dark core. The soft rim of a heavy serif can fill
+        // the gap above the foot of a two when reduced to a template.
+        int l = w, r = -1, t = h, b = -1;
+        for (int y = digit.top; y <= digit.bottom; y++) {
+            for (int x = digit.left; x <= digit.right; x++) {
+                int i = y * w + x;
+                boolean core = (image[i] & 255) < 56;
+                image[i] = core ? 0 : (byte) 255;
+                if (!core) continue;
+                l = Math.min(l, x);
+                r = Math.max(r, x);
+                t = Math.min(t, y);
+                b = Math.max(b, y);
+            }
+        }
+        if (r <= l || b - t < .9f * gap) return false;
+        var reading = JoinedDigitTemplates.inspect(image, w, h, new BitSet(), l, t, r, b, () -> {}, true);
+        return reading != null && reading.best() >= .6f && reading.best() == reading.scores()[expected]
+                && (reading.digit() == expected || expected == 2 && reading.best() - reading.runner() >= .015f);
     }
 
     private static boolean hasPairedSelector(EndingSpan span, List<EndingSpan> spans, float gap) {

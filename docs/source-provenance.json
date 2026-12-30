@@ -1814,6 +1814,32 @@
     }
   },
   "files": {
+    "EnsembleFlatOwnershipTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleFlatOwnershipTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EnsembleFlatOwnershipTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Paired synthetic controls with the same source after namespace normalization.",
+      "source_sha256": "1d0065232aafa7cdbaa9adec19a5294bc85c6cab9e0725f08a2547013e7aad49",
+      "source_normalized_sha256": "1d0065232aafa7cdbaa9adec19a5294bc85c6cab9e0725f08a2547013e7aad49",
+      "standalone_sha256": "7ffd71d2f09e92b7993061ae87c9b81fa96aecbd22eb90c53e09cf0a038edc09",
+      "standalone_normalized_sha256": "7ffd71d2f09e92b7993061ae87c9b81fa96aecbd22eb90c53e09cf0a038edc09",
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
+      "printed_evidence_review": "Verify local flats on simultaneous vocal and keyboard attacks and retain independent key changes."
+    },
+    "InsetEndingSelectorsTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/InsetEndingSelectorsTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InsetEndingSelectorsTest.java",
+      "license": "Apache-2.0",
+      "reviewed_source_state": "committed-app-source",
+      "review_note": "Paired synthetic controls with the same source after namespace normalization.",
+      "source_sha256": "c9a5d64f2b86aa47f7668dc498f2ffde597c2912bf914145568041ad60e79375",
+      "source_normalized_sha256": "c9a5d64f2b86aa47f7668dc498f2ffde597c2912bf914145568041ad60e79375",
+      "standalone_sha256": "d77a3c468aaa5dab10ea3d21dfbfbb70f7faaf241028db5ac32254034a138d85",
+      "standalone_normalized_sha256": "d77a3c468aaa5dab10ea3d21dfbfbb70f7faaf241028db5ac32254034a138d85",
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
+      "printed_evidence_review": "Check paired numerals and periods against contradictory OCR and absent repeats."
+    },
     "SecondEndingAliasTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SecondEndingAliasTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SecondEndingAliasTest.java",
@@ -1947,12 +1973,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SlopingRepeatRuleTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SlopingRepeatRuleTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "2e32e604ee319e100294b1383c5e5c0fb44eab3cf3d9ccd67fdbe021122f91b7",
-      "source_normalized_sha256": "2e32e604ee319e100294b1383c5e5c0fb44eab3cf3d9ccd67fdbe021122f91b7",
-      "standalone_sha256": "79b7191de112ca396e88356213ba4093f74117cb835931636986aa0667b24383",
-      "standalone_normalized_sha256": "79b7191de112ca396e88356213ba4093f74117cb835931636986aa0667b24383",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
-      "photo_geometry_review": "Paired synthetic regression for SlopingRepeatRuleTest."
+      "source_sha256": "88295ade9da14bb649bd929c3e2ec3a89cd7eb60b39dd0e8778497da9b7fa283",
+      "source_normalized_sha256": "88295ade9da14bb649bd929c3e2ec3a89cd7eb60b39dd0e8778497da9b7fa283",
+      "standalone_sha256": "3e8aaec2bd8e0ac9b63ffd6fd2c7491e577320b199368c4cd069b14de5538b7b",
+      "standalone_normalized_sha256": "3e8aaec2bd8e0ac9b63ffd6fd2c7491e577320b199368c4cd069b14de5538b7b",
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
+      "photo_geometry_review": "Paired synthetic regression for SlopingRepeatRuleTest.",
+      "reviewed_source_state": "committed-app-source",
+      "printed_evidence_review": "Keep real head shoulders, damaged signs and mismatched opening bars."
     },
     "SignedChordMemberTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SignedChordMemberTest.java",
@@ -8661,18 +8689,18 @@
     },
     "NavigationCodaGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationCodaGlyphs.java",
-      "source_sha256": "b3c1eb9b7185a2b94073c1ced7390405297b09d5c4cfbaa28b479c9c52a2e054",
-      "source_normalized_sha256": "b3c1eb9b7185a2b94073c1ced7390405297b09d5c4cfbaa28b479c9c52a2e054",
-      "standalone_sha256": "cf1140aead71014c8b9a3b9ce24c8565853dfed73d5671cd1f960d46b489ac22",
+      "source_sha256": "0f688ed78b10e9cebbea9595f4dbd450b96ff991f434068d052029375780725a",
+      "source_normalized_sha256": "0f688ed78b10e9cebbea9595f4dbd450b96ff991f434068d052029375780725a",
+      "standalone_sha256": "cec4aa17994a6ca4291f6e0246898a81bad2e8d33f776c2f696a2c8dd1b3d32d",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
-      "reviewed_app_commit": "a3ed7e525adaebb8e305b3f893599544192f0346",
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NavigationCodaGlyphs.java",
-      "standalone_normalized_sha256": "cf1140aead71014c8b9a3b9ce24c8565853dfed73d5671cd1f960d46b489ac22",
+      "standalone_normalized_sha256": "cec4aa17994a6ca4291f6e0246898a81bad2e8d33f776c2f696a2c8dd1b3d32d",
       "app_optimization_port_review": "Scans connected ink once per necessary threshold, retaining coda ownership and template checks.",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "navigation_optical_review": "Both products require the source exposure to corroborate additional Coda outlines.",
-      "printed_evidence_review": "Search only the end of an abbreviated jump for the crossed ring on both images."
+      "printed_evidence_review": "Measure the local staff around Coda labels and triggers, requiring crossed rings on both images."
     },
     "NavigationSegnoGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationSegnoGlyphs.java",
@@ -9333,15 +9361,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "968ce95e5bf28a02aaa93634495b75a063005b399d723d5bf0eda7083b62bc6c",
+      "source_sha256": "b54574c724447434543402f61529f795c110cb3a7ed435f4d76f55ea9a960e89",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "968ce95e5bf28a02aaa93634495b75a063005b399d723d5bf0eda7083b62bc6c",
+      "source_normalized_sha256": "b54574c724447434543402f61529f795c110cb3a7ed435f4d76f55ea9a960e89",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "bf814cfc4417639d1d005fa3e43c9bce14d781135da45c6f303a7f9c90a9fc0e",
+      "standalone_sha256": "f109eecf71e3bdbc72e7adee5b4840e33ca8604dd18c1460d7ba7cd807979bae",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "1cc7d3b8c7ed052c477b1be3d85bcf369577162d",
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -9352,7 +9380,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "bf814cfc4417639d1d005fa3e43c9bce14d781135da45c6f303a7f9c90a9fc0e",
+      "standalone_normalized_sha256": "f109eecf71e3bdbc72e7adee5b4840e33ca8604dd18c1460d7ba7cd807979bae",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -9607,7 +9635,7 @@
       "notation_review": "Follow printed staff lines through curved tails with independent raster agreement and exclude neighboring stems from flags, confirm displaced seconds, and verify ledger wings in the local staff frame. Use local contrast for shadowed stems and check paired flag arms outside staff lines. Preserve verified repeat marks and distinguish ledger ownership from proximity. Recover confirmed quarter rests and ledger-crossed hollow heads. Use the same first-pass rest classification on both hosts.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
       "staff_registration_review": "Stop both recovered shaft counts and direct flat counts at the first verified natural.",
-      "printed_evidence_review": "Measure the obscured bottom staff rule behind a wide head only with a bounded first ledger and no outer rail."
+      "printed_evidence_review": "Check a lone mask inside both heavy opening rules before assigning an onset. Confirm cut time on two staves and vertically aligned attack accidentals before ruling out key changes."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -10923,12 +10951,12 @@
     },
     "PrintedEndingBrackets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedEndingBrackets.java",
-      "source_sha256": "a7dd039aa96bfef266bd08972b7d487721499f6de413a3bc788805d4488b0c8d",
-      "source_normalized_sha256": "a7dd039aa96bfef266bd08972b7d487721499f6de413a3bc788805d4488b0c8d",
-      "standalone_sha256": "2b1ec17028217027856ad5ee670f32047a28697391ffbcf2622dd1d9946a94ec",
+      "source_sha256": "84a6777648f52d6e29a0003508b77e9ae90142182aa7efa84d0df7ed9fbe6c99",
+      "source_normalized_sha256": "84a6777648f52d6e29a0003508b77e9ae90142182aa7efa84d0df7ed9fbe6c99",
+      "standalone_sha256": "e68b2b9bc7be2247ffabb5f93d9968abe1724f3ce62f5a831ac18d7f302edb31",
       "review_note": "Retains multi-pass bracket OCR only beside the proved hook or within a proved roof, and admits disjoint interior and terminal alternatives with complete pass coverage. Portable detection preserves its independently reviewed selector prefilter.",
-      "reviewed_source_state": "Committed combined source snapshot; paired package deployment and whole-library accuracy acceptance pending.",
-      "reviewed_app_commit": "538042fcd1a60243050cba8e05e0d0125f7d7d46",
+      "reviewed_source_state": "committed-app-source",
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedEndingBrackets.java",
       "plain_paired_ending_selector_review": {
         "reviewed_app_commit": "d162c3cd289a3152620fa0214e99786f349aff4c",
@@ -10948,7 +10976,8 @@
       },
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
       "paired_selector_review": "Compared complete sources modulo the Java namespace before and after the cropped selector edge correction.",
-      "standalone_normalized_sha256": "2b1ec17028217027856ad5ee670f32047a28697391ffbcf2622dd1d9946a94ec"
+      "standalone_normalized_sha256": "e68b2b9bc7be2247ffabb5f93d9968abe1724f3ce62f5a831ac18d7f302edb31",
+      "printed_evidence_review": "Admit inset ending selectors only with corroborated digit and period evidence and a repeat edge."
     },
     "PrintedExpressionGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionGlyphs.java",
@@ -11292,21 +11321,21 @@
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
-      "source_sha256": "de0ae5fc851701e638c725462a11b07b4e6ca77464cf0afb46f56587fbeb2d29",
-      "source_normalized_sha256": "3ee74e43256838c807da5e76bd76c390bf56ecdb43ae61c1be0b54e4cb60e3c8",
-      "standalone_sha256": "5f6b3105b3bdc24884a58663629779cdaf761e85168ef3dbe07f6869929e0f43",
+      "source_sha256": "b6e576ea68bddd2569c5c1009a508610d08ac3a1d4ef4632b7fbf1ac3e6e5e58",
+      "source_normalized_sha256": "7ac3e76abf923af52bdf0c8d64245218aa0b31d915b7deb8215a0d132e2b5664",
+      "standalone_sha256": "858c6eceb214d6d72c51f0a3166c9100df4192e4e8c7557a19a99462c5a9292c",
       "review_note": "Canonicalize only exact bar ends and suppress disputed explicit repeat counts while retaining the sign. Portable classes now agree after package normalization.",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "a2a9a7afdb2174181616d24b36b3efef7bfc007f",
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatNavigation.java",
-      "standalone_normalized_sha256": "0732f9078d70104c95d849c880c769d72bdc05ebd635e1a9967841496255a02c",
+      "standalone_normalized_sha256": "4f4359d394f632869457aa54ab464ef2a6aef43c1b82e39cc8c2bbb34ca50452",
       "paired_source_review": "The same helper is used on both sides after package normalization. Removed unused app-only constants and aligned placement of PLAY_COUNT.",
       "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files.",
       "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation.",
       "covered_ending_review": "Paired print evidence verifies both selectors and the covered roof before route assembly. Source bodies match modulo namespace.",
       "notation_review": "Admit the supported cross-system ending route alongside existing jumps.",
       "staff_registration_review": "Use paired local ending selectors and a corroborated outgoing edge when resolving the repeat route.",
-      "printed_evidence_review": "Verify the local repeat geometry on the original and normalized rasters."
+      "printed_evidence_review": "Supply the original raster to corroborate low inset selector numbers."
     },
     "PrintedRestBarHeads.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestBarHeads.java",
@@ -13212,18 +13241,18 @@
     },
     "ScoreNavigationDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationDetector.java",
-      "source_sha256": "2cb6a37b62243c26b58c99e991d1c35bc6e17adcad23e47342f995363936f721",
-      "source_normalized_sha256": "2cb6a37b62243c26b58c99e991d1c35bc6e17adcad23e47342f995363936f721",
+      "source_sha256": "8210b31dba90b056bb6467ff34382673f04788fbae958c51bd997fc66b8c75ca",
+      "source_normalized_sha256": "8210b31dba90b056bb6467ff34382673f04788fbae958c51bd997fc66b8c75ca",
       "review_note": "Coalesce overlaid OCR words and resolve coincident numbered Coda labels before attaching signs. Leave independent lines and contradictory complete jumps to traversal. Skip impossible split prefixes.",
-      "standalone_sha256": "93cb7752a0cea6d0910f33fb72e22ed5570f3eb29a3a3bb7228515de8ea54648",
+      "standalone_sha256": "561fa19c6174de3a61e5eef036c2a8b259fc15aa1de14d5aba53333bf57b6d17",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "a3ed7e525adaebb8e305b3f893599544192f0346",
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNavigationDetector.java",
       "recognition151_review_note": "Both producers retain raised Segno destinations, PDF navigation evidence, and the shared-barline Segno rule.",
-      "standalone_normalized_sha256": "93cb7752a0cea6d0910f33fb72e22ed5570f3eb29a3a3bb7228515de8ea54648",
+      "standalone_normalized_sha256": "561fa19c6174de3a61e5eef036c2a8b259fc15aa1de14d5aba53333bf57b6d17",
       "shared_direction_review": "Namespace-equivalent printed navigation and owner selection. NavigationEvidencePolicy preserves numbered coda, repeat qualifier, and trailing system behavior of the paired build. ASCII separators use a direct scan. Non-ASCII text keeps the original runtime regex.",
       "navigation_optical_review": "Both products require a verified below-system suffix, prior Segno when applicable, optical trigger at a barline, and labelled Coda destination.",
-      "printed_evidence_review": "Resolve inline returns against a measured staff and suppress duplicate Coda captions and rule intersections."
+      "printed_evidence_review": "Bind visually verified inline suffixes, return triggers and labelled destinations to unique bars."
     },
     "ScoreNavigationNoteProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationNoteProjection.java",
@@ -21159,14 +21188,14 @@
     },
     "RepeatBarlineNoteAliases.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliases.java",
-      "source_sha256": "4ac912c7062f8ee47ae3e5b9a957c02edf8d1e2aa9f6e4fb7538a872fb37cdec",
-      "source_normalized_sha256": "4ac912c7062f8ee47ae3e5b9a957c02edf8d1e2aa9f6e4fb7538a872fb37cdec",
+      "source_sha256": "10930e1dc9664ea35de064f9c52483d5e1e9d322cc687a747dff2663aa22cd96",
+      "source_normalized_sha256": "10930e1dc9664ea35de064f9c52483d5e1e9d322cc687a747dff2663aa22cd96",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliases.java",
-      "standalone_sha256": "58b7ac58f4a52b2f1bfba4a39dec5259150fe8ebf2bf04fc3be0fdc7fcf99a19",
-      "reviewed_app_commit": "a3ed7e525adaebb8e305b3f893599544192f0346",
+      "standalone_sha256": "e44cb8e154fd9cb3b032248a8312c0206ca728f90bcf23329bc14bd30688d973",
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
       "license": "Apache-2.0",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
-      "standalone_normalized_sha256": "58b7ac58f4a52b2f1bfba4a39dec5259150fe8ebf2bf04fc3be0fdc7fcf99a19",
+      "standalone_normalized_sha256": "e44cb8e154fd9cb3b032248a8312c0206ca728f90bcf23329bc14bd30688d973",
       "reviewed_source_state": "committed-app-source",
       "terminal_rule_and_full_chord_review": "Require aligned paired terminal rules, raw and prepared ink continuity, and absence of a notehead shoulder.",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
@@ -21174,7 +21203,7 @@
       "sequence91_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
       "accuracy_review": "Reconcile whole dense lanes from independently registered flag returns and a complete measure clock while preserving literal dots and rests. Verify independent repeat barlines and bound document openings.",
       "photo_geometry_review": "Both paths reject repeat-rule fragments with corroborating physical evidence.",
-      "printed_evidence_review": "Check a detached second-ending numeral against both images before rejecting a stemless attack."
+      "printed_evidence_review": "Verify that a lone opening mask fits the same thick rule on both images."
     },
     "RepeatBarlineNoteAliasesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliasesTest.java",
@@ -37299,14 +37328,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CodaInstructionSymbolTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CodaInstructionSymbolTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "3383f9f4926624b7778b745487dd5e9ed8434dc8982e774e31d1b5859c738853",
-      "source_normalized_sha256": "3383f9f4926624b7778b745487dd5e9ed8434dc8982e774e31d1b5859c738853",
-      "standalone_sha256": "82cfacc2c7965a5d75c208d04db0908b6e20fd27049acb16a439cb69353ebf44",
-      "standalone_normalized_sha256": "82cfacc2c7965a5d75c208d04db0908b6e20fd27049acb16a439cb69353ebf44",
+      "source_sha256": "a6d6ff1b9204c6b86d243291d3fe94fc9c0739b5c714b221c15b68b808cdbc9e",
+      "source_normalized_sha256": "a6d6ff1b9204c6b86d243291d3fe94fc9c0739b5c714b221c15b68b808cdbc9e",
+      "standalone_sha256": "ee7251dfb273108f00204a1e8580300542f0cfe595d6efe0b709fb5109f87592",
+      "standalone_normalized_sha256": "ee7251dfb273108f00204a1e8580300542f0cfe595d6efe0b709fb5109f87592",
       "reviewed_source_state": "committed-app-source",
       "navigation_optical_review": "Each package verifies the same complete return and rejects incomplete optical anchors.",
-      "reviewed_app_commit": "a3ed7e525adaebb8e305b3f893599544192f0346",
-      "printed_evidence_review": "Check both sign planes, damaged shapes, staff-height barlines and duplicate labels."
+      "reviewed_app_commit": "d3999ea568630fdc40c240d6ec1e2f240f7e174c",
+      "printed_evidence_review": "Check rotated word crops, incomplete return instructions, ambiguous bars and erased sign planes."
     },
     "FlatHeaderNaturalOwnershipTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlatHeaderNaturalOwnershipTest.java",

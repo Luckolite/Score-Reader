@@ -65,7 +65,9 @@ final class CameraSourceProjection {
                     new MeasureGridReview.Evidence(grid.supported(), grid.unsupported(), grid.empty(), omitted));
         }
         var scoreData = fields(score);
-        scoreData.put("measures", score.measures().stream().map(projectRegion).toList());
+        var projected = score.measures().stream().map(projectRegion).toList();
+        scoreData.put("measures", projected);
+        restoreBraces(result, score.measures(), projected);
         var notes = new ArrayList<Map<String, Object>>(score.notes().size());
         for (var note : score.notes()) {
             var map = fields(note);
@@ -108,6 +110,41 @@ final class CameraSourceProjection {
             event.put("x", unit(source.x()) * width);
             event.put("y", unit(source.y()) * sourceHeight);
         }
+    }
+
+    // A brace names the exact opening and closing boxes of its source system.
+    // Project only intact witnesses and require the same breaks in source space.
+    private static void restoreBraces(Map<String, Object> result, List<MeasureRegion> analysis,
+            List<MeasureRegion> projected) {
+        if (!(result.remove("printedSystemBraces") instanceof List<?> rows) || rows.isEmpty()) return;
+        var original = new ArrayList<MixedStaffBrace.SystemPair>(rows.size());
+        for (var row : rows) {
+            if (!(row instanceof MixedStaffBrace.SystemPair pair)
+                    || pair.staffCount() != 2 && pair.staffCount() != 3) return;
+            original.add(pair);
+        }
+        if (MixedStaffBrace.retain(original, analysis).isEmpty()) return;
+        var mapped = new ArrayList<MixedStaffBrace.SystemPair>(original.size());
+        for (var pair : original) {
+            int first = pair.firstMeasureIndex(), last = first + pair.measureCount() - 1;
+            for (int i = first; i <= last; i++) {
+                if (!validBox(analysis.get(i)) || !validBox(projected.get(i))) return;
+                if (i != first && projected.get(i).right() < projected.get(i - 1).left()) return;
+            }
+            mapped.add(new MixedStaffBrace.SystemPair(first, pair.measureCount(), pair.staffCount(),
+                    bounds(projected.get(first)), bounds(projected.get(last))));
+        }
+        if (!MixedStaffBrace.retain(mapped, projected).isEmpty())
+            result.put("printedSystemBraces", List.copyOf(mapped));
+    }
+
+    private static boolean validBox(MeasureRegion box) {
+        return box.left() >= 0 && box.left() < box.right() && box.right() <= 1
+                && box.top() >= 0 && box.top() < box.bottom() && box.bottom() <= 1;
+    }
+
+    private static List<Float> bounds(MeasureRegion box) {
+        return List.of(box.left(), box.right(), box.top(), box.bottom());
     }
 
     private static MeasureRegion region(CameraPerspective camera, MeasureRegion box) {

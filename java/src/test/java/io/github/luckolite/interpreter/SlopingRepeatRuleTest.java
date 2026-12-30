@@ -43,4 +43,20 @@ public class SlopingRepeatRuleTest {
         assertFalse(RepeatBarlineNoteAliases.slopingRule(ink, ink.clone(), W, H, G, 90, 110, 88, 96));
         assertFalse(RepeatBarlineNoteAliases.slopingRule(ink, ink.clone(), W, H, G, 1, 4, 88, 96));
     }
+
+    @Test public void isolatedOpeningMaskRequiresTheWholeSignAndBothClearShoulders() {
+        var staff = new PlayingTechniqueDetector.Staff(68, 132, G, 0, 3);
+        byte[] ink = render(1, true, 2, false);
+        assertTrue(RepeatBarlineNoteAliases.openingMask(ink, ink.clone(), W, H, staff, 96, 105, 120, 130));
+        assertFalse(RepeatBarlineNoteAliases.openingMask(ink, ink, W, H, staff, 96, 105, 120, 130));
+        assertFalse(RepeatBarlineNoteAliases.openingMask(ink, ink.clone(), W, H, staff, 94, 105, 120, 130));
+        assertFalse(RepeatBarlineNoteAliases.openingMask(ink, ink.clone(), W, H, staff, 125, 133, 89, 94));
+        byte[] attached = ink.clone();
+        for (int y = 122; y <= 128; y++) Arrays.fill(attached, y * W + 85, y * W + 96, (byte) 25);
+        for (byte[] other : new byte[][]{render(1, false, 2, false), render(1, true, 1, false),
+                render(-1, true, 2, false), attached}) {
+            assertFalse(RepeatBarlineNoteAliases.openingMask(ink, other, W, H, staff, 96, 105, 120, 130));
+            assertFalse(RepeatBarlineNoteAliases.openingMask(other, ink, W, H, staff, 96, 105, 120, 130));
+        }
+    }
 }

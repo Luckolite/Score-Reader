@@ -67,6 +67,55 @@ final class NavigationCodaGlyphs {
         return List.copyOf(result);
     }
 
+    // A tilted system can crop the sign or merge its lower arm with the
+    // barline. Only an otherwise complete return instruction needs this pass.
+    static int barlineTrigger(byte[] gray, byte[] source, int width, int height,
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures,
+            int origin, int boundary) {
+        if (gray == null || source == null || source == gray || width <= 0 || height <= 0
+                || gray.length != (long) width * height || source.length != gray.length
+                || origin < 0 || boundary > measures.size()) return -1;
+        var components = new PrintedInkComponents();
+        int found = -1;
+        for (int i = origin + 1; i < boundary; i++) {
+            var before = measures.get(i - 1);
+            var after = measures.get(i);
+            float top = Math.max(before.top(), after.top()), bottom = Math.min(before.bottom(), after.bottom());
+            float left = before.right() * width, right = after.left() * width;
+            if (!(top < bottom && left <= right)) continue;
+            for (var staff : staffs) {
+                float gap = staff.gap(), center = (staff.top() + staff.bottom()) * .5f;
+                if (!(gap >= 5 && center >= top * height && center <= bottom * height
+                        && center >= 6 * gap && center < height - 6 * gap && right - left <= 2 * gap + .5f)) continue;
+                int x = Math.round((left + right) * .5f), radius = Math.round(gap * 1.5f);
+                if (x < radius || x + radius >= width) continue;
+                int a = CaptionedRepeatEdge.rowCenter(gray, width, center, gap, x - radius, x + radius);
+                int b = CaptionedRepeatEdge.rowCenter(source, width, center, gap, x - radius, x + radius);
+                if (a < 0 || b < 0 || Math.abs(a - b) > gap * .25f) continue;
+                int crop = Math.round(Math.min(a, b) - gap * 2.5f);
+                int from = Math.max(0, Math.round(crop - 6 * gap));
+                int start = Math.max(0, Math.round(left - 3 * gap));
+                int end = Math.min(width, Math.round(right + 3 * gap));
+                for (int level : new int[]{80, 140}) {
+                    boolean clear = components.scan(gray, width, start, from, end, crop + 1, level,
+                            (l, t, r, y, count) -> {
+                                float cx = (l + r - 1) * .5f;
+                                // Both sides of the shared edge round to raster pixels.
+                                return cx < left - .5f || cx > right + .5f || t <= from || l <= start || r >= end
+                                        || !CodaGlyphInk.fits(r - l, y - t, gap)
+                                        || !adaptive(gray, width, height, l, t, r - 1, y - 1, gap)
+                                        || !sourceOutline(source, width, height, l, t, r - 1, y - 1, gap);
+                            });
+                    if (clear) continue;
+                    if (found >= 0 && found != i) return -1;
+                    found = i;
+                    break;
+                }
+            }
+        }
+        return found;
+    }
+
     private static boolean adaptive(byte[] ink, int width, int height,
             int left, int top, int right, int bottom, float gap) {
         for (int level : new int[]{52, 55, 61, 64, 70, 79, 94, 109, 124, 139, 154}) {
@@ -114,12 +163,14 @@ final class NavigationCodaGlyphs {
                         || r - l < span * .14f || r - l > span * .35f
                         || b - t < rise * .28f || b - t > rise * 1.1f) return true;
                 float gap = span / 9;
-                if (!CodaGlyphInk.matches(gray, width, height, l, t, r - 1, b - 1, gap, threshold, true))
-                    return true;
-                for (int cut = 40; cut <= 180; cut += 5) {
-                    if (!CodaGlyphInk.matches(source, width, height, l, t, r - 1, b - 1, gap, cut, true)) continue;
+                // A one-pixel vertical phase change can preserve a thin counter
+                // after deskew. Both exposures must support the same registration.
+                for (int offset : new int[]{0, -1, 1}) {
+                    int y = t + offset, end = b - 1 + offset;
+                    if (!inlineOutline(gray, width, height, l, y, r - 1, end, gap)
+                            || !inlineOutline(source, width, height, l, y, r - 1, end, gap)) continue;
                     found[0] = new ScoreNavigationDetector.Glyph(ScorePlaybackDirection.Kind.CODA,
-                            (l + r - 1) * .5f / width, t / (float) height, (b - 1f) / height);
+                            (l + r - 1) * .5f / width, y / (float) height, end / (float) height);
                     return false;
                 }
                 return true;
@@ -128,4 +179,123 @@ final class NavigationCodaGlyphs {
         }
         return null;
     }
+
+    // Check beside the opening clef. A rising or falling system can place the
+    // caption directly above a different staff in the page-wide coordinates.
+    static int captionedStart(byte[] gray, byte[] source, int width, int height,
+            List<MeasureRegion> measures, float right, float top, float bottom,
+            List<ScoreNavigationDetector.Glyph> marks) {
+        if (gray == null || source == null || gray == source || gray.length != (long) width * height
+                || gray.length != source.length) return -1;
+        float gap = (bottom - top) * height / 3.5f;
+        float y = (bottom + top) * height * .5f;
+        if (!(gap >= 6 && gap <= 48 && y > 6 * gap && y < height - 6 * gap)) return -1;
+        int found = -1;
+        ScoreNavigationDetector.Glyph sign = null;
+        for (int i = 0; i < measures.size(); i++) {
+            var bar = measures.get(i);
+            if (i > 0 && measures.get(i - 1).left() <= bar.left()) continue;
+            float space = (bar.left() - right) * width;
+            int x = Math.round(bar.left() * width), radius = Math.round(gap * 1.4f);
+            if (space < gap * 3 || space > gap * 11 || y < bar.top() * height || y > bar.bottom() * height
+                    || x < 4 * gap || x + 2 * gap >= width) continue;
+            int a = CaptionedRepeatEdge.rowCenter(gray, width, y, gap, x - radius, x + radius);
+            int b = CaptionedRepeatEdge.rowCenter(source, width, y, gap, x - radius, x + radius);
+            if (a < 0 || b < 0 || Math.abs(a - b) > gap * .25f || Math.abs(a - y) > gap * 1.5f) continue;
+            int center = Math.round((a + b) * .5f);
+            var glyph = openingSign(gray, source, width, height, x, center, gap);
+            if (glyph == null) continue;
+            if (found >= 0) return -1;
+            found = i;
+            sign = glyph;
+        }
+        if (sign != null) {
+            var owner = sign;
+            marks.removeIf(mark -> mark.kind() == ScorePlaybackDirection.Kind.CODA
+                    && Math.abs(mark.centerX() - owner.centerX()) * width <= gap * .5f
+                    && mark.bottom() >= owner.top() && mark.top() <= owner.bottom());
+        }
+        return found;
+    }
+
+    private static ScoreNavigationDetector.Glyph openingSign(byte[] gray, byte[] source, int w, int h,
+            int x, int center, float gap) {
+        int left = Math.round(x - gap * 4), right = Math.round(x + gap * 1.5f);
+        int top = Math.max(0, Math.round(center - 7 * gap)), bottom = Math.round(center - gap * 1.35f);
+        var components = new PrintedInkComponents();
+        ScoreNavigationDetector.Glyph[] found = {null};
+        for (int threshold = 80; threshold <= 180; threshold += 20) {
+            components.scan(gray, w, left, top, right, bottom, threshold, (l, t, r, b, count) -> {
+                if (l == left || t == top || r == right || b == bottom
+                        || Math.abs((l + r - 1) * .5f - x + gap) > 1.25f * gap
+                        || !CodaGlyphInk.fits(r - l, b - t, gap)) return true;
+                if (!adaptive(gray, w, h, l, t, r - 1, b - 1, gap)
+                        || !sourceOutline(source, w, h, l, t, r - 1, b - 1, gap)) return true;
+                found[0] = new ScoreNavigationDetector.Glyph(ScorePlaybackDirection.Kind.CODA,
+                        (l + r - 1) * .5f / w, t / (float) h, (b - 1f) / h);
+                return false;
+            });
+            if (found[0] != null) break;
+        }
+        return found[0];
+    }
+
+    static ScoreNavigationDetector.Glyph tiltedSuffix(byte[] gray, byte[] source, int width, int height,
+            PlayingTechniqueDetector.Word word, List<MeasureRegion> measures, int boundary) {
+        if (gray == null || source == null || gray == source || width < 1 || height < 1
+                || gray.length != (long) width * height || source.length != gray.length
+                || boundary < 3 || boundary > measures.size()) return null;
+        var end = measures.get(boundary - 1);
+        var before = measures.get(boundary - 2);
+        var start = measures.get(boundary - 3);
+        if (start.right() > before.left() || before.right() > end.left()) return null;
+        float dx = (end.left() + end.right() - start.left() - start.right()) * width;
+        float dy = (end.top() + end.bottom() - start.top() - start.bottom()) * height;
+        float slope = dy / dx;
+        if (!(Math.abs(slope) >= .08f && Math.abs(slope) <= .4f)) return null;
+        int w = Math.round((word.right() - word.left()) * width);
+        int h = Math.round((word.bottom() - word.top()) * height);
+        if (w < 30 || w > 512 || h < 12 || h > w * .75f) return null;
+        float cx = Math.round(word.left() * width) + w * .5f;
+        float cy = Math.round(word.top() * height) + h * .5f;
+        float cos = (float) (1 / Math.sqrt(1 + slope * slope)), sin = slope * cos;
+        byte[] prepared = rotate(gray, width, height, w, h, cx, cy, cos, sin);
+        if (prepared == null) return null;
+        byte[] original = rotate(source, width, height, w, h, cx, cy, cos, sin);
+        var sign = suffix(prepared, original, w, h, new PlayingTechniqueDetector.Word(word.text(), 0, 0, 1, 1));
+        if (sign == null) return null;
+        float u = (sign.centerX() - .5f) * w;
+        float v = (sign.top() + sign.bottom() - 1) * .5f * h;
+        float x = cx + cos * u - sin * v, y = cy + sin * u + cos * v;
+        float radius = (sign.bottom() - sign.top()) * h * .5f;
+        return new ScoreNavigationDetector.Glyph(ScorePlaybackDirection.Kind.CODA, x / width,
+                (y - radius) / height, (y + radius) / height);
+    }
+
+    private static byte[] rotate(byte[] plane, int width, int height, int w, int h,
+            float cx, float cy, float cos, float sin) {
+        byte[] patch = new byte[w * h];
+        for (int y = 0; y < h; y++) {
+            float v = y - h * .5f;
+            for (int x = 0; x < w; x++) {
+                float u = x - w * .5f;
+                float px = cx + cos * u - sin * v, py = cy + sin * u + cos * v;
+                if (!(px >= 0 && py >= 0 && px < width - 1 && py < height - 1)) return null;
+                int at = (int) py * width + (int) px;
+                float fx = px - (int) px, fy = py - (int) py;
+                float a = (plane[at] & 255) * (1 - fx) + (plane[at + 1] & 255) * fx;
+                float b = (plane[at + width] & 255) * (1 - fx) + (plane[at + width + 1] & 255) * fx;
+                patch[y * w + x] = (byte) Math.round(a * (1 - fy) + b * fy);
+            }
+        }
+        return patch;
+    }
+
+    private static boolean inlineOutline(byte[] ink, int width, int height, int l, int t, int r, int b, float gap) {
+        for (int cut = 40; cut <= 180; cut += 3)
+            if (CodaGlyphInk.matches(ink, width, height, l, t, r, b, gap, cut, true)) return true;
+        return false;
+    }
+
+
 }

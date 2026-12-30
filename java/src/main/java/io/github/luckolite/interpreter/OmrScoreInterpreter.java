@@ -13122,7 +13122,12 @@ final class OmrScoreInterpreter {
         }
         var rejected = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
         for (var a : possible) {
-            float gap = nearestHeadStaff(staffs, a.centerY).gap;
+            var owner = nearestHeadStaff(staffs, a.centerY);
+            float gap = owner.gap;
+            var lane = headerPrintedFrame(owner, a.centerX);
+            var printed = new PlayingTechniqueDetector.Staff(lane.top, lane.bottom, lane.gap, owner.index, owner.count);
+            if (RepeatBarlineNoteAliases.openingMask(prepared, original, width, height, printed,
+                    a.minX, a.maxX, a.minY, a.maxY)) rejected.add(a);
             for (var b : possible) {
                 float dy = b.centerY - a.centerY;
                 if (dy < .55f * gap || dy > 1.35f * gap || Math.abs(a.centerX - b.centerX) > .26f * gap
@@ -20385,6 +20390,7 @@ final class OmrScoreInterpreter {
             int pairedInlineFlats = 0;
             AccidentalCandidate pendingSourceFlat = null;
             LocalFlatColumn localFlats = null, singleStaffChordFlats = null;
+            NoteFlat leadFlat = null;
             LocalFlatColumn cancelledChord = null;
             float cancellationX = Float.NaN;
             LocalFlatColumn pairedChord = null;
@@ -21020,6 +21026,25 @@ final class OmrScoreInterpreter {
                         localFlats = pair;
                     }
                 }
+                if (measureIndex == 0 && firstInRow && staff.count >= 2 && signatureHeader
+                        && doubleBar && flats == 1 && run.size() == 1
+                        && repeatedCutAtFlat(gray, repeatedSharpSource, width, height, measure,
+                                staffs, staff, run.get(0).x)) continue;
+                LocalFlatColumn attackFlats = null;
+                // A lead note and a chord can share the upper flat on the same
+                // attack. Require all three owners, then veto only a lone vote.
+                if (staff.count >= 3 && !signatureHeader && courtesy == null && !cancelledSignature
+                        && (firstInRow || !doubleBar && clef == null) && flats == run.size()
+                        && sameRaster(gray, repeatedSharpSource) && repeatedSharpSource != gray) {
+                    if (flats == 1 && staff.index == 0) {
+                        leadFlat = flatOnLeadNote(labels, gray, repeatedSharpSource, width, heads, staff,
+                                firstHead, run.get(0).x, recognized);
+                    } else if (flats == 2 && staff.index == 1 && leadFlat != null) {
+                        var column = localFlatColumn(labels, gray, repeatedSharpSource, width, heads, staff,
+                                firstHead, run, recognized, false, 1.16f, .5f);
+                        if (leadFlat.sharesAttack(column)) attackFlats = column;
+                    }
+                }
                 int strongest = Math.max(naturals, Math.max(flats, sharps));
                 if (strongest > 7
                         || (flats > 0 ? sharps + naturals > 0 : sharps > 0 ? naturals > 0 : false))
@@ -21190,6 +21215,7 @@ final class OmrScoreInterpreter {
                 }
                 if (!firstInRow && staff.count == 2 && doubleBar && clef == null && fifths <= -2)
                     pairedInlineFlats |= 1 << staff.index;
+                if (fifths == -2 && attackFlats != null) singleStaffChordFlats = attackFlats;
                 votes.put(fifths, votes.getOrDefault(fifths, 0) + 1);
             }
             if (measureIndex == 0 && votes.isEmpty()
@@ -25045,6 +25071,78 @@ final class OmrScoreInterpreter {
         return n >= .37f * gap * gap;
     }
 
+    // A stroke of the opening cut-time sign can be segmented as a flat.
+    // Both exposures must show the complete sign on two separate staves.
+    private static boolean cutAtFlat(byte[] gray, byte[] source, int width, int height,
+            float x, float top, float gap) {
+        if (gap < 7 || gap > 32 || x < gap * 2 || x >= width - gap * 2) return false;
+        for (int dy = -2; dy <= 2; dy++) {
+            int first = Math.round(top) + dy;
+            for (int left = Math.round(x - gap * 1.25f); left <= x - gap * .5f; left++)
+                for (int right = Math.round(x + gap * .35f); right <= x + gap * 1.35f; right++)
+                    if (CommonTimeMeter.readTerminalCut(gray, width, height, left, right, first, gap)
+                            && CommonTimeMeter.readTerminalCut(source, width, height, left, right, first, gap))
+                        return true;
+        }
+        return false;
+    }
+
+    private static boolean printedCutCopy(byte[] gray, byte[] source, int width, int height,
+            Staff staff, float x) {
+        var frame = headerPrintedFrame(staff, x);
+        float gap = frame.gap;
+        for (float phase : new float[]{0, .5f, -.5f}) {
+            float hint = frame.bottom + phase * gap;
+            var a = PrintedDirectionStaff.printedRules(gray, width, height, x, hint, gap);
+            if (a == null) continue;
+            var b = PrintedDirectionStaff.printedRules(source, width, height, x, hint, gap);
+            if (b == null || Math.abs(a[0] - b[0]) > gap * .2f || Math.abs(a[1] - b[1]) > gap * .08f)
+                return false;
+            return cutAtFlat(gray, source, width, height, x, a[0] - 4 * a[1], a[1]);
+        }
+        return false;
+    }
+
+    private static boolean repeatedCutAtFlat(byte[] gray, byte[] source, int width, int height,
+            MeasureRegion measure, List<Staff> staffs, Staff staff, float x) {
+        if (!sameRaster(gray, source) || gray == source
+                || !printedCutCopy(gray, source, width, height, staff, x)) return false;
+        for (var other : staffs) {
+            if (other.count != staff.count || other.index == staff.index) continue;
+            float center = (other.top + other.bottom) * .5f / height;
+            if (center >= measure.top() && center <= measure.bottom()
+                    && printedCutCopy(gray, source, width, height, other, x)) return true;
+        }
+        return false;
+    }
+
+    private record NoteFlat(int staff, float x, float head, float gap) {
+        boolean sharesAttack(LocalFlatColumn column) {
+            return column != null && staff != column.staff && Math.abs(gap - column.gap) <= gap * .15f
+                    && Math.abs(column.head - head) <= .55f * gap
+                    && Math.abs(x - column.second) <= .5f * gap;
+        }
+    }
+
+    private static NoteFlat flatOnLeadNote(byte[] labels, byte[] gray, byte[] raw, int width,
+            List<Component> heads, Staff staff, float firstHead, float x,
+            Map<AccidentalCandidate, Float> recognized) {
+        float gap = staff.pitchGap;
+        if (firstHead - x < gap * .35f || firstHead - x > gap * 1.25f) return null;
+        for (var entry : recognized.entrySet()) {
+            var sign = entry.getKey();
+            if (Math.abs(x - entry.getValue()) > gap * .1f || sign.component.maxX >= firstHead
+                    || firstHead - sign.component.maxX > gap * .75f
+                    || !chordAccidentalInk(labels, gray, raw, width, sign, gap, false)) continue;
+            float pitch = flatPitchCenter(labels, width, sign, gap);
+            for (var head : heads)
+                if (Math.abs(head.minX - firstHead) <= gap * .17f && Math.abs(head.centerY - pitch) <= gap * .34f
+                        && head.maxX - head.minX >= .8f * gap && head.maxY - head.minY >= .7f * gap)
+                    return new NoteFlat(staff.index, x, head.centerX, gap);
+        }
+        return null;
+    }
+
     private record LocalFlatColumn(int staff, int steps, float first, float second, float head, float gap,
             boolean interlocked, Component low, Component lowFlat, Component high, Component highFlat) {
         void assignTo(Map<Component, Component> owners) {
@@ -25106,6 +25204,13 @@ final class OmrScoreInterpreter {
     private static LocalFlatColumn localFlatColumn(byte[] labels, byte[] gray, byte[] raw, int width,
             List<Component> heads, Staff staff, float firstHead, List<SignatureGlyph> run,
             Map<AccidentalCandidate, Float> recognized, boolean afterRest, float reach) {
+        return localFlatColumn(labels, gray, raw, width, heads, staff, firstHead, run, recognized,
+                afterRest, reach, afterRest ? .50f : .42f);
+    }
+
+    private static LocalFlatColumn localFlatColumn(byte[] labels, byte[] gray, byte[] raw, int width,
+            List<Component> heads, Staff staff, float firstHead, List<SignatureGlyph> run,
+            Map<AccidentalCandidate, Float> recognized, boolean afterRest, float reach, float clearance) {
         float gap = staff.pitchGap;
         if (!sameRaster(gray, raw) || !(gap >= 7 && gap <= 40)
                 || firstHead - run.get(1).x < gap * .35f || firstHead - run.get(1).x > gap * reach) return null;
@@ -25119,7 +25224,7 @@ final class OmrScoreInterpreter {
                 flat = entry.getKey();
             }
             if (flat == null || firstHead <= flat.component.maxX
-                    || i == 1 && firstHead - flat.component.maxX > (afterRest ? .50f : .42f) * gap
+                    || i == 1 && firstHead - flat.component.maxX > clearance * gap
                     || !(afterRest ? isFlatGlyph(labels, width, gray.length / width, flat, gap)
                             : chordAccidentalInk(labels, gray, raw, width, flat, gap, false))) return null;
             if (i == 0) overlap = flat.component.maxX + 1;
