@@ -128,4 +128,26 @@ public final class PrintedPageEvidenceTest {
                 score, paper(), photo, WIDTH, HEIGHT, false));
     }
 
+
+    private static RawStaffLineDetector.StaffLines row(int center, int gap) {
+        return new RawStaffLineDetector.StaffLines(new int[]{center-2*gap,center-gap,center,
+                center+gap,center+2*gap}, gap);
+    }
+
+    @Test public void severalTiltedRowsRequireTwoPlaneAgreementAndBarCoverage() {
+        var bars = new java.util.ArrayList<MeasureRegion>();
+        for (int y : new int[]{80, 220, 360})
+            for (int i=0; i<4; i++)
+                bars.add(new MeasureRegion(.1f+i*.2f, .28f+i*.2f, (y-48)/440f, (y+48)/440f));
+        var frames = List.of(row(80,12), row(220,12), row(360,12));
+        assertEquals(true, PrintedPageEvidence.supportedSystems(bars,frames,frames,440));
+        var harmonic = List.of(row(82,6), row(222,6), row(363,12));
+        assertEquals(true, PrintedPageEvidence.supportedSystems(bars,frames,harmonic,440));
+        assertEquals(false, PrintedPageEvidence.supportedSystems(bars,frames,
+                List.of(row(82,6), row(222,6), row(363,6)),440));
+        assertEquals(false, PrintedPageEvidence.supportedSystems(bars,frames,
+                List.of(row(80,12), row(240,12), row(380,12)),440));
+        assertEquals(false, PrintedPageEvidence.supportedSystems(bars.subList(0,4),frames,frames,440));
+        assertEquals(false, PrintedPageEvidence.supportedSystems(bars,frames,List.of(),440));
+    }
 }

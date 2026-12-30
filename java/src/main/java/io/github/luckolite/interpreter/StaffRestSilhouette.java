@@ -952,5 +952,42 @@ final class StaffRestSilhouette {
         return wide <= .19f * g && broad >= .14f * g && narrow >= .4f * g && first - last >= .39f * g;
     }
 
-
+    /** A small head mask can sit wholly inside the kink of a printed quarter rest. */
+    static boolean embeddedTurn(byte[] labels, byte[] prepared, byte[] raw, int w, int h,
+            int x, int y, int area, int span, int depth, float gap) {
+        if (!(gap >= 9 && gap <= 24) || area <= 0 || area > .28f * gap * gap
+                || span > .67f * gap || depth > .82f * gap || prepared == raw || raw == null
+                || prepared == null || labels == null || labels.length != (long) w * h
+                || raw.length != labels.length || prepared.length != labels.length
+                || x < 5 * gap || x + 5 * gap >= w || y < 5 * gap || y + 5 * gap >= h) return false;
+        int radius = Math.round(.85f * gap), reach = Math.round(1.35f * gap);
+        int upper = 0, lower = 0, heads = 0;
+        for (int dy = -reach; dy <= reach; dy++) {
+            int row = (y + dy) * w + x;
+            for (int dx = -radius; dx <= radius; dx++) {
+                byte label = labels[row + dx];
+                if (label == OmrMeasurePostProcessor.NOTEHEAD) heads++;
+                if (label != OmrMeasurePostProcessor.SYMBOL) continue;
+                if (dy < -.30f * gap) upper++;
+                if (dy > .30f * gap) lower++;
+            }
+        }
+        if (heads > .32f * gap * gap || Math.min(upper, lower) < .37f * gap * gap) return false;
+        // A solid closing bar can acquire the same mixed mask at a crossing.
+        boolean separated = false;
+        for (int dy = Math.round(1.35f * gap); dy <= 1.9f * gap; dy++) {
+            int row = (y - dy) * w + x;
+            boolean clear = true;
+            for (int dx = -2; dx <= 2; dx++) if ((prepared[row + dx] & 255) < 145) clear = false;
+            if (clear) { separated = true; break; }
+        }
+        if (!separated) return false;
+        for (int tilt = -1; tilt <= 1; tilt++) {
+            float turn = tiltedQuarter(prepared, raw, w, h, x, y, gap, tilt * .10f);
+            if (Math.abs(turn - x) < .55f * gap) return true;
+            turn = tiltedQuarter(prepared, raw, w, h, x, y + .18f * gap, gap, tilt * .10f);
+            if (Math.abs(turn - x) < .55f * gap) return true;
+        }
+        return false;
+    }
 }

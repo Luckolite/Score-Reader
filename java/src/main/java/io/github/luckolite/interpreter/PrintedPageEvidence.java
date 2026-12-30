@@ -31,6 +31,7 @@ final class PrintedPageEvidence {
                             && RawStaffLineDetector.detect(sourceGray, width, height).isEmpty()
                             && (letterboxed || sourceGray == gray
                                     || RawStaffLineDetector.detect(gray, width, height).isEmpty())
+                            && (letterboxed || !deskewedSystems(score, sourceGray, gray, width, height))
                             && (letterboxed || !deskewedStrip(score.measures(), sourceGray, gray, width, height))
                             && (letterboxed || !IsolatedStaffFrame.confirmsRow(
                                     score.measures(), sourceGray, width, height))))
@@ -51,6 +52,53 @@ final class PrintedPageEvidence {
         return score.notes().isEmpty() && RawStaffLineDetector.detect(gray, width, height).isEmpty()
                 ? new ScorePageInterpretation(List.of(), List.of())
                 : score;
+    }
+
+    // A textured photograph may contain several short, tilted systems. Require
+    // repeated five-line centers on both exposures, backed by distinct printed bars.
+    private static boolean deskewedSystems(ScorePageInterpretation score, byte[] raw, byte[] gray,
+            int width, int height) {
+        if (raw == gray || width < 2L * height || width >= 6L * height
+                || score.measures().size() < 6 || score.notes().size() < 6) return false;
+        var source = RawStaffLineDetector.detectDeskewed(raw, width, height);
+        return source.size() >= 2 && supportedSystems(score.measures(), source,
+                RawStaffLineDetector.detectDeskewed(gray, width, height), height);
+    }
+
+    static boolean supportedSystems(List<MeasureRegion> bars, List<RawStaffLineDetector.StaffLines> source,
+            List<RawStaffLineDetector.StaffLines> prepared, int height) {
+        if (prepared.size() < 2) return false;
+        int matched = 0, exact = 0;
+        float last = -Float.MAX_VALUE;
+        for (var row : source) {
+            float y = row.center(), gap = row.gap();
+            if (!(gap >= 5 && gap <= 40) || y - last < 6 * gap) continue;
+            boolean full = false, half = false;
+            for (var other : prepared) {
+                if (Math.abs(y - other.center()) > .52f * gap) continue;
+                full |= Math.abs(other.gap() - gap) <= .16f * gap;
+                // A prepared half-spacing alias is secondary evidence only.
+                half |= Math.abs(2 * other.gap() - gap) <= .16f * gap;
+            }
+            if (!full && !half) continue;
+            int count = 0;
+            float left = 1, right = 0;
+            for (var bar : bars) {
+                float center = .5f * height * (bar.top() + bar.bottom());
+                float span = height * (bar.bottom() - bar.top());
+                if (Math.abs(center - y) > 2 * gap || span < 6 * gap || span > 10 * gap
+                        || bar.left() < right || bar.right() <= bar.left()) continue;
+                left = Math.min(left, bar.left());
+                right = bar.right();
+                count++;
+            }
+            if (count < 3 || right - left < .28f) continue;
+            last = y;
+            matched++;
+            if (full) exact++;
+            if (exact >= 2 || exact >= 1 && matched >= 3) return true;
+        }
+        return false;
     }
 
     // A tightly cropped score can fill every texture sample. Before rejecting

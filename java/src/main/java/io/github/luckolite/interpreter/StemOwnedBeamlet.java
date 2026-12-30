@@ -6,6 +6,16 @@ package io.github.luckolite.interpreter;
 final class StemOwnedBeamlet {
     private StemOwnedBeamlet() {}
 
+    static boolean terminalPair(byte[] ink, byte[] source, int w, int h,
+            ObservedStaffRuleFringe.Observation stem, float headX, float headY, float gap) {
+        if (stem == null || !stem.valid || !stem.attached) return false;
+        // At a downstem the outer band ends below the seam. Keep the
+        // probe on the head's left edge, clear of short ledger strokes.
+        if (!stem.upward && (stem.stemX > headX - .2f * gap || stem.stemX < headX - 1.15f * gap
+                || stem.stemEnd - headY < 2.4f * gap || stem.stemEnd - headY > 5.5f * gap)) return false;
+        return clippedPair(ink, source, w, h, stem.stemX, stem.stemEnd, gap);
+    }
+
     // A slanted shaft may end at the inner rail in a vertical scan. Look back
     // along the printed group for two thick bands with a common lighter seam.
     static boolean clippedPair(byte[] ink, byte[] source, int w, int h, int x, int tip, float gap) {

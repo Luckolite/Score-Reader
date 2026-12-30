@@ -1816,6 +1816,11 @@ final class OmrMeasurePostProcessor {
                     for (var axis : axes) bounds.add(axis.x);
                     bounds.addAll(cuts.subList(clipped ? 0 : 1,cuts.size()));
                     if (!clipped) {
+                        if (origins != null) {
+                            var points = openingSamples(trace);
+                            points.add(new float[]{anchor.x, anchor.floor, anchor.gap});
+                            retainCrowdedOpening(staff, origins, points, fixed);
+                        }
                         row.boundaries = List.copyOf(bounds);
                         recovered = true;
                         break;
@@ -1824,11 +1829,7 @@ final class OmrMeasurePostProcessor {
                             List.copyOf(bounds), staff.slope, staff.track);
                     if (origins != null) {
                         origins.replaced(staff,next,next.gap,next.left,next.right,next.slope,next.track);
-                        var points = new ArrayList<float[]>();
-                        for (int j=trace.size()-1; j>=0; j--) {
-                            var sample = trace.get(j);
-                            points.add(new float[]{sample.x,sample.floor,sample.gap});
-                        }
+                        var points = openingSamples(trace);
                         origins.markRecoveredOpening(next,new StaffPitchTrack(points),
                                 trace.get(trace.size()-1).x,Math.min(left,trace.get(0).x),left);
                     }
@@ -1841,6 +1842,47 @@ final class OmrMeasurePostProcessor {
                 if (recovered || systems.get(i) != row) break;
             }
         }
+    }
+
+    private static ArrayList<float[]> openingSamples(List<Rail> trace) {
+        var points = new ArrayList<float[]>(trace.size() + 1);
+        for (int j = trace.size() - 1; j >= 0; j--) {
+            var sample = trace.get(j);
+            points.add(new float[]{sample.x, sample.floor, sample.gap});
+        }
+        return points;
+    }
+
+    // A crowded opening keeps the old left edge, but its original straight
+    // extrapolation can lie on the preceding system. Keep the two-plane trace
+    // that proved the new dividers, bounded by the original measured shaft.
+    static void retainCrowdedOpening(StaffRun staff, SelectedMeasureOrigins origins,
+            List<float[]> points, int fixed) {
+        if (staff.track == null || points.size() < 10) return;
+        var member = origins.member(staff, staff.gap, staff.left, staff.right, staff.slope, staff.track);
+        if (member.recoveredOpening != null || member.registeredPitch != null
+                || member.verifiedSuffix != null && member.verifiedSuffix.spans().stream().anyMatch(s -> s.left() <= fixed))
+            return;
+        var first = points.get(0);
+        var end = points.get(points.size() - 1);
+        if (first[0] < staff.left || first[0] > staff.left + staff.gap * 4
+                || Math.abs(end[0] - fixed) > 3 || fixed > staff.right
+                || Math.abs(staff.track.at(first[0])[0] - first[1]) < staff.gap * 1.5f) return;
+        int displaced = 0;
+        for (int i = 0; i < points.size(); i++) {
+            var p = points.get(i);
+            if (staff.track.verifiedAt(p[0])) return;
+            if (i > 0) {
+                var prior = points.get(i - 1);
+                float dx = p[0] - prior[0];
+                if (dx <= 0 || Math.abs(p[1] - prior[1]) > .32f * dx
+                        || Math.abs(p[2] - prior[2]) > .15f * prior[2]) return;
+            }
+            if (Math.abs(staff.track.at(p[0])[0] - p[1]) >= staff.gap) displaced++;
+        }
+        if (displaced >= 3)
+            origins.markRecoveredOpening(staff, new StaffPitchTrack(points),
+                    Math.round(first[0]), Math.min(fixed, Math.round(end[0])), fixed);
     }
 
     private static Rail openingShaftAnchor(StaffRun staff, byte[] prepared, byte[] source,

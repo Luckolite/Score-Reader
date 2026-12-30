@@ -149,4 +149,45 @@ public class StemOwnedBeamletTest {
             else assertFalse(proved);
         }
     }
+
+    @Test public void downwardTerminalNeedsAnAttachedPairClearOfTheHead() {
+        var stem = new ObservedStaffRuleFringe.Observation();
+        stem.stemX = X;
+        stem.stemEnd = TIP;
+        stem.valid = stem.attached = true;
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 245);
+        for (int y = TIP - 20; y <= TIP + 4; y++) {
+            if (Math.abs(y - TIP + 8) >= 2)
+                Arrays.fill(ink, y * WIDTH + X - 30, y * WIDTH + X, (byte) 20);
+        }
+        for (int y = 25; y <= TIP; y++) ink[y * WIDTH + X] = 20;
+        assertTrue(StemOwnedBeamlet.terminalPair(ink, ink.clone(), WIDTH, HEIGHT, stem, X+9, 25, GAP));
+        assertFalse(StemOwnedBeamlet.terminalPair(ink, ink.clone(), WIDTH, HEIGHT, stem, X+9, 52, GAP));
+        stem.attached = false;
+        assertFalse(StemOwnedBeamlet.terminalPair(ink, ink.clone(), WIDTH, HEIGHT, stem, X+9, 25, GAP));
+        stem.attached = true;
+        Arrays.fill(ink, (TIP-20)*WIDTH, (TIP-12)*WIDTH, (byte) 245);
+        assertFalse(StemOwnedBeamlet.terminalPair(ink, ink.clone(), WIDTH, HEIGHT, stem, X+9, 25, GAP));
+    }
+
+    @Test public void tiltedShaftRequiresCorroboratedSingleReturn() {
+        byte[] ink = new byte[160 * 160];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 1; y < 62; y++)
+            for (int x = 7; x <= 9; x++)
+                ink[(100 - y + Math.round(.125f * x)) * 160 + 70 + x + Math.round(.125f * y)] = 0;
+        assertTrue(StemStrokeEvidence.tiltedLedgerStem(ink, ink.clone(), 160, 160, 70, 100, 68, 16, .125f) == 0);
+        byte[] beam = ink.clone();
+        for (int y = 56; y <= 65; y++)
+            for (int x = -28; x <= 7; x++)
+                beam[(100 - y + Math.round(.125f * x)) * 160 + 70 + x + Math.round(.125f * y)] = 0;
+        assertTrue(StemStrokeEvidence.tiltedLedgerStem(beam, beam.clone(), 160, 160, 70, 100, 68, 16, .125f) < 0);
+        byte[] plain = ink.clone();
+        for (int y = 18; y < 46; y++)
+            for (int x = 19; x <= 22; x++)
+                ink[(100 - y + Math.round(.125f * x)) * 160 + 70 + x + Math.round(.125f * y)] = 0;
+        assertTrue(StemStrokeEvidence.tiltedLedgerStem(ink, ink.clone(), 160, 160, 70, 100, 68, 16, .125f) == 1);
+        assertTrue(StemStrokeEvidence.tiltedLedgerStem(ink, plain, 160, 160, 70, 100, 68, 16, .125f) < 0);
+    }
 }

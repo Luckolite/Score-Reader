@@ -217,4 +217,115 @@ public final class CrossedDyadStrokesTest {
         for (int row=53; row<=55; row++) a[row*w+x+5]=(byte)245;
         assertFalse(OmrScoreInterpreter.denseDyadCuts(a,blank,w,w,x,y,100,x,16,0));
     }
+
+    @Test public void pairedCutsNeedTwoRisingBandsOnBothPlanes() {
+        int w = 150, x = 72, top = 20, g = 16;
+        byte[] a = new byte[w*w];
+        Arrays.fill(a, (byte)235);
+        for (int y=top; y<94; y++) a[y*w+x] = 20;
+        for (int i=-10; i<=10; i++) {
+            int y = 33 - Math.round(.6f*i);
+            for (int r=-3; r<=3; r++) a[(y+r)*w+x+i] = 20;
+        }
+        byte[] single = a.clone();
+        for (int i=-10; i<=10; i++) {
+            int y = 46 - Math.round(.6f*i);
+            for (int r=-3; r<=3; r++) a[(y+r)*w+x+i] = 20;
+        }
+        assertTrue(OmrScoreInterpreter.obliqueDyadCuts(a,a.clone(),w,w,x,0,top,g));
+        assertFalse(OmrScoreInterpreter.obliqueDyadCuts(a,single,w,w,x,0,top,g));
+        assertFalse(OmrScoreInterpreter.obliqueDyadCuts(single,single.clone(),w,w,x,0,top,g));
+        assertFalse(OmrScoreInterpreter.obliqueDyadCuts(a,a.clone(),w,w,x,0,-1,g));
+    }
+
+    @Test public void primaryBeamAndShortMixedHooksStayBeams() {
+        int w = 150, x = 72, top = 20, g = 16;
+        for (int side : new int[]{-1,1}) {
+            byte[] a = new byte[w*w];
+            Arrays.fill(a, (byte)235);
+            for (int y=top; y<94; y++) a[y*w+x] = 20;
+            for (int i=-40; i<=10; i++) {
+                int y = 33 - Math.round(.21f*i);
+                for (int r=-4; r<=4; r++) {
+                    a[(y+r)*w+x+i] = 20;
+                    if (side*i>=0 && side*i<14) a[(y+r+13)*w+x+i] = 20;
+                }
+            }
+            assertFalse(OmrScoreInterpreter.obliqueDyadCuts(a,a.clone(),w,w,x,0,top,g));
+        }
+    }
+
+    @Test public void slashMaskMustFollowBothDiagonalBands() {
+        int w = 110, g = 16;
+        byte[] a = new byte[w*w];
+        for (int i=-9; i<=9; i++) {
+            for (int r=-3; r<=3; r++) {
+                int p = (40+r-Math.round(i*.6f))*w+50+i;
+                a[p] = a[p+13*w] = OmrMeasurePostProcessor.NOTEHEAD;
+            }
+        }
+        assertTrue(OmrScoreInterpreter.cutMask(a,w,50,40,50,53,6,g,41,59,32,61));
+        assertFalse(OmrScoreInterpreter.cutMask(a,w,50,40,50,53,6,g,41,59,32,45));
+        Arrays.fill(a, (byte)0);
+        for (int i=-9; i<=9; i++) {
+            for (int r=-6; r<=6; r++) {
+                if (i*i*36+r*r*81 > 81*36) continue;
+                int p = (40+r)*w+50+i;
+                a[p] = a[p+13*w] = OmrMeasurePostProcessor.NOTEHEAD;
+            }
+        }
+        assertFalse(OmrScoreInterpreter.cutMask(a,w,50,40,50,53,6,g,41,59,34,59));
+        assertFalse(OmrScoreInterpreter.cutMask(a,w,61,40,61,53,6,g,41,59,34,59));
+    }
+
+    @Test public void flagCrossingCannotSupplyUpperTieByItself() {
+        int w=150;
+        byte[] p=new byte[w*w];
+        Arrays.fill(p,(byte)235);
+        for (int y=30;y<78;y++)
+            for (int x=65;x<=69;x++) p[y*w+x]=30;
+        byte[] bare=p.clone();
+        for (int x=54;x<=84;x++) {
+            float t=(x-40)/50f;
+            int y=Math.round(80-16*(1.5f-3.8f*(t-.55f)*(t-.55f)));
+            for (int i=-1;i<=1;i++) p[(y+i)*w+x]=30;
+        }
+        assertTrue(OmrScoreInterpreter.pairedFlagBow(p,p.clone(),w,w,40,80,90,80,16));
+        assertFalse(OmrScoreInterpreter.pairedFlagBow(p,bare,w,w,40,80,90,80,16));
+        assertFalse(OmrScoreInterpreter.pairedFlagBow(bare,bare.clone(),w,w,40,80,90,80,16));
+        for (int y=45;y<=70;y++) Arrays.fill(p,y*w+72,y*w+95,(byte)235);
+        assertFalse(OmrScoreInterpreter.pairedFlagBow(p,p.clone(),w,w,40,80,90,80,16));
+    }
+
+    @Test public void eighthHookRequiresDescendingTailInBothExposures() {
+        int w=130;
+        byte[] p=new byte[w*w];
+        Arrays.fill(p,(byte)235);
+        for (int y=45;y<=53;y++) Arrays.fill(p,y*w+54,y*w+68,(byte)35);
+        byte[] bulb=p.clone();
+        for (int y=53;y<=76;y++) {
+            int x=66-(y-53)/2;
+            Arrays.fill(p,y*w+x-1,y*w+x+2,(byte)35);
+        }
+        assertTrue(OmrScoreInterpreter.openingDyadHook(p,p.clone(),w,w,60,60,16));
+        assertFalse(OmrScoreInterpreter.openingDyadHook(p,bulb,w,w,60,60,16));
+        assertFalse(OmrScoreInterpreter.openingDyadHook(p,p.clone(),w,w,3,60,16));
+    }
+
+    @Test public void loneCutNeedsOpenShouldersAndMatchingSourceInk() {
+        int w=120, x=60, top=24, g=16;
+        byte[] a=new byte[w*w];
+        Arrays.fill(a,(byte)240);
+        for (int y=top; y<90; y++) a[y*w+x]=22;
+        byte[] bare=a.clone();
+        for (int i=-9;i<=9;i++) {
+            int y=45-Math.round(.55f*i);
+            for (int r=-3;r<=3;r++) a[(y+r)*w+x+i]=20;
+        }
+        assertTrue(OmrScoreInterpreter.singleDyadCut(a,a.clone(),w,w,x,0,top,g));
+        assertFalse(OmrScoreInterpreter.singleDyadCut(a,bare,w,w,x,0,top,g));
+        for (int y=27;y<40;y++) Arrays.fill(a,y*w+x,y*w+x+22,(byte)20);
+        assertFalse(OmrScoreInterpreter.singleDyadCut(a,a.clone(),w,w,x,0,top,g));
+        assertFalse(OmrScoreInterpreter.singleDyadCut(a,a.clone(),w,w,1,0,top,g));
+    }
 }

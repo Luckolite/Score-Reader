@@ -59,4 +59,27 @@ public class SlopingBeamPairTest {
         Arrays.fill(labels, (byte) 0);
         assertFalse(matches(source.clone(), true));
     }
+
+    private void terminalPair(boolean connected) {
+        Arrays.fill(source, (byte) 245);
+        Arrays.fill(labels, (byte) 0);
+        for (int x = 120; x <= 236; x++) {
+            int y = 220 + Math.round((x - 200) * (x < 200 ? .20f : .10f));
+            int first = x <= 200 ? 6 : 2;
+            int second = x <= (connected ? 200 : 160) ? 6 : 2;
+            ink(x, y - 22, y - 18, OmrMeasurePostProcessor.STAFF);
+            ink(x, y - first, y + first, first == 6 ? OmrMeasurePostProcessor.SYMBOL : OmrMeasurePostProcessor.STAFF);
+            ink(x, y + 20 - second, y + 20 + second,
+                    second == 6 ? OmrMeasurePostProcessor.SYMBOL : OmrMeasurePostProcessor.STAFF);
+        }
+        ink(200, 220, 286, OmrMeasurePostProcessor.STEM_OR_REST);
+    }
+
+    @Test
+    public void anInclinedRuleCannotBridgeTheMissingSecondaryBeam() throws ReflectiveOperationException {
+        terminalPair(false);
+        assertFalse(matches(source.clone(), true));
+        terminalPair(true);
+        assertTrue(matches(source.clone(), true));
+    }
 }

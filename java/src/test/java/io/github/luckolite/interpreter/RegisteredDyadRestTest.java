@@ -383,12 +383,16 @@ public final class RegisteredDyadRestTest {
 
     private int pair(List<Object> group, List<ScoreRestEvent> prior, byte[] second) throws Exception {
         var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedRestBulbs",
-                List.class, List.class, List.class, CompactRestArbitration.class, java.util.Map.class,
+                List.class, List.class, List.class, List.class, CompactRestArbitration.class, java.util.Map.class,
                 List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var removed = new java.util.ArrayList<>();
         var found = new java.util.ArrayList<ScoreRestEvent>();
-        method.invoke(null, group, List.of(new MeasureRegion(0, 1, 0, 1)), prior, CompactRestArbitration.empty(),
+        var event = group.get(0).getClass().getDeclaredMethod("event");
+        event.setAccessible(true);
+        var result = new java.util.ArrayList<ScoreNoteEvent>();
+        for (var detected : group) result.add((ScoreNoteEvent) event.invoke(detected));
+        method.invoke(null, group, result, List.of(new MeasureRegion(0, 1, 0, 1)), prior, CompactRestArbitration.empty(),
                 java.util.Map.of(), removed, found, gray, second, W, H);
         assertEquals(found.size(), removed.size());
         if (!removed.isEmpty()) assertEquals(List.of(group.get(0), group.get(3)), removed);
@@ -494,6 +498,23 @@ public final class RegisteredDyadRestTest {
         assertEquals(2, pair.size());
         for (var item : pair) assertEquals(.5, ((ScoreRestEvent) item).durationBeats(), 0);
         rest(raw, X, Y - GAP);
+        assertSame(prior, method.invoke(null, notes, bars, prior, null, gray, raw, W, H));
+    }
+
+    @Test public void separateBeamedChordsNeedOnlyOneInteriorRest() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("reconcileDyadRestValues",
+                List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        var bars = List.of(new MeasureRegion(0, 1, 0, 1));
+        var notes = List.of(candidate(10, Y + 6, 1, 1, false), candidate(34, Y + 6, 1, 1, false), candidate(34, Y - 6, 3, 1, false),
+                candidate(86, Y + 12, 0, 1, false), candidate(86, Y - 12, 4, 1, false));
+        var prior = List.of(new ScoreRestEvent(0, X / (float) W, Y / (float) H, .1f, 0, 1, .25));
+        for (var existing : List.of(List.<ScoreRestEvent>of(), prior)) {
+            var found = (List<?>) method.invoke(null, notes, bars, existing, null, gray, raw, W, H);
+            assertEquals(1, found.size());
+            assertEquals(.5, ((ScoreRestEvent) found.get(0)).durationBeats(), 0);
+        }
+        Arrays.fill(raw, (byte) 255);
         assertSame(prior, method.invoke(null, notes, bars, prior, null, gray, raw, W, H));
     }
 }

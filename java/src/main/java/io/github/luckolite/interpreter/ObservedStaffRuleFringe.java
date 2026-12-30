@@ -736,4 +736,90 @@ final class ObservedStaffRuleFringe {
         }
         return sides == 1;
     }
+
+    // An inclined rule can occupy several adjacent rows in a vertical
+    // probe. Only the primary rail ends here if the lower stripe remains
+    // rule-thin on both sides and the primary continues as a thin rule.
+    static boolean singleUpstemEnd(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            float x, float y, int stemX, float gap) {
+        if (gray == raw || gray == null || raw == null || labels == null
+                || gray.length != (long) w * h || labels.length != gray.length || raw.length != gray.length
+                || !(gap >= 10 && gap <= 24 && stemX - x >= .35f * gap && stemX - x <= .92f * gap)
+                || !(stemX > 2 * gap && stemX + 2 * gap < w && y > 6 * gap && y < h)) return false;
+        int left = stemX - Math.round(.7f * gap), right = stemX + Math.round(.9f * gap);
+        int start = Math.round(y - 4.6f * gap), end = Math.round(y - 2.68f * gap);
+        int top = start;
+        while (top < end) {
+            if (!jointInk(gray, raw, top * w + left)) { top++; continue; }
+            int bottom = top;
+            while (bottom < end && jointInk(gray, raw, bottom * w + left)) bottom++;
+            int thickness = bottom - top;
+            if (thickness >= .45f * gap && thickness <= .86f * gap && bottom < end
+                    && labels[((top + bottom) / 2) * w + left] == OmrMeasurePostProcessor.SYMBOL) {
+                int mid = (top + bottom) / 2;
+                if (crossedRules(gray, raw, w, left, right, mid, gap)) return true;
+            }
+            top = bottom + 1;
+        }
+        return false;
+    }
+
+    private static boolean jointInk(byte[] gray, byte[] raw, int i) {
+        return (gray[i] & 255) < 145 && (raw[i] & 255) < 112;
+    }
+
+    private static boolean crossedRules(byte[] gray, byte[] raw, int w, int left, int right, int mid, float gap) {
+        int reach = Math.round(.23f * gap);
+        float slope = 0;
+        int samples = 0;
+        for (int dx = -reach; dx <= reach; dx++) {
+            int a = left + dx, b = right + dx;
+            int upper = ruleRun(gray, raw, w, b, mid, gap, true);
+            int above = ruleRun(gray, raw, w, a, Math.round(mid - gap), gap, true);
+            if (above < 0 || Math.abs(mid - above - gap) > .32f * gap) return false;
+            int prior = ruleRun(gray, raw, w, a, Math.round(mid + gap), gap, false);
+            if (upper < 0 || prior < 0) return false;
+            int paper = ((mid + prior + 1) / 2) * w + a;
+            if ((gray[paper] & 255) < 175 || (raw[paper] & 255) < 128) return false;
+            int after = ruleRun(gray, raw, w, b, Math.round(upper + gap), gap, false);
+            if (after < 0) continue;
+            if (Math.abs(upper - mid - (after - prior)) > .19f * gap
+                    || Math.abs(prior - mid - gap) > .21f * gap
+                    || Math.abs(after - upper - gap) > .25f * gap) return false;
+            samples++;
+            slope += (after - prior) / (float) (right - left);
+        }
+        if (samples < 2 * reach) return false;
+        slope /= samples;
+        return Math.abs(slope) >= .055f && Math.abs(slope) <= .21f;
+    }
+
+    // A shaft search can stop at the penultimate rule. The last rule then
+    // looks like a separate slash, even after verifying the single beam.
+    static boolean bottomRuleOnShaft(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            float x, float y, float bottom, float gap, int[] stroke) {
+        if (stroke.length != 6 || stroke[0] != 1 || stroke[1] != 1 || stroke[5] != -1
+                || !(Math.abs(stroke[2] - bottom) <= .24f * gap)
+                || Math.abs(stroke[2] - stroke[4] - gap) > .24f * gap
+                || !singleUpstemEnd(labels, gray, raw, w, h, x, y, stroke[3], gap)) return false;
+        int row = stroke[2], x0 = stroke[3];
+        if (row < gap || row + gap >= h) return false;
+        for (int dx = Math.round(.35f * gap); dx <= 1.08f * gap; dx++) {
+            int a = ruleRun(gray, raw, w, x0 - dx, row, gap, true);
+            int b = ruleRun(gray, raw, w, x0 + dx, row, gap, true);
+            if (a < 0 || b < 0 || Math.abs((a + b) * .5f - row) > .16f * gap
+                    || Math.abs(a - b) > .36f * gap) return false;
+        }
+        return true;
+    }
+
+    private static int ruleRun(byte[] gray, byte[] raw, int w, int column, int center, float gap, boolean wide) {
+        int r = Math.round((wide ? .57f : .45f) * gap);
+        int first = center - r, end = center + r;
+        while (first < end && !jointInk(gray, raw, first * w + column)) first++;
+        int last = first;
+        while (last < end && jointInk(gray, raw, last * w + column)) last++;
+        return last - first >= .09f * gap && last - first <= .36f * gap
+                && first > center - r && last < end ? (first + last) / 2 : -1;
+    }
 }
