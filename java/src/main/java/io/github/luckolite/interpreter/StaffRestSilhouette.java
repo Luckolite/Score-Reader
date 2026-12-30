@@ -86,29 +86,50 @@ final class StaffRestSilhouette {
     }
 
     // Sample both sides independently of the central shape to identify staff lines.
-    private static int sides(byte[] image, int row, float x, float step) {
+    private static int sides(byte[] image, int row, float x, float step, int cut) {
         int count = 0;
         for (int i = 11; i <= 30; i++) {
-            if ((image[row + Math.round(x - i * step)] & 255) < 155) count++;
-            if ((image[row + Math.round(x + i * step)] & 255) < 155) count++;
+            if ((image[row + Math.round(x - i * step)] & 255) < cut) count++;
+            if ((image[row + Math.round(x + i * step)] & 255) < cut) count++;
         }
         return count;
     }
 
     private static int classify(byte[] image, int w, float x, float middle, float gap) {
+        return classify(image, w, x, middle, gap, 155);
+    }
+
+    private static int classify(byte[] image, int w, float x, float middle, float gap, int cut) {
         float step = gap / 10;
         int best = 0, center = Math.round(middle);
         for (int dy = -5; dy <= 5; dy++) {
             int support = -Math.abs(dy);
             for (int i = -10; i <= 10; i += 10)
-                support += sides(image, w * Math.round(middle + (i + dy) * step), x, step);
+                support += sides(image, w * Math.round(middle + (i + dy) * step), x, step, cut);
             if (support > best) {
                 center = Math.round(middle + dy * step);
                 best = support;
             }
         }
         if (best < 52) return 0;
-        return classifyAt(image, w, x, center, step, false);
+        return classifyAt(image, w, x, center, step, false, cut);
+    }
+
+    static float[] terminalTurn(byte[] prepared, byte[] raw, int width, int height,
+            float x, float y, float gap) {
+        if (prepared == null || raw == null || prepared == raw || prepared.length != (long) width * height
+                || raw.length != prepared.length || !(gap >= 10 && gap <= 26)
+                || !(x > gap * 4 && x < width - gap * 4 && y > gap * 4 && y < height - gap * 3)) return null;
+        float[] a = PrintedDirectionStaff.printedRules(prepared, width, height, x, y + gap, gap);
+        float[] b = PrintedDirectionStaff.printedRules(raw, width, height, x, y + gap, gap);
+        if (a == null || b == null || Math.abs(a[0] - b[0]) > gap * .14f
+                || Math.abs(a[1] - b[1]) > gap * .07f || Math.abs(a[0] - y - a[1]) > gap * .25f) return null;
+        float center = x + .4f * a[1], middle = a[0] - 2 * a[1];
+        if (!(center > 3.1f * a[1] && center < width - 3.1f * a[1]
+                && middle > 2.6f * a[1] && middle < height - 2.6f * a[1])) return null;
+        return classify(prepared, width, center, middle, a[1]) == 1
+                && classify(raw, width, center, middle, a[1]) == 1
+                ? new float[]{center, middle, a[1]} : null;
     }
 
     static boolean matchesShortEighth(byte[] image, int w, float x, int center, float step) {
@@ -116,17 +137,21 @@ final class StaffRestSilhouette {
     }
 
     private static int classifyAt(byte[] image, int w, float x, int center, float step, boolean shortRest) {
+        return classifyAt(image, w, x, center, step, shortRest, 155);
+    }
+
+    private static int classifyAt(byte[] image, int w, float x, int center, float step, boolean shortRest, int cut) {
         int[] ink = new int[36];
         int area = 0, skipped = 0;
         for (int j = 0; j < ink.length; j++) {
             int row = w * Math.round(center + (j - 18) * step);
-            if (sides(image, row, x, step) >= 18) {
+            if (sides(image, row, x, step, cut) >= 18) {
                 ink[j] = -1;
                 skipped++;
                 continue;
             }
             for (int i = 0; i < 32; i++)
-                if ((image[row + Math.round(x + (i - 16) * step)] & 255) < 155) ink[j] |= 1 << i;
+                if ((image[row + Math.round(x + (i - 16) * step)] & 255) < cut) ink[j] |= 1 << i;
             area += Integer.bitCount(ink[j]);
         }
         if (skipped > 12 || area < (shortRest ? 45 : 65) || area > 325) return 0;
@@ -295,6 +320,21 @@ final class StaffRestSilhouette {
         }
         return null;
     }
+
+    static float registeredQuarter(byte[] prepared, byte[] raw, int w, int h, float x, float y, float gap) {
+        if (prepared == null || raw == null || prepared == raw || prepared.length != (long) w * h
+                || raw.length != prepared.length || !(gap >= 10 && gap <= 25)
+                || !(x > 5 * gap && x + 5 * gap < w && y > 5 * gap && y + 5 * gap < h)) return Float.NaN;
+        var a = PrintedDirectionStaff.printedRules(prepared, w, h, x, y + 1.25f * gap, gap);
+        var b = PrintedDirectionStaff.printedRules(raw, w, h, x, y + 1.25f * gap, gap);
+        if (a == null || b == null || Math.abs(a[0] - b[0]) > .18f * gap || Math.abs(a[1] - b[1]) > .07f * gap)
+            return Float.NaN;
+        float middle = a[0] - 2 * a[1];
+        return y > middle + .38f * gap && y < middle + 1.12f * gap
+                && classify(prepared, w, x, middle, a[1]) == 1
+                && classify(raw, w, x, b[0] - 2 * b[1], b[1], 115) == 1 ? middle : Float.NaN;
+    }
+
 
     private static boolean candidate(ScoreNoteEvent n) {
         return n.staffCount() == 2 && n.staffIndex() >= 0 && n.staffIndex() < 2

@@ -502,7 +502,7 @@ final class PrintedRepeatGlyphs {
             Bar opening = alignedOpening(prepared, source, width, height, upper, lower, gap, edge, sample);
             if (opening == null)
                 opening = projectedOpening(prepared, source, width, height, edge,
-                        Math.round(bar.right() * width), upper, lower, gap);
+                        Math.round(bar.right() * width), upper, lower, gap, null);
             if (opening == null) continue;
             for (var staff : rows) result.add(new Mark(boundary, false, opening.center() / width, staff.index(), 2));
         }
@@ -526,10 +526,41 @@ final class PrintedRepeatGlyphs {
         return opening;
     }
 
+    /** In the presence of shear, each staff has its own rail and dot extent.
+     * A component crossing into playable ink must survive for ordinary head review. */
+    record OpeningInk(float left, float right, float top, float bottom) {
+        boolean owns(int minX, int maxX, float y) {
+            return minX >= left && maxX <= right && y >= top && y <= bottom;
+        }
+    }
+
+    static List<OpeningInk> openingInk(byte[] prepared, byte[] source, int w, int h,
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> bars) {
+        if (prepared == null || source == null || prepared == source || w <= 0 || h <= 0
+                || prepared.length != (long) w * h || source.length != prepared.length) return List.of();
+        var ink = new ArrayList<OpeningInk>();
+        for (int i = 1; i < staffs.size(); i++) {
+            var upper = staffs.get(i - 1);
+            var lower = staffs.get(i);
+            if (upper.count() != 2 || upper.index() != 0 || lower.count() != 2 || lower.index() != 1) continue;
+            float gap = (upper.gap() + lower.gap()) * .5f;
+            if (gap < 8 || gap > 27 || Math.abs(upper.gap() - lower.gap()) > gap * .20f) continue;
+            for (var bar : bars) {
+                if (bar.top() * h > (upper.top() + upper.bottom()) * .5f
+                        || bar.bottom() * h < (lower.top() + lower.bottom()) * .5f) continue;
+                projectedOpening(prepared, source, w, h, Math.round(bar.left() * w),
+                        Math.round(bar.right() * w), upper, lower, gap, ink);
+                break;
+            }
+        }
+        return ink;
+    }
+
     /** A camera can shear the repeat and shift the playable edge into the key or dots.
      * Fit the heavy and thin rails together in the gutter, then require both dot pairs. */
     private static Bar projectedOpening(byte[] a, byte[] b, int w, int h, int edge, int right,
-            PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower, float gap) {
+            PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower, float gap,
+            List<OpeningInk> ink) {
         float inset = Math.min(2 * gap, (lower.top() - upper.bottom()) * .25f);
         int top = Math.round(upper.bottom() + inset), bottom = Math.round(lower.top() - inset);
         int left = edge - Math.round(3 * gap), stop = Math.min(right - Math.round(3 * gap), edge + Math.round(7 * gap));
@@ -581,6 +612,7 @@ final class PrintedRepeatGlyphs {
         double intercept = (sx - slope * sy) / count;
         double offset = distance / count;
         int center = (int) Math.round(sx / count);
+        OpeningInk first = null;
         for (var row : List.of(upper, lower)) {
             var frame = registeredOpeningRules(a, b, w, h, center, row);
             for (int direction = -1; frame == null && direction <= 1; direction += 2) {
@@ -604,6 +636,15 @@ final class PrintedRepeatGlyphs {
                     solid++;
             }
             if (solid < 3.6f * frame[1]) return null;
+            if (ink != null) {
+                var region = new OpeningInk(rail - (float) offset - .8f * frame[1], end + .35f * frame[1],
+                        frame[0] - 6 * frame[1], frame[0] + 2 * frame[1]);
+                if (first == null) first = region;
+                else {
+                    ink.add(first);
+                    ink.add(region);
+                }
+            }
         }
         return new Bar(center, center);
     }

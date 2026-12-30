@@ -44,6 +44,34 @@ public final class RepeatBarlineNoteAliasesTest {
         assertSame(owned, RepeatBarlineNoteAliases.remove(owned, STAVES, gray, gray, W, H));
     }
 
+    @Test
+    public void dividerBelowStaffNeedsBothPlanesAndCannotOwnAnIndependentStemOrLedger() {
+        byte[] pixels = new byte[W * H];
+        Arrays.fill(pixels, (byte) 240);
+        for (int y = 30; y <= 218; y++)
+            Arrays.fill(pixels, y * W + 288, y * W + 293, (byte) 20);
+        for (int y = 30; y <= 94; y += 16)
+            Arrays.fill(pixels, y * W + 220, y * W + 355, (byte) 20);
+        for (int y = 103; y <= 117; y++)
+            Arrays.fill(pixels, y * W + 276, y * W + 295, (byte) 20);
+        org.junit.Assert.assertTrue(burr(pixels, pixels.clone()));
+        var ledger = pixels.clone();
+        Arrays.fill(ledger, 110 * W + 259, 110 * W + 300, (byte) 20);
+        org.junit.Assert.assertFalse(burr(pixels, ledger));
+        var stem = pixels.clone();
+        for (int y = 60; y <= 111; y++) stem[y * W + 278] = 20;
+        org.junit.Assert.assertFalse(burr(stem, pixels));
+        var broken = pixels.clone();
+        Arrays.fill(broken, 142 * W, 177 * W, (byte) 240);
+        org.junit.Assert.assertFalse(burr(pixels, broken));
+        org.junit.Assert.assertFalse(burr(pixels, pixels));
+    }
+
+    private static boolean burr(byte[] a, byte[] b) {
+        return RepeatBarlineNoteAliases.dividerBurr(a, b, W, H, 16, 276, 294, 101, 119);
+    }
+
+
     private static ScorePageInterpretation page() {
         var notes = List.of(note(.4f, 70, 0, 2), note(.5f, 180, 1, 3),
                 note(1, 52, 0, 1), note(1, 64, 0, 1));
@@ -237,6 +265,70 @@ public final class RepeatBarlineNoteAliasesTest {
                 suspect.withBeamAndStem(1,1,0),suspect.withWrittenAccidental(0))) {
             var tied=new ScorePageInterpretation(region,List.of(real,first));
             assertSame(tied,RepeatBarlineNoteAliases.remove(tied,staff,ink,ink.clone(),W,H));
+        }
+    }
+
+    @Test public void narrowDividerRequiresSharedCoreAndClearShoulders() {
+        var bar = new MeasureRegion(320f / W, 352f / W, .05f, .92f);
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 30; y <= 218; y++)
+            Arrays.fill(gray, y * W + 312, y * W + 318, (byte) 20);
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, gray, gray.clone(), W, H, 313, 320, 316, 52, EDGE));
+        var broken = gray.clone();
+        Arrays.fill(broken, W * 96, W * 151, (byte) 255);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, gray, broken, W, H, 313, 320, 316, 52, EDGE));
+        var head = gray.clone();
+        for (int y = 47; y <= 57; y++)
+            Arrays.fill(head, y * W + 309, y * W + 330, (byte) 20);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, gray, head, W, H, 313, 320, 316, 52, EDGE));
+    }
+
+    @Test public void soloDividerRequiresAContinuousCoreOnBothPlanes() {
+        var staff = new PlayingTechniqueDetector.Staff(30, 94, 16, 0, 1);
+        var ink = repeat();
+        for (int y = 30; y <= 94; y++) Arrays.fill(ink, y * W + 151, y * W + 157, (byte) 20);
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.openingMask(
+                ink, ink.clone(), W, H, staff, 151, 156, 50, 60));
+        var partial = ink.clone();
+        Arrays.fill(partial, W * 73, W * 92, (byte) 255);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.openingMask(
+                ink, partial, W, H, staff, 151, 156, 50, 60));
+        var attached = ink.clone();
+        for (int y = 50; y <= 60; y++) Arrays.fill(attached, y * W + 145, y * W + 163, (byte) 20);
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.openingMask(
+                ink, attached, W, H, staff, 151, 156, 50, 60));
+    }
+
+    @Test public void rightEdgeNeedsAnUnbrokenLeaningCoreWithoutAHead() {
+        var bar = new MeasureRegion(.4f, (float) EDGE / W, .05f, .92f);
+        byte[] gray = new byte[W * H], raw = new byte[W * H];
+        Arrays.fill(gray, (byte) 255);
+        Arrays.fill(raw, (byte) 157);
+        for (int row = 30; row <= 218; row++) {
+            int x = EDGE + Math.round((row - 70) * .04f);
+            Arrays.fill(gray, row * W + x - 3, row * W + x + 4, (byte) 27);
+            Arrays.fill(raw, row * W + x - 3, row * W + x + 4, (byte) 17);
+        }
+        org.junit.Assert.assertTrue(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, gray, raw, W, H, 317, 325, 321, 70, EDGE));
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, gray, gray, W, H, 317, 325, 321, 70, EDGE));
+        org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                STAVES, bar, gray, raw, W, H, 311, 328, 320, 70, EDGE));
+        for (var plane : List.of(gray, raw)) {
+            var broken = plane.clone();
+            Arrays.fill(broken, 96 * W, 138 * W, (byte) 240);
+            var note = plane.clone();
+            for (int row = 66; row <= 74; row++)
+                Arrays.fill(note, row * W + 312, row * W + 329, (byte) 19);
+            for (var rejected : List.of(broken, note))
+                org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.pairedRuleHead(
+                        STAVES, bar, plane == gray ? rejected : gray, plane == raw ? rejected : raw,
+                        W, H, 317, 325, 321, 70, EDGE));
         }
     }
 }

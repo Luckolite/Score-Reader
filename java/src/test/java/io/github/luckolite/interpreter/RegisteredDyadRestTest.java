@@ -469,4 +469,31 @@ public final class RegisteredDyadRestTest {
         assertEquals(0, chordGap(false, false, true));
         assertEquals(0, chordGap(true, false, false));
     }
+
+    @Test public void aBeamCannotSupplyTheSecondFlagOfAnIsolatedRest() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("reconcileDyadRestValues",
+                List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        var notes = new java.util.ArrayList<Object>();
+        for (int x : new int[]{38, 89}) {
+            for (int y : new int[]{86, 98}) {
+                var n = new ScoreNoteEvent(0, x / (float) W, y == 86 ? 0 : -2, 0, 1,
+                        y / (float) H, false, 0, 1, 2, 0f).withStemDirection(1);
+                notes.add(IncomingTieGridScenes.make("DetectedNote", n,
+                        IncomingTieGridScenes.make("Component", 120, x - 7, x + 7, y - 4, y + 4, (float) x, (float) y),
+                        (float) GAP));
+            }
+        }
+        var bars = List.of(new MeasureRegion(0, 1, 0, 1));
+        var prior = List.of(new ScoreRestEvent(0, X / (float) W, Y / (float) H, .2f, 0, 1, .25));
+        assertSame(prior, method.invoke(null, notes, bars, prior, null, gray, raw, W, H));
+        rest(gray, 19, Y);
+        assertSame(prior, method.invoke(null, notes, bars, prior, null, gray, raw, W, H));
+        rest(raw, 19, Y);
+        var pair = (List<?>) method.invoke(null, notes, bars, prior, null, gray, raw, W, H);
+        assertEquals(2, pair.size());
+        for (var item : pair) assertEquals(.5, ((ScoreRestEvent) item).durationBeats(), 0);
+        rest(raw, X, Y - GAP);
+        assertSame(prior, method.invoke(null, notes, bars, prior, null, gray, raw, W, H));
+    }
 }

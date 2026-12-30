@@ -157,11 +157,11 @@ final class FingeringAnnotationFilter {
                         && note.stemDirection() == 0 && note.beamCount() == 0
                         && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
                         && raw != null && raw != gray
-                        && owner.top() - y >= gap * 2.25f && owner.top() - y <= gap * 3.55f
                         && OmrScoreInterpreter.openLedgerStep(gray, width, height,
                                 Math.round(x), Math.round(y), gap) == note.staffStep()
                         && OmrScoreInterpreter.openLedgerStep(raw, width, height,
-                                Math.round(x), Math.round(y), gap) == note.staffStep()) continue;
+                                Math.round(x), Math.round(y), gap) == note.staffStep()
+                        && ledgerFrame(gray, raw, width, height, x, y, note.staffStep(), owner)) continue;
                 if (below && WholeHeadPocketEvidence.bassLedgerWhole(note, gray, width, height, x, y, gap))
                     continue;
                 annotation = true;
@@ -170,6 +170,17 @@ final class FingeringAnnotationFilter {
             if (!annotation) result.add(note);
         }
         return result.size() == notes.size() ? notes : List.copyOf(result);
+    }
+
+    // A tilted system can displace the remote end by several spaces from
+    // the row-wide frame. Check both five-line frames at this note only
+    // after the two apertures and ledger bars agree on the written step.
+    private static boolean ledgerFrame(byte[] gray, byte[] raw, int w, int h, float x, float y,
+            int step, PlayingTechniqueDetector.Staff owner) {
+        float gap = owner.gap(), depth = (owner.top() - y) / gap;
+        if (depth >= 2.25f && depth <= 3.55f) return true;
+        if (depth < 1 || depth > 7 || owner.count() < 2) return false;
+        return PrintedDirectionStaff.ledgerFrame(gray, raw, w, h, x, y, step, gap);
     }
 
     /** A compact two-counter numeral in a below-staff fingering line can be read as a note. */

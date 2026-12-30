@@ -50,6 +50,52 @@ final class PairedTremoloInk {
         return false;
     }
 
+    // A returning flag below a chord can replace the lower shaft's STEM
+    // labels with SYMBOL. Require an enclosed slot, a closed heel, and an
+    // isolated shaft continuing below it on both exposures.
+    static boolean chordFlagReturn(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int x, float y, int tip, float gap) {
+        if (raw == null || gray == null || labels == null || raw == gray || !Float.isFinite(y)
+                || raw.length != (long) w * h || gray.length != raw.length || labels.length != raw.length
+                || !(gap >= 10 && gap <= 26) || x < gap || x + 1.6f * gap >= w
+                || y < gap || tip >= h || tip - y < 2.12f * gap || tip - y > 3.15f * gap) return false;
+        int prepared = BeamInkThreshold.at(gray, w, h, x, Math.round(y), tip, gap);
+        int original = BeamInkThreshold.at(raw, w, h, x, Math.round(y), tip, gap);
+        int open = 0, stems = 0, heel = 0, tail = 0;
+        int lo = Math.round(.26f * gap), hi = Math.round(.46f * gap);
+        for (int row = Math.round(y + .50f * gap); row < tip; row++) {
+            int at = row * w + x;
+            boolean shaft = false;
+            for (int dx = -1; dx <= 1; dx++) {
+                if ((gray[at+dx] & 255) >= prepared || (raw[at+dx] & 255) >= original) continue;
+                if (labels[at+dx] == OmrMeasurePostProcessor.STEM_OR_REST) stems++;
+                shaft = true;
+                break;
+            }
+            if (!shaft) continue;
+            int light = 0, dark = 0;
+            for (int dx = lo; dx <= hi; dx++) {
+                if ((gray[at+dx] & 255) >= prepared && (raw[at+dx] & 255) >= original) light++;
+                if ((gray[at+dx] & 255) < prepared && (raw[at+dx] & 255) < original
+                        && labels[at+dx] == OmrMeasurePostProcessor.SYMBOL) dark++;
+            }
+            if (row < y + gap * 1.38f && light == hi - lo + 1) {
+                for (int dx = Math.round(.59f * gap); dx <= 1.16f * gap; dx++) {
+                    if (labels[at+dx] != OmrMeasurePostProcessor.SYMBOL
+                            || (gray[at+dx] & 255) >= prepared || (raw[at+dx] & 255) >= original) continue;
+                    open++;
+                    break;
+                }
+            } else if (open >= .35f * gap && dark == hi - lo + 1) heel++;
+            else if (heel >= .18f * gap) {
+                int dx = Math.round(.50f * gap);
+                if ((gray[at+dx] & 255) >= prepared && (raw[at+dx] & 255) >= original) tail++;
+            }
+        }
+        return stems >= .18f * gap && open >= .39f * gap && heel >= .18f * gap && tail >= .24f * gap;
+    }
+
+
     record Head(
             int id,
             int measure,

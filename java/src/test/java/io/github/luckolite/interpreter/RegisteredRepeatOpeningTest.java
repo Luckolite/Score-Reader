@@ -80,6 +80,21 @@ public final class RegisteredRepeatOpeningTest {
         }
     }
 
+    @Test
+    public void confirmedOpeningOwnsBothRailsDotsAndCapsButNotPlayableInk() {
+        var bars = List.of(new MeasureRegion(117f / WIDTH, .85f, .21f, .84f));
+        byte[] page = raster(3, true);
+        var ink = PrintedRepeatGlyphs.openingInk(page, page.clone(), WIDTH, HEIGHT, STAFFS, bars);
+        assertEquals(2, ink.size());
+        assertTrue(ink.get(0).owns(202, 208, 120));
+        assertTrue(ink.get(1).owns(175, 185, 240));
+        assertTrue(ink.get(0).owns(189, 205, 64));
+        assertTrue(!ink.get(0).owns(204, 224, 120));
+        assertTrue(!ink.get(0).owns(202, 208, 42));
+        assertTrue(PrintedRepeatGlyphs.openingInk(page, raster(1, true), WIDTH, HEIGHT, STAFFS, bars).isEmpty());
+        assertTrue(PrintedRepeatGlyphs.openingInk(page, raster(3, false), WIDTH, HEIGHT, STAFFS, bars).isEmpty());
+    }
+
     private static byte[] shear(byte[] pixels, int sign) {
         for (int y = 0; y < HEIGHT; y++) {
             int start = y * WIDTH + 30;

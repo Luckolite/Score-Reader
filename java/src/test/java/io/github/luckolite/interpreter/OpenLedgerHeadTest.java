@@ -76,4 +76,41 @@ public final class OpenLedgerHeadTest {
         assertEquals(0, step(ink, head(false, 245), 0, G));
         assertEquals(0, step(head(false, 245), ink, 0, G));
     }
+
+    private static byte[] firstLedger(int paper, int lines) {
+        int height = 204;
+        byte[] ink = Arrays.copyOf(head(false, paper), W * height);
+        Arrays.fill(ink, (Y + G) * W, ink.length, (byte) paper);
+        for (int line = 0; line < lines; line++) bar(ink, Y + G + G / 2 + line * G, X - 1);
+        return ink;
+    }
+
+    private static boolean firstSpace(byte[] prepared, byte[] raw) throws Exception {
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = type.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var mask = ctor.newInstance(330, X - G, X + G, Y - 9, Y + 9, (float) X, (float) Y);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("firstSpaceWhole",
+                byte[].class, byte[].class, int.class, int.class, type, OmrScoreInterpreter.Staff.class);
+        method.setAccessible(true);
+        var staff = new OmrScoreInterpreter.Staff(Y + 26, Y + 26 + 4 * G, G);
+        return (boolean) method.invoke(null, prepared, raw, W, prepared.length / W, mask, staff);
+    }
+
+    @Test public void adjacentSpaceNeedsBothStaffsAndSeparateLedgerInk() throws Exception {
+        var ink = firstLedger(250, 5);
+        var raw = firstLedger(185, 5);
+        org.junit.Assert.assertTrue(firstSpace(ink, raw));
+        org.junit.Assert.assertFalse(firstSpace(ink, ink));
+        org.junit.Assert.assertFalse(firstSpace(ink, firstLedger(185, 3)));
+        var crossed = raw.clone();
+        bar(crossed, Y, G);
+        org.junit.Assert.assertFalse(firstSpace(ink, crossed));
+        var attached = raw.clone();
+        for (int y = Y; y <= Y + G * 3; y++) attached[y * W + X + G - 2] = 35;
+        org.junit.Assert.assertFalse(firstSpace(ink, attached));
+        var empty = raw.clone();
+        Arrays.fill(empty, (Y + 8) * W, (Y + 15) * W, (byte) 185);
+        org.junit.Assert.assertFalse(firstSpace(ink, empty));
+    }
 }

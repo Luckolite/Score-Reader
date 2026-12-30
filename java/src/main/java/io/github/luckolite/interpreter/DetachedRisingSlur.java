@@ -95,6 +95,11 @@ final class DetachedRisingSlur {
     // Stop as soon as the bend is clear, before another symbol cuts the curve.
     static boolean bowedAcrossTip(byte[] gray, int width, int height, int x, int tip,
             float gap, int count) {
+        return bowedAcrossTip(gray, width, height, x, tip, gap, count, 160);
+    }
+
+    static boolean bowedAcrossTip(byte[] gray, int width, int height, int x, int tip,
+            float gap, int count, int cut) {
         if (gray == null || gray.length != (long) width * height || !(gap >= 12 && gap <= 32)
                 || count < 1 || count > 2 || x < 3 * gap || x + 3 * gap >= width
                 || tip < 3 * gap || tip + 3 * gap >= height)
@@ -110,13 +115,13 @@ final class DetachedRisingSlur {
                 int search = d == start ? Math.round(.65f * gap) : 1;
                 int row = center;
                 for (int i = 0; i <= search; i++) {
-                    if ((gray[(center - i) * width + col] & 255) < 160) { row = center - i; break; }
-                    if ((gray[(center + i) * width + col] & 255) < 160) { row = center + i; break; }
+                    if ((gray[(center - i) * width + col] & 255) < cut) { row = center - i; break; }
+                    if ((gray[(center + i) * width + col] & 255) < cut) { row = center + i; break; }
                 }
-                if ((gray[row * width + col] & 255) >= 160) return false;
+                if ((gray[row * width + col] & 255) >= cut) return false;
                 int lo = row, hi = row;
-                while (row - lo <= gap && lo > 0 && (gray[(lo - 1) * width + col] & 255) < 160) lo--;
-                while (hi - row <= gap && hi + 1 < height && (gray[(hi + 1) * width + col] & 255) < 160) hi++;
+                while (row - lo <= gap && lo > 0 && (gray[(lo - 1) * width + col] & 255) < cut) lo--;
+                while (hi - row <= gap && hi + 1 < height && (gray[(hi + 1) * width + col] & 255) < cut) hi++;
                 int thickness = hi - lo + 1;
                 if (thickness < .12f * gap || thickness > .57f * gap) return false;
                 int next = (lo + hi) / 2;
@@ -128,7 +133,7 @@ final class DetachedRisingSlur {
                     // Subtracting a second rail requires one visible primary beam.
                     int dark = 0;
                     for (int y = tip - Math.round(gap); y <= tip + Math.round(gap); y++)
-                        if ((y < lo || y > hi) && (gray[y * width + col] & 255) < 160) dark++;
+                        if ((y < lo || y > hi) && (gray[y * width + col] & 255) < cut) dark++;
                     if (dark > .49f * gap) {
                         if (d == start) primary = primary == 0 ? side : 2;
                         else if (primary != side) return false;

@@ -54,6 +54,69 @@ final class RepeatBarlineNoteAliases {
         return false;
     }
 
+    /** Ink caught on a divider one space below the staff can resemble a ledger note.
+     * Require a shared divider through the mask, two flanking staff lines and no
+     * independent shaft or ledger extending from the candidate in either image. */
+    static boolean dividerBurr(byte[] a, byte[] b, int w, int h, float gap,
+            int left, int right, int top, int bottom) {
+        if (a == null || b == null || a == b || a.length != (long) w * h || b.length != a.length
+                || !(gap >= 9 && gap <= 30) || right - left < .8f * gap || right - left > 1.65f * gap
+                || bottom - top < .7f * gap || bottom - top > 1.65f * gap) return false;
+        int x = (left + right) / 2, y = (top + bottom) / 2;
+        if (x < 4 * gap || x + 4 * gap >= w || y < 5 * gap || y + 6 * gap >= h) return false;
+        int from = y - Math.round(4 * gap), to = y + Math.round(5 * gap);
+        int start = -1, end = -1;
+        for (int col = left; col <= right; col++) {
+            int hits = 0;
+            for (int j = from; j <= to; j++)
+                if (both(a, b, j * w + col)) hits++;
+            if (hits < .91f * (to - from + 1)) continue;
+            if (start < 0) start = col;
+            if (end >= 0 && col != end + 1) return false;
+            end = col;
+        }
+        int rail = (start + end) / 2;
+        if (start < 0 || end - start + 1 < .17f * gap || end - start + 1 > .53f * gap
+                || Math.abs(rail - x) > .47f * gap) return false;
+        int inner = Math.round(1.21f * gap), outer = Math.round(2.35f * gap);
+        for (int line = 1; line <= 2; line++) {
+            boolean confirmed = false;
+            for (int row = y - Math.round((line + .23f) * gap); row <= y - (line - .23f) * gap; row++) {
+                int hits = 0;
+                for (int dx = inner; dx <= outer; dx++) {
+                    int i = row * w + rail;
+                    if (both(a, b, i - dx)) hits++;
+                    if (both(a, b, i + dx)) hits++;
+                }
+                if (hits >= 1.23f * (outer - inner + 1)) confirmed = true;
+            }
+            if (!confirmed) return false;
+        }
+        int radius = Math.round(.42f * gap);
+        for (var plane : List.of(a, b)) {
+            for (int row = y - radius; row <= y + radius; row++) {
+                int hits = 0;
+                for (int dx = inner; dx <= outer; dx++) {
+                    int i = row * w + rail;
+                    if ((plane[i - dx] & 255) < 119) hits++;
+                    if ((plane[i + dx] & 255) < 119) hits++;
+                }
+                if (hits > .28f * (outer - inner + 1)) return false;
+            }
+            for (int col = left - radius; col <= right + radius; col++) {
+                if (col >= start - .29f * gap && col <= end + .29f * gap) continue;
+                int high = 0, low = 0;
+                for (int dy = Math.round(gap); dy < 3 * gap; dy++) {
+                    if ((plane[(y - dy) * w + col] & 255) < 119) high++;
+                    if ((plane[(y + dy) * w + col] & 255) < 119) low++;
+                }
+                if (Math.max(high, low) > 1.4f * gap) return false;
+            }
+        }
+        return true;
+    }
+
+
     private static boolean both(byte[] a, byte[] b, int i) {
         return (a[i] & 255) < 132 && (b[i] & 255) < 143;
     }
@@ -111,6 +174,11 @@ final class RepeatBarlineNoteAliases {
         var lower = physicalStaff(staffs, bar, 1, height);
         if (upper == null || lower == null
                 || Math.abs(upper.gap() - lower.gap()) > .16f * upper.gap()) return false;
+        if (edge == Math.round(bar.right() * width) && Math.abs(headX - edge) < .2f * upper.gap()
+                && lower.top() > upper.bottom() && headY >= upper.top() - upper.gap() && headY <= upper.bottom()
+                && headY + 8 * upper.gap() < bar.bottom() * height
+                && leaningDivider(prepared, original, width, height, edge, upper.gap(), minX, maxX, headY))
+            return true;
         PlayingTechniqueDetector.Staff owner = null;
         for (var staff : List.of(upper, lower)) {
             if (headY < staff.top() - .45f * staff.gap()
@@ -131,9 +199,64 @@ final class RepeatBarlineNoteAliases {
                 return false;
             edge = x;
         }
-        return terminalOwns(prepared, width, height, edge, owner, other, minX, maxX, headX, headY)
-                && terminalOwns(original, width, height, edge, owner, other, minX, maxX, headX, headY);
+        if (terminalOwns(prepared, width, height, edge, owner, other, minX, maxX, headX, headY)
+                && terminalOwns(original, width, height, edge, owner, other, minX, maxX, headX, headY)) return true;
+        // A light single divider may be thinner than a repeat stroke. Only
+        // trust a compact mask in the gutter when the same core runs through
+        // both staves and their intervening whitespace in both exposures.
+        float gap = owner.gap();
+        int from = Math.round(upper.top()), to = Math.round(lower.bottom());
+        if (edge != Math.round(bar.left() * width) || prepared == original
+                || Math.abs(headX - edge) > .55f * gap || maxX - minX + 1 > .65f * gap
+                || minX < 2 * gap || maxX + 2 * gap >= width || from < 0 || to >= height
+                || to - from < 10 * gap || headY < owner.top() || headY > owner.bottom()) return false;
+        return continuousRule(prepared, original, width, height, owner, minX, maxX,
+                headX, headY, from, to, true);
     }
+
+    // A connected bar between piano staves can lean across the gutter. The
+    // projected staff ends are unreliable on bent pages. Require one physical
+    // core running through the candidate into the next staff, and no connected
+    // shoulder where a real head would protrude on either exposure.
+    private static boolean leaningDivider(byte[] a, byte[] b, int w, int h, int edge,
+            float gap, int left, int right, float headY) {
+        if (a == b || !(gap >= 10 && gap <= 30) || left < edge - .4f * gap || right > edge + .4f * gap
+                || right - left + 1 > .66f * gap || edge < 2 * gap || edge + 2 * gap >= w
+                || !(headY >= 2 * gap && headY + 8 * gap < h)) return false;
+        int y = Math.round(headY), radius = Math.round(.22f * gap);
+        int first = y - Math.round(1.7f * gap), last = y + Math.round(7.4f * gap);
+        int ta = Math.round(.75f * BeamInkThreshold.at(a, w, h, edge, first, last, gap));
+        int tb = Math.round(.75f * BeamInkThreshold.at(b, w, h, edge, first, last, gap));
+        if (!narrowWaist(a, w, edge, y, radius, gap, ta)
+                || !narrowWaist(b, w, edge, y, radius, gap, tb)) return false;
+        for (int drift = -2; drift <= 2; drift++) {
+            int run = 0;
+            for (int col = edge - radius; col <= edge + radius; col++) {
+                int hits = 0;
+                for (int row = first; row <= last; row++) {
+                    int i = row * w + col + Math.round((row - y) * drift * .04f);
+                    if ((a[i] & 255) < ta && (b[i] & 255) < tb) hits++;
+                }
+                if (hits < .97f * (last - first + 1)) run = 0;
+                else if (++run >= .20f * gap) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean narrowWaist(byte[] gray, int w, int edge, int y, int radius, float gap, int cutoff) {
+        for (int row = y - radius; row <= y + radius; row++) {
+            int mid = row * w + edge;
+            if ((gray[mid] & 255) >= cutoff) return false;
+            int left = mid, right = mid;
+            while (left > mid - gap && (gray[left - 1] & 255) < cutoff) left--;
+            while (right < mid + gap && (gray[right + 1] & 255) < cutoff) right++;
+            if (right - left + 1 < .2f * gap || right - left + 1 > .64f * gap) return false;
+        }
+        return true;
+    }
+
+
 
     // A broad vertical stripe continuous through several staves and the
     // whitespace between them owns the compact masks wholly inside its width.
@@ -154,6 +277,13 @@ final class RepeatBarlineNoteAliases {
         float gap = owner.gap();
         if (Math.abs(x - edge) > gap || minX < 2*gap || maxX + 2*gap >= w
                 || maxX - minX > 1.45f*gap || to - from < 14*gap) return false;
+        return continuousRule(prepared, original, w, h, owner, minX, maxX, x, y, from, to, false);
+    }
+
+    private static boolean continuousRule(byte[] prepared, byte[] original, int w, int h,
+            PlayingTechniqueDetector.Staff owner, int minX, int maxX, float x, float y, int from, int to,
+            boolean single) {
+        float gap = owner.gap();
         int top = Math.round(owner.top()), bottom = Math.round(owner.bottom());
         int a = w, b = -1, shared = 0, run = 0;
         // A tilted repeat can split the heavy and thin strokes by a few pixels.
@@ -169,6 +299,11 @@ final class RepeatBarlineNoteAliases {
             }
             run = 0;
         }
+        if (single && (shared < .30f * gap || b - a + 1 > .65f * gap
+                || b - a + 1 > shared + .15f * gap || x < a || x > b)) return false;
+        if (single)
+            return clearDivider(prepared, w, owner, top, bottom, a, b, minX, maxX, y)
+                    && clearDivider(original, w, owner, top, bottom, a, b, minX, maxX, y);
         if (shared < .30f * gap)
             return outgoingMask(prepared, original, w, h, owner, minX, maxX, x, y);
         var rule = new Rule(a,b);
@@ -176,6 +311,26 @@ final class RepeatBarlineNoteAliases {
                 && minX >= a - .18f*gap && maxX <= b + .18f*gap
                 && noHeadShoulder(prepared, w, owner, rule, y)
                 && noHeadShoulder(original, w, owner, rule, y);
+    }
+
+    // Paper correction can narrow a rule by one pixel on either side.
+    // Count that pixel only when it also runs the full staff height.
+    private static boolean clearDivider(byte[] ink, int w, PlayingTechniqueDetector.Staff owner,
+            int top, int bottom, int a, int b, int minX, int maxX, float y) {
+        if (ruleColumn(ink, w, a - 1, top, bottom)) a--;
+        if (ruleColumn(ink, w, b + 1, top, bottom)) b++;
+        float gap = owner.gap();
+        if (minX < a - .22f * gap || maxX > b + .22f * gap) return false;
+        var rule = new Rule(a, b);
+        if (noHeadShoulder(ink, w, owner, rule, y)) return true;
+        // A row-wide frame can place a staff line in the supposed shoulder.
+        var frame = PrintedDirectionStaff.printedRules(ink, w, ink.length / w,
+                rule.center(), owner.bottom(), gap);
+        if (frame == null || Math.abs(frame[0] - owner.bottom()) > .45f * gap
+                || Math.abs(frame[1] - gap) > .08f * gap) return false;
+        var local = new PlayingTechniqueDetector.Staff(frame[0] - 4 * frame[1],
+                frame[0], frame[1], owner.index(), owner.count());
+        return noHeadShoulder(ink, w, local, rule, y);
     }
 
     // An independent vocal staff breaks the bar through the lyrics. In that case
@@ -459,6 +614,14 @@ final class RepeatBarlineNoteAliases {
                 || !(gap >= 8 && gap <= 32 && left >= 4 * gap && right + 4 * gap < width)
                 || right < left || bottom < top || top < staff.top() - 1 || bottom > staff.bottom() + 1
                 || right - left + 1 > .77f * gap || bottom - top + 1 > 1.08f * gap) return false;
+        // A thin barline can yield a single note mask even on a solo staff.
+        // Require a common vertical core and no lateral head on either plane.
+        if (staff.count() == 1
+                && top >= staff.top() + .3f * gap && bottom <= staff.bottom() - .12f * gap
+                && staff.top() >= gap && staff.bottom() + gap < height
+                && continuousRule(prepared, source, width, height, staff, left, right,
+                        (left + right) * .5f, (top + bottom) * .5f,
+                        Math.round(staff.top()), Math.round(staff.bottom()), true)) return true;
         float y = (top + bottom) * .5f;
         for (int x = right + 1; x <= right + .5f * gap; x++) {
             var a = openingRule(prepared, width, height, x, y, staff);

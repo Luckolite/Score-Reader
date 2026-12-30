@@ -114,4 +114,75 @@ public class StaffRestSilhouetteTest {
         notes.set(0,notes.get(0).withBeamAndStem(1,1,0));
         assertSame(rests,StaffRestSilhouette.repeatedQuarters(rests,notes,bars,image,image.clone(),W,H));
     }
+
+    @Test public void terminalHookRequiresTheSameQuarterOnBothPlanes() {
+        byte[] ink = patternedRests(0);
+        assertNotNull(StaffRestSilhouette.terminalTurn(ink, ink.clone(), W, H, 208, 122, GAP));
+        assertNull(StaffRestSilhouette.terminalTurn(ink, patternedRests(1), W, H, 208, 122, GAP));
+        assertNull(StaffRestSilhouette.terminalTurn(ink, patternedRests(2), W, H, 208, 122, GAP));
+        assertNull(StaffRestSilhouette.terminalTurn(ink, ink, W, H, 208, 122, GAP));
+    }
+
+    @Test public void splitQuarterNeedsTheLowerTurnAndBothLocalStaffFrames() {
+        byte[] gray = new byte[W * H];
+        Arrays.fill(gray, (byte) 237);
+        for (int y = 80; y <= 136; y += 14)
+            for (int dy = 0; dy < 2; dy++)
+                Arrays.fill(gray, (y + dy) * W + 12, (y + dy) * W + 427, (byte) 18);
+        for (int j = 0; j < 34; j++) {
+            int x = j < 8 ? 98 + j : j < 18 ? 106 - (j - 8) : j < 24 ? 96 + j - 18 : 98;
+            int radius = j < 4 || j > 30 ? 1 : j < 18 ? 4 : 3;
+            Arrays.fill(gray, (92 + j) * W + x - radius, (92 + j) * W + x + radius + 1, (byte) 12);
+        }
+        oval(gray, 98, 117, 6, 4);
+        byte[] dark = gray.clone();
+        for (int i = 0; i < dark.length; i++) if ((dark[i] & 255) > 150) dark[i] = (byte) 143;
+        assertEquals(108, StaffRestSilhouette.registeredQuarter(gray, dark, W, H, 100, 119, GAP), 1.2f);
+        assertTrue(Float.isNaN(StaffRestSilhouette.registeredQuarter(gray, gray, W, H, 100, 119, GAP)));
+        Arrays.fill(dark, (byte) 143);
+        assertTrue(Float.isNaN(StaffRestSilhouette.registeredQuarter(gray, dark, W, H, 100, 119, GAP)));
+    }
+
+    @Test public void narrowMasksNeedAnUnflaggedPairedPulseAndNoProtectedOwner() throws Exception {
+        int w = 520, h = 320;
+        byte[] paper = new byte[w * h];
+        Arrays.fill(paper, (byte) 234);
+        var c = Class.forName(OmrScoreInterpreter.class.getName()+"$Component").getDeclaredConstructors()[0];
+        var d = Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote").getDeclaredConstructors()[0];
+        c.setAccessible(true);
+        d.setAccessible(true);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("registeredQuarterColumns", List.class, List.class,
+                List.class, List.class, CompactRestArbitration.class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        List<Object> heads = new ArrayList<>(), joined = new ArrayList<>();
+        List<ScoreNoteEvent> events = new ArrayList<>();
+        for (int x = 70; x <= 400; x += 110) for (int staff = 0; staff < 2; staff++) {
+            if (staff == 1 && x == 70) continue;
+            int y = 62 + staff * 140;
+            for (int yy = y; yy < y + 55; yy++)
+                Arrays.fill(paper, yy * w + x - 11, yy * w + x - 8, (byte) 15);
+            var head = c.newInstance(295, x-10, x+10, y-8, y+8, (float)x, (float)y);
+            var event = new ScoreNoteEvent(0, x/(float)w, 6, staff, 2).withBeamAndStem(x == 70 ? 1 : 0, -1,
+                    x == 70 ? 0 : 1);
+            heads.add(head);
+            events.add(event);
+            joined.add(d.newInstance(event, head, 16f));
+        }
+        Object chip = c.newInstance(91, 54, 65, 90, 100, 60f, 95f);
+        var alias = new ScoreNoteEvent(0, .13f, 2, 0, 2).withBeamAndStem(0, 0, 1f);
+        heads.add(chip);
+        events.add(alias);
+        joined.add(d.newInstance(alias, chip, 16f));
+        var rests = List.of(new ScoreRestEvent(0, .13f, .61f, .12f, 1, 2, 1));
+        var raw = paper.clone();
+        method.invoke(null, joined, events, heads, rests, CompactRestArbitration.proved(List.of(chip)), paper, raw, w, h);
+        assertEquals(8, events.size());
+        var flagged = raw.clone();
+        for (int y = 96; y <= 112; y++) Arrays.fill(flagged, y*w+60, y*w+80, (byte) 15);
+        method.invoke(null, joined, events, heads, rests, CompactRestArbitration.empty(), paper, flagged, w, h);
+        assertEquals(8, events.size());
+        method.invoke(null, joined, events, heads, rests, CompactRestArbitration.empty(), paper, raw, w, h);
+        assertEquals(7, events.size());
+        assertEquals(0, events.get(0).beamCount());
+    }
 }

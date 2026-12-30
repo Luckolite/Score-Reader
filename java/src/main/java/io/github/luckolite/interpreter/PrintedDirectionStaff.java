@@ -215,6 +215,16 @@ final class PrintedDirectionStaff {
 
     private static final float[] NEARBY_RULE_OFFSETS = {0, -1, 1, -2, 2, -2.5f, 2.5f};
 
+    /** Require the same full staff at the written ledger step in both exposures. */
+    static boolean ledgerFrame(byte[] gray, byte[] raw, int w, int h, float x, float y, int step, float gap) {
+        float hint = y + step * .5f * gap;
+        var a = printedRules(gray, w, h, x, hint, gap);
+        if (a == null || Math.abs(a[0] - y - step * .5f * a[1]) > gap * .45f) return false;
+        var b = printedRules(raw, w, h, x, hint, gap);
+        return b != null && Math.abs(b[0] - y - step * .5f * b[1]) <= gap * .45f
+                && Math.abs(a[0] - b[0]) <= .16f * gap && Math.abs(a[1] - b[1]) <= .06f * gap;
+    }
+
     static float[] printedRules(
             byte[] gray, int width, int height, float x, float hint, float gap) {
         if (!FaintDirectionRails.valid(gray, width, height, x, hint, gap)) return null;

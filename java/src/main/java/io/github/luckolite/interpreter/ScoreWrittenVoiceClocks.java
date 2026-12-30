@@ -158,6 +158,42 @@ final class ScoreWrittenVoiceClocks {
         return melody == 2 && (moving == 1.5 || moving == 2) ? onset : Double.NaN;
     }
 
+    // Do not let uncertain stemless ink above a complete voice move its clock.
+    // Each lower attack must have its own stem, a full written quarter and
+    // regular spacing. Keep the upper evidence for its independent review.
+    static double separateQuarterLine(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        if (target.staffCount() != 1 || target.stemDirection() != -1 || beats < 3 || beats > 6
+                || voice.size() < beats + 2 || voice.size() > beats * 2) return Double.NaN;
+        int count = 0, lowUpper = Integer.MAX_VALUE, highLower = Integer.MIN_VALUE;
+        double onset = Double.NaN;
+        float first = 0, last = 0, shortest = 1, longest = 0;
+        for (var n : voice) {
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.beamCount() != 0 || n.augmentationDots() != 0
+                    || n.unbeamedDurationBeats() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.tiedFromPrevious()
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.articulations() != 0) return Double.NaN;
+            if (n.stemDirection() == 0) {
+                lowUpper = Math.min(lowUpper,n.staffStep());
+                continue;
+            }
+            if (n.stemDirection() != -1) return Double.NaN;
+            highLower = Math.max(highLower,n.staffStep());
+            float x = n.positionInMeasure();
+            if (count == 0) first = x;
+            else {
+                shortest = Math.min(shortest,x-last);
+                longest = Math.max(longest,x-last);
+            }
+            if (n == target) onset = count;
+            last = x;
+            count++;
+        }
+        if (count != beats || lowUpper-highLower < 4 || first > .24f || last < .68f
+                || shortest * beats < .55f || longest > 1.55f * shortest
+                || Math.abs(voice.get(0).positionInMeasure()-first) > .045f) return Double.NaN;
+        return onset;
+    }
+
     static double onsetBesideHold(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
         if (beats == 2 && voice.size() >= 8) {
             double onset = chordsUnderDottedHold(target, voice);
@@ -173,6 +209,8 @@ final class ScoreWrittenVoiceClocks {
             double onset = displacedHalfDyadOnset(target, voice);
             if (Double.isFinite(onset)) return onset;
         }
+        double line = separateQuarterLine(target, voice, beats);
+        if (Double.isFinite(line)) return line;
         return onsetBesideFullBarHold(target, voice, beats);
     }
 

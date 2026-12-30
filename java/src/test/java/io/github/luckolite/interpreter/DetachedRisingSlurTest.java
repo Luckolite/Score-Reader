@@ -142,4 +142,50 @@ public class DetachedRisingSlurTest {
             Arrays.fill(ink, y * W + X - 16, y * W + X + 1, (byte) 40);
         assertTrue(slurOwnsSingleBeam(ink, headY));
     }
+
+    private static byte[] lowerBow(boolean curved) {
+        var ink = new byte[224 * 224];
+        Arrays.fill(ink, (byte) 226);
+        for (int y = 92; y <= 155; y++) ink[y * 224 + 112] = 30;
+        for (int row : new int[]{92, 124})
+            for (int dy = -6; dy <= 6; dy++)
+                Arrays.fill(ink, (row + dy) * 224 + 112, (row + dy) * 224 + 130, (byte) 25);
+        for (int dx = -88; dx <= 88; dx++) {
+            int y = 155 + Math.round(.08f * dx + (curved ? .0015f * dx * dx : 0));
+            for (int dy = -2; dy <= 2; dy++) ink[(y + dy) * 224 + 112 + dx] = 30;
+        }
+        return ink;
+    }
+
+    private static boolean lowerDyad(byte[] a, byte[] b) throws Exception {
+        Class<?> owner = OmrScoreInterpreter.class;
+        var component = Class.forName(owner.getName() + "$Component").getDeclaredConstructors()[0];
+        var note = Class.forName(owner.getName() + "$DetectedNote");
+        var detected = note.getDeclaredConstructors()[0];
+        component.setAccessible(true);
+        detected.setAccessible(true);
+        var upper = component.newInstance(210, 112, 129, 86, 98, 120f, 92f);
+        var lower = component.newInstance(210, 112, 129, 118, 130, 120f, 124f);
+        var first = new ScoreNoteEvent(0, .7f, 1, 0, 1, 92f/224, false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+        var second = new ScoreNoteEvent(0, .7f, -3, 0, 1, 124f/224, false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+        var method = owner.getDeclaredMethod("downDyadArc", note, note,
+                byte[].class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, detected.newInstance(first, upper, 16f),
+                detected.newInstance(second, lower, 16f), new byte[a.length], a, b, 224, 224);
+    }
+
+    @Test public void sharedDownstemRequiresContinuousBowOnBothImages() throws Exception {
+        var arc = lowerBow(true);
+        assertTrue(lowerDyad(arc, arc.clone()));
+        assertFalse(lowerDyad(arc, arc));
+        assertFalse(lowerDyad(arc, lowerBow(false)));
+        var interrupted = arc.clone();
+        for (int y = 105; y <= 111; y++) interrupted[y * 224 + 112] = (byte) 226;
+        assertFalse(lowerDyad(arc, interrupted));
+        var beam = arc.clone();
+        for (int y = 141; y <= 150; y++)
+            Arrays.fill(beam, y * 224 + 112, y * 224 + 180, (byte) 25);
+        assertFalse(lowerDyad(arc, beam));
+    }
 }

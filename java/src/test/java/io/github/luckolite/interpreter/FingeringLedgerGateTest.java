@@ -53,4 +53,28 @@ public final class FingeringLedgerGateTest {
         assertEquals(0, retained(head(false, 248), head(false, 155), 14, 4));
         assertEquals(0, retained(head(false, 248), head(false, 155), 13, 1));
     }
+
+    private static byte[] ruled(int paper, int count) {
+        var plane = Arrays.copyOf(head(false, paper), W * 228);
+        Arrays.fill(plane, W * W, plane.length, (byte) paper);
+        for (int row = 0; row < count; row++) {
+            int y = Y + 40 + row * G;
+            Arrays.fill(plane, (y - 1) * W, (y + 1) * W, (byte) 30);
+        }
+        return plane;
+    }
+
+    private static int tilted(int count) {
+        var note = new ScoreNoteEvent(0, .5f, 13, 0, 2, (float) Y / 228, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 4);
+        var word = new PlayingTechniqueDetector.Word("3", .3f, .08f, .7f, .27f);
+        return FingeringAnnotationFilter.apply(List.of(word),
+                List.of(new PlayingTechniqueDetector.Staff(124, 188, G, 0, 2)),
+                List.of(new MeasureRegion(0, 1, 0, 1)), List.of(note), ruled(244, 5), ruled(155, count), W, 228).size();
+    }
+
+    @Test public void remoteEndNeedsBothLocalFrames() {
+        assertEquals(1, tilted(5));
+        assertEquals(0, tilted(3));
+    }
 }

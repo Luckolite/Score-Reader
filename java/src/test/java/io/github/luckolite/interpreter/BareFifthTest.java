@@ -135,4 +135,22 @@ public class BareFifthTest {
         rect(ink, X - 6, bottom - G * 2, 13, 2 * G);
         assertFalse(OmrScoreInterpreter.lowQuarterShape(ink, W, H, X, bottom, G));
     }
+
+    @Test public void unsupportedLowerVoiceNeedsBothTurnsAndClearMargins() {
+        Arrays.fill(ink, (byte) 255);
+        int bottom = 180;
+        for (int y = 0; y <= 4 * G; y += G) rect(ink, 0, bottom - y, W, 2);
+        for (int y = 0; y < G; y++)
+            rect(ink, X + 2 - y / 2, bottom - G * 2 + y, 5 + y / 2, 1);
+        assertFalse(OmrScoreInterpreter.lowerVoiceTurn(ink, W, H, X, bottom, G));
+        for (int y = 0; y < G; y++)
+            rect(ink, X - y / 2, bottom - G + y, 7 + y / 2, 1);
+        assertTrue(OmrScoreInterpreter.lowerVoiceTurn(ink, W, H, X, bottom, G));
+        var stemmed = ink.clone();
+        rect(stemmed, X + 5, bottom - G * 2, 2, G * 3);
+        assertFalse(OmrScoreInterpreter.lowerVoiceTurn(stemmed, W, H, X, bottom, G));
+        for (int y = 0; y < G; y++)
+            System.arraycopy(ink, (bottom - G + y) * W, ink, (bottom - 2 * G + y) * W, W);
+        assertFalse(OmrScoreInterpreter.lowerVoiceTurn(ink, W, H, X, bottom, G));
+    }
 }
