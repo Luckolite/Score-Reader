@@ -120,4 +120,33 @@ public class StackedHeadContourTest {
         assertArrayEquals(l, labels);
         assertArrayEquals(g, gray);
     }
+
+    @Test public void verifiedRuleCentersAThirdDespiteAnOuterInkNotch() throws Exception {
+        for (int y=112; y<144; y++) {
+            semanticWidth(y, y<119 ? 18 : 23);
+            int r = y==119 ? 6 : 11;
+            Arrays.fill(gray, y*W+200-r, y*W+201+r, (byte)30);
+        }
+        var owner = OmrScoreInterpreter.class;
+        var components = owner.getDeclaredMethod("findComponents", byte[].class, int.class, int.class, byte.class);
+        components.setAccessible(true);
+        var all = (List<?>) components.invoke(null, labels, W, H, (byte)2);
+        var staffType = Class.forName(owner.getName() + "$Staff");
+        var ctor = staffType.getDeclaredConstructor(float.class, float.class, float.class);
+        ctor.setAccessible(true);
+        var staff = ctor.newInstance(80f, 144f, 16f);
+        var track = staffType.getDeclaredField("pitchTrack");
+        track.setAccessible(true);
+        track.set(staff, StaffPitchTrack.fromVerifiedSamples(List.of(
+                new float[]{150,144,16}, new float[]{250,144,16})));
+        var split = owner.getDeclaredMethod("splitStackedHeads", byte[].class, byte[].class,
+                int.class, int.class, List.class, List.class);
+        split.setAccessible(true);
+        var heads = (List<?>) split.invoke(null, labels, gray, W, H, all, List.of(staff));
+        assertEquals(2, heads.size());
+        var center = heads.get(0).getClass().getDeclaredMethod("centerY");
+        center.setAccessible(true);
+        assertEquals(120, (float)center.invoke(heads.get(0)), 1);
+        assertEquals(136, (float)center.invoke(heads.get(1)), 1);
+    }
 }

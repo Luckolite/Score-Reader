@@ -37,6 +37,28 @@ public class ConfirmedCurvedPitchTest {
     }
 
     @Test
+    public void upperTrackNeedsConfirmedFlattening() {
+        byte[] paper = new byte[WIDTH*HEIGHT];
+        Arrays.fill(paper, (byte)225);
+        for (int j=0; j<5; j++) {
+            int start = (BOTTOM-j*GAP)*WIDTH;
+            Arrays.fill(paper, start+48, start+273, (byte)48);
+        }
+        int y = BOTTOM - GAP;
+        byte[] inclined = staff(0, false);
+        assertNull(StaffLocalRules.closingUpperTrack(inclined, inclined.clone(), WIDTH, HEIGHT, HEAD_X,
+                y, HEAD_X - 10, HEAD_X + 10, BOTTOM + GAP, GAP, .11f));
+        var phase = StaffLocalRules.closingUpperTrack(paper, paper.clone(), WIDTH, HEIGHT, HEAD_X,
+                y, HEAD_X - 10, HEAD_X + 10, BOTTOM + GAP, GAP, .11f);
+        assertNotNull(phase);
+        assertEquals(BOTTOM, phase[0], 1);
+        assertNull(StaffLocalRules.closingUpperTrack(paper, paper.clone(), WIDTH, HEIGHT, HEAD_X,
+                y, HEAD_X - 10, HEAD_X + 10, BOTTOM + GAP, GAP, .02f));
+        assertNull(StaffLocalRules.closingUpperTrack(paper, staff(GAP, false), WIDTH, HEIGHT, HEAD_X,
+                y, HEAD_X - 10, HEAD_X + 10, BOTTOM + GAP, GAP, .11f));
+    }
+
+    @Test
     public void bothRasterPlanesMustSupportFiveRulesOnBothSides() {
         byte[] source = staff(0, false);
         byte[] prepared = staff(0, false);
@@ -291,5 +313,27 @@ public class ConfirmedCurvedPitchTest {
             Arrays.fill(ink,row*WIDTH+x,row*WIDTH+x+2*GAP,(byte)18);
         assertFalse(StaffLocalRules.ruleOnlyDownstem(mask,ink,ink.clone(),WIDTH,HEIGHT,
                 HEAD_X,y,BOTTOM,GAP,stem,true));
+    }
+
+    @Test public void outwardDriftMustFitAllFiveRulesInBothImages() {
+        for (boolean opening : new boolean[]{true, false}) {
+            int x = opening ? 120 : 240;
+            byte[] ink = new byte[WIDTH * HEIGHT];
+            Arrays.fill(ink, (byte)235);
+            for (int col=8; col<WIDTH-8; col++) {
+                int base = BOTTOM + Math.round((col-x)*(opening ? -.104f : .052f));
+                for (int line=0; line<5; line++) {
+                    int p=(base-line*GAP)*WIDTH+col;
+                    ink[p]=ink[p+WIDTH]=32;
+                }
+            }
+            float y = BOTTOM - 1.5f * GAP;
+            assertNotNull(StaffLocalRules.curvedInteriorEdge(ink, ink.clone(), WIDTH, HEIGHT, x,
+                    y, x-10, x+10, BOTTOM-GAP, GAP, 0));
+            assertNull(StaffLocalRules.curvedInteriorEdge(ink, ink.clone(), WIDTH, HEIGHT, x,
+                    y, x-10, x+10, BOTTOM, GAP, 0));
+            assertNull(StaffLocalRules.curvedInteriorEdge(ink, new byte[ink.length], WIDTH, HEIGHT,
+                    x, y, x-10, x+10, BOTTOM-GAP, GAP, 0));
+        }
     }
 }

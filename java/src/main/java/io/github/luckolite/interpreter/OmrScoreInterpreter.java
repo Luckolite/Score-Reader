@@ -31248,11 +31248,17 @@ final class OmrScoreInterpreter {
                 }
             }
             // Ink along the intervening rule can fill the valley between two spaces.
-            if (!twoLobes && interior != null && componentHeight > staff.gap * 1.85f
-                    && componentHeight < staff.gap * 2.28f
+            // A thin fringe of a filled third can look like an entire head.
+            // Recheck both cores only at a verified crossing of the lower rule.
+            boolean unbalanced = twoLobes && gray != null && staff.pitchTrack != null
+                    && staff.pitchTrack.verifiedAt(component.centerX)
+                    && Math.min(upper.area, lower.area) < .3f * Math.max(upper.area, lower.area);
+            if ((!twoLobes && interior != null || unbalanced)
+                    && componentHeight > staff.gap * 1.85f && componentHeight < staff.gap * 2.28f
                     && component.maxX - component.minX + 1 <= staff.gap * 1.72f
                     && component.area > 2 * staff.gap * staff.gap
-                    && Math.abs(component.centerY - staff.bottom + staff.gap) < staff.gap * .28f) {
+                    && (unbalanced ? centeredOnLowerRule(component.centerY, staff.pitchTrack.at(component.centerX))
+                            : Math.abs(component.centerY - staff.bottom + staff.gap) < staff.gap * .28f)) {
                 int middle = (component.minY + component.maxY) / 2;
                 var a = componentSlice(labels, width, component, component.minY, middle, lineage);
                 var b = componentSlice(labels, width, component, middle + 1, component.maxY, lineage);
@@ -32450,6 +32456,10 @@ final class OmrScoreInterpreter {
             if ((gray[i] & 255) <= 150) dark++;
         }
         return heads * 4 <= size && dark * 3 <= size;
+    }
+
+    private static boolean centeredOnLowerRule(float y, float[] frame) {
+        return Math.abs(y - frame[0] + frame[1]) < frame[1] * .28f;
     }
 
     private static boolean filledThirdCore(byte[] labels, byte[] gray, int width, Component head, float gap) {
@@ -76651,11 +76661,28 @@ final class OmrScoreInterpreter {
             int width, int height, MeasureRegion measure, float[] nominal, RecoveredStaffHead recovered,
             boolean unpitched, List<Component> heads) {
         if (recovered != null) return new HeadFrames(recovered.phase, recovered.phase, false);
+        if (!unpitched && staff.index > 0 && staff.index + 1 < staff.count
+                && staff.pitchTrack != null && !staff.pitchTrack.verifiedAt(head.centerX)
+                && staff.clipped == null && staff.ledgerStepOffset == 0
+                && (head.centerX < width / 3f || head.centerX > width * 2f / 3)
+                && head.area >= .55f * staff.gap * staff.gap) {
+            var local = StaffLocalRules.curvedInteriorEdge(prepared, raw, width, height, head.centerX,
+                    head.centerY, head.minX, head.maxX, nominal[0], nominal[1], staff.pitchSlope);
+            if (local != null) return new HeadFrames(local, local, false);
+        }
         if (!unpitched && staff.count >= 3 && staff.index + 1 == staff.count
                 && staff.clipped == null && staff.ledgerStepOffset == 0
                 && head.centerX < width / 3f && head.area >= .4f * staff.gap * staff.gap) {
             var local = StaffLocalRules.recedingOpening(prepared, raw, width, height, head.centerX,
                     head.centerY, head.minX, head.maxX, nominal[0], staff.gap);
+            if (local != null) return new HeadFrames(local, local, false);
+        }
+        if (!unpitched && staff.count > 1 && staff.index == 0 && staff.clipped == null
+                && staff.ledgerStepOffset == 0 && head.centerX > width * .65f
+                && measure.right() * width - head.centerX < 10 * staff.gap
+                && head.area >= .6f * staff.gap * staff.gap) {
+            var local = StaffLocalRules.closingUpperTrack(prepared, raw, width, height,
+                    head.centerX, head.centerY, head.minX, head.maxX, nominal[0], nominal[1], staff.pitchSlope);
             if (local != null) return new HeadFrames(local, local, false);
         }
         if (!unpitched && staff.count == 2 && staff.pitchSlope < -.025f
@@ -78616,13 +78643,54 @@ final class OmrScoreInterpreter {
         return bows;
     }
 
+    // Printed flags can fan out across several pixels. Keep every connected
+    // symbol path through the bow so a dark edge cannot divert the trace.
+    private static boolean broadFlagReturn(byte[] labels, byte[] gray, byte[] raw, int width,
+            Component head, Component dot, float gap, int top, int edge) {
+        int radius = Math.round(.35f * gap);
+        int left = head.maxX - radius, right = Math.min(width - 1, head.maxX + Math.round(1.45f * gap));
+        if (left < 0 || dot.minX < left || dot.maxX > right) return false;
+        // With gap <= 24 the search spans at most 44 pixels.
+        long paths = 0;
+        for (int x = dot.minX; x <= dot.maxX; x++) paths |= 1L << (x - left);
+        int tip = Math.round(dot.centerY), broad = 0;
+        for (int y = tip; y >= top; y--) {
+            if (y < tip) paths |= (paths << 1) | (paths >>> 1);
+            long next = 0;
+            for (int x = left; x <= right; x++) {
+                long bit = 1L << (x - left);
+                int at = y * width + x;
+                if ((paths & bit) != 0 && labels[at] == OmrMeasurePostProcessor.SYMBOL
+                        && Math.max(gray[at] & 255, raw[at] & 255) < 145) next |= bit;
+            }
+            if ((next & (next << 1)) != 0) broad++;
+            if (y == Math.round(head.centerY - 1.5f * gap))
+                next &= -1L << (radius + Math.round(.8f * gap));
+            if (next == 0) return false;
+            paths = next;
+        }
+        if (broad < .85f * (tip - top + 1)) return false;
+        for (int x = left; x <= Math.min(right, head.maxX + 1); x++) {
+            if ((paths & (1L << (x - left))) == 0) continue;
+            int stem = 0, ink = 0;
+            for (int y = top; y <= edge; y++) {
+                int at = y * width + x;
+                if (Math.max(gray[at] & 255, raw[at] & 255) >= 200) continue;
+                ink++;
+                if (y >= edge - .9f * gap && labels[at] == OmrMeasurePostProcessor.STEM_OR_REST) stem++;
+            }
+            if (stem >= .6f * gap && ink >= 2f * gap) return true;
+        }
+        return false;
+    }
+
     // At a staff rule, a dark-core threshold can sever the tip of an eighth
     // flag. Follow only continuous, jointly printed symbol ink back to the
     // head's own upstem. A detached mark or a competing stroke stays separate.
     private static boolean returningFlagTip(byte[] labels, byte[] gray, byte[] raw, int width, int height,
             Component head, Component dot, float gap) {
         if (!(gap >= 5 && gap <= 24) || dot.area > .10f * gap * gap
-                || dot.maxX - dot.minX > .35f * gap || dot.maxY - dot.minY > .35f * gap
+                || dot.maxX - dot.minX > .45f * gap || dot.maxY - dot.minY > .45f * gap
                 || dot.centerY > head.centerY - .2f * gap || dot.centerY < head.centerY - .8f * gap
                 || dot.centerX < head.maxX + .35f * gap || dot.centerX > head.maxX + 1.2f * gap
                 || !sameRaster(gray, raw) || !sameRaster(gray, labels)
@@ -78630,6 +78698,9 @@ final class OmrScoreInterpreter {
         int top = Math.round(head.centerY - 3 * gap);
         int edge = Math.round(head.centerY - .65f * gap);
         if (top < 0 || head.maxX < 2 || dot.maxY >= height || dot.maxX + 1 >= width) return false;
+        if (gap >= 10 && broadFlagReturn(labels, gray, raw, width, head, dot, gap, top, edge)) return true;
+        if (dot.maxX - dot.minX > .35f * gap
+                || dot.maxY - dot.minY > .35f * gap) return false;
         // At higher resolution a staff stripe can divide the returning
         // arc into several symbol runs. Require the full outward bow,
         // continuous ink in both planes and a separate supporting shaft.
@@ -104275,7 +104346,8 @@ final class OmrScoreInterpreter {
                     || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
                     || n.tiedFromPrevious() || n.crossStaffBeam() || n.tupletDivisor() != 1
                     || n.stemDirection() > 0 || n.augmentationDots() != 0 || n.articulations() != 0
-                    || n.beamCount() != 0 || n.unbeamedDurationBeats() != 1
+                    || !(n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                            || n.beamCount() == 2 && n.unbeamedDurationBeats() == 0)
                     || n.followingRestBeats() > .5 || n.positionInMeasure() < .55f) continue;
             var bar = bars.get(m);
             float span = (bar.right() - bar.left()) * w;
@@ -104321,7 +104393,9 @@ final class OmrScoreInterpreter {
             }
             if (conflict) continue;
             if (terminal == null) {
-                if (n.followingRestBeats() != 0) continue;
+                // A broken returning flag can be counted as two bands. Only
+                // override that reading beside a confirmed printed eighth rest.
+                if (n.beamCount() != 0 || n.followingRestBeats() != 0) continue;
                 terminal = closingEighthCrop(gray, raw, w, h, bar, n, x + Math.round(distance),
                         y + gap * n.staffStep() * .5f, gap);
                 if (terminal == null) continue;

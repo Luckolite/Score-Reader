@@ -675,8 +675,117 @@ final class UnisonPhraseInk {
                 }
             }
         }
-        return changed == null ? notes : changed;
+        return dividedBeams(changed == null ? notes : changed, bars, gray, raw, w, h);
     }
+
+    // A shorter lower beam can start under an independent, longer upper one.
+    // Resolve the owners before shared-column timing merges their values.
+    static List<ScoreNoteEvent> dividedBeams(List<ScoreNoteEvent> notes, List<MeasureRegion> bars,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw) return notes;
+        var rows = new HashMap<Row, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffIndex() > 0 && n.staffIndex()+1 < n.staffCount())
+                rows.computeIfAbsent(new Row(n.measureIndex(), n.staffIndex()), k -> new ArrayList<>()).add(i);
+        }
+        ArrayList<ScoreNoteEvent> edited = null;
+        for (var entry : rows.entrySet()) {
+            var ids = entry.getValue();
+            int bar = entry.getKey().measure();
+            if (ids.size() < 5 || bar < 0 || bar >= bars.size()) continue;
+            ids.sort(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var m = bars.get(bar);
+            float span = (m.right()-m.left())*w;
+            for (int k = 0; k+4 < ids.size(); k++) {
+                int up = ids.get(k), down = ids.get(k+1), next = ids.get(k+2);
+                if (notes.get(up).pageY() > notes.get(down).pageY()) {
+                    int swap = up; up = down; down = swap;
+                }
+                var a = notes.get(up);
+                var b = notes.get(down);
+                var c = notes.get(next);
+                if (c.beamCount() != 2 || c.stemDirection() != -1 || a.stemDirection() != 1
+                        || a.staffStep()-b.staffStep() != 2 || c.staffStep() != b.staffStep()-1
+                        || a.beamCount() < 1 || a.beamCount() > 2 || b.beamCount() < 1 || b.beamCount() > 2
+                        || b.stemDirection() == -1 && b.beamCount() == 2 && a.beamCount() == 1) continue;
+                float g = (b.pageY()-a.pageY())*h;
+                if (g < 9 || g > 24 || Math.abs(a.positionInMeasure()-b.positionInMeasure())*span > .3f*g)
+                    continue;
+                boolean plain = true;
+                for (int i = k; i <= k+4; i++) {
+                    var n = notes.get(ids.get(i));
+                    if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.augmentationDots() != 0
+                            || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tupletDivisor() != 1
+                            || n.crossStaffBeam() || n.articulations() != 0) plain = false;
+                }
+                if (!plain) continue;
+                int hi = ids.get(k+3), lo = ids.get(k+4);
+                if (notes.get(hi).pageY() > notes.get(lo).pageY()) {
+                    int swap = hi; hi = lo; lo = swap;
+                }
+                var d = notes.get(hi);
+                var e = notes.get(lo);
+                float x = m.left()*w+b.positionInMeasure()*span;
+                float cx = m.left()*w+c.positionInMeasure()*span;
+                float end = m.left()*w+d.positionInMeasure()*span;
+                if (d.beamCount() != 1 || d.stemDirection() != 1 || e.stemDirection() != 1
+                        || e.beamCount() > 1 || d.staffStep() <= a.staffStep() || e.staffStep() >= c.staffStep()
+                        || Math.abs(d.positionInMeasure()-e.positionInMeasure())*span > .3f*g
+                        || cx-x < 3*g || cx-x > 7*g || Math.abs((cx-x)-(end-cx)) > g
+                        || x < 2*g || end+2*g >= w || b.pageY()*h < 7*g || b.pageY()*h+5*g >= h) continue;
+                if (!dividedInk(gray, w, h, x, b.pageY()*h, cx, c.pageY()*h, end, d.pageY()*h, g)
+                        || !dividedInk(raw, w, h, x, b.pageY()*h, cx, c.pageY()*h, end, d.pageY()*h, g)) continue;
+                if (edited == null) edited = new ArrayList<>(notes);
+                edited.set(up, a.withBeamAndStem(1, 1, 0));
+                edited.set(down, b.withBeamAndStem(2, -1, 0));
+                edited.set(lo, e.withBeamAndStem(1, 1, 0));
+            }
+        }
+        return edited == null ? notes : edited;
+    }
+
+    private static boolean dividedInk(byte[] ink, int w, int h, float x, float y, float cx, float cy,
+            float end, float ey, float g) {
+        if (Math.abs(cy-y) > g || Math.abs(ey-y) > 2.5f*g
+                || !joinedShaft(ink,w,x,y,y+1.85f*g,g,-1)
+                || !joinedShaft(ink,w,cx,cy,y+1.85f*g,g,-1)
+                || !joinedShaft(ink,w,x,y-3.8f*g,y-g,g,1)
+                || !joinedShaft(ink,w,end,y-3.8f*g,ey,g,1)) return false;
+        int lower = 0, upper = 0;
+        for (int i = 1; i <= 5; i++) {
+            int u = Math.round(x-.62f*g+(cx-x)*(.125f+i*.125f));
+            int v = Math.round(x+.62f*g+(end-x)*i/6);
+            if (dividedBands(ink,w,h,u,y+1.1f*g,y+4*g,g,2)) lower++;
+            if (dividedBands(ink,w,h,v,y-6*g,y-2.7f*g,g,1)) upper++;
+        }
+        return lower >= 4 && upper >= 4;
+    }
+
+    private static boolean dividedBands(byte[] ink, int w, int h, int x, float top, float bottom,
+            float gap, int expected) {
+        int first = Math.round(top), last = Math.round(bottom);
+        int darkest = 255, paper = 0;
+        for (int row=first; row<=last; row++) {
+            int tone = ink[row*w+x]&255;
+            darkest = Math.min(darkest, tone);
+            paper = Math.max(paper, tone);
+        }
+        if (paper - darkest < 42) return false;
+        int threshold = darkest + (paper - darkest) * 2 / 5;
+        int run = 0, bands = 0;
+        for (int row=first; row<=last+1; row++) {
+            if (row<=last && (ink[row*w+x]&255) < threshold) run++;
+            else {
+                if (run > .92f*gap) return false;
+                if (run >= .38f*gap) bands++;
+                run = 0;
+            }
+        }
+        return bands == expected;
+    }
+
+
 
     private static boolean smallCompanion(byte[] ink, int w, int h, float x, float y, float gap) {
         if (x < 0 || x + 2.5f*gap >= w || y < gap || y + 2*gap >= h) return false;

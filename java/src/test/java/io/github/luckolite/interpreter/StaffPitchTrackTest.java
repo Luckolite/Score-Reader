@@ -278,6 +278,12 @@ public class StaffPitchTrackTest {
         assertEquals(1, yes.notes().get(1).beamCount());
         assertEquals(.5, yes.notes().get(1).followingRestBeats(), .001);
         assertSame(rests, yes.rests());
+        var split = java.util.List.of(notes.get(0), notes.get(1).withBeamAndStem(2, -1, 0));
+        var repaired = OmrScoreInterpreter.terminalBassReturns(split, rests, bars, rows,
+                flag, flag.clone(), 320, 200);
+        assertEquals(1, repaired.notes().get(1).beamCount());
+        assertSame(split, OmrScoreInterpreter.terminalBassReturns(split, java.util.List.of(), bars, rows,
+                flag, flag.clone(), 320, 200).notes());
         byte[] plain = flag.clone();
         for (int y=6; y<22; y++) {
             int p=(90+y)*320+180;

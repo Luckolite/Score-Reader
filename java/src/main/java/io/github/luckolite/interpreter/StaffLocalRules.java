@@ -25,6 +25,24 @@ final class StaffLocalRules {
                 : confirmedPhase(prepared, source, width, height, x, y, headLeft, headRight, floor, gap, 7.3f, nominalSlope);
     }
 
+    // A curved staff can flatten or reverse before the right barline.
+    // Require a five-rule fit in both planes that disagrees with the tangent.
+    static float[] closingUpperTrack(byte[] prepared, byte[] raw, int w, int h, float x, float y,
+            int left, int right, float floor, float gap, float slope) {
+        float phase = 2 * (floor - y) / gap;
+        int prior = Math.round(phase);
+        boolean edge = prior == 7 && phase >= 7.25f && phase < 7.5f && slope < 0;
+        if (!edge && !(slope >= .075f && prior >= 0 && prior <= 8)) return null;
+        var fit = confirmedCurvedPhase(prepared, raw, w, h, x, y, left, right, floor, gap, slope);
+        if (fit == null || !Float.isFinite(fit.slope()) || Math.abs(fit.gap()-gap) > .09f*gap) return null;
+        int step = Math.round(2 * (fit.bottom()-y) / fit.gap());
+        if (edge) {
+            if (step != 8 || fit.slope() < .025f || fit.bottom() <= floor) return null;
+        } else if (step != prior - 2 || slope - fit.slope() < .065f
+                || Math.abs(floor - fit.bottom() - gap) > .22f * gap) return null;
+        return new float[]{fit.bottom(), fit.gap()};
+    }
+
     // The opening of a curved bass staff can sit several spaces below its
     // extrapolated track. Verify a complete widening five-rule group in both
     // images. Keep a single narrow search and reject flat or marginal fits.
@@ -45,6 +63,23 @@ final class StaffLocalRules {
         int step = Math.round(2*(fit.bottom() - y)/fit.gap());
         if (step < 0 || step > 9) return null;
         return new float[]{fit.bottom(), fit.gap()};
+    }
+
+    // A bowed middle staff can drop by one rule relative to its extrapolated
+    // track. The edge fit must slope outwards on both sides of the head.
+    static float[] curvedInteriorEdge(byte[] prepared, byte[] raw, int w, int h, float x, float y,
+            int left, int right, float floor, float gap, float slope) {
+        if (prepared == raw || prepared == null || raw == null || prepared.length != (long) w*h
+                || raw.length != prepared.length || !(gap >= 9 && gap <= 26)
+                || floor - y < -gap || floor - y > 3*gap) return null;
+        boolean opening = x < w * .5f;
+        var fit = confirmedPhase(prepared, raw, w, h, x, y, left, right,
+                floor, gap, opening ? 3.6f : 8f, opening ? 0 : slope);
+        if (fit == null || !(opening ? fit.slope() <= -.05f : fit.slope() >= .03f)
+                || Math.abs(fit.gap() - gap) > .08f * gap
+                || Math.abs(fit.bottom() - floor - gap) > .25f * gap) return null;
+        int step = Math.round(2 * (fit.bottom() - y) / fit.gap());
+        return step >= 0 && step <= 8 ? new float[]{fit.bottom(), fit.gap()} : null;
     }
 
     private static CurvedPhase confirmedPhase(byte[] prepared, byte[] source, int width, int height,

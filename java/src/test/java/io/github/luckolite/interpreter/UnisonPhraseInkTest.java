@@ -43,6 +43,40 @@ public class UnisonPhraseInkTest {
         return g;
     }
 
+    @Test
+    public void separateBeamsNeedBothShaftPairsAndBothLowerRails() {
+        byte[] paper = new byte[W*H];
+        Arrays.fill(paper, (byte) 220);
+        for (int y = 230; y <= 300; y++) {
+            paper[y*W+172] = 0;
+            if (y <= 290) paper[y*W+372] = 0;
+            if (y <= 242) Arrays.fill(paper, y*W+172, y*W+373, (byte) 0);
+        }
+        for (int y = 320; y <= 380; y++) {
+            paper[y*W+148] = 0;
+            if (y >= 330) paper[y*W+248] = 0;
+            if (y >= 350 && y <= 361 || y >= 368) Arrays.fill(paper, y*W+148, y*W+249, (byte) 0);
+        }
+        List<ScoreNoteEvent> attacks = new ArrayList<>();
+        int[] xs = {160, 160, 260, 360, 360};
+        int[] ys = {300, 320, 330, 290, 340};
+        for (int i = 0; i < xs.length; i++)
+            attacks.add(new ScoreNoteEvent(0, xs[i]/(float)W, (310-ys[i])/10, 1, 3, ys[i]/(float)H,
+                    false, 0, i <= 2 ? 2 : 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0)
+                    .withStemDirection(i == 2 ? -1 : 1));
+        var bars = List.of(new MeasureRegion(0,1,.3f,.8f));
+        var resolved = UnisonPhraseInk.dividedBeams(attacks, bars, paper, paper.clone(), W, H);
+        assertEquals(1, resolved.get(0).beamCount());
+        assertEquals(-1, resolved.get(1).stemDirection());
+        assertEquals(2, resolved.get(1).beamCount());
+        byte[] missing = paper.clone();
+        for (int y = 350; y <= 361; y++) Arrays.fill(missing, y*W+149, y*W+248, (byte) 220);
+        assertSame(attacks, UnisonPhraseInk.dividedBeams(attacks, bars, paper, missing, W, H));
+        missing = paper.clone();
+        for (int y = 330; y <= 349; y++) missing[y*W+248] = (byte) 220;
+        assertSame(attacks, UnisonPhraseInk.dividedBeams(attacks, bars, paper, missing, W, H));
+    }
+
     @Test public void bothHollowHeadsAndStemsCloseTheBar() {
         var q = UnisonPhraseInk.apply(phrase(false), null, ink(false), W, H, STAFFS);
         for (int base : new int[]{0,6}) {

@@ -254,4 +254,31 @@ public class FlagStemDotOwnershipTest {
         for (int y = 72; y < 82; y++) raw[y * W + X - 1] = (byte) 255;
         assertEquals(false, method.invoke(null, labels, ink, raw, W, H, head, dot, G));
     }
+    @Test public void broadFlagFollowsTheConnectedBowNotTheDarkestPixel() throws Exception {
+        byte[] labels = new byte[W * H], ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 60; y <= 102; y++) {
+            labels[y * W + X - 2] = OmrMeasurePostProcessor.STEM_OR_REST;
+            ink[y * W + X - 2] = 90;
+            int x = X - 2 + Math.min(y - 60, 13 + (100 - y) / 3);
+            for (int k = -1; k <= 1; k++) {
+                labels[y * W + x + k] = OmrMeasurePostProcessor.SYMBOL;
+                ink[y * W + x + k] = 95;
+            }
+        }
+        Object head = IncomingTieGridScenes.make("Component", 200, X - 20, X, 97, 119, X - 10f, 108f);
+        Object dot = IncomingTieGridScenes.make("Component", 14, X + 9, X + 13, 96, 102, X + 11f, 99f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("returningFlagTip", byte[].class,
+                byte[].class, byte[].class, int.class, int.class, head.getClass(), dot.getClass(), float.class);
+        method.setAccessible(true);
+        byte[] raw = ink.clone();
+        assertTrue((boolean) method.invoke(null, labels, ink, raw, W, H, head, dot, G));
+        Arrays.fill(raw, 94 * W + X + 6, 94 * W + X + 20, (byte) 255);
+        assertFalse((boolean) method.invoke(null, labels, ink, raw, W, H, head, dot, G));
+        byte[] crossed = labels.clone();
+        Arrays.fill(crossed, 94 * W + X + 6, 94 * W + X + 20, OmrMeasurePostProcessor.STAFF);
+        assertFalse((boolean) method.invoke(null, crossed, ink, ink.clone(), W, H, head, dot, G));
+        for (int y = 75; y <= 98; y++) labels[y * W + X - 2] = 0;
+        assertFalse((boolean) method.invoke(null, labels, ink, ink.clone(), W, H, head, dot, G));
+    }
 }
