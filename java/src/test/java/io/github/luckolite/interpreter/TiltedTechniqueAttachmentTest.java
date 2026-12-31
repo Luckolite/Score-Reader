@@ -51,4 +51,23 @@ public class TiltedTechniqueAttachmentTest {
         assertTrue(
                 detect(List.of(note(.1f, 2, 248), note(.4f, 5, 259), note(.7f, 8, 248))).isEmpty());
     }
+
+    private static List<ScoreTechniqueChange> raisedArco(ScoreNoteEvent head, float bottom) {
+        return PlayingTechniqueDetector.detect(
+                List.of(new PlayingTechniqueDetector.Word("arco.", .16f, bottom - .02f, .2f, bottom)),
+                List.of(new PlayingTechniqueDetector.Staff(200, 240, 10, 0, 1)),
+                List.of(new MeasureRegion(.1f, .8f, .14f, .31f)), List.of(head), 1000, 1000);
+    }
+
+    @Test
+    public void elevatedArcoRequiresTheLedgerHeadUnderItsCaption() {
+        var changes = raisedArco(note(.1f, 14, 240), .145f);
+        assertEquals(1, changes.size());
+        assertEquals(ScoreTechniqueChange.ARCO, changes.get(0).technique());
+        assertEquals(.1f, changes.get(0).positionInMeasure(), .0001f);
+        assertTrue(raisedArco(note(.4f, 14, 240), .145f).isEmpty());
+        assertTrue(raisedArco(note(.1f, 8, 240), .145f).isEmpty());
+        assertTrue(raisedArco(note(.1f, 14, 240), .11f).isEmpty());
+        assertTrue(raisedArco(note(.1f, 20, 240), .145f).isEmpty());
+    }
 }

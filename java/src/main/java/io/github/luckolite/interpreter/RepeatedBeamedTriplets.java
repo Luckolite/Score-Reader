@@ -18,7 +18,7 @@ final class RepeatedBeamedTriplets {
     // Two quarter beats can carry twelve sixteenths under implied triplets.
     // Require two separate packets of six, or four triplets, in the actual ink.
     private static int twoBeatPackets(List<ScoreNoteEvent> notes, List<Integer> ids, MeasureRegion bar,
-            byte[] gray, int width, int height) {
+            byte[] gray, int width, int height, List<Packet> packets) {
         float gap = (bar.bottom() - bar.top()) * height / 8.2f;
         if (gap < 9 || gap > 32) return -1;
         float[] x = new float[ATTACKS], y = new float[ATTACKS];
@@ -50,7 +50,7 @@ final class RepeatedBeamedTriplets {
             }
             if (count <= 4) firstPacket++;
         }
-        if (count != 10 && count != ATTACKS || !changed || ids.size() > 2 * count
+        if (count != 10 && count != ATTACKS || !changed && packets == null || ids.size() > 2 * count
                 || notes.get(ids.get(0)).positionInMeasure() > .2f
                 || notes.get(ids.get(ids.size() - 1)).positionInMeasure() < .86f) return -1;
         boolean mixed = count == 10;
@@ -91,8 +91,88 @@ final class RepeatedBeamedTriplets {
             }
             if (center >= 0) joins |= 1 << i;
         }
-        if (mixed) return joins == 0b11111_0_111 ? firstPacket : -1;
-        return joins == 0b11111_0_11111 || joins == 0b11_0_11_0_11_0_11 ? 0 : -1;
+        if (mixed ? joins != 0b11111_0_111
+                : joins != 0b11111_0_11111 && joins != 0b11_0_11_0_11_0_11) return -1;
+        if (packets != null) packets(packets, ids, count, joins);
+        return !changed ? -1 : mixed ? firstPacket : 0;
+    }
+
+    private record Packet(List<Integer> owners, List<Integer> bridges) {}
+
+    // A blurred secondary can remain optically distinct even though thresholding
+    // joined it to the primary. Carry the verified joins into the source instead
+    // of deriving new ones from the corrected durations. A chord needs its own
+    // shaft proof and cannot be assigned by ordering the heads.
+    private static void packets(List<Packet> out, List<Integer> ids, int count, int joins) {
+        if (ids.size() != count) return;
+        int first = 0;
+        for (int i = 0; i < count; i++) {
+            if ((joins & (1 << i)) != 0) continue;
+            out.add(new Packet(ids.subList(first, i + 1), java.util.Collections.nCopies(i - first, 3)));
+            first = i + 1;
+        }
+    }
+
+    // Replace only ordered, compatible fragments within one proved packet.
+    // Detached flags, hooks, competing columns and stronger levels stay intact.
+    private static ScoreBeamSource projectPackets(ScoreBeamSource source, List<Packet> packets) {
+        if (packets.isEmpty()) return source;
+        int page = -1;
+        var origins = source.noteOrigins();
+        var seen = new java.util.HashSet<ScoreBeamSource.Anchor>();
+        for (var origin : origins) if (origin.isPresent()) {
+            var anchor = origin.get();
+            if (!seen.add(anchor) || page >= 0 && anchor.pageIndex() != page) return source;
+            page = anchor.pageIndex();
+        }
+        if (page < 0) return source;
+        var byAnchor = new java.util.HashMap<ScoreBeamSource.Anchor, Packet>();
+        var slots = new java.util.HashMap<ScoreBeamSource.Anchor, Integer>();
+        for (var packet : packets) for (int i = 0; i < packet.owners().size(); i++) {
+            var a = origins.get(packet.owners().get(i)).orElse(null);
+            if (a != null) {
+                byAnchor.put(a, packet);
+                slots.put(a, i);
+            }
+        }
+        var blocked = new java.util.HashSet<Packet>();
+        for (var column : source.detachedColumns())
+            for (var a : column.members()) blocked.add(byAnchor.get(a));
+        var replace = new java.util.HashMap<String, Packet>();
+        for (var group : source.groups()) {
+            var first = group.columns().get(0).members().get(0);
+            var packet = byAnchor.get(first);
+            int offset = slots.getOrDefault(first, -1);
+            boolean compatible = packet != null && group.hooks().isEmpty() && group.tupletMark() == null;
+            for (int j = 0; compatible && j < group.columns().size(); j++) {
+                var members = group.columns().get(j).members();
+                var a = members.get(0);
+                compatible = members.size() == 1 && byAnchor.get(a) == packet && slots.get(a) == offset + j
+                        && (j == 0 || (group.bridges().get(j - 1) & ~packet.bridges().get(offset + j - 1)) == 0);
+            }
+            if (compatible && !group.bridges().equals(packet.bridges())) replace.put(group.id(), packet);
+            else for (var column : group.columns())
+                for (var a : column.members()) blocked.add(byAnchor.get(a));
+        }
+        var recovered = new ArrayList<ScoreBeamSource.Group>();
+        var ids = new java.util.HashSet<String>();
+        for (var group : source.groups()) ids.add(group.id());
+        for (var packet : packets) {
+            if (blocked.contains(packet)) continue;
+            String id = "printed-packet:" + page + ":" + packet.owners().get(0);
+            if (!ids.add(id)) return source;
+            var columns = new ArrayList<ScoreBeamSource.Column>();
+            for (int owner : packet.owners())
+                columns.add(new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(page, owner))));
+            recovered.add(new ScoreBeamSource.Group(id, columns, packet.bridges(), List.of()));
+        }
+        if (recovered.isEmpty()) return source;
+        var retained = source.groups().stream().filter(g -> !replace.containsKey(g.id())
+                || blocked.contains(replace.get(g.id()))).toList();
+        var base = new ScoreBeamSource(retained, source.detachedColumns(), origins);
+        var result = PrintedBeamSource.supplement(base,
+                ScoreBeamSource.capture(page, origins.size(), recovered, List.of()), page);
+        return result.groups().size() == retained.size() + recovered.size() ? result : source;
     }
 
     // Blurred beams may form one solid binary strip. Both dark rails must
@@ -219,6 +299,8 @@ final class RepeatedBeamedTriplets {
         var sortedByX = Comparator.comparingDouble((Integer i) -> notes.get(i).positionInMeasure());
         var withRest = new BitSet();
         List<ScoreRestEvent> released = null;
+        var packets = notes.size() <= 4096 && score.beamSource().noteOrigins().size() == notes.size()
+                ? new ArrayList<Packet>() : null;
         for (var rest : score.rests()) withRest.set(rest.measureIndex());
         List<ScoreNoteEvent> result = notes;
         int[] marks = new int[bars.size()];
@@ -237,6 +319,10 @@ final class RepeatedBeamedTriplets {
                 if (rest != null) {
                     if (released == null) released = new ArrayList<>(score.rests());
                     released.add(rest);
+                    if (packets != null) {
+                        packets.add(new Packet(indices.subList(0, 6), List.of(3, 3, 3, 3, 3)));
+                        packets.add(new Packet(indices.subList(6, 9), List.of(3, 1)));
+                    }
                     if (result == notes) result = new ArrayList<>(notes);
                     for (int k = 0; k < indices.size(); k++) {
                         int i = indices.get(k);
@@ -252,7 +338,7 @@ final class RepeatedBeamedTriplets {
                     && indices.size() >= 10 && indices.size() <= 2 * ATTACKS
                     && !withRest.get(m) && bars.get(m).cadenceQuarterBeats() == 0) {
                 indices.sort(sortedByX);
-                int start = twoBeatPackets(notes, indices, bars.get(m), gray, width, height);
+                int start = twoBeatPackets(notes, indices, bars.get(m), gray, width, height, packets);
                 if (start >= 0) {
                     if (result == notes) result = new ArrayList<>(notes);
                     for (int index = start; index < indices.size(); index++) {
@@ -289,6 +375,10 @@ final class RepeatedBeamedTriplets {
             for (int m = first; m <= last; m++)
                 for (int i : ordered.get(m)) result.set(i, notes.get(i).withTupletRatio(3, 2));
             first = last;
+        }
+        if (packets != null && !packets.isEmpty()) {
+            var source = projectPackets(score.beamSource(), packets);
+            if (source != score.beamSource()) score = score.withBeamSource(source);
         }
         if (released != null) {
             // Append so all pre-existing rest owners retain their source ordinals.

@@ -14,13 +14,17 @@ public class FirstLedgerSpaceTest {
     private static final int W = 300, H = 240, X = 150, Y = 166;
 
     private static int step(int gap, boolean space, Ink mark) throws Exception {
+        return step(gap, space, mark, 1.3f, 1.3f);
+    }
+
+    private static int step(int gap, boolean space, Ink mark, float phase, float printed) throws Exception {
         int rx = Math.round(.6f * gap), ry = Math.round(.42f * gap);
-        float bottom = Y - 1.3f * gap;
+        float bottom = Y - phase * gap;
         byte[] gray = new byte[W * H];
         Arrays.fill(gray, (byte)245);
         for (int k = 0; k < 5; k++)
             for (int j = X - 4 * gap; j <= X + 4 * gap; j++)
-                gray[(Math.round(bottom) - k * gap) * W + j] = 20;
+                gray[(Math.round(Y - printed * gap) - k * gap) * W + j] = 20;
         for (int i = -ry; i <= ry; i++)
             for (int j = -rx; j <= rx; j++)
                 if (i * i * rx * rx + j * j * ry * ry <= rx * rx * ry * ry)
@@ -138,5 +142,14 @@ public class FirstLedgerSpaceTest {
         assertEquals(-4, crowded(false, true, false));
         assertEquals(-4, crowded(true, false, false));
         assertEquals(-4, crowded(true, true, true));
+    }
+
+    @Test public void firstLedgerInsideBiasedFrameNeedsIndependentStaffEdge() throws Exception {
+        for (int gap : new int[]{12, 16, 20, 24}) {
+            assertEquals(-2, step(gap, false, Ink.NEIGHBOR, .74f, 1f));
+            assertEquals(-1, step(gap, false, Ink.NEIGHBOR, .74f, .74f));
+            for (var other : new Ink[]{Ink.NONE, Ink.LONG_RULE, Ink.BRIDGE, Ink.TIPS, Ink.ARC})
+                assertEquals(-1, step(gap, false, other, .74f, 1f));
+        }
     }
 }

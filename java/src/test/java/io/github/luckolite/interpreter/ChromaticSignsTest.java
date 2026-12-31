@@ -101,4 +101,64 @@ public class ChromaticSignsTest {
         assertEquals(0,result.notes().get(9).writtenAccidental());
         assertEquals(1,marks.size());
     }
+
+    private static ScoreNoteEvent oneStaff(int m,int x,int step,int sign) {
+        return new ScoreNoteEvent(m,x/(float)W,step,0,1,(144-8*step)/(float)H,false,0,1,sign,0)
+                .withStemDirection(-1);
+    }
+
+    private void detachedSign(int x,int y) {
+        Arrays.fill(ink,(byte)255);
+        rectangle(labels,x-6,y-20,13,33,OmrMeasurePostProcessor.CLEF_OR_KEY);
+        rectangle(labels,x+3,y+14,5,10,OmrMeasurePostProcessor.SYMBOL);
+        rectangle(ink,x-7,y-20,5,32,0);
+        rectangle(ink,x+3,y-12,5,33,0);
+        for (int d:new int[]{-10,10}) rectangle(ink,x-5,y+d-2,12,5,0);
+    }
+
+    private ScorePageInterpretation chords(List<ScoreNoteEvent> notes,byte[] raw) {
+        var bar=new MeasureRegion(0,1,.04f,.8f);
+        var page=new ScorePageInterpretation(List.of(bar,bar),notes);
+        return ChromaticSigns.apply(page,List.of(new PlayingTechniqueDetector.Staff(80,144,16,0,1)),
+                labels,ink,raw,W,H,marks::add);
+    }
+
+    @Test public void detachedFootCancelsTheLowerPitchAndCarriesOnlyWithinTheBar() {
+        detachedSign(338,112);
+        var notes=List.of(oneStaff(0,270,4,1),oneStaff(0,360,4,1),oneStaff(0,360,7,2),
+                oneStaff(0,440,4,1),oneStaff(0,500,4,-1),oneStaff(1,180,4,2));
+        var result=chords(notes,ink.clone());
+        assertEquals(List.of(1,0,2,0,-1,2),result.notes().stream().map(ScoreNoteEvent::writtenAccidental).toList());
+        assertEquals(1,marks.size());
+        assertEquals(result.notes().get(1),marks.get(0).note());
+    }
+
+    @Test public void rejectsTwoFullShaftsAnUnconfirmedTailAndAnUnrelatedHead() {
+        detachedSign(338,112);
+        var notes=List.of(oneStaff(0,360,4,1),oneStaff(0,360,7,2));
+        var absent=ink.clone();
+        rectangle(absent,341,125,5,10,255);
+        assertEquals(notes,chords(notes,absent).notes());
+        var separate=List.of(notes.get(0),oneStaff(0,490,7,2));
+        assertEquals(separate,chords(separate,ink.clone()).notes());
+        rectangle(ink,341,92,5,32,0);
+        rectangle(ink,331,100,5,34,0);
+        assertEquals(notes,chords(notes,ink.clone()).notes());
+        assertTrue(marks.isEmpty());
+    }
+
+    @Test public void separatesAFlatAndNaturalAtTheSameDisplacedSecond() {
+        detachedSign(338,112);
+        var notes=List.of(oneStaff(0,360,3,2),oneStaff(0,360,4,2),oneStaff(0,445,3,2));
+        assertEquals(2,chords(notes,ink.clone()).notes().get(0).writtenAccidental());
+        marks.clear();
+        rectangle(labels,317,94,13,35,OmrMeasurePostProcessor.CLEF_OR_KEY);
+        rectangle(ink,318,94,4,33,0);
+        rectangle(ink,319,112,12,4,0);
+        rectangle(ink,327,114,4,8,0);
+        rectangle(ink,319,123,8,4,0);
+        var result=chords(notes,ink.clone());
+        assertEquals(List.of(-1,0,-1),result.notes().stream().map(ScoreNoteEvent::writtenAccidental).toList());
+        assertEquals(2,marks.size());
+    }
 }

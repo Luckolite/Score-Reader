@@ -75164,7 +75164,7 @@ final class OmrScoreInterpreter {
                 && LedgerSpaceRails.belowThree(gray, width, height, Math.round(head.centerX), Math.round(head.centerY), gap)
                 && LedgerSpaceRails.belowThree(raw, width, height, Math.round(head.centerX), Math.round(head.centerY), gap))
             return -7;
-        if (step != -3 || raw == null || gray == null || raw == gray || raw.length != gray.length
+        if ((step != -3 && step != -1) || raw == null || gray == null || raw == gray || raw.length != gray.length
                 || gap < 8 || gap > 32 || Math.abs((head.centerY - bottom) / gap - 1) > .385f
                 || head.maxX - head.minX + 1 > 1.65f * gap || head.maxY - head.minY + 1 > 1.4f * gap)
             return step;
@@ -75183,16 +75183,26 @@ final class OmrScoreInterpreter {
             if (!Float.isFinite(a) || Math.abs(a - head.centerY) > gap * .12f) continue;
             float b = ledgerLineInStaffFrame(raw, width, height, head.centerX, head.minX, head.maxX,
                     head.centerY, gap, true, 180, tilt, true);
+            // On the staff side of this boundary, require the printed staff edge
+            // to place the short rail a full space below it in both rasters.
+            if (step == -1) {
+                float edge = ledgerLineInStaffFrame(gray, width, height, head.centerX, head.minX,
+                        head.maxX, bottom, gap, false, 180, tilt);
+                float source = ledgerLineInStaffFrame(raw, width, height, head.centerX, head.minX,
+                        head.maxX, bottom, gap, false, 210, tilt);
+                if (!Float.isFinite(edge) || !Float.isFinite(source) || Math.abs(edge-source) > .1f*gap
+                        || Math.abs(a-edge-gap) > .12f*gap || Math.abs(b-source-gap) > .12f*gap) continue;
+            }
             if (Float.isFinite(b) && Math.abs(b - head.centerY) <= gap * .12f
                     && Math.abs(a - b) <= gap * .1f
-                    && ledgerWings(gray, width, height, head, gap, tilt, a)
-                    && ledgerWings(raw, width, height, head, gap, tilt, b)) return -2;
+                    && ledgerWings(gray, width, height, head, gap, tilt, a, 160)
+                    && ledgerWings(raw, width, height, head, gap, tilt, b, step == -1 ? 180 : 160)) return -2;
         }
         return step;
     }
 
     private static boolean ledgerWings(byte[] plane, int width, int height, Component head,
-            float gap, float tilt, float line) {
+            float gap, float tilt, float line, int threshold) {
         int x = Math.round(head.centerX), reach = Math.round(.9f * gap);
         int margin = Math.round(1.7f * gap);
         if (x < margin || x + margin >= width || line < margin || line + margin >= height)
@@ -75207,7 +75217,7 @@ final class OmrScoreInterpreter {
                 int darkest = 255;
                 for (int i = -radius; i <= radius; i++)
                     darkest = Math.min(darkest, plane[(y + i) * width + column] & 255);
-                if (darkest >= 160) return false;
+                if (darkest >= threshold) return false;
                 if (distance < Math.round(.7f * gap)) continue;
                 int peak = 0;
                 for (int i = radius + 1; i <= Math.round(.52f * gap); i++) {

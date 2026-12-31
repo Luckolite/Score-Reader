@@ -20,6 +20,7 @@ final class ChromaticSigns {
             byte[] labels, byte[] gray, byte[] raw, int w, int h, Consumer<SourceLocalAccidental.ProvedMark> proof) {
         if (labels == null || gray == null || raw == null || labels.length != (long)w*h
                 || gray.length != labels.length || raw.length != labels.length) return score;
+        if (gray!=raw) score = chordSigns(score,staffs,labels,gray,raw,w,h,proof);
         int[] naturals = new int[score.measures().size()], sharps = new int[naturals.length];
         int passages=0;
         int[] crossings = new int[naturals.length];
@@ -409,5 +410,135 @@ final class ChromaticSigns {
                 || OmrScoreInterpreter.provesBoundedSharpInk(ink,w,h,x,y,gap,c-r,c+r))
             return ScoreNoteEvent.ACCIDENTAL_SHARP;
         return KEY;
+    }
+
+    // A staff rule can separate a natural's foot from its body, or join the
+    // sign to its neighbor. Look for both bridges and opposite tails in the
+    // two rasters, then assign the sign to the aligned pitch, not the stem.
+    private static ScorePageInterpretation chordSigns(ScorePageInterpretation score,List<Staff> staffs,
+            byte[] labels,byte[] gray,byte[] raw,int w,int h,Consumer<SourceLocalAccidental.ProvedMark> proof) {
+        var notes = score.notes();
+        ArrayList<ScoreNoteEvent> out = null;
+        for (int end=0;end<notes.size();) {
+            int start=end, m=notes.get(start).measureIndex();
+            while (end<notes.size() && notes.get(end).measureIndex()==m) end++;
+            if (m<0 || m>=score.measures().size() || end-start<2 || end-start>96
+                    || notes.get(start).staffCount()!=1) continue;
+            var bar = score.measures().get(m);
+            float g=0;
+            for (var staff:staffs) if (staff.count()==1
+                    && staff.top()>=bar.top()*h && staff.bottom()<=bar.bottom()*h) {
+                g=staff.gap();
+                break;
+            }
+            if (!(g>=13 && g<=28)) continue;
+            float span=(bar.right()-bar.left())*w;
+            for (int i=start;i<end;i++) {
+                var n=notes.get(i);
+                if (n.staffStep()<0 || n.staffStep()>8 || (n.staffStep()&1)!=0 || !chordTone(n)
+                        || n.writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_NATURAL) continue;
+                int x=Math.round(w*bar.left()+span*n.positionInMeasure()), y=Math.round(h*n.pageY());
+                if (x<4*g || x>=w || y<2*g || y+2*g>=h) continue;
+                int adjacent=-1;
+                boolean chord=false;
+                for (int j=start;j<end;j++) {
+                    var other=notes.get(j);
+                    if (i==j || Math.abs(other.positionInMeasure()-n.positionInMeasure())*span>.42f*g
+                            || !chordTone(other)) continue;
+                    int delta=other.staffStep()-n.staffStep();
+                    if (Math.abs((n.pageY()-other.pageY())*h-delta*g*.5f)>.27f*g) continue;
+                    if (delta==-1) adjacent=j;
+                    if (delta!=0) chord=true;
+                }
+                if (!chord) continue;
+                int first=Math.max(Math.round(bar.left()*w+.5f*g),x-Math.round(2.2f*g));
+                int sign=-1;
+                for (int u=first;u<=x-g;u++) {
+                    if (!splitNatural(raw,w,u,y,g) || !splitNatural(gray,w,u,y,g)) continue;
+                    if (sign>=0 && u-sign>.48f*g) { sign=-1; break; }
+                    if (sign<0) sign=u;
+                }
+                if (sign<0 || !signInk(labels,w,sign,y,g)) continue;
+                if (out==null) out=new ArrayList<>(notes);
+                state(out,i,end,ScoreNoteEvent.ACCIDENTAL_NATURAL,labels,w,h,bar,g,proof);
+                if (adjacent<0 || notes.get(adjacent).writtenAccidental()!=KEY) continue;
+                int yy=Math.round(h*notes.get(adjacent).pageY());
+                if (yy+1.5f*g>=h || yy<2.3f*g) continue;
+                for (int u=sign-Math.round(1.32f*g);u<=sign-.82f*g;u++) {
+                    if (u<.5f*g || u<bar.left()*w+.3f*g || !flatBesideNatural(raw,w,u,yy,g)
+                            || !flatBesideNatural(gray,w,u,yy,g) || !signInk(labels,w,u,yy,g)) continue;
+                    state(out,adjacent,end,ScoreNoteEvent.ACCIDENTAL_FLAT,labels,w,h,bar,g,proof);
+                    break;
+                }
+            }
+        }
+        return out==null ? score : score.withRestTiming(out,score.rests());
+    }
+
+    private static boolean chordTone(ScoreNoteEvent n) {
+        return n.staffCount()==1 && n.kind()==ScoreNoteEvent.Kind.PITCHED && !n.crossStaffBeam()
+                && n.visualSize()==ScoreNoteEvent.VisualSize.FULL && !n.tiedFromPrevious()
+                && n.harmonicSemitones()==0 && !ScoreNoteTiming.grace(n);
+    }
+
+    private static boolean signInk(byte[] labels,int w,int x,int y,float g) {
+        int key=0,symbol=0,r=Math.round(.35f*g);
+        for (int dy=-Math.round(1.25f*g);dy<=1.25f*g;dy++)
+            for (int dx=-r;dx<=r;dx++) {
+                byte label=labels[(y+dy)*w+x+dx];
+                if (label==OmrMeasurePostProcessor.CLEF_OR_KEY) key++;
+                if (label==OmrMeasurePostProcessor.SYMBOL) symbol++;
+            }
+        return key>.04f*g*g && key+symbol>.46f*g*g;
+    }
+
+    private static boolean splitNatural(byte[] ink,int w,int x,int y,float g) {
+        int side=Math.round(.31f*g), end=Math.round(1.12f*g), bar=Math.round(.62f*g);
+        int near=Math.round(.19f*g), r=Math.round(.12f*g);
+        for (int s=-1;s<=1;s+=2) {
+            int bridge=tone(ink,w,x,y+s*bar,r);
+            if (bridge>100 || tone(ink,w,x,y+s*near,r)-bridge<53) return false;
+            int tail=tone(ink,w,x+s*side,y+s*end,r), blank=tone(ink,w,x-s*side,y+s*end,r);
+            if (tail>165 || blank<172 || blank-tail<46) return false;
+        }
+        return true;
+    }
+
+    private static boolean flatBesideNatural(byte[] ink,int w,int x,int y,float g) {
+        int r=Math.max(1,Math.round(g*.075f)), bowl=x+Math.round(.57f*g);
+        for (int dy=-Math.round(1.55f*g);dy<=.3f*g;dy+=r*2)
+            if (tone(ink,w,x,y+dy,r)>163) return false;
+        int high=y-Math.round(.96f*g), mid=y-Math.round(.19f*g);
+        return tone(ink,w,bowl,high,r)>195 && tone(ink,w,bowl,mid,r)<122
+                && tone(ink,w,x+Math.round(.29f*g),mid,r)-tone(ink,w,bowl,mid,r)>32
+                && tone(ink,w,x,y+Math.round(.32f*g),r)<150
+                && tone(ink,w,bowl,y+Math.round(.4f*g),r)>155;
+    }
+
+    private static int tone(byte[] ink,int w,int x,int y,int r) {
+        int sum=0;
+        for (int v=y-r;v<=y+r;v++) for (int u=x-r;u<=x+r;u++) sum+=ink[v*w+u]&255;
+        return sum/((2*r+1)*(2*r+1));
+    }
+
+    // Carry only to unmarked notes on this pitch in the same measure.
+    private static void state(ArrayList<ScoreNoteEvent> out,int index,int end,int sign,byte[] labels,
+            int w,int h,MeasureRegion bar,float g,Consumer<SourceLocalAccidental.ProvedMark> proof) {
+        var owner=out.get(index);
+        var stated=owner.withWrittenAccidental(sign);
+        out.set(index,stated);
+        proof.accept(new SourceLocalAccidental.ProvedMark(stated,false));
+        for (int j=index+1;j<end;j++) {
+            var n=out.get(j);
+            if (pitch(n)!=pitch(owner) || n.staffIndex()!=owner.staffIndex()) continue;
+            if (!chordTone(n) || n.writtenAccidental()!=KEY && n.writtenAccidental()!=owner.writtenAccidental()) break;
+            int x=Math.round(w*(bar.left()+n.positionInMeasure()*(bar.right()-bar.left()))),y=Math.round(n.pageY()*h);
+            if (x<3*g || x>=w || y<2*g || y+2*g>=h) break;
+            boolean marked=false;
+            for (int u=x-Math.round(2.1f*g);u<=x-g;u+=Math.round(.35f*g))
+                if (signInk(labels,w,u,y,g)) { marked=true; break; }
+            if (marked) break;
+            out.set(j,n.withWrittenAccidental(sign));
+        }
     }
 }

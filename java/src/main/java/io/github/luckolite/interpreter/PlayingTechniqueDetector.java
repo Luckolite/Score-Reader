@@ -152,7 +152,7 @@ final class PlayingTechniqueDetector {
             float top = word.top * height, bottom = word.bottom * height;
             Staff owner = null;
             float best = Float.MAX_VALUE, second = Float.MAX_VALUE;
-            boolean ownerBelow = false, distantPizzicato = false;
+            boolean ownerBelow = false, distantPizzicato = false, distantArco = false;
             boolean shortPizzicato = technique == ScoreTechniqueChange.PIZZICATO
                     && word.text.strip().matches("(?i)pizz[.]?");
             for (Staff staff : staffs) {
@@ -164,7 +164,12 @@ final class PlayingTechniqueDetector {
                 boolean outerPizzicato = shortPizzicato && above > 4.2f && above <= 4.6f
                         && (word.right - word.left) * width <= staff.gap * 4.5f
                         && bottom - top <= staff.gap * 2.5f;
-                boolean upper = above >= -.6f && (above <= 4.2f || outerPizzicato);
+                boolean raisedArco = technique == ScoreTechniqueChange.ARCO && above > 4.2f
+                        && above <= 9f && staff.count == 1
+                        && (word.right - word.left) * width >= 2 * staff.gap
+                        && (word.right - word.left) * width <= 6 * staff.gap
+                        && bottom - top >= staff.gap && bottom - top <= 3 * staff.gap;
+                boolean upper = above >= -.6f && (above <= 4.2f || outerPizzicato || raisedArco);
                 // OCR boxes and the row-wide staff frame can differ by half a gap.
                 // Require the expression to extend beyond the bottom rule too.
                 boolean lower =
@@ -181,11 +186,12 @@ final class PlayingTechniqueDetector {
                     owner = staff;
                     ownerBelow = isBelow;
                     distantPizzicato = outerPizzicato;
+                    distantArco = raisedArco;
                 } else second = Math.min(second, distance);
             }
             // A below-staff expression must have an unambiguous nearest lane.
             // Keep the established above-staff attachment behavior otherwise.
-            if (owner == null || (ownerBelow || distantPizzicato) && second-best < .6f) {
+            if (owner == null || (ownerBelow || distantPizzicato || distantArco) && second-best < .6f) {
                 if (technique == ScoreTechniqueChange.CANTABILE) {
                     var raised = elevatedCantabile(word,staffs,localRegions,measures,notes,width,height);
                     if (raised != null && !result.contains(raised)) {
@@ -225,7 +231,7 @@ final class PlayingTechniqueDetector {
                 }
             }
             if (measure < 0 || closest > horizontalGap * 5) continue;
-            if (!distantPizzicato && (technique == ScoreTechniqueChange.PIZZICATO || technique == ScoreTechniqueChange.ARCO)
+            if (!distantPizzicato && !distantArco && (technique == ScoreTechniqueChange.PIZZICATO || technique == ScoreTechniqueChange.ARCO)
                     && overBarline(word, owner, words, staffs, measures, notes, measure, width, height))
                 measure++;
             var region = measures.get(measure);
@@ -241,7 +247,9 @@ final class PlayingTechniqueDetector {
             float nearest = horizontalGap / (region.right() - region.left());
             if (distantPizzicato) nearest *= .65f;
             boolean snapped = false;
-            float printedPosition = distantPizzicato
+            float printedPosition = distantArco
+                    ? position + (word.right - word.left) / (4 * (region.right() - region.left()))
+                    : distantPizzicato
                     ? position + (word.right - word.left) / (3 * (region.right() - region.left()))
                     : position;
             if (index && notesByStaff == null) {
@@ -253,9 +261,11 @@ final class PlayingTechniqueDetector {
             }
             var key = index ? new MeasureStaff(measure, owner.index) : null;
             var measureNotes = index ? notesByStaff.getOrDefault(key, List.of()) : notes;
+            Staff ledgerFrame = distantArco ? TechniqueTextRegions.local(owner, x, localRegions) : null;
             for (var note : measureNotes) {
                 if (!index && (note.measureIndex() != measure || note.staffIndex() != owner.index))
                     continue;
+                if (ledgerFrame != null && !clearsLedgerHead(word, ledgerFrame, note, height)) continue;
                 float d = Math.abs(note.positionInMeasure() - printedPosition);
                 if (d <= nearest) {
                     nearest = d;
@@ -263,7 +273,7 @@ final class PlayingTechniqueDetector {
                     snapped = true;
                 }
             }
-            if (distantPizzicato && !snapped) continue;
+            if ((distantPizzicato || distantArco) && !snapped) continue;
             var change =
                     new ScoreTechniqueChange(
                             measure, position, owner.index, owner.count, technique);
@@ -296,6 +306,17 @@ final class PlayingTechniqueDetector {
                         .thenComparingDouble(ScoreTechniqueChange::positionInMeasure)
                         .thenComparingInt(ScoreTechniqueChange::staffIndex));
         return List.copyOf(result);
+    }
+
+    // High ledger notes push arco above the ordinary text band. Check the same
+    // pitched head that will own the change, including its local rule projection.
+    private static boolean clearsLedgerHead(Word word, Staff frame, ScoreNoteEvent note, int height) {
+        float gap = frame.gap;
+        float y = note.pageY() * height;
+        float clearance = y - word.bottom * height;
+        return note.staffCount() == 1 && note.staffStep() >= 12 && note.kind() == ScoreNoteEvent.Kind.PITCHED
+                && clearance >= .35f * gap && clearance <= 4 * gap
+                && Math.abs(frame.bottom - note.staffStep() * gap * .5f - y) <= gap;
     }
 
     private static List<Integer> measuresForStaff(Staff staff, List<MeasureRegion> measures, int height) {

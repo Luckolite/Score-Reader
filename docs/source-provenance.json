@@ -1814,6 +1814,39 @@
     }
   },
   "files": {
+    "TiltedTechniqueAttachmentTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Preserve grayscale rail ownership, verify fragmented accidental contours and align elevated arco with the high head.",
+      "reviewed_app_commit": "9fc1487f37fbd74c16e384c2ded5f120ee22e4e1",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TiltedTechniqueAttachmentTest.java",
+      "source_sha256": "18c7fd6302bd3e576c16976e4edcf0541f2b2f93389ff575ef138c4f44f009d9",
+      "source_normalized_sha256": "18c7fd6302bd3e576c16976e4edcf0541f2b2f93389ff575ef138c4f44f009d9",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TiltedTechniqueAttachmentTest.java",
+      "standalone_sha256": "1717937031ccab5654754e6d106613dcb5ebb60c78046582bcdfac646ef94173",
+      "standalone_normalized_sha256": "1717937031ccab5654754e6d106613dcb5ebb60c78046582bcdfac646ef94173"
+    },
+    "SoftBeamPacketsTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Preserve grayscale rail ownership, verify fragmented accidental contours and align elevated arco with the high head.",
+      "reviewed_app_commit": "9fc1487f37fbd74c16e384c2ded5f120ee22e4e1",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SoftBeamPacketsTest.java",
+      "source_sha256": "1ed87af726249e9cbdc4300a552d281e74e7a7824a537e189bf74b65f650faa8",
+      "source_normalized_sha256": "1ed87af726249e9cbdc4300a552d281e74e7a7824a537e189bf74b65f650faa8",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SoftBeamPacketsTest.java",
+      "standalone_sha256": "1e77360bebc7177f1af730209660cafd13be986c3decf598bc5bd5b2543a170e",
+      "standalone_normalized_sha256": "1e77360bebc7177f1af730209660cafd13be986c3decf598bc5bd5b2543a170e"
+    },
+    "ChromaticSignsTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Preserve grayscale rail ownership, verify fragmented accidental contours and align elevated arco with the high head.",
+      "reviewed_app_commit": "9fc1487f37fbd74c16e384c2ded5f120ee22e4e1",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ChromaticSignsTest.java",
+      "source_sha256": "4f37ada33666d5827e314b017fb3e259afc02d13afff0cf7dd813e741b59750b",
+      "source_normalized_sha256": "4f37ada33666d5827e314b017fb3e259afc02d13afff0cf7dd813e741b59750b",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ChromaticSignsTest.java",
+      "standalone_sha256": "e275b120e63112208f4753f12079ffbaca791a96ffc3949fd8e6a08f20e4ae40",
+      "standalone_normalized_sha256": "e275b120e63112208f4753f12079ffbaca791a96ffc3949fd8e6a08f20e4ae40"
+    },
     "TallPhraseStemTest.java": {
       "license": "Apache-2.0",
       "review_note": "Retain the written touch and validate distant slur starts against the printed shaft.",
@@ -4344,13 +4377,14 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Paired synthetic controls with the same source after namespace normalization.",
-      "source_sha256": "9ec28f9d843fa25ce59d78c3263ac6066bfc1679fd2c811f3fa0886b94e98a87",
-      "source_normalized_sha256": "9ec28f9d843fa25ce59d78c3263ac6066bfc1679fd2c811f3fa0886b94e98a87",
-      "standalone_sha256": "998d7eb5c55c5d9a1321b031fa7a4cbefbe559401efdbadfc92e25483fc1c625",
-      "standalone_normalized_sha256": "998d7eb5c55c5d9a1321b031fa7a4cbefbe559401efdbadfc92e25483fc1c625",
-      "reviewed_app_commit": "dc467dd0797c496e3d2f693f68e813bc468d87f1",
+      "source_sha256": "a71e50f6e90459c675ca63407343ec49f3413f83c5adee15cec9bd46a3cc0a5e",
+      "source_normalized_sha256": "a71e50f6e90459c675ca63407343ec49f3413f83c5adee15cec9bd46a3cc0a5e",
+      "standalone_sha256": "c6c7e2dd5427a7dcf4a934595354f650fd9e9a30bf21f99dc8c7a16cb2bbb04e",
+      "standalone_normalized_sha256": "c6c7e2dd5427a7dcf4a934595354f650fd9e9a30bf21f99dc8c7a16cb2bbb04e",
+      "reviewed_app_commit": "9fc1487f37fbd74c16e384c2ded5f120ee22e4e1",
       "printed_evidence_review": "Guard first ledger space pitch with missing rail and outer ledger controls.",
-      "beam_end_review": "Do not discard a printed ledger because a sharp lies beyond a verified gap."
+      "beam_end_review": "Do not discard a printed ledger because a sharp lies beyond a verified gap.",
+      "solo_geometry_and_rhythm_review": "Preserve grayscale rail ownership, verify fragmented accidental contours and align elevated arco with the high head."
     },
     "DetachedRepeatTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedRepeatTest.java",
@@ -11985,15 +12019,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "5207ee96f4216b03acdbe78bf9c7ac475c10c5610793a31d4fce7793f74da933",
+      "source_sha256": "5e7b70fe8c8e7eaadf4f847dbde8222d08a346fe390646a4d9839995095daab4",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "5207ee96f4216b03acdbe78bf9c7ac475c10c5610793a31d4fce7793f74da933",
+      "source_normalized_sha256": "5e7b70fe8c8e7eaadf4f847dbde8222d08a346fe390646a4d9839995095daab4",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "1d8715a90578467ce779ef5a9c5b6e1ddeaf6bca698fc940e9e32048bdc103fd",
+      "standalone_sha256": "b2605f6bf17dbea2e67fe0e086caf34e62c53001eb7f744e67fdc5fc5e44207f",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "94d7ce28487fb879d9bf13a467cb0830c111a704",
+      "reviewed_app_commit": "9fc1487f37fbd74c16e384c2ded5f120ee22e4e1",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -12004,7 +12038,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "1d8715a90578467ce779ef5a9c5b6e1ddeaf6bca698fc940e9e32048bdc103fd",
+      "standalone_normalized_sha256": "b2605f6bf17dbea2e67fe0e086caf34e62c53001eb7f744e67fdc5fc5e44207f",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -12317,7 +12351,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Use shared shaft, raster contour and voice evidence to retain printed notation."
+      "solo_geometry_and_rhythm_review": "Preserve grayscale rail ownership, verify fragmented accidental contours and align elevated arco with the high head."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -12865,20 +12899,21 @@
     },
     "PlayingTechniqueDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PlayingTechniqueDetector.java",
-      "source_sha256": "ea058c14266a644cf4c0658eaba58ed9fcf23939240fa733edf87df4416837c3",
-      "source_normalized_sha256": "b13852b4eea436a3c32729996eb3c8dd4f5cd383960b0dfbff687546156ef70d",
+      "source_sha256": "19eb66a139b16e63c070151e4df8e8994df981feff0d029f79fd6a1e5f21c849",
+      "source_normalized_sha256": "19eb66a139b16e63c070151e4df8e8994df981feff0d029f79fd6a1e5f21c849",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PlayingTechniqueDetector.",
-      "standalone_sha256": "fda817a6b7823dd32b5372567d37517732d9b09854bc1b024e961ef03756743a",
-      "reviewed_app_commit": "c2e04adaa0a3a8512c72c996330a56781bc6cab0",
+      "standalone_sha256": "c3efa94675ee1c2a7b68bf3a83d337f30d962631938f459998306a340e64f71f",
+      "reviewed_app_commit": "9fc1487f37fbd74c16e384c2ded5f120ee22e4e1",
       "license": "Apache-2.0",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "bow291_review_note": "Add attack-local bow detection after unchanged word technique acquisition; do not interpret bow directions as persistent character or instrument modes.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PlayingTechniqueDetector.java",
       "shared_detector_review": "Namespace-equivalent technique parsing and attachment. TechniqueOwnershipPolicy preserves the existing deduplication of raised cantabile. ASCII single tokens avoid regular-expression work while multiword and Unicode text retain the original parser.",
-      "standalone_normalized_sha256": "fadd177650ec5b5a118979cd8655b50aba5dddd408a5d66900f728213eacaf06",
+      "standalone_normalized_sha256": "c3efa94675ee1c2a7b68bf3a83d337f30d962631938f459998306a340e64f71f",
       "current_source_review": "The portable and app readers share the expanded upper pizzicato band, requiring a small printed label, unique staff and nearby written attack.",
-      "sequence83_review": "Reviewed corresponding optical and timing changes in both implementations of PlayingTechniqueDetector."
+      "sequence83_review": "Reviewed corresponding optical and timing changes in both implementations of PlayingTechniqueDetector.",
+      "solo_geometry_and_rhythm_review": "Preserve grayscale rail ownership, verify fragmented accidental contours and align elevated arco with the high head."
     },
     "PolyphonicHalfRests.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PolyphonicHalfRests.java",
@@ -23886,14 +23921,14 @@
     },
     "RepeatedBeamedTriplets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedBeamedTriplets.java",
-      "source_sha256": "63d339b8b08e4a53407cad9128d306aa503debf2c8df199ca0daa131e91b47fc",
-      "source_normalized_sha256": "efd6f08629116eb7a27499d5356c49be26418b207d786d4d7311e746b4a46790",
+      "source_sha256": "8b4e83d48175a3cfb4fa49318dcbaf9282af604637f3826563a615eca479cbe3",
+      "source_normalized_sha256": "4d7b55af530ddf433169f2971ba68d92c4089730d2b57c65c9a0c2b19feebf9f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedBeamedTriplets.java",
-      "standalone_sha256": "dffd6eb9610d7dd28f9c523f8c840d9577a9b122f6484cfb410cf4457fc52147",
-      "standalone_normalized_sha256": "423f27d3b4c87b3e70420a5f071f112a90ba3cb90f2a1a64402fc9125f07ec95",
+      "standalone_sha256": "cc30f19126d54ffec0300eb8874da441f3ab730363afc61994b5a8d5d6aed1f6",
+      "standalone_normalized_sha256": "280134524148c7f04d2781e228863c421a61f85f853ff360003fdfda0caad38a",
       "license": "Apache-2.0",
       "review_note": "Matched shared source after Java package normalization.",
-      "reviewed_app_commit": "ffbc2c9fd49e187b1222af0369aa8469fcbdedb9",
+      "reviewed_app_commit": "9fc1487f37fbd74c16e384c2ded5f120ee22e4e1",
       "historical_piano_review": "Matched the exact sources after newline and Java namespace normalization, with original synthetic controls and retained private evidence.",
       "historical_piano_triplet_and_ledger_review": "Exact namespace-normalized source. Paired generated controls cover the rest-led rhythm and preservation of existing beam ownership.",
       "historical_piano_voice_review": "Exact source after Java namespace and newline normalization.",
@@ -23908,7 +23943,7 @@
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
-      "solo_geometry_and_rhythm_review": "Require independent printed evidence and a matching remaining duration for a trailing rest. Preserve a slashed grace upstem when the full-size detector abstains."
+      "solo_geometry_and_rhythm_review": "Preserve grayscale rail ownership, verify fragmented accidental contours and align elevated arco with the high head."
     },
     "RepeatedTripleRailBass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedTripleRailBass.java",
@@ -26862,13 +26897,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ChromaticSigns.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ChromaticSigns.java",
       "license": "Apache-2.0",
-      "source_sha256": "3a405a18f17b332640230e522c76450fc75a83901bc5a03601def3bea16998a0",
-      "source_normalized_sha256": "3a405a18f17b332640230e522c76450fc75a83901bc5a03601def3bea16998a0",
-      "standalone_sha256": "26c2c08db196147c02d59e2bbfb04a9fd3856bf9ec7291996b9b76f36e85c8b3",
-      "standalone_normalized_sha256": "26c2c08db196147c02d59e2bbfb04a9fd3856bf9ec7291996b9b76f36e85c8b3",
+      "source_sha256": "3f58e1867fe4495dd1454c7b1497291f37e9aead9f8bcb440599b8a99487480b",
+      "source_normalized_sha256": "3f58e1867fe4495dd1454c7b1497291f37e9aead9f8bcb440599b8a99487480b",
+      "standalone_sha256": "861a5440569a6f69072c1e98cc6e4d597cb25500d85b9e3e48f2a6608bda1d36",
+      "standalone_normalized_sha256": "861a5440569a6f69072c1e98cc6e4d597cb25500d85b9e3e48f2a6608bda1d36",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
-      "reviewed_app_commit": "88c2fb034b591aeb14256a6231a84af547f40ad1",
-      "reviewed_source_state": "committed-app-source"
+      "reviewed_app_commit": "9fc1487f37fbd74c16e384c2ded5f120ee22e4e1",
+      "reviewed_source_state": "committed-app-source",
+      "solo_geometry_and_rhythm_review": "Preserve grayscale rail ownership, verify fragmented accidental contours and align elevated arco with the high head."
     },
     "ClosedDoubleSharpBeams.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedDoubleSharpBeams.java",
