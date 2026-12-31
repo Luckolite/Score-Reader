@@ -138,7 +138,7 @@ final class CompoundClosingVoices {
         if (gray == null || raw == null || gray.length != (long) w*h || gray.length != raw.length
                 || page.notes().size() > 4096 || rows.isEmpty()) return page;
         var bars = new java.util.TreeSet<Integer>();
-        for (var n : page.notes()) if (held(n)) bars.add(n.measureIndex());
+        for (var n : page.notes()) if (held(n) || upperQuarter(n)) bars.add(n.measureIndex());
         if (bars.isEmpty()) return page;
         for (var r : page.rests()) bars.remove(r.measureIndex());
         var changed = new java.util.HashSet<Integer>();
@@ -159,6 +159,7 @@ final class CompoundClosingVoices {
             var row = rows.stream().filter(s -> s.count() == 1 && s.top() >= box.top()*h
                     && s.bottom() <= box.bottom()*h).findFirst().orElse(null);
             if (row == null || !(row.gap() >= 8 && row.gap() <= 32)) continue;
+            if (innerRest(edited, indices.get(bar), rests, box, row, gray, raw, w, h, bar)) continue;
             var moving = new ArrayList<Integer>();
             boolean valid = true;
             for (int i : indices.get(bar)) {
@@ -168,6 +169,8 @@ final class CompoundClosingVoices {
                 moving.add(i);
             }
             if (!valid) {
+                if (SlashedStemMarks.upperPause(edited, indices.get(bar), rests, box, row, gray, raw, w, h, bar))
+                    continue;
                 aboveSustain(edited, rests, changed, indices.get(bar), bar, box, row, gray, raw, w, h);
                 continue;
             }
@@ -246,8 +249,8 @@ final class CompoundClosingVoices {
         if (Math.abs(anchor.positionInMeasure()-ledger.positionInMeasure())*span>.33f*g
                 || Math.abs(y-row.bottom()+ledger.staffStep()*.5f*g)>.32f*g
                 || !openLedger(gray,w,h,x,y,g) || !openLedger(raw,w,h,x,y,g)) return;
-        var a = restsInStrip(gray,w,h,box,row,bar,true);
-        var b = restsInStrip(raw,w,h,box,row,bar,true);
+        var a = restsInStrip(gray,w,h,box,row,bar,true,false);
+        var b = restsInStrip(raw,w,h,box,row,bar,true,false);
         if (a.size()!=2 || b.size()!=2 || Math.abs(a.get(0).positionInMeasure()-anchor.positionInMeasure())*span>g)
             return;
         for (int i=0; i<a.size(); i++) {
@@ -329,6 +332,53 @@ final class CompoundClosingVoices {
         return sustained>=2 && beat==6 ? onset : Double.NaN;
     }
 
+    private static boolean upperQuarter(ScoreNoteEvent n) {
+        return n.staffCount()==1 && n.stemDirection()==1 && n.staffStep()>=3 && n.beamCount()==0
+                && n.unbeamedDurationBeats()==1 && n.augmentationDots()==1 && n.tupletDivisor()==1;
+    }
+
+    // A continuous lower beam sequence can mask silence above. Its printed
+    // attacks locate the missing upper pulse independently of justification.
+    private static boolean innerRest(List<ScoreNoteEvent> notes, List<Integer> ids, List<ScoreRestEvent> rests,
+            MeasureRegion box, PlayingTechniqueDetector.Staff row, byte[] gray, byte[] raw, int w, int h, int bar) {
+        if (ids.size()<14 || ids.size()>32 || gray==raw) return false;
+        float[] lower = new float[12];
+        float g = row.gap(), span = (box.right()-box.left())*w;
+        int count = 0;
+        for (int i:ids) {
+            var n = notes.get(i);
+            if (n.staffCount()!=1 || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0
+                    || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || n.kind()!=ScoreNoteEvent.Kind.PITCHED
+                    || n.tupletDivisor()!=1 || n.crossStaffBeam()) return false;
+            if (upperQuarter(n)) continue;
+            if (n.stemDirection()>0 || n.beamCount()!=1 || n.augmentationDots()!=0 || n.staffStep()>2) return false;
+            if (count>0 && Math.abs(n.positionInMeasure()-lower[count-1])*span<.4f*g) continue;
+            if (count==12 || count>0 && n.positionInMeasure()<=lower[count-1]) return false;
+            lower[count++] = n.positionInMeasure();
+        }
+        if (count!=12) return false;
+        int pulses = 0;
+        for (int i:ids) {
+            var n = notes.get(i);
+            if (!upperQuarter(n)) continue;
+            int before = pulses;
+            for (int j=0;j<4;j++) if (Math.abs(n.positionInMeasure()-lower[j*3])*span<.5f*g) pulses |= 1<<j;
+            if (before==pulses) return false;
+        }
+        if ((pulses&9)!=9 || pulses==15) return false;
+        var a = restsInStrip(gray,w,h,box,row,bar,true,true);
+        var b = restsInStrip(raw,w,h,box,row,bar,true,true);
+        if (a.size()!=1 || b.size()!=1) return false;
+        var rest = a.get(0);
+        int missing = (pulses&2)==0 ? 3 : 6;
+        if (rest.durationBeats() != (pulses==9 ? 3 : 1.5)
+                || rest.durationBeats()!=b.get(0).durationBeats()
+                || Math.abs(rest.positionInMeasure()-b.get(0).positionInMeasure())*span>.3f*g
+                || Math.abs(rest.positionInMeasure()-lower[missing])*span>.65f*g) return false;
+        rests.add(rest);
+        return true;
+    }
+
     private static boolean held(ScoreNoteEvent n) {
         return n.staffCount() == 1 && n.stemDirection() == 0 && n.beamCount() == 0
                 && n.unbeamedDurationBeats() == 4 && n.augmentationDots() == 1
@@ -387,15 +437,15 @@ final class CompoundClosingVoices {
     // direction and a hooked foot. A hanging block needs its own ledger.
     static List<ScoreRestEvent> lowerRests(byte[] pixels, int w, int h, MeasureRegion box,
             PlayingTechniqueDetector.Staff row, int bar) {
-        return restsInStrip(pixels, w, h, box, row, bar, false);
+        return restsInStrip(pixels, w, h, box, row, bar, false, false);
     }
 
     private static List<ScoreRestEvent> restsInStrip(byte[] pixels, int w, int h, MeasureRegion box,
-            PlayingTechniqueDetector.Staff row, int bar, boolean above) {
+            PlayingTechniqueDetector.Staff row, int bar, boolean above, boolean onStaff) {
         float g = row.gap(), base = above ? row.top() : row.bottom();
         float start = box.left()*w, span = (box.right()-box.left())*w;
-        int top = Math.round(base + (above ? -3.2f : .3f)*g);
-        int end = Math.round(base + (above ? .45f : 3.4f)*g);
+        int top = Math.round(base + (onStaff ? -1.9f : above ? -3.2f : .3f)*g);
+        int end = Math.round(base + (onStaff ? 1.36f : above ? .45f : 3.4f)*g);
         int first = Math.round(start), last = Math.round(start + span);
         if (first < 0 || last > w || top < 0 || end >= h || !(span > 4*g)) return List.of();
         var result = new ArrayList<ScoreRestEvent>();
@@ -426,6 +476,12 @@ final class CompoundClosingVoices {
                     centers[y-lo] = (double) sum / hits;
                 }
                 if (widest >= .54f*g && quarterTurns(centers,g)) beats = 1;
+            } else if (onStaff && width >= 1.25f*g && width <= 1.9f*g && height >= .48f*g
+                    && height <= .83f*g && Math.abs(hi-base)<.17f*g) {
+                int hits = 0;
+                for (int y=lo; y<=hi; y++) for (int u=left; u<x; u++)
+                    if ((pixels[y*w+u]&255)<144) hits++;
+                if (hits>=.75f*width*height) beats = 2;
             } else if (width >= 1.8f*g && width <= 3.1f*g && height >= .58f*g && height <= 1.15f*g) {
                 // A half rest sits on a rail, while a whole rest hangs below it.
                 int upper = 0, lower = 0, middle = 0;

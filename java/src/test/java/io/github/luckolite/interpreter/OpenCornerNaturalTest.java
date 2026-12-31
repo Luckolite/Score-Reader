@@ -57,4 +57,35 @@ public class OpenCornerNaturalTest {
             for (int x = 9; x < 14; x++) pixels[y * WIDTH + x] = (byte) 255;
         assertFalse(accepted());
     }
+
+    @Test public void clippedStemMustRecoverOnTheSameSpine() {
+        draw();
+        byte[] raw = pixels.clone();
+        for (int y=33; y<=34; y++) raw[y*WIDTH+14]=112;
+        var a=OmrScoreInterpreter.naturalCorners(labels,pixels,WIDTH,5,11,15,3,34,90);
+        var b=OmrScoreInterpreter.naturalCorners(labels,raw,WIDTH,5,11,15,3,34,90);
+        var stronger=OmrScoreInterpreter.naturalCorners(labels,raw,WIDTH,5,11,15,3,34,128);
+        assertNotNull(b);
+        assertNotEquals(a,b);
+        assertEquals(19,OmrScoreInterpreter.pairedCornerPitch(a,b,a,stronger,10,19),.5f);
+        assertTrue(Float.isNaN(OmrScoreInterpreter.pairedCornerPitch(a,b,a,b,10,19)));
+    }
+
+    @Test public void signFragmentsMayEncloseAMisclassifiedCrossbar() {
+        byte[] mask = new byte[10000], gray = new byte[10000];
+        Arrays.fill(gray,(byte)240);
+        for (int y=-23; y<=23; y++) for (int x=-9; x<=9; x++) {
+            int p=(50+y)*100+50+x;
+            boolean bar=Math.abs(Math.abs(y+Math.round(.3f*x))-8)<=3;
+            if (bar || Math.abs(Math.abs(x)-5)<=1) {
+                gray[p]=40;
+                mask[p]=bar && y<0 ? OmrMeasurePostProcessor.NOTEHEAD : OmrMeasurePostProcessor.CLEF_OR_KEY;
+            }
+        }
+        byte[] raw=gray.clone();
+        assertEquals(50,OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,true),.2f);
+        assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,false)));
+        Arrays.fill(raw,(byte)240);
+        assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,true)));
+    }
 }

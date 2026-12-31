@@ -393,13 +393,58 @@ final class SlashedStemMarks {
         return -1;
     }
 
+    // If both voices agree on the next attack, a missing upper rest must
+    // close both clocks and have its own printed body between the attacks.
+    static boolean upperPause(List<ScoreNoteEvent> notes, List<Integer> ids, List<ScoreRestEvent> rests,
+            MeasureRegion box, PlayingTechniqueDetector.Staff row, byte[] gray, byte[] raw, int w, int h, int bar) {
+        int opening = -1;
+        float next = 1;
+        boolean hold = false;
+        for (int i : ids) {
+            var n = notes.get(i);
+            if (n.followingRestBeats() != 0 || n.stemDirection() == 0) return false;
+            if (n.stemDirection() < 0) continue;
+            if (n.positionInMeasure() < .2f) {
+                if (opening >= 0 || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 1
+                        || n.beamCount() != 0) return false;
+                opening = i;
+            } else {
+                next = Math.min(next,n.positionInMeasure());
+                if (n.unbeamedDurationBeats() == 2 && n.augmentationDots() == 1) hold = true;
+            }
+        }
+        if (opening < 0 || !hold || next > .75f) return false;
+        var before = notes.get(opening);
+        var revised = before.withFollowingRest(1.5f);
+        var test = new ArrayList<ScoreNoteEvent>();
+        for (int i : ids) test.add(i == opening ? revised : notes.get(i));
+        if (opposedOnset(revised,test) != 0) return false;
+        boolean aligned = false;
+        for (var n : test) if (n.stemDirection() < 0 && Math.abs(n.positionInMeasure()-next)<.025f
+                && opposedOnset(n,test)==3) aligned = true;
+        if (!aligned) return false;
+        var found = opposedRests(gray,raw,w,h,box,row,bar,false,true);
+        if (found.size()!=1) return false;
+        var rest = found.get(0);
+        if (rest.durationBeats()!=1.5 || rest.positionInMeasure() <= before.positionInMeasure()+.05f
+                || rest.positionInMeasure() >= next-.05f) return false;
+        rests.add(rest);
+        notes.set(opening,revised);
+        return true;
+    }
+
     // A quarter-rest beside a second lower attack may carry its own dot.
     // Resolve complete rests only, inside the local measure and voice.
     static List<ScoreRestEvent> opposedRests(byte[] gray, byte[] raw, int w, int h, MeasureRegion bar,
             PlayingTechniqueDetector.Staff staff, int m, boolean below) {
+        return opposedRests(gray,raw,w,h,bar,staff,m,below,false);
+    }
+
+    private static List<ScoreRestEvent> opposedRests(byte[] gray, byte[] raw, int w, int h, MeasureRegion bar,
+            PlayingTechniqueDetector.Staff staff, int m, boolean below, boolean elevated) {
         float g = staff.gap(), start = bar.left()*w, span = (bar.right()-bar.left())*w;
         int first = Math.round(start), last = Math.round(start+span);
-        int top = Math.round(below ? staff.bottom()-.75f*g : staff.top()-.35f*g);
+        int top = Math.round(below ? staff.bottom()-.75f*g : staff.top()-(elevated ? .75f : .35f)*g);
         int end = top + Math.round(3.35f*g);
         var found = new ArrayList<ScoreRestEvent>();
         if (first < 0 || last > w || top < 0 || end >= h || span <= 0) return found;
@@ -418,8 +463,8 @@ final class SlashedStemMarks {
                 float center = (left+x-1)*.5f, middle = (lo+hi)*.5f;
                 boolean dot = false;
                 for (int dx = Math.round(.96f*g); dx <= 1.4f*g && center+dx+.4f*g < last; dx++) {
-                    int i = Math.round(middle-.29f*g)*w+Math.round(center)+dx;
-                    int pad = Math.round(.37f*g);
+                    int i = Math.round(middle-(elevated ? .43f : .29f)*g)*w+Math.round(center)+dx;
+                    int pad = Math.round((elevated ? .47f : .37f)*g);
                     if ((gray[i]&255) < 134 && (raw[i]&255) < 155
                             && (gray[i-pad*w]&255) > 156 && (gray[i+pad*w]&255) > 156
                             && (gray[i-pad]&255) > 156 && (gray[i+pad]&255) > 156) dot = true;

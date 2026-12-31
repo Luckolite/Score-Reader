@@ -114,4 +114,29 @@ public class SlashedStemMarksTest {
         assertEquals(3,SlashedStemMarks.opposedOnset(bar.get(5),bar),0);
         assertTrue(Double.isNaN(SlashedStemMarks.opposedOnset(bar.get(3),bar.subList(0,5))));
     }
+
+    @Test public void missingUpperPauseRequiresInkAndBothCompleteVoices() {
+        var upper = new ScoreNoteEvent(0,.1f,4,0,1,.35f,false,1,0,2,1).withStemDirection(1);
+        var held = new ScoreNoteEvent(0,.1f,2,0,1,.5f,false,1,0,2,2)
+                .withStemDirection(-1).withArticulations(NoteOrnament.withTremolo(0,1));
+        var notes = new ArrayList<>(List.of(upper,held,held.withStaffStep(-2),
+                held.withPositionInMeasure(.48f).withStemDirection(1).withStaffStep(4),
+                held.withPositionInMeasure(.48f)));
+        var frame = new PlayingTechniqueDetector.Staff(70,134,16,0,1);
+        var box = new MeasureRegion(0,1,.05f,.95f);
+        var ids = List.of(0,1,2,3,4);
+        var rests = new ArrayList<ScoreRestEvent>();
+        Arrays.fill(ink,(byte)255);
+        for (int y=0; y<40; y++) {
+            int cx = 210 + (y<11 ? y/2 : y<22 ? 5-(y-11)*2/3 : y<30 ? -2+(y-22)/2 : -4);
+            int radius = y<6 || y>=33 ? 2 : 5;
+            for (int x=cx-radius;x<=cx+radius;x++) ink[(64+y)*800+x]=0;
+        }
+        assertFalse(SlashedStemMarks.upperPause(notes,ids,rests,box,frame,ink,ink.clone(),800,220,0));
+        for (int y=74; y<=80; y++) Arrays.fill(ink,y*800+226,y*800+233,(byte)15);
+        assertTrue(SlashedStemMarks.upperPause(notes,ids,rests,box,frame,ink,ink.clone(),800,220,0));
+        assertEquals(1.5,rests.get(0).durationBeats(),0);
+        assertEquals(3,SlashedStemMarks.opposedOnset(notes.get(3),notes),0);
+        assertEquals(3,SlashedStemMarks.opposedOnset(notes.get(4),notes),0);
+    }
 }

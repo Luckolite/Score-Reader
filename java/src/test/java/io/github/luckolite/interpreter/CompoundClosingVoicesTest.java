@@ -183,4 +183,26 @@ public class CompoundClosingVoicesTest {
         for (int y=69; y<=75; y++) Arrays.fill(im,y*WIDTH+204,y*WIDTH+216,(byte)255);
         assertSame(page,CompoundClosingVoices.belowSustain(page,null,im,im.clone(),WIDTH,HEIGHT,frames));
     }
+
+    @Test public void dottedRestAboveUnbrokenEighthsNeedsIndependentInk() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i=0; i<12; i++) {
+            float pos = (35+i*32)/440f;
+            notes.add(new ScoreNoteEvent(0,pos,1,0,1,.38f,false).withBeamAndStem(1,-1,0));
+            if (i==0 || i==9) notes.add(new ScoreNoteEvent(0,pos,4,0,1,.32f,false).withBeamDotsAndStem(0,1,1,1));
+        }
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0,1,.06f,.8f)),notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0,12,8)));
+        var rows = List.of(new PlayingTechniqueDetector.Staff(96,160,16,0,1));
+        byte[] clean = new byte[WIDTH*HEIGHT];
+        Arrays.fill(clean,(byte)255);
+        for (int y=86; y<=96; y++) Arrays.fill(clean,y*WIDTH+119,y*WIDTH+143,(byte)0);
+        var dots = clean.clone();
+        for (int y=85; y<=91; y++) Arrays.fill(dots,y*WIDTH+151,y*WIDTH+157,(byte)0);
+        var result = CompoundClosingVoices.belowSustain(page,null,dots,dots.clone(),WIDTH,HEIGHT,rows);
+        assertEquals(1,result.rests().size());
+        assertEquals(3,result.rests().get(0).durationBeats(),0);
+        assertSame(page,CompoundClosingVoices.belowSustain(page,null,dots,clean,WIDTH,HEIGHT,rows));
+        assertSame(page,CompoundClosingVoices.belowSustain(page,null,clean,clean.clone(),WIDTH,HEIGHT,rows));
+    }
 }

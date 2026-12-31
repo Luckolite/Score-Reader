@@ -128,4 +128,31 @@ public class ProvedDotRevalidationTest {
         count(15, false, false, g);
         assertArrayEquals(copy, g);
     }
+
+    @Test public void restRecheckUsesOriginalRoundBodyAfterContrastExpansion() throws Exception {
+        var head = make("Component",220,79,101,92,108,90f,100f);
+        var event = new ScoreNoteEvent(0,.4f,4,0,1,100f/H,false).withBeamDotsAndStem(0,1,1,1);
+        var note = make("DetectedNote",event,head,16f);
+        var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+                .filter(m -> m.getName().equals("dotsOutsideRests") && m.getParameterCount()==14)
+                .findFirst().orElseThrow();
+        method.setAccessible(true);
+        byte[] raw = new byte[W*H];
+        Arrays.fill(raw,(byte)240);
+        for (int y=-3; y<=3; y++) for (int x=-3; x<=3; x++)
+            if (x*x+y*y<=9) raw[(100+y)*W+111+x]=90;
+        for (int y=127; y<=139; y++) Arrays.fill(raw,y*W+82,y*W+97,(byte)0);
+        var gray = raw.clone();
+        for (int y=-6; y<=6; y++) for (int x=-2; x<=2; x++)
+            if (Math.abs(y)>3) gray[(100+y)*W+111+x]=120;
+        for (int i=0; i<4; i++) {
+            if (i==3) Arrays.fill(raw,127*W,140*W,(byte)240);
+            var rest = new ScoreRestEvent(0,(i==2 ? 111f : 170f)/W,100f/H,14f/H,0,1);
+            int count = (int) method.invoke(null,List.of(),note,List.of(rest),List.of(new MeasureRegion(0,1,0,1)),
+                    gray,W,H,List.of(),head,List.of(head),16f,Float.NaN,null,i==1 ? gray : raw);
+            assertEquals(i==0 ? 1 : 0,count);
+        }
+    }
+
+
 }

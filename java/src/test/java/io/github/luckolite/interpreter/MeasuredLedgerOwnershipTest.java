@@ -500,4 +500,69 @@ public final class MeasuredLedgerOwnershipTest {
         }
     }
 
+
+    @Test public void displacedSecondRejectsOpposingStem() {
+        byte[] ink=paper(245);
+        for (int i=85;i<=115;i++) ink[i*W+X]=24;
+        assertTrue(OmrScoreInterpreter.sharedDownstroke(ink,W,H,X,80,74,GAP));
+        for (int i=40;i<=70;i++) ink[i*W+X]=24;
+        assertFalse(OmrScoreInterpreter.sharedDownstroke(ink,W,H,X,80,74,GAP));
+        assertFalse(OmrScoreInterpreter.sharedDownstroke(paper(245),W,H,X,80,74,GAP));
+    }
+
+    @Test public void sharedSharpOnlyCarriesOnItsOwnRow() throws Exception {
+        var type=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var component=type.getDeclaredConstructors()[0];
+        component.setAccessible(true);
+        var note=Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote");
+        var detected=note.getDeclaredConstructors()[0];
+        detected.setAccessible(true);
+        var event=note.getDeclaredMethod("event");
+        event.setAccessible(true);
+        var choice=OmrScoreInterpreter.WrittenAccidentalChoice.class.getDeclaredConstructor(
+                int.class,Object.class,Object.class,int.class,int.class,boolean.class);
+        choice.setAccessible(true);
+        var resolve=OmrScoreInterpreter.class.getDeclaredMethod("resolveSecondSigns",java.util.List.class,
+                java.util.IdentityHashMap.class,java.util.IdentityHashMap.class,
+                byte[].class,byte[].class,byte[].class,int.class,int.class,java.util.IdentityHashMap.class);
+        resolve.setAccessible(true);
+        for (boolean shared : new boolean[]{true,false}) {
+            var notes=new java.util.ArrayList<Object>();
+            var choices=new java.util.IdentityHashMap<Object,Object>();
+            Object sign=null;
+            for(int i=0;i<2;i++){
+                int x=130-i*20, y=90-i*8;
+                var head=component.newInstance(244,x-10,x+10,y-8,y+8,(float)x,(float)y);
+                var n=new ScoreNoteEvent(0,.2f,2+i,0,1,y/(float)H,false)
+                        .withBeamAndStem(1,0,0).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
+                notes.add(detected.newInstance(n,head,16f));
+                if (!shared || sign==null) sign=component.newInstance(360,76,94,y-22,y+22,85f,(float)y);
+                choices.put(head,choice.newInstance(ScoreNoteEvent.ACCIDENTAL_SHARP,sign,head,1,1,false));
+            }
+            resolve.invoke(null,notes,choices,new java.util.IdentityHashMap<>(),new byte[W*H],
+                    paper(240),paper(240),W,H,new java.util.IdentityHashMap<>());
+            assertTrue(((ScoreNoteEvent)event.invoke(notes.get(0))).writtenAccidental()==ScoreNoteEvent.ACCIDENTAL_SHARP);
+            assertTrue(((ScoreNoteEvent)event.invoke(notes.get(1))).writtenAccidental()==(shared
+                    ? ScoreNoteEvent.ACCIDENTAL_FROM_KEY : ScoreNoteEvent.ACCIDENTAL_SHARP));
+        }
+    }
+
+    @Test public void naturalBetweenSecondsNeedsBothSourceBars() throws Exception {
+        var method=OmrScoreInterpreter.class.getDeclaredMethod("cancellingSecond",byte[].class,
+                byte[].class,byte[].class,int.class,int.class,int.class,int.class,float.class,float.class);
+        method.setAccessible(true);
+        byte[] labels=new byte[W*H], ink=paper(244);
+        for(int y=68; y<=112; y++) {
+            for(int dx=-5;dx<=5;dx++) {
+                if (!(dx==-5 && y<=98 || dx==5 && y>=82 || Math.abs(Math.abs(y-90)-8)<=2)) continue;
+                int at=y*W+X+dx;
+                ink[at]=35;
+                labels[at]=OmrMeasurePostProcessor.CLEF_OR_KEY;
+            }
+        }
+        assertTrue(method.invoke(null,labels,ink,ink.clone(),W,H,X-15,X+15,90f,16f)!=null);
+        assertTrue(method.invoke(null,labels,ink,paper(244),W,H,X-15,X+15,90f,16f)==null);
+        assertTrue(method.invoke(null,new byte[W*H],ink,ink.clone(),W,H,X-15,X+15,90f,16f)==null);
+    }
+
 }
