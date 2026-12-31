@@ -259,4 +259,26 @@ public final class MeasuredLedgerOwnershipTest {
         assertFalse(OmrScoreInterpreter.bareSoloTail(b,a,W,H,x,top,g));
     }
 
+
+    @Test public void lowerStaffUsesTwoPlanesForASpaceAboveTheFirstLedger() throws Exception {
+        var staff = new OmrScoreInterpreter.Staff(69,117,GAP);
+        staff.count = 2;
+        staff.index = 1;
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var make = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class, float.class, float.class);
+        make.setAccessible(true);
+        var head = make.newInstance(149, X-8, X+8, 39, 51, (float)X, 45f);
+        var read = OmrScoreInterpreter.class.getDeclaredMethod("staffLedgerStep",
+                OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class,
+                type, float.class, float.class);
+        read.setAccessible(true);
+        byte[] ink = paper(230);
+        for (int row=40; row<=50; row++)
+            Arrays.fill(ink, row*W+X-7, row*W+X+8, (byte)25);
+        Arrays.fill(ink, 52*W+X-12, 52*W+X+13, (byte)25);
+        byte[] incomplete = ink.clone();
+        Arrays.fill(ink, 67*W+X-40, 67*W+X+41, (byte)25);
+        assertTrue((int)read.invoke(null, staff, ink, ink.clone(), W, H, head, 117f, (float)GAP) == 11);
+        assertTrue((int)read.invoke(null, staff, ink, incomplete, W, H, head, 117f, (float)GAP) == 12);
+    }
 }

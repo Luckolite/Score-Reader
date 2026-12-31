@@ -4261,16 +4261,16 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasuredLedgerOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasuredLedgerOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "156ce4dec25f1ef257b6eb34616c018451ad4352903adaa0152a90acb3e98313",
-      "source_normalized_sha256": "156ce4dec25f1ef257b6eb34616c018451ad4352903adaa0152a90acb3e98313",
-      "standalone_sha256": "b7a17498addacd59214c111baf83404d76290698cf42b2b0228870393470070b",
-      "standalone_normalized_sha256": "b7a17498addacd59214c111baf83404d76290698cf42b2b0228870393470070b",
+      "source_sha256": "68d4048cfa35f98827bd0c34ec420899968e69d39f8c79def62287651a24ade6",
+      "source_normalized_sha256": "68d4048cfa35f98827bd0c34ec420899968e69d39f8c79def62287651a24ade6",
+      "standalone_sha256": "f92df1a8a1e040ba4b3266987265e3006c1e63a58d136f20b15f7cd09cfc7a14",
+      "standalone_normalized_sha256": "f92df1a8a1e040ba4b3266987265e3006c1e63a58d136f20b15f7cd09cfc7a14",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "physical_staff_beam_review": "Original regression confirms a fitted phase stays on its physical notehead and is withheld on conflicts.",
-      "reviewed_app_commit": "180864084c26089be49d2d6f0e1b1edef9eef5af",
+      "reviewed_app_commit": "62a26bc9eba55c7074fa80562e5402226950fc2e",
       "opening_frame_review": "Require a solid stem and rule crossing for rounded partial beams. Reuse a measured staff only with verified ledger evidence on both planes.",
       "local_staff_ink_review": "Verify staff tracks across occluded spans with two exposures, a matching stem and local ledger.",
-      "solo_geometry_and_rhythm_review": "Review visual ownership for ledger chords, solo notes, rests and signs, and anchor delayed moving voices with an independent rest and pulse."
+      "solo_geometry_and_rhythm_review": "Use relative pulse spacing for compact moving lines and verify ledger projection in both image planes."
     },
     "PrintedChordAttackClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedChordAttackClockTest.java",
@@ -5554,13 +5554,13 @@
     },
     "GrandStaffPulseClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GrandStaffPulseClockTest.java",
-      "source_sha256": "262493712756b46c1a56da277e716188131650d011f2a430c098c7436af9f640",
-      "source_normalized_sha256": "262493712756b46c1a56da277e716188131650d011f2a430c098c7436af9f640",
+      "source_sha256": "70c734249a1d750cefa7541c1da1e804f7a5ddfd9eba18a5ace9dd636300bbf5",
+      "source_normalized_sha256": "70c734249a1d750cefa7541c1da1e804f7a5ddfd9eba18a5ace9dd636300bbf5",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GrandStaffPulseClockTest.java",
-      "standalone_sha256": "08ce9c76281901ec16686dc89b5c4c9265a5d6664db3d25ca5abe5350fd77c34",
-      "standalone_normalized_sha256": "08ce9c76281901ec16686dc89b5c4c9265a5d6664db3d25ca5abe5350fd77c34",
+      "standalone_sha256": "e1f509773c95b0f7e556f4c1d51a427ee537a0d877d36248f3bcf75c1e4675dd",
+      "standalone_normalized_sha256": "e1f509773c95b0f7e556f4c1d51a427ee537a0d877d36248f3bcf75c1e4675dd",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "180864084c26089be49d2d6f0e1b1edef9eef5af",
+      "reviewed_app_commit": "62a26bc9eba55c7074fa80562e5402226950fc2e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Positive and conflicting evidence controls for GrandStaffPulseClock.",
@@ -5568,7 +5568,7 @@
       "pulse27_review": "Cross-staff interlock, missing rests, opening alias and legal whole-note meter controls.",
       "sequence29_review": "Positive and conflicting evidence controls for GrandStaffPulseClock.",
       "notation_review": "Keep a sustained part independent of a shorter chord run when another staff and a printed rest confirm their attacks.",
-      "solo_geometry_and_rhythm_review": "Review visual ownership for ledger chords, solo notes, rests and signs, and anchor delayed moving voices with an independent rest and pulse."
+      "solo_geometry_and_rhythm_review": "Use relative pulse spacing for compact moving lines and verify ledger projection in both image planes."
     },
     "DottedBassPulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedBassPulseTest.java",
@@ -5612,13 +5612,13 @@
     },
     "GrandStaffPulseClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GrandStaffPulseClock.java",
-      "source_sha256": "a2b2ebf08b1ffded94c1ceb09dacd119b75330231078a1e3e196c265804b3812",
-      "source_normalized_sha256": "a2b2ebf08b1ffded94c1ceb09dacd119b75330231078a1e3e196c265804b3812",
+      "source_sha256": "a882a802e5cb8d687c1cc9519f10bf3f3689837e9bfa49561679eb668e14cc49",
+      "source_normalized_sha256": "a882a802e5cb8d687c1cc9519f10bf3f3689837e9bfa49561679eb668e14cc49",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GrandStaffPulseClock.java",
-      "standalone_sha256": "0d81eec23803e9fd63d76fc5b79cc9ccff9e497f36cac2b707de642da10a169c",
-      "standalone_normalized_sha256": "0d81eec23803e9fd63d76fc5b79cc9ccff9e497f36cac2b707de642da10a169c",
+      "standalone_sha256": "2fd7f32b389d58a9914a4578cb7a588e2db656e7e1cb5675e654743f7fdf3932",
+      "standalone_normalized_sha256": "2fd7f32b389d58a9914a4578cb7a588e2db656e7e1cb5675e654743f7fdf3932",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "180864084c26089be49d2d6f0e1b1edef9eef5af",
+      "reviewed_app_commit": "62a26bc9eba55c7074fa80562e5402226950fc2e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "review_note": "Both runtimes independently confirm the opposed stems and matching written flags in both raster planes before closing a full compound-meter bar. Cross-staff timing allows a near-exact confirmed peer only where the note fits between its own surrounding attacks. The standalone scanner also accepts inherited meter.",
@@ -5654,7 +5654,7 @@
       "printed_pulse_divider_review": "Preserve independent chord rhythm against a displaced whole note anchored by another staff, with complete printed duration and spacing checks.",
       "ensemble_clock_review": "Use only fully corroborated quarter chords with no local beam or rest conflict when the page has independent beam groups or cut time.",
       "local_pitch_and_clock_review": "Verify simultaneous attack columns against complete overlapping bass voices before adjusting the clock.",
-      "solo_geometry_and_rhythm_review": "Review visual ownership for ledger chords, solo notes, rests and signs, and anchor delayed moving voices with an independent rest and pulse."
+      "solo_geometry_and_rhythm_review": "Use relative pulse spacing for compact moving lines and verify ledger projection in both image planes."
     },
     "LowerPianoSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/LowerPianoSlurs.java",
@@ -11403,15 +11403,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "8cc0cb0751544fa9ce74fcfb339d119f2212995f6f8930f11826be179f817ca6",
+      "source_sha256": "ae13596a6cabcf39e1a143df04638f84fbecfabb4f456f306ab7898dbe82a589",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "8cc0cb0751544fa9ce74fcfb339d119f2212995f6f8930f11826be179f817ca6",
+      "source_normalized_sha256": "ae13596a6cabcf39e1a143df04638f84fbecfabb4f456f306ab7898dbe82a589",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "9bd973a20e24c3d3c5628b32a2c2d82ea845c17c85223b18062225edc866733a",
+      "standalone_sha256": "75c665532fe3942a6998ae5edd8df05fc9c2a144fe4fcd902dc1835eb6dde5af",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "99ab719bc02404d131ca9a8d362f813ce9e78a2f",
+      "reviewed_app_commit": "62a26bc9eba55c7074fa80562e5402226950fc2e",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11422,7 +11422,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "9bd973a20e24c3d3c5628b32a2c2d82ea845c17c85223b18062225edc866733a",
+      "standalone_normalized_sha256": "75c665532fe3942a6998ae5edd8df05fc9c2a144fe4fcd902dc1835eb6dde5af",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11735,7 +11735,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Verify barline ownership, ledger counter geometry, staff-rule crossings and visual rest evidence on both planes."
+      "solo_geometry_and_rhythm_review": "Use relative pulse spacing for compact moving lines and verify ledger projection in both image planes."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",

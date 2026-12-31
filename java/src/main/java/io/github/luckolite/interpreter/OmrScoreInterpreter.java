@@ -72544,6 +72544,10 @@ final class OmrScoreInterpreter {
     private static int staffLedgerStep(Staff staff, byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, raw, width, height, head, bottom, gap);
+        if (step == 12 && staff.count == 2 && staff.index == 1 && raw != gray && sameRaster(raw, gray)
+                && spreadUpperLedgers(gray, width, height, Math.round(head.centerX), Math.round(head.centerY), gap, step)
+                && spreadUpperLedgers(raw, width, height, Math.round(head.centerX), Math.round(head.centerY), gap, step))
+            return 11;
         if (staff.count == 1 && (step >= 11 && step <= 13 || step == 15) && raw != gray && sameRaster(gray, raw)
                 && (step == 15 ? Math.abs((bottom - head.centerY) * 2 / gap - step) <= .64f
                         : Math.abs((bottom - head.centerY) * 2 / gap - step + .45f) <= .44f)

@@ -550,4 +550,16 @@ public class GrandStaffPulseClockTest {
         assertFalse(GrandStaffPulseClock.resolve(score(notes, 2, 2, late)).containsKey(hold));
     }
 
+    @Test public void compressedPulseStillRequiresAlignedMovingAttacks() {
+        var hold = attack(0, .10f, 0, 0).withBeamAndStem(0, 0, 4);
+        var rest = new ScoreRestEvent(0, .11f, .7f, .1f, 1, 2, 1);
+        for (float middle : new float[]{.44f, .36f}) {
+            var notes = List.of(hold, attack(0, .22f, 0, 1), attack(0, .27f, 1, 0).withLeadingRest(1),
+                    attack(0, .30f, 0, 1), attack(0, middle, 0, 0), attack(0, .47f, 1, 0),
+                    attack(0, .63f, 1, 0), attack(0, .65f, 0, 1), attack(0, .73f, 0, 1));
+            var clock = GrandStaffPulseClock.resolve(score(notes, 2, 2, rest));
+            if (middle == .44f) assertEquals(1, clock.get(notes.get(1)).onset(), .0001);
+            else assertFalse(clock.containsKey(hold));
+        }
+    }
 }

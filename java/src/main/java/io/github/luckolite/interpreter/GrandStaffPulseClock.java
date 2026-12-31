@@ -3887,14 +3887,14 @@ final class GrandStaffPulseClock {
                 || melody.attacks.size() <= pulse.attacks.size()
                 || melody.attacks.get(0).x - hold.positionInMeasure() < .08f) return false;
         float stride = (pulse.attacks.get(2).x - pulse.attacks.get(0).x) * .5f;
-        if (stride < .19f || Math.abs(pulse.attacks.get(1).x - pulse.attacks.get(0).x - stride) > .30f * stride)
+        if (stride < .16f || Math.abs(pulse.attacks.get(1).x - pulse.attacks.get(0).x - stride) > .30f * stride)
             return false;
         for (var beat : pulse.attacks) if (beat.length != 1) return false;
         double time = 0;
         int matched = 0;
         for (var a : melody.attacks) {
             if (time == matched) {
-                if (Math.abs(pulse.attacks.get(matched).x - a.x) > .115f) return false;
+                if (Math.abs(pulse.attacks.get(matched).x - a.x) > Math.min(.115f, .5f * stride)) return false;
                 matched++;
             }
             if (a.length != .5 && a.length != 1) return false;
