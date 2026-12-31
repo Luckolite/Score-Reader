@@ -5182,6 +5182,12 @@ final class OmrScoreInterpreter {
                 beamCount = thirdLedgerFlags;
                 unbeamedDuration = 0;
             }
+            if (step == 13 && !unpitched && writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FLAT
+                    && staff.count == 2 && staff.index == 1 && gray != annotationGray
+                    && spreadUpperLedgers(gray, width, height, Math.round(head.centerX), Math.round(head.centerY),
+                            localGap, step, true)
+                    && spreadUpperLedgers(annotationGray, width, height, Math.round(head.centerX), Math.round(head.centerY),
+                            localGap, step, true)) step = 12;
             if (staff.count == 2 && longLedgerSteps.containsKey(head)) { beamCount = 1; unbeamedDuration = 0; }
             if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !unpitched
                     && (sharpBars.owns(head, localGap)
@@ -37135,6 +37141,11 @@ final class OmrScoreInterpreter {
     // Some engravings spread ledger lines beyond the staff spacing. Count
     // short lines inward to the top rule before rounding a borderline pitch.
     static boolean spreadUpperLedgers(byte[] ink, int w, int h, int x, int y, float gap, int step) {
+        return spreadUpperLedgers(ink, w, h, x, y, gap, step, false);
+    }
+
+    static boolean spreadUpperLedgers(byte[] ink, int w, int h, int x, int y, float gap, int step,
+            boolean adjacentFlat) {
         if (ink == null || !(gap >= 10 && gap <= 29) || ink.length != (long) w * h || step < 11
                 || step > 13 && step != 15 || x < 2 * gap || x + 2 * gap >= w || y < gap
                 || y + (step == 15 ? 4.65f : 3.2f) * gap >= h) return false;
@@ -37173,6 +37184,9 @@ final class OmrScoreInterpreter {
                     if (ledgerFlankDark(ink, center - d, w)) left++;
                     if (ledgerFlankDark(ink, center + d, w)) right++;
                 }
+                // A printed flat can occupy the left flank of its own head.
+                // Keep both flanks mandatory for the inner ledger and staff.
+                if (adjacentFlat && step == 13 && rail == first) left = 0;
                 if (rail == 8 ? Math.min(left, right) < .22f * gap : Math.max(left, right) > .21f * gap)
                     continue;
                 if (hi >= 0 && row > hi + 2) return false;
@@ -80128,6 +80142,12 @@ final class OmrScoreInterpreter {
             if (original != null && original[2] == 1 && Math.abs(original[0] - shaft[0]) <= .17f * gap
                     && Math.abs(original[1] - shaft[1]) <= .2f * gap) return true;
         }
+        if (staff.count == 2 && staff.index == 1 && (step == 12 || step == 13)
+                && source != prepared && sameRaster(prepared, source)
+                && StaffLocalRules.bareSecondLedger(prepared, w, h, head.centerX, head.centerY, gap,
+                        shaft[0], shaft[1], tremolo)
+                && StaffLocalRules.bareSecondLedger(source, w, h, head.centerX, head.centerY, gap,
+                        shaft[0], shaft[1], tremolo)) return true;
         if (staff.count == 2 && staff.index == 1 && step >= 12 && step <= 14
                 && beamCount > 0 && (tremolo[0] == 0
                         || tremolo[0] == 1 && tremolo.length == 6 && tremolo[5] == 1 && tremolo[2] >= 0)

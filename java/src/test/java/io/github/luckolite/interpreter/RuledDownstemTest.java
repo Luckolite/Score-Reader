@@ -86,4 +86,36 @@ public class RuledDownstemTest {
             }
         }
     }
+
+    private static boolean secondLedger(byte[] ink) {
+        return StaffLocalRules.bareSecondLedger(ink, W, H, X, Y, 16, STEM, Y+59, new int[]{0, 0});
+    }
+
+    @Test public void aSeparatedShortLedgerAndThinStaffRulesLeaveTheQuarterIntact() {
+        byte[] ink = new byte[W*H];
+        Arrays.fill(ink, (byte) 224);
+        for (int k = 0; k < 5; k++) {
+            int line = Y+35+k*16;
+            for (int row = line-2; row <= line+2; row++)
+                Arrays.fill(ink, W*row+X-60, W*row+X+60, (byte)25);
+        }
+        for (int row = Y; row <= Y+59; row++) ink[row*W+STEM] = 20;
+        assertFalse(secondLedger(ink));
+        for (int row = Y+15; row <= Y+20; row++)
+            Arrays.fill(ink, W*row+X-17, W*row+X+18, (byte)20);
+        assertTrue(secondLedger(ink));
+        for (int side : new int[]{-1, 1}) {
+            var beamed = ink.clone();
+            for (int row = Y+48; row <= Y+56; row++)
+                for (int dx = 0; dx < 54; dx++) beamed[row*W+STEM+side*dx] = 15;
+            assertFalse(secondLedger(beamed));
+        }
+        var stroke = ink.clone();
+        for (int dx = -18; dx <= 18; dx++) {
+            int row = Y+43-Math.round(.23f*dx);
+            for (int dy = -2; dy <= 2; dy++) stroke[(row+dy)*W+STEM+dx] = 10;
+        }
+        assertFalse(secondLedger(stroke));
+        assertFalse(StaffLocalRules.bareSecondLedger(ink, W, H, X, H-3, 16, STEM, Y+59, new int[]{0, 0}));
+    }
 }

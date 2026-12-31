@@ -281,4 +281,20 @@ public final class MeasuredLedgerOwnershipTest {
         assertTrue((int)read.invoke(null, staff, ink, ink.clone(), W, H, head, 117f, (float)GAP) == 11);
         assertTrue((int)read.invoke(null, staff, ink, incomplete, W, H, head, 117f, (float)GAP) == 12);
     }
+
+    @Test public void aFlatMayOccupyOnlyTheLeftFlankOfItsOwnLedger() {
+        byte[] ink = paper(230);
+        int y = 45;
+        for (int d : new int[]{0, 14})
+            Arrays.fill(ink, (y+d)*W+X-12, (y+d)*W+X+13, (byte)25);
+        Arrays.fill(ink, (y+28)*W+X-40, (y+28)*W+X+41, (byte)25);
+        Arrays.fill(ink, y*W+X-23, y*W+X-16, (byte)20);
+        assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,13));
+        assertTrue(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,13,true));
+        var outer = ink.clone();
+        Arrays.fill(outer, y*W+X+15, y*W+X+24, (byte)20);
+        assertFalse(OmrScoreInterpreter.spreadUpperLedgers(outer,W,H,X,y,GAP,13,true));
+        Arrays.fill(ink, (y+14)*W+X-23, (y+14)*W+X-16, (byte)20);
+        assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,13,true));
+    }
 }

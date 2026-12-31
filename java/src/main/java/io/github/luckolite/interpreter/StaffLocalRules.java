@@ -1163,4 +1163,59 @@ final class StaffLocalRules {
     }
 
 
+    // On a second ledger the two nearest staff rules can look like
+    // multiple beams. Require a bounded short ledger and several
+    // uninterrupted, thin rule crossings on either side of the shaft.
+    static boolean bareSecondLedger(byte[] ink, int w, int h, float x, float y, float gap,
+            int stem, int tip, int[] stroke) {
+        if (ink == null || ink.length != (long)w*h || !Float.isFinite(x+y+gap)
+                || gap < 10 || gap > 25 || x < 3*gap || x + 3*gap >= w || y < gap || y + 6*gap >= h
+                || tip-y < 3.4f*gap || tip-y > 4.5f*gap || stem < x-gap || stem > x-.35f*gap)
+            return false;
+        int cx = Math.round(x), radius = Math.round(gap*.78f), outer = Math.round(gap*1.43f);
+        int start = Math.round(y + .84f*gap), end = Math.round(y + 1.38f*gap);
+        int proof = 0;
+        for (int row = start; row <= end; row++) {
+            int p = row*w+cx;
+            if ((ink[p-outer]&255) < 137 || (ink[p+outer]&255) < 137) continue;
+            int dark = 0;
+            for (int i = -radius; i <= radius; i++) if ((ink[p+i]&255) < 140) dark++;
+            if (dark >= 1.53f*radius) proof++;
+        }
+        if (proof < 2) return false;
+        if (stroke[0] != 0 && (stroke[0] != 1 || stroke.length != 6 || stroke[5] != 1
+                || Math.abs(stroke[3]-stem) > .2f*gap || tip-stroke[2] < .56f*gap
+                || Math.abs(stroke[2]-y-3.17f*gap) > .34f*gap)) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            int good = 0;
+            for (int dx = Math.round(.50f*gap); dx <= 1.32f*gap; dx++) {
+                int col = stem + side*dx;
+                int from = Math.round(y+1.48f*gap), until = Math.round(y+4.75f*gap);
+                int lo = 255, hi = 0;
+                for (int i = from; i <= until; i++) {
+                    int v = ink[i*w+col]&255;
+                    lo = Math.min(lo, v);
+                    hi = Math.max(hi, v);
+                }
+                if (hi-lo < 54) continue;
+                int threshold = lo + (hi-lo)/3, count = 0, run = 0;
+                float last = 0;
+                for (int i = from; i <= until; i++) {
+                    if ((ink[i*w+col]&255) < threshold) { run++; continue; }
+                    if (run == 0) continue;
+                    float mid = i - (run+1)*.5f;
+                    if (run > .39f*gap || (count == 0 ? Math.abs(mid-y-2.17f*gap) > .46f*gap
+                            : Math.abs(mid-last-gap) > .21f*gap)) { count = 0; break; }
+                    last = mid;
+                    count++;
+                    run = 0;
+                }
+                if (count >= 2 && count <= 3) good++;
+            }
+            if (good < .4f*gap) return false;
+        }
+        return true;
+    }
+
+
 }
