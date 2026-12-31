@@ -115,6 +115,42 @@ final class StaffRestSilhouette {
         return classifyAt(image, w, x, center, step, false, cut);
     }
 
+    // A staff crossing can erase either end of a printed rest mask. Use its
+    // surviving ink only for location and verify the entire figure on both planes.
+    static ScoreRestEvent quarterAfterChord(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            MeasureRegion bar, int m, float start, float end, float floor, float gap) {
+        if (!(gap >= 9 && gap <= 26 && end-start >= 5*gap && end-start <= 12*gap)
+                || start < 0 || end > w || floor < 5*gap || floor + gap >= h) return null;
+        int left = Math.round(start + 1.8f*gap), right = Math.round(end - 1.55f*gap);
+        int x0 = right, x1 = left, count = 0;
+        for (int y = Math.round(floor - 3.75f*gap); y < floor - .25f*gap; y++)
+            for (int x = left; x <= right; x++) {
+                int k = y*w+x;
+                if (labels[k] != OmrMeasurePostProcessor.STEM_OR_REST || (gray[k]&255) >= 175) continue;
+                x0 = Math.min(x0,x);
+                x1 = Math.max(x1,x);
+                count++;
+            }
+        float x = (x0+x1)*.5f;
+        if (count < .13f*gap*gap || x1-x0+1 < .38f*gap || x1-x0+1 > 1.55f*gap
+                || x0 == left || x1 == right || x < 5*gap || x > w-5*gap) return null;
+        var a = PrintedDirectionStaff.printedRules(gray, w, h, x, floor, gap);
+        var b = PrintedDirectionStaff.printedRules(raw, w, h, x, floor, gap);
+        if (a == null || b == null || Math.abs(a[0]-b[0]) > .15f*gap
+                || Math.abs(a[1]-b[1]) > .08f*gap || Math.abs(a[0]-floor) > .63f*gap) return null;
+        float mid = a[0]-2*a[1], other = b[0]-2*b[1];
+        if (Math.min(mid,other) < 3*gap || Math.max(mid,other) + 3*gap >= h) return null;
+        int first = -1, last = -1;
+        for (int i = Math.round(x-.35f*gap); i <= x+.35f*gap; i++) {
+            if (classify(gray,w,i,mid,a[1]) != 1 || classify(raw,w,i,other,b[1],115) != 1) continue;
+            if (first < 0) first = i;
+            last = i;
+        }
+        if (first < 0 || last <= first) return null;
+        float pos = ((first+last)*.5f/w-bar.left())/(bar.right()-bar.left());
+        return pos > .62f && pos < .95f ? new ScoreRestEvent(m,pos,mid/h,2.85f*a[1]/h,0,1,1) : null;
+    }
+
     static float[] terminalTurn(byte[] prepared, byte[] raw, int width, int height,
             float x, float y, float gap) {
         if (prepared == null || raw == null || prepared == raw || prepared.length != (long) width * height

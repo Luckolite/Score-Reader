@@ -1173,12 +1173,26 @@ final class SixteenthRestDetector {
         var first = new ScoreNoteEvent[bars.size()];
         var last = new ScoreNoteEvent[bars.size()];
         var attacks = new int[bars.size()];
+        var displaced = new boolean[bars.size()];
+        var chord = new boolean[bars.size()];
         var trailing = new ScoreRestEvent[bars.size()];
         for (var note : notes) {
             int m = note.measureIndex();
+            if (m >= 0 && m < bars.size() && (note.staffCount() != 1 || note.crossStaffBeam()
+                    || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0
+                    || note.tupletDivisor() != 1 || note.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || (note.articulations() & NoteOrnament.GRACE) != 0)) displaced[m] = true;
             if (m < 0 || m >= bars.size() || note.staffCount() != 1 || note.kind() != ScoreNoteEvent.Kind.PITCHED
                     || (note.articulations() & NoteOrnament.GRACE) != 0) continue;
             attacks[m]++;
+            if (attacks[m] == 3 && last[m] != null && first[m] != null)
+                chord[m] = Math.abs(last[m].positionInMeasure()-note.positionInMeasure())
+                                <= ScoreNoteTiming.SAME_ONSET_POSITION
+                        && last[m].positionInMeasure()-first[m].positionInMeasure() > .15f
+                        && last[m].staffStep() != note.staffStep()
+                        && last[m].beamCount() == 0 && last[m].augmentationDots() == 0
+                        && last[m].unbeamedDurationBeats() == 1 && note.unbeamedDurationBeats() == 1
+                        && last[m].stemDirection()*note.stemDirection() >= 0;
             if (first[m] == null || note.positionInMeasure() < first[m].positionInMeasure()) first[m] = note;
             if (last[m] == null || note.positionInMeasure() > last[m].positionInMeasure()) last[m] = note;
         }
@@ -1206,7 +1220,9 @@ final class SixteenthRestDetector {
             boolean terminal = attacks[m] >= 3 && tail.positionInMeasure() >= .50f
                     && tail.positionInMeasure() < .90f && tail.positionInMeasure() > lastRest;
             boolean beforeHalf = attacks[m] == 2 && closingQuarterBeforeHalf(existing, m, first[m], tail, closing);
-            if (!terminal && !beforeHalf) continue;
+            boolean afterChord = attacks[m] == 3 && chord[m] && !displaced[m] && closing == null
+                    && tail.positionInMeasure() >= .42f && tail.positionInMeasure() <= .70f;
+            if (!terminal && !beforeHalf && !afterChord) continue;
             var bar = bars.get(m);
             float attackX = (bar.left() + tail.positionInMeasure() * (bar.right() - bar.left())) * width;
             for (var staff : staffs) {
@@ -1216,8 +1232,13 @@ final class SixteenthRestDetector {
                 float endX = beforeHalf
                         ? (bar.left() + lastRest * (bar.right() - bar.left())) * width - staff.gap() * .30f
                         : bar.right() * width;
-                var rest = terminalQuarterRest(labels, prepared, original, width, height,
-                        staff, bar, m, attackX, endX, false);
+                var rest = terminal || beforeHalf ? terminalQuarterRest(labels, prepared, original, width, height,
+                        staff, bar, m, attackX, endX, false) : null;
+                if (rest == null && afterChord) {
+                    var frame = PrintedRestFrameEvidence.restFrame(staff, attackX);
+                    rest = StaffRestSilhouette.quarterAfterChord(labels, prepared, original, width, height,
+                            bar, m, attackX, endX, frame[0], frame[1]);
+                }
                 if (rest == null) continue;
                 if (added == null) added = new ArrayList<>(existing);
                 added.add(rest);

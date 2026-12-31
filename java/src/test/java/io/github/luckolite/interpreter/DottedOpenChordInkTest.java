@@ -44,4 +44,27 @@ public class DottedOpenChordInkTest {
     private static void dot(byte[] gray,int x,int y){
         for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++)if(dx*dx+dy*dy<=10)gray[(y+dy)*W+x+dx]=0;
     }
+
+    @Test public void sharedDownstemNeedsTwoPrintedDotsAndNoFlag() {
+        byte[] plane = new byte[W*H], labels = new byte[plane.length];
+        Arrays.fill(plane,(byte)245);
+        for (int row=70;row<=132;row++) plane[row*W+89] = 12;
+        for (int y : new int[]{70,110}) {
+            for (int j=-3;j<=3;j++) for (int i=-3;i<=3;i++) {
+                int k=(y+j)*W+123+i;
+                labels[k]=OmrMeasurePostProcessor.SYMBOL;
+                plane[k]=15;
+            }
+        }
+        assertTrue(DottedOpenChordInk.pairedSpaceDots(labels,plane,plane.clone(),W,H,100,70,110,20));
+        var opposed = plane.clone();
+        for (int row=18;row<=70;row++) opposed[row*W+111]=12;
+        assertFalse(DottedOpenChordInk.pairedSpaceDots(labels,opposed,opposed.clone(),W,H,100,70,110,20));
+        var missing = plane.clone();
+        Arrays.fill(missing,106*W,114*W,(byte)245);
+        assertFalse(DottedOpenChordInk.pairedSpaceDots(labels,plane,missing,W,H,100,70,110,20));
+        for (int y=127;y<=137;y++) Arrays.fill(plane,y*W+89,y*W+125,(byte)15);
+        assertFalse(DottedOpenChordInk.pairedSpaceDots(labels,plane,plane.clone(),W,H,100,70,110,20));
+    }
+
 }

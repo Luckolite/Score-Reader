@@ -598,4 +598,59 @@ final class DottedOpenChordInk {
         }
         return result;
     }
+
+    static boolean pairedSpaceDots(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            float x, float top, float bottom, float g) {
+        if (gray == null || raw == gray || raw == null || labels == null || gray.length != (long)w*h
+                || labels.length != gray.length || raw.length != gray.length
+                || !(g >= 9 && g <= 26 && x > 3*g && x+3*g < w && top > 3*g && bottom+3*g < h
+                        && bottom-top >= .95f*g && bottom-top <= 3.05f*g)) return false;
+        float first = spaceCore(labels,gray,raw,w,x,top,g);
+        if (!Float.isFinite(first)) return false;
+        float second = spaceCore(labels,gray,raw,w,x,bottom,g);
+        if (!(Math.abs(first-second) <= .3f*g)) return false;
+        int shaft = stem(gray,w,h,x,top,bottom+g,g,-1);
+        int original = stem(raw,w,h,x,top,bottom+g,g,-1);
+        if (shaft < 0 || original < 0 || Math.abs(shaft-original) > .2f*g
+                || stem(gray,w,h,x,top-2.5f*g,top,g,1) >= 0
+                || stem(gray,w,h,x,bottom+1.92f*g,bottom+2.8f*g,g,-1) >= 0) return false;
+        // A printed downstem can end in a small ink pool. A real rail or
+        // returning flag must extend to one side beyond the shaft.
+        for (int side : new int[]{-1,1}) {
+            for (int dx = Math.round(.57f*g); dx <= .86f*g; dx++) {
+                int dark = 0;
+                for (int row = Math.round(bottom+.75f*g); row <= bottom+2.45f*g; row++) {
+                    int p = row*w+shaft+side*dx;
+                    if ((gray[p]&255) < 135 && (raw[p]&255) < 130 && ++dark > .16f*g) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    // A dot can touch the oval or rule at its edge. Measure only the
+    // symbol-labelled core inside the space against the adjacent paper.
+    private static float spaceCore(byte[] labels, byte[] gray, byte[] raw, int w, float x, float y, float g) {
+        int left = Math.round(x+.72f*g), right = Math.round(x+1.7f*g);
+        int count = 0, sum = 0, rows = 0, min = right, max = left;
+        for (int row = Math.round(y-.20f*g); row <= y+.20f*g; row++) {
+            int start = row*w;
+            int paper = Math.max(raw[start+right]&255, raw[start+right+2]&255);
+            int before = count;
+            for (int col = left; col < right; col++) {
+                int p = start+col;
+                if (labels[p] != OmrMeasurePostProcessor.SYMBOL || (gray[p]&255) >= 140
+                        || (raw[p]&255) >= .8f*paper) continue;
+                count++;
+                sum += col-left;
+                min = Math.min(min,col);
+                max = Math.max(max,col);
+            }
+            if (count-before >= 2) rows++;
+        }
+        if (rows < .18f*g || count < .065f*g*g || count > .29f*g*g
+                || max-min+1 < .25f*g || max-min+1 > .74f*g) return Float.NaN;
+        return left + (float)sum/count;
+    }
+
 }

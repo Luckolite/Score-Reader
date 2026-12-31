@@ -455,4 +455,31 @@ public class StaffRestSilhouetteTest {
         assertFalse(StaffRestSilhouette.raisedQuarter(a,other,W,H,214,108,14));
     }
 
+
+    @Test public void partialMaskBehindAChordNeedsBothPrintedTurnsAndNoDisplacedVoice() {
+        byte[] labels = new byte[W*H];
+        for (int y=110; y<=120; y++)
+            Arrays.fill(labels,y*W+208,y*W+220,OmrMeasurePostProcessor.STEM_OR_REST);
+        var bars = List.of(new MeasureRegion(0,262f/W,55f/H,165f/H));
+        var staff = List.of(new SixteenthRestDetector.Staff(80,136,GAP,0,1));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(0,.19f,5,0,1,101f/H,false).withBeamAndStem(0,-1,2));
+        notes.add(new ScoreNoteEvent(0,.48f,7,0,1,87f/H,false).withBeamAndStem(0,-1,1));
+        notes.add(new ScoreNoteEvent(0,.49f,3,0,1,115f/H,false).withBeamAndStem(0,-1,1));
+        var ink = patternedRests(0);
+        var r = SixteenthRestDetector.recoverClosingQuarterRests(List.of(),notes,bars,staff,
+                labels,ink,ink.clone(),W,H);
+        assertEquals(1,r.size());
+        assertEquals(.81f,r.get(0).positionInMeasure(),.04f);
+        assertEquals(1,r.get(0).durationBeats(),0);
+        for (int mode : new int[]{1,2})
+            assertTrue(SixteenthRestDetector.recoverClosingQuarterRests(List.of(),notes,bars,staff,
+                    labels,ink,patternedRests(mode),W,H).isEmpty());
+        notes.set(2,notes.get(2).withStemDirection(1));
+        assertTrue(SixteenthRestDetector.recoverClosingQuarterRests(List.of(),notes,bars,staff,
+                labels,ink,ink.clone(),W,H).isEmpty());
+        notes.set(2,notes.get(2).withStemDirection(-1).withLeadingRest(.5f));
+        assertTrue(SixteenthRestDetector.recoverClosingQuarterRests(List.of(),notes,bars,staff,
+                labels,ink,ink.clone(),W,H).isEmpty());
+    }
 }

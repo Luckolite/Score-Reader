@@ -305,6 +305,31 @@ public final class MeasuredLedgerOwnershipTest {
     }
 
 
+    @Test public void shiftedThirdLedgerMustUseTheSameAxisInBothPlanes() throws Exception {
+        int gap = 18, y = 24, floor = 156;
+        var staff = new OmrScoreInterpreter.Staff(floor-4*gap, floor, gap);
+        staff.count = 1;
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var make = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class, float.class, float.class);
+        make.setAccessible(true);
+        var head = make.newInstance(300, X-11, X+11, y-9, y+9, (float)X, (float)y);
+        var read = OmrScoreInterpreter.class.getDeclaredMethod("staffLedgerStep",
+                OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class,
+                type, float.class, float.class);
+        read.setAccessible(true);
+        byte[] left = paper(238), right = paper(238);
+        for (byte[] ink : new byte[][]{left, right}) {
+            int axis = ink == left ? X-2 : X+2;
+            for (int row = y-7; row <= y+7; row++)
+                Arrays.fill(ink,row*W+X-9,row*W+X+10,(byte)28);
+            for (int dy : new int[]{0, 20, 38})
+                Arrays.fill(ink,(y+dy)*W+axis-14,(y+dy)*W+axis+15,(byte)30);
+            Arrays.fill(ink,(y+58)*W+X-41,(y+58)*W+X+42,(byte)25);
+            assertTrue((int)read.invoke(null,staff,ink,ink.clone(),W,H,head,(float)floor,(float)gap) == 14);
+        }
+        assertTrue((int)read.invoke(null,staff,left,right,W,H,head,(float)floor,(float)gap) == 15);
+    }
+
     @Test public void lowerStaffUsesTwoPlanesForASpaceAboveTheFirstLedger() throws Exception {
         var staff = new OmrScoreInterpreter.Staff(69,117,GAP);
         staff.count = 2;

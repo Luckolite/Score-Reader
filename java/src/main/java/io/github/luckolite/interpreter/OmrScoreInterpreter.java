@@ -6517,7 +6517,7 @@ final class OmrScoreInterpreter {
                     new DetectedNote(withRests.get(i), joined.get(i).head, joined.get(i).staffGap));
         List<DetectedNote> chordRhythms =
                 reconcileSingleShaftChords(validatedRhythms, labels, gray, width, height);
-        recoverRuleTouchingChordDots(chordRhythms, gray, annotationGray, width, height);
+        recoverRuleTouchingChordDots(chordRhythms, labels, gray, annotationGray, width, height);
         for (int i = 0; i < chordRhythms.size(); i++) withRests.set(i, chordRhythms.get(i).event);
         var beamletHeads = new ArrayList<OwnedTertiaryBeamlets.Head>(chordRhythms.size());
         for (int i = 0; i < chordRhythms.size(); i++) {
@@ -19394,10 +19394,46 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // Independent sustains can share the same x column. Only reconcile the
+    // pair on a proved common shaft with a dot beside each filled head.
+    private static void recoverSpaceChordDots(List<DetectedNote> notes, byte[] labels,
+            byte[] gray, byte[] raw, int w, int h) {
+        for (int i = 0; i < notes.size(); i++) {
+            var upper = notes.get(i);
+            var a = upper.event;
+            if (!spaceQuarterMember(a) || a.beamCount() != 0 || a.unbeamedDurationBeats() != 1) continue;
+            float gap = upper.staffGap;
+            for (int j = Math.max(0,i-6); j < Math.min(notes.size(),i+7); j++) {
+                var lower = notes.get(j);
+                var b = lower.event;
+                if (b.staffStep() >= a.staffStep() || !spaceQuarterMember(b)
+                        || a.measureIndex() != b.measureIndex() || a.staffIndex() != b.staffIndex()
+                        || a.staffCount() != b.staffCount() || b.beamCount() > 2
+                        || b.beamCount() == 0 && (b.unbeamedDurationBeats() != 1
+                                || a.augmentationDots() == 1 && b.augmentationDots() == 1)
+                        || Math.abs(lower.head.centerX-upper.head.centerX) > .48f*gap) continue;
+                float g = 2*(lower.head.centerY-upper.head.centerY)/(a.staffStep()-b.staffStep());
+                if (Math.abs(g-gap) > .15f*gap || !DottedOpenChordInk.pairedSpaceDots(labels,gray,raw,w,h,
+                        (upper.head.centerX+lower.head.centerX)*.5f,upper.head.centerY,lower.head.centerY,g))
+                    continue;
+                notes.set(i, new DetectedNote(a.withBeamDotsAndStem(0,1,-1,1),upper.head,upper.staffGap));
+                notes.set(j, new DetectedNote(b.withBeamDotsAndStem(0,1,-1,1),lower.head,lower.staffGap));
+                break;
+            }
+        }
+    }
+
+    private static boolean spaceQuarterMember(ScoreNoteEvent event) {
+        return (event.staffStep() & 1) != 0 && event.stemDirection() <= 0 && event.augmentationDots() <= 1
+                && event.kind() == ScoreNoteEvent.Kind.PITCHED && event.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !event.crossStaffBeam() && event.tupletDivisor() == 1 && !ScoreNoteTiming.grace(event);
+    }
+
     /** Retain a line-note dot whose lower edge joins the staff rule beside a proved chord. */
     private static void recoverRuleTouchingChordDots(
-            List<DetectedNote> notes, byte[] gray, byte[] original, int w, int h) {
+            List<DetectedNote> notes, byte[] labels, byte[] gray, byte[] original, int w, int h) {
         if (gray == null || original == null || original.length != gray.length || original == gray) return;
+        recoverSpaceChordDots(notes,labels,gray,original,w,h);
         for (int i = 0; i < notes.size(); i++) {
             var upper = notes.get(i);
             if (!singleBeamChordDotMember(upper.event, 0)) continue;
@@ -64370,9 +64406,106 @@ final class OmrScoreInterpreter {
                 && bottom <= .47f*g && top-bottom >= .1f*g && middle <= top+1;
     }
 
+    // A spur at a stem/rule crossing can either pull one mask upward or
+    // split into a second component. Adjacent voicings nominate an interval,
+    // but the displaced head and isolated returning flag must both be visible.
+    private static void checkRepeatedDyad(List<DetectedNote> notes, int index,
+            byte[] gray, byte[] raw, int w, int h) {
+        var top = notes.get(index);
+        var e = top.event;
+        float gap = top.staffGap;
+        if (e.beamCount() < 1 || e.beamCount() > 2 || !plainDyadHead(e)
+                || e.stemDirection() > 0 || gap < 10 || gap > 26) return;
+        int near = -1, lower = -1;
+        int from = Math.max(0, index-12), to = Math.min(notes.size(), index+13);
+        float x = top.head.centerX, y = top.head.centerY;
+        for (int i = from; i < to; i++) {
+            var n = notes.get(i);
+            var b = n.event;
+            if (b.measureIndex()!=e.measureIndex() || b.staffIndex()!=e.staffIndex()
+                    || b.staffCount()!=e.staffCount() || n.head.centerY <= y) continue;
+            float dx = (n.head.centerX-x)/gap, dy = (n.head.centerY-y)/gap;
+            if (dx < -1.1f || dx > .34f || dy > 2.85f) continue;
+            if (!plainDyadHead(b) || b.writtenAccidental()!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || b.articulations()!=0 || b.beamCount()>2) return;
+            if (dx < -.48f && dy >= .95f && dy <= 1.65f && n.head.area < .82f*gap*gap) {
+                if (near >= 0) return;
+                near = i;
+            } else if (Math.abs(dx) <= .32f && dy >= 1.6f) {
+                if (lower >= 0) return;
+                lower = i;
+            } else return;
+        }
+        if (lower < 0) return;
+        var low = notes.get(lower);
+        int span = Math.round((low.head.centerY-y)*2/gap);
+        if (span < 3 || span > 5 || low.event.stemDirection()>0) return;
+        int target = e.staffStep()-span;
+        if (near < 0 && (low.event.staffStep()!=target+1 || low.head.maxY-low.head.minY < 1.25f*gap)) return;
+        if (near >= 0 && (low.event.staffStep()!=target || notes.get(near).event.beamCount()!=1
+                || attachedRawStem(gray,w,h,notes.get(near).head,gap)!=null)) return;
+        // Sparse bars can stretch beyond a fixed number of staff spaces.
+        // Bound the search by musical column width within this measure.
+        int support = 0;
+        float left = 0, right = 0;
+        for (int i = from; i < to; i++) {
+            var n = notes.get(i);
+            var b = n.event;
+            if (b.measureIndex()!=e.measureIndex() || b.staffIndex()!=e.staffIndex()
+                    || b.staffCount()!=e.staffCount() || b.stemDirection()>0) continue;
+            float dx = (n.head.centerX-x)/gap;
+            if (Math.abs(dx) < 2 || Math.abs(b.positionInMeasure()-e.positionInMeasure()) > .33f) continue;
+            int bit = b.staffStep()==target ? 1 : b.staffStep()==e.staffStep() ? 2 : 0;
+            if (bit == 0) continue;
+            if (dx < 0) {
+                if (left == 0) left = dx;
+                if (Math.abs(dx-left) <= .35f) support |= bit;
+            } else {
+                if (right == 0) right = dx;
+                if (Math.abs(dx-right) <= .35f) support |= bit << 2;
+            }
+        }
+        if (support != 15) return;
+        int[] shaft = attachedRawStem(gray,w,h,top.head,gap);
+        if (shaft==null || shaft[2]!=1 || shaft[1]-y < 4*gap || shaft[1]-y > 5.3f*gap) return;
+        if (!repeatedDyadInk(gray,w,h,x,y+span*.5f*gap,gap)
+                || !repeatedDyadInk(raw,w,h,x,y+span*.5f*gap,gap)) return;
+        notes.set(index,new DetectedNote(e.withBeamAndStem(1,-1,0),top.head,gap));
+        notes.set(lower,new DetectedNote(low.event.withStaffStep(target).withBeamAndStem(1,-1,0),
+                low.head,low.staffGap));
+        if (near>=0) notes.remove(near);
+    }
+
+    private static boolean plainDyadHead(ScoreNoteEvent n) {
+        return n.kind()==ScoreNoteEvent.Kind.PITCHED && n.visualSize()==ScoreNoteEvent.VisualSize.FULL
+                && !n.crossStaffBeam() && n.tupletDivisor()==1 && n.augmentationDots()==0
+                && !n.tiedFromPrevious() && !ScoreNoteTiming.grace(n);
+    }
+
+    static boolean repeatedDyadInk(byte[] ink,int w,int h,float x,float y,float g) {
+        if (x < 2*g || x+2*g >= w || y < 2*g || y+3*g >= h) return false;
+        return dyadDensity(ink,w,x,y,g,-.25f,.25f,-.16f,.25f) >= .9f
+                && dyadDensity(ink,w,x,y,g,-1.7f,-1.18f,-1,-.63f) < .35f
+                && dyadDensity(ink,w,x,y,g,-1.75f,-1.28f,-.75f,-.15f) < .70f
+                && dyadDensity(ink,w,x,y,g,.1f,.52f,1.2f,1.8f) >= .28f
+                && dyadDensity(ink,w,x,y,g,-.55f,.15f,2.1f,2.46f) >= .18f
+                && dyadDensity(ink,w,x,y,g,-1.2f,-.88f,1.2f,1.8f) < .18f
+                && dyadDensity(ink,w,x,y,g,.7f,1.2f,1.2f,2.5f) < .12f;
+    }
+
+    private static float dyadDensity(byte[] ink,int w,float x,float y,float g,
+            float l,float r,float t,float b) {
+        int left=Math.round(x+l*g), right=Math.round(x+r*g);
+        int top=Math.round(y+t*g), bottom=Math.round(y+b*g), count=0;
+        for (int row=top;row<=bottom;row++)
+            for (int i=row*w+left;i<=row*w+right;i++) if ((ink[i]&255)<135) count++;
+        return (float)count/((right-left+1)*(bottom-top+1));
+    }
+
     private static void confirmLevelBeams(List<DetectedNote> notes, byte[] gray, byte[] raw,
             int width, int height) {
         if (gray == raw || !sameRaster(gray,raw)) return;
+        for (int i = notes.size()-1; i >= 0; i--) checkRepeatedDyad(notes,i,gray,raw,width,height);
         for (int i = notes.size()-1; i >= 0; i--)
             if (sharedShaftTip(notes, i, gray, raw, width, height)) notes.remove(i);
         for (int i=0; i+3<notes.size(); i++)
@@ -73651,6 +73784,18 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    // A tilted stem can place the short rails slightly off the head axis.
+    // Require the entire stack and staff on one common axis in both planes.
+    private static boolean offsetThirdLedger(byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {
+        float inner = .92f * gap;
+        for (int side = -1; side <= 1; side += 2) {
+            int axis = x + side * Math.round(.12f * gap);
+            if (spreadUpperLedgers(gray, w, h, axis, y, inner, 15)
+                    && spreadUpperLedgers(raw, w, h, axis, y, inner, 15)) return true;
+        }
+        return false;
+    }
+
     private static int staffLedgerStep(Staff staff, byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, raw, width, height, head, bottom, gap);
@@ -73667,6 +73812,10 @@ final class OmrScoreInterpreter {
                 && spreadUpperLedgers(gray, width, height, Math.round(head.centerX), Math.round(head.centerY), gap, step)
                 && spreadUpperLedgers(raw, width, height, Math.round(head.centerX), Math.round(head.centerY), gap, step))
             return step - 1;
+        if (step == 15 && staff.count == 1 && raw != gray && sameRaster(gray, raw)
+                && Math.abs((bottom - head.centerY) * 2 / gap - 14.75f) <= .25f
+                && offsetThirdLedger(gray, raw, width, height, Math.round(head.centerX), Math.round(head.centerY), gap))
+            return 14;
         if ((step == 11 || step == 12) && curvedPairAt(staff, head.centerX)
                 && raw != gray && sameRaster(raw, gray)) {
             int proof = firstShortRail(staff, gray, width, height, head, gap);
