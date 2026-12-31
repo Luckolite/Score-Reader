@@ -65533,6 +65533,20 @@ final class OmrScoreInterpreter {
                 gray, Map.of());
     }
 
+    // A second join flattens the fragment list of a previously assembled sign.
+    private static boolean sameCrossbarInk(AccidentalCandidate joined, AccidentalCandidate sign,
+            Map<Object, List<Object>> fragments) {
+        if (joined.label != 0 || sign.label != OmrMeasurePostProcessor.CLEF_OR_KEY) return false;
+        var a = joined.component;
+        var b = sign.component;
+        if (a.minX != b.minX || a.maxX != b.maxX || a.minY != b.minY || a.maxY != b.maxY)
+            return false;
+        var full = fragments.get(a);
+        if (full == null) return false;
+        var source = fragments.get(b);
+        return source == null ? full.contains(b) : !source.isEmpty() && full.containsAll(source);
+    }
+
     private record RegisteredSign(int accidental, float pitch, boolean counter) {}
 
     /** Re-read only the interior ink of a rejected sign. Both source planes must support
@@ -65743,17 +65757,25 @@ final class OmrScoreInterpreter {
                 || Math.abs(.5f*(y0+y1)-noteY) > .26f*gap || gray == raw || !sameRaster(gray,raw)
                 || labels == null || labels.length != gray.length || gray.length != (long) width*height)
             return Float.NaN;
-        int head = 0, rule = 0, lower = 0;
+        int head = 0, rule = 0, lower = 0, second = 0;
         for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
             byte label = labels[y*width+x];
             if (label == OmrMeasurePostProcessor.NOTEHEAD) {
-                if (y > noteY+.1f*gap) return Float.NaN;
-                head++;
+                if (y > noteY+.1f*gap) {
+                    if (split || y > noteY+.82f*gap) return Float.NaN;
+                    second++;
+                } else head++;
             }
             if (label == OmrMeasurePostProcessor.STAFF && y < noteY) rule++;
             if (label == OmrMeasurePostProcessor.CLEF_OR_KEY && y > noteY) lower++;
         }
         if (head < .22f*gap*gap || (!split && rule < gap) || lower < .58f*gap*gap) return Float.NaN;
+        // Blur can fill both crossbars with head labels. Admit only a small,
+        // separate lower fragment, then require the masked two-plane sharp.
+        if (second != 0) {
+            if (second < .10f*gap*gap || second > .34f*gap*gap || second >= head) return Float.NaN;
+            split = true;
+        }
         var box = new Component(head+lower,x0,x1,y0,y1,.5f*(x0+x1),.5f*(y0+y1));
         float fraction = split ? .64f : .52f;
         int cut = signCut(gray,width,box,fraction), rawCut = signCut(raw,width,box,fraction);
@@ -66234,6 +66256,20 @@ final class OmrScoreInterpreter {
             }
         }
         ambiguous |= repeatedSharp;
+        // A joined flat on the very same ink is a competing reading of
+        // that source, not independent evidence against its two crossbars.
+        if (!ambiguous && !disputed && recovered != null && best != null
+                && recoveredSign == ScoreNoteEvent.ACCIDENTAL_SHARP
+                && bestAccidental == ScoreNoteEvent.ACCIDENTAL_FLAT
+                && sameCrossbarInk(best, recovered, accidentalFragments)) {
+            var b = recovered.component;
+            if (Float.isFinite(dividedSharp(labels,gray,original,width,height,
+                    b.minX,b.maxX,b.minY,b.maxY,gap,head.centerY))) {
+                best = assembled = recovered;
+                bestAccidental = recoveredSign;
+                printedBowl = null;
+            }
+        }
         if (best == null && !ambiguous && !disputed && recovered != null) {
             best = recovered;
             bestAccidental = recoveredSign;

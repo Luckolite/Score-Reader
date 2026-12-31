@@ -88,4 +88,25 @@ public class OpenCornerNaturalTest {
         Arrays.fill(raw,(byte)240);
         assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,true)));
     }
+
+    @Test public void bothSharpBarsMayCarryShortHeadFragments() {
+        byte[] mask = new byte[10000], gray = new byte[10000];
+        Arrays.fill(gray,(byte)240);
+        for (int y=-23; y<=23; y++) for (int x=-9; x<=9; x++) {
+            int p=(50+y)*100+50+x;
+            boolean bar=Math.abs(Math.abs(y+Math.round(.3f*x))-8)<=3;
+            if (bar || Math.abs(Math.abs(x)-5)<=1) {
+                gray[p]=40;
+                mask[p]=bar && (y<0 || Math.abs(x)<4)
+                        ? OmrMeasurePostProcessor.NOTEHEAD : OmrMeasurePostProcessor.CLEF_OR_KEY;
+            }
+            if (y==-18) mask[p]=OmrMeasurePostProcessor.STAFF;
+        }
+        byte[] raw=gray.clone();
+        assertEquals(50,OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50),.3f);
+        Arrays.fill(raw,54*100,64*100,(byte)240);
+        assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50)));
+        mask[67*100+47]=OmrMeasurePostProcessor.NOTEHEAD;
+        assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,gray.clone(),100,100,41,59,27,73,16,50)));
+    }
 }
