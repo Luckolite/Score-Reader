@@ -71,8 +71,8 @@ final class ClosingDottedPairSlurs {
             int a = span.start().noteIndex(), b = span.end().noteIndex();
             if (span.start().pageIndex() != span.end().pageIndex()
                     || b != a + 1 || b >= notes.size() || b >= source.noteOrigins().size()
-                    || !source.noteOrigins().get(a).filter(span.start()::equals).isPresent()
-                    || !source.noteOrigins().get(b).filter(span.end()::equals).isPresent()
+                    || !java.util.Objects.equals(span.start(), source.noteOrigins().get(a).orElse(null))
+                    || !java.util.Objects.equals(span.end(), source.noteOrigins().get(b).orElse(null))
                     || span.evidence().isEmpty()) continue;
             var first = notes.get(a);
             var last = notes.get(b);

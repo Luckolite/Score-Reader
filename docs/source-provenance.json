@@ -6348,13 +6348,13 @@
     },
     "ClosingDottedPairSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosingDottedPairSlurs.java",
-      "source_sha256": "0466184a5faff59936910129aba4750661efca9ec5a11c3b688da82f759c5336",
-      "source_normalized_sha256": "0466184a5faff59936910129aba4750661efca9ec5a11c3b688da82f759c5336",
+      "source_sha256": "a725482ad38b78384c8807ba268a6d987bbe502515c5df6b11dbba5b75c101fc",
+      "source_normalized_sha256": "a725482ad38b78384c8807ba268a6d987bbe502515c5df6b11dbba5b75c101fc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosingDottedPairSlurs.java",
-      "standalone_sha256": "a9f906c6c1ad8393341bd55710e8b3b3e3af598f3926b4c13018c7c95ba283f2",
-      "standalone_normalized_sha256": "a9f906c6c1ad8393341bd55710e8b3b3e3af598f3926b4c13018c7c95ba283f2",
+      "standalone_sha256": "35b3891a8274bd50fc8246b45809c3b90428798bb715ce0ab5248eff8317782b",
+      "standalone_normalized_sha256": "35b3891a8274bd50fc8246b45809c3b90428798bb715ce0ab5248eff8317782b",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
+      "reviewed_app_commit": "b9ebe39433e79f78b4203aa8fc0615823eccefab",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Matched shared source after Java package normalization.",
       "solo_geometry_and_rhythm_review": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices."
