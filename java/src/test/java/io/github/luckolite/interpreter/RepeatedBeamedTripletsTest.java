@@ -134,4 +134,72 @@ public class RepeatedBeamedTripletsTest {
                 2, duration, 1, 0, 0, staff == 1 ? 18 : 30, false, 0, false, 0, 0, 1)
                 .withStemDirection(duration == 0 ? -1 : 1);
     }
+
+    @Test public void twoSeparateDoubleRailPacketsRestoreTheImpliedPulse() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        int w = 420, h = 164;
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        for (int i = 0; i < 12; i++) {
+            int x = 20 + i * 34;
+            notes.add(new ScoreNoteEvent(0, x / (float) w, 3, 0, 1, 120f/h, false, 0,
+                    i % 4 == 0 ? 2 : 1, 2, 0, 1, 0, 0, 30).withStemDirection(1));
+            if (i % 6 == 5) continue;
+            for (int y = 38; y <= 62; y++)
+                Arrays.fill(gray, w*y + x + 11, w*y + x + 45, (byte) (Math.abs(y-50) < 3 ? 68 : 24));
+        }
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes, 1, List.of(), List.of());
+        var meter = new ScoreMeterChange(0, 2, 4);
+        var fixed = RepeatedBeamedTriplets.apply(score, null, gray, w, h, meter);
+        assertEquals(12, fixed.notes().stream().filter(n -> n.beamCount()==2 && n.tupletDivisor()==3).count());
+        assertEquals(2, fixed.notes().stream().mapToDouble(ScoreNoteTiming::writtenDurationBeats).sum(), 1e-6);
+        assertSame(score, RepeatedBeamedTriplets.apply(score, null, gray, w, h, new ScoreMeterChange(0, 3, 4)));
+        notes.set(3, notes.get(3).withStemDirection(0));
+        var missing = new ScorePageInterpretation(score.measures(), notes, 1, List.of(), List.of());
+        assertEquals(12, RepeatedBeamedTriplets.apply(missing, null, gray, w, h, meter).notes()
+                .stream().filter(n -> n.tupletDivisor() == 3).count());
+        notes.set(3, notes.get(3).withStemDirection(-1));
+        var opposed = new ScorePageInterpretation(score.measures(), notes, 1, List.of(), List.of());
+        assertSame(opposed, RepeatedBeamedTriplets.apply(opposed, null, gray, w, h, meter));
+        notes.set(3, notes.get(3).withBeamDotsAndStem(1, 1, 1));
+        var fleck = new ScorePageInterpretation(score.measures(), notes, 1, List.of(), List.of());
+        assertEquals(0, RepeatedBeamedTriplets.apply(fleck, null, gray, w, h, meter).notes().get(3).augmentationDots());
+        byte[] printed = gray.clone();
+        for (int y = 117; y <= 123; y++)
+            Arrays.fill(printed, w*y + 139, w*y + 146, (byte) 20);
+        assertSame(fleck, RepeatedBeamedTriplets.apply(fleck, null, printed, w, h, meter));
+        notes.set(4, notes.get(4).withBeamDotsAndStem(1, 1, 1));
+        var repeated = new ScorePageInterpretation(score.measures(), notes, 1, List.of(), List.of());
+        assertSame(repeated, RepeatedBeamedTriplets.apply(repeated, null, gray, w, h, meter));
+        for (int y = 38; y <= 62; y++)
+            Arrays.fill(gray, w*y + 201, w*y + 235, (byte) (Math.abs(y-50) < 3 ? 68 : 24));
+        assertSame(score, RepeatedBeamedTriplets.apply(score, null, gray, w, h, meter));
+        for (int y = 38; y <= 62; y++) Arrays.fill(gray, w*y, w*y + w, (byte) 24);
+        assertSame(score, RepeatedBeamedTriplets.apply(score, null, gray, w, h, meter));
+    }
+
+    @Test public void isolatedSixAfterFourKeepsTheFirstBeatStraight() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        int w = 420, h = 164;
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        for (int i = 0; i < 10; i++) {
+            int x = i < 4 ? 18 + i * 48 : 220 + (i - 4) * 34;
+            notes.add(new ScoreNoteEvent(0, x / (float) w, 3, 0, 1, 44f/h, false, 0,
+                    i == 4 ? 0 : 2, 2, i == 4 ? 1 : 0, 1, 0, 0, 30).withStemDirection(-1));
+            if (i == 3 || i == 9) continue;
+            for (int y = 104; y <= 128; y++)
+                Arrays.fill(gray, w*y + x - 11, w*y + x - 11 + (i < 4 ? 48 : 34),
+                        (byte) (Math.abs(y-116) < 3 ? 255 : 24));
+        }
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)),
+                notes, 1, List.of(), List.of());
+        var meter = new ScoreMeterChange(0, 2, 4);
+        var fixed = RepeatedBeamedTriplets.apply(score, null, gray, w, h, meter);
+        assertEquals(notes.subList(0, 4), fixed.notes().subList(0, 4));
+        assertEquals(6, fixed.notes().stream().filter(n -> n.beamCount()==2 && n.tupletDivisor()==3).count());
+        for (int y = 104; y <= 128; y++) Arrays.fill(gray, w*y + 209, w*y + 243, (byte) 255);
+        assertSame(score, RepeatedBeamedTriplets.apply(score, null, gray, w, h, meter));
+    }
+
 }

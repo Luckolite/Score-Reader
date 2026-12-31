@@ -76,6 +76,37 @@ public final class RegisteredStaffGridTest {
     }
 
 
+    @Test
+    public void recoversOnlyRulesIndependentOfExteriorHeadsAndBeams() {
+        for (int side : new int[]{-1, 1}) {
+            for (int offset : new int[]{0, 2}) {
+                byte[] raw = staffRaster(230), labels = new byte[raw.length];
+                for (int y = TOP; y <= BOTTOM; y++) {
+                    raw[y * WIDTH + 102] = 20;
+                    labels[y * WIDTH + 102] = OmrMeasurePostProcessor.STEM_OR_REST;
+                }
+                // A nearby ledger head does not own the rule across a strip of paper.
+                for (int y = TOP - 8 - offset; y <= TOP - 2 - offset; y++)
+                    for (int x = 105; x <= 113; x++) {
+                        raw[y * WIDTH + x] = 20;
+                        labels[y * WIDTH + x] = OmrMeasurePostProcessor.NOTEHEAD;
+                    }
+                for (int y = BOTTOM; y <= BOTTOM + 3; y++)
+                    for (int dx = 0; dx <= 15; dx++) raw[y * WIDTH + 102 + side * dx] = 20;
+                assertTrue(divider(labels, raw.clone(), raw) > 0);
+                for (int y = TOP - 7 - offset; y < TOP; y++) {
+                    raw[y * WIDTH + 102] = 110;
+                    if (y <= TOP - 2 - offset) {
+                        raw[y * WIDTH + 103] = 70;
+                        raw[y * WIDTH + 104] = 30;
+                    }
+                }
+                assertEquals(0, divider(labels, raw.clone(), raw));
+            }
+        }
+    }
+
+
     private static int divider(byte[] labels, byte[] prepared, byte[] source) {
         return OmrMeasurePostProcessor.orientedDividerAt(labels, prepared, source,
                 WIDTH, HEIGHT, 102, TOP, BOTTOM, GAP);

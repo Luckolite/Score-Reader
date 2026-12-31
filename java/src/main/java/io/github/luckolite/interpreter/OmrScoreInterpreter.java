@@ -5159,7 +5159,7 @@ final class OmrScoreInterpreter {
             }
             if (staff.count == 2 && longLedgerSteps.containsKey(head)) { beamCount = 1; unbeamedDuration = 0; }
             if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !unpitched
-                    && (sharpBars.owners.contains(head)
+                    && (sharpBars.owns(head, localGap)
                             || isolatedRisingSharp(heads, head, localGap, labels, gray, annotationGray, width, height)))
                 writtenAccidental = ScoreNoteEvent.ACCIDENTAL_SHARP;
             ScoreNoteEvent event =
@@ -26724,7 +26724,103 @@ final class OmrScoreInterpreter {
         return null;
     }
 
-    private record SharpBars(List<Component> fragments, java.util.Set<Component> owners) {}
+    private record SharpBars(List<Component> fragments, java.util.Set<Component> owners, List<Component> solo) {
+        boolean owns(Component head, float gap) {
+            for (var sharp : solo) {
+                float dx = head.centerX - sharp.centerX;
+                if (dx >= 1.2f * gap && dx <= 1.95f * gap && Math.abs(head.centerY - sharp.centerY) < .3f * gap)
+                    return true;
+            }
+            return owners.contains(head);
+        }
+    }
+
+    // A blurred sharp can become two isolated small note masks. Require
+    // both sloping bars, staggered spine tips and a following pitch owner.
+    private static void singleStaffSharpBars(byte[] labels, byte[] g, int w, int h, List<Component> heads,
+            List<Staff> staffs, List<MeasureRegion> bars, List<Component> fragments, List<Component> sharps) {
+        var sorted = new ArrayList<>(heads);
+        sorted.sort(java.util.Comparator.comparingDouble(Component::centerY));
+        for (int i = 0; i < sorted.size(); i++) {
+            var upper = sorted.get(i);
+            var staff = nearestHeadStaff(staffs, upper.centerY);
+            if (staff == null || staff.count != 1) continue;
+            float gap = staff.gap;
+            if (gap < 10 || gap > 24 || !smallCrossbar(upper, gap)) continue;
+            for (int k = i + 1; k < sorted.size(); k++) {
+                var lower = sorted.get(k);
+                float dy = lower.centerY - upper.centerY;
+                if (dy > 1.24f * gap) break;
+                if (dy < .8f * gap || Math.abs(upper.centerX - lower.centerX) > .27f * gap
+                        || !smallCrossbar(lower, gap)) continue;
+                int x = Math.round((upper.centerX + lower.centerX) * .5f);
+                int y = Math.round((upper.centerY + lower.centerY) * .5f);
+                if (!soloSharpInk(labels, g, w, h, x, y, gap)) continue;
+                int bar = containingMeasureForStaff(bars, x / (float) w, y / (float) h, staff, h);
+                if (bar < 0) continue;
+                for (var owner : heads) {
+                    float dx = owner.centerX - x;
+                    if (dx < 1.2f * gap || dx > 1.95f * gap || owner.area < .7f * gap * gap
+                            || owner.centerX > bars.get(bar).right() * w
+                            || y < owner.minY || y > owner.maxY) continue;
+                    if (!fragments.contains(upper)) fragments.add(upper);
+                    if (!fragments.contains(lower)) fragments.add(lower);
+                    sharps.add(new Component(upper.area + lower.area, upper.minX, upper.maxX,
+                            upper.minY, lower.maxY, x, y));
+                    break;
+                }
+            }
+        }
+    }
+
+    private static boolean smallCrossbar(Component c, float gap) {
+        return c.area >= 3 && c.area <= .82f * gap * gap
+                && c.maxX - c.minX + 1 <= 1.3f * gap && c.maxY - c.minY + 1 <= 1.15f * gap;
+    }
+
+    static boolean soloSharpInk(byte[] labels, byte[] g, int w, int h, int x, int y, float gap) {
+        if (x < gap || x + gap >= w || y < 2 * gap || y + 2 * gap >= h || (g[y*w+x] & 255) < 130)
+            return false;
+        int marked = 0;
+        for (int sign : new int[]{-1, 1}) {
+            int tips = 0, bars = 0;
+            for (int dx = 1; dx <= 5; dx++)
+                for (int dy = 9; dy <= 13; dy++) {
+                    int p = (y - sign * Math.round(gap * dy / 10)) * w + x + sign * Math.round(gap * dx / 10);
+                    if ((g[p] & 255) < 158) tips++;
+                    if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) marked++;
+                }
+            for (int dx = -5; dx <= 5; dx++) {
+                int offset = Math.round(dx * gap / 16);
+                int p = (y + sign * Math.round(gap * .5f) - Math.round(offset * .42f)) * w + x + offset;
+                if ((g[p] & 255) < 125) bars++;
+            }
+            if (tips < 6 || bars < 9) return false;
+        }
+        if (marked >= 12) return true;
+        // With no key mask, require two uninterrupted spines and a rising
+        // stroke across both sides of each bar. Reject ordinary stacked ovals.
+        int dx = Math.round(.4f * gap), dy = Math.round(.2f * gap);
+        int reach = Math.round(1.25f * gap);
+        for (int sign : new int[]{-1, 1}) {
+            int mid = (y + sign * Math.round(.5f * gap)) * w + x;
+            int left = (g[mid-dx-dy*w] & 255) - (g[mid-dx+dy*w] & 255);
+            int right = (g[mid+dx+dy*w] & 255) - (g[mid+dx-dy*w] & 255);
+            if (Math.min(left, right) < 12 || left + right < 70) return false;
+            boolean found = false;
+            for (int col = Math.round(.15f * gap); col <= .46f * gap; col++) {
+                int hits = 0;
+                for (int v = -reach; v <= reach; v++)
+                    if ((g[(y+v)*w+x+sign*col] & 255) < 172) hits++;
+                if (hits >= 1.8f * reach) found = true;
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+
+
 
     // The two bars of a blurred sharp can each become a note mask. Join
     // them only when both crossed spines survive in both planes and the
@@ -26733,8 +26829,12 @@ final class OmrScoreInterpreter {
             List<Component> heads, List<Staff> staffs, List<MeasureRegion> measures) {
         var rejected = sharpCrossbarHeads(gray, w, h, heads, staffs);
         var owners = new java.util.HashSet<Component>();
+        var solo = new ArrayList<Component>();
+        if (!staffs.isEmpty() && staffs.stream().allMatch(t -> t.count == 1) && sameRaster(labels, gray)) {
+            singleStaffSharpBars(labels, gray, w, h, heads, staffs, measures, rejected, solo);
+        }
         if (gray == raw || !sameRaster(gray, raw) || !sameRaster(labels, gray) || staffs.size() < 2)
-            return new SharpBars(rejected, owners);
+            return new SharpBars(rejected, owners, solo);
         for (var upper : heads) {
             int width = upper.maxX - upper.minX + 1, height = upper.maxY - upper.minY + 1;
             if (width < 1.5f * height) continue;
@@ -26772,7 +26872,7 @@ final class OmrScoreInterpreter {
                 break;
             }
         }
-        return new SharpBars(rejected, owners);
+        return new SharpBars(rejected, owners, solo);
     }
 
     static boolean splitSharpInk(byte[] labels, byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {

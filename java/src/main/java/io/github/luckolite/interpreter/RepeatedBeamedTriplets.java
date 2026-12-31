@@ -15,6 +15,107 @@ final class RepeatedBeamedTriplets {
 
     private RepeatedBeamedTriplets() {}
 
+    // Two quarter beats can carry twelve sixteenths under implied triplets.
+    // Require two separate packets of six, or four triplets, in the actual ink.
+    private static int twoBeatPackets(List<ScoreNoteEvent> notes, List<Integer> ids, MeasureRegion bar,
+            byte[] gray, int width, int height) {
+        float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+        if (gap < 9 || gap > 32) return -1;
+        float[] x = new float[ATTACKS], y = new float[ATTACKS];
+        int[] stem = new int[ATTACKS];
+        int count = 0, firstPacket = 0, dotted = -1;
+        boolean changed = false;
+        for (int id : ids) {
+            var n = notes.get(id);
+            if (n.staffCount() != 1 || n.crossStaffBeam() || n.augmentationDots() > 1
+                    || n.beamCount() > 2 || n.unbeamedDurationBeats() > 1
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.tupletDivisor() != 1 && (n.tupletDivisor() != 3 || n.tupletNormalNotes() != 2))
+                return -1;
+            changed |= n.beamCount() != 2 || n.tupletDivisor() != 3;
+            float px = width * (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure());
+            if (count == 0 || px - x[count - 1] > .35f * gap) {
+                if (count == ATTACKS || count > 0 && px - x[count - 1] < 1.25f * gap) return -1;
+                x[count] = px;
+                y[count] = n.pageY() * height;
+                stem[count++] = n.stemDirection();
+            } else if (stem[count - 1] == 0) stem[count - 1] = n.stemDirection();
+            else if (n.stemDirection() != 0 && stem[count - 1] != n.stemDirection()) return -1;
+            else if ((n.pageY() * height - y[count - 1]) * n.stemDirection() < 0)
+                y[count - 1] = n.pageY() * height;
+            if (n.augmentationDots() != 0) {
+                if (dotted >= 0) return -1;
+                dotted = count - 1;
+            }
+            if (count <= 4) firstPacket++;
+        }
+        if (count != 10 && count != ATTACKS || !changed || ids.size() > 2 * count
+                || notes.get(ids.get(0)).positionInMeasure() > .2f
+                || notes.get(ids.get(ids.size() - 1)).positionInMeasure() < .86f) return -1;
+        boolean mixed = count == 10;
+        if (mixed) {
+            // Four straight sixteenths followed by six in the same beat span.
+            for (int i = 0; i < firstPacket; i++) {
+                var n = notes.get(ids.get(i));
+                if (n.beamCount() != 2 || n.tupletDivisor() != 1) return -1;
+            }
+            float ratio = (x[9] - x[4]) / (x[3] - x[0]);
+            if (ratio < .85f || ratio > 1.4f || Math.abs(x[4] / width - (bar.left() + bar.right()) * .5f)
+                    > .08f * (bar.right() - bar.left())) return -1;
+        }
+        if (count == ATTACKS && ids.size() == count) {
+            // Infer only an interior shaft bracketed by matching stems. The
+            // rails on both sides must still be independently visible below.
+            for (int i = 1; i + 1 < count; i++)
+                if (stem[i] == 0 && stem[i - 1] == stem[i + 1] && i % 6 != 0 && i % 6 != 5)
+                    stem[i] = stem[i - 1];
+        }
+        if (dotted >= 0) {
+            if (mixed || count != ids.size() || dotted == 0 || dotted + 1 == count
+                    || x[dotted + 1] - x[dotted] > 1.15f * (x[dotted] - x[dotted - 1])
+                    || WrappedTripletDotInk.hasIndependentCore(gray, width, height,
+                            x[dotted], y[dotted], x[dotted + 1], gap)) return -1;
+        }
+        int joins = 0;
+        for (int i = 0; i + 1 < count; i++) {
+            if (stem[i] == 0 || stem[i + 1] == 0) return -1;
+            if (stem[i] != stem[i + 1]) continue;
+            float cx = (x[i] + x[i + 1]) * .5f + .55f * gap * stem[i], cy = (y[i] + y[i + 1]) * .5f;
+            int center = railCenter(gray, width, height, cx, cy, gap, stem[i]);
+            if (center < 0 && x[i + 1] - x[i] > 1.6f * gap) {
+                center = railCenter(gray, width, height, cx - .2f * gap, cy, gap, stem[i]);
+                if (center < 0) center = railCenter(gray, width, height, cx + .2f * gap, cy, gap, stem[i]);
+            }
+            if (center >= 0) joins |= 1 << i;
+        }
+        if (mixed) return joins == 0b11111_0_111 ? firstPacket : -1;
+        return joins == 0b11111_0_11111 || joins == 0b11_0_11_0_11_0_11 ? 0 : -1;
+    }
+
+    // Blurred beams may form one solid binary strip. Both dark rails must
+    // surround a lighter valley and clear the paper on their outer edges.
+    private static int railCenter(byte[] ink, int w, int h, float x, float y, float gap, int stem) {
+        int cx = Math.round(x), cy = Math.round(y);
+        if (cx < 1 || cx >= w - 1) return -1;
+        int inner = Math.round(.37f * gap), outer = Math.round(.83f * gap);
+        for (int d = Math.round(1.35f * gap); d <= 10 * gap; d++) {
+            int row = cy - d * stem;
+            if (row < outer || row + outer >= h) break;
+            int p = row * w + cx;
+            int dark = Math.max(strip(ink, p - inner * w), strip(ink, p + inner * w));
+            if (dark < 330 && strip(ink, p) > dark + 39
+                    && Math.min(strip(ink, p - outer * w), strip(ink, p + outer * w)) > dark + 165)
+                return row;
+        }
+        return -1;
+    }
+
+    private static int strip(byte[] ink, int p) {
+        return (ink[p - 1] & 255) + (ink[p] & 255) + (ink[p + 1] & 255);
+    }
+
+
     static ScorePageInterpretation apply(
             ScorePageInterpretation score, byte[] labels, byte[] gray, int width, int height,
             ScoreMeterChange inherited) {
@@ -26,7 +127,7 @@ final class RepeatedBeamedTriplets {
         score = AlternatingRestLedTriplets.apply(score, gray, width, height);
         var notes = score.notes();
         var bars = score.measures();
-        if (bars.size() < 4 || notes.size() < ATTACKS * 4 || width < 1 || height < 1
+        if (bars.isEmpty() || notes.size() < 10 || width < 1 || height < 1
                 || gray == null || gray.length != (long) width * height) return score;
         var ordered = new ArrayList<List<Integer>>(bars.size());
         for (int m = 0; m < bars.size(); m++) ordered.add(new ArrayList<>());
@@ -34,6 +135,7 @@ final class RepeatedBeamedTriplets {
         var sortedByX = Comparator.comparingDouble((Integer i) -> notes.get(i).positionInMeasure());
         var withRest = new BitSet();
         for (var rest : score.rests()) withRest.set(rest.measureIndex());
+        List<ScoreNoteEvent> result = notes;
         int[] marks = new int[bars.size()];
         Arrays.fill(marks, -1);
         int nextMeter = 0;
@@ -43,13 +145,27 @@ final class RepeatedBeamedTriplets {
                     && score.meterChanges().get(nextMeter).measureIndex() <= m)
                 meter = score.meterChanges().get(nextMeter++);
             var indices = ordered.get(m);
+            if (meter != null && meter.numerator() == 2 && meter.denominator() == 4
+                    && indices.size() >= 10 && indices.size() <= 2 * ATTACKS
+                    && !withRest.get(m) && bars.get(m).cadenceQuarterBeats() == 0) {
+                indices.sort(sortedByX);
+                int start = twoBeatPackets(notes, indices, bars.get(m), gray, width, height);
+                if (start >= 0) {
+                    if (result == notes) result = new ArrayList<>(notes);
+                    for (int index = start; index < indices.size(); index++) {
+                        int i = indices.get(index);
+                        var n = notes.get(i);
+                        result.set(i, n.withBeamDotsAndStem(2, 0, n.stemDirection(), 0).withTupletRatio(3, 2));
+                    }
+                }
+                continue;
+            }
             if (indices.size() != ATTACKS || withRest.get(m) || bars.get(m).cadenceQuarterBeats() != 0
                     || meter != null && meter.numerator() != meter.denominator()) continue;
             indices.sort(sortedByX);
             marks[m] = printedGroups(notes, indices);
         }
 
-        List<ScoreNoteEvent> result = notes;
         for (int first = 0; first + 3 < bars.size(); first++) {
             int reprise = first + 2, last = first + 3;
             if (marks[first] < 0 || marks[first + 1] < 0 || marks[reprise] < 0 || marks[last] < 0

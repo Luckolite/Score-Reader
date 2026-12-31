@@ -60,4 +60,40 @@ public final class SustainedVoiceTimingTest {
         notes.set(4, note(.17f, 0, 7, 1, 2));
         assertTrue(GrandStaffPulseClock.resolve(score(notes)).isEmpty());
     }
+
+    @Test public void overhangCannotConsumeTheLastAttack() {
+        double[] impossible = { .5, .5, .5, .5, .5 };
+        assertTrue(ScoreRhythmGeometry.overfillsMeasure(impossible, 2, true));
+        assertFalse(ScoreRhythmGeometry.overfillsMeasure(impossible, 2, false));
+        assertTrue(ScoreRhythmGeometry.fillsMeasure(impossible, 2));
+        double[] sustain = { .5, .5, .5, 1 };
+        assertFalse(ScoreRhythmGeometry.overfillsMeasure(sustain, 2, true));
+        assertTrue(ScoreRhythmGeometry.fillsMeasure(sustain, 2));
+    }
+
+    private static ScoreNoteEvent attack(int stem, int beams, int dots) {
+        return new ScoreNoteEvent(0, .1f, stem * 3, 0, 1, .4f, false, dots,
+                beams, 2, beams == 0 ? 1 : 0, 1, 0, 0, 30, false,
+                0, false, 0, 0, 1, stem, ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL);
+    }
+
+    @Test public void opposingQuarterDoesNotDotTheMovingVoice() {
+        for (int stem : new int[]{1, -1}) {
+            var group = new ScoreNoteTiming.RhythmGroup(.1f);
+            group.add(attack(stem, 0, 1));
+            group.add(attack(-stem, 1, 0));
+            assertEquals(.5, group.writtenDuration(), 0);
+            group.add(attack(-stem, 1, 1));
+            assertEquals(.75, group.writtenDuration(), 0);
+        }
+    }
+
+    @Test public void sameOrUncertainStemsPreserveSharedDots() {
+        for (int stem : new int[]{0, 1}) {
+            var group = new ScoreNoteTiming.RhythmGroup(.1f);
+            group.add(attack(stem, 1, 0));
+            group.add(attack(1, 0, 1));
+            assertEquals(.75, group.writtenDuration(), 0);
+        }
+    }
 }

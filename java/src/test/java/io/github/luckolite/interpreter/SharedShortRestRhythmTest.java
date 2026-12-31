@@ -57,4 +57,16 @@ public class SharedShortRestRhythmTest {
         var notes = notes(0);
         assertTrue(ScoreNoteTiming.beatInMeasure(notes.get(9), notes, 4) > .125);
     }
+    @Test public void clippedNeighborCannotProveABeamInARectifiedBand() {
+        int w = 180, h = 100;
+        byte[] ink = new byte[w * h];
+        var staff = new SixteenthRestDetector.Staff(30, 70, 10, 0, 1);
+        var bar = new MeasureRegion(0, 1, .2f, .8f);
+        for (float y : new float[]{-.12f, .1f, .9f, 1.1f}) {
+            var notes = List.of(new ScoreNoteEvent(0, .25f, 4, 0, 1, y, false, 0, 1, 2, 0, 1),
+                    new ScoreNoteEvent(0, .75f, 4, 0, 1, y, false, 0, 1, 2, 0, 1));
+            assertEquals(y >= 0 && y < 1, ShortRestVoiceEvidence.beamedVoiceAroundRest(
+                    ink, w, h, bar, notes, 0, staff, 80, 100, 40, 60));
+        }
+    }
 }

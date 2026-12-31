@@ -549,6 +549,89 @@ final class ClosedVoltaFirstEnding {
         return false;
     }
 
+    static float faintRoof(byte[] gray, byte[] source, int w, int h, PlayingTechniqueDetector.Staff staff,
+            float left, float right, int pass, List<PlayingTechniqueDetector.Word> words) {
+        float gap = staff.gap();
+        int a = Math.round(left * w), b = Math.round(right * w);
+        int y0 = Math.max(Math.round(gap), Math.round(staff.top() - 8 * gap));
+        int y1 = Math.min(h - Math.round(gap) - 1, Math.round(staff.top() - 2.4f * gap));
+        int reach = Math.round(2.75f * gap);
+        if (a < reach || b + reach >= w || b - a < gap * 8 || y1 <= y0) return -1;
+        int roof = -1, best = 0, stride = Math.round(gap * .35f) * w;
+        for (int y = y0; y <= y1; y++) {
+            int score = 0, dark = 0;
+            for (int x = a + reach; x < b - reach; x++) {
+                int p = y * w + x;
+                int shade = gray[p] & 255;
+                if (shade <= 205 && (source[p] & 255) <= 215
+                        && (shade < 118 || shade + 18 < Math.min(gray[p - stride] & 255, gray[p + stride] & 255))) dark++;
+                score += 255 - shade;
+            }
+            if (dark < .91f * (b - a - 2 * reach)) continue;
+            if (roof >= 0 && y - roof > gap * .5f) return -1;
+            if (score > best) { best = score; roof = y; }
+        }
+        if (roof < 0 || roof + Math.round(3 * gap) >= h) return -1;
+        if (pass != 2 && faintHook(gray, source, w, b, roof, gap, -1) < 0) return -1;
+        if (pass == 2) {
+            // Do not truncate a longer second ending at the first barline.
+            int tail = 0;
+            for (int dx = Math.round(gap); dx < reach; dx++) {
+                int p = roof * w + b + dx;
+                if ((gray[p] & 255) < 205 && (source[p] & 255) < 218) tail++;
+            }
+            if (tail > gap) return -1;
+        }
+        if (pass == 0) return left;
+        int x = faintHook(gray, source, w, a, roof, gap, 1);
+        if (x < 0 || x + 4 * gap >= w) return -1;
+        boolean read = false;
+        for (var word : words) {
+            float center = (word.left() + word.right()) * .5f * w;
+            float y = (word.top() + word.bottom()) * .5f * h;
+            if (center < x || center > x + 3 * gap || y < roof || y > roof + 2.6f * gap) continue;
+            var labels = PrintedEndingBrackets.passes(word.text().strip());
+            if (labels.isEmpty()) continue;
+            if (labels.size() != 1 || labels.get(0) != pass) return -1;
+            read = true;
+        }
+        if (!read && (!faintDigit(gray, w, h, x, roof, gap, pass)
+                || !faintDigit(source, w, h, x, roof, gap, pass))) return -1;
+        return x / (float) w;
+    }
+
+    private static int faintHook(byte[] gray, byte[] source, int w, int edge, int y, float gap, int side) {
+        int best = 0, winner = -1;
+        for (int x = edge - Math.round(2.6f * gap); x <= edge + Math.round(2.6f * gap); x++) {
+            int down = 0;
+            for (int d = 1; d <= 1.55f * gap; d++) {
+                int p = (y + d) * w + x;
+                if ((gray[p] & 255) < 205 && (source[p] & 255) < 218) down++;
+            }
+            if (down < 1.25f * gap) continue;
+            int support = 0;
+            for (int d = 1; d <= 2 * gap; d++) {
+                int p = y * w + x + d * side;
+                if ((gray[p] & 255) < 205 && (source[p] & 255) < 218) support++;
+            }
+            if (support < 1.75f * gap || support + down <= best) continue;
+            best = support + down;
+            winner = x;
+        }
+        return winner;
+    }
+
+    // Restrict the second numeral to its own column when its foot touches the period.
+    private static boolean faintDigit(byte[] ink, int w, int h, int x, int y, float gap, int value) {
+        if (value == 1) return contrastDigit(ink, w, h, x, y, gap, 1, true) != null;
+        int size = Math.round(3 * gap) + 1;
+        byte[] patch = new byte[size * size];
+        java.util.Arrays.fill(patch, (byte) 255);
+        for (int i = 0; i < size; i++)
+            System.arraycopy(ink, (i + y) * w + x, patch, i * size, Math.round(1.7f * gap));
+        return contrastDigit(patch, size, size, 0, 0, gap, 2, true) != null;
+    }
+
     // The first ending closes at a system break. The following open roof
     // belongs to the new row and has its own printed selector and slope.
     static EndingPair acrossBreak(List<MeasureRegion> bars, int boundary, PlayingTechniqueDetector.Staff high,

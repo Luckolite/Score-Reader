@@ -224,4 +224,64 @@ public class PrintedRepeatCaptionTest {
             }
         }
     }
+
+    @Test public void repeatInTrimmedMarginNeedsBothExposures() {
+        var bars = List.of(new MeasureRegion(.375f, .6f, .14f, .39f),
+                new MeasureRegion(.6f, .9f, .14f, .39f));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(60, 100, 10, 0, 1));
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int y = 60; y <= 100; y += 10)
+            java.util.Arrays.fill(ink, y * WIDTH + 80, y * WIDTH + 480, (byte) 0);
+        for (int y = 60; y <= 100; y++) {
+            java.util.Arrays.fill(ink, y * WIDTH + 277, y * WIDTH + 283, (byte) 0);
+            java.util.Arrays.fill(ink, y * WIDTH + 287, y * WIDTH + 289, (byte) 0);
+        }
+        var bare = ink.clone();
+        for (int y : new int[]{74, 75, 76, 84, 85, 86})
+            java.util.Arrays.fill(ink, y * WIDTH + 294, y * WIDTH + 299, (byte) 0);
+        var edges = new ArrayList<>(List.of(new PrintedRepeatGlyphs.Mark(2, true, .9f, 0, 1)));
+        PrintedRepeatNavigation.recoverFramedEdges(edges, bars, List.of(), staffs, ink, bare, WIDTH, HEIGHT);
+        assertEquals(1, edges.size());
+        PrintedRepeatNavigation.recoverFramedEdges(edges, bars, List.of(), staffs, ink, ink.clone(), WIDTH, HEIGHT);
+        var result = PrintedRepeatNavigation.assemble(edges, List.of(), 0, false);
+        assertEquals(List.of(0, 1, 0, 1), ScoreNavigationPlan.create(2, result.directions()).sourceMeasures());
+    }
+
+    @Test public void paleNumberedRoofsMustAgreeAtAnEstablishedClose() {
+        var bars = List.of(new MeasureRegion(.1f, .35f, .14f, .39f),
+                new MeasureRegion(.35f, .6f, .14f, .39f),
+                new MeasureRegion(.1f, .6f, .6f, .9f));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(60, 100, 10, 0, 1),
+                new PlayingTechniqueDetector.Staff(200, 240, 10, 0, 1));
+        var signs = List.of(new PrintedRepeatGlyphs.Mark(0, false, .1f, 0, 1),
+                new PrintedRepeatGlyphs.Mark(2, true, .6f, 0, 1));
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int i : List.of(0, 1)) {
+            int left = i == 0 ? 280 : 80;
+            int y = i == 0 ? 26 : 166;
+            java.util.Arrays.fill(ink, y * WIDTH + left, y * WIDTH + 481, (byte) 186);
+            for (int d = 0; d <= 16; d++) {
+                ink[(y + d) * WIDTH + left] = (byte) 186;
+                if (i == 0) ink[(y + d) * WIDTH + 480] = (byte) 186;
+            }
+        }
+        var first = new PlayingTechniqueDetector.Word("1.", .36f, .1f, .38f, .14f);
+        var second = new PlayingTechniqueDetector.Word("2.", .11f, .57f, .13f, .61f);
+        var contrary = new PlayingTechniqueDetector.Word("3.", .11f, .57f, .13f, .61f);
+        var endings = new ArrayList<PrintedEndingBrackets.Mark>();
+        var incomplete = ink.clone();
+        java.util.Arrays.fill(incomplete, WIDTH * 166, WIDTH * 167, (byte) 255);
+        PrintedRepeatNavigation.recoverFaintPairs(bars, staffs, List.of(first, second),
+                ink, incomplete, WIDTH, HEIGHT, signs, endings);
+        assertTrue(endings.isEmpty());
+        PrintedRepeatNavigation.recoverFaintPairs(bars, staffs, List.of(first, second, contrary),
+                ink, ink.clone(), WIDTH, HEIGHT, signs, endings);
+        assertTrue(endings.isEmpty());
+        PrintedRepeatNavigation.recoverFaintPairs(bars, staffs, List.of(first, second),
+                ink, ink.clone(), WIDTH, HEIGHT, signs, endings);
+        var plan = PrintedRepeatNavigation.assemble(signs, endings, 0, false);
+        assertEquals(List.of(0, 1, 0, 2), ScoreNavigationPlan.create(3, plan.directions()).sourceMeasures());
+    }
 }

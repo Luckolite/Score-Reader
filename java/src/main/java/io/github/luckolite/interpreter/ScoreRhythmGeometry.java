@@ -590,14 +590,17 @@ final class ScoreRhythmGeometry {
         return writtenBeats >= beatsPerMeasure - .25 && writtenBeats <= beatsPerMeasure + .5;
     }
 
-    static boolean overfillsMeasure(double[] durations, double beatsPerMeasure) {
+    static boolean overfillsMeasure(double[] durations, double beatsPerMeasure, boolean singleStaff) {
         if (durations == null || durations.length == 0) return false;
         double writtenBeats = 0;
         for (double duration : durations) {
             if (!Double.isFinite(duration)) return false;
             writtenBeats += duration;
         }
-        return writtenBeats > beatsPerMeasure + .5;
+        // A solo voice may sustain over the barline but its last attack must precede it.
+        // Multi-staff groups can contain overlapping voices with a shared clock.
+        return writtenBeats > beatsPerMeasure + .5
+                || singleStaff && writtenBeats - durations[durations.length - 1] >= beatsPerMeasure - 1e-8;
     }
 
     /** If only a small amount of written rhythm was recognized but those notes visibly occupy

@@ -207,6 +207,103 @@ final class TempoEquationDetection {
                 : null;
     }
 
+    private static final java.util.regex.Pattern SHORT_PULSE =
+            java.util.regex.Pattern.compile("=\\s*([1-9][0-9]{1,2})");
+
+    record CompactPulse(MeasureNumberReconciler.NumberToken digits, int equalsLeft, double unit) {}
+
+    // A reduced beat glyph may be no taller than the adjacent rate. Only accept a complete
+    // equation inside one OCR box, with independent evidence for each digit and both rules.
+    static CompactPulse compactPulse(PlayingTechniqueDetector.Word word, byte[] gray, int w, int h) {
+        var text = word.text().strip();
+        if (!text.startsWith("=") || text.length() > 12) return null;
+        var match = SHORT_PULSE.matcher(text);
+        if (!match.matches() || !(word.left() >= 0 && word.right() <= 1 && word.top() >= 0
+                && word.bottom() <= 1 && word.right() > word.left() && word.bottom() > word.top())) return null;
+        int value = Integer.parseInt(match.group(1)), count = match.group(1).length();
+        int left = Math.round(word.left() * w), right = Math.min(w - 1, Math.round(word.right() * w));
+        int top = Math.round(word.top() * h), bottom = Math.min(h - 1, Math.round(word.bottom() * h));
+        int span = bottom - top + 1;
+        if (value < 30 || value > 400 || span < 18 || span > 128
+                || right - left < span || right - left > span * 5) return null;
+        int[] starts = new int[count + 2], ends = new int[count + 2];
+        int groups = 0;
+        // Ignore ink from the following system at the bottom of a padded text box.
+        int low = bottom - span / 8;
+        for (int x = left; x <= right; x++) {
+            boolean ink = false;
+            for (int y = top; y <= low && !ink; y++) ink = (gray[y * w + x] & 255) <= 130;
+            if (!ink) continue;
+            if (groups == 0 || x > ends[groups - 1] + 1) {
+                if (groups == starts.length) return null;
+                starts[groups++] = x;
+            }
+            ends[groups - 1] = x;
+        }
+        if (groups != starts.length) return null;
+        int first = low, last = top;
+        for (int i = 2; i < groups; i++) {
+            int a = low, b = top;
+            for (int y = top; y <= low; y++)
+                for (int x = starts[i]; x <= ends[i]; x++)
+                    if ((gray[y * w + x] & 255) <= 130) {
+                        a = Math.min(a, y);
+                        b = Math.max(b, y);
+                    }
+            if (b - a < span * .33f || b - a > span * .73f
+                    || ends[i] - starts[i] >= b - a
+                    || i > 2 && (Math.abs(a - first) > span * .1f || Math.abs(b - last) > span * .1f))
+                return null;
+            first = Math.min(first, a);
+            last = Math.max(last, b);
+        }
+        int size = last - first + 1, eq = starts[1], length = ends[1] - eq + 1;
+        if (length < size * .48f || length > size || starts[2] - ends[1] > size
+                || eq - ends[0] > size || ends[0] - starts[0] < size * .22f) return null;
+        int lines = 0, previous = -2, upper = 0;
+        for (int y = first; y <= last; y++) {
+            int hits = 0;
+            for (int x = eq; x <= ends[1]; x++) if ((gray[y * w + x] & 255) <= 125) hits++;
+            if (hits < length * .6f) continue;
+            if (previous + 1 != y) {
+                if (++lines == 1) upper = y;
+                else if (y - upper < size * .2f || y - upper > size * .55f) return null;
+            }
+            previous = y;
+        }
+        if (lines != 2 || upper <= first || previous >= last) return null;
+        int stem = -1, tip = -1, foot = -1;
+        for (int x = starts[0]; x < eq - Math.max(2, size / 8); x++) {
+            int a = last, b = first, ink = 0;
+            for (int y = first; y <= last; y++)
+                if ((gray[y * w + x] & 255) <= 220) {
+                    a = Math.min(a, y);
+                    b = y;
+                    ink++;
+                }
+            if (ink >= size * .68f && a <= first + size * .16f) {
+                if (stem < 0) stem = x;
+                tip = x;
+            }
+            if (b >= last - size * .22f && ink >= size * .12f) foot = x;
+        }
+        if (stem < 0 || stem - starts[0] < size * .18f || stem - starts[0] > size * .52f
+                || tip - stem > size * .26f || foot < stem || foot >= eq - size * .15f) return null;
+        int core = 0;
+        for (int y = first; y <= last; y++)
+            for (int x = starts[0]; x < eq - Math.max(2, size / 8); x++) {
+                int sample = gray[y * w + x] & 255;
+                if (y < first + size * .42f && (x < stem - 1 || x > tip + 1) && sample < 190) return null;
+                if (x < stem && y > first + size * .6f && sample < 110) core++;
+            }
+        if (core < size * size * .035f || foot - tip > size * .38f) return null;
+        var digits = new MeasureNumberReconciler.NumberToken(value, starts[2] / (float) w,
+                first / (float) h, ends[groups - 1] / (float) w, last / (float) h, starts[0] / (float) w);
+        return new CompactPulse(digits, eq, foot - tip >= Math.round(size * .16f) ? 1.5 : 1);
+    }
+
+
+
     private static final java.util.regex.Pattern HEADED_RATE =
             java.util.regex.Pattern.compile("[\\p{L}\\p{M}]{2,32}\\h*=\\h*([1-9][0-9]{1,2})");
 
@@ -336,7 +433,7 @@ final class TempoEquationDetection {
             java.util.Set<MeasureNumberReconciler.NumberToken> splitDecimal,
             List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
         return detectProved(tokens, gray, width, height, measures, provedEquals, decimalRates, geometry,
-                beatGlyphs, words, splitDecimal, notes, rests, null);
+                beatGlyphs, words, splitDecimal, notes, rests, null, java.util.Map.of());
     }
 
     private static List<ScoreTempoChange> detectProved(
@@ -346,7 +443,8 @@ final class TempoEquationDetection {
             java.util.Map<MeasureNumberReconciler.NumberToken, Double> decimalRates, TempoDirectionGeometry geometry, List<BeatGlyph> beatGlyphs,
             List<PlayingTechniqueDetector.Word> words,
             java.util.Set<MeasureNumberReconciler.NumberToken> splitDecimal,
-            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, List<ProvedTempo> disputed) {
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, List<ProvedTempo> disputed,
+            java.util.Map<MeasureNumberReconciler.NumberToken, Double> compactUnits) {
         if (tokens == null
                 || tokens.isEmpty()
                 || gray == null
@@ -369,6 +467,7 @@ final class TempoEquationDetection {
             boolean split;
             if (PROVES_SPLIT_DECIMALS) split = splitDecimal.contains(token);
             double rate = decimalRates.getOrDefault(token, (double) token.value());
+            Double compactUnit = compactUnits.get(token);
             boolean provedApproximation = provedEquals.containsKey(token);
             int equalsLeft =
                     provedApproximation
@@ -442,6 +541,7 @@ final class TempoEquationDetection {
             }
             double unit = TempoEquationInk.printedBeatUnit(token, gray, width, height, equalsLeft);
 
+            if (!Double.isFinite(unit) && compactUnit != null) unit = compactUnit;
             if (!Double.isFinite(unit) && explicitBpm(token, words)) unit = 1;
             if (!Double.isFinite(unit) || rate * unit < 15 || rate * unit > 1600) continue;
 
@@ -794,9 +894,29 @@ final class TempoEquationDetection {
             proved.put(accepted, eq);
         }
         var geometry = new TempoDirectionGeometry(gray, width, height, measures);
+        var compactUnits = new java.util.HashMap<MeasureNumberReconciler.NumberToken, Double>();
+        for (var word : words) {
+            if (word == null || word.text() == null || word.text().indexOf('=') < 0) continue;
+            var pulse = compactPulse(word, gray, width, height);
+            if (pulse == null) continue;
+            boolean complete = false;
+            for (var t : all) {
+                if (t == null || t.value() != pulse.digits().value() || t.left() >= word.right()
+                        || t.right() <= word.left() || t.top() >= word.bottom() || t.bottom() <= word.top()) continue;
+                int sign = TempoEquationInk.equalsSignLeft(t, gray, width, height);
+                if (sign >= 0 && Double.isFinite(TempoEquationInk.printedBeatUnit(t, gray, width, height, sign))) {
+                    complete = true;
+                    break;
+                }
+            }
+            if (complete) continue;
+            all.add(pulse.digits());
+            proved.put(pulse.digits(), pulse.equalsLeft());
+            compactUnits.put(pulse.digits(), pulse.unit());
+        }
         var disputed = new ArrayList<ProvedTempo>();
         var ordinary = detectProved(all, gray, width, height, measures, proved, decimalRates,
-                geometry, beatGlyphs, words, PROVES_SPLIT_DECIMALS ? splitDecimal : null, notes, rests, disputed);
+                geometry, beatGlyphs, words, PROVES_SPLIT_DECIMALS ? splitDecimal : null, notes, rests, disputed, compactUnits);
         if (measures == null || measures.isEmpty() || words.isEmpty() || all.size() > 10000 || words.size() > 10000)
             return ordinary;
         if (SKIPS_EMPTY_TEMPO_SEARCH && all.isEmpty()) {

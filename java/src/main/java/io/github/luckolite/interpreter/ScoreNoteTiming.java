@@ -604,7 +604,24 @@ public final class ScoreNoteTiming {
             int result = 0;
             for (ScoreNoteEvent note : attacks())
                 result = Math.max(result, note.augmentationDots());
-            return result;
+            if (result == 0 || attacks().size() < 2 || beamCount() == 0) return result;
+
+            // A dotted quarter can coincide with an undotted run in the opposing voice.
+            // Only separate the dots when the whole beamed chord agrees on its stem.
+            int stem = 0;
+            for (ScoreNoteEvent note : attacks()) {
+                if (note.crossStaffBeam() || note.staffIndex() != notes.get(0).staffIndex()) return result;
+                if (note.beamCount() == 0) continue;
+                if (note.stemDirection() == 0 || (stem != 0 && stem != note.stemDirection())) return result;
+                stem = note.stemDirection();
+            }
+            int movingDots = 0;
+            for (ScoreNoteEvent note : attacks()) {
+                if (note.beamCount() == 0 && note.unbeamedDurationBeats() == 1
+                        && note.stemDirection() == -stem) continue;
+                movingDots = Math.max(movingDots, note.augmentationDots());
+            }
+            return movingDots;
         }
 
         double writtenDuration() {

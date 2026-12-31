@@ -311,6 +311,7 @@ final class PrintedRepeatNavigation {
             TieShoulder tieShoulder) {
         score = RepeatBarlineNoteAliases.remove(score, staffs, gray, annotationGray, width, height);
         var repeats = new ArrayList<>(PrintedRepeatGlyphs.detect(gray, annotationGray, width, height, staffs, score.measures()));
+        recoverFramedEdges(repeats, score.measures(), score.meterChanges(), staffs, gray, annotationGray, width, height);
         if (score.firstMeasureNumber() <= 1 && score.playbackDirections().isEmpty()) {
             var loops = PrintedNumberedRowLoops.resolve(repeats, words, staffs, score.measures(),
                     annotationGray, width, height, Math.max(0, physicalPage));
@@ -320,6 +321,7 @@ final class PrintedRepeatNavigation {
         }
         var endings = new ArrayList<>(PrintedEndingBrackets.detect(
                 gray, annotationGray, width, height, staffs, score.measures(), words, repeats));
+        recoverFaintPairs(score.measures(), staffs, words, gray, annotationGray, width, height, repeats, endings);
         var pendingEndings = new ArrayList<PrintedRepeatGlyphs.Mark>();
         recoverAfterSecondEndings(score.measures(), staffs, gray, annotationGray, width, height,
                 repeats, endings, pendingEndings);
@@ -713,6 +715,102 @@ final class PrintedRepeatNavigation {
         if (!hasEnd) repeats.add(close);
         endings.add(pair.first());
         endings.add(pair.second());
+    }
+
+    // Content crops can stop inside the last bar or start beyond the repeat dots.
+    // Check both planes at the system edge, or after a new meter between repeats.
+    static void recoverFramedEdges(List<PrintedRepeatGlyphs.Mark> marks, List<MeasureRegion> bars,
+            List<ScoreMeterChange> meters, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] ink, byte[] source, int width, int height) {
+        if (staffs == null || source == null || source == ink || marks.isEmpty() || bars.isEmpty()) return;
+        var opened = new BitSet();
+        var closed = new BitSet();
+        for (var mark : marks)
+            if (mark.boundary() >= 0 && mark.boundary() <= bars.size())
+                (mark.outgoing() ? closed : opened).set(mark.boundary());
+        var changes = new BitSet();
+        for (var meter : meters)
+            if (meter.measureIndex() > 0 && meter.measureIndex() < bars.size())
+                changes.set(meter.measureIndex());
+        for (int i = 0; i < bars.size(); i++) {
+            var bar = bars.get(i);
+            boolean newRow = i == 0 || bar.startsSystemAfter(bars.get(i - 1));
+            boolean afterMeter = !newRow && closed.get(i) && changes.get(i);
+            boolean start = !opened.get(i) && (newRow || afterMeter);
+            boolean close = !closed.get(i + 1) && (i + 1 == bars.size() || bars.get(i + 1).startsSystemAfter(bar));
+            if (!start && !close) continue;
+            var staff = uniqueSolo(staffs, bar, height);
+            if (staff == null) continue;
+            float y = (staff.top() + staff.bottom()) * .5f;
+            if (start) framedEdge(marks, i, false, bar.left() * width, afterMeter ? 3 : -2,
+                    y, staff.gap(), ink, source, width, height);
+            if (close) framedEdge(marks, i + 1, true, bar.right() * width, 2,
+                    y, staff.gap(), ink, source, width, height);
+        }
+    }
+
+    private static void framedEdge(List<PrintedRepeatGlyphs.Mark> marks, int boundary, boolean closing,
+            float edge, int shift, float y, float gap, byte[] ink, byte[] source, int width, int height) {
+        float anchor = edge + shift * gap;
+        var a = CaptionedRepeatEdge.find(ink, width, height, anchor, y, gap, closing);
+        if (a == null || Math.abs(a.x() * width - anchor) > gap
+                || Math.abs(a.staffCenter() - y) > .5f * gap) return;
+        var b = CaptionedRepeatEdge.find(source, width, height, anchor, y, gap, closing);
+        // Allow one pixel of staff-space quantization on the unnormalized scan.
+        if (b == null) b = CaptionedRepeatEdge.find(source, width, height, anchor, y, gap - 1, closing);
+        if (b == null || Math.abs(a.x() - b.x()) * width > .25f * gap
+                || Math.abs(a.dots().x() - b.dots().x()) > .25f * gap
+                || Math.abs(a.staffCenter() - b.staffCenter()) > .25f * gap) return;
+        marks.add(new PrintedRepeatGlyphs.Mark(boundary, closing, a.x(), 0, 1));
+    }
+
+    // At low resolution a pale roof can disappear from the component walk,
+    // or a note stem can become an extra hook. Only inspect an established
+    // closing repeat and require both numbered spans, including across rows.
+    static void recoverFaintPairs(List<MeasureRegion> bars, List<PlayingTechniqueDetector.Staff> staffs,
+            List<PlayingTechniqueDetector.Word> words, byte[] ink, byte[] source, int w, int h,
+            List<PrintedRepeatGlyphs.Mark> repeats, List<PrintedEndingBrackets.Mark> endings) {
+        if (ink == null || source == null || ink == source || ink.length != (long) w * h
+                || source.length != ink.length || staffs == null || words == null) return;
+        for (var edge : repeats) {
+            int end = edge.boundary();
+            if (!edge.outgoing() || edge.staffCount() != 1 || end < 2 || end >= bars.size()
+                    || endings.stream().anyMatch(m -> m.end() >= end && m.start() <= end)) continue;
+            var hi = uniqueSolo(staffs, bars.get(end - 1), h);
+            var lo = uniqueSolo(staffs, bars.get(end), h);
+            if (hi == null || lo == null) continue;
+            int first = end - 1;
+            while (first > 0 && uniqueSolo(staffs, bars.get(first - 1), h) == hi) first--;
+            PrintedEndingBrackets.Mark continued = null;
+            for (var m : endings)
+                if (m.end() == first && m.openRight() && m.passes().equals(List.of(1))
+                        && m.staffCount() == 1) continued = m;
+            int start = continued == null ? end - 1 : continued.start();
+            int prior = -1;
+            boolean opened = false;
+            for (var mark : repeats) {
+                if (mark.boundary() < prior || mark.boundary() >= end) continue;
+                if (prior != mark.boundary()) opened = false;
+                prior = mark.boundary();
+                if (!mark.outgoing() && mark.staffCount() == 1) opened = true;
+            }
+            if (!opened || prior >= start) continue;
+            boolean conflict = false;
+            for (var m : endings)
+                if (m != continued && m.start() < end && m.end() > start) conflict = true;
+            if (conflict) continue;
+            var one = ClosedVoltaFirstEnding.faintRoof(ink, source, w, h, hi,
+                    bars.get(continued == null ? start : first).left(), bars.get(end - 1).right(),
+                    continued == null ? 1 : 0, words);
+            if (one < 0) continue;
+            var two = ClosedVoltaFirstEnding.faintRoof(ink, source, w, h, lo,
+                    bars.get(end).left(), bars.get(end).right(), 2, words);
+            if (two < 0) continue;
+            if (continued != null) endings.remove(continued);
+            endings.add(new PrintedEndingBrackets.Mark(start, end, List.of(1), "1.",
+                    continued == null ? one : continued.x(), 0, 1));
+            endings.add(new PrintedEndingBrackets.Mark(end, end + 1, List.of(2), "2.", two, 0, 1));
+        }
     }
 
     static void recoverInlineEndings(List<MeasureRegion> bars, List<PlayingTechniqueDetector.Staff> staffs,

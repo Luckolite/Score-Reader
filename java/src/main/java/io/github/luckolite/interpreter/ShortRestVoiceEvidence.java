@@ -95,7 +95,9 @@ final class ShortRestVoiceEvidence {
 
     private static boolean beamStemReaches(
             byte[] gray, int width, int height, int x, int top, int bottom, float gap) {
-        if (bottom >= height || bottom - top < gap * 2) return false;
+        // Rectified staff bands retain neighboring notes beyond the local raster.
+        // A clipped shaft cannot prove a complete beam across the rest.
+        if (top < 0 || bottom >= height || bottom - top < gap * 2) return false;
         for (int column = Math.max(0, x - 2); column <= Math.min(width - 1, x + 2); column++) {
             int ink = 0;
             for (int y = top; y <= bottom; y++) if ((gray[y * width + column] & 255) < 170) ink++;

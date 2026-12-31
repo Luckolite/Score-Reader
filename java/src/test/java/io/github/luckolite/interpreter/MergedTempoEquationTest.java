@@ -199,4 +199,23 @@ public class MergedTempoEquationTest {
                                         100f / 1000, 460f / 1000, 100f / p.h, 164f / p.h)));
         assertEquals(0, tempos.get(0).measureIndex());
     }
+    @Test public void shortFilledPulseRequiresStemAndTwoSeparateRules() {
+        int w = 180, h = 70;
+        byte[] ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        var word = new PlayingTechniqueDetector.Word("= 86", 10f/w, 10f/h, 100f/w, 49f/h);
+        for (int y = 20; y < 40; y++) {
+            Arrays.fill(ink, y*w + 62, y*w + 71, (byte) 60);
+            Arrays.fill(ink, y*w + 77, y*w + 86, (byte) 60);
+            if (y >= 33) Arrays.fill(ink, y*w + 17, y*w + 25, (byte) 45);
+            if (y == 26 || y == 33) Arrays.fill(ink, y*w + 34, y*w + 50, (byte) 65);
+        }
+        assertNull(TempoEquationDetection.compactPulse(word, ink, w, h));
+        for (int y = 21; y < 37; y++) ink[y*w + 24] = (byte) 185;
+        assertEquals(1, TempoEquationDetection.compactPulse(word, ink, w, h).unit(), 0);
+        for (int y = 34; y <= 37; y++) Arrays.fill(ink, y*w + 25, y*w + 29, (byte) 170);
+        assertEquals(1.5, TempoEquationDetection.compactPulse(word, ink, w, h).unit(), 0);
+        Arrays.fill(ink, 26*w + 34, 26*w + 50, (byte) 255);
+        assertNull(TempoEquationDetection.compactPulse(word, ink, w, h));
+    }
 }

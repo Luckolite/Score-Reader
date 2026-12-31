@@ -193,4 +193,41 @@ public class OpeningSharpBarsTest {
         java.util.Arrays.fill(raw, 211 * w, 270 * w, (byte) 250);
         assertFalse(OmrScoreInterpreter.tallMeterWing(232, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
     }
+
+    @Test public void soloCrossbarsNeedBothTipsAndKeyEvidence() {
+        int w = 100, h = 100;
+        byte[] ink = new byte[w*h], labels = new byte[w*h];
+        java.util.Arrays.fill(ink, (byte) 240);
+        for (int sign : new int[]{-1, 1}) {
+            for (int dx = -5; dx <= 5; dx++)
+                ink[(50 + sign * 8 - Math.round(dx * .42f))*w + 50 + dx] = 20;
+            for (int dy = 13; dy <= 22; dy++)
+                for (int dx = 2; dx <= 6; dx++) ink[(50-sign*dy)*w + 50 + sign*dx] = 110;
+        }
+        assertFalse(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 50, 50, 16));
+        for (int i = 0; i < ink.length; i++)
+            if (ink[i] == 110) labels[i] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+        assertTrue(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 50, 50, 16));
+        java.util.Arrays.fill(ink, 63*w, 74*w, (byte) 240);
+        assertFalse(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 50, 50, 16));
+    }
+
+    @Test public void unlabelledCrossbarsRequireRisingInkAcrossBothSpines() {
+        int w = 96, h = 96;
+        byte[] ink = new byte[w*h], labels = new byte[w*h];
+        java.util.Arrays.fill(ink, (byte) 240);
+        for (int side : new int[]{-1, 1}) {
+            for (int dy = -21; dy <= 21; dy++)
+                for (int dx = 3; dx <= 5; dx++) ink[(48+dy)*w + 48 + side*dx] = 93;
+            for (int dx = -7; dx <= 7; dx++)
+                for (int dy = -2; dy <= 2; dy++)
+                    ink[(48 + side*8 - Math.round(dx*.42f) + dy)*w + 48 + dx] = 30;
+        }
+        assertTrue(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 48, 48, 16));
+        for (int dy = -4; dy <= 4; dy++)
+            java.util.Arrays.fill(ink, (40+dy)*w + 41, (40+dy)*w + 56, (byte) 30);
+        assertFalse(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 48, 48, 16));
+    }
+
+
 }

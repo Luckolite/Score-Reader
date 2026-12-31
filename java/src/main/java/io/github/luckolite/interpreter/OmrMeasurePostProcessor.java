@@ -1608,11 +1608,57 @@ final class OmrMeasurePostProcessor {
                 if (right - left >= limit) {
                     var found = findCorroboratedSpanAxis(staff, prepared, source, width, height, left, right, false, labels);
                     if (found != null) cuts.add(found.x);
+                    else recoverRepeatedRules(cuts, staff, labels, prepared, source, width, height,
+                            left, right, medianRegisteredBarWidth(old));
                 }
                 cuts.add(right);
             }
             if (cuts.size() != old.size() && cuts.size() <= 32) system.boundaries = List.copyOf(cuts);
         }
+    }
+
+    // Several weakly classified rules can share one interval. Never split it on spacing alone.
+    // Require two or more independent finite strokes with matching ink in both rasters.
+    static void recoverRepeatedRules(List<Integer> cuts, StaffRun staff, byte[] labels,
+            byte[] prepared, byte[] source, int width, int height, int left, int right, float typical) {
+        float gap = staff.gap;
+        if (right - left < Math.max(21 * gap, 2.4f * typical)) return;
+        int inset = Math.round(7 * gap), reach = Math.round(gap);
+        int[] rows = new int[5];
+        var axes = new ArrayList<Integer>();
+        int start = -1;
+        for (int x = left + inset; x <= right - inset + 1; x++) {
+            int floor = Math.round(dividerStaffFloor(staff, x, width));
+            int top = Math.round(floor - 4 * gap);
+            rows[0] = top;
+            rows[4] = floor;
+            boolean ink = x <= right - inset && top >= reach && floor + reach < height
+                    && (prepared[((top + floor) / 2) * width + x] & 255) < 150
+                    && FiniteBarlineEvidence.isolatedFullHeightRule(prepared, width, height, x, rows, gap, 0);
+            if (ink) {
+                int hits = 0;
+                for (int y = top; y <= floor; y++)
+                    if ((source[y * width + x] & 255) < 210) hits++;
+                ink = hits >= (floor - top + 1) * .92f;
+            }
+            if (ink && start < 0) start = x;
+            if (ink || start < 0) continue;
+            int axis = (start + x - 1) / 2;
+            if (x - start > gap * .65f || countLabel(labels, width, height, NOTEHEAD,
+                    axis - reach, axis + reach, top - reach, floor + reach) >= gap) return;
+            axes.add(axis);
+            start = -1;
+        }
+        if (axes.size() < 2 || axes.size() + cuts.size() > 31) return;
+        float average = (right - left) / (axes.size() + 1f);
+        if (average < typical * .7f || average > typical * 1.35f) return;
+        int previous = left;
+        for (int i = 0; i <= axes.size(); i++) {
+            int next = i == axes.size() ? right : axes.get(i);
+            if (Math.abs(next - previous - average) > average * .20f) return;
+            previous = next;
+        }
+        cuts.addAll(axes);
     }
 
     /** A full source axis can anchor a local rail fit when the opening trace has no usable seed. */
@@ -4026,6 +4072,23 @@ final class OmrMeasurePostProcessor {
         return best;
     }
 
+    /** Divider recovery must not reintroduce a beamed downstem rejected by the first pass.
+     * A fitted cap may miss the ledger head by a fraction of the local spacing. Require
+     * semantic head support and agreement on the same phase in both raster planes. */
+    private static boolean beamedDividerStem(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int x, int top, int bottom, float gap) {
+        if (gap < 9 || gap > 28 || countLabel(labels, width, height, NOTEHEAD,
+                x, x + Math.round(gap), top - Math.round(gap), top) < gap * gap * .08f) return false;
+        int[] rows = {top, Math.round(top + gap), Math.round(top + 2 * gap), Math.round(top + 3 * gap), bottom};
+        for (int shift = 0; shift >= -1; shift--) {
+            int offset = shift * Math.round(gap * .18f);
+            if (FiniteBarlineEvidence.beamedLedgerStem(source, width, height, x, rows, gap, offset)
+                    && FiniteBarlineEvidence.beamedLedgerStem(prepared, width, height, x, rows, gap, offset))
+                return true;
+        }
+        return false;
+    }
+
     static int orientedDividerAt(byte[] labels, byte[] prepared, byte[] source,
             int width, int height, int x, int top, int bottom, float gap) {
         int lean = Math.max(2, Math.round(gap * .7f));
@@ -4059,6 +4122,8 @@ final class OmrMeasurePostProcessor {
             }
             if (!head && semantic >= gap * 2.4f && dark >= gap * 2.6f) best = Math.max(best, dark);
         }
+        if (best > 0 && beamedDividerStem(labels, prepared, source, width, height, x, top, bottom, gap))
+            return 0;
         return best;
     }
 
@@ -4127,6 +4192,8 @@ final class OmrMeasurePostProcessor {
             }
             if (!head && semantic >= gap * 2.4f && dark >= gap * 2.6f) best = Math.max(best, dark);
         }
+        if (best > 0 && beamedDividerStem(labels, prepared, source, width, height, x, top, bottom, gap))
+            return 0;
         return best;
     }
 
@@ -11115,6 +11182,39 @@ final class OmrMeasurePostProcessor {
         return true;
     }
 
+    /** A signature between a closing repeat and the following opening rule owns no time.
+     * Keep its pixels in the following region so the normal meter reader can still see them. */
+    private static boolean interiorRepeatMeter(byte[] labels, byte[] gray, int width, int height,
+            SystemRun system, int left, int right) {
+        float gap = system.gap;
+        if (gray == null || system.members.size() != 1 || gap < 9 || gap > 28
+                || left < 0 || right >= width || right - left < gap * 3 || right - left > gap * 5) return false;
+        int top = system.top, bottom = system.bottom;
+        if (system.firstStaff.track != null) {
+            var phase = system.firstStaff.track.at((left + right) / 2);
+            top = Math.round(phase[0] - 4 * phase[1]);
+            bottom = Math.round(phase[0]);
+            gap = phase[1];
+        }
+        int margin = Math.round(.5f * gap);
+        if (countLabel(labels, width, height, NOTEHEAD, left + margin, right - margin,
+                top - margin, bottom + margin) > 2) return false;
+        var rules = PrintedRepeatGlyphs.provedColumns(gray, width, height, top, bottom, gap);
+        int first = rules.nextSetBit(Math.max(0, left - margin));
+        if (first < 0 || first > left + margin) return false;
+        int[] rows = {top, Math.round(top + gap), Math.round(top + 2 * gap), Math.round(top + 3 * gap), bottom};
+        var staff = new MeterSignatureGeometry.SignatureStaff(new RawStaffLineDetector.StaffLines(rows, gap), 0);
+        var window = new MeterSignatureGeometry.MeterWindow(staff, left, right);
+        for (var crop : MeterCandidateSearch.candidates(labels, gray, width, height,
+                ignored -> true, null, List.of(), null, List.of(window))) {
+            if (crop.left() <= left + margin || crop.right() >= right - margin) continue;
+            var reading = MeterFontMatcher.readCrop(gray, width, height, crop);
+            if (!reading.text().isBlank() && Math.min(reading.topScore(), reading.bottomScore()) >= .84f)
+                return true;
+        }
+        return false;
+    }
+
     private static void addMeasures(
             byte[] labels,
             byte[] gray,
@@ -11135,6 +11235,9 @@ final class OmrMeasurePostProcessor {
         int openingMeterCut = -1;
         for (int index = 0; index + 1 < boundaries.size(); index++) {
             int rawLeft = boundaries.get(index), rawRight = boundaries.get(index + 1);
+            if (index > 0 && index + 2 < boundaries.size()
+                    && interiorRepeatMeter(labels, gray, width, height, system, rawLeft, rawRight))
+                rawRight = boundaries.get((++index) + 1);
             if (index == 0 && rawRight == system.untimedHeaderCut) continue;
             if (gray != null && index + 2 == boundaries.size() && system.members.size() == 1
                     && system.lastStaff.track != null) {

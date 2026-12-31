@@ -135,8 +135,8 @@ final class ScoreWrittenAttackClock {
             double repaired = missingSlotOnset(target, groups, durations, safeBeats);
             if (Double.isFinite(repaired)) return repaired;
         }
-        boolean fillsMeasure = ScoreRhythmGeometry.fillsMeasure(durations, safeBeats);
-        boolean overfillsMeasure = ScoreRhythmGeometry.overfillsMeasure(durations, safeBeats);
+        boolean overfillsMeasure = ScoreRhythmGeometry.overfillsMeasure(durations, safeBeats, target.staffCount() == 1);
+        boolean fillsMeasure = !overfillsMeasure && ScoreRhythmGeometry.fillsMeasure(durations, safeBeats);
         double firstSpatial = ScoreRhythmGeometry.quantize(firstPosition * safeBeats, grid);
         boolean missingWrittenTime = ScoreRhythmGeometry.underDetectedMeasure(
                 groups, durations, safeBeats, grid, systemHeaderShift, startsAtBarline, firstSpatial);

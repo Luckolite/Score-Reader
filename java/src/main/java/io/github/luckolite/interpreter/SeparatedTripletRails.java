@@ -14,7 +14,27 @@ final class SeparatedTripletRails {
 
     private record Tip(int x, int y) {}
 
+    static TripletRhythmDetector.Glyph faintThree(byte[] prepared, byte[] source, int width, int height,
+            float[] xs, float[] ys, float gap, int stem) {
+        var rail = read(prepared, width, height, xs, ys, gap, stem, true);
+        if (rail == null) rail = read(source, width, height, xs, ys, gap, stem, true);
+        if (rail == null) return null;
+        var original = numeral(source, width, height, rail, gap, stem, true);
+        if (original == null) return null;
+        var clean = numeral(prepared, width, height, rail, gap, stem, true);
+        return clean != null && Math.abs(clean.top - original.top) <= .22f * gap
+                && Math.abs(clean.left - original.left) <= .22f * gap
+                && Math.abs(clean.bottom - original.bottom) <= .22f * gap
+                && Math.abs(clean.right - original.right) <= .22f * gap
+                ? new TripletRhythmDetector.Glyph(original.left, original.top, original.right, original.bottom) : null;
+    }
+
     static Rail read(byte[] gray, int width, int height, float[] xs, float[] ys, float gap, int stem) {
+        return read(gray, width, height, xs, ys, gap, stem, false);
+    }
+
+    private static Rail read(byte[] gray, int width, int height, float[] xs, float[] ys,
+            float gap, int stem, boolean faint) {
         if (gray == null || gray.length != (long) width * height || xs.length < 3 || xs.length != ys.length
                 || gap < 8 || gap > 30 || Math.abs(stem) != 1) return null;
         var tips = new Tip[xs.length];
@@ -27,11 +47,11 @@ final class SeparatedTripletRails {
         Tip first = tips[0], last = tips[tips.length - 1];
         float inset = stem * gap * .18f;
         var rail = new Rail(first.x, last.x, first.y + inset, last.y + inset);
-        if (Math.abs(rail.rightY - rail.leftY) > (rail.right - rail.left) * .35f) return null;
+        if (Math.abs(rail.rightY - rail.leftY) > (rail.right - rail.left) * (faint ? .45f : .35f)) return null;
         for (int i = 1; i < tips.length; i++) {
             Tip previous = tips[i - 1], tip = tips[i];
             if (Math.abs(rail.y(tip.x) - tip.y - inset) > gap * .24f
-                    || !bridge(gray, width, height, rail, previous.x, tip.x, gap)) return null;
+                    || !bridge(gray, width, height, rail, previous.x, tip.x, gap, faint)) return null;
         }
         return rail;
     }
@@ -60,13 +80,18 @@ final class SeparatedTripletRails {
         return longest < gap * 1.65f ? null : tip;
     }
 
-    private static boolean bridge(byte[] gray, int width, int height, Rail rail, int from, int to, float gap) {
+    private static boolean bridge(byte[] gray, int width, int height, Rail rail, int from, int to, float gap, boolean faint) {
         int margin = Math.max(2, Math.round(gap * .23f));
         int start = from + margin, end = to - margin;
         int occupied = 0, blank = 0;
         int maxBlank = (int) Math.ceil(gap * .25f);
         for (int x = start; x <= end; x++) {
-            if (thick(gray, width, height, x, rail.y(x), gap)) {
+            float y = rail.y(x);
+            if (thick(gray, width, height, x, y, gap)
+                    || faint && (thick(gray, width, height, x, y - 1, gap)
+                            || thick(gray, width, height, x, y + 1, gap)
+                            || thick(gray, width, height, x, y - 2, gap)
+                            || thick(gray, width, height, x, y + 2, gap))) {
                 occupied++;
                 blank = 0;
             } else if (++blank > maxBlank) return false;
@@ -125,12 +150,18 @@ final class SeparatedTripletRails {
 
     static RawNumeralComponents.Component numeral(byte[] gray, int width, int height,
             Rail rail, float gap, int stem) {
+        return numeral(gray, width, height, rail, gap, stem, false);
+    }
+
+    private static RawNumeralComponents.Component numeral(byte[] gray, int width, int height,
+            Rail rail, float gap, int stem, boolean faint) {
+        float reach = faint ? 6.8f : 4.5f;
         int left = Math.max(0, Math.round(rail.left - gap * .15f));
         int right = Math.min(width - 1, Math.round(rail.right + gap * .15f));
         float high = Math.min(rail.leftY, rail.rightY), low = Math.max(rail.leftY, rail.rightY);
-        int top = Math.max(0, Math.round(stem > 0 ? high - gap * 4.5f : high + gap * .35f));
-        int bottom = Math.min(height - 1, Math.round(stem > 0 ? low - gap * .35f : low + gap * 4.5f));
-        for (int level : new int[] {165, 145}) {
+        int top = Math.max(0, Math.round(stem > 0 ? high - gap * reach : high + gap * .35f));
+        int bottom = Math.min(height - 1, Math.round(stem > 0 ? low - gap * .35f : low + gap * reach));
+        for (int level : faint ? new int[] {215} : new int[] {165, 145}) {
             RawNumeralComponents.Component match = null;
             var components = RawNumeralComponents.captureLongWindow(
                     gray, width, height, left, top, right, bottom, level).components();
@@ -139,8 +170,9 @@ final class SeparatedTripletRails {
                 float distance = stem > 0 ? rail.y(mid) - c.bottom : c.top - rail.y(mid);
                 int glyphHeight = c.bottom - c.top + 1;
                 if (c.left <= left || c.right >= right || c.top <= top || c.bottom >= bottom
-                        || range < .17f || range > .83f || glyphHeight < gap * .82f || glyphHeight > gap * 1.62f
-                        || distance < gap * .45f || distance > gap * 3.20f
+                        || faint && Math.abs(range - .5f) > .18f
+                        || range < .17f || range > .83f || glyphHeight < gap * .82f || glyphHeight > gap * (faint ? 1.8f : 1.62f)
+                        || distance < gap * .45f || distance > gap * (faint ? 5.25f : 3.20f)
                         || !TripletRhythmDetector.isIsolatedThree(c, width) && !CurledTupletThree.matches(c, width))
                     continue;
                 if (match != null) return null;

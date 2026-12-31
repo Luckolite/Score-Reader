@@ -1997,6 +1997,111 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
     }
 
 
+    /** A faint numeral is actionable only when the beamed attacks close a complete simple meter.
+     * Compare both renderings at the same shaft, including chord heads sharing that shaft. */
+    private static boolean recoverFaintTriplets(ScorePageInterpretation score, List<ScoreNoteEvent> notes,
+            byte[] prepared, byte[] source, int width, int height, java.util.BitSet excluded, List<Onset> groups) {
+        if (score.meterChanges().isEmpty() || source == null || prepared == null
+                || source.length != (long) width * height || prepared.length != source.length) return false;
+        for (var n : notes)
+            if ((n.articulations() & NoteOrnament.GRACE) != 0 && n.measureIndex() >= 0)
+                excluded.set(n.measureIndex());
+        boolean changed = false;
+        for (int start = 0, end; start < groups.size(); start = end) {
+            int measure = notes.get(groups.get(start).indices().get(0)).measureIndex();
+            end = start + 1;
+            while (end < groups.size() && notes.get(groups.get(end).indices().get(0)).measureIndex() == measure)
+                end++;
+            if (end - start < 4 || end - start > 21 || measure < 0 || measure >= score.measures().size()
+                    || excluded.get(measure) || measure == 0 && score.openingPickup()) continue;
+            var meter = meterAt(score.meterChanges(), measure).orElse(null);
+            if (meter == null || meter.denominator() != 4 || meter.numerator() < 2 || meter.numerator() > 3) continue;
+            var bar = score.measures().get(measure);
+            float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+            float span = (bar.right() - bar.left()) * width;
+            if (gap < 8 || gap > 30 || span < 6 * gap || bar.cadenceQuarterBeats() > 0) continue;
+            var attacks = new ArrayList<List<Integer>>(7);
+            heads: for (int k = start; k < end; k++) for (int id : groups.get(k).indices()) {
+                var n = notes.get(id);
+                if (n.staffCount() != 1 || n.crossStaffBeam() || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.augmentationDots() != 0 || Math.abs(n.stemDirection()) != 1
+                        || n.beamCount() > 1 || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1
+                        || n.tupletDivisor() != 1 && (n.tupletDivisor() != 3 || n.tupletNormalNotes() != 2)
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || (n.articulations() & NoteOrnament.GRACE) != 0) {
+                    attacks.clear();
+                    break heads;
+                }
+                if (attacks.isEmpty() || (n.positionInMeasure()
+                        - notes.get(attacks.get(attacks.size() - 1).get(0)).positionInMeasure()) * span > gap * .28f)
+                    attacks.add(new ArrayList<>());
+                attacks.get(attacks.size() - 1).add(id);
+            }
+            changed |= restoreNumberedBeats(notes, attacks, meter.numerator(), bar, score.measures(),
+                    prepared, source, width, height, gap);
+        }
+        return changed;
+    }
+
+    private static boolean restoreNumberedBeats(List<ScoreNoteEvent> notes, List<List<Integer>> attacks,
+            int beats, MeasureRegion bar, List<MeasureRegion> measures, byte[] prepared, byte[] source, int width, int height, float gap) {
+        int count = attacks.size();
+        if (beats == 3 ? count != 7 : count != 4 && count != 6) return false;
+        int mask = 0;
+        for (int i = 0; i + 2 < count; i += count == 4 ? 1 : count == 6 ? 3 : 2) {
+            var first = notes.get(attacks.get(i).get(0));
+            int side = first.stemDirection();
+            float[] xs = new float[3], ys = new float[3];
+            boolean possible = true;
+            for (int j = 0; j < 3; j++) {
+                int edge = -1;
+                for (int id : attacks.get(i + j)) {
+                    var n = notes.get(id);
+                    if (n.stemDirection() != side || n.beamCount() == 0 && attacks.get(i + j).size() == 1)
+                        possible = false;
+                    if (edge < 0 || side * n.pageY() < side * notes.get(edge).pageY()) edge = id;
+                }
+                var n = notes.get(edge);
+                if (n.beamCount() != 1) possible = false;
+                xs[j] = (bar.left() + n.positionInMeasure() * (bar.right() - bar.left())) * width;
+                ys[j] = n.pageY() * height;
+            }
+            if (!possible) continue;
+            var numeral = SeparatedTripletRails.faintThree(prepared, source, width, height, xs, ys, gap, side);
+            if (numeral == null || TupletNumeralOwnership.insideOtherSystem(numeral, bar, measures, width, height))
+                continue;
+            if ((mask & (7 << i)) != 0) return false;
+            mask |= 7 << i;
+        }
+        if (Integer.bitCount(mask) != (count == 6 ? 6 : 3)) return false;
+        for (int i = 0; i < count; i++) {
+            var a = attacks.get(i);
+            for (int id : a) {
+                var n = notes.get(id);
+                if (n.stemDirection() != notes.get(a.get(0)).stemDirection()) return false;
+                if ((mask & (1 << i)) == 0 && (n.tupletDivisor() != 1 || n.beamCount() != (count == 4 ? 0 : 1)))
+                    return false;
+            }
+        }
+        boolean changed = false;
+        for (int i = 0; i < count; i++) {
+            var a = attacks.get(i);
+            float position = notes.get(a.get(0)).positionInMeasure();
+            for (int id : a) {
+                var n = notes.get(id);
+                var timed = n;
+                if ((mask & (1 << i)) != 0)
+                    timed = n.withBeamAndStem(1, n.stemDirection(), 0).withTupletRatio(3, 2);
+                if (timed.positionInMeasure() - position > .012f) timed = timed.withPositionInMeasure(position);
+                if (!timed.equals(n)) {
+                    notes.set(id, timed);
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
     static ScorePageInterpretation recoverSourceTriplets(
             ScorePageInterpretation score, byte[] gray, int width, int height) {
         return recoverSourceTriplets(score, gray, gray, width, height);
@@ -2114,6 +2219,7 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             changed |= recoverHookedPairs(score, result, groups, decoderGray, gray, width, height);
             changed |= recoverSeparatedRails(score, result, groups, decoderGray, gray, width, height);
             changed |= repairShiftedTriplet(score, result, groups, decoderGray, gray, width, height);
+            changed |= recoverFaintTriplets(score, result, decoderGray, gray, width, height, withRest, groups);
         }
         var recovered = changed
                 ? score.withNotes(result, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
