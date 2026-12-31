@@ -173,4 +173,53 @@ public class ShortDyadBeamTest {
         notes.set(5, notes.get(5).withStemDirection(-1));
         assertEquals(-1, method.invoke(null, printed, notes, 0, 6, ink, ink.clone(), W, H));
     }
+
+    private static List<ScoreNoteEvent> flaggedTriplet() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[]{40, 88}) for (int y : new int[]{78, 102}) {
+            int count = y == 102 && x == 88 ? 3 : 1;
+            notes.add(new ScoreNoteEvent(0, (float) x/W, y == 78 ? 2 : -2, 0, 1,
+                    (float) y/H, false, 0, count, 2, 0f).withBeamAndStem(count, count == 3 ? 0 : 1, 0));
+        }
+        return notes;
+    }
+
+    @Test public void onlyOneLowerConflictCanBorrowAnIndependentlyProvedRail() {
+        var notes = flaggedTriplet();
+        assertTrue(OmrScoreInterpreter.loneLowerFlag(notes));
+        notes.set(0, notes.get(0).withStemDirection(-1));
+        assertFalse(OmrScoreInterpreter.loneLowerFlag(notes));
+        notes = flaggedTriplet();
+        notes.set(1, notes.get(1).withBeamCount(2));
+        assertFalse(OmrScoreInterpreter.loneLowerFlag(notes));
+        notes = flaggedTriplet();
+        notes.set(3, notes.get(3).withLeadingRest(.25f));
+        assertFalse(OmrScoreInterpreter.loneLowerFlag(notes));
+        notes = flaggedTriplet();
+        notes.set(2, notes.get(2).withBeamCount(3));
+        notes.set(3, notes.get(3).withBeamCount(1));
+        assertFalse(OmrScoreInterpreter.loneLowerFlag(notes));
+    }
+
+    private static boolean provisional(byte[] gray, byte[] raw) throws Exception {
+        var notes = flaggedTriplet();
+        var printed = new ArrayList<Object>();
+        for (var n : notes) {
+            int x = Math.round(n.positionInMeasure()*W), y = Math.round(n.pageY()*H);
+            printed.add(IncomingTieGridScenes.make("DetectedNote", n,
+                    IncomingTieGridScenes.make("Component", 120, x-7,x+7,y-4,y+4,(float)x,(float)y), 12f));
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("verifyDyadRail", List.class, List.class,
+                byte[].class, byte[].class, int.class, int.class, boolean.class, boolean.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, printed, notes, gray, raw, W, H, false, true);
+    }
+
+    @Test public void provisionalLowerFlagRejectsRealSecondBeamOrIncompleteShaft() throws Exception {
+        var single = scene(false, false);
+        assertTrue(provisional(single, single.clone()));
+        assertFalse(provisional(single, scene(true, false)));
+        assertFalse(provisional(scene(true, false), single));
+        assertFalse(provisional(single, scene(false, true)));
+    }
 }

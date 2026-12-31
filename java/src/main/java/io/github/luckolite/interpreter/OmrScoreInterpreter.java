@@ -15783,7 +15783,10 @@ final class OmrScoreInterpreter {
             int slots = dyadRestSlots(attacks, existing);
             boolean anchored = slots == 2;
             if (eighths && slots == 0) continue;
-            if (!singleDyadRail(pair, attacks, gray, raw, w, h, anchored)) continue;
+            if (!singleDyadRail(pair, attacks, gray, raw, w, h, anchored)
+                    && !(slots == 0 && loneLowerFlag(attacks)
+                        && existing.stream().noneMatch(rest -> rest.measureIndex() == m)
+                        && verifyDyadRail(pair, attacks, gray, raw, w, h, false, true))) continue;
             // Correct apparent extra flags only after verifying both rest slots.
             var candidate = new ArrayList<ScoreNoteEvent>(4);
             for (var attack : attacks) candidate.add(attack.withBeamAndStem(1, 1, 0));
@@ -16050,10 +16053,34 @@ final class OmrScoreInterpreter {
         return before ? 2 : 1;
     }
 
+    // A lower head can inherit extra stripes from the ledger. It may only be
+    // reconsidered under a matching upstem, two verified shafts and both rests.
+    static boolean loneLowerFlag(List<ScoreNoteEvent> attacks) {
+        int extra = -1;
+        for (int i = 0; i < 4; i++) {
+            var n = attacks.get(i);
+            if (n.stemDirection() < 0 || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                    || n.unbeamedDurationBeats() != 0 || n.augmentationDots() != 0
+                    || !regularDenseBeamHead(n)) return false;
+            if (n.beamCount() == 1) continue;
+            if (extra >= 0 || n.beamCount() < 2 || n.beamCount() > 3
+                    || n.staffStep() >= attacks.get(i ^ 1).staffStep()
+                    || attacks.get(i ^ 1).stemDirection() != 1) return false;
+            extra = i;
+        }
+        return extra >= 0;
+    }
+
     private static boolean singleDyadRail(List<DetectedNote> printed, List<ScoreNoteEvent> attacks,
             byte[] gray, byte[] raw, int w, int h, boolean anchored) {
-        boolean extra = false;
-        for (var attack : attacks) {
+        return verifyDyadRail(printed, attacks, gray, raw, w, h, anchored, false);
+    }
+
+    private static boolean verifyDyadRail(List<DetectedNote> printed, List<ScoreNoteEvent> attacks,
+            byte[] gray, byte[] raw, int w, int h, boolean anchored, boolean provisional) {
+        boolean extra = provisional;
+        if (!provisional) for (var attack : attacks) {
             if (attack.beamCount() < 1 || attack.beamCount() > (anchored ? 3 : 2) || attack.stemDirection() != 1
                     || attack.unbeamedDurationBeats() != 0 || attack.augmentationDots() != 0) return false;
             extra |= attack.beamCount() > 1;
@@ -16086,7 +16113,7 @@ final class OmrScoreInterpreter {
                     attacks.get(a).staffStep());
             if (!(staff >= 9 && staff <= 24 && Math.abs(staff - gap) < .12f * gap)) return false;
         }
-        if (!extra) {
+        if (!extra || provisional) {
             // A moving upper tone changes stem length, not staff slope. Follow
             // the stationary lower pair and verify the single beam on both planes.
             if (Math.abs(v.centerY - u.centerY - (r.centerY - l.centerY) + shift * .5f * gap) > .24f * gap)
@@ -36316,10 +36343,98 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // The classifier can split a rest at a staff rule. A solitary bulb is
+    // evidence for later rest recovery, so start only from a separated tail.
+    record RestCrossing(int x, int y, int gap) {
+        boolean coversBulb(float cx, float cy) {
+            return coversBulb(cx, cy, x, y, gap);
+        }
+
+        static boolean coversBulb(float cx, float cy, int x, int y, int gap) {
+            return Math.abs(cx - x) <= .34f * gap && y - cy >= .25f * gap && y - cy <= .78f * gap;
+        }
+    }
+
+    private static void removeSplitRestTips(List<Component> heads, List<Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw || !sameRaster(gray, raw)) return;
+        List<RestCrossing> crossings = new ArrayList<>();
+        heads.removeIf(head -> {
+            if (head.area < 10 || head.area > 320 || head.maxX - head.minX >= 24) return false;
+            var owner = nearestHeadStaff(staffs, head.centerY);
+            if (owner == null || owner.count != 1) return false;
+            float g = owner.pitchGap;
+            if (g < 9 || g > 24 || head.area > .56f * g * g || head.area < .10f * g * g
+                    || head.maxX - head.minX + 1 > 1.22f * g || head.maxY - head.minY + 1 > g) return false;
+            float step = (owner.pitchBottom - head.centerY) / g;
+            if (step < -.3f || step > 1.85f) return false;
+            var crossing = restAboveTail(gray, raw, w, h, Math.round(head.centerX), Math.round(head.centerY), g);
+            if (crossing == null) return false;
+            crossings.add(crossing);
+            return true;
+        });
+        if (crossings.isEmpty()) return;
+        heads.removeIf(head -> {
+            for (var c : crossings) {
+                if (head.maxX - head.minX + 1 <= 1.2f * c.gap && head.maxY - head.minY + 1 <= c.gap
+                        && head.area <= .56f * c.gap * c.gap && c.coversBulb(head.centerX, head.centerY)) return true;
+                if (companionRest(head, c, gray, raw, w, h)) return true;
+            }
+            return false;
+        });
+    }
+
+    // A second rest on the same rule can have an intact mask in a shadow.
+    // Require independent ink on both rasters at the spacing of the first rest.
+    private static boolean companionRest(Component head, RestCrossing c,
+            byte[] gray, byte[] raw, int w, int h) {
+        float dx = head.centerX - c.x;
+        int gap = c.gap;
+        if (dx < 3.2f * gap || dx > 5.4f * gap || head.maxX - head.minX + 1 > 1.24f * gap
+                || head.maxY - head.minY + 1 > 1.65f * gap || head.area > .86f * gap * gap
+                || head.area < .17f * gap * gap || head.centerY < c.y - .85f * gap
+                || head.centerY > c.y + .24f * gap || head.centerX + 2 * gap >= w
+                || c.y < 2.5f * gap || c.y + 2.5f * gap >= h) return false;
+        return companionBulb(gray, raw, w, h, head.centerX, head.centerY, c);
+    }
+
+    static boolean companionBulb(byte[] gray, byte[] raw, int w, int h, float cx, float cy, RestCrossing c) {
+        int gap = c.gap;
+        float paper = restPaper(raw, w, h, cx - gap, cx + gap, c.y, gap);
+        for (int x = Math.round(cx - .24f * gap); x <= cx + .34f * gap; x++)
+            for (int y = c.y - Math.round(.25f * gap); y <= c.y + .25f * gap; y++)
+                for (int scale = gap - 1; scale <= gap + 1; scale++)
+                    if (RestCrossing.coversBulb(cx, cy, x, y, scale)
+                            && OmrMeasurePostProcessor.isolatedEighthInk(gray, w, x, y, scale, 1, 0, raw, false)
+                            && OmrMeasurePostProcessor.isolatedEighthInk(raw, w, x, y, scale, paper, 0, null, false)
+                            && threeRestRules(gray, raw, w, x, y, scale, 0, paper)) return true;
+        return false;
+    }
+
+    static RestCrossing restAboveTail(byte[] gray, byte[] raw, int w, int h, int cx, int cy, float g) {
+        if (cx < 2 * g || cx + 2 * g >= w || cy < 3.25f * g || cy + 2 * g >= h) return null;
+        int low = Math.round(.9f * g), high = Math.round(1.14f * g);
+        int near = Math.round(.3f * g), far = Math.round(.75f * g);
+        for (int x = Math.round(cx - .08f * g); x <= Math.round(cx + .58f * g); x++) {
+            for (int y = cy - near; y >= cy - far; y--) {
+                int at = (y + near) * w + x - Math.round(.66f * near);
+                if ((gray[at] & 255) >= 115 && (gray[at - 1] & 255) >= 115 && (gray[at + 1] & 255) >= 115)
+                    continue;
+                for (int gap = low; gap <= high; gap++) {
+                    if (OmrMeasurePostProcessor.isolatedEighthInk(gray, w, x, y, gap, 1, 0, raw, false)
+                            && OmrMeasurePostProcessor.isolatedEighthInk(raw, w, x, y, gap, 1, 0, null, false)
+                            && threeRestRules(gray, raw, w, x, y, gap, 0, 1)) return new RestCrossing(x, y, gap);
+                }
+            }
+        }
+        return null;
+    }
+
     private static void removeRestHeadAliases(List<Component> heads, List<Staff> staffs,
             byte[] gray, byte[] raw, int w, int h) {
         heads.removeIf(head -> paperBelowRule(head, gray, raw, w, h)
                 || maskedEighth(head, staffs, gray, raw, w, h));
+        removeSplitRestTips(heads, staffs, gray, raw, w, h);
         for (Staff owner : staffs) {
             if (owner.bowedPair == null) continue;
             var rejected = new java.util.HashSet<Component>();

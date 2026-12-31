@@ -696,4 +696,40 @@ public final class RegisteredDyadRestTest {
         Arrays.fill(raw,(byte)255);
         assertNull(method.invoke(null,mark,notes,bars,anchor,gray,raw,W,H));
     }
+
+    @Test public void companionRequiresTheSameBulbAndTwoIntactPlanes() {
+        var c = new OmrScoreInterpreter.RestCrossing(X - 4 * GAP, Y, GAP);
+        for (int i = 0; i < raw.length; i++) if (raw[i] != 0) raw[i] = (byte)170;
+        assertTrue(OmrScoreInterpreter.companionBulb(gray, raw, W, H, X - 2, Y - 6, c));
+        assertFalse(OmrScoreInterpreter.companionBulb(gray, raw, W, H, X - 2, Y + 2, c));
+        Arrays.fill(raw, (byte)255);
+        assertFalse(OmrScoreInterpreter.companionBulb(gray, raw, W, H, X - 2, Y - 6, c));
+    }
+
+    @Test public void restTipNeedsWholeGlyphInBothImages() {
+        assertFalse(tip(X - 2, Y - 6));
+        var c = OmrScoreInterpreter.restAboveTail(gray, raw, W, H, X - 4, Y + 6, GAP);
+        assertNotNull(c);
+        assertTrue(c.coversBulb(X - 2, Y - 6));
+        assertFalse(c.coversBulb(X + 12, Y - 6));
+        assertTrue(tip(X - 4, Y + 6));
+        assertFalse(tip(X - 21, Y + 6));
+        assertFalse(tip(4, Y));
+        for (int y = Y + 1; y < Y + GAP; y++)
+            Arrays.fill(raw, y * W, (y + 1) * W, (byte) 255);
+        assertFalse(tip(X - 4, Y + 6));
+    }
+
+    @Test public void restTipRejectedOnMissingStaffOrSecondBulb() {
+        Arrays.fill(raw, (Y + GAP) * W, (Y + GAP + 1) * W, (byte) 255);
+        assertFalse(tip(X - 2, Y - 6));
+        System.arraycopy(gray, 0, raw, 0, gray.length);
+        rest(gray, X + 5, Y - GAP);
+        rest(raw, X + 5, Y - GAP);
+        assertFalse(tip(X - 4, Y + 6));
+    }
+
+    private boolean tip(int x, int y) {
+        return OmrScoreInterpreter.restAboveTail(gray, raw, W, H, x, y, GAP) != null;
+    }
 }
