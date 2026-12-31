@@ -143,6 +143,7 @@ final class OrphanStemHeads {
                     int dy = (k % 2 == 0) ? k / 2 : -(k + 1) / 2;
                     if (oval(ink, width, x, cy + dy, dir * gap)
                             && fill(ink, width, x, cy + dy, gap, -.36f, .36f, -.28f, .28f) >= .94f
+                            && !flatRail(ink, width, x, cy + dy, gap)
                             && !near(result, x, cy, gap)) {
                         result.add(new Head(x, cy + dy, gap));
                         break;
@@ -150,6 +151,14 @@ final class OrphanStemHeads {
                 }
             }
         }
+    }
+
+    // A broad ledger can look tilted where it meets the shaft. Require the
+    // centre to swell vertically beyond the rule before restoring a chord tone.
+    private static boolean flatRail(byte[] ink, int width, int x, int y, float gap) {
+        if (fill(ink, width, x, y, gap, -.85f, -.68f, -.15f, .15f) < .55f
+                || fill(ink, width, x, y, gap, .68f, .85f, -.15f, .15f) < .55f) return false;
+        return fill(ink, width, x, y, gap, -.25f, .25f, -.47f, .47f) < .65f;
     }
 
     private record Endpoint(int x, int y, int dir, float gap) {}

@@ -64309,9 +64309,69 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // A tapered downstem ending can be labelled as a small, beamed attack.
+    // Reject it only when two full heads share this same shaft in both images.
+    private static boolean sharedShaftTip(List<DetectedNote> notes, int index,
+            byte[] gray, byte[] raw, int w, int h) {
+        var n = notes.get(index);
+        var e = n.event;
+        var tip = n.head;
+        float g = n.staffGap;
+        if (e.staffCount() != 1 || e.beamCount() < 2 || e.stemDirection() != 0
+                || e.kind() != ScoreNoteEvent.Kind.PITCHED || e.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                || e.augmentationDots() != 0 || e.articulations() != 0 || e.tiedFromPrevious()
+                || e.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY || e.tupletDivisor() != 1
+                || g < 9 || g > 32 || tip.area > .36f*g*g
+                || tip.maxX-tip.minX+1 > .82f*g || tip.maxY-tip.minY+1 > .82f*g) return false;
+        int x = Math.round(tip.centerX), y = Math.round(tip.centerY);
+        if (!taperedShaftEnd(gray,w,h,x,y,g) || !taperedShaftEnd(raw,w,h,x,y,g)) return false;
+        int[] first = null;
+        float ownerY = 0;
+        for (int j = Math.max(0,index-6); j < Math.min(notes.size(), index+7); j++) {
+            var candidate = notes.get(j);
+            var head = candidate.head;
+            float dy = tip.centerY-head.centerY;
+            if (candidate.event.measureIndex() != e.measureIndex() || candidate.event.staffCount() != 1
+                    || candidate.event.beamCount() != 0 || candidate.event.stemDirection() > 0
+                    || head.area < .65f*g*g || dy < 2.4f*g || dy > 6.8f*g
+                    || Math.abs(tip.centerX-head.centerX) > .85f*g) continue;
+            int[] a = attachedRawStem(gray,w,h,head,g);
+            if (!ownsTaper(a,x,y,g)) continue;
+            int[] b = attachedRawStem(raw,w,h,head,g);
+            if (!ownsTaper(b,x,y,g) || Math.abs(a[0]-b[0]) > .2f*g
+                    || Math.abs(a[1]-b[1]) > .24f*g) continue;
+            if (first == null) {
+                first = a;
+                ownerY = head.centerY;
+            } else if (Math.abs(a[0]-first[0]) <= .14f*g && Math.abs(a[1]-first[1]) <= .18f*g
+                    && Math.abs(ownerY-head.centerY) > .9f*g) return true;
+        }
+        return false;
+    }
+
+    private static boolean ownsTaper(int[] shaft, int x, int y, float g) {
+        return shaft != null && shaft[2] == 1 && Math.abs(shaft[0]-x) <= .58f*g
+                && shaft[1] >= y && shaft[1]-y <= .96f*g;
+    }
+
+    static boolean taperedShaftEnd(byte[] ink, int w, int h, int x, int y, float g) {
+        int rx = Math.round(.94f*g), ry = Math.round(.2f*g);
+        if (x < rx || x+rx >= w || y < ry || y+ry >= h || ry < 1) return false;
+        int top = 0, middle = 0, bottom = 0;
+        for (int i = x-rx; i <= x+rx; i++) {
+            if ((ink[(y-ry)*w+i] & 255) < 130) top++;
+            if ((ink[y*w+i] & 255) < 130) middle++;
+            if ((ink[(y+ry)*w+i] & 255) < 130) bottom++;
+        }
+        return top >= .35f*g && top <= .84f*g && middle >= .24f*g && middle <= .68f*g
+                && bottom <= .47f*g && top-bottom >= .1f*g && middle <= top+1;
+    }
+
     private static void confirmLevelBeams(List<DetectedNote> notes, byte[] gray, byte[] raw,
             int width, int height) {
         if (gray == raw || !sameRaster(gray,raw)) return;
+        for (int i = notes.size()-1; i >= 0; i--)
+            if (sharedShaftTip(notes, i, gray, raw, width, height)) notes.remove(i);
         for (int i=0; i+3<notes.size(); i++)
             if (notes.get(i).event.beamCount()==0 || notes.get(i+1).event.beamCount()==0)
                 downstemDyadBand(notes, i, gray, raw, width, height);
@@ -75485,6 +75545,27 @@ final class OmrScoreInterpreter {
                 && StemStrokeEvidence.singleSpaceFlag(gray,raw,w,h,upper.centerX,upper.centerY,gap,slope,axis);
     }
 
+    private static boolean ruleOnlyStem(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            Component head, List<Component> heads, Staff staff) {
+        if (heads == null || gray == raw || gray == null || raw == null) return false;
+        float gap = staff.gap;
+        int[] stem = attachedRawStem(gray, w, h, head, gap);
+        if (stem == null || stem[2] != 1 || hasRawUnisonHollowCore(gray, w, h, head)) return false;
+        boolean closeChord = false;
+        for (var peer : heads) {
+            float dx = Math.abs(peer.centerX - head.centerX);
+            if (dx >= 3.5f * gap) continue;
+            float dy = Math.abs(peer.centerY - head.centerY);
+            // A moving pair may have a common rail over a rule.
+            if (dx > gap && dy < 1.5f * gap) return false;
+            if (StaffLocalRules.competingStemTip(dx, peer.centerY - head.centerY, peer.area, gap)) return false;
+            if (peer.area >= .65f * gap * gap && dx <= .2f * gap
+                    && dy >= .85f * gap && dy <= 1.4f * gap) closeChord = true;
+        }
+        return StaffLocalRules.ruleOnlyDownstem(labels, gray, raw, w, h, head.centerX, head.centerY,
+                staff.pitchBottom, gap, stem, closeChord);
+    }
+
     private static int countBeamsOnOwnedStaff(byte[] labels, byte[] gray, int width, int height,
             Component head, Staff nominal, List<Component> heads, int staffCount, byte[] raw,
             RecoveredStaffHead recovered) {
@@ -75499,6 +75580,9 @@ final class OmrScoreInterpreter {
             }
         }
         int count = detectBeamCount(labels, gray, width, height, head, nominal, heads, staffCount, raw);
+        if (staffCount <= 2 && (count == 1 || count == 2) && head.area >= .65f*nominal.gap*nominal.gap
+                && head.centerY < nominal.bottom - 2*nominal.gap
+                && ruleOnlyStem(labels, gray, raw, width, height, head, heads, nominal)) return 0;
         if (staffCount == 2 && (count == 1 || count == 2) && nominal.pitchSlope < -.025f
                 && head.area >= .65f * nominal.gap * nominal.gap
                 && StaffLocalRules.bareSlopingDownstem(labels, gray, raw, width, height,

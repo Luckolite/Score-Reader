@@ -196,4 +196,49 @@ public class ConfirmedCurvedPitchTest {
             assertFalse(StaffLocalRules.bareCompactUpstem(b,a,WIDTH,HEIGHT,HEAD_X,BOTTOM,GAP));
         }
     }
+
+    @Test public void preserveSmallNotesAtTheOppositeStemTip() {
+        for (int gap : new int[]{10, 16, 24}) {
+            int small = gap * gap / 3;
+            assertTrue(StaffLocalRules.competingStemTip(.4f * gap, 4.5f * gap, small, gap));
+            assertFalse(StaffLocalRules.competingStemTip(.4f * gap, 4.5f * gap, gap * gap, gap));
+            assertFalse(StaffLocalRules.competingStemTip(2 * gap, 4.5f * gap, small, gap));
+            assertFalse(StaffLocalRules.competingStemTip(.4f * gap, -4 * gap, small, gap));
+        }
+    }
+
+    @Test public void ruleOnlyTipRejectsRealRailsAndRequiresSymbolConfusion() {
+        byte[] gray = new byte[WIDTH*HEIGHT], mask = new byte[gray.length];
+        Arrays.fill(gray, (byte)245);
+        int shaft = HEAD_X-9;
+        for (int i=0; i<5; i++) for (int j=-2; j<=2; j++) {
+            int at = WIDTH*(BOTTOM-i*GAP+j);
+            Arrays.fill(gray,at,at+WIDTH,(byte)15);
+            Arrays.fill(mask,at,at+WIDTH,OmrMeasurePostProcessor.SYMBOL);
+        }
+        for (int y=BOTTOM-4*GAP; y<=BOTTOM; y++) gray[y*WIDTH+shaft]=10;
+        assertTrue(ruleOnly(mask, gray));
+        assertFalse(ruleOnly(new byte[mask.length],gray));
+        assertTrue(StaffLocalRules.ruleOnlyDownstem(new byte[mask.length],gray,gray.clone(),WIDTH,HEIGHT,
+                HEAD_X,BOTTOM-4*GAP,BOTTOM-GAP,GAP,new int[]{shaft,BOTTOM,1}, false));
+        for (int side : new int[]{-1,1}) {
+            var beam = gray.clone();
+            for (int dx=1; dx<2*GAP; dx++)
+                for (int row=BOTTOM-6; row<=BOTTOM; row++) beam[row*WIDTH+shaft+side*dx]=15;
+            assertFalse(ruleOnly(mask,beam));
+            assertFalse(StaffLocalRules.ruleOnlyDownstem(mask,beam,beam.clone(),WIDTH,HEIGHT,
+                    HEAD_X,BOTTOM-4*GAP,BOTTOM,GAP,new int[]{shaft,BOTTOM,1}, true));
+        }
+        for (int j=0; j<=GAP; j++)
+            for (int dx=0; dx<3; dx++) gray[(BOTTOM-j)*WIDTH+shaft+j+dx]=15;
+        assertFalse(ruleOnly(mask,gray));
+        assertFalse(StaffLocalRules.ruleOnlyDownstem(mask,gray,gray.clone(),WIDTH,HEIGHT,
+                HEAD_X,BOTTOM-4*GAP,BOTTOM,GAP,new int[]{shaft,BOTTOM,1}, true));
+    }
+
+    private static boolean ruleOnly(byte[] mask, byte[] gray) {
+        return StaffLocalRules.ruleOnlyDownstem(mask,gray,gray.clone(),WIDTH,HEIGHT,
+                HEAD_X,BOTTOM-4*GAP,BOTTOM,GAP,new int[]{HEAD_X-9,BOTTOM,1}, false);
+    }
+
 }

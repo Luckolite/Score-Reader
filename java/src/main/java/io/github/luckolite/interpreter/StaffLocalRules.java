@@ -1361,4 +1361,68 @@ final class StaffLocalRules {
         }
         return true;
     }
+
+    // A small head near the opposite end can own its own rhythm. Leave
+    // beam and grace arbitration together until the stem owner is known.
+    static boolean competingStemTip(float dx, float dy, int area, float gap) {
+        return dx <= gap && dy >= 2.5f * gap && dy <= 5.4f * gap && area < .65f * gap * gap;
+    }
+
+    // A mislabeled staff can supply both a horizontal symbol run and the
+    // thick-ink fallback for that same run. Require a physical downstem and
+    // account for every dark band on both sides before rejecting a flag.
+    static boolean ruleOnlyDownstem(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            float x, float y, float floor, float gap, int[] stem, boolean closeChord) {
+        if (stem == null || stem[2] != 1 || gray == raw || gray == null || labels == null || raw == null
+                || gray.length != (long)w*h || raw.length != gray.length || labels.length != gray.length
+                || !(gap >= 10 && gap <= 25 && x-stem[0] > .28f*gap && x-stem[0] < .98f*gap
+                        && stem[1]-y >= 2.8f*gap && stem[1]-y <= 4.9f*gap
+                        && stem[0] > 4*gap && stem[0]+4*gap < w && y > gap && stem[1]+2*gap < h))
+            return false;
+        int shaft = stem[0], tip = stem[1];
+        int symbols = 0;
+        int offset = Math.round(.65f*gap);
+        for (int row = tip - Math.round(1.8f*gap); row <= tip+.5f*gap; row++) {
+            int i = row*w+shaft;
+            if (labels[i-offset] == OmrMeasurePostProcessor.SYMBOL
+                    || labels[i+offset] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+        }
+        boolean displaced = symbols < .2f*gap;
+        if (displaced && tip-floor < .6f*gap) return false;
+        var a = PrintedDirectionStaff.nearbyPrintedRules(gray,w,h,shaft,floor,gap);
+        if (a == null || displaced && a[0]-floor < .6f*gap || Math.abs(a[1]-gap) > .12f*gap
+                || tip > a[0]+.4f*gap || tip < a[0]-2.6f*gap)
+            return false;
+        var b = PrintedDirectionStaff.printedRules(raw,w,h,shaft,a[0],a[1]);
+        if (b == null || Math.abs(a[0]-b[0]) > .16f*gap || Math.abs(a[1]-b[1]) > .07f*gap) return false;
+        float g = a[1];
+        // Two touching heads can obscure the inner sample. A real connecting
+        // beam must continue outside the chord column on at least one side.
+        float inner = closeChord ? .85f : .60f, outer = closeChord ? 1.05f : .68f;
+        int first = Math.max(Math.round(y+1.05f*g), Math.round(tip-1.8f*g));
+        int last = Math.round(tip+.6f*g);
+        for (int side : new int[]{-1,1}) {
+            for (int dx = Math.round(inner*g); dx <= Math.round(outer*g); dx++) {
+                int run = 0, dark = 0, bands = 0;
+                for (int row = first; row <= last+1; row++) {
+                    int i = row*w+shaft+side*dx;
+                    if (row <= last && (gray[i]&255) < 130 && (raw[i]&255) < 135) {
+                        if ((gray[i]&255) < 90) dark++;
+                        run++;
+                        continue;
+                    }
+                    if (run >= 2) {
+                        float line = (a[0] - row + .5f*(run+1))/g;
+                        if (line < -.25f || line > 4.25f || Math.abs(line-Math.round(line)) > .23f
+                                || dark > .38f*g || run > .5f*g) return false;
+                        bands++;
+                    }
+                    run = dark = 0;
+                }
+                if (bands < 2) return false;
+            }
+        }
+        return true;
+    }
+
 }

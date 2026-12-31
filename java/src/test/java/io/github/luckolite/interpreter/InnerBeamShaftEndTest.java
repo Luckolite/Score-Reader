@@ -153,4 +153,18 @@ public final class InnerBeamShaftEndTest {
     }
 
 
+
+    @Test public void taperNeedsARealFlareAndNarrowsBelowItsMask() {
+        byte[] ink = new byte[120*120];
+        Arrays.fill(ink,(byte) 255);
+        for (int y=15; y<=86; y++)
+            Arrays.fill(ink,y*120+55,y*120+58,(byte) 0);
+        assertEquals(false, OmrScoreInterpreter.taperedShaftEnd(ink,120,120,59,80,16));
+        for (int y=75; y<=85; y++)
+            Arrays.fill(ink,y*120+55,y*120+58+85-y,(byte) 0);
+        assertEquals(true, OmrScoreInterpreter.taperedShaftEnd(ink,120,120,59,80,16));
+        for (int y=75; y<=85; y++)
+            Arrays.fill(ink,y*120+55,y*120+72,(byte) 0);
+        assertEquals(false, OmrScoreInterpreter.taperedShaftEnd(ink,120,120,59,80,16));
+    }
 }

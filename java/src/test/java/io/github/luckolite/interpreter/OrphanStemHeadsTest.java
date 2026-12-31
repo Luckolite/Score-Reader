@@ -135,4 +135,30 @@ public final class OrphanStemHeadsTest {
             assertTrue(found.isEmpty());
         }
     }
+
+    @Test public void thickLedgerOnContinuousChordStemNeedsAnOvalBeyondTheRule() {
+        for (int dir : new int[]{1, -1}) {
+            var p = new Page(16, dir);
+            int anchor = Y + dir * 32;
+            p.labels[anchor * SIZE + X] = OmrMeasurePostProcessor.NOTEHEAD;
+            for (int i = 0; i <= 32; i++) {
+                int at = (Y + dir * i) * SIZE + p.stem;
+                p.gray[at] = 20;
+                p.labels[at] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+            // A thick printed ledger with slightly rising feathered edges.
+            for (int dx = -14; dx <= 14; dx++) {
+                int shift = dx < -5 ? 1 : dx > 5 ? -1 : 0;
+                for (int dy = -4; dy <= 4; dy++)
+                    p.gray[(Y + dy + shift) * SIZE + X + dx] = 25;
+            }
+            var found = new java.util.ArrayList<OrphanStemHeads.Head>();
+            OrphanStemHeads.interior(p.labels, p.gray, SIZE, SIZE, X, anchor, 16, found);
+            assertTrue(found.isEmpty());
+            p.oval();
+            OrphanStemHeads.interior(p.labels, p.gray, SIZE, SIZE, X, anchor, 16, found);
+            assertEquals(1, found.size());
+        }
+    }
+
 }
