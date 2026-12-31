@@ -139,6 +139,27 @@ final class NavigationSegnoGlyphs {
         return List.copyOf(result);
     }
 
+    // Reuse the navigation reader's complete, paired evidence for a tiny
+    // semantic island in the curl of a sign with engraved terminals.
+    static boolean ownsCloseFragment(byte[] gray, byte[] source, int width, int height,
+            int x, int y, float staffTop, float gap) {
+        if (gray == null || source == null || gray == source || source.length != gray.length
+                || gray.length != (long) width * height || !(gap >= 8 && gap <= 32)
+                || y > staffTop - .6f * gap || y < staffTop - 3.5f * gap) return false;
+        int reach = Math.round(3 * gap);
+        if (x < reach || x + reach >= width || y < reach || y + reach >= height) return false;
+        var staff = new PlayingTechniqueDetector.Staff(staffTop, staffTop + 4 * gap, gap, 0, 1);
+        var scan = new PrintedInkComponents();
+        for (int level = 80; level <= 140; level += 60) {
+            boolean complete = scan.scan(gray, width, x - reach, y - reach, x + reach + 1, y + reach + 1,
+                    level, (l, t, r, b, count) -> x < l || x >= r || y < t || y >= b
+                            || r - l < 16 || b - 1 < staffTop - 2.25f * gap
+                            || closeSign(gray, source, width, height, l, t, r - 1, b - 1, staff) == null);
+            if (!complete) return true;
+        }
+        return false;
+    }
+
     // Some engraved segni have ball terminals on the S and no outer dots.
     // Only admit that form immediately above a measured staff. Require the
     // full opposing curls, diagonal and symmetric sides on both readings.

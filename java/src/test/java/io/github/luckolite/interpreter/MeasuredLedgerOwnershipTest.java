@@ -182,11 +182,11 @@ public final class MeasuredLedgerOwnershipTest {
     }
 
     @Test public void widenedLedgersRequireAContinuousLadderBackToTheStaff() {
-        for (int step = 11; step <= 13; step++) {
+        for (int step : new int[] {11, 12, 13, 15}) {
             byte[] ink = paper(235);
             int y = 45;
             int first = y + (step == 12 ? 7 : 0);
-            int top = first + (step == 13 ? 28 : 15);
+            int top = first + (step == 15 ? 42 : step == 13 ? 28 : 15);
             for (int row = first; row < top - 2; row += 14)
                 Arrays.fill(ink, row*W + X-12, row*W + X+13, (byte)40);
             assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
@@ -220,6 +220,43 @@ public final class MeasuredLedgerOwnershipTest {
         assertTrue(OmrScoreInterpreter.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
         for (int row = y - 21; row < y - 14; row++) b[row * W + x + 4] = (byte)245;
         assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
+    }
+
+    @Test public void shaftThroughTwoOrThreeLedgerRulesNeedsInkAndSemanticSupport() {
+        for (int halfSteps : new int[]{5,6}) {
+            int y = 40, x = 140, g = 14, top = y + g*halfSteps/2;
+            byte[] ink = paper(238), labels = new byte[W*H];
+            labels[y*W+x] = OmrMeasurePostProcessor.NOTEHEAD;
+            for (int dy = -5; dy <= 5; dy++)
+                Arrays.fill(ink, (y+dy)*W+x-7, (y+dy)*W+x+8, (byte)23);
+            for (int row = y; row <= top+g; row++) ink[row*W+x-7] = 23;
+            for (int line = 2; line <= halfSteps; line += 2) {
+                int p = (top-line*g/2)*W+x;
+                Arrays.fill(ink, p-10, p+11, (byte)23);
+            }
+            byte[] other = ink.clone();
+            assertFalse(OmrScoreInterpreter.soloLedgerShaft(labels, ink, other, W, H, x, y, g, top) >= 0);
+            for (int row = y+5; row <= top+g; row++)
+                labels[row*W+x-7] = OmrMeasurePostProcessor.STEM_OR_REST;
+            assertTrue(OmrScoreInterpreter.soloLedgerShaft(labels, ink, other, W, H, x, y, g, top) >= 0);
+            int p = (top-g)*W+x;
+            Arrays.fill(other, p-10, p+11, (byte)238);
+            assertFalse(OmrScoreInterpreter.soloLedgerShaft(labels, ink, other, W, H, x, y, g, top) >= 0);
+            assertFalse(OmrScoreInterpreter.soloLedgerShaft(labels, other, ink, W, H, x, y, g, top) >= 0);
+        }
+    }
+
+    @Test public void aPrintedHookVetoesTheBareShaftReading() {
+        byte[] a = paper(232);
+        int g = 14, x = X, top = 60;
+        for (int row = top-30; row <= top+20; row++) a[row*W+x] = 35;
+        for (int row = top; row <= top + g; row += g)
+            Arrays.fill(a, row*W+x-17, row*W+x+18, (byte)20);
+        byte[] b = a.clone();
+        assertTrue(OmrScoreInterpreter.bareSoloTail(a,b,W,H,x,top,g));
+        Arrays.fill(b, (top+7)*W+x, (top+7)*W+x+16, (byte)20);
+        assertFalse(OmrScoreInterpreter.bareSoloTail(a,b,W,H,x,top,g));
+        assertFalse(OmrScoreInterpreter.bareSoloTail(b,a,W,H,x,top,g));
     }
 
 }

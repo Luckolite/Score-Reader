@@ -2909,6 +2909,9 @@ final class GrandStaffPulseClock {
                     InkedTriplePhrases.place(entry.getValue(), rests.getOrDefault(bar, List.of()), result);
             }
             float span = meter == null ? 4f : 4f * meter.numerator() / meter.denominator();
+            if (meter != null && rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0
+                    && delayedOverHold(entry.getValue(), rests.get(bar), span, result)) continue;
             if (meter != null && span == 4 && bar >= 0 && bar < score.measures().size()
                     && score.measures().get(bar).cadenceQuarterBeats() == 0
                     && (AlignedStaffDurations.opposedMelody(entry.getValue(), rests.getOrDefault(bar, List.of()), result)
@@ -3838,5 +3841,75 @@ final class GrandStaffPulseClock {
                 rest.staffIndex(), rest.staffCount(), silence));
         return replaceNotes(score, updated).withRests(rests)
                 .withClockContextSource(score.clockContextSource().withoutRestAliases(aliases));
+    }
+
+    // A full-bar hold and a later moving voice share one staff. A literal
+    // rest in the other staff can confirm the entrance when both moving
+    // parts independently fill the remaining span and agree at each pulse.
+    private static boolean delayedOverHold(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            float span, Map<ScoreNoteEvent, Placement> out) {
+        if (span != 4 || rests.size() != 1 || row.size() < 7) return false;
+        var rest = rests.get(0);
+        if (rest.staffCount() != 2 || rest.staffIndex() < 0 || rest.staffIndex() > 1
+                || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != 1
+                || rest.positionInMeasure() > .20f) return false;
+        ScoreNoteEvent hold = null;
+        for (var n : row) {
+            if (n.staffCount() != 2 || n.staffIndex() < 0 || n.staffIndex() > 1 || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor() != 1
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.followingRestBeats() > 0
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || out.containsKey(n)) return false;
+            if (n.unbeamedDurationBeats() != span) continue;
+            if (hold != null || n.leadingRestBeats() != 0 || n.stemDirection() != 0 || n.staffIndex() == rest.staffIndex()
+                    || ScoreNoteTiming.writtenDurationBeats(n) != span
+                    || Math.abs(n.positionInMeasure() - rest.positionInMeasure()) > .055f) return false;
+            hold = n;
+        }
+        if (hold == null) return false;
+        Lane pulse = new Lane(), melody = new Lane();
+        var sorted = new ArrayList<>(row);
+        sorted.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        int direction = 0;
+        for (int i = 0; i < sorted.size(); i++) {
+            var n = sorted.get(i);
+            if (n == hold) continue;
+            var lane = n.staffIndex() == rest.staffIndex() ? pulse : melody;
+            if (n.leadingRestBeats() != 0 && (lane != pulse || !pulse.attacks.isEmpty()
+                    || n.leadingRestBeats() != rest.durationBeats())) return false;
+            if (lane == melody && n.stemDirection() != 0) {
+                if (direction != 0 && direction != n.stemDirection()) return false;
+                direction = n.stemDirection();
+            }
+            lane.add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
+        }
+        if (direction == 0 || !pulse.fills(3) || !melody.fills(3) || pulse.attacks.size() != 3
+                || melody.attacks.size() <= pulse.attacks.size()
+                || melody.attacks.get(0).x - hold.positionInMeasure() < .08f) return false;
+        float stride = (pulse.attacks.get(2).x - pulse.attacks.get(0).x) * .5f;
+        if (stride < .19f || Math.abs(pulse.attacks.get(1).x - pulse.attacks.get(0).x - stride) > .30f * stride)
+            return false;
+        for (var beat : pulse.attacks) if (beat.length != 1) return false;
+        double time = 0;
+        int matched = 0;
+        for (var a : melody.attacks) {
+            if (time == matched) {
+                if (Math.abs(pulse.attacks.get(matched).x - a.x) > .115f) return false;
+                matched++;
+            }
+            if (a.length != .5 && a.length != 1) return false;
+            time += a.length;
+        }
+        if (matched != pulse.attacks.size()) return false;
+        out.put(hold, new Placement(0, span, span));
+        for (Lane lane : List.of(pulse, melody)) {
+            time = rest.durationBeats();
+            for (var a : lane.attacks) {
+                for (int index : a.owners)
+                    out.put(sorted.get(index), new Placement(time, a.length, span));
+                time += a.length;
+            }
+        }
+        return true;
     }
 }

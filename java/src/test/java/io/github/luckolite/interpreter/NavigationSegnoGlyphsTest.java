@@ -289,4 +289,13 @@ public class NavigationSegnoGlyphsTest {
         for (int y = 133; y < 300; y++) Arrays.fill(frame, y * W, (y + 1) * W, (byte) 255);
         assertTrue(NavigationSegnoGlyphs.detect(frame, frame.clone(), W, 300, tilted).isEmpty());
     }
+
+    @Test public void onlyTheEngravedSignOwnsTheTinyCurl() {
+        closeBody();
+        assertTrue(NavigationSegnoGlyphs.ownsCloseFragment(gray, gray.clone(), W, H, 108, 94, 134, 15));
+        assertFalse(NavigationSegnoGlyphs.ownsCloseFragment(gray, gray.clone(), W, H, 138, 94, 134, 15));
+        var faint = gray.clone();
+        Arrays.fill(faint, 88 * W, 101 * W, (byte) 255);
+        assertFalse(NavigationSegnoGlyphs.ownsCloseFragment(gray, faint, W, H, 108, 94, 134, 15));
+    }
 }

@@ -159,4 +159,57 @@ public class HollowLedgerCenterTest {
         for (int y = 54; y <= 57; y++) Arrays.fill(ink, y*120+62, y*120+80, (byte) 230);
         assertFalse(HollowLedgerCenter.slopedCounter(ink, 120, 120, 60, 60, 20));
     }
+
+    private Object candidate(int x, int y, int step, boolean fleck) throws Exception {
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var make = component.getDeclaredConstructors()[0];
+        make.setAccessible(true);
+        int r = fleck ? 4 : 10;
+        var head = make.newInstance(fleck ? 52 : 310, x-r, x+r, y-r, y+r, (float)x, (float)y);
+        var note = new ScoreNoteEvent(0, x/(float)W, step, 0, 1, y/(float)H, false, 0, 0,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1);
+        var detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var create = detected.getDeclaredConstructors()[0];
+        create.setAccessible(true);
+        return create.newInstance(note, head, 16f);
+    }
+
+    private int doubleStops(boolean independent, boolean filled, boolean fleck) throws Exception {
+        Arrays.fill(gray, (byte) 245);
+        var notes = new java.util.ArrayList<>();
+        for (int cx : new int[] {35, 123}) {
+            for (int y = 28; y <= 92; y++) gray[y*W+cx-10] = 10;
+            for (int cy : new int[] {28, 60}) {
+                for (int y = -8; y <= 8; y++) for (int x = -11; x <= 11; x++) {
+                    double r = x*x/121. + y*y/64.;
+                    if (r > 1) continue;
+                    boolean shaded = cx == 123 && cy == 28;
+                    int value = r > .48 || y == 0 ? 8 : shaded ? (filled ? 8 : 58) : 240;
+                    gray[(cy+y)*W+cx+x] = (byte) value;
+                }
+                notes.add(candidate(cx, cy, cy == 28 ? 15 : 11, false));
+            }
+        }
+        if (fleck) for (int y = 115; y <= 123; y++) Arrays.fill(gray, y*W+76, y*W+85, (byte) 12);
+        if (independent) for (int y = 80; y <= 119; y++) gray[y*W+84] = 10;
+        if (fleck) notes.add(2, candidate(80, 119, -1, true));
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("separateLedgerFragments",
+                java.util.List.class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        method.invoke(null, notes, gray, gray.clone(), W, H);
+        if (notes.size() == 4) {
+            var event = notes.get(0).getClass().getDeclaredMethod("event");
+            event.setAccessible(true);
+            for (var note : notes)
+                assertEquals(2f, ((ScoreNoteEvent) event.invoke(note)).unbeamedDurationBeats(), 0);
+        }
+        return notes.size();
+    }
+
+    @Test public void doubleStopsNeedEnclosedInkAndNoIndependentShaft() throws Exception {
+        assertEquals(4, doubleStops(false, false, true));
+        assertEquals(4, doubleStops(false, false, false));
+        assertEquals(5, doubleStops(true, false, true));
+        assertEquals(5, doubleStops(false, true, true));
+    }
 }

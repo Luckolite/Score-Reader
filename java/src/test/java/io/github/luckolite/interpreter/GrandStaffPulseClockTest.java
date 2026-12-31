@@ -529,4 +529,25 @@ public class GrandStaffPulseClockTest {
             if (length == .5) assertEquals(.5, plan.get(notes.get(2)).onset(), 0);
         }
     }
+
+    @Test public void literalPeerRestAnchorsDelayedLineOverWhole() {
+        var hold = attack(0, .11f, 0, 0).withBeamAndStem(0, 0, 4);
+        var notes = List.of(hold, attack(0,.26f,0,1), attack(0,.31f,1,0).withLeadingRest(1), attack(0,.36f,0,1),
+                attack(0,.54f,0,0), attack(0,.59f,1,0), attack(0,.78f,0,1),
+                attack(0,.80f,1,0), attack(0,.90f,0,1));
+        var rest = new ScoreRestEvent(0,.12f,.7f,.1f,1,2,1);
+        var clock = GrandStaffPulseClock.resolve(score(notes, 2, 2, rest));
+        double[] starts = {0,1,1,1.5,2,2,3,3,3.5};
+        try (var session = ScoreNoteTiming.beginTimingSession(score(notes, 2, 2, rest))) {
+            for (int i = 0; i < notes.size(); i++) {
+                assertEquals(starts[i], clock.get(notes.get(i)).onset(), .0001);
+                assertEquals(starts[i], ScoreNoteTiming.beatInMeasure(notes.get(i), notes, 4), .0001);
+            }
+        }
+        assertFalse(GrandStaffPulseClock.resolve(score(notes, 2, 2)).containsKey(hold));
+        assertFalse(GrandStaffPulseClock.resolve(score(notes.subList(0,8), 2, 2, rest)).containsKey(hold));
+        var late = new ScoreRestEvent(0,.26f,.7f,.1f,1,2,1);
+        assertFalse(GrandStaffPulseClock.resolve(score(notes, 2, 2, late)).containsKey(hold));
+    }
+
 }
