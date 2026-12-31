@@ -579,7 +579,7 @@ final class SlashedStemMarks {
         return found;
     }
 
-    private static boolean quarter(byte[] gray, byte[] raw, int w, int left, int right, int lo, int hi, float g) {
+    static boolean quarter(byte[] gray, byte[] raw, int w, int left, int right, int lo, int hi, float g) {
         int supported = 0;
         for (int y=lo; y<=hi; y++)
             for (int x=left; x<right; x++)

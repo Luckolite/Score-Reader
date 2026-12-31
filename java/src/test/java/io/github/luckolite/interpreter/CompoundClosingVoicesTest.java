@@ -205,4 +205,96 @@ public class CompoundClosingVoicesTest {
         assertSame(page,CompoundClosingVoices.belowSustain(page,null,dots,clean,WIDTH,HEIGHT,rows));
         assertSame(page,CompoundClosingVoices.belowSustain(page,null,clean,clean.clone(),WIDTH,HEIGHT,rows));
     }
+
+    private static final List<PlayingTechniqueDetector.Staff> GAP_ROW =
+            List.of(new PlayingTechniqueDetector.Staff(128,192,16,0,1));
+
+    private static ScoreNoteEvent pulse(int x,int direction,int eighths) {
+        return new ScoreNoteEvent(0,x/(float)WIDTH,direction>0 ? 7 : 0,0,1,
+                (direction>0 ? 136 : 192)/(float)HEIGHT,false).withBeamDotsAndStem(
+                eighths==1 ? 1 : 0,eighths%3==0 ? 1 : 0,direction,eighths==1 ? 0 : eighths>=4 ? 2 : 1);
+    }
+
+    private static ScorePageInterpretation gaps(List<ScoreNoteEvent> notes,List<ScoreRestEvent> rests,
+            byte[] gray,byte[] raw) {
+        var page=new ScorePageInterpretation(List.of(new MeasureRegion(0,1,.1f,.8f)),notes).withRests(rests);
+        return CompoundClosingVoices.opposedGaps(page,new ScoreMeterChange(0,12,8),
+                gray,raw,WIDTH,HEIGHT,GAP_ROW);
+    }
+
+    private static byte[] blankGap() {
+        byte[] sheet=new byte[WIDTH*HEIGHT];
+        Arrays.fill(sheet,(byte)255);
+        return sheet;
+    }
+
+    private static void block(byte[] p,int x,int y,int width,int height) {
+        for (int v=y;v<y+height;v++) Arrays.fill(p,v*WIDTH+x,v*WIDTH+x+width,(byte)0);
+    }
+
+    @Test public void readsAnUpperDotAndStandingHalfRestOverACompleteOpposingClock() {
+        var notes=List.of(pulse(50,1,2),pulse(50,-1,3),pulse(150,-1,3),pulse(235,-1,3),
+                pulse(335,1,3),pulse(335,-1,3));
+        byte[] sheet=blankGap();
+        block(sheet,67,133,6,6);
+        block(sheet,138,101,24,12);
+        block(sheet,127,110,45,4);
+        block(sheet,188,100,6,6);
+        var result=gaps(notes,List.of(),sheet,sheet.clone());
+        assertEquals(1,result.notes().get(0).augmentationDots());
+        assertEquals(3,result.rests().get(0).durationBeats(),0);
+        assertEquals(notes,gaps(notes,List.of(),blankGap(),sheet).notes());
+        var incomplete=notes.subList(0,5);
+        assertEquals(incomplete,gaps(incomplete,List.of(),sheet,sheet.clone()).notes());
+        block(sheet,72,133,16,6);
+        assertEquals(notes,gaps(notes,List.of(),sheet,sheet.clone()).notes());
+    }
+
+    @Test public void distinguishesAHangingWholeAndTrailingEighthFromAnUndividedLongRest() {
+        var notes=List.of(pulse(50,1,3),pulse(50,-1,3),pulse(150,-1,3),
+                pulse(250,-1,6),pulse(250,-1,6));
+        byte[] sheet=blankGap();
+        block(sheet,138,112,24,14);
+        block(sheet,129,112,42,5);
+        assertEquals(0,gaps(notes,List.of(),sheet,sheet.clone()).rests().size());
+        block(sheet,392,114,16,12);
+        block(sheet,399,125,4,18);
+        var result=gaps(notes,List.of(),sheet,sheet.clone());
+        assertEquals(2,result.rests().size());
+        assertEquals(4,result.rests().get(0).durationBeats(),0);
+        assertEquals(.5,result.rests().get(1).durationBeats(),0);
+        block(sheet,392,125,16,18);
+        assertEquals(0,gaps(notes,List.of(),sheet,sheet.clone()).rests().size());
+    }
+
+    @Test public void retainsAnOwnedRestAndItsOrdinalWhenTheDotIsPrinted() {
+        var notes=List.of(pulse(50,1,6),pulse(50,-1,3),pulse(150,-1,3),pulse(235,-1,3),
+                pulse(335,1,3),pulse(335,-1,3));
+        var r=new ScoreRestEvent(0,235f/WIDTH,116f/HEIGHT,40f/HEIGHT,0,1,1);
+        byte[] sheet=blankGap();
+        block(sheet,252,108,6,6);
+        var result=gaps(notes,List.of(r),sheet,sheet.clone());
+        assertEquals(1,result.rests().size());
+        assertEquals(1.5,result.rests().get(0).durationBeats(),0);
+        assertEquals(List.of(r),gaps(notes,List.of(r),sheet,blankGap()).rests());
+    }
+    @Test public void exchangesOpposedDottedRestsOnlyWithBothPrintedBodies() {
+        var notes=List.of(pulse(40,1,1),pulse(80,1,1),pulse(120,1,1),pulse(160,1,3),
+                pulse(255,1,3),pulse(278,-1,1),pulse(300,-1,1),pulse(320,-1,1),pulse(365,-1,3));
+        var r=new ScoreRestEvent(0,365f/WIDTH,116f/HEIGHT,40f/HEIGHT,0,1,1);
+        byte[] sheet=blankGap();
+        block(sheet,382,108,6,6);
+        block(sheet,176,218,6,6);
+        assertEquals(List.of(r),gaps(notes,List.of(r),sheet,sheet.clone()).rests());
+        for (int y=0;y<40;y++) {
+            int center=156+(y<11 ? y/2 : y<22 ? 5-(y-11)*2/3 : y<30 ? -2+(y-22)/2 : -4);
+            int radius=y<6 || y>=33 ? 2 : 5;
+            block(sheet,center-radius,206+y,radius*2+1,1);
+        }
+        var result=gaps(notes,List.of(r),sheet,sheet.clone());
+        assertEquals(2,result.rests().size());
+        assertEquals(1.5,result.rests().get(0).durationBeats(),0);
+        assertEquals(1.5,result.rests().get(1).durationBeats(),0);
+        assertEquals(notes,result.notes());
+    }
 }

@@ -47997,6 +47997,7 @@ final class OmrScoreInterpreter {
                 || competingPrintedCore(labels, gray, width, height, head, staff, staffs))
             return false;
         int[] stem = attachedRawStem(gray, width, height, head, gap, 2, 170);
+        if (sharedLedgerDyad(gray, raw, width, height, head, staff, heads, stem)) return true;
         if (stem == null || stem[2] != 1 || stem[1] < staff.top + gap) return false;
         Component sameShaft = null;
         for (var peer : heads) {
@@ -48039,6 +48040,60 @@ final class OmrScoreInterpreter {
                     && LinkedFilledThirds.joined(raw, width, gap, left, right)) return true;
         }
         return false;
+    }
+
+    // A shaft can cross the visible wing of a pale ledger. The upper stem
+    // search can also stop at its search limit before reaching the beam.
+    // Check the shaft through both ovals instead of comparing its two tips.
+    private static boolean sharedLedgerDyad(byte[] prepared, byte[] raw, int width, int height,
+            Component head, Staff staff, List<Component> heads, int[] stem) {
+        float gap = staff.pitchGap;
+        if (stem == null || prepared == raw || !sameRaster(prepared,raw)
+                || !filledBeamEndpointCore(raw,width,height,head,gap)) return false;
+        Component partner = null;
+        for (var peer : heads) {
+            if (peer == head || Math.abs(peer.centerX-head.centerX) > .16f*gap) continue;
+            float span = Math.abs(head.centerY-peer.centerY)/gap;
+            if (Math.min(Math.abs(span-1),Math.abs(span-2)) > .16f
+                    || staff.top-peer.centerY < 1.7f*gap || staff.top-peer.centerY > 5*gap
+                    || !filledBeamEndpointCore(prepared,width,height,peer,gap)
+                    || !filledBeamEndpointCore(raw,width,height,peer,gap)) continue;
+            if (partner != null) return false;
+            partner = peer;
+        }
+        if (partner == null) return false;
+        int shaft = stem[0], direction = stem[2];
+        var other = attachedRawStem(prepared,width,height,partner,gap,2,170);
+        if (other == null || other[2] != direction || Math.abs(other[0]-shaft) > .16f*gap
+                || Math.abs(shaft - (direction > 0 ? head.minX : head.maxX)) > .32f*gap
+                || Math.abs(shaft - (direction > 0 ? partner.minX : partner.maxX)) > .32f*gap)
+            return false;
+        float top = Math.min(head.centerY,partner.centerY), bottom = Math.max(head.centerY,partner.centerY);
+        int from = Math.round(direction > 0 ? top : top-1.25f*gap);
+        int to = Math.round(direction > 0 ? bottom+1.25f*gap : bottom);
+        if (from < 0 || to >= height || shaft <= 0 || shaft+1 >= width
+                || !hasLedgerInk(prepared,width,height,head,gap,false)) return false;
+        for (int y = from; y <= to; y++) {
+            int at = y*width+shaft;
+            if (Math.min(raw[at]&255,Math.min(raw[at-1]&255,raw[at+1]&255)) > 200
+                    || Math.min(prepared[at]&255,Math.min(prepared[at-1]&255,prepared[at+1]&255)) > 175)
+                return false;
+        }
+        int cx = Math.round((head.centerX+partner.centerX)*.5f), half = Math.round(.7f*gap);
+        int exposed = 0;
+        for (int line = 1; line <= 5; line++) {
+            float row = staff.top-line*gap;
+            if (row < top+.6f*gap) break;
+            if (Math.abs(row-bottom) < .62f*gap) continue;
+            if (!BilateralLedgerContrast.proved(prepared,width,height,cx-half,cx+half,row,gap,shaft)
+                    || !BilateralLedgerContrast.proved(raw,width,height,cx-half,cx+half,row,gap,shaft)) return false;
+            boolean finite = false;
+            for (int y = Math.max(0,Math.round(row-gap*.23f)); y <= Math.min(height-1,Math.round(row+gap*.23f)); y++)
+                if (shortLedgerRule(prepared,width,y,head,gap)) finite = true;
+            if (!finite) return false;
+            exposed++;
+        }
+        return exposed > 0;
     }
 
     private static boolean finiteStemsideLedger(

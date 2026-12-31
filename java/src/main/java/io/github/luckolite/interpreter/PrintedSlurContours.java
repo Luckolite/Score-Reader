@@ -373,6 +373,7 @@ final class PrintedSlurContours {
                 int last = y - 1;
                 inkBands.add(x * height, first, last);
                 if (last - first + 1 > maxThickness
+                        && !featheredStroke(gray, labels, width, x, first, last, gap, maxThickness)
                         && (last - first + 1 > gap * 1.4f
                                 || !thinAcross(
                                         gray,
@@ -1319,6 +1320,27 @@ final class PrintedSlurContours {
         float[] frame = track.at(x);
         return frame[0] - rule * frame[1];
     }
+
+    // On softly resampled pages both antialiased shoulders can fall below the ink
+    // cutoff. Only admit a single narrow dark core with lighter ink at the edges.
+    private static boolean featheredStroke(byte[] gray, byte[] labels, int width, int x,
+            int first, int last, float gap, int thickness) {
+        if (labels == null || last - first + 1 > Math.round(.64f * gap)
+                || labels[(first + last) / 2 * width + x] != OmrMeasurePostProcessor.SYMBOL)
+            return false;
+        int darkest = 255;
+        for (int y = first; y <= last; y++)
+            darkest = Math.min(darkest, gray[y * width + x] & 255);
+        int cut = darkest + 16;
+        int start = first, end = last;
+        while (start < last && (gray[start * width + x] & 255) > cut) start++;
+        while (end > first && (gray[end * width + x] & 255) > cut) end--;
+        if (end - start + 1 > thickness) return false;
+        for (int y = start; y <= end; y++)
+            if ((gray[y * width + x] & 255) > cut) return false;
+        return true;
+    }
+
 
     private static boolean contrastingInk(
             byte[] gray, int width, int height, int x, int y, int shade, float gap,

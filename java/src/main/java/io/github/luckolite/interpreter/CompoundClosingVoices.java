@@ -14,6 +14,7 @@ final class CompoundClosingVoices {
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited,
             byte[] gray, byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> rows) {
         score = belowSustain(score, inherited, gray, raw, w, h, rows);
+        score = opposedGaps(score, inherited, gray, raw, w, h, rows);
         score = SlashedStemMarks.markedWholeTones(score, raw, gray, w, h, rows);
         if (gray == null || raw == null || gray == raw || gray.length != (long) w * h
                 || raw.length != gray.length || rows.size() < 3 || score.rests().size() < 2
@@ -534,5 +535,281 @@ final class CompoundClosingVoices {
         }
         return peak-Math.min(center[0],center[1]) >= gap*.10 && peak-valley >= gap*.27
                 && hook-valley >= gap*.045 && hook-center[h-2] >= gap*.14;
+    }
+
+    // A complete opposing rhythm locates the gaps, but only the printed
+    // mark can distinguish a missing rest or dot from a silent voice.
+    static ScorePageInterpretation opposedGaps(ScorePageInterpretation page, ScoreMeterChange inherited,
+            byte[] gray, byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> rows) {
+        if (gray == null || raw == null || gray == raw || gray.length != (long) w*h || gray.length != raw.length
+                || rows.isEmpty() || page.notes().size() > 4096) return page;
+        var notes = page.notes();
+        var edited = new ArrayList<>(notes);
+        var changed = new java.util.HashSet<Integer>();
+        var rests = new ArrayList<>(page.rests());
+        var byBar = new HashMap<Integer,List<Integer>>();
+        for (int i=0; i<rests.size(); i++)
+            byBar.computeIfAbsent(rests.get(i).measureIndex(), k -> new ArrayList<>()).add(i);
+        for (int end=0; end<notes.size();) {
+            int start = end, m = notes.get(start).measureIndex();
+            while (end<notes.size() && notes.get(end).measureIndex()==m) end++;
+            if (m<0 || m>=page.measures().size() || m==0 && page.openingPickup() || end-start<5 || end-start>36
+                    || notes.get(start).staffCount()!=1) continue;
+            var meter = inherited;
+            for (var change:page.meterChanges()) if (change.measureIndex()<=m) meter = change;
+            if (meter==null || meter.numerator()!=12 || meter.denominator()!=8) continue;
+            var box = page.measures().get(m);
+            if (box.cadenceQuarterBeats()!=0) continue;
+            var row = rows.stream().filter(s -> s.count()==1 && s.top()>=box.top()*h
+                    && s.bottom()<=box.bottom()*h).findFirst().orElse(null);
+            if (row==null || !(row.gap()>=9 && row.gap()<=28)) continue;
+            float g = row.gap(), left = box.left()*w, span = (box.right()-box.left())*w;
+            if (!(span>=8*g && left>=0 && box.right()<=1)) continue;
+            var pulse = lowerGrid(notes,start,end,span,g);
+            if (pulse==null) {
+                interleavedRests(page,notes,start,end,rests,byBar.getOrDefault(m,List.of()),
+                        gray,raw,w,h,row,left,span,m);
+                continue;
+            }
+            int occupied = 0;
+            var dots = new ArrayList<Integer>();
+            for (int i=start; i<end; i++) {
+                var n = notes.get(i);
+                if (n.stemDirection()<0) continue;
+                int slot = slot(pulse,n.positionInMeasure()*span,g);
+                int length = eighths(n);
+                if (slot<0 || length==0) { occupied = -1; break; }
+                if (length==2 && slot%3==0 && n.staffStep()>=3
+                        && noteDot(raw,gray,w,h,left+n.positionInMeasure()*span,n.pageY()*h,g)) {
+                    dots.add(i);
+                    length++;
+                }
+                int mask = ((1<<length)-1)<<slot;
+                if ((occupied & mask)!=0 && (occupied & mask)!=mask) { occupied = -1; break; }
+                occupied |= mask;
+            }
+            var ids = byBar.getOrDefault(m,List.of());
+            if (occupied<=0 || occupied>=4095 || ids.size()>2) continue;
+            int entry = Integer.numberOfTrailingZeros(occupied);
+            var add = new ArrayList<ScoreRestEvent>();
+            var replace = new HashMap<Integer,ScoreRestEvent>();
+            for (int r:ids) {
+                var rest = rests.get(r);
+                float x = rest.positionInMeasure()*span, y = rest.pageY()*h;
+                int slot = slot(pulse,x,g);
+                int length = (int)Math.round(rest.durationBeats()*2);
+                if (length<1 || length>12 || length!=rest.durationBeats()*2 || rest.isFullMeasure() || rest.staffCount()!=1 || y>row.top()+g || slot<0
+                        || (occupied & (1<<slot))!=0) { occupied = -1; break; }
+                if (rest.durationBeats()==1 && slot%3==0 && !page.clockContextSource().ownsRest(r,m)
+                        && dot(raw,w,h,left+x,y-.3f*g,g,1.22f,.23f)
+                        && dot(gray,w,h,left+x,y-.3f*g,g,1.22f,.23f)) {
+                    replace.put(r,new ScoreRestEvent(m,rest.positionInMeasure(),rest.pageY(),rest.pageHeight(),0,1,1.5));
+                    length++;
+                }
+                int mask = ((1<<length)-1)<<slot;
+                if ((occupied & mask)!=0) { occupied = -1; break; }
+                occupied |= mask;
+            }
+            if (occupied<0 || occupied>4095) continue;
+            // A later entrance does not establish silence before the first printed attack.
+            for (int k=entry+1;k<12;k++) {
+                if ((occupied&(1<<k))!=0 || pulse[k]<0) continue;
+                int count=1;
+                while (k+count<12 && (occupied&(1<<(k+count)))==0) count++;
+                if (count==9 && k==3 && pulse[6]>=0 && pulse[9]<0) {
+                    var whole = pause(gray,raw,w,h,left+pulse[k],row,count);
+                    var shortRest = trailingEighth(gray,raw,w,h,left+pulse[6],left+span,row);
+                    if (whole!=null && shortRest!=null) {
+                        add.add(literal(whole,m,left,span,h,4));
+                        add.add(literal(shortRest,m,left,span,h,.5));
+                        occupied = 4095;
+                    }
+                    break;
+                }
+                if (count!=2 && count!=3 && count!=6) continue;
+                var body = pause(gray,raw,w,h,left+pulse[k],row,count);
+                if (body==null) continue;
+                add.add(literal(body,m,left,span,h,count*.5));
+                occupied |= ((1<<count)-1)<<k;
+            }
+            if ((occupied | ((1<<entry)-1)) != 4095 || entry>0 && (!dots.isEmpty() || add.isEmpty())) continue;
+            for (int i:dots) {
+                edited.set(i,notes.get(i).withBeamDotsAndStem(0,1,1));
+                changed.add(i);
+            }
+            replace.forEach(rests::set);
+            rests.addAll(add);
+        }
+        if (changed.isEmpty() && rests.equals(page.rests())) return page;
+        return page.withRestTiming(edited,page.rests()).withRests(rests).withClockContextSource(
+                page.clockContextSource().withoutNoteObservations(changed).withRestCount(rests.size()));
+    }
+
+    private static int eighths(ScoreNoteEvent n) {
+        if (n.beamCount()==1 && n.augmentationDots()==0) return 1;
+        if (n.beamCount()!=0 || n.augmentationDots()>1) return 0;
+        if (n.unbeamedDurationBeats()==1 || n.unbeamedDurationBeats()==2)
+            return (int)n.unbeamedDurationBeats()*(2+n.augmentationDots());
+        return 0;
+    }
+
+    private static float[] lowerGrid(List<ScoreNoteEvent> notes, int start, int end, float span, float g) {
+        float[] pulse = new float[12];
+        java.util.Arrays.fill(pulse,-1);
+        int next = 0, prev = -1;
+        for (int i=start;i<end;i++) {
+            var n = notes.get(i);
+            if (n.staffCount()!=1 || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.tupletDivisor()!=1 || n.stemDirection()==0
+                    || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0) return null;
+            if (n.stemDirection()>0) continue;
+            int length = eighths(n);
+            float x = n.positionInMeasure()*span;
+            if (length==0) return null;
+            if (prev>=0 && Math.abs(x-pulse[prev])<.45f*g) {
+                if (length!=next-prev) return null;
+                continue;
+            }
+            if (next+length>12 || prev>=0 && x<pulse[prev]+g) return null;
+            prev=next;
+            pulse[next]=x;
+            next+=length;
+        }
+        return next==12 ? pulse : null;
+    }
+
+    private static int slot(float[] pulse, float x, float g) {
+        for (int i=0;i<12;i++) if (pulse[i]>=0 && Math.abs(pulse[i]-x)<.55f*g) return i;
+        return -1;
+    }
+
+    // The prepared image may join the dot to a ledger head. Require a
+    // separate raw component and matching prepared ink at the same point.
+    private static boolean noteDot(byte[] raw,byte[] gray,int w,int h,float x,float y,float g) {
+        return dot(raw,w,h,x,y,g,1.22f,.54f,gray);
+    }
+
+    private static boolean dot(byte[] plane,int w,int h,float x,float y,float g,float offset,float tolerance) {
+        return dot(plane,w,h,x,y,g,offset,tolerance,null);
+    }
+
+    private static boolean dot(byte[] plane,int w,int h,float x,float y,float g,float offset,float tolerance,byte[] other) {
+        float target = x+offset*g;
+        for (var c:PrintedTempoInk.scanCompleteComponents(plane,w,h,Math.round(target-.61f*g),
+                Math.round(target+.61f*g),Math.round(y-(tolerance+.45f)*g),Math.round(y+(tolerance+.45f)*g))) {
+            if (c.width()>=.25f*g && c.width()<=.67f*g && c.height()>=.25f*g && c.height()<=.71f*g
+                    && Math.abs(c.width()-c.height())<=.24f*g && c.area>.5f*c.width()*c.height()
+                    && Math.abs((c.left+c.right)*.5f-target)<.24f*g
+                    && Math.abs((c.top+c.bottom)*.5f-y)<=tolerance*g
+                    && (other==null || (other[(c.top+c.bottom)/2*w+(c.left+c.right)/2]&255)<155)) return true;
+        }
+        return false;
+    }
+
+    private static PrintedTempoInk pause(byte[] gray,byte[] raw,int w,int h,float x,
+            PlayingTechniqueDetector.Staff row,int count) {
+        float g = row.gap();
+        for (var c:PrintedTempoInk.scanCompleteComponents(gray,w,h,Math.round(x-1.9f*g),
+                Math.round(x+1.9f*g),Math.round(row.top()-3.1f*g),Math.round(row.top()+2.6f*g))) {
+            float cx=(c.left+c.right)*.5f, cy=(c.top+c.bottom)*.5f;
+            if (Math.abs(cx-x)>.5f*g) continue;
+            if (count<=3) {
+                if (c.width()<.8f*g || c.width()>1.4f*g || c.height()<2*g || c.height()>3*g
+                        || !SlashedStemMarks.quarter(gray,raw,w,c.left,c.right+1,c.top,c.bottom,g)) continue;
+                boolean dotted = dot(raw,w,h,cx,cy-.3f*g,g,1.22f,.26f);
+                if (dotted==(count==3) && dot(gray,w,h,cx,cy-.3f*g,g,1.22f,.26f)==dotted) return c;
+            } else if (count==9 && c.width()>2*g && c.width()<3*g && c.height()>.6f*g && c.height()<1.15f*g
+                    && Math.abs(c.top-row.top()+g)<.32f*g && heavyRail(gray,raw,w,c,true)) {
+                return c;
+            } else if (count==6 && c.height()>.55f*g && c.height()<=1.05f*g && c.width()>=1.25f*g
+                    && c.width()<=2.9f*g && cy<row.top() && c.area>=.58f*c.width()*c.height()
+                    && heavyRail(gray,raw,w,c,false)
+                    && dot(raw,w,h,cx,cy-.25f*g,g,c.width()>2*g ? 2.55f : 1.27f,.3f)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private static ScoreRestEvent literal(PrintedTempoInk c,int m,float left,float span,int h,double beats) {
+        return new ScoreRestEvent(m,((c.left+c.right)*.5f-left)/span,(c.top+c.bottom)*.5f/h,
+                c.height()/(float)h,0,1,beats);
+    }
+
+    // A hanging block is a whole rest, a standing one a half rest.
+    private static boolean heavyRail(byte[] gray,byte[] raw,int w,PrintedTempoInk c,boolean above) {
+        int top=0,bottom=0,ink=0;
+        for (int y=c.top;y<=c.bottom;y++) {
+            int hits=0;
+            for (int x=c.left;x<=c.right;x++)
+                if ((gray[y*w+x]&255)<155 && (raw[y*w+x]&255)<155) hits++;
+            ink+=hits;
+            if (y-c.top<c.height()*.4f) top=Math.max(top,hits);
+            if (c.bottom-y<c.height()*.4f) bottom=Math.max(bottom,hits);
+        }
+        return ink>=.43f*c.width()*c.height() && (above ? top>1.22f*bottom : bottom>=top);
+    }
+
+    private static PrintedTempoInk trailingEighth(byte[] gray,byte[] raw,int w,int h,float start,float end,
+            PlayingTechniqueDetector.Staff row) {
+        float g=row.gap();
+        for (var c:PrintedTempoInk.scanCompleteComponents(gray,w,h,Math.round(start+g),Math.round(end),
+                Math.round(row.top()-1.5f*g),Math.round(row.top()+2*g))) {
+            if (c.width()<.8f*g || c.width()>1.3f*g || c.height()<1.55f*g || c.height()>2.1f*g
+                    || Math.abs((c.top+c.bottom)*.5f-row.top())>.5f*g || end-c.right>3*g) continue;
+            int bulb=0, tail=0;
+            for (int y=c.top;y<=c.bottom;y++) {
+                int hits=0;
+                for (int x=c.left;x<=c.right;x++)
+                    if ((gray[y*w+x]&255)<155 && (raw[y*w+x]&255)<155) hits++;
+                if (y-c.top<c.height()*.4f) bulb = Math.max(bulb,hits);
+                if (y-c.top>=c.height()*.52f && hits>0 && hits<.45f*g) tail++;
+            }
+            if (bulb>=.72f*g && tail>=.31f*c.height()) return c;
+        }
+        return null;
+    }
+
+    private static void interleavedRests(ScorePageInterpretation page,List<ScoreNoteEvent> notes,int start,int end,
+            List<ScoreRestEvent> rests,List<Integer> ids,byte[] gray,byte[] raw,int w,int h,
+            PlayingTechniqueDetector.Staff row,float left,float span,int m) {
+        if (ids.size()!=1) return;
+        int id=ids.get(0);
+        var r=rests.get(id);
+        float g=row.gap(), x=left+r.positionInMeasure()*span, y=r.pageY()*h;
+        if (r.durationBeats()!=1 || r.staffCount()!=1 || y>row.top()+g || page.clockContextSource().ownsRest(id,m)
+                || !dot(raw,w,h,x,y-.3f*g,g,1.22f,.26f) || !dot(gray,w,h,x,y-.3f*g,g,1.22f,.26f)) return;
+        boolean aligned=false;
+        PrintedTempoInk lower=null;
+        for (int i=start;i<end;i++) {
+            var n=notes.get(i);
+            if (n.staffCount()!=1 || n.tupletDivisor()!=1 || n.kind()!=ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()) return;
+            float u=left+n.positionInMeasure()*span;
+            if (Math.abs(u-x)<.6f*g) {
+                if (n.stemDirection()>=0 || eighths(n)!=3) return;
+                aligned=true;
+            }
+            if (n.stemDirection()==1 && eighths(n)==3 && u<x-3*g && n.positionInMeasure()>.18f) {
+                for (var c:PrintedTempoInk.scanCompleteComponents(gray,w,h,Math.round(u-1.55f*g),
+                        Math.round(u+1.55f*g),Math.round(row.bottom()+.15f*g),Math.round(row.bottom()+3.7f*g))) {
+                    float cx=(c.left+c.right)*.5f,cy=(c.top+c.bottom)*.5f;
+                    if (Math.abs(cx-u)>.5f*g || c.width()<.8f*g || c.width()>1.4f*g
+                            || c.height()<2*g || c.height()>3*g
+                            || !SlashedStemMarks.quarter(gray,raw,w,c.left,c.right+1,c.top,c.bottom,g)
+                            || !dot(raw,w,h,cx,cy-.3f*g,g,1.22f,.26f)) continue;
+                    if (lower!=null) return;
+                    lower=c;
+                }
+            }
+        }
+        if (!aligned || lower==null) return;
+        float opposite=(lower.left+lower.right)*.5f;
+        for (int i=start;i<end;i++) {
+            var n=notes.get(i);
+            if (n.stemDirection()<=0 && Math.abs(left+n.positionInMeasure()*span-opposite)<.6f*g) return;
+        }
+        rests.set(id,new ScoreRestEvent(m,r.positionInMeasure(),r.pageY(),r.pageHeight(),0,1,1.5));
+        rests.add(literal(lower,m,left,span,h,1.5));
     }
 }

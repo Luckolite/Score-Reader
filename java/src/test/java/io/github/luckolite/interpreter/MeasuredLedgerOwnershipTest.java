@@ -708,4 +708,52 @@ public final class MeasuredLedgerOwnershipTest {
         Arrays.fill(map,(byte) 0);
         assertFalse(OmrScoreInterpreter.descendingThirdLedger(map,ink,ink.clone(),W,H,x,y,y+3*g,g));
     }
+
+    @Test
+    public void ledgerWingsCrossedByOneSharedStemSupportBothHeads() throws Exception {
+        assertTrue(dyad(61, true, true, true, true));
+        assertTrue(dyad(77, true, true, true, true));
+    }
+
+    @Test
+    public void sharedShaftRequiresBothSourceOvalsAndFinitePhasedRules() throws Exception {
+        assertFalse(dyad(61, false, true, true, true));
+        assertFalse(dyad(61, true, false, true, true));
+        assertFalse(dyad(61, true, true, false, true));
+        assertFalse(dyad(61, true, true, true, false));
+    }
+
+    private static boolean dyad(int top, boolean partner, boolean shaft, boolean inner, boolean finite)
+            throws Exception {
+        int w = 240, h = 230;
+        byte[] gray = new byte[w * h];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = top; y <= 109; y += 16) {
+            Arrays.fill(gray, y * w + (finite ? 82 : 5), y * w + (finite ? 119 : 225), (byte) 90);
+        }
+        for (int y = top; y <= 155; y++) Arrays.fill(gray, y * w + 89, y * w + 92, (byte) 10);
+        for (int cy : new int[]{top, 93}) {
+            for (int y = -8; y <= 8; y++) for (int x = -11; x <= 11; x++) {
+                if (64*x*x + 121*y*y <= 64*121) gray[(cy + y)*w + 100 + x] = 10;
+            }
+        }
+        byte[] raw = gray.clone();
+        if (!shaft) Arrays.fill(raw, 72*w + 88, 72*w + 93, (byte) 255);
+        if (!inner) Arrays.fill(raw, 109*w + 92, 109*w + 120, (byte) 255);
+        var owner = OmrScoreInterpreter.class;
+        var component = Class.forName(owner.getName() + "$Component");
+        var staff = Class.forName(owner.getName() + "$Staff");
+        var box = component.getDeclaredConstructors()[0];
+        var frame = staff.getDeclaredConstructors()[0];
+        box.setAccessible(true);
+        frame.setAccessible(true);
+        var high = box.newInstance(275, 89, 111, top - 8, top + 8, 100f, (float) top);
+        var low = box.newInstance(275, 89, 111, 85, 101, 100f, 93f);
+        var row = frame.newInstance(125f, 189f, 16f);
+        var proof = owner.getDeclaredMethod("filledBeamedDyadLedger", byte[].class, byte[].class,
+                byte[].class, int.class, int.class, component, staff, java.util.List.class, java.util.List.class);
+        proof.setAccessible(true);
+        return (boolean) proof.invoke(null, new byte[w*h], gray, raw, w, h, high, row,
+                java.util.List.of(row), partner ? java.util.List.of(high, low) : java.util.List.of(high));
+    }
 }
