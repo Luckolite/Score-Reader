@@ -39406,10 +39406,10 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PageRecognitionProgress.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "0c17017b0369282ada930ea3364f5e36bb435517929108e3de1cee7f0ee62646",
-      "source_normalized_sha256": "02b9f8f2fd50694136a637825251f904d5ca38f752cb1d788f87700fe2e5c5f6",
-      "review_note": "Android presents matching V4 advisory bars as transient grouped overlay markers. Local timing or notation checks still supply missing evidence, and precise local tempo marks remain in their original positions.",
-      "reviewed_app_commit": "14f941d932b88cdfe9cc6bd8ea872104ec170449"
+      "source_sha256": "64e3d074773877271f83c62e2dd26a5ceafef4f6c7900c4f8543379d28730d97",
+      "source_normalized_sha256": "64e3d074773877271f83c62e2dd26a5ceafef4f6c7900c4f8543379d28730d97",
+      "review_note": "Android presents matching V4 advisory bars as transient grouped overlay markers. Local timing or notation checks still supply missing evidence, and precise local tempo marks remain in their original positions. Android reports individual tile completions and bounds the per-draw reveal to one footprint with its candidate marks. This is display state only; model inputs and stitched masks remain unchanged.",
+      "reviewed_app_commit": "c06989376864e2bbbe5eb29bf83858b55c16b4ab"
     },
     "HollowPairReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/HollowPairReviewTest.java",
