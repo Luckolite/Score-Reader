@@ -549,10 +549,77 @@ final class ScoreWrittenVoiceClocks {
         return false;
     }
 
+    // When the same tremolo stroke belongs to a held note and a shorter
+    // chord member, the longer clock can explain the space before the next
+    // attack. Require both the printed position and exact bar closure.
+    private static double openingTremoloSpan(List<RhythmGroup> groups, double beats) {
+        var first = groups.get(0);
+        if (first.notes.size() < 2 || first.position > .12f) return 0;
+        for (var held : first.notes) {
+            if (held.staffCount() != 1 || held.stemDirection() == 0 || held.unbeamedDurationBeats() != 2
+                    || held.augmentationDots() != 1 || NoteOrnament.tremoloBeams(held.articulations()) != 1
+                    || Math.abs(groups.get(1).position * beats - 3) > .25) continue;
+            for (var peer : first.notes)
+                if (peer != held && peer.stemDirection() == held.stemDirection()
+                        && peer.unbeamedDurationBeats() == 1 && peer.augmentationDots() == 1
+                        && NoteOrnament.tremoloBeams(peer.articulations()) == 1) return 3;
+        }
+        return 0;
+    }
+
+    // A dotted quarter displaced by its own dot and an opposing second may
+    // share the first attack of a group of three eighths. Accept only a
+    // unique match that closes the written bar without moving the ink.
+    private static double[] displacedDottedPulse(List<RhythmGroup> groups, double beats) {
+        if (groups.size() < 5 || beats < 3 || beats % 1.5 != 0) return null;
+        int shared = -1;
+        for (int i = 1; i + 3 < groups.size(); i++) {
+            var g = groups.get(i);
+            if (g.notes.size() != 1) continue;
+            var hold = g.notes.get(0);
+            if (hold.staffCount() != 1 || hold.beamCount() != 0 || hold.unbeamedDurationBeats() != 1
+                    || hold.augmentationDots() != 1 || hold.stemDirection() == 0 || hold.tupletDivisor() != 1
+                    || groups.get(i - 1).writtenDuration() != 1.5) continue;
+            var first = groups.get(i + 1);
+            float offset = first.position - g.position;
+            float span = groups.get(i + 3).position - first.position;
+            if (offset <= 0 || offset > .55f*span || offset > .5f*(g.position - groups.get(i - 1).position)
+                    || first.notes.size() != 1 || Math.abs(hold.staffStep() - first.notes.get(0).staffStep()) != 1)
+                continue;
+            boolean run = true;
+            for (int j = i + 1; j <= i + 3; j++)
+                for (var n : groups.get(j).notes)
+                    if (n.beamCount() != 1 || n.stemDirection() != -hold.stemDirection()
+                            || n.augmentationDots() != 0 || n.tupletDivisor() != 1 || n.crossStaffBeam()) run = false;
+            if (!run) continue;
+            if (shared >= 0) return null;
+            shared = i;
+        }
+        double opening = shared < 0 ? openingTremoloSpan(groups, beats) : 0;
+        if (shared < 0 && opening == 0 || ScoreRhythmGeometry.leadingRest(groups) > 0) return null;
+        double[] advances = new double[groups.size()];
+        double total = 0;
+        for (int i = 0; i < groups.size(); i++) {
+            var group = groups.get(i);
+            if (ScoreRhythmGeometry.followingRest(group) > 0 || group.hasTuplet()) return null;
+            if (i == shared) {
+                if (total % 1.5 != 0) return null;
+            } else {
+                advances[i] = i == 0 && opening > 0 ? opening : group.writtenDuration();
+                total += advances[i];
+            }
+        }
+        return Math.abs(total - beats) < .001 ? advances : null;
+    }
+
+
     /** Sounding length belongs to each voice. The shortest coincident value advances
      * the moving attack clock only when every symbol/rest exactly fills this meter. */
     static double[] parallelWrittenClock(List<RhythmGroup> groups, double beats) {
-        if (!Double.isFinite(beats) || !hasRepeatedDottedVoice(groups)) return null;
+        if (!Double.isFinite(beats)) return null;
+        double[] displaced = displacedDottedPulse(groups, beats);
+        if (displaced != null) return displaced;
+        if (!hasRepeatedDottedVoice(groups)) return null;
         double[] result = new double[groups.size()];
         double total = ScoreRhythmGeometry.leadingRest(groups);
         for (int i = 0; i < groups.size(); i++) {

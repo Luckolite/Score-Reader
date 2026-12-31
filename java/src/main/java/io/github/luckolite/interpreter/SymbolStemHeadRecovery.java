@@ -265,7 +265,71 @@ final class SymbolStemHeadRecovery {
                 }
             }
         }
+        out.removeIf(oval -> beamPocket(labels, gray, w, h, oval, gap));
         return out;
+    }
+
+    /** Two parallel stems, a cross beam and a staff rule can surround a false hollow head.
+     * Require the two actual heads on the far ends of those same stems. */
+    static boolean beamPocket(byte[] labels, byte[] gray, int w, int h, Head oval, float gap) {
+        int x = Math.round(oval.x), y = Math.round(oval.y);
+        if (gap < 8 || gap > 30 || x < 2 * gap || x >= w - 2 * gap || y < 1.5f * gap || y >= h - 1.5f * gap)
+            return false;
+        for (int row = oval.top; row <= oval.bottom; row++)
+            for (int col = oval.left; col <= oval.right; col++)
+                if (labels[row * w + col] == OmrMeasurePostProcessor.NOTEHEAD) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            int lo = -1, hi = -1;
+            for (int flank = -1; flank <= 1; flank += 2) {
+                for (int i = Math.round(.34f * gap); i <= gap; i++) {
+                    int col = x + flank * i, ink = 0, shaft = 0;
+                    for (int j = 0; j <= gap * 1.2f; j++) {
+                        int at = (y + j * side) * w + col;
+                        if ((gray[at] & 255) < 180) ink++;
+                        if (labels[at] == OmrMeasurePostProcessor.STEM_OR_REST) shaft++;
+                    }
+                    if (ink < 1.05f * gap || shaft < .75f * gap) continue;
+                    if (flank < 0) lo = col;
+                    else hi = col;
+                    break;
+                }
+            }
+            if (lo < 0 || hi < 0 || hi - lo < .95f * gap || hi - lo > 1.9f * gap) continue;
+            int thick = 0;
+            for (int j = 1; j < 1.4f * gap; j++) {
+                int ink = 0;
+                for (int col = lo + 1; col < hi; col++) {
+                    int at = (y - j * side) * w + col;
+                    if ((gray[at] & 255) < 155 && labels[at] == OmrMeasurePostProcessor.SYMBOL) ink++;
+                }
+                thick = ink >= .65f * (hi - lo - 1) ? thick + 1 : 0;
+                if (thick >= .24f * gap) break;
+            }
+            if (thick >= .24f * gap && anchoredStem(labels, gray, w, h, lo, y, gap, side)
+                    && anchoredStem(labels, gray, w, h, hi, y, gap, side)) return true;
+        }
+        return false;
+    }
+
+    private static boolean anchoredStem(byte[] labels, byte[] gray, int w, int h, int shaft, int y,
+            float gap, int side) {
+        int blank = 0;
+        for (int j = 1; j <= gap * 4; j++) {
+            int row = y + side * j;
+            if (row < 0 || row >= h) return false;
+            int at = row * w + shaft;
+            blank = (gray[at] & 255) < 185 || (gray[at - 1] & 255) < 185
+                    || (gray[at + 1] & 255) < 185 ? 0 : blank + 1;
+            if (blank > .2f * gap) return false;
+            if (j < gap * 1.3f) continue;
+            int head = 0;
+            for (int i = 1; i <= gap * .75f; i++) {
+                int p = at - side * i;
+                if (labels[p] == OmrMeasurePostProcessor.NOTEHEAD && (gray[p] & 255) < 160) head++;
+            }
+            if (head >= .48f * gap) return true;
+        }
+        return false;
     }
 
     /** A staff line can close the open space inside an up-flag. Require a real head below,

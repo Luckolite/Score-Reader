@@ -229,5 +229,24 @@ public class OpeningSharpBarsTest {
         assertFalse(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 48, 48, 16));
     }
 
-
+    @Test public void singleMaskNeedsIndependentCrossbarsAndBothSpines() {
+        int w = 96;
+        byte[] ink = new byte[w * w];
+        java.util.Arrays.fill(ink, (byte) 245);
+        for (int sign : new int[]{-1, 1}) {
+            for (int dx = -7; dx <= 7; dx++) {
+                int row = 48 + sign * 8 - Math.round(dx * .42f);
+                for (int dy = -2; dy <= 2; dy++) ink[(row + dy)*w + 48 + dx] = 30;
+            }
+        }
+        ink[48*w + 48] = 110;
+        assertFalse(OmrScoreInterpreter.crossedSharp(ink, w, w, 48, 48, 16));
+        for (int y = 28; y <= 68; y++) {
+            ink[y*w + 44] = 48;
+            ink[y*w + 52] = 48;
+        }
+        assertTrue(OmrScoreInterpreter.crossedSharp(ink, w, w, 48, 48, 16));
+        ink[48*w + 48] = 33;
+        assertFalse(OmrScoreInterpreter.crossedSharp(ink, w, w, 48, 48, 16));
+    }
 }

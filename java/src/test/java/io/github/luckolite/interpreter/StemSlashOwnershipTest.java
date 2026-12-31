@@ -307,4 +307,61 @@ public class StemSlashOwnershipTest {
         for (int y = 36; y <= 44; y++) Arrays.fill(ink, y * WIDTH + 94, y * WIDTH + 103, (byte) 255);
         assertFalse((boolean) method.invoke(null, ink, ink.clone(), WIDTH, HEIGHT, stroke, head, 16f));
     }
+
+    @Test public void isolatedCutNeedsAColumnAndTwoClearWings() {
+        int w = 110, h = 128;
+        byte[] ink = new byte[w*h];
+        Arrays.fill(ink, (byte) 245);
+        for (int dx = -10; dx <= 10; dx++)
+            for (int dy = -3; dy <= 3; dy++)
+                ink[(76 + dy - Math.round(dx * .45f))*w + 50 + dx] = 34;
+        assertFalse(StemStrokeEvidence.singleDownCut(ink, w, h, 60, 32, 16));
+        for (int y = 32; y <= 88; y++) ink[y*w + 50] = 55;
+        assertTrue(StemStrokeEvidence.singleDownCut(ink, w, h, 60, 32, 16));
+        for (int dy = -6; dy <= 6; dy++) Arrays.fill(ink, (76+dy)*w + 51, (76+dy)*w + 93, (byte) 40);
+        assertFalse(StemStrokeEvidence.singleDownCut(ink, w, h, 60, 32, 16));
+    }
+
+    @Test public void dotNeedsBothTheMaskAndADarkCore() {
+        int w = 112, h = 120;
+        byte[] ink = new byte[w*h], labels = new byte[w*h];
+        Arrays.fill(ink, (byte) 240);
+        for (int y=48; y<=54; y++) Arrays.fill(labels, y*w+56, y*w+63, OmrMeasurePostProcessor.SYMBOL);
+        assertFalse(StemStrokeEvidence.printedDot(labels, ink, w, h, 40, 54, 16));
+        for (int y=48; y<=54; y++) Arrays.fill(ink, y*w+56, y*w+63, (byte) 88);
+        assertTrue(StemStrokeEvidence.printedDot(labels, ink, w, h, 40, 54, 16));
+        Arrays.fill(labels, (byte) 0);
+        assertFalse(StemStrokeEvidence.printedDot(labels, ink, w, h, 40, 54, 16));
+    }
+
+    private static ScoreNoteTiming.RhythmGroup pulse(float position, int step, int stem, int beams) {
+        var group = new ScoreNoteTiming.RhythmGroup(position);
+        group.add(new ScoreNoteEvent(0, position, step, 0, 1, .5f, false, beams == 0 ? 1 : 0,
+                beams, 2, beams == 0 ? 1 : 0, 1, 0, 0, 30).withStemDirection(stem));
+        return group;
+    }
+
+    @Test public void opposingSecondSharesOnlyACompleteDottedPulse() {
+        var groups = new java.util.ArrayList<>(List.of(pulse(.08f, 3, 1, 0), pulse(.45f, 4, 1, 0),
+                pulse(.53f, 3, -1, 1), pulse(.67f, 2, -1, 1), pulse(.83f, 3, -1, 1)));
+        var advances = ScoreWrittenVoiceClocks.parallelWrittenClock(groups, 3);
+        org.junit.Assert.assertArrayEquals(new double[]{1.5, 0, .5, .5, .5}, advances, 0);
+        org.junit.Assert.assertNull(ScoreWrittenVoiceClocks.parallelWrittenClock(groups, 4.5));
+        groups.set(2, pulse(.53f, 3, 1, 1));
+        org.junit.Assert.assertNull(ScoreWrittenVoiceClocks.parallelWrittenClock(groups, 3));
+    }
+
+    @Test public void sharedTremoloRequiresPrintedSpaceAndExactClosure() {
+        var g = new ScoreNoteTiming.RhythmGroup(.04f);
+        int cut = NoteOrnament.withTremolo(0, 1);
+        for (int value = 1; value <= 2; value++)
+            g.add(new ScoreNoteEvent(0, .04f, 3 * value, 0, 1, .5f, false, 1,
+                    0, 2, value, 1, 0, cut, 30).withStemDirection(-1));
+        var groups = List.of(g, pulse(.5f, 1, -1, 0), pulse(.73f, 1, -1, 1),
+                pulse(.82f, 1, -1, 1), pulse(.91f, 1, -1, 1));
+        org.junit.Assert.assertArrayEquals(new double[]{3, 1.5, .5, .5, .5},
+                ScoreWrittenVoiceClocks.parallelWrittenClock(groups, 6), 0);
+        org.junit.Assert.assertNull(ScoreWrittenVoiceClocks.parallelWrittenClock(groups, 4.5));
+    }
+
 }

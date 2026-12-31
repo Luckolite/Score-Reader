@@ -21,4 +21,16 @@ public class SoftBeamRidgeTest {
             assertEquals(true, ClosedMixedBeamClock.pairedStripe(ink, W, H, 100, HEAD, d, 15, true));
         }
     }
+
+    @Test public void secondLedgerAttackNeedsContinuousShaftAndTwoSidedBeams() {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 245);
+        for (int y = 94; y <= 106; y++) Arrays.fill(ink, y*W+88, y*W+113, (byte) 40);
+        for (int y = 115; y <= 117; y++) Arrays.fill(ink, y*W+87, y*W+114, (byte) 155);
+        for (int y = 100; y < 181; y++) ink[y*W+91] = 70;
+        for (int y : new int[]{174, 186}) Arrays.fill(ink, y*W+73, y*W+110, (byte) 30);
+        assertEquals(true, OmrScoreInterpreter.secondLedgerInRun(ink, W, H, 100, 100, 16));
+        for (int y = 140; y < 160; y++) ink[y*W+91] = (byte) 245;
+        assertEquals(false, OmrScoreInterpreter.secondLedgerInRun(ink, W, H, 100, 100, 16));
+    }
 }

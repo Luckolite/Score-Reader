@@ -535,4 +535,48 @@ final class StemStrokeEvidence {
         if (walls == 0 && ledger == 2) return 0;
         return walls == (3 << (ledger - 1)) ? 1 : -1;
     }
+    // A short diagonal crossing both sides of a descending shaft is a
+    // tremolo slash, even when its blurred mask resembles a small head.
+    static boolean singleDownCut(byte[] g, int w, int h, int x, int y, float gap) {
+        if (g == null || g.length != (long) w*h || !(gap >= 10 && gap <= 28)
+                || x < 2*gap || x + gap >= w || y < 0 || y + 4*gap >= h) return false;
+        int side = Math.round(.4f * gap), rise = Math.round(.21f * gap);
+        int far = Math.round(1.1f * gap);
+        for (int dx = Math.round(.47f * gap); dx <= .8f * gap; dx++) {
+            int shaft = x - dx, hits = 0;
+            for (int d = Math.round(.65f*gap); d <= 2.2f*gap; d++)
+                if ((g[(y+d)*w+shaft] & 255) < 178) hits++;
+            if (hits < 1.32f * gap) continue;
+            for (int d = Math.round(2.45f * gap); d < 3.45f * gap; d++) {
+                int p = (y+d)*w + shaft;
+                int high = g[p-rise*w+side] & 255, low = g[p+rise*w-side] & 255;
+                if (high >= 122 || low >= 122 || (g[p] & 255) >= 95
+                        || (g[p-rise*w-side] & 255) - high < 54
+                        || (g[p+rise*w+side] & 255) - low < 54) continue;
+                boolean isolated = true;
+                for (int v = -side; v <= side; v++)
+                    if ((g[p+v*w-far] & 255) < 155 || (g[p+v*w+far] & 255) < 155) isolated = false;
+                if (isolated) return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean printedDot(byte[] labels, byte[] g, int w, int h, int x, int y, float gap) {
+        if (labels == null || g == null || labels.length != (long) w*h || labels.length != g.length
+                || !(gap >= 10 && gap <= 28) || x < 0 || x + 2*gap >= w || y < gap || y + gap >= h)
+            return false;
+        int marked = 0, dark = 0;
+        for (int v = -Math.round(.78f*gap); v <= .28f*gap; v++)
+            for (int u = Math.round(.92f*gap); u <= 1.55f*gap; u++) {
+                int p = (y+v)*w + x+u;
+                if (labels[p] == OmrMeasurePostProcessor.SYMBOL) {
+                    marked++;
+                    if ((g[p] & 255) < 145) dark++;
+                }
+            }
+        return marked >= .115f*gap*gap && marked <= .39f*gap*gap && dark >= .055f*gap*gap;
+    }
+
+
 }

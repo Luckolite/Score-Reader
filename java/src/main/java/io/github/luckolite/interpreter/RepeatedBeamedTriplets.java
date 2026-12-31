@@ -74,6 +74,8 @@ final class RepeatedBeamedTriplets {
         if (dotted >= 0) {
             if (mixed || count != ids.size() || dotted == 0 || dotted + 1 == count
                     || x[dotted + 1] - x[dotted] > 1.15f * (x[dotted] - x[dotted - 1])
+                            && (notes.get(ids.get(dotted + 1)).writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                                || x[dotted + 1] - x[dotted] > 1.35f * (x[dotted] - x[dotted - 1]))
                     || WrappedTripletDotInk.hasIndependentCore(gray, width, height,
                             x[dotted], y[dotted], x[dotted + 1], gap)) return -1;
         }
@@ -95,7 +97,7 @@ final class RepeatedBeamedTriplets {
 
     // Blurred beams may form one solid binary strip. Both dark rails must
     // surround a lighter valley and clear the paper on their outer edges.
-    private static int railCenter(byte[] ink, int w, int h, float x, float y, float gap, int stem) {
+    static int railCenter(byte[] ink, int w, int h, float x, float y, float gap, int stem) {
         int cx = Math.round(x), cy = Math.round(y);
         if (cx < 1 || cx >= w - 1) return -1;
         int inner = Math.round(.37f * gap), outer = Math.round(.83f * gap);

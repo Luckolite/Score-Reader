@@ -50,6 +50,12 @@ final class ClosedMixedBeamClock {
             float gap = (bar.bottom() - bar.top()) * height / 8.2f;
             if (gap < 10 || gap > 25) continue;
             if (row.size() == 6) {
+                // Preparation can join a dot to the staff. Require an isolated
+                // source dot and independently verify all rails in both planes.
+                var first = row.get(0);
+                if (first.augmentationDots() == 0
+                        && !durationDot(raw, width, height, headX(bar, first, width), first.pageY() * height, gap))
+                    continue;
                 if (!hookedQuartet(row, bar, gray, width, height, gap)
                         || !hookedQuartet(row, bar, raw, width, height, gap)) continue;
                 if (repaired == null) repaired = new ArrayList<>(notes);
@@ -135,9 +141,7 @@ final class ClosedMixedBeamClock {
             var n = row.get(i);
             if (!ratio(n, false) || n.beamCount() < 1 || n.beamCount() > 2
                     || n.stemDirection() != row.get(i < 2 ? 0 : 2).stemDirection()
-                    || n.augmentationDots() != (i == 0 ? 1 : 0)
-                       && !(i == 0 && n.augmentationDots() == 0
-                               && durationDot(ink, w, h, headX(bar, n, w), n.pageY() * h, gap))) return false;
+                    || n.augmentationDots() > (i == 0 ? 1 : 0)) return false;
             x[i] = Math.round(headX(bar, n, w) + n.stemDirection() * .53f * gap);
             if (i == 0) continue;
             int distance = x[i] - x[i - 1];
@@ -149,6 +153,10 @@ final class ClosedMixedBeamClock {
                         y, dir, gap, false)) return false;
             }
             int anchor = i == 1 ? x[i] - Math.round(.69f * gap) : (x[i] + x[i - 1]) / 2;
+            // On a steep leap the midpoint can be far beyond a normal
+            // shaft length measured from the more distant head.
+            if (i > 2 && (y - n.pageY() * h) * dir > 2 * gap)
+                y = Math.round((y + n.pageY() * h) * .5f);
             if (!pairedStripe(ink, w, h, anchor, y, dir, gap, true)) return false;
         }
         return true;
