@@ -13,6 +13,51 @@ public final class MeasuredLedgerOwnershipTest {
 
 
 
+    @Test public void detachedBarlineIsNotAnExtensionOfTheLedger() {
+        int y = 48, key = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+        byte[] ink = paper(240);
+        for (int row = y - 5; row <= y + 5; row++)
+            Arrays.fill(ink, row * W + X - 7, row * W + X + 8, (byte) 32);
+        for (int row = y + 5; row <= y + 7; row++)
+            Arrays.fill(ink, row * W + X - 12, row * W + X + 13, (byte) 32);
+        Arrays.fill(ink, (y + 21) * W + X - 36, (y + 21) * W + X + 37, (byte) 32);
+        for (int row = y - 20; row <= y + 30; row++)
+            Arrays.fill(ink, row * W + X + 18, row * W + X + 22, (byte) 32);
+        byte[] raw = ink.clone();
+        assertTrue(OmrScoreInterpreter.pairedLedgerStep(null, ink, raw, W, H, X, y, GAP, 12, 1, key) == 11);
+        for (int row = y + 5; row <= y + 7; row++)
+            Arrays.fill(raw, row * W + X + 12, row * W + X + 19, (byte) 32);
+        assertTrue(OmrScoreInterpreter.pairedLedgerStep(null, ink, raw, W, H, X, y, GAP, 12, 1, key) == 12);
+    }
+
+    @Test public void slurCannotLiftAnUnbrokenPairOfFilledSpaces() throws Exception {
+        byte[] ink = paper(238);
+        int y = 64;
+        for (int row = y - 2; row <= y + 9; row++)
+            Arrays.fill(ink, row * W + X - 6, row * W + X + 7, (byte) 30);
+        for (int row = y + 10; row <= y + 22; row++)
+            Arrays.fill(ink, row * W + X - 6, row * W + X + 7, (byte) 30);
+        for (int row = y; row <= y + 24; row += GAP)
+            Arrays.fill(ink, row * W + X - 40, row * W + X + 40, (byte) 30);
+        for (int dx = 0; dx <= 19; dx++) {
+            int row = y - 3 - dx / 4;
+            for (int j = -1; j <= 1; j++) ink[(row + j) * W + X + dx] = 30;
+        }
+        var type = OmrScoreInterpreter.class;
+        var make = Class.forName(type.getName() + "$Component").getDeclaredConstructors()[0];
+        make.setAccessible(true);
+        var head = make.newInstance(168, X - 7, X + 6, y - 4, y + 9, (float) X, y + 2.7f);
+        var staff = new OmrScoreInterpreter.Staff(y - 24, y + 24, GAP);
+        staff.count = 1;
+        var method = type.getDeclaredMethod("staffLedgerStep", staff.getClass(), byte[].class,
+                byte[].class, int.class, int.class, head.getClass(), float.class, float.class);
+        method.setAccessible(true);
+        byte[] raw = ink.clone();
+        assertTrue((int) method.invoke(null, staff, ink, raw, W, H, head, y + 24f, 12f) == 3);
+        Arrays.fill(raw, (y + 8) * W + X - 7, (y + 8) * W + X + 8, (byte) 238);
+        assertTrue((int) method.invoke(null, staff, ink, raw, W, H, head, y + 24f, 12f) == 4);
+    }
+
     @Test public void spaceAboveFirstLedgerRequiresWingAndSharedShaft() {
         int y = 60, end = y + 27;
         byte[] ink = paper(240);

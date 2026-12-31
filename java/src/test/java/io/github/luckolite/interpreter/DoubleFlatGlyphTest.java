@@ -65,6 +65,25 @@ public class DoubleFlatGlyphTest {
     }
 
     @Test
+    public void staffRuleOnFlatBowlCannotSupplyASecondSpine() throws Exception {
+        flat(40, 30);
+        byte[] ink = new byte[labels.length];
+        for (int i = 0; i < ink.length; i++) ink[i] = (byte) (labels[i] == 3 ? 0 : 255);
+        for (int y = 70; y <= 73; y++) Arrays.fill(ink, y * 180 + 20, y * 180 + 105, (byte) 22);
+        Object sign = make("Component", 215, 40, 52, 30, 73, 44f, 54f);
+        Object head = make("Component", 310, 55, 75, 52, 70, 65f, 61f);
+        var m = OmrScoreInterpreter.class.getDeclaredMethod("isolatedFlatBowl",
+                byte[].class, byte[].class, byte[].class, int.class, int.class,
+                sign.getClass(), head.getClass(), float.class);
+        m.setAccessible(true);
+        byte[] raw = ink.clone();
+        assertTrue((boolean) m.invoke(null, labels, ink, raw, 180, 140, sign, head, 18f));
+        for (int y = 54; y <= 73; y++) Arrays.fill(raw, y * 180 + 43, y * 180 + 53, (byte) 255);
+        assertFalse((boolean) m.invoke(null, labels, ink, raw, 180, 140, sign, head, 18f));
+        assertFalse((boolean) m.invoke(null, labels, raw, ink, 180, 140, sign, head, 18f));
+    }
+
+    @Test
     public void pairedBowlsProveDoubleFlat() throws Exception {
         flat(30, 30);
         flat(46, 30);

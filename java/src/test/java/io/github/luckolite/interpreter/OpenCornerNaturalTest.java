@@ -109,4 +109,17 @@ public class OpenCornerNaturalTest {
         mask[67*100+47]=OmrMeasurePostProcessor.NOTEHEAD;
         assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,gray.clone(),100,100,41,59,27,73,16,50)));
     }
+
+    @Test public void expandedNaturalStillNeedsBothOpenCornersAndBothBridges() {
+        draw();
+        assertTrue(Float.isFinite(OmrScoreInterpreter.innerNaturalPitch(
+                labels,pixels,pixels.clone(),WIDTH,4,11,18,18,14,95,95)));
+        var sharp = pixels.clone();
+        for (int y=4;y<=10;y++) {
+            labels[y*WIDTH+14] = 3;
+            sharp[y*WIDTH+14] = 0;
+        }
+        assertFalse(Float.isFinite(OmrScoreInterpreter.innerNaturalPitch(
+                labels,pixels,sharp,WIDTH,4,11,18,18,14,95,95)));
+    }
 }

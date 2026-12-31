@@ -159,4 +159,31 @@ public class OpposingVoiceStemTest {
         assertEquals(1,refine.invoke(null,1,false,staff,staff,0,false,gray,gray.clone(),
                 w,h,bottom,pair,16f));
     }
+
+    @Test public void widenedShaftMustStayNarrowThroughTheSuspectedHead() {
+        for (int y=32;y<63;y++) Arrays.fill(gray,y*w+38,y*w+42,(byte)40);
+        assertTrue(OmrScoreInterpreter.continuousShaftSpot(gray,w,h,40,40,12));
+        for (int y=36;y<47;y++) Arrays.fill(gray,y*w+31,y*w+48,(byte)40);
+        assertFalse(OmrScoreInterpreter.continuousShaftSpot(gray,w,h,40,40,12));
+    }
+
+    @Test public void shortRuleMarkMustBeDetachedAboveAndBelow() {
+        for (int y=36;y<=44;y++) Arrays.fill(gray,y*w+34,y*w+46,(byte)40);
+        assertTrue(OmrScoreInterpreter.detachedSpotInk(gray,w,40,40,12));
+        for (int y=24;y<=39;y++) gray[y*w+44]=20;
+        assertFalse(OmrScoreInterpreter.detachedSpotInk(gray,w,40,40,12));
+    }
+
+    @Test public void bareDownstrokeCannotHaveAnOuterRail() {
+        byte[] labels = new byte[w*h];
+        for (int y=20;y<50;y++) Arrays.fill(gray,y*w+39,y*w+42,(byte)40);
+        for (int y=47;y<=49;y++) {
+            Arrays.fill(gray,y*w+14,y*w+66,(byte)40);
+            Arrays.fill(labels,y*w+14,y*w+66,OmrMeasurePostProcessor.STAFF);
+        }
+        byte[] raw=gray.clone();
+        assertTrue(OmrScoreInterpreter.bareCrossingEnd(labels,gray,raw,w,h,40,50,12));
+        for (int y=42;y<50;y++) Arrays.fill(raw,y*w+40,y*w+64,(byte)40);
+        assertFalse(OmrScoreInterpreter.bareCrossingEnd(labels,gray,raw,w,h,40,50,12));
+    }
 }
