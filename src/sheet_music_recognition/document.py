@@ -599,11 +599,15 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
             page = recognize(image, 1, annotations[0] if annotations is not None else None, True)
             accept(page, 1, 1, 1)
 
+    # A numeric decode default is not a declaration. Preserve this distinction
+    # even when a user chose the same values or a bound predecessor supplied them.
+    defaults = [name for name, implicit in (("key", allow_key), ("meter", allow_meter)) if implicit]
     return retain_staff_layout(resolve_boundary_ties({
         "schemaVersion": 1,
         "inputName": source.name,
         "initialBpm": bpm,
         "initialMeter": initial_meter,
+        "implicitSignatureDefaults": defaults,
         "initialKeyFifths": initial_key,
         "pages": resolve_document_clefs(results, initial_key),
     }))

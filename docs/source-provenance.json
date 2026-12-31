@@ -3262,21 +3262,23 @@
       "standalone_path": "src/sheet_music_recognition/signature_context.py",
       "license": "Apache-2.0",
       "origin": "Original signature continuity and logical staff regression coverage.",
-      "standalone_sha256": "f126f17c20cfb2bdcdde8da49637aaf2bd50eddad882908afa4526ad7c80d3db",
-      "standalone_normalized_sha256": "f126f17c20cfb2bdcdde8da49637aaf2bd50eddad882908afa4526ad7c80d3db",
+      "standalone_sha256": "d2128f054f361f7ffcd31b39565279981e8598a77a7439f8d2f2e5315bd01a0a",
+      "standalone_normalized_sha256": "d2128f054f361f7ffcd31b39565279981e8598a77a7439f8d2f2e5315bd01a0a",
       "reviewed_app_commit": "89bf85562f33cf178f054a7a958131a6a3dfebe2",
-      "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks."
+      "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
+      "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display."
     },
     "src/sheet_music_recognition/document.py": {
       "standalone_path": "src/sheet_music_recognition/document.py",
       "license": "Apache-2.0",
       "origin": "Original signature continuity and logical staff regression coverage.",
-      "standalone_sha256": "d361f848861e9be1ecbb354476a06662da7cc64526d9bc75b23017402949a163",
-      "standalone_normalized_sha256": "d361f848861e9be1ecbb354476a06662da7cc64526d9bc75b23017402949a163",
+      "standalone_sha256": "a2c4d79bc4dd727c467d03be95069e7e4672cc9eab4cf26138db3188b74cb30e",
+      "standalone_normalized_sha256": "a2c4d79bc4dd727c467d03be95069e7e4672cc9eab4cf26138db3188b74cb30e",
       "reviewed_app_commit": "89bf85562f33cf178f054a7a958131a6a3dfebe2",
       "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
       "selection_review": "Standalone PDF selection uses empty annotations for omitted predecessor images to avoid leaking caller words or meters. Preserve annotated sequences, axis-specific defaults and existing visual proof requirements.",
-      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently."
+      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently.",
+      "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display."
     },
     "src/sheet_music_recognition/clef_continuity.py": {
       "standalone_path": "src/sheet_music_recognition/clef_continuity.py",
@@ -4040,12 +4042,13 @@
       "license": "Apache-2.0",
       "source_sha256": "b4c3741a1c39f9682039c783d2c45539dd62f0e6c809eba11fe176928ff82b13",
       "source_normalized_sha256": "b4c3741a1c39f9682039c783d2c45539dd62f0e6c809eba11fe176928ff82b13",
-      "standalone_sha256": "49651949e8b683dc84bc6d2ba75e1c2dc0f707b959e3211e4f8de7ce1d6780c1",
-      "standalone_normalized_sha256": "49651949e8b683dc84bc6d2ba75e1c2dc0f707b959e3211e4f8de7ce1d6780c1",
+      "standalone_sha256": "9df7af1741173bfac8110a4113d3caa68d98eee23b26ef412f3fe6672aa049f7",
+      "standalone_normalized_sha256": "9df7af1741173bfac8110a4113d3caa68d98eee23b26ef412f3fe6672aa049f7",
       "review_note": "Both original regressions distinguish strongly witnessed restatements from missing, contrary or disputed source evidence.",
       "reviewed_app_commit": "66f47cd3d76d60ac765c9cc415a4f93147c214b6",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
-      "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol."
+      "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
+      "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display."
     },
     "finish-meter-evidence.java.inc": {
       "source_path": "tools/guide-sources/fragments/finish-meter-evidence.java.inc",
@@ -18262,7 +18265,7 @@
       "reviewed_sha256": "9141cf2501e2a7a3e8f8421680c70be4ae5d9161ce9b5ce52244bf0eabb19e4a",
       "review_note": "Standalone restores a terminal Segno or Coda only at the next contiguous printed and physically bound page opening. Android joins directions by measure offset before writing destinations. Simile handling is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "ff5c914c7f6e6005f364c81af104c513dfb471383b7781bdf5d29c1cf85dc2b5",
+      "standalone_sha256": "80df6c98c9c15e95e372153c64b6629cd645b571efbc63666ca0829d4e05b4c4",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -18274,7 +18277,7 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "ff5c914c7f6e6005f364c81af104c513dfb471383b7781bdf5d29c1cf85dc2b5",
+      "standalone_normalized_sha256": "80df6c98c9c15e95e372153c64b6629cd645b571efbc63666ca0829d4e05b4c4",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
@@ -18295,7 +18298,8 @@
       "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
       "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
       "entrance_caption_review": "Use an evidence-bound printed voice caption for display only on verified piano to vocal roster expansion.",
-      "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition."
+      "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition.",
+      "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -36439,11 +36443,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "e4d88aa5ca6ae8ad7aeb2cb5690c3e4054792aecc03c25c77e1150551dba1344",
-      "source_normalized_sha256": "e4d88aa5ca6ae8ad7aeb2cb5690c3e4054792aecc03c25c77e1150551dba1344",
+      "source_sha256": "8431c539ce227239fd3f962528bad267c5f391be6b0477ab28a1ef796e23cf49",
+      "source_normalized_sha256": "8431c539ce227239fd3f962528bad267c5f391be6b0477ab28a1ef796e23cf49",
       "standalone_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
       "standalone_normalized_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
-      "reviewed_app_commit": "85df2f2b8426ef19490cab2446dc622d83c85b30",
+      "reviewed_app_commit": "24359e74b1b5d93d7d61ac9edbf88c5409b31af9",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Retained two-staff MusicXML uses the playback written register for unknown pitched clefs and emits that effective display clef without touching source ownership. Standalone already writes from each typed event pitch with a distinct display-clef fallback.",
       "accuracy_review": "Collapsed treble export uses the playback register for unresolved pitched heads without asserting a source clef. Standalone already uses the retained typed event pitch. The paired XML writers reject disputed effective key or meter ownership for physical fragments of a joined bar, regardless of input order. Identical restatements and later independent owners stay valid. The voice-evidence module is unchanged.",
@@ -36458,7 +36462,8 @@
       "upstream_ownership_review": "App translates compact bars through the physical-to-written mapping before its joined export. Standalone staff_layout.py and musicxml.py use the original pages and their retained logical owners.",
       "notation_review": "Preserve the written cut or common time symbol only with corroborated optical evidence and the matching numeric meter.",
       "signature_dynamic_review": "Resolve piano dynamics by logical staff across roster changes and keep conflicting signature evidence independent per axis.",
-      "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition. Reader changes are in musicxml.py and part_pitch.py. The voice evidence adapter is unchanged."
+      "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition. Reader changes are in musicxml.py and part_pitch.py. The voice evidence adapter is unchanged.",
+      "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",

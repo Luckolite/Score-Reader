@@ -479,6 +479,12 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     printed_octaves = []
     offset = 0
     from .signature_context import openings
+    # Older guides cannot distinguish explicit defaults from inferred fallback.
+    # Preserve their export contract. New guides carry each axis independently.
+    implicit = document.get('implicitSignatureDefaults', ())
+    evidence = (openings(document['pages'], None if 'key' in implicit else key_fifths,
+                         None if 'meter' in implicit else meter, evidence_only=True)
+                if implicit else None)
     from .part_pitch import intervals, notation
     part_maps = [intervals(page) for page in document['pages']]
     from . import _mixed_staff_layout
@@ -494,6 +500,10 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     previous_number = 0
     for page_index, (page, current_key, current_meter) in enumerate(openings(document['pages'], key_fifths, meter)):
         score = page['score']
+        if evidence is not None:
+            _, checked_key, checked_meter = next(evidence)
+        else:
+            checked_key, checked_meter = current_key, current_meter
         # Even without a tempo map, a printed restart closes the previous arrangement.
         # Match ScorePageTimeline.restart: equal numbers and forward jumps alone do not.
         number = score.get('firstMeasureNumber', 0)
@@ -570,12 +580,13 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             if length <= 0:
                 raise ValueError('MusicXML measure duration must be positive')
             if index in keys:
-                current_key = keys[index]['fifths']
+                current_key = checked_key = keys[index]['fifths']
             if index in meters:
                 change = meters[index]
-                current_meter = (change['numerator'], change['denominator'])
+                current_meter = checked_meter = (change['numerator'], change['denominator'])
             bar = dict(start=offset+local_start, length=length, meter=current_meter, key=current_key,
                        sourcePageIndex=page_index, sourceBar=index, systemBreak=index in systems,
+                       provisionalKey=checked_key != current_key, provisionalMeter=checked_meter != current_meter,
                        printedMeter=index in printed_meters, timeSymbol=printed_meters.get(index),
                        octaveReturn=index in octave_returns,
                        endingStart=ending_starts.get(index), endingStop=ending_stops.get(index+1),
@@ -1778,6 +1789,9 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         c.get('measureIndex') == 0 for c in first_score.get('meterChanges', []))
     known_key = 'initialKeyFifths' in document or any(
         c.get('measureIndex') == 0 for c in first_score.get('keyChanges', []))
+    if evidence is not None and bars:
+        known_meter = not bars[0]['provisionalMeter']
+        known_key = not bars[0]['provisionalKey']
     part_nodes = {note: part for part in root.findall('part') for note in part.iter('note')}
     exported_slur_parts = {owner: part_nodes.get(note) for owner, note in slur_attacks.items()}
     retained_slurs = slur_export.classify(retained_slurs, document['pages'], events,
@@ -1803,11 +1817,19 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             bar = bars[i]
             # Spelling needs the active key in each measure. Once staff joining
             # and spelling are complete, MusicXML carries both signatures forward.
+            attributes = measure.find('attributes')
+            # Retain effective values for interchange and playback without
+            # drawing an unproved signature over the printed music.
+            if bar['provisionalKey']:
+                attributes.find('key').set('print-object', 'no')
+            if bar['provisionalMeter']:
+                attributes.find('time').set('print-object', 'no')
             if i:
-                attributes = measure.find('attributes')
-                if active_key == previous_key:
+                prior = bars[i - 1]
+                if active_key == previous_key and bar['provisionalKey'] == prior['provisionalKey']:
                     attributes.remove(attributes.find('key'))
-                if not bar['printedMeter'] and tuple(bar['meter']) == tuple(bars[i-1]['meter']):
+                if (not bar['printedMeter'] and tuple(bar['meter']) == tuple(prior['meter'])
+                        and bar['provisionalMeter'] == prior['provisionalMeter']):
                     attributes.remove(attributes.find('time'))
             previous_key = active_key
             left = measure.find("barline[@location='left']")

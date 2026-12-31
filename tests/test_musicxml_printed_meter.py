@@ -84,3 +84,45 @@ class PrintedMeterMusicXmlTest(TestCase):
             time = ElementTree.parse(path).find('part/measure/attributes/time')
             self.assertEqual(('2', '2'), (time.findtext('beats'), time.findtext('beat-type')))
             self.assertIsNone(time.get('symbol'))
+
+    def test_document_defaults_keep_clock_but_need_independent_signature_proof(self):
+        from unittest.mock import Mock, patch
+        from PIL import Image
+        from sheet_music_recognition.document import interpret_document
+        from sheet_music_recognition import slur_export
+
+        def decode(image, *, key_fifths, meter, **kwargs):
+            return dict(score=dict(measures=[{}], notes=[]), measureBeats=[4],
+                        initialKeyFifths=key_fifths, initialMeter=list(meter),
+                        events=[dict(startBeat=0, durationBeats=4, midi=60)])
+
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / 'page.png'
+            Image.new('L', (16, 16), 255).save(source)
+            path = Path(folder) / 'selection.musicxml'
+            for explicit in ({}, {'key_fifths': 0}, {'meter': (4, 4)}, {'meter': (4, 4), 'key_fifths': 0}):
+                with self.subTest(options=explicit):
+                    doc = interpret_document(Mock(interpret=decode), source, width=2048, **explicit)
+                    self.assertEqual((0, [4, 4]), (doc['initialKeyFifths'], doc['initialMeter']))
+                    with patch.object(slur_export, 'classify', wraps=slur_export.classify) as review:
+                        write_musicxml(doc, path)
+                        self.assertEqual(len(explicit) == 2, review.call_args.args[4])
+                    attributes = ElementTree.parse(path).find('part/measure/attributes')
+                    for field, tag in [('meter', 'time'), ('key_fifths', 'key')]:
+                        self.assertEqual(None if field in explicit else 'no',
+                                         attributes.find(tag).get('print-object'))
+
+    def test_equal_written_values_end_provisional_display_and_old_guides_keep_their_contract(self):
+        score = dict(measures=[{}, {}], meterChanges=[dict(measureIndex=1, numerator=4, denominator=4)],
+                     keyChanges=[dict(measureIndex=1, fifths=0)])
+        page = dict(score=score, measureBeats=[4, 4],
+                    events=[dict(startBeat=0, durationBeats=4, midi=60)])
+        doc = dict(pages=[page], initialKeyFifths=0, initialMeter=[4, 4])
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'selection.musicxml'
+            for legacy in (True, False):
+                write_musicxml(doc if legacy else dict(doc, implicitSignatureDefaults=['key', 'meter']), path)
+                for tag in ('key', 'time'):
+                    nodes = ElementTree.parse(path).findall('part/measure/attributes/' + tag)
+                    self.assertEqual([None] if legacy else ['no', None],
+                                     [node.get('print-object') for node in nodes])

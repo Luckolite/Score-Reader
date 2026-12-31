@@ -196,12 +196,13 @@ def _bound_opening_context(page):
     return result
 
 
-def openings(pages, key, meter=None, *, page_keys=False):
+def openings(pages, key, meter=None, *, page_keys=False, evidence_only=False):
     inferred = None
     # The first selected page may have replaced document defaults with a proved
     # predecessor. Only zero fifths and the default 4/4 permit that substitution.
     first = _bound_opening_context(pages[0]) if pages else {}
-    defaults = (0 if 'keyFifths' in first else key, (4, 4) if 'meter' in first else meter)
+    defaults = (key, meter) if evidence_only else (
+        0 if 'keyFifths' in first else key, (4, 4) if 'meter' in first else meter)
     for i, page in enumerate(pages):
         if page_keys:
             key = page.get('initialKeyFifths', key)
@@ -219,7 +220,7 @@ def openings(pages, key, meter=None, *, page_keys=False):
                 # fallback. It is not evidence of an optical declaration.
                 origin = _page_origin(following)
                 document = origin.get('documentSha256')
-                if ('openingSignatureContext' not in following and _digest(document)
+                if (not evidence_only and 'openingSignatureContext' not in following and _digest(document)
                         and document == _page_origin(page).get('documentSha256')
                         and type(origin.get('physicalPageIndex')) is int
                         and following.get('sourcePage') == origin['physicalPageIndex'] + 1):
