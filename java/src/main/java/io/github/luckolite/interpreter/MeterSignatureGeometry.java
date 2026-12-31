@@ -440,8 +440,7 @@ final class MeterSignatureGeometry {
             if (claimed.contains(i)) continue;
             var prior = i == 0 ? null : measures.get(i - 1);
             boolean wrapped = prior != null && bar.top() < prior.bottom();
-            if (wrapped && (bar.right() >= prior.left() || bar.top() <= prior.top()
-                    || bar.bottom() <= prior.bottom())) continue;
+            if (wrapped && !bar.startsSystemAfter(prior)) continue;
             float gap = (bar.bottom() - bar.top()) * height / 8.2f;
             float edge = bar.left() * width;
             float lead = first[i] * (bar.right() - bar.left()) * width;

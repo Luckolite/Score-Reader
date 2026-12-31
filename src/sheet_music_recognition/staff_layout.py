@@ -8,21 +8,25 @@ from . import _mixed_staff_layout, grand_staff_export
 from .navigation import _bound_source_adjacent, _digest, _page_origin
 
 
+def starts_system_after(previous, current):
+    """A full leftward return can separate rows whose tilted ends overlap."""
+    a, b = previous.get('top'), previous.get('bottom')
+    c, d = current.get('top'), current.get('bottom')
+    if not (all(type(x) in (float, int) for x in (a, b, c, d)) and 0 <= a < b <= 1 and 0 <= c < d <= 1):
+        return False
+    if b < c:
+        return True
+    edges = current.get('left'), current.get('right'), previous.get('left'), previous.get('right')
+    return (all(type(x) in (float, int) for x in edges)
+            and 0 <= edges[0] < edges[1] < edges[2] < edges[3] <= 1
+            and a < c and b < d and (c - a) + (d - b) > .1 * ((d - c) + (b - a)))
+
+
 def system_breaks(score, count):
     regions = score.get('measures') or ()
     if len(regions) != count:
         return set()
-    result = set()
-    previous = None
-    for i, region in enumerate(regions):
-        top, bottom = region.get('top'), region.get('bottom')
-        if not (type(top) in (float, int) and type(bottom) in (float, int) and 0 <= top < bottom <= 1):
-            previous = None
-            continue
-        if previous is not None and previous < top:
-            result.add(i)
-        previous = bottom
-    return result
+    return {i for i in range(1, count) if starts_system_after(regions[i-1], regions[i])}
 
 
 _FIELD = 'logicalStaffLayout'

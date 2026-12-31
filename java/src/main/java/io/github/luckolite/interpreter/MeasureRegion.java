@@ -8,6 +8,19 @@ import java.util.function.BiPredicate;
 
 /** Normalized page geometry and optional proved short-cadence length. */
 public record MeasureRegion(float left, float right, float top, float bottom, int cadenceQuarterBeats) {
+    /** On a tilted sheet the left end of a new system may be higher than
+     * the right end of the previous one. Require a complete horizontal
+     * return and a downward shift of both edges beyond small box jitter. */
+    boolean startsSystemAfter(MeasureRegion previous) {
+        if (top > previous.bottom) return true;
+        return 0 <= left && left < right && right < previous.left
+                && previous.left < previous.right && previous.right <= 1
+                && 0 <= previous.top && previous.top < previous.bottom && previous.bottom < bottom
+                && previous.top < top && top < bottom && bottom <= 1
+                && (top - previous.top) + (bottom - previous.bottom)
+                        > .1f * ((bottom - top) + (previous.bottom - previous.top));
+    }
+
     static final int MAX_CADENCE_QUARTER_BEATS = 3;
 
     public MeasureRegion(float left, float right, float top, float bottom) {

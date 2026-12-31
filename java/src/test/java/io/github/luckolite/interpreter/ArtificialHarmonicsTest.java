@@ -427,6 +427,15 @@ public class ArtificialHarmonicsTest {
         var notes = List.of(stopped);
         var measures = List.of(new MeasureRegion(0, 1, 0, 1));
         var staffs = List.of(new PlayingTechniqueDetector.Staff(stoppedY - 4 * gap, stoppedY, gap, 0, 1));
+        var quarter = stopped.withBeamAndStem(0,1,1).withArticulations(NoteOrnament.withTremolo(0,2));
+        var measured = List.of(quarter);
+        byte[] corrected = prepared.clone(), plain = original.clone();
+        for (int row = stoppedY - 44; row <= stoppedY; row++)
+            corrected[row * width + x + 12] = plain[row * width + x + 12] = 0;
+        assertEquals(measured, ArtificialHarmonics.apply(symbols, corrected, plain, width, height,
+                measures, measured, staffs));
+        assertEquals(2, ArtificialHarmonics.apply(symbols, corrected, corrected.clone(), width, height,
+                measures, measured, staffs).get(0).octaveShift());
         assertTrue(ArtificialHarmonics.symbolDiamond(symbols, prepared, width, height, x, touchY, gap));
         assertFalse(ArtificialHarmonics.diamond(prepared, width, height, x, touchY, gap));
         assertEquals(notes, ArtificialHarmonics.apply(symbols, prepared, original, width, height, measures, notes, staffs));

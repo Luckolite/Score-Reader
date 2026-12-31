@@ -449,6 +449,13 @@ final class ArtificialHarmonics {
                             && n.stemDirection() != 0
                             && joinedQuarterStem(gray, w, h, x, y, gap, n.stemDirection())
                             && quarterTouchDiamond(labels, gray, w, h, x, y, gap);
+            // The cuts on a measured tremolo can enclose a false diamond
+            // after contrast correction. Confirm an otherwise unlabelled
+            // quarter touch independently on the original shaft.
+            if (joinedQuarterTouch && NoteOrnament.tremoloBeams(n.articulations()) > 0
+                    && original != null && original != gray && original.length == gray.length
+                    && !(joinedQuarterStem(original, w, h, x, y, gap, n.stemDirection())
+                            && quarterTouchDiamond(labels, original, w, h, x, y, gap))) continue;
             boolean joinedHalfTouch = pairedTouch == null && n.beamCount() == 0
                     && n.staffCount() == 1 && n.stemDirection() != 0
                     && n.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_HALF

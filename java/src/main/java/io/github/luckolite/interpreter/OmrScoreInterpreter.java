@@ -5586,6 +5586,7 @@ final class OmrScoreInterpreter {
                         .thenComparingDouble(note -> note.event.positionInMeasure())
                         .thenComparingInt(note -> note.event.staffIndex())
                         .thenComparingInt(note -> note.event.staffStep()));
+        alignInclinedShafts(detected, separateAttacks, labels, gray, annotationGray, width, height);
         confirmLevelBeams(detected, gray, annotationGray, width, height);
         resolveEnsembleFragments(detected, measures, labels, annotationGray, width, height);
         resolveMixedEndings(detected, labels, gray, annotationGray, width, height, knownDownstems);
@@ -89649,6 +89650,55 @@ final class OmrScoreInterpreter {
     // A partially erased shaft can leave its low member looking like an
     // independent quarter. Resolve the attack before searching for silence.
     private record BentThird(int high, int low, int centerStep, float gap, DyadShaft stem) {}
+
+    // Perspective can move two heads on one shaft beyond the onset
+    // tolerance in a narrow bar. Retain the physical centres for later
+    // optical tests, but use the upper attack after proving that shaft.
+    private static void alignInclinedShafts(List<DetectedNote> notes, Map<Component,Component> separate,
+            byte[] labels, byte[] ink, byte[] raw, int w, int h) {
+        if (ink == raw || !sameRaster(ink,raw) || !sameRaster(labels,ink) || ink.length != (long)w*h) return;
+        for (int i=0; i+1<notes.size(); i++) {
+            var a = notes.get(i);
+            var b = notes.get(i+1);
+            float delta = b.event.positionInMeasure()-a.event.positionInMeasure();
+            if (delta <= ScoreNoteTiming.SAME_ONSET_POSITION || delta > .035f
+                    || a.event.measureIndex() != b.event.measureIndex()
+                    || a.event.staffCount() != 1 || b.event.staffCount() != 1
+                    || !plainStemMember(a.event) || !plainStemMember(b.event)
+                    || a.event.beamCount() != b.event.beamCount()
+                    || a.event.unbeamedDurationBeats() != b.event.unbeamedDurationBeats()
+                    || a.event.boundaryTies() != 0 || b.event.boundaryTies() != 0
+                    || separate != null && (separate.containsKey(a.head) || separate.containsKey(b.head))) continue;
+            var upper = a.head.centerY < b.head.centerY ? a : b;
+            var lower = upper == a ? b : a;
+            var top = upper.head;
+            var low = lower.head;
+            int steps = upper.event.staffStep() - lower.event.staffStep();
+            if (steps < 2 || steps > 5) continue;
+            float rise = low.centerY-top.centerY, gap = 2*rise/steps;
+            float skew = top.centerX-low.centerX;
+            if (gap < 9 || gap > 26 || Math.abs(skew) > .3f*gap || Math.abs(skew) < .1f*gap
+                    || Math.abs(top.maxX-top.minX+1-1.4f*gap) > .28f*gap
+                    || Math.abs(low.maxX-low.minX+1-1.4f*gap) > .28f*gap
+                    || top.area < .55f*gap*gap || low.area < .55f*gap*gap
+                    || i > 0 && notes.get(i-1).event.measureIndex() == a.event.measureIndex()
+                        && a.head.centerX - notes.get(i-1).head.centerX < .75f*gap
+                    || i+2 < notes.size() && notes.get(i+2).event.measureIndex() == b.event.measureIndex()
+                        && notes.get(i+2).head.centerX - b.head.centerX < .75f*gap
+                    || attachedStemReach(labels,w,h,low,gap,false) >= .5f*gap) continue;
+            int cuts = NoteOrnament.tremoloBeams(upper.event.articulations());
+            if (cuts != NoteOrnament.tremoloBeams(lower.event.articulations())
+                    || (cuts == 0 ? upper.event.beamCount() < 1 || upper.event.beamCount() > 2
+                            || attachedStemReach(labels,w,h,top,gap,true) < gap
+                            : upper.event.beamCount() != 0 || cuts != 2)) continue;
+            var shaft = fittedDyadShaft(ink,raw,w,h,top,low,gap,32,3f);
+            if (shaft == null || Math.abs(shaft.lean) < .05f || Math.abs(skew-shaft.lean*rise) > .08f*gap)
+                continue;
+            notes.set(upper == a ? i+1 : i, new DetectedNote(
+                    lower.event.withPositionInMeasure(upper.event.positionInMeasure()),low,lower.staffGap));
+            i++;
+        }
+    }
 
     // A skewed cut through one chord mask can put its two centroids on
     // different attack columns. Resolve their common shaft and pitch frame

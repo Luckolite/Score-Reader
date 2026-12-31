@@ -234,6 +234,7 @@ def _confirmed(pages, opening, *, entry=False):
     """Verify repeated source names against their own system and staff anchors."""
     if not (pages[0]['score'].get('clockContextSource') or {}).get('partWords'):
         return {}
+    from .staff_layout import starts_system_after
     count = 4 if entry else pages[0]['score']['notes'][0]['staffCount']
     if not 3 <= count <= 16 or all(i in opening for i in range(count)):
         return {}
@@ -287,7 +288,8 @@ def _confirmed(pages, opening, *, entry=False):
         for _, words in sorted(systems.items()):
             words.sort(key=lambda w: w['bounds']['top'])
             end = words[0]['measureAfterLast']
-            if entry and start and score['measures'][start]['top'] <= score['measures'][start-1]['bottom']:
+            if entry and start and (start >= len(score['measures']) or not starts_system_after(
+                    score['measures'][start-1], score['measures'][start])):
                 return {}
             if (entry and len(words) not in (3, 4)
                     or not entry and len(words) != count or not start < end <= len(score['measures'])

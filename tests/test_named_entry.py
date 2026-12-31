@@ -47,6 +47,25 @@ def entry():
 
 
 class NamedEntryTest(unittest.TestCase):
+    def test_tilted_system_returns_keep_named_parts_and_printed_breaks(self):
+        from sheet_music_recognition.staff_layout import system_breaks
+        page = entry()
+        bars = page['score']['measures']
+        bars[0].update(left=.58, right=.94, bottom=.36)
+        bars[1].update(right=.52)
+        self.assertEqual({1, 2}, system_breaks(page['score'], 3))
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'tilt.musicxml'
+            musicxml.write_musicxml(dict(pages=[page]), path)
+            xml = ET.parse(path)
+        self.assertEqual(['Flute', 'Violin', 'Viola', 'Cello'], [e.text for e in xml.findall('.//part-name')])
+        for part in xml.findall('part'):
+            self.assertEqual('yes', part.findall('measure')[1].find('print').get('new-system'))
+        for change in (dict(right=.6), dict(top=.02), dict(top=.021, bottom=.361), dict(left=None)):
+            with self.subTest(change=change):
+                changed = [bars[0], dict(bars[1], **change)]
+                self.assertFalse(system_breaks(dict(measures=changed), 2))
+
     def test_repeated_upper_caption_preserves_all_existing_staff_owners(self):
         p = entry()
         before = deepcopy(p)
