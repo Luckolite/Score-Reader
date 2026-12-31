@@ -813,4 +813,70 @@ public final class RegisteredDyadRestTest {
             Arrays.fill(raw, y * W + 80, y * W + 85, (byte) 255);
         assertTrue(alternating(steps, false, List.of(), 0).isEmpty());
     }
+
+    private List<?> bracketed(boolean upperTie, boolean lowerTie, List<ScoreNoteEvent> notes,
+            int shaftTop, boolean erase) throws Exception {
+        Arrays.fill(gray, (byte)255);
+        for (int y = 38; y <= 86; y += GAP) Arrays.fill(gray, y * W, (y + 1) * W, (byte)0);
+        rest(gray, 24, Y);
+        for (int y = shaftTop; y <= 92; y++) gray[y * W + 66] = 0;
+        for (int y = 47; y < 73; y++) {
+            int span = y < 52 ? 1 : y < 57 || y > 64 ? 4 : 2;
+            Arrays.fill(gray, y * W + 121 - span, y * W + 122 + span, (byte)0);
+        }
+        System.arraycopy(gray, 0, raw, 0, gray.length);
+        if (erase) for (int y = 65; y <= 85; y++)
+            Arrays.fill(raw, y * W + 13, y * W + 33, (byte)255);
+        var group = new java.util.ArrayList<>(List.of(candidate(60,74,2,1,upperTie),
+                candidate(60,92,-1,1,lowerTie)));
+        var event = group.get(0).getClass().getDeclaredMethod("event");
+        event.setAccessible(true);
+        notes.clear();
+        for (var n : group) notes.add((ScoreNoteEvent)event.invoke(n));
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("restsAroundFlaggedDyads",
+                List.class, List.class, List.class, List.class, CompactRestArbitration.class,
+                java.util.Map.class, List.class, byte[].class, byte[].class, int.class, int.class,
+                java.util.Map.class);
+        method.setAccessible(true);
+        var prior = List.of(new ScoreRestEvent(0,121f/W,62f/H,.26f,0,1,1));
+        int width = W + 60;
+        var padded = new byte[width * H];
+        var second = new byte[width * H];
+        Arrays.fill(padded, (byte)255);
+        Arrays.fill(second, (byte)255);
+        for (int y = 0; y < H; y++) {
+            System.arraycopy(gray, y * W, padded, y * width, W);
+            System.arraycopy(raw, y * W, second, y * width, W);
+        }
+        return (List<?>)method.invoke(null, prior, notes, group, List.of(), CompactRestArbitration.empty(),
+                java.util.Map.of(), List.of(new MeasureRegion(0,W/(float)width,0,1)), padded, second, width, H, new java.util.IdentityHashMap<>());
+    }
+
+    @Test public void shortShaftNeedsTwoPrintedRestProfiles() throws Exception {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        assertEquals(2, bracketed(false,false,notes,48,false).size());
+        assertEquals(1, bracketed(false,false,notes,48,true).size());
+        assertEquals(1, bracketed(false,false,notes,61,false).size());
+    }
+
+    @Test public void pairedContinuationsNeedAnUnbrokenVoice() throws Exception {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        assertEquals(1, bracketed(true,true,notes,40,true).size());
+        assertTrue(notes.stream().allMatch(ScoreNoteEvent::tiedFromPrevious));
+        assertEquals(1, bracketed(true,false,notes,40,false).size());
+        assertTrue(notes.get(0).tiedFromPrevious());
+        assertEquals(2, bracketed(true,true,notes,40,false).size());
+        assertFalse(notes.stream().anyMatch(ScoreNoteEvent::tiedFromPrevious));
+    }
+
+    @Test public void slopingRestFrameBelongsOnlyToTheVerifiedPair() {
+        var opening = new ScoreRestEvent(0, .10f, .46f, .08f, 0, 1, .5);
+        var ending = new ScoreRestEvent(0, .90f, .60f, .12f, 0, 1, 1);
+        var frame = new OmrScoreInterpreter.DyadRestPlacement(opening, ending, 50, 50, .19f, 10, 0, 200);
+        assertFalse(WrittenRestAttackOwnership.restSharesStemVoice(60, 30, 10, -1));
+        assertTrue(frame.sharesVoice(opening, 100, -1));
+        assertTrue(frame.sharesVoice(ending, 100, -1));
+        assertFalse(frame.sharesVoice(ending, 100, 1));
+        assertFalse(frame.sharesVoice(new ScoreRestEvent(0, .10f, .46f, .08f, 0, 1, .5), 100, -1));
+    }
 }

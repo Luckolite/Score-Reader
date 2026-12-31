@@ -6217,8 +6217,9 @@ final class OmrScoreInterpreter {
                 rests, result, measures, restStaffs, gray, annotationGray, width, height);
         rests = RepeatedPianoRestAliases.remove(
                 rests, measures, restStaffs, gray, annotationGray, width, height);
+        var dyadRestFrames = new IdentityHashMap<Component, DyadRestPlacement>();
         rests = openingDyadRests(rests, result, joined, heads, restOwnership, accidentalCarryOwners,
-                measures, labels, gray, annotationGray, width, height);
+                measures, labels, gray, annotationGray, width, height, dyadRestFrames);
         rests = RawBeamedTwoBulbRests.recoverBarlineSixteenths(
                 rests, result, measures, gray, annotationGray, width, height);
         rests = RawBeamedTwoBulbRests.recoverCompactBeamRests(
@@ -6293,6 +6294,7 @@ final class OmrScoreInterpreter {
                             ? new float[] {restOwner.bottom, restOwner.gap}
                             : restOwner.pitchTrack.at(note.head.centerX);
             float restMiddle = restFrame[0] - 2 * restFrame[1];
+            var dyadFrame = dyadRestFrames.isEmpty() ? null : dyadRestFrames.get(note.head);
             int[] voiceStem = attachedRawStem(gray, width, height, note.head, note.staffGap);
             int voiceDirection = voiceStem == null ? 0 : voiceStem[2];
             float next = 1.01f;
@@ -6322,6 +6324,7 @@ final class OmrScoreInterpreter {
                                         restMiddle,
                                         note.staffGap,
                                         voiceDirection)
+                                || dyadFrame != null && dyadFrame.sharesVoice(rest, height, voiceDirection)
                                 || BeamedRestVoice.owns(
                                         rest,
                                         event,
@@ -6360,11 +6363,12 @@ final class OmrScoreInterpreter {
                     if (rest.measureIndex() == event.measureIndex()
                             && rest.staffIndex() == event.staffIndex()
                             && rest.staffCount() == event.staffCount()
-                            && WrittenRestAttackOwnership.restSharesStemVoice(
+                            && (WrittenRestAttackOwnership.restSharesStemVoice(
                                     rest.pageY() * height,
                                     restMiddle,
                                     note.staffGap,
                                     voiceDirection)
+                                    || dyadFrame != null && dyadFrame.sharesVoice(rest, height, voiceDirection))
                             && rest.positionInMeasure() < event.positionInMeasure()
                             && WrittenRestAttackOwnership.restIsSeparateAttack(
                                     rest,
@@ -16486,10 +16490,39 @@ final class OmrScoreInterpreter {
                 printed.get(c).head, printed.get(d).head, gap, level == 1, 32) == level ? split : -1;
     }
 
+    private record ChordRestFrame(float middle, float gap, float slope) {}
+
+    private static ChordRestFrame chordRestFrame(byte[] gray, byte[] raw, int w, int h,
+            float x, float bottom, float gap, float left, float right) {
+        var a = PrintedDirectionStaff.printedRules(gray, w, h, x, bottom, gap);
+        var b = PrintedDirectionStaff.printedRules(raw, w, h, x, bottom, gap);
+        if (a == null || b == null || Math.abs(a[0] - b[0]) > .18f * gap
+                || Math.abs(a[1] - b[1]) > .07f * gap || Math.abs(a[1] - gap) > .15f * gap) return null;
+        float g = a[1], middle = a[0] - 2 * g;
+        float tilt = 0;
+        int sides = 0;
+        for (int side = -1; side <= 1; side += 2) {
+            float dx = side * 3 * g;
+            if (x + dx < left || x + dx > right) continue;
+            var c = PrintedDirectionStaff.printedRules(gray, w, h, x + dx, a[0], g);
+            var d = PrintedDirectionStaff.printedRules(raw, w, h, x + dx, a[0], g);
+            if (c == null || d == null) continue;
+            float y = c[0] - 2 * c[1], z = d[0] - 2 * d[1];
+            if (Math.abs(y - z) > .18f * g || Math.abs(c[1] - g) > .08f * g
+                    || Math.abs(d[1] - g) > .08f * g) return null;
+            float slope = ((y + z) * .5f - middle) / dx;
+            if (Math.abs(slope) > .20f || sides > 0 && Math.abs(slope - tilt) > .10f) return null;
+            tilt += slope;
+            sides++;
+        }
+        return sides == 0 ? null : new ChordRestFrame(middle, g, tilt / sides);
+    }
+
     private static List<ScoreRestEvent> restsAroundFlaggedDyads(List<ScoreRestEvent> rests,
             List<ScoreNoteEvent> notes, List<DetectedNote> joined, List<Component> heads,
             CompactRestArbitration ownership, Map<Component, Component> carries,
-            List<MeasureRegion> bars, byte[] gray, byte[] raw, int w, int h) {
+            List<MeasureRegion> bars, byte[] gray, byte[] raw, int w, int h,
+            Map<Component, DyadRestPlacement> dyadRestFrames) {
         if (gray == raw || !sameRaster(gray, raw) || gray.length != (long) w * h || joined.size() != notes.size())
             return rests;
         List<ScoreRestEvent> changed = null;
@@ -16502,13 +16535,18 @@ final class OmrScoreInterpreter {
             int b = a == start ? a + 1 : start;
             var u = notes.get(a); var l = notes.get(b);
             var top = joined.get(a).head; var low = joined.get(b).head;
+            // An opening rest interrupts both apparent continuations. Only reconsider the complete stack with an existing
+            // closing rest and independent visual proof of both rests below.
+            boolean tied = u.tiedFromPrevious() || l.tiedFromPrevious();
+            if (tied && (end - start != 2 || !u.tiedFromPrevious() || !l.tiedFromPrevious()
+                    || u.beamCount() != 1)) continue;
             int steps = u.staffStep() - l.staffStep();
             if (steps < 2 || steps > 6 || u.positionInMeasure() < .29f || u.positionInMeasure() > .60f
                     // Final stem directions may still be unknown here. The
                     // fitted shared upstem below must be visible on both planes.
                     || u.stemDirection() < 0 || l.beamCount() != 1
                     || u.beamCount() > 1 || u.unbeamedDurationBeats() != (u.beamCount() == 0 ? 1 : 0)
-                    || !unopposedDyadMember(u.withBeamAndStem(1, 1, 0)) || !unopposedDyadMember(l)
+                    || !unopposedDyadMember(u.withoutIncomingTie().withBeamAndStem(1, 1, 0)) || !unopposedDyadMember(l.withoutIncomingTie())
                     || u.followingRestBeats() > 1 || l.followingRestBeats() > 1
                     || u.leadingRestBeats() > .5 || l.leadingRestBeats() > .5) continue;
             float gap = 2 * (low.centerY - top.centerY) / steps;
@@ -16534,13 +16572,29 @@ final class OmrScoreInterpreter {
                                 (r.positionInMeasure() < u.positionInMeasure() ? .5 : 1)) valid = false;
                 prior = r;
             }
-            if (!valid) continue;
-            for (float scale : new float[]{1, .96f, .92f, .88f}) {
-                float g = gap * scale;
-                var shaft = fittedDyadShaft(gray, raw, w, h, top, low, g, 32, 2.65f);
-                if (shaft == null) continue;
-                float slope = -shaft.lean;
-                float middle = top.centerY + (u.staffStep() * .5f - 2) * g;
+            if (!valid || tied && (prior == null || prior.durationBeats() != 1)) continue;
+            float[] scales = {1, .96f, .92f, .88f};
+            for (int attempt = 0; attempt <= scales.length; attempt++) {
+                float g;
+                float middle, slope;
+                if (attempt < scales.length) {
+                    g = gap * scales[attempt];
+                    var shaft = fittedDyadShaft(gray, raw, w, h, top, low, g, 32, 2.65f);
+                    if (shaft == null) continue;
+                    slope = -shaft.lean;
+                    middle = top.centerY + (u.staffStep() * .5f - 2) * g;
+                } else {
+                    // Stem lean is not necessarily staff slope on a warped page.
+                    // Keep both note values fixed when using a shorter shaft.
+                    if (alias != null || u.beamCount() != 1) continue;
+                    var frame = chordRestFrame(gray, raw, w, h, top.centerX,
+                            top.centerY + u.staffStep() * .5f * gap, gap, left, right);
+                    if (frame == null) continue;
+                    g = frame.gap;
+                    middle = frame.middle;
+                    slope = frame.slope;
+                    if (fittedDyadShaft(gray, raw, w, h, top, low, g, 32, 2.15f) == null) continue;
+                }
                 var open = registeredDyadRest(gray, raw, w, h, g, left, top.centerX, top.centerX,
                         middle, slope, m, bar);
                 if (open == null || prior != null && prior.positionInMeasure() < u.positionInMeasure()
@@ -16563,14 +16617,26 @@ final class OmrScoreInterpreter {
                         || Math.abs(row - alias.head.centerY) > 1.35f * g)) continue;
                 if (changed == null) changed = new ArrayList<>(rests);
                 if (prior != null) changed.remove(prior);
-                changed.add(prior != null && prior.durationBeats() == .5 ? prior : open);
-                changed.add(prior != null && prior.durationBeats() == 1 ? prior : new ScoreRestEvent(m, (x - left) / (right - left), row / h, 2.8f * g / h, 0, 1, 1));
+                var opening = prior != null && prior.durationBeats() == .5 ? prior : open;
+                var ending = prior != null && prior.durationBeats() == 1 ? prior
+                        : new ScoreRestEvent(m, (x - left) / (right - left), row / h, 2.8f * g / h, 0, 1, 1);
+                changed.add(opening);
+                changed.add(ending);
+                var placement = new DyadRestPlacement(opening, ending, top.centerX, middle, slope,
+                        g, left, right - left);
+                dyadRestFrames.put(top, placement);
+                dyadRestFrames.put(low, placement);
                 if (alias != null) {
                     heads.remove(alias.head);
                     notes.remove(end - 1);
                     joined.remove(end - 1);
                 }
-                if (u.beamCount() == 0) {
+                if (tied) {
+                    notes.set(a, u.withoutIncomingTie());
+                    notes.set(b, l.withoutIncomingTie());
+                    joined.set(a, new DetectedNote(notes.get(a), top, joined.get(a).staffGap));
+                    joined.set(b, new DetectedNote(notes.get(b), low, joined.get(b).staffGap));
+                } else if (u.beamCount() == 0) {
                     var event = u.withBeamAndStem(1, 1, 0);
                     notes.set(a, event);
                     joined.set(a, new DetectedNote(event, top, joined.get(a).staffGap));
@@ -16623,12 +16689,25 @@ final class OmrScoreInterpreter {
         }
     }
 
+    // The global staff can be several spaces away at a warped edge. Keep
+    // the measured rest frame local to the two proved glyphs and their dyad.
+    record DyadRestPlacement(ScoreRestEvent opening, ScoreRestEvent tail, float x, float middle,
+            float slope, float gap, float left, float width) {
+        boolean sharesVoice(ScoreRestEvent rest, int height, int direction) {
+            if (rest != opening && rest != tail) return false;
+            float dx = left + rest.positionInMeasure() * width - x;
+            return WrittenRestAttackOwnership.restSharesStemVoice(
+                    rest.pageY() * height, middle + slope * dx, gap, direction);
+        }
+    }
+
     private static List<ScoreRestEvent> openingDyadRests(List<ScoreRestEvent> rests,
             List<ScoreNoteEvent> result, List<DetectedNote> joined, List<Component> heads,
             CompactRestArbitration ownership, Map<Component, Component> carries,
-            List<MeasureRegion> measures, byte[] labels, byte[] gray, byte[] annotationGray, int width, int height) {
+            List<MeasureRegion> measures, byte[] labels, byte[] gray, byte[] annotationGray, int width, int height,
+            Map<Component, DyadRestPlacement> dyadRestFrames) {
         rests = restsAroundFlaggedDyads(rests, result, joined, heads, ownership, carries,
-                measures, gray, annotationGray, width, height);
+                measures, gray, annotationGray, width, height, dyadRestFrames);
         confirmDyadRails(joined,result,labels,gray,annotationGray,width,height);
         var hookedAttacks = new IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
         rests = RawBeamedTwoBulbRests.recoverOpeningDyadRests(
