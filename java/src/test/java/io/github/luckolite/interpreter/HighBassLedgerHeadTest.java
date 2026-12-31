@@ -10,6 +10,57 @@ public class HighBassLedgerHeadTest {
     private static final int WIDTH = 214, HEIGHT = 205, X = 90, TOP = 130, GAP = 17;
 
     @Test
+    public void aShortStemEnteringTheLowerStaffNeedsThreeLinesAndAnIndependentFrame() throws Exception {
+        int y = TOP - 3 * GAP;
+        byte[] page = ovalAndLedgers(y, false);
+        for (int row = y; row <= TOP + GAP; row++)
+            Arrays.fill(page, row * WIDTH + X - 9, row * WIDTH + X - 6, (byte) 0);
+        for (int row = TOP; row <= TOP + 4 * GAP; row += GAP)
+            Arrays.fill(page, row * WIDTH + 3, row * WIDTH + WIDTH - 3, (byte) 0);
+        assertEquals(14, betweenRows(page, page.clone(), y));
+        assertEquals(0, betweenRows(page, page, y));
+        var beamed = page.clone();
+        for (int j = TOP + GAP - 7; j <= TOP + GAP; j++)
+            Arrays.fill(beamed, j * WIDTH + X - 9, j * WIDTH + X + 32, (byte) 0);
+        assertEquals(0, betweenRows(beamed, page, y));
+        assertEquals(0, betweenRows(page, beamed, y));
+        for (int row : new int[]{TOP - 2 * GAP, TOP - GAP, TOP + 3 * GAP}) {
+            var missing = page.clone();
+            for (int j = row - 2; j <= row + 2; j++) {
+                Arrays.fill(missing, j * WIDTH, (j + 1) * WIDTH, (byte) 255);
+                if (row < TOP) Arrays.fill(missing, j * WIDTH + X - 9, j * WIDTH + X - 6, (byte) 0);
+            }
+            assertEquals(0, betweenRows(page, missing, y));
+            assertEquals(0, betweenRows(missing, page, y));
+        }
+    }
+
+    private static int betweenRows(byte[] gray, byte[] raw, int y) throws Exception {
+        int offset = 6 * GAP, height = HEIGHT + offset + 2 * GAP;
+        var plane = new byte[WIDTH * height];
+        Arrays.fill(plane, (byte) 255);
+        var original = gray == raw ? plane : plane.clone();
+        System.arraycopy(gray, 0, plane, WIDTH * offset, gray.length);
+        System.arraycopy(raw, 0, original, WIDTH * offset, raw.length);
+        y += offset;
+        var upper = new OmrScoreInterpreter.Staff(y - 7.25f * GAP, y - 3.25f * GAP, GAP);
+        var lower = new OmrScoreInterpreter.Staff(TOP + offset, TOP + offset + 4 * GAP, GAP);
+        upper.count = lower.count = 2;
+        lower.index = 1;
+        var h = head(y);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("highBassLedger", byte[].class, byte[].class,
+                byte[].class, int.class, int.class, h.getClass(), upper.getClass(),
+                java.util.List.class, java.util.List.class);
+        method.setAccessible(true);
+        var result = method.invoke(null, new byte[plane.length], plane, original, WIDTH, height, h,
+                upper, java.util.List.of(upper, lower), java.util.List.of(h));
+        if (result == null) return 0;
+        var step = result.getClass().getDeclaredMethod("step");
+        step.setAccessible(true);
+        return (int) step.invoke(result);
+    }
+
+    @Test
     public void fourthLedgerThroughTheOvalReadsAsTheLine() throws Exception {
         byte[] ink = page(62, true, true);
         assertEquals(16, pitch(ink, ink.clone(), 62));

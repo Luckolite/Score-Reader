@@ -861,6 +861,10 @@ final class StaffLocalRules {
         private int size;
 
         Curl(byte[] a, byte[] b, int w, int h, float floor, float gap, float slope) {
+            this(a, b, w, h, floor, gap, slope, .29f);
+        }
+
+        Curl(byte[] a, byte[] b, int w, int h, float floor, float gap, float slope, float contrastReach) {
             start = w/2;
             stride = Math.max(1, Math.round(.9f*gap));
             if (a == b || a == null || b == null || a.length != (long)w*h || a.length != b.length
@@ -871,7 +875,7 @@ final class StaffLocalRules {
             floors = new float[(w-start)/stride+1];
             gaps = new float[floors.length];
             float center = floor-2*gap, distance = gap, tilt = slope;
-            int flank = Math.round(.29f*gap), radius = Math.round(.43f*gap), lastFull = -1;
+            int flank = Math.round(contrastReach*gap), radius = Math.round(.43f*gap), lastFull = -1;
             float[] rows = new float[5];
             for (int i=0, x=start; x+stride<w; i++, x+=stride) {
                 float prediction = center + tilt*(i==0 ? 0 : stride);
@@ -945,6 +949,64 @@ final class StaffLocalRules {
             float left = x - 4*stride, before = expected - 4*stride*slope;
             var previous = shifted(left, before, gap);
             return previous != null && (here[0]-expected)*(previous[0]-before) > 0 ? here : null;
+        }
+
+        record LowerPitch(float bottom, float gap, int step) {}
+
+        // Follow both sides of a pronounced bend. A mask on a slant can
+        // straddle the rounding midpoint between a ledger and its space.
+        LowerPitch lowerPitch(byte[] a, byte[] b, int w, int h, float x, float y, float oldFloor, float oldGap) {
+            int i = Math.round((x - start) / stride);
+            if (i < 10 || i + 4 >= size || !Float.isFinite(x+y+oldFloor+oldGap)) return null;
+            float gap = gaps[i], slope = (floors[i+4] - floors[i-4]) / (8*stride);
+            float floor = floors[i] + (x - start - i*stride) * slope;
+            if (floor - oldFloor < 1.4f*oldGap || slope < .05f || slope > .42f
+                    || Math.abs(gaps[i+4] - gaps[i-4]) > .16f*gap) return null;
+            float slot = 2*(floor-y)/gap;
+            if (slot < 6.65f || slot > 16) return null;
+            if (slot <= 9.3f)
+                return Math.abs(slot - Math.round(slot)) <= .25f ? new LowerPitch(floor, gap, Math.round(slot)) : null;
+            int step = 0;
+            for (int trial = 10; trial <= 16; trial++) {
+                if (Math.abs(slot-trial) > .88f) continue;
+                boolean proved = true;
+                for (int line = 10; line <= trial; line += 2) {
+                    float axis = y + (trial-line)*.5f*gap;
+                    if (!ledgerBand(a, w, h, x, axis, slope, gap) || !ledgerBand(b, w, h, x, axis, slope, gap)) {
+                        proved = false;
+                        break;
+                    }
+                }
+                if (!proved) continue;
+                if (step != 0) return null;
+                step = trial;
+            }
+            return step == 0 ? null : new LowerPitch(floor, gap, step);
+        }
+
+        private static boolean ledgerBand(byte[] ink, int w, int h, float x, float y, float slope, float gap) {
+            int c = Math.round(x), row = Math.round(y), span = Math.round(2*gap);
+            if (c < span || c + span >= w || row < span || row + span >= h) return false;
+            int lo = 255, hi = 0;
+            for (int dy = -Math.round(gap); dy <= gap; dy += 2)
+                for (int dx = -span; dx <= span; dx += 2) {
+                    int tone = ink[(row+dy)*w + c+dx] & 255;
+                    lo = Math.min(lo,tone);
+                    hi = Math.max(hi,tone);
+                }
+            if (hi - lo < 42) return false;
+            int limit = (lo+hi)/2, range = Math.round(.22f*gap);
+            for (int dy = -range; dy <= range; dy++) {
+                int at = (row+dy)*w+c;
+                if ((ink[at]&255) >= limit) continue;
+                int left = 0, right = 0;
+                while (left > -span && (ink[at + left-1 + w*Math.round((left-1)*slope)]&255) < limit) left--;
+                while (right < span && (ink[at + right+1 + w*Math.round((right+1)*slope)]&255) < limit) right++;
+                int length = right-left+1;
+                if (left > -span && right < span && -left >= .58f*gap && right >= .58f*gap
+                        && length >= 1.94f*gap && length <= 2.85f*gap) return true;
+            }
+            return false;
         }
 
         // A separately proved open ledger head carries its own line/space evidence.

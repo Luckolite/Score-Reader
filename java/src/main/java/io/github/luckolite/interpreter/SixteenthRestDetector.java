@@ -6785,4 +6785,43 @@ final class SixteenthRestDetector {
         return false;
     }
 
+
+    // A tilted closing divider may be tested in a shifted staff frame. Verify
+    // its five terminating rules in the source frame and exclude any extra ink
+    // in the spaces, where the flags of a true short rest must extend.
+    static boolean closingRuleStack(byte[] ink, int w, int h, float edge, float x, float y, float height) {
+        if (ink == null || ink.length != (long)w*h || !Float.isFinite(edge+x+y+height)
+                || height < 30 || height > 100 || edge-x < 0 || edge-x > .22f*height
+                || edge < height || edge+height >= w || y < height || y+height >= h) return false;
+        int reach = Math.round(.48f*height), shoulder = Math.round(.17f*height);
+        int stop = Math.round(edge), lines = 0, first = -1, last = -1, previous = -1;
+        for (int row = Math.round(y-.74f*height); row <= y+.74f*height; row++) {
+            int incoming = 0, outgoing = 0;
+            for (int i = shoulder; i <= reach; i++) {
+                if ((ink[row*w+stop-i]&255) < 165) incoming++;
+                if ((ink[row*w+stop+i]&255) < 165) outgoing++;
+            }
+            if (incoming < .82f*(reach-shoulder+1) || outgoing > 1) continue;
+            if (previous < 0 || row-previous > .10f*height) {
+                if (last >= 0 && (row-last < .20f*height || row-last > .38f*height)) return false;
+                if (lines++ == 0) first = row;
+                last = row;
+            }
+            previous = row;
+        }
+        if (lines != 5 || Math.abs((first+previous)*.5f-y) > .16f*height) return false;
+        float gap = (last-first)*.25f;
+        if (gap < 8 || gap > 28 || !RestShaftEvidence.staffSpanningShaft(
+                ink, w, h, stop-shoulder, stop+shoulder, first, last)) return false;
+        for (int space = 0; space < 4; space++) {
+            float mid = first + (space+.5f)*gap + (previous-last)*.5f;
+            for (int row = Math.round(mid-.15f*gap); row <= mid+.15f*gap; row++) {
+                int lo = stop-reach, hi = stop+reach;
+                while (lo <= hi && (ink[row*w+lo]&255) >= 166) lo++;
+                while (hi > lo && (ink[row*w+hi]&255) >= 166) hi--;
+                if (lo > hi || hi-lo > .55f*gap || Math.abs((lo+hi)*.5f-edge) > .4f*gap) return false;
+            }
+        }
+        return true;
+    }
 }

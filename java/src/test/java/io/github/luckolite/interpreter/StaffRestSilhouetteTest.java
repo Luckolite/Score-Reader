@@ -373,4 +373,37 @@ public class StaffRestSilhouetteTest {
     private static float accentRow(byte[] a, byte[] b) {
         return StaffRestSilhouette.accentedEntrance(a,b,W,H,GAP,214,101,276,112,285,38);
     }
+
+    @Test public void aMissedLowerQuarterNeedsACompleteMaskAndTwoPrintedTurns() {
+        var paper = patternedRests(0);
+        byte[] labels = new byte[W*H];
+        for (int y = 86; y <= 130; y++) for (int x = 202; x <= 226; x++)
+            if ((paper[y*W+x]&255) < 50) labels[y*W+x] = OmrMeasurePostProcessor.STEM_OR_REST;
+        var notes = List.of(
+                new ScoreNoteEvent(0, 60f/286, 6, 0, 2, 28f/H, false, 0, 0),
+                new ScoreNoteEvent(0, 118f/286, 10, 1, 2, 66f/H, false, 0, 0));
+        var bars = List.of(new MeasureRegion(154f/W, 1, 0, 1));
+        var frame = List.of(new SixteenthRestDetector.Staff(8, 64, GAP, 0, 2),
+                new SixteenthRestDetector.Staff(86, 142, GAP, 1, 2));
+        var rests = new ArrayList<ScoreRestEvent>();
+        StaffRestSilhouette.lowerEntrances(rests, notes, bars, frame, labels, paper, paper.clone(), W, H);
+        assertEquals(1, rests.size());
+        assertEquals(1, rests.get(0).durationBeats(), 0);
+        assertEquals(1, rests.get(0).staffIndex());
+        StaffRestSilhouette.lowerEntrances(rests, notes, bars, frame, labels, paper, paper.clone(), W, H);
+        assertEquals(1, rests.size());
+        rests.clear();
+        byte[] blank = paper.clone();
+        for (int y=86; y<=130; y++)
+            Arrays.fill(blank, y*W+200, y*W+229, (byte)255);
+        StaffRestSilhouette.lowerEntrances(rests, notes, bars, frame, labels, paper, blank, W, H);
+        StaffRestSilhouette.lowerEntrances(rests, notes, bars, frame, labels, paper, paper, W, H);
+        var onset = new ArrayList<>(notes);
+        onset.add(new ScoreNoteEvent(0, 60f/286, 4, 1, 2, 108f/H, false, 0, 0));
+        StaffRestSilhouette.lowerEntrances(rests, onset, bars, frame, labels, paper, paper.clone(), W, H);
+        Arrays.fill(labels, (byte)0);
+        StaffRestSilhouette.lowerEntrances(rests, notes, bars, frame, labels, paper, paper.clone(), W, H);
+        assertTrue(rests.isEmpty());
+    }
+
 }

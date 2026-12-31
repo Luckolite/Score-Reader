@@ -3358,6 +3358,7 @@ final class OmrScoreInterpreter {
                     displacedPhase != null ? localPitch[0]
                             : printedLedgerBottom(gray, width, height, head, localPitch[0], localGap);
             int step = compactLedger != 0 ? compactLedger : longLedgerSteps.containsKey(head) ? longLedgerSteps.get(head) : narrowSteps.containsKey(head) ? narrowSteps.get(head) : ensembleFirst ? -3 : hollowThirdStep != 0 ? hollowThirdStep : flaggedThirdLedgerSpace ? -7
+                    : headFrames.lowerStep() != 0 ? headFrames.lowerStep()
                     : displacedPhase != null ? Math.round((localBottom - head.centerY) * 2 / localGap)
                     : lowerCrossedDyad != null ? -6
                     : followingSoloStep != 0 ? followingSoloStep
@@ -8835,6 +8836,15 @@ final class OmrScoreInterpreter {
         if (!sameRaster(source, prepared) || source == prepared) return detected;
         List<ScoreRestEvent> recovered = new ArrayList<>(detected.size());
         for (var rest : detected) {
+            if (rest.durationBeats() == .125 && rest.kind() == ScoreRestEvent.Kind.LITERAL
+                    && rest.measureIndex() >= 0 && rest.measureIndex() < measures.size()) {
+                var bar = measures.get(rest.measureIndex());
+                float edge = bar.right()*width;
+                float x = edge-(1-rest.positionInMeasure())*(bar.right()-bar.left())*width;
+                float y = rest.pageY()*height, span = rest.pageHeight()*height;
+                if (SixteenthRestDetector.closingRuleStack(prepared,width,height,edge,x,y,span)
+                        && SixteenthRestDetector.closingRuleStack(source,width,height,edge,x,y,span)) continue;
+            }
             if (rest.kind() == ScoreRestEvent.Kind.LITERAL
                     && (rest.durationBeats() == 1 || rest.durationBeats() == .25)
                     && rest.staffCount() == 1 && rest.measureIndex() >= 0 && rest.measureIndex() < measures.size()) {
@@ -8869,7 +8879,10 @@ final class OmrScoreInterpreter {
                     addPrintedTailRests(recovered, prepared, source, width, height, staff, frame, bar, index, notes);
             }
         }
-        if (recovered.size() == detected.size()) return recovered;
+        int count = recovered.size();
+        StaffRestSilhouette.lowerEntrances(recovered, notes, measures, restStaffs,
+                labels, prepared, source, width, height);
+        if (count == recovered.size() && count == detected.size()) return recovered;
         recovered.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
                 .thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return recovered;
@@ -42693,6 +42706,51 @@ final class OmrScoreInterpreter {
         }
     }
 
+    // An inter-staff head can be closer to the upper row while its short
+    // downstem enters the lower one. Require all three ledger lines and
+    // independently register their pitch to the lower staff in both images.
+    private static boolean shortThirdLedger(byte[] gray, byte[] raw, int w, int h,
+            Component head, Staff lower) {
+        float gap = lower.pitchGap, x = head.centerX, y = head.centerY;
+        float depth = (lower.top - y) / gap;
+        if (gray == raw || gap < 12 || gap > 24 || depth < 2.5f || depth > 4
+                || head.area < .72f * gap * gap || head.area > 1.9f * gap * gap
+                || !FilledSparseBeamHead.completeInterior(gray, w, h, x, y, gap)
+                || !FilledSparseBeamHead.completeInterior(raw, w, h, x, y, gap)) return false;
+        int[] a = attachedRawStem(gray, w, h, head, gap);
+        int[] b = attachedRawStem(raw, w, h, head, gap);
+        if (a == null || b == null || a[2] != 1 || b[2] != 1
+                || Math.abs(a[0] - b[0]) > .15f * gap || Math.abs(a[1] - b[1]) > .25f * gap
+                || x - a[0] < .3f * gap || x - a[0] > .85f * gap
+                || Math.min(a[1], b[1]) < y + 3.5f * gap
+                || Math.max(a[1], b[1]) >= y + 5 * gap) return false;
+        for (int i = 0; i < 3; i++) {
+            float expected = y + i * gap;
+            float prepared = ledgerLineWithSingleWing(gray, w, h, head, expected, gap);
+            float original = ledgerLineWithSingleWing(raw, w, h, head, expected, gap);
+            if (!Float.isFinite(prepared) || !Float.isFinite(original)
+                    || Math.abs(prepared - original) > .12f * gap
+                    || Math.abs((prepared + original) * .5f - expected) > .18f * gap) return false;
+        }
+        return bareLedgerTail(gray, w, a, gap) && bareLedgerTail(raw, w, b, gap)
+                && PrintedDirectionStaff.ledgerFrame(gray, raw, w, h, x, y, 14, gap);
+    }
+
+    // A thin staff rule can pass through this shaft. A thicker run or
+    // several short wings at the tip leave the rhythmic value unresolved.
+    private static boolean bareLedgerTail(byte[] ink, int w, int[] stem, float gap) {
+        int flank = Math.round(.42f * gap);
+        if (stem[0] < flank || stem[0] + flank >= w) return false;
+        int dark = 0, run = 0;
+        for (int y = stem[1]; y >= stem[1] - 1.35f * gap; y--) {
+            int at = y * w + stem[0];
+            if ((ink[at - flank] & 255) < 145 || (ink[at + flank] & 255) < 145) {
+                if (++run > .40f * gap || ++dark > .68f * gap) return false;
+            } else run = 0;
+        }
+        return true;
+    }
+
     /** Read a high bass note whose own shaft and short ledgers reach the lower piano staff. */
     private static HighBassLedger highBassLedger(
             byte[] labels, byte[] gray, byte[] raw, int width, int height, Component head,
@@ -42729,6 +42787,8 @@ final class OmrScoreInterpreter {
             if (staff.top > head.centerY && (lower == null || staff.top < lower.top)) lower = staff;
         if (lower == null || lower.count != 2 || lower.index != 1) return null;
         boolean betweenWidelySpacedStaffs = distanceBelowUpper > closest.gap * 3.1f;
+        if (betweenWidelySpacedStaffs && shortThirdLedger(gray, raw, width, height, head, lower))
+            return new HighBassLedger(lower, 14, -1);
         if (betweenWidelySpacedStaffs) {
             float approximateDepth = (lower.top - head.centerY) / lower.gap;
             if (gray == raw || approximateDepth < 3.55f || approximateDepth > 4.65f) return null;
@@ -73564,7 +73624,11 @@ final class OmrScoreInterpreter {
         return List.copyOf(rails);
     }
 
-    private record HeadFrames(float[] displacedPitch, float[] rhythm, boolean innerClosing) {}
+    private record HeadFrames(float[] displacedPitch, float[] rhythm, boolean innerClosing, int lowerStep) {
+        HeadFrames(float[] displacedPitch, float[] rhythm, boolean innerClosing) {
+            this(displacedPitch, rhythm, innerClosing, 0);
+        }
+    }
 
     // The page-wide fit may lose several rules on a curved pair. Anchor a
     // new local search to an independently located shaft, never to another staff.
@@ -73615,6 +73679,22 @@ final class OmrScoreInterpreter {
                     && provedMeasuredLedgerStep(raw, prepared, width, height, head, local[0], local[1],
                             Math.round(2*(local[0]-head.centerY)/local[1])))
                 return new HeadFrames(local, nominal, false);
+            // The ordinary walk can follow the broad edge of a beam instead
+            // of the outer rule. Only revisit an unverified lower staff.
+            if (staff.count == 2 && staff.index == 1 && staff.ledgerStepOffset == 0
+                    && head.area >= .45f * staff.pitchGap * staff.pitchGap
+                    && head.maxX - head.minX >= .85f * staff.pitchGap
+                    && head.maxX - head.minX <= 2.2f * staff.pitchGap
+                    && head.maxY - head.minY >= .62f * staff.pitchGap
+                    && head.maxY - head.minY <= 1.55f * staff.pitchGap) {
+                if (staff.lowerCurl == null)
+                    staff.lowerCurl = new StaffLocalRules.Curl(prepared, raw, width, height,
+                            staff.pitchBottom, staff.pitchGap, staff.pitchSlope, .25f);
+                var bend = staff.lowerCurl.lowerPitch(prepared, raw, width, height,
+                        head.centerX, head.centerY, nominal[0], nominal[1]);
+                if (bend != null)
+                    return new HeadFrames(new float[]{bend.bottom(), bend.gap()}, nominal, false, bend.step());
+            }
         }
         if (!unpitched && staff.count == 2) {
             var phase = pairedShaftPitch(head,prepared,raw,width,height,nominal);
@@ -98686,7 +98766,7 @@ final class OmrScoreInterpreter {
         StaffPitchTrack bowedPair;
         List<float[]> curvedQuarters;
         StaffPitchTrack pitchTrack;
-        StaffLocalRules.Curl curl;
+        StaffLocalRules.Curl curl, lowerCurl;
         MeasureRegion bendMeasure;
         StaffLocalRules.Bend bend;
         SelectedMeasureOrigins.PhysicalMember provedContinuation;

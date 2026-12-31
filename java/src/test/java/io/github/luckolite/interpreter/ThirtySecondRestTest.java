@@ -292,4 +292,16 @@ public class ThirtySecondRestTest {
             assertEquals(dots, result.dots());
         }
     }
+
+    @Test public void aClosingRuleStackMustTerminateAllFiveRulesAndLeaveNoFlags() {
+        byte[] ink = closingDividerRaster(false);
+        assertTrue(SixteenthRestDetector.closingRuleStack(ink, W, H, 191, 185, 94, 56));
+        assertFalse(SixteenthRestDetector.closingRuleStack(closingDividerRaster(true), W, H, 191, 185, 94, 56));
+        assertFalse(SixteenthRestDetector.closingRuleStack(ink, W, H, 191, 162, 94, 56));
+        for (int x = 189; x < 230; x++) ink[92*W+x] = 0;
+        assertFalse(SixteenthRestDetector.closingRuleStack(ink, W, H, 191, 185, 94, 56));
+        ink = closingDividerRaster(false);
+        Arrays.fill(ink, 108*W+153, 108*W+187, (byte)255);
+        assertFalse(SixteenthRestDetector.closingRuleStack(ink, W, H, 191, 185, 94, 56));
+    }
 }

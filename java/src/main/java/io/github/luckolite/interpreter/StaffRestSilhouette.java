@@ -1051,4 +1051,86 @@ final class StaffRestSilhouette {
         }
         return true;
     }
+
+    // A full stem-or-rest mask at a silent entrance can lack any head
+    // candidate. Refit the printed staff there, even on a curved system.
+    static void lowerEntrances(List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes,
+            List<MeasureRegion> bars, List<SixteenthRestDetector.Staff> staffs,
+            byte[] labels, byte[] prepared, byte[] raw, int w, int h) {
+        if (staffs.size() < 2 || labels == null || prepared == null || raw == null || prepared == raw
+                || labels.length != (long)w*h || prepared.length != labels.length || raw.length != labels.length
+                || bars.isEmpty() || bars.size() > 512) return;
+        var upper = new ScoreNoteEvent[bars.size()];
+        var lower = new ScoreNoteEvent[bars.size()];
+        for (var n : notes) {
+            int i = n.measureIndex();
+            if (i < 0 || i >= bars.size() || n.staffCount() != 2) continue;
+            var lane = n.staffIndex() == 0 ? upper : lower;
+            if (lane[i] == null || n.positionInMeasure() < lane[i].positionInMeasure()) lane[i] = n;
+        }
+        for (var rest : rests) {
+            int i = rest.measureIndex();
+            if (i >= 0 && i < lower.length && rest.staffIndex() == 1 && lower[i] != null
+                    && (rest.isFullMeasure() || rest.positionInMeasure() <= lower[i].positionInMeasure()))
+                lower[i] = null;
+        }
+        for (int i = 0; i < bars.size(); i++) {
+            var a = upper[i];
+            var b = lower[i];
+            if (a == null || b == null || a.positionInMeasure() > .22f || a.tiedFromPrevious()
+                    || b.tiedFromPrevious() || a.crossStaffBeam() || b.crossStaffBeam()
+                    || a.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(a)
+                    || b.staffStep() < 7 || b.positionInMeasure()-a.positionInMeasure() < .08f) continue;
+            var bar = bars.get(i);
+            float span = (bar.right()-bar.left())*w;
+            int x = Math.round(bar.left()*w + span*a.positionInMeasure());
+            for (var staff : staffs) {
+                if (staff.count() != 2 || staff.index() != 1 || x < 0 || x >= w) continue;
+                float[] local = staff.pitchTrack() == null ? null : staff.pitchTrack().at(x);
+                float g = local == null ? staff.gap() : local[1];
+                float mid = (local == null ? staff.bottom() : local[0]) - 2*g;
+                if (!(mid >= bar.top()*h && mid <= bar.bottom()*h && g >= 10 && g <= 25
+                        && x >= 6*g && x < w-6*g && mid >= 7*g && mid < h-7*g
+                        && a.positionInMeasure()*span >= 1.6f*g
+                        && (b.positionInMeasure()-a.positionInMeasure())*span >= 2.6f*g)) continue;
+                var rest = lowerQuarter(labels, prepared, raw, w, h, x, mid, g, bar, i);
+                if (rest != null) rests.add(rest);
+                break;
+            }
+        }
+    }
+
+    private static ScoreRestEvent lowerQuarter(byte[] labels, byte[] ink, byte[] raw, int w, int h,
+            int x, float y, float gap, MeasureRegion bar, int index) {
+        int l = w, r = 0, t = h, b = 0, n = 0, heads = 0;
+        for (int row = Math.round(y-3.2f*gap); row <= y+3.2f*gap; row++) {
+            for (int col = Math.round(x-1.55f*gap); col <= x+1.55f*gap; col++) {
+                byte value = labels[row*w+col];
+                if (value == OmrMeasurePostProcessor.NOTEHEAD) heads++;
+                if (value != OmrMeasurePostProcessor.STEM_OR_REST) continue;
+                l = Math.min(l,col); r = Math.max(r,col);
+                t = Math.min(t,row); b = Math.max(b,row);
+                n++;
+            }
+        }
+        if (n < .92f*gap*gap || heads > .08f*gap*gap || b-t < gap*2.35f || b-t > gap*3.65f
+                || r-l < gap*.7f || r-l > gap*1.6f) return null;
+        int cx = (l+r)/2;
+        float center = (t+b)*.5f;
+        var p = PrintedDirectionStaff.printedRules(ink,w,h,cx,center+2*gap,gap);
+        var q = PrintedDirectionStaff.printedRules(raw,w,h,cx,center+2*gap,gap);
+        if (p == null || q == null || Math.abs(p[0]-q[0]) > .17f*gap || Math.abs(p[1]-q[1]) > .07f*gap)
+            return null;
+        float mid = p[0]-2*p[1], g = p[1];
+        if (Math.abs(mid-center) > .28f*g || mid < 4*g || mid >= h-4*g) return null;
+        float pos = Float.NaN;
+        if (classify(ink,w,cx,mid,g) == 1 && classify(raw,w,cx,q[0]-2*q[1],q[1]) == 1) pos = cx;
+        else for (int k : new int[]{0,1,-1}) {
+            pos = tiltedQuarter(ink,raw,w,h,cx,mid,g,k*.16f);
+            if (Float.isFinite(pos)) break;
+        }
+        if (!(Math.abs(pos-cx) < .45f*g)) return null;
+        return new ScoreRestEvent(index,(pos/w-bar.left())/(bar.right()-bar.left()),mid/h,(b-t+1f)/h,1,2,1);
+    }
+
 }
