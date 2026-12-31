@@ -3429,14 +3429,14 @@
     },
     "RegisteredOpeningFrameTest.java": {
       "license": "Apache-2.0",
-      "review_note": "Carry the measured opening frame into pitch and beam recognition.",
-      "reviewed_app_commit": "334dd6ea1a44fff0fe449dba6b5e2b6e18dd4b91",
+      "review_note": "Pass both the full staff list and eligible candidates to the opening-frame fixture. Keep the independent ledger-rule controls.",
+      "reviewed_app_commit": "656b9ef75ae8718abe0a27e4870b5eb49fb84533",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredOpeningFrameTest.java",
-      "source_sha256": "024b1d1de6ddb6b51a4a435a29711ff4e120cd77ea9423131e955da16d9f2bb6",
-      "source_normalized_sha256": "024b1d1de6ddb6b51a4a435a29711ff4e120cd77ea9423131e955da16d9f2bb6",
+      "source_sha256": "b367d6b8a898a9162efcb18f2a7b973a4fecef5b34595c4e67b64d5f47fc6c7e",
+      "source_normalized_sha256": "b367d6b8a898a9162efcb18f2a7b973a4fecef5b34595c4e67b64d5f47fc6c7e",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RegisteredOpeningFrameTest.java",
-      "standalone_sha256": "05de472fa90df305c3e33e2ebdfb4a58f4074ca05eb65d59f121afa9d2ed96ca",
-      "standalone_normalized_sha256": "05de472fa90df305c3e33e2ebdfb4a58f4074ca05eb65d59f121afa9d2ed96ca"
+      "standalone_sha256": "782879070b9f041bc1eeefa9ea3343e795df2abb7efb28599d97f3ed3f07c87c",
+      "standalone_normalized_sha256": "782879070b9f041bc1eeefa9ea3343e795df2abb7efb28599d97f3ed3f07c87c"
     },
     "RegisteredBendTest.java": {
       "license": "Apache-2.0",
@@ -20211,17 +20211,17 @@
     },
     "tests/test_recognition_epoch_contract.py": {
       "standalone_path": "tests/test_recognition_epoch_contract.py",
-      "standalone_sha256": "16921d3a814beab145a2f6521498b066b2b1438b86ea626199491313e99ccebf",
-      "reviewed_sha256": "16921d3a814beab145a2f6521498b066b2b1438b86ea626199491313e99ccebf",
+      "standalone_sha256": "8536093dad8b95089818181e47fe2ba04d3c29325904aded448e499a3a8d35b7",
+      "reviewed_sha256": "8536093dad8b95089818181e47fe2ba04d3c29325904aded448e499a3a8d35b7",
       "license": "Apache-2.0",
       "recognition110_review_note": "Recognition110 epoch contract adjustment; source-free test, no score payload.",
       "reviewed_app_commit": "2d0916e9a5aded436114853958de8e46401199a4",
       "reviewed_app_state": "The current Python cache contract matches recognition 147 and keeps Guide 299 record encoding.",
       "recognition111_review_note": "Recognition111 contract/source change reviewed in the source111 cohort; no score payload.",
-      "standalone_normalized_sha256": "16921d3a814beab145a2f6521498b066b2b1438b86ea626199491313e99ccebf",
+      "standalone_normalized_sha256": "8536093dad8b95089818181e47fe2ba04d3c29325904aded448e499a3a8d35b7",
       "scoped_reviewed_app_commit": "5ca30bab96936f6a6444738dbbef012a904365c8",
       "review_note": "Reviewed one pixel-center extent boundary comparison and original15case regressions. No model, layout, dependency, ownership, shape or resource-limit changes.",
-      "release_integration_review": "Standalone-only Python contract updated to match recognition 280 in standalone Java and Python writer. Guide encoding retained."
+      "release_integration_review": "Checked the standalone Java and Python recognition revision at 285. Legacy guide format assertions are unchanged."
     },
     "tests/test_source_tempo_clock.py": {
       "standalone_path": "tests/test_source_tempo_clock.py",

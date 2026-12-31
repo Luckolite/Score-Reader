@@ -47,11 +47,11 @@ public final class RegisteredOpeningFrameTest {
         var chosen = select.invoke(null, labels, ink, W, H, List.of(owner), head);
         if (y > 160 + 2 * GAP) assertNull(chosen);
         else assertSame(owner, chosen);
-        var recover = OmrScoreInterpreter.class.getDeclaredMethod("recoveredStaffHead", List.class,
+        var recover = OmrScoreInterpreter.class.getDeclaredMethod("recoveredStaffHead", List.class, List.class,
                 OmrScoreInterpreter.Staff.class, component, List.class, java.util.IdentityHashMap.class, byte[].class, byte[].class,
                 byte[].class, int.class, int.class);
         recover.setAccessible(true);
-        return recover.invoke(null, List.of(owner), owner, head, List.of(head), new java.util.IdentityHashMap<>(), labels, ink, raw, W, H);
+        return recover.invoke(null, List.of(owner), List.of(owner), owner, head, List.of(head), new java.util.IdentityHashMap<>(), labels, ink, raw, W, H);
     }
 
     @Test public void ledgerSpaceNeedsASeparateShortRuleOnBothPlanes() throws Exception {
