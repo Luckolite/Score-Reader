@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "PrintedRepeatCaptionTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Reconcile late printed bracket evidence with held closing signs before resolving local vamp starts and possible implicit score openings.",
+      "reviewed_app_commit": "ae3f95199b1d7e225a7582b9ad8a6198e0408052",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedRepeatCaptionTest.java",
+      "source_sha256": "7bdc19b7cfd2f47081de128b2316931b6f41464d2020b10fe020877549abf9d3",
+      "source_normalized_sha256": "7bdc19b7cfd2f47081de128b2316931b6f41464d2020b10fe020877549abf9d3",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedRepeatCaptionTest.java",
+      "standalone_sha256": "7b7d2f6c3b4a17bd3555d869cb25821033786dac494608961bda4d1da25797fa",
+      "standalone_normalized_sha256": "7b7d2f6c3b4a17bd3555d869cb25821033786dac494608961bda4d1da25797fa"
+    },
     "InclinedShaftAttackTest.java": {
       "license": "Apache-2.0",
       "review_note": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
@@ -1884,16 +1895,17 @@
     "NamedEntryTest.java": {
       "license": "Apache-2.0",
       "review_note": "Keep named staff roles for unambiguous local ties and reject unproved seams or conflicting owners.",
-      "reviewed_app_commit": "ede191037e8d99fcfb179429af6fb08cac1ba63b",
+      "reviewed_app_commit": "ae3f95199b1d7e225a7582b9ad8a6198e0408052",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/NamedEntryTest.java",
-      "source_sha256": "2de3602ecb12e6dd09bee99b71d3424084a9819185f38183fd0e32e9243123ab",
-      "source_normalized_sha256": "2de3602ecb12e6dd09bee99b71d3424084a9819185f38183fd0e32e9243123ab",
+      "source_sha256": "f10725d8fc2abdc72033fb917fdbc43eae825a126c52ed95226e6264075a3a73",
+      "source_normalized_sha256": "f10725d8fc2abdc72033fb917fdbc43eae825a126c52ed95226e6264075a3a73",
       "standalone_path": "tests/test_named_entry.py",
-      "standalone_sha256": "32da20ba4f99a1b431d66b42d34d74a6179b564910ba132c3d190ba7dbcf3506",
-      "standalone_normalized_sha256": "32da20ba4f99a1b431d66b42d34d74a6179b564910ba132c3d190ba7dbcf3506",
+      "standalone_sha256": "e4302f266c15c06d04520893fa5c5c0e377e3ed2a325931d8a927939a66b162c",
+      "standalone_normalized_sha256": "e4302f266c15c06d04520893fa5c5c0e377e3ed2a325931d8a927939a66b162c",
       "continuity_review": "Revalidate local tie owners when reusing saved named roles. The app reconstructs roles directly from source.",
       "compact_selection_and_ink_review": "Preserve named players through a compact-only selection from the same proved arrangement. Standalone validates bound page keys and emits the silent upper lane. The app verifies the selected source objects and projects their roles.",
-      "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries."
+      "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries.",
+      "source_boundary_review": "Preserve verified named roles on expanded page selections as well as compact ones. Keep exact identity, provenance and arrangement checks."
     },
     "TerminatedStaffRuleTest.java": {
       "license": "Apache-2.0",
@@ -3328,15 +3340,16 @@
       "standalone_path": "src/sheet_music_recognition/staff_layout.py",
       "license": "Apache-2.0",
       "origin": "Original signature continuity and logical staff regression coverage.",
-      "standalone_sha256": "146c861ec3e99726c17d62dbbadf90bd1c41071067b9ebf9fdeef43148931373",
-      "standalone_normalized_sha256": "146c861ec3e99726c17d62dbbadf90bd1c41071067b9ebf9fdeef43148931373",
+      "standalone_sha256": "8cae98dfd0974cb19e4abf5b8d2258fe754c5f5da0c773a74dfeacb1b4713a8f",
+      "standalone_normalized_sha256": "8cae98dfd0974cb19e4abf5b8d2258fe754c5f5da0c773a74dfeacb1b4713a8f",
       "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
       "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
       "spread_brace_review": "Keep verified piano braces and staff roles across a restored spread. Guide 327 identifies the second leaf explicitly while standalone uses the page layout.",
       "bound_selection_review": "Keep verified logical staff ownership for a single mixed-system selection when its page evidence matches the retained work. App stores per-measure piano roster proof in ScoreBoundaryClock.",
       "continuity_review": "Revalidate local tie owners when reusing saved named roles. The app reconstructs roles directly from source.",
       "compact_selection_and_ink_review": "Preserve named players through a compact-only selection from the same proved arrangement. Standalone validates bound page keys and emits the silent upper lane. The app verifies the selected source objects and projects their roles.",
-      "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries."
+      "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries.",
+      "source_boundary_review": "Preserve verified named roles on expanded page selections as well as compact ones. Keep exact identity, provenance and arrangement checks."
     },
     "src/sheet_music_recognition/signature_context.py": {
       "standalone_path": "src/sheet_music_recognition/signature_context.py",
@@ -4325,14 +4338,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureGridReview.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureGridReview.java",
       "license": "Apache-2.0",
-      "source_sha256": "3e30007fbfb2424244873c626a0937336aeb4fde56b9135dd748f930f6e67bce",
-      "standalone_sha256": "b759c0c19905ce4ec57793dca82acba23d95fdfe5f070bac8f927273ed9ec321",
-      "reviewed_app_commit": "7334cde0f7b7682c447d143577d521b7ba179509",
+      "source_sha256": "93e7446eea22caa51f6b46a3a406e5ca534685f95cf988105f1515d8cce38f6b",
+      "standalone_sha256": "28fa19d92d2050153dda2a7e8bab45ffc9dbb5a7e7dd06cfb111b386f88fb73d",
+      "reviewed_app_commit": "ae3f95199b1d7e225a7582b9ad8a6198e0408052",
       "review_note": "The paired grid review fits every selected staff along a connected original-ink divider and checks staff spacing, shaft continuity and head ownership before proposing a missing cut.",
       "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "registered_route_review": "Local rail revalidation and source-backed recovery of a missing divider even when a wrong divider keeps the count unchanged.",
-      "source_normalized_sha256": "3e30007fbfb2424244873c626a0937336aeb4fde56b9135dd748f930f6e67bce",
-      "standalone_normalized_sha256": "b759c0c19905ce4ec57793dca82acba23d95fdfe5f070bac8f927273ed9ec321",
+      "source_normalized_sha256": "93e7446eea22caa51f6b46a3a406e5ca534685f95cf988105f1515d8cce38f6b",
+      "standalone_normalized_sha256": "28fa19d92d2050153dda2a7e8bab45ffc9dbb5a7e7dd06cfb111b386f88fb73d",
       "registered_staff_grid_review": "Structural review continues using the same finite-end rule through the shared evidence helper.",
       "localized_multirest_review": "Only logical boundaries inside an identical printed rest box are exempt from structural review.",
       "photo_geometry_review": "Compare head coverage using one-to-one assignments independent of order, preserving typed witnesses on registered standalone frame retries.",
@@ -4342,20 +4355,21 @@
       "reviewed_source_state": "committed-app-source",
       "opening_ink_review": "Reject repeated paired staff inversions using independent columns on the same two rows.",
       "paired_lane_review": "Reject alternating transfers with sustained vertical order, accounting for ambiguous chord neighbors.",
-      "page_context_review": "Require separate registered centers before counting split chord transfers near corroborated staff changes."
+      "page_context_review": "Require separate registered centers before counting split chord transfers near corroborated staff changes.",
+      "source_boundary_review": "Require a disappeared internal divider to be explained by a matching boundary or a directly evidenced stem alongside independent structural gains."
     },
     "MeasureGridReviewTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasureGridReviewTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasureGridReviewTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "0ced25ccb322c96e124eb73f42a455f2d4008d61b75b5be7ec42d8613e11718c",
-      "standalone_sha256": "07cbf7b5d5c46f9f0549f4d00daaf6cd7e3171456628c52a56ce3bf5aaa0bacb",
-      "reviewed_app_commit": "7334cde0f7b7682c447d143577d521b7ba179509",
+      "source_sha256": "d74b3f58e7bc8ae7d0a7ddd24f59fff1a765cf948779561739270cef07b15938",
+      "standalone_sha256": "ca1e3d71b1b585f3b3b3d8f5fa2a9b306c1bafef0d5f41a0946a940c3312dcfd",
+      "reviewed_app_commit": "ae3f95199b1d7e225a7582b9ad8a6198e0408052",
       "review_note": "Paired controls cover true missing single, paired and ensemble dividers, including failed source connection, unregistered middle staff and off-axis branch.",
       "scoped_reviewed_app_commit": "546ef7a479e03e08ff3d3bc6c6eedf6d8378c16a",
       "registered_route_review": "Original angled, locally displaced staff proof and same-count boundary swap with prepared-only and crease counterexamples.",
-      "source_normalized_sha256": "0ced25ccb322c96e124eb73f42a455f2d4008d61b75b5be7ec42d8613e11718c",
-      "standalone_normalized_sha256": "07cbf7b5d5c46f9f0549f4d00daaf6cd7e3171456628c52a56ce3bf5aaa0bacb",
+      "source_normalized_sha256": "d74b3f58e7bc8ae7d0a7ddd24f59fff1a765cf948779561739270cef07b15938",
+      "standalone_normalized_sha256": "ca1e3d71b1b585f3b3b3d8f5fa2a9b306c1bafef0d5f41a0946a940c3312dcfd",
       "localized_multirest_review": "The paired fixture checks that an actual collapsed rest does not hide a missing divider elsewhere.",
       "photo_geometry_review": "Paired synthetic regression for MeasureGridReviewTest.",
       "layout_grid_review": "Compare source-registered row and staff ownership across grid candidates and reject concentrated note losses with intact local anchors.",
@@ -4364,7 +4378,8 @@
       "reviewed_source_state": "committed-app-source",
       "opening_ink_review": "Reject repeated paired staff inversions using independent columns on the same two rows.",
       "paired_lane_review": "Reject alternating transfers with sustained vertical order, accounting for ambiguous chord neighbors.",
-      "page_context_review": "Require separate registered centers before counting split chord transfers near corroborated staff changes."
+      "page_context_review": "Require separate registered centers before counting split chord transfers near corroborated staff changes.",
+      "source_boundary_review": "Require a disappeared internal divider to be explained by a matching boundary or a directly evidenced stem alongside independent structural gains."
     },
     "PrintedBarlineTiesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBarlineTiesTest.java",
@@ -13251,14 +13266,14 @@
     },
     "PrintedRepeatNavigation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatNavigation.java",
-      "source_sha256": "b43cfc1722dcc79dca4549a4812ace02c790cee1400397432c502e280a8ea4fb",
-      "source_normalized_sha256": "80aad85a293a7678f2c0dd45bd9f4a8d714e1d6ba27c59a0745c548120634b5f",
-      "standalone_sha256": "f8132b90086296f6fd717158c497928e1c14bf270f19f109f7a3b77896fa5e43",
+      "source_sha256": "09bbb847dbff5fa0ed39a44f401fd15be1f3b00c090714eae2a10e6bba379d47",
+      "source_normalized_sha256": "0a96a0851971909cc25ac381bede5a248718e586a6a048b2eea455b50dfd38ed",
+      "standalone_sha256": "853ac31bfe838c9ba7863d3725735dbe64244fac708d196fa663666a8a5fad46",
       "review_note": "Canonicalize only exact bar ends and suppress disputed explicit repeat counts while retaining the sign. Portable classes now agree after package normalization.",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "727272ae83c700b4a37d68be607e3c1dbe02b416",
+      "reviewed_app_commit": "ae3f95199b1d7e225a7582b9ad8a6198e0408052",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedRepeatNavigation.java",
-      "standalone_normalized_sha256": "8f60f5bde8705f935723901017d958c01fdf4757840c1fa5d8aa507710d55ef0",
+      "standalone_normalized_sha256": "4d4b56a62ca1fea08b95061bf0c7c30de4f9325c32bdddf580943eb369f10704",
       "paired_source_review": "The same helper is used on both sides after package normalization. Removed unused app-only constants and aligned placement of PLAY_COUNT.",
       "paired_repeat_review": "Compared both complete files before and after this change. The previously unreviewed copies matched modulo the Java namespace. The existing platform repeat-rail policies remain in their separate policy files.",
       "multi_measure_ending_review": "Both namespaces verify the same full roof and printed selectors using paired raster evidence and retain unowned closing repeats separately from executable navigation.",
@@ -13266,7 +13281,8 @@
       "notation_review": "Admit the supported cross-system ending route alongside existing jumps.",
       "staff_registration_review": "Use paired local ending selectors and a corroborated outgoing edge when resolving the repeat route.",
       "printed_evidence_review": "Verify paired ending selectors on the projected rail and retry dim bracket strips with local paper and interpolated sampling.",
-      "system_vamp_review": "Resolve an interior vamp against the first closing boundary in reading order across system breaks. Require matching printed evidence for a local opening and abstain on conflicting starts."
+      "system_vamp_review": "Resolve an interior vamp against the first closing boundary in reading order across system breaks. Require matching printed evidence for a local opening and abstain on conflicting starts.",
+      "source_boundary_review": "Reconcile late printed bracket evidence with held closing signs before resolving local vamp starts and possible implicit score openings."
     },
     "PrintedRestBarHeads.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRestBarHeads.java",
@@ -38574,12 +38590,12 @@
       "standalone_path": "src/sheet_music_recognition/printed_staff_labels.py",
       "license": "Apache-2.0",
       "origin": "App exporter confirms stable complete part-label rosters from physically anchored source words. Standalone implements the same checks in printed_staff_labels.py.",
-      "source_sha256": "056c019a9cf075f67f2cb282e83b489760689b74572afb0ba0c4bc4ff02b12b1",
-      "source_normalized_sha256": "056c019a9cf075f67f2cb282e83b489760689b74572afb0ba0c4bc4ff02b12b1",
+      "source_sha256": "0d0e2383ac52369d97f84005786cf9e6c2d0f7b6f4a6031c4935505aad1b87c0",
+      "source_normalized_sha256": "0d0e2383ac52369d97f84005786cf9e6c2d0f7b6f4a6031c4935505aad1b87c0",
       "review_note": "Standalone confirms part names using the original complete roster and independently repeated literal names.",
       "standalone_sha256": "fffe91f199de3224d997143f44f8817300b33046e5e52c13b96e0d4cbd185090",
       "standalone_normalized_sha256": "fffe91f199de3224d997143f44f8817300b33046e5e52c13b96e0d4cbd185090",
-      "reviewed_app_commit": "ede191037e8d99fcfb179429af6fb08cac1ba63b",
+      "reviewed_app_commit": "ae3f95199b1d7e225a7582b9ad8a6198e0408052",
       "notation_review": "Keep corroborated row identities across a bound entry and return. Preserve source positions for row rules and written time symbols during export.",
       "selected_pages_review": "Keep confirmed part labels and piano roles across an adjacent selection of one verified arrangement. The app checks the accepted page objects and Reader binds the selection to retained ownership evidence.",
       "entrance_caption_review": "Use an evidence-bound printed voice caption for display only on verified piano to vocal roster expansion.",
@@ -38589,7 +38605,8 @@
       "spread_caption_review": "Validate flat stacked scan coordinates against the physical entrance before naming a singer. Android can use source-space words only because its guide does not retain analysis boxes.",
       "opening_frame_review": "Keep named staff roles for unambiguous local ties and reject unproved seams or conflicting owners.",
       "compact_selection_and_ink_review": "Preserve named players through a compact-only selection from the same proved arrangement. Standalone validates bound page keys and emits the silent upper lane. The app verifies the selected source objects and projects their roles.",
-      "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries."
+      "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries.",
+      "source_boundary_review": "Preserve verified named roles on expanded page selections as well as compact ones. Keep exact identity, provenance and arrangement checks."
     },
     "ConfirmedPartNamesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ConfirmedPartNamesTest.java",

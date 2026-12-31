@@ -199,10 +199,10 @@ def _selected(proof, pages):
             or proof.get('selectionSha256') != _selection_key(proof, keys)):
         return False
     counts = {note.get('staffCount') for p in pages for note in p['score']['notes']}
-    # A proved named roster can lose the upper part for an entire selection.
+    # One page may show all four players but lack repeated labels of its own.
     # Keep the separate accompaniment rule for ordinary two-staff scores.
     if proof['model'] == _NAMED:
-        if counts not in ({3}, {3, 4}):
+        if not counts or not counts <= {3, 4}:
             return False
     elif counts != {2, 3}:
         return False

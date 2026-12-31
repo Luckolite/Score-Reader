@@ -189,4 +189,39 @@ public class PrintedRepeatCaptionTest {
         assertTrue(conflict.directions().isEmpty());
         assertTrue(!conflict.unresolved().isEmpty());
     }
+
+    @Test public void newlyProvedCloseReconsidersInteriorCueBeforeImplicitOpening() {
+        var bars = List.of(new MeasureRegion(.1f, .35f, .14f, .39f),
+                new MeasureRegion(.35f, .6f, .14f, .39f),
+                new MeasureRegion(.6f, .9f, .14f, .39f),
+                new MeasureRegion(.1f, .6f, .6f, .9f));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(60, 100, 10, 0, 1),
+                new PlayingTechniqueDetector.Staff(200, 240, 10, 0, 1));
+        var alternate = List.of(new PrintedEndingBrackets.Mark(2, 3, List.of(1), "1.", .6f, 0, 1),
+                new PrintedEndingBrackets.Mark(3, 4, List.of(2), "2.", .1f, 0, 1));
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (String text : List.of("Piano", "Vamp")) {
+            var pending = new ArrayList<>(List.of(new PrintedRepeatGlyphs.Mark(3, true, .9f, 0, 1)));
+            var words = List.of(new PlayingTechniqueDetector.Word(text, .36f, .12f, .43f, .18f));
+            var result = PrintedRepeatNavigation.recoverPending(new ArrayList<>(), alternate, 0,
+                    pending, words, staffs, bars, ink, WIDTH, HEIGHT, 0, true);
+            assertTrue(pending.isEmpty());
+            // The first ending was already present. Only the neighboring
+            // roof is new, so the unpaired close must remain suspended.
+            var held = new ArrayList<>(List.of(new PrintedRepeatGlyphs.Mark(3, true, .9f, 0, 1)));
+            var other = PrintedRepeatNavigation.recoverPending(new ArrayList<>(), alternate, 1,
+                    held, words, staffs, bars, ink, WIDTH, HEIGHT, 0, true);
+            assertEquals(1, held.size());
+            assertTrue(other.directions().isEmpty());
+            if (text.equals("Piano")) {
+                assertTrue(result.unresolved().isEmpty());
+                assertEquals(List.of(0, 1, 2, 0, 1, 3),
+                        ScoreNavigationPlan.create(4, result.directions()).sourceMeasures());
+            } else {
+                assertTrue(result.directions().isEmpty());
+                assertTrue(!result.unresolved().isEmpty());
+            }
+        }
+    }
 }

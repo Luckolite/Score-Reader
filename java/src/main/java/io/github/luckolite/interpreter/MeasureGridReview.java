@@ -10,7 +10,11 @@ import java.util.Set;
 final class MeasureGridReview {
     private MeasureGridReview() {}
 
-    record Evidence(int supported, int unsupported, int empty, List<Head> omittedRules, boolean hasMultiRest) {
+    record Evidence(int supported, int unsupported, int empty, List<Head> omittedRules, boolean hasMultiRest,
+                    List<Head> ownedShafts) {
+        Evidence(int supported, int unsupported, int empty, List<Head> omittedRules, boolean hasMultiRest) {
+            this(supported, unsupported, empty, omittedRules, hasMultiRest, List.of());
+        }
         Evidence(int supported, int unsupported, int empty, List<Head> omittedRules) {
             this(supported, unsupported, empty, omittedRules, false);
         }
@@ -99,15 +103,16 @@ final class MeasureGridReview {
                 }
             }
         }
+        var ownedShafts = new java.util.ArrayList<Head>();
         return new Evidence(supported, unsupported, empty,
-                omittedRules(score, staffs, ink, source, width, height, disputedRows, internalRestBoundaries),
-                !score.multiRestGroups().isEmpty());
+                omittedRules(score, staffs, ink, source, width, height, disputedRows, internalRestBoundaries,
+                        ownedShafts), !score.multiRestGroups().isEmpty(), List.copyOf(ownedShafts));
     }
 
     /** Search only inside written measure regions and use the original raster. */
     private static List<Head> omittedRules(ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
             byte[] ink, byte[] source, int width, int height, Set<PlayingTechniqueDetector.Staff> disputedRows,
-            java.util.BitSet internalRestBoundaries) {
+            java.util.BitSet internalRestBoundaries, List<Head> ownedShafts) {
         if (source == null || source.length != (long) width * height) return List.of();
         var omitted = new java.util.ArrayList<Head>();
         var bars = score.measures();
@@ -141,14 +146,16 @@ final class MeasureGridReview {
                 if (!sampledAxis(source, width, x, top, bottom)) continue;
                 if (!fitRails(source, width, height, x, rows, nominal, rails)
                         || !provedAxis(source, width, height, x, rails, gap)) continue;
+                double y = (top + bottom) / (2.0 * height);
                 if (rows.size() == 1) {
                     if (stems == null) stems = score.notes().stream()
                             .filter(note -> note.kind() == ScoreNoteEvent.Kind.PITCHED && note.stemDirection() != 0)
                             .collect(java.util.stream.Collectors.groupingBy(ScoreNoteEvent::measureIndex));
-                    if (ownsShaft(stems.getOrDefault(index, List.of()), bar, source, width, height, x, rails[0], gap))
+                    if (ownsShaft(stems.getOrDefault(index, List.of()), bar, source, width, height, x, rails[0], gap)) {
+                        ownedShafts.add(new Head(x / (double) width, y));
                         continue;
+                    }
                 }
-                double y = (top + bottom) / (2.0 * height);
                 int candidate = x;
                 if (omitted.stream().noneMatch(rule -> Math.abs(rule.x() * width - candidate) <= gap
                         && bar.top() <= rule.y() && rule.y() <= bar.bottom()))
@@ -405,13 +412,18 @@ final class MeasureGridReview {
         int removedEmpty = original.empty() - alternate.empty();
         int recovered = original.omitted() - alternate.omitted();
         int addedSupported = alternate.supported() - original.supported();
-        return original.needsDetail() && removedUnsupported >= 0 && removedEmpty >= 0 && recovered >= 0
-                && addedSupported >= 0 && (removedUnsupported + removedEmpty >= 2
-                        || recovered > 0 && addedSupported >= recovered
-                            && recoveredRules(candidate, original.omittedRules()) >= recovered);
+        if (!original.needsDetail() || removedUnsupported < 0 || removedEmpty < 0 || recovered < 0
+                || addedSupported < 0) return false;
+        boolean independentGain = removedUnsupported + removedEmpty >= 2;
+        if (recovered == 0) return independentGain;
+        if (!independentGain && addedSupported < recovered) return false;
+        // Losing a rule on a weaker raster is not recovery. A proved stem can
+        // explain the old mark but cannot by itself earn a structural win.
+        return explainedRules(candidate, original.omittedRules(),
+                independentGain ? alternate.ownedShafts() : List.of()) >= recovered;
     }
 
-    private static int recoveredRules(List<MeasureRegion> bars, List<Head> omitted) {
+    private static int explainedRules(List<MeasureRegion> bars, List<Head> omitted, List<Head> ownedShafts) {
         boolean[] matched = new boolean[omitted.size()];
         int recovered = 0;
         for (int i = 1; i < bars.size(); i++) {
@@ -423,6 +435,15 @@ final class MeasureGridReview {
                 var point = omitted.get(j);
                 if (!matched[j] && top <= point.y() && point.y() <= bottom
                         && Math.abs(left.right() - point.x()) <= .012 && Math.abs(right.left() - point.x()) <= .012) {
+                    matched[j] = true;
+                    recovered++;
+                    break;
+                }
+            }
+        }
+        for (var shaft : ownedShafts) {
+            for (int j = 0; j < omitted.size(); j++) {
+                if (!matched[j] && shaft.compatible(omitted.get(j))) {
                     matched[j] = true;
                     recovered++;
                     break;

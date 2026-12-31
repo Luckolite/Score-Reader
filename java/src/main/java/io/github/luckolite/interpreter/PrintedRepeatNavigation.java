@@ -343,33 +343,30 @@ final class PrintedRepeatNavigation {
         }
         int pageIndex = Math.max(0, physicalPage);
         boolean scoreBeginning = provesImplicitBeginning(score, words, annotationGray, width, height, physicalPage);
-        int implicitLimit = resolveVampOpenings(repeats, words, staffs, score.measures(),
-                annotationGray == null ? gray : annotationGray, width, height);
-        var found = assemble(repeats, endings, pageIndex, scoreBeginning, implicitLimit);
+        // A held close may be the first edge after a local Vamp. Wait for its
+        // bracket evidence before attributing captions or inferring a score-start repeat.
+        int before = endings.size();
+        byte[] repeatInk = annotationGray == null ? gray : annotationGray;
+        int implicitLimit = pendingEndings.isEmpty()
+                ? resolveVampOpenings(repeats, words, staffs, score.measures(), repeatInk, width, height)
+                : Integer.MAX_VALUE;
+        var found = pendingEndings.isEmpty()
+                ? assemble(repeats, endings, pageIndex, scoreBeginning, implicitLimit) : null;
         // Normalization can interrupt a thin roof. Use the source raster to fill gaps in the
         // evidence while keeping already proved selector positions and their span.
         if (annotationGray != null && annotationGray != gray
-                && (!found.unresolved().isEmpty() || !pendingEndings.isEmpty())) {
-            int before = endings.size();
+                && (found == null || !found.unresolved().isEmpty())) {
             for (var alternate : PrintedEndingBrackets.detect(
                     annotationGray, width, height, staffs, score.measures(), words, repeats))
                 if (endings.stream().noneMatch(e -> e.start() < alternate.end() && alternate.start() < e.end()
                         && e.staffIndex() == alternate.staffIndex()
                         && e.staffCount() == alternate.staffCount())) endings.add(alternate);
-            if (endings.size() != before) {
-                pendingEndings.removeIf(mark -> {
-                    if (!endsAtBoundary(endings, mark)) return false;
-                    repeats.add(mark);
-                    return true;
-                });
+            if (found != null && endings.size() != before)
                 found = assemble(repeats, endings, pageIndex, scoreBeginning, implicitLimit);
-            }
         }
-        if (!pendingEndings.isEmpty()) {
-            int firstPending = pendingEndings.stream().mapToInt(PrintedRepeatGlyphs.Mark::boundary).min().orElseThrow();
-            pendingEndings.addAll(isolatePendingRepeatStarts(repeats, pendingEndings));
-            found = assemble(repeats, endings, pageIndex, scoreBeginning, Math.min(firstPending, implicitLimit));
-        }
+        if (found == null)
+            found = recoverPending(repeats, endings, before, pendingEndings, words, staffs, score.measures(),
+                    repeatInk, width, height, pageIndex, scoreBeginning);
         score = captionedOpening(score, words, staffs, repeats, endings, annotationGray,
                 width, height, pageIndex, repeatOcr);
         var captions = captions(words, staffs, score.measures(), width, height, pageIndex);
@@ -901,6 +898,27 @@ final class PrintedRepeatNavigation {
                 if (existingSecond == null) endings.add(pair.second());
             }
         }
+    }
+
+    static Result recoverPending(List<PrintedRepeatGlyphs.Mark> repeats,
+            List<PrintedEndingBrackets.Mark> endings, int before, List<PrintedRepeatGlyphs.Mark> pendingEndings,
+            List<PlayingTechniqueDetector.Word> words, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> bars, byte[] ink, int width, int height, int pageIndex, boolean scoreBeginning) {
+        // A held close can already have an inferred first ending but lack a
+        // matching start. An unrelated new roof must not release such a close.
+        var recovered = endings.subList(before, endings.size());
+        pendingEndings.removeIf(mark -> {
+            if (!endsAtBoundary(recovered, mark)) return false;
+            repeats.add(mark);
+            return true;
+        });
+        int limit = resolveVampOpenings(repeats, words, staffs, bars, ink, width, height);
+        if (!pendingEndings.isEmpty()) {
+            int firstPending = pendingEndings.stream().mapToInt(PrintedRepeatGlyphs.Mark::boundary).min().orElseThrow();
+            pendingEndings.addAll(isolatePendingRepeatStarts(repeats, pendingEndings));
+            limit = Math.min(firstPending, limit);
+        }
+        return assemble(repeats, endings, pageIndex, scoreBeginning, limit);
     }
 
     private static boolean endsAtBoundary(List<PrintedEndingBrackets.Mark> endings, PrintedRepeatGlyphs.Mark repeat) {

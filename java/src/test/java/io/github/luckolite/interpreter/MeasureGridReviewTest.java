@@ -139,6 +139,17 @@ public final class MeasureGridReviewTest {
         var disconnected = MeasureGridReview.inspect(merged, rows, raster, original, WIDTH, height);
         assertEquals(0, disconnected.omitted());
         assertFalse(disconnected.needsDetail());
+
+        // A cleaner row elsewhere cannot explain a disappeared divider.
+        for (int unsupported : new int[]{0, 2}) {
+            var disputed = new MeasureGridReview.Evidence(before.supported(), unsupported,
+                    2 - unsupported, before.omittedRules());
+            assertTrue(MeasureGridReview.prefers(merged, disputed, split, after));
+            assertFalse(MeasureGridReview.prefers(merged, disputed, merged, disconnected));
+            assertFalse(MeasureGridReview.strongerAcrossFrames(disputed, disconnected, merged));
+            assertFalse(MeasureGridReview.prefers(merged, disputed,
+                    score(.5f, .1f, .375f, .55f, .625f, .9f), after));
+        }
     }
 
     @Test public void fullHeightStemIsNotAMissingBarlineWhenItsHeadJoinsTheShaft() {
@@ -156,7 +167,16 @@ public final class MeasureGridReviewTest {
         }
         assertEquals(1, MeasureGridReview.inspect(owned, STAFFS, original, WIDTH, HEIGHT).omitted());
         assertEquals(1, MeasureGridReview.inspect(merged, STAFFS, touching, WIDTH, HEIGHT).omitted());
-        assertFalse(MeasureGridReview.inspect(owned, STAFFS, touching, WIDTH, HEIGHT).needsDetail());
+        var clear = MeasureGridReview.inspect(owned, STAFFS, touching, WIDTH, HEIGHT);
+        assertFalse(clear.needsDetail());
+        var missing = MeasureGridReview.inspect(merged, STAFFS, touching, WIDTH, HEIGHT);
+        var disputed = new MeasureGridReview.Evidence(missing.supported(), 2, 0, missing.omittedRules());
+        // A connected notehead explains the full-height stroke in the alternate.
+        assertTrue(MeasureGridReview.stronger(disputed, clear, owned.measures()));
+        assertFalse(MeasureGridReview.stronger(missing, clear, owned.measures()));
+        var unrelated = new MeasureGridReview.Evidence(missing.supported(), 2, 0,
+                List.of(new MeasureGridReview.Head(.5, .75)));
+        assertFalse(MeasureGridReview.stronger(unrelated, clear, owned.measures()));
     }
 
     @Test public void findsAReplacedDividerAtTheSameMeasureCountOnOffsetSlantedStaves() {
