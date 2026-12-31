@@ -43,7 +43,7 @@ def is_staff_technique(mark):
     return (mark.get('kind') == 'UNRESOLVED_DIRECTION'
             and mark.get('qualifierText') in ('staff-text-below', 'staff-text-above')
             and len(evidence) == 1 and evidence[0].get('sourceId') == 'printed-expression-word'
-            and re.fullmatch(r'(?:jeté|slap|port\.|solo|tutti|espr\.|'
+            and re.fullmatch(r'(?:pizz[.]?|arco|jeté|slap|port\.|solo|tutti|espr\.|'
                              r'(?:una\s+corda|tre\s+corde|mezza\s+voce|poco\s+espress(?:ivo)?)\.?)',
                              (evidence[0].get('printedText') or '').strip().casefold()) is not None
             and evidence[0].get('staffIndex') == mark.get('staffIndex')

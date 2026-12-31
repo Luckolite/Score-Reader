@@ -76,6 +76,31 @@ class MusicXmlExpressionTests(unittest.TestCase):
         self.assertFalse(any(d.find('sound') is not None for d in root.findall('.//direction')
                              if d.find('direction-type/words') is not None))
 
+    def test_opposed_voice_captions_require_a_proved_column_and_keep_their_side(self):
+        bits = struct.unpack('>i', struct.pack('>f', .1))[0]
+        target = f'expression-column:0:0:1:{bits}'
+        marks = []
+        for text, side in [('arco', 'above'), ('pizz.', 'below')]:
+            mark = expression('UNRESOLVED_DIRECTION', scope='UNRESOLVED', target=target,
+                              source='printed-expression-word')
+            mark.update(eventId=f'printed-voice-technique:{target}:{text}', start=None,
+                        qualifierText='staff-text-' + side)
+            mark['evidence'][0]['printedText'] = text
+            marks.append(mark)
+        doc = document(marks)
+        page = doc['pages'][0]
+        for i, event in enumerate(page['events']):
+            event['sourceNoteIndex'] = i
+        page['events'].append(dict(page['events'][0], midi=57, sourceNoteIndex=2, durationBeats=1))
+        page['score']['notes'].append(dict(page['score']['notes'][0]))
+        def captions():
+            return sorted((d.get('placement'), d.findtext('direction-type/words'))
+                          for d in self.export(doc).findall('.//direction')
+                          if d.findtext('direction-type/words') in ('arco', 'pizz.'))
+        self.assertEqual([('above', 'arco'), ('below', 'pizz.')], captions())
+        page['events'][0]['durationFallback'] = True
+        self.assertEqual([], captions())
+
     def test_piano_instructions_keep_their_staff_and_do_not_send_damper_events(self):
         for text, side in [('una corda', 'above'), ('tre corde', 'above'),
                            ('mezza voce', 'above'), ('poco espress.', 'below')]:
