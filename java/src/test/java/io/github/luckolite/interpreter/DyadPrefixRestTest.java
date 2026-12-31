@@ -305,4 +305,37 @@ public final class DyadPrefixRestTest {
             } else assertNull(found);
         }
     }
+
+    @Test public void pooledSlopeNeedsParallelEdgesAndTheSameOverallLimit() {
+        assertTrue(OmrScoreInterpreter.parallelDyadRise(4.7f,5.04f,35));
+        assertTrue(OmrScoreInterpreter.parallelDyadRise(-5.04f,-4.7f,35));
+        assertFalse(OmrScoreInterpreter.parallelDyadRise(4.2f,5.04f,35));
+        assertFalse(OmrScoreInterpreter.parallelDyadRise(5.0f,5.04f,35));
+    }
+
+    @Test public void aSeparatedSharpCanShareItsMaskWithBothRestBulbs() {
+        var first = head(.45f,1,1,0).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
+        var notes = new java.util.ArrayList<>(List.of(head(.45f,-2,1,0),first,
+                head(.72f,-2,1,0),head(.72f,1,1,0).withIncomingTie(ScoreNoteEvent.ACCIDENTAL_SHARP),
+                head(.92f,-2,0,1),head(.92f,1,0,1)));
+        for (int omit = 0; omit <= 3; omit++) {
+            shape(omit != 1, omit != 2, omit != 3);
+            for (int i=0; i<labels.length; i++)
+                if (labels[i] != 0) labels[i] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+            var rest = RawBeamedTwoBulbRests.verifiedDyadLead(notes,bars.get(0),labels,ink,ink.clone(),W,H,G);
+            if (omit != 0) {
+                assertNull(rest);
+                continue;
+            }
+            assertNotNull(rest);
+            assertEquals(.25,rest.durationBeats(),0);
+            assertEquals((X-32f)/160,rest.positionInMeasure(),.02f);
+            var absent = new byte[ink.length];
+            Arrays.fill(absent,(byte)240);
+            assertNull(RawBeamedTwoBulbRests.verifiedDyadLead(notes,bars.get(0),labels,ink,absent,W,H,G));
+            notes.set(1,head(.45f,1,1,0));
+            assertNull(RawBeamedTwoBulbRests.verifiedDyadLead(notes,bars.get(0),labels,ink,ink.clone(),W,H,G));
+            notes.set(1,first);
+        }
+    }
 }

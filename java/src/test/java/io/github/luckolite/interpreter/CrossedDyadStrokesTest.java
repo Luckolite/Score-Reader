@@ -410,4 +410,22 @@ public final class CrossedDyadStrokesTest {
         if (count>1) owners.put(b,1);
         return (boolean)method.invoke(null, ink,raw,WIDTH,HEIGHT,mark,a,group,0,14f,owners);
     }
+
+    @Test public void narrowJoinedTipsStayOnTheOuterSideOfBothInclinedCuts() {
+        int w = 110;
+        byte[] a = new byte[w*w];
+        for (int i=1; i<=8; i++) {
+            for (int r=-2; r<=2; r++) {
+                int p = (40+r-Math.round(i*.5f))*w+50+i;
+                a[p] = a[p+12*w] = OmrMeasurePostProcessor.NOTEHEAD;
+            }
+        }
+        for (int y=40; y<=49; y++) a[y*w+54] = OmrMeasurePostProcessor.NOTEHEAD;
+        assertTrue(OmrScoreInterpreter.cutMask(a,w,50,40,50,52,5,16,51,58,34,53));
+        assertFalse(OmrScoreInterpreter.cutMask(a,w,53,40,53,52,5,16,51,58,34,53));
+        Arrays.fill(a,(byte)0);
+        for (int y=34; y<=53; y++)
+            Arrays.fill(a,y*w+51,y*w+59,OmrMeasurePostProcessor.NOTEHEAD);
+        assertFalse(OmrScoreInterpreter.cutMask(a,w,50,40,50,52,5,16,51,58,34,53));
+    }
 }

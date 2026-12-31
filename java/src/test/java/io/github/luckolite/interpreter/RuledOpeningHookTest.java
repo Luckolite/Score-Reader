@@ -346,4 +346,23 @@ public class RuledOpeningHookTest {
         Arrays.fill(page,(byte)245);
         assertFalse(RawBeamedTwoBulbRests.ruledOpeningHook(raw,page,W,H,70,115,105,12.92f,true));
     }
+
+    @Test public void clippedRestAcceptsAFaintButVisibleRuleOnTheClefSideOnly() {
+        draw(true,true,false,false);
+        var bars = List.of(new MeasureRegion(.5f,.9f,0,.1f), new MeasureRegion(69f/W,370f/W,.16f,.90f));
+        var start = new ArrayList<ScoreNoteEvent>();
+        for (int j=0; j<6; j++)
+            start.add(new ScoreNoteEvent(1,(X+42*(j/2)-69)/301f,notes.get(j).staffStep(),0,1,
+                    notes.get(j).pageY(),false,0)
+                    .withBeamAndStem(j<2 ? 2 : 1,1,0));
+        byte[] raw = page.clone();
+        for (int y=81; y<=83; y++) Arrays.fill(raw,y*W+85,y*W+105,(byte)141);
+        var found = RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                List.of(),start,bars,labels,page,raw,W,H,repaired);
+        assertEquals(1,found.size());
+        assertEquals(.25,found.get(0).durationBeats(),0);
+        for (int y=81; y<=83; y++) Arrays.fill(raw,y*W+85,y*W+105,(byte)240);
+        assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(
+                List.of(),start,bars,labels,page,raw,W,H,repaired).isEmpty());
+    }
 }

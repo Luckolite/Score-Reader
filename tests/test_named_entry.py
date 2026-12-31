@@ -189,6 +189,28 @@ class BoundRoleTest(unittest.TestCase):
                 page['events'][1]['midi'] += 1
             self.assertFalse(layout.named_entry(dict(pages=changed)), issue)
 
+    def test_compact_selection_keeps_bound_names_and_lanes(self):
+        from sheet_music_recognition import staff_layout as layout, midi
+        full = layout.retain(dict(pages=bound_pages()))
+        for i in (0, 3):
+            selected = dict(full, pages=[full['pages'][i]])
+            self.assertFalse(layout.named_entry(dict(pages=selected['pages'])))
+            self.assertEqual(layout.named_entry(full), layout.named_entry(selected))
+            played, _ = layout.playback(selected)
+            self.assertEqual({(4, 1), (4, 2), (4, 3)},
+                             {layout.sound_staff(e) for e in played['pages'][0]['events']})
+            sound, _, _ = midi.performed_document(selected)
+            self.assertEqual({(4, 1)}, {(n, j) for n, j, *_ in sound['_dynamicCurves']})
+            with TemporaryDirectory() as directory:
+                path = Path(directory) / 'compact.musicxml'
+                musicxml.write_musicxml(selected, path)
+                root = ET.parse(path)
+            self.assertEqual(['Flute', 'Violin', 'Viola', 'Cello'], [n.text for n in root.findall('.//part-name')])
+            self.assertEqual([0, 3, 3, 3], [len(p.findall('measure/note/pitch')) for p in root.findall('part')])
+            edited = deepcopy(selected)
+            edited['pages'][0]['score']['clockContextSource']['origin']['physicalPageIndex'] += 1
+            self.assertFalse(layout.named_entry(edited))
+
     def test_bound_neighbor_selections_keep_verified_roles_only(self):
         import json
         from sheet_music_recognition import staff_layout as layout, midi

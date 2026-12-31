@@ -891,8 +891,22 @@ final class RawBeamedTwoBulbRests {
             order.set(i, notes.get(i).withBeamAndStem(i < 2 ? 2 : 1, 1, 0));
         if (order.get(2).pageY() > order.get(3).pageY()) java.util.Collections.swap(order, 2, 3);
         var lead = hookedEntrance(order, null, bar, false, labels, prepared, raw, w, h);
-        return lead != null ? lead : raisedPrefix(order, null, labels, prepared, raw, w, h,
-                bar.left() * w, (bar.right() - bar.left()) * w, gap);
+        float left = bar.left() * w, span = (bar.right() - bar.left()) * w;
+        if (lead == null) lead = raisedPrefix(order, null, labels, prepared, raw, w, h, left, span, gap);
+        if (lead != null) return lead;
+
+        // After the hook and shafts have been proved, a preceding sharp
+        // can explain both rest bulbs sharing its key mask. Require the
+        // complete slanted rest clear of the accidental and the notehead.
+        var top = order.get(0).pageY() < order.get(1).pageY() ? order.get(0) : order.get(1);
+        float attack = top.positionInMeasure() * span;
+        if (top.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP || attack < 3.5f*gap
+                || attack > 5*gap || top.tiedFromPrevious() || top.boundaryTies() != 0) return null;
+        float floor = top.pageY()*h + top.staffStep()*.5f*gap;
+        var glyph = dyadPrefixInk(labels, prepared, raw, w, h, left, attack, floor, gap, true, false, true);
+        if (glyph == null || glyph.right() > left+attack-1.35f*gap) return null;
+        return new ScoreRestEvent(top.measureIndex(), (glyph.upper().x()-left)/span,
+                (glyph.top()+glyph.bottom())*.5f/h, (glyph.bottom()-glyph.top()+1f)/h, 0, 1, .25);
     }
 
     // A later stroke can still be assigned to the wrong chord, so confirm
@@ -943,7 +957,7 @@ final class RawBeamedTwoBulbRests {
         var glyph = dyadPrefixInk(labels, ready, raw, w, h, begin, x - begin, floor, g, clipped, false, clipped);
         if (glyph == null || glyph.right() >= x - .45f * g || prior != null
                 && Math.abs(left + prior.positionInMeasure() * span - glyph.upper().x()) > .5f * g) return null;
-        if (!ruledOpeningHook(ready, raw, w, h, x, next, y, g)) {
+        if (!ruledOpeningHook(ready, raw, w, h, x, next, y, g, false, clipped)) {
             float lean = (x - left - (u == a ? b : a).positionInMeasure() * span)
                     / (Math.abs(a.pageY() - b.pageY()) * h);
             if (Math.abs(lean) < .03f) {
@@ -2085,6 +2099,11 @@ final class RawBeamedTwoBulbRests {
     // depth and rail thresholds, but cover the whole pixel at the probe edge.
     static boolean ruledOpeningHook(byte[] a, byte[] b, int w, int h,
             float x, float next, float top, float gap, boolean coverEdge) {
+        return ruledOpeningHook(a,b,w,h,x,next,top,gap,coverEdge,false);
+    }
+
+    private static boolean ruledOpeningHook(byte[] a, byte[] b, int w, int h,
+            float x, float next, float top, float gap, boolean coverEdge, boolean clipped) {
         if (a == null || b == null || a == b || a.length != (long) w*h || b.length != a.length
                 || !(gap >= 9 && gap <= 26 && x >= gap && next + gap < w
                 && next-x >= 2.2f*gap && next-x <= 4*gap && top > 5*gap && top < h)) return false;
@@ -2095,6 +2114,13 @@ final class RawBeamedTwoBulbRests {
                 int end = stem + Math.round(.55f*gap), far = stem + Math.round(1.18f*gap);
                 int l = depth(a,b,w,left,y,radius), r = depth(a,b,w,far,y,radius);
                 if (coverEdge && l == 0) l = depth(a,b,w,left-1,y,radius);
+                // When a clef clips a proved rest, a faint rule may remain
+                // visible only after contrast correction. Keep the dark beam,
+                // shaft and opposite flank mandatory on both exposures.
+                if (clipped && l == 0 && r > 0) {
+                    for (int j = y-radius; j <= y+radius; j++)
+                        if ((a[j*w+left]&255)<125 && (b[j*w+left]&255)<155) l++;
+                }
                 if (l < 1 || r < 1 || Math.max(l,r) > .33f*gap) continue;
                 int need = Math.max(Math.round(.45f*gap), Math.max(l,r)+Math.round(.24f*gap));
                 int col = near;

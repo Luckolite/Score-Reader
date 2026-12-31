@@ -1170,6 +1170,12 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         required = {(i, 3) if full_rests else i for i in range(3)}
         silent_staffs = required.difference(staffs)
         staffs = sorted(required.union(staffs))
+    elif entering and counts == {3}:
+        # No four-staff system survived the selection. Its upper lane remains
+        # silent so playback, part order and the retained names still agree.
+        required = {(i, 4) if full_rests else i for i in range(4)}
+        silent_staffs = required.difference(staffs)
+        staffs = sorted(required.union(staffs))
     elif len(counts) == 1:
         count = next(iter(counts))
         if (type(count) is int and 2 <= count <= 32

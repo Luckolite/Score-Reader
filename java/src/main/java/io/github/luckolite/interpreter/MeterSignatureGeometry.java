@@ -424,7 +424,7 @@ final class MeterSignatureGeometry {
     // above it. At a new system, refit the five rules beside the first attack.
     static void localHeaders(java.util.Set<Integer> claimed, byte[] labels, byte[] gray, int width, int height,
             List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
-            java.util.function.BiConsumer<Integer, Crop> examine) {
+            java.util.function.BiConsumer<Integer, Header> examine) {
         if (labels == null || gray == null || labels.length != (long) width * height
                 || labels.length != gray.length || measures.isEmpty() || notes.isEmpty()) return;
         float[] first = new float[measures.size()];
@@ -437,7 +437,11 @@ final class MeterSignatureGeometry {
         }
         for (int i = 0, count = 0; i < measures.size() && count < 48; i++) {
             var bar = measures.get(i);
-            if (claimed.contains(i) || i > 0 && bar.top() < measures.get(i - 1).bottom()) continue;
+            if (claimed.contains(i)) continue;
+            var prior = i == 0 ? null : measures.get(i - 1);
+            boolean wrapped = prior != null && bar.top() < prior.bottom();
+            if (wrapped && (bar.right() >= prior.left() || bar.top() <= prior.top()
+                    || bar.bottom() <= prior.bottom())) continue;
             float gap = (bar.bottom() - bar.top()) * height / 8.2f;
             float edge = bar.left() * width;
             float lead = first[i] * (bar.right() - bar.left()) * width;
@@ -445,25 +449,185 @@ final class MeterSignatureGeometry {
             int start = Math.max(0, Math.round(edge - 3 * gap));
             int end = Math.min(width - 1, Math.round(edge + Math.min(2.4f * gap, lead - .55f * gap)));
             float hint = bar.bottom() * height - 2.1f * gap;
+            if (wrapped) {
+                float floor = wrappedFloor(notes, i, first[i], (bar.right() - bar.left()) * width, height, gap);
+                if (!Float.isFinite(floor) || Math.abs(floor - hint) > 3 * gap) continue;
+                hint = floor;
+            }
             if (stackedSymbolMeterCrops(labels, width, height, start, end,
                     Math.round(hint - 4 * gap), Math.round(hint), gap, 0, true).isEmpty()) continue;
             var rules = PrintedDirectionStaff.printedRules(gray, width, height, edge - .5f * gap, hint, gap);
-            if (rules == null) continue;
-            gap = rules[1];
-            var glyphs = stackedSymbolMeterCrops(labels, width, height, start, end,
-                    Math.round(rules[0] - 4 * gap), Math.round(rules[0]), gap, 0, true);
-            if (glyphs.size() != 1) continue;
-            var glyph = glyphs.get(0);
-            int trim = Math.round(.1f * gap);
-            var crop = new Crop(glyph.left() + trim, glyph.top(), glyph.right() - trim, glyph.bottom(),
-                    glyph.firstLine(), gap);
+            Header header;
+            if (rules == null) {
+                header = projectedHeader(labels, gray, width, height, edge, hint, gap, start, end, Math.round(bar.right() * width));
+                if (header == null) continue;
+            } else {
+                gap = rules[1];
+                var glyphs = stackedSymbolMeterCrops(labels, width, height, start, end,
+                        Math.round(rules[0] - 4 * gap), Math.round(rules[0]), gap, 0, true);
+                if (glyphs.size() != 1) continue;
+                var glyph = glyphs.get(0);
+                int trim = Math.round(.1f * gap);
+                var crop = new Crop(glyph.left() + trim, glyph.top(), glyph.right() - trim, glyph.bottom(),
+                        glyph.firstLine(), gap);
+                header = new Header(crop, gray, width, height, crop);
+            }
+            var crop = header.source;
             if (crop.right() > edge + lead - .45f * gap
                     || MeterChangeDetector.followingMeasure(crop, width, height, measures) != i
                     || !MeterChangeDetector.precedesNotes(crop, labels, gray, width, height, i, measures, notes))
                 continue;
-            examine.accept(i, crop);
+            examine.accept(i, header);
             count++;
         }
+    }
+
+    // At opposite edges of a tilted page, neighboring systems may overlap
+    // vertically. Two distinct heads in the first chord must independently
+    // project to the same bottom rule before a new local staff search.
+    private static float wrappedFloor(List<ScoreNoteEvent> notes, int index, float first,
+            float span, int height, float gap) {
+        float low = Float.POSITIVE_INFINITY, high = Float.NEGATIVE_INFINITY;
+        int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
+        for (var note : notes) {
+            if (note.measureIndex() != index || (note.positionInMeasure() - first) * span > .4f * gap) continue;
+            int step = note.staffStep();
+            float floor = note.pageY() * height + .5f * step * gap;
+            low = Math.min(low, floor);
+            high = Math.max(high, floor);
+            min = Math.min(min, step);
+            max = Math.max(max, step);
+        }
+        if (min >= max || high - low > .3f * gap) return Float.NaN;
+        return .5f * (low + high);
+    }
+
+    record Header(Crop source, byte[] raster, int width, int height, Crop sample) {}
+
+    // A clef or a flag can hide a rail next to the digits. Estimate the staff
+    // outside the stack, then check all five rules independently on both sides.
+    private record Projection(int center, float gap, float slope) {}
+
+    private static Projection projection(byte[] gray, int width, int height, int x, int y, float estimate) {
+        int left = x - Math.round(3.2f * estimate), right = x + Math.round(4 * estimate);
+        int half = Math.round(3 * estimate) + 2, flank = Math.round(.3f * estimate);
+        int reach = half + flank + Math.round(.5f * estimate) + 1;
+        if (left < 0 || right > width || y < reach || y >= height - reach) return null;
+        int[] rows = new int[2 * half + 1];
+        int best = 0, radius = Math.round(.82f * estimate);
+        Projection fit = null;
+        for (int tilt = -12; tilt <= 12; tilt++) {
+            float slope = tilt * .01f;
+            java.util.Arrays.fill(rows, 0);
+            for (int xx = left; xx < right; xx++) {
+                int p = (y - half + Math.round((xx - x) * slope)) * width + xx;
+                for (int row = 0; row < rows.length; row++, p += width)
+                    if (StaffPitchRasterEvidence.isContrastedStaffPixel(gray, p, flank * width, 169)) rows[row]++;
+            }
+            for (float gap = .8f * estimate; gap <= 1.06f * estimate; gap += .25f) {
+                for (int dy = -radius; dy <= radius; dy++) {
+                    int sum = 0, least = Integer.MAX_VALUE;
+                    for (int line = -2; line <= 2; line++) {
+                        int index = half + dy + Math.round(line * gap);
+                        int weight = rows[index - 1] + rows[index] + rows[index + 1];
+                        sum += weight;
+                        least = Math.min(least, weight);
+                    }
+                    int score = 4 * sum + 7 * least;
+                    if (score > best) {
+                        best = score;
+                        fit = new Projection(y + dy, gap, slope);
+                    }
+                }
+            }
+        }
+        if (fit == null || Math.abs(fit.slope) < .02f) return null;
+        for (int line = -2; line <= 2; line++) {
+            int at = fit.center + Math.round(line * fit.gap);
+            int before = 0, after = 0, clear = Math.round(estimate);
+            for (int xx = left; xx < right; xx++) {
+                if (Math.abs(xx - x) <= clear) continue;
+                int p = (at + Math.round((xx - x) * fit.slope)) * width + xx;
+                for (int dy = -1; dy <= 1; dy++) {
+                    if (!StaffPitchRasterEvidence.isContrastedStaffPixel(gray, p + dy * width, flank * width, 169))
+                        continue;
+                    if (xx < x) before++; else after++;
+                    break;
+                }
+            }
+            if (before < .33f * (x - clear - left) || after < .33f * (right - x - clear - 1)
+                    || before + after < .53f * (right - left - 2 * clear - 1)) return null;
+        }
+        return fit;
+    }
+
+    static Header projectedHeader(byte[] labels, byte[] gray, int width, int height,
+            float edge, float hint, float estimate, int start, int end, int barline) {
+        int x = Math.round(edge);
+        var fit = projection(gray, width, height, x, Math.round(hint - 2 * estimate), estimate);
+        if (fit == null) return null;
+        float gap = fit.gap;
+        int half = Math.round(2 * gap), top = fit.center - half, bottom = fit.center + half;
+        int pad = Math.max(2, Math.round(.2f * gap));
+        var glyphs = stackedSymbolMeterCrops(labels, width, height, start, end,
+                top, bottom, gap, 0, true);
+        if (glyphs.size() != 1) return null;
+        int center = (glyphs.get(0).left() + glyphs.get(0).right()) / 2;
+        int w = Math.round(1.4f * gap), h = 2 * (half + pad) + 1, left = center - w / 2;
+        if (left < start || left + w > end + 1 || left < 1 || left + w >= width) return null;
+        float shear = barlineShear(gray, width, height, x, barline, fit);
+        int extra = (int) Math.ceil(Math.abs(shear) * (half + pad));
+        if (left - extra < Math.max(1, start) || left + w + extra > Math.min(width - 1, end + 1)) {
+            shear = 0;
+            extra = 0;
+        }
+        byte[] strip = new byte[w * h];
+        for (int yy = 0; yy < h; yy++) {
+            float dx = (yy - half - pad) * shear;
+            int shift = (int) Math.floor(dx);
+            float u = dx - shift;
+            for (int col = 0; col < w; col++) {
+                float sy = top - pad + yy + (left + col - x) * fit.slope;
+                int p = (int) sy * width + left + col + shift;
+                float v = sy - (int) sy;
+                float above = (1 - u) * (gray[p] & 255) + u * (gray[p + 1] & 255);
+                float below = (1 - u) * (gray[p + width] & 255) + u * (gray[p + width + 1] & 255);
+                strip[yy * w + col] = (byte) Math.round((1 - v) * above + v * below);
+            }
+        }
+        int localTop = top + Math.round((center - x) * fit.slope);
+        int skew = (int) Math.ceil(Math.abs(fit.slope) * w * .5f);
+        var source = new Crop(left - extra, localTop - pad - skew, left + w + extra,
+                localTop + h - pad + skew, localTop, gap);
+        return new Header(source, strip, w, h, new Crop(0, 0, w, h, pad, gap));
+    }
+
+    // The ruling and barline can lean independently in a perspective scan.
+    // Only use horizontal shear if the next rule is a single stroke in all spaces.
+    private static float barlineShear(byte[] gray, int width, int height, int x, int barline, Projection fit) {
+        float gap = fit.gap;
+        int radius = Math.round(gap * 1.25f);
+        if (barline <= x || barline - x > 14 * gap || barline + radius >= width) return 0;
+        int y = fit.center + Math.round((barline - x) * fit.slope);
+        float[] centers = new float[4];
+        for (int i = 0; i < 4; i++) {
+            int row = y + Math.round((i - 1.5f) * gap);
+            if (row < 0 || row >= height) return 0;
+            int first = radius, last = -1, count = 0;
+            for (int j = 0; j < radius; j++)
+                if ((gray[row * width + barline + j] & 255) < 165) {
+                    first = Math.min(first, j);
+                    last = j;
+                    count++;
+                }
+            if (first <= 0 || last >= radius - 1 || count < 2 || count > .55f * gap || count != last - first + 1)
+                return 0;
+            centers[i] = .5f * (first + last);
+        }
+        float delta = (centers[3] - centers[0]) / 3;
+        for (int i = 1; i < 3; i++)
+            if (Math.abs(centers[i] - centers[0] - i * delta) > .1f * gap) return 0;
+        return Math.abs(delta) > .14f * gap ? 0 : delta / gap;
     }
 
     /** A new clef and meter can restart the staff after an inline double bar and blank strip. */

@@ -17047,8 +17047,7 @@ final class OmrScoreInterpreter {
                     && Math.abs(v.maxX-v.minX+1 - 1.35f*measured) <= .2f*measured) g = measured;
             float span = v.centerX - u.centerX;
             if (!(g >= 8 && g <= 28 && span >= 1.85f*g && span <= 4*g)
-                    || Math.abs(u.centerY-v.centerY) > .14f*span
-                    || Math.abs(l.centerY-r.centerY) > .14f*span
+                    || !parallelDyadRise(v.centerY-u.centerY, r.centerY-l.centerY, span)
                     || l.centerY-u.centerY < .8f*g || l.centerY-u.centerY > 3*g
                     || Math.abs((l.centerY-u.centerY) - (r.centerY-v.centerY)) > .24f*g
                     || joined.get(first+4).head.centerX - v.centerX < 1.5f*g
@@ -17077,6 +17076,14 @@ final class OmrScoreInterpreter {
         if (recovered == null) return rests;
         recovered.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex).thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return recovered;
+    }
+
+    // Pool the two measurements only when the same incline is visible
+    // across both heads. A subpixel mask offset can tilt one edge alone.
+    static boolean parallelDyadRise(float top, float bottom, float span) {
+        float limit = .14f * span;
+        return Math.abs(top) <= limit && Math.abs(bottom) <= limit
+                || Math.abs(top-bottom) <= .5f && Math.abs(top+bottom) <= 2*limit;
     }
 
     private static boolean hookedDyadPair(byte[] gray, byte[] raw, int w, int h, Component u, Component v,
@@ -50785,9 +50792,15 @@ final class OmrScoreInterpreter {
                 if (last <= .3f*g) lower++;
             }
         }
-        return count >= .29f*g*g && near >= .92f*count
-                && upper >= .12f*count && lower >= .12f*count
-                && sumX*sumY-count*sumXY > .014f*g*g*count*count;
+        if (count < .29f*g*g || near < .92f*count
+                || upper < .12f*count || lower < .12f*count) return false;
+        if (sumX*sumY-count*sumXY > .014f*g*g*count*count) return true;
+        // A narrow label can join the outer ends of both cuts. Its
+        // silhouette is upright, even though each underlying stroke rises.
+        return left >= Math.min(x,xx) && right <= Math.max(x,xx)+.68f*g
+                && right-left+1 <= .65f*g && bottom-top+1 <= 1.45f*g
+                && upper >= .24f*count && lower >= .24f*count
+                && sumX*sumY-count*sumXY > .004f*g*g*count*count;
     }
 
     // A pair of strokes crossing a downstem can be segmented together or separately.
