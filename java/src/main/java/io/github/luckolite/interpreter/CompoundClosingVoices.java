@@ -141,6 +141,12 @@ final class CompoundClosingVoices {
         for (var n : page.notes()) if (held(n)) bars.add(n.measureIndex());
         if (bars.isEmpty()) return page;
         for (var r : page.rests()) bars.remove(r.measureIndex());
+        var changed = new java.util.HashSet<Integer>();
+        var indices = new HashMap<Integer, List<Integer>>();
+        for (int i = 0; i < page.notes().size(); i++) {
+            int m = page.notes().get(i).measureIndex();
+            if (bars.contains(m)) indices.computeIfAbsent(m, k -> new ArrayList<>()).add(i);
+        }
         var edited = new ArrayList<>(page.notes());
         var rests = new ArrayList<>(page.rests());
         for (int bar : bars) {
@@ -155,13 +161,17 @@ final class CompoundClosingVoices {
             if (row == null || !(row.gap() >= 8 && row.gap() <= 32)) continue;
             var moving = new ArrayList<Integer>();
             boolean valid = true;
-            for (int i = 0; i < edited.size(); i++) {
+            for (int i : indices.get(bar)) {
                 var n = edited.get(i);
                 if (n.measureIndex() != bar || held(n)) continue;
                 if (!lowerAttack(n) || n.followingRestBeats() != 0) { valid = false; break; }
                 moving.add(i);
             }
-            if (!valid || moving.isEmpty() || moving.size() > 10) continue;
+            if (!valid) {
+                aboveSustain(edited, rests, changed, indices.get(bar), bar, box, row, gray, raw, w, h);
+                continue;
+            }
+            if (moving.isEmpty() || moving.size() > 10) continue;
             moving.sort(java.util.Comparator.comparingDouble(i -> edited.get(i).positionInMeasure()));
             var a = lowerRests(gray, w, h, box, row, bar);
             if (a.isEmpty()) continue;
@@ -196,14 +206,127 @@ final class CompoundClosingVoices {
             }
             if (!valid || r != a.size()) continue;
             var complete = new ArrayList<>(candidate);
-            for (var n : edited) if (n.measureIndex() == bar && held(n)) complete.add(n);
+            for (int i : indices.get(bar)) if (held(edited.get(i))) complete.add(edited.get(i));
             if (!Double.isFinite(lowerOnset(candidate.get(0),complete))) continue;
             for (int i = 0; i < moving.size(); i++) edited.set(moving.get(i), candidate.get(i));
             rests.addAll(a);
         }
         if (rests.size() == page.rests().size()) return page;
         return page.withRestTiming(edited, page.rests()).withRests(rests)
-                .withClockContextSource(page.clockContextSource().withRestCount(rests.size()));
+                .withClockContextSource(page.clockContextSource().withoutNoteObservations(changed).withRestCount(rests.size()));
+    }
+
+    // A ledger through an open head can black out its center. Require both
+    // lobes off the rail, a stemless partner and the independent upper rests.
+    private static void aboveSustain(ArrayList<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            java.util.Set<Integer> changed, List<Integer> indices, int bar, MeasureRegion box, PlayingTechniqueDetector.Staff row,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw) return;
+        int first = -1, low = -1, attack = -1, count = 0;
+        for (int i : indices) {
+            var n = notes.get(i);
+            if (++count > 12 || n.staffCount()!=1 || n.leadingRestBeats()!=0 || n.followingRestBeats()!=0
+                    || n.tupletDivisor()!=1 || n.crossStaffBeam() || n.kind()!=ScoreNoteEvent.Kind.PITCHED
+                    || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL || n.tiedFromPrevious()) return;
+            if (held(n)) first = i;
+            else if (n.stemDirection()==0 && n.staffStep()<=-2 && n.staffStep()%2==0
+                    && n.beamCount()==0 && n.augmentationDots()==1 && n.unbeamedDurationBeats()==1) {
+                if (low>=0) return;
+                low = i;
+            } else if (n.stemDirection()==1 && n.staffStep()>=4 && n.positionInMeasure()>.4f) {
+                if (attack<0) attack = i;
+            } else return;
+        }
+        if (first<0 || low<0 || attack<0) return;
+        var anchor = notes.get(first);
+        var ledger = notes.get(low);
+        float g = row.gap(), span = (box.right()-box.left())*w;
+        int x = Math.round(box.left()*w + span*ledger.positionInMeasure());
+        int y = Math.round(ledger.pageY()*h);
+        if (Math.abs(anchor.positionInMeasure()-ledger.positionInMeasure())*span>.33f*g
+                || Math.abs(y-row.bottom()+ledger.staffStep()*.5f*g)>.32f*g
+                || !openLedger(gray,w,h,x,y,g) || !openLedger(raw,w,h,x,y,g)) return;
+        var a = restsInStrip(gray,w,h,box,row,bar,true);
+        var b = restsInStrip(raw,w,h,box,row,bar,true);
+        if (a.size()!=2 || b.size()!=2 || Math.abs(a.get(0).positionInMeasure()-anchor.positionInMeasure())*span>g)
+            return;
+        for (int i=0; i<a.size(); i++) {
+            var r = a.get(i);
+            if (r.durationBeats()!=(i==0 ? 3 : 1.5) || b.get(i).durationBeats()!=r.durationBeats()
+                    || Math.abs(r.positionInMeasure()-b.get(i).positionInMeasure())*span>.3f*g
+                    || notes.get(attack).positionInMeasure()-r.positionInMeasure()<.04f) return;
+        }
+        var candidate = new ArrayList<ScoreNoteEvent>();
+        var open = ledger.withBeamDotsAndStem(0,1,0,4);
+        var entry = notes.get(attack).withLeadingRest(4.5f);
+        for (int i : indices)
+            candidate.add(i==low ? open : i==attack ? entry : notes.get(i));
+        if (!Double.isFinite(upperOnset(entry,candidate))) return;
+        notes.set(low,open);
+        notes.set(attack,entry);
+        int cx = Math.round(box.left()*w + span*anchor.positionInMeasure());
+        int cy = Math.round(anchor.pageY()*h);
+        if (count == 4 && anchor.articulations() == 0 && ledger.articulations() == 0
+                && slashAbove(gray,w,h,cx,cy,g) && slashAbove(raw,w,h,cx,cy,g)) {
+            int single = NoteOrnament.withTremolo(0,1);
+            notes.set(first,anchor.withArticulations(single));
+            notes.set(low,open.withArticulations(single));
+        }
+        changed.add(low);
+        rests.addAll(a);
+    }
+
+    // A detached single rising stroke has clear corners on the other diagonal.
+    static boolean slashAbove(byte[] pixels, int w, int h, int x, int y, float g) {
+        if (x<g || x+g>=w || y<4*g || y>=h) return false;
+        int side = Math.round(.36f*g), rise = Math.round(.19f*g), pad = Math.round(.50f*g);
+        for (int distance = Math.round(1.7f*g); distance<=2.7f*g; distance++) {
+            int p = (y-distance)*w+x;
+            int left = p+rise*w-side, right = p-rise*w+side;
+            if ((pixels[p]&255)<120 && (pixels[left]&255)<110 && (pixels[right]&255)<110
+                    && (pixels[left-pad*w]&255)>165 && (pixels[right+pad*w]&255)>165
+                    && (pixels[p-Math.round(.95f*g)]&255)>160 && (pixels[p+Math.round(.95f*g)]&255)>160)
+                return true;
+        }
+        return false;
+    }
+
+    static boolean openLedger(byte[] ink, int w, int h, int x, int y, float g) {
+        if (x<g || x+g>=w || y<g || y+g>=h) return false;
+        int side = Math.round(.56f*g);
+        for (int direction : new int[]{-1,1}) {
+            boolean seen = false;
+            for (int dy=Math.round(.17f*g); dy<=.4f*g; dy++) {
+                int p = (y+dy*direction)*w+x;
+                int center = 0;
+                for (int dx=-2; dx<=2; dx++) center = Math.max(center, ink[p+dx]&255);
+                int rim = Math.max(ink[p-side]&255,ink[p+side]&255);
+                if (rim<132 && center>rim+50) seen = true;
+            }
+            if (!seen) return false;
+        }
+        return true;
+    }
+
+    static double upperOnset(ScoreNoteEvent target, List<ScoreNoteEvent> notes) {
+        if (notes.size()<3 || notes.size()>12) return Double.NaN;
+        int sustained = 0;
+        double beat = 0, onset = Double.NaN;
+        float previous = 0;
+        for (var n : notes) {
+            if (held(n)) {
+                sustained++;
+                continue;
+            }
+            if (n.staffCount()!=1 || n.stemDirection()!=1 || n.tupletDivisor()!=1 || n.followingRestBeats()!=0
+                    || n.staffStep()<4 || n.positionInMeasure()-previous<.035f || ScoreNoteTiming.grace(n)
+                    || n.leadingRestBeats()!=(previous==0 ? 4.5f : 0)) return Double.NaN;
+            previous = n.positionInMeasure();
+            beat += n.leadingRestBeats();
+            if (n==target) onset = beat;
+            beat += ScoreNoteTiming.writtenDurationBeats(n);
+        }
+        return sustained>=2 && beat==6 ? onset : Double.NaN;
     }
 
     private static boolean held(ScoreNoteEvent n) {
@@ -264,8 +387,15 @@ final class CompoundClosingVoices {
     // direction and a hooked foot. A hanging block needs its own ledger.
     static List<ScoreRestEvent> lowerRests(byte[] pixels, int w, int h, MeasureRegion box,
             PlayingTechniqueDetector.Staff row, int bar) {
-        float g = row.gap(), base = row.bottom(), start = box.left()*w, span = (box.right()-box.left())*w;
-        int top = Math.round(base + .3f*g), end = Math.round(base + 3.4f*g);
+        return restsInStrip(pixels, w, h, box, row, bar, false);
+    }
+
+    private static List<ScoreRestEvent> restsInStrip(byte[] pixels, int w, int h, MeasureRegion box,
+            PlayingTechniqueDetector.Staff row, int bar, boolean above) {
+        float g = row.gap(), base = above ? row.top() : row.bottom();
+        float start = box.left()*w, span = (box.right()-box.left())*w;
+        int top = Math.round(base + (above ? -3.2f : .3f)*g);
+        int end = Math.round(base + (above ? .45f : 3.4f)*g);
         int first = Math.round(start), last = Math.round(start + span);
         if (first < 0 || last > w || top < 0 || end >= h || !(span > 4*g)) return List.of();
         var result = new ArrayList<ScoreRestEvent>();

@@ -64,4 +64,26 @@ public class NarrowWholeCounterTest {
         assertEquals(0f, value(true, true, true, false), 0f);
         assertEquals(0f, value(true, true, false, true), 0f);
     }
+
+    @Test public void overlappingRuleAndHeadLabelsDoNotEraseAPrintedSharp() {
+        byte[] labels = new byte[10000], gray = new byte[10000];
+        Arrays.fill(gray,(byte)240);
+        for (int y=-23; y<=23; y++) for (int x=-9; x<=9; x++) {
+            int p=(50+y)*100+50+x;
+            boolean bar=Math.abs(Math.abs(y+Math.round(.3f*x))-8)<=3;
+            if (bar || Math.abs(Math.abs(x)-5)<=1) {
+                gray[p]=40;
+                labels[p]=bar && y<0 ? OmrMeasurePostProcessor.NOTEHEAD : OmrMeasurePostProcessor.CLEF_OR_KEY;
+            }
+            if (y>=-19 && y<=-17) labels[p]=OmrMeasurePostProcessor.STAFF;
+        }
+        byte[] raw=gray.clone();
+        assertEquals(50,OmrScoreInterpreter.dividedSharp(labels,gray,raw,100,100,41,59,27,73,16,50),.2f);
+        assertEquals(Float.NaN,OmrScoreInterpreter.dividedSharp(labels,gray,raw,100,100,41,59,27,73,16,58),0);
+        assertEquals(Float.NaN,OmrScoreInterpreter.dividedSharp(labels,gray,gray,100,100,41,59,27,73,16,50),0);
+        Arrays.fill(raw,(byte)240);
+        assertEquals(Float.NaN,OmrScoreInterpreter.dividedSharp(labels,gray,raw,100,100,41,59,27,73,16,50),0);
+        Arrays.fill(labels,OmrMeasurePostProcessor.CLEF_OR_KEY);
+        assertEquals(Float.NaN,OmrScoreInterpreter.dividedSharp(labels,gray,gray.clone(),100,100,41,59,27,73,16,50),0);
+    }
 }

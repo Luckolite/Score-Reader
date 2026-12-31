@@ -1144,7 +1144,12 @@ public final class ScoreNoteTiming {
         }
         if (writtenFullMeasureDownbeat(target, notes, safeBeats)) return 0;
         if (safeBeats == 6 && target.staffCount() == 1 && target.stemDirection() != 0) {
-            double onset = SlashedStemMarks.opposedOnset(target, measureNotes(target, notes));
+            var bar = measureNotes(target, notes);
+            if (target.stemDirection() > 0) {
+                double upper = CompoundClosingVoices.upperOnset(target, bar);
+                if (Double.isFinite(upper)) return upper;
+            }
+            double onset = SlashedStemMarks.opposedOnset(target, bar);
             if (Double.isFinite(onset)) return onset;
         }
         if (safeBeats == 4 && target.staffCount() == 2 && target.staffIndex() == 0

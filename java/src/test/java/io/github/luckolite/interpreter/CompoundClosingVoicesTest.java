@@ -145,4 +145,42 @@ public class CompoundClosingVoicesTest {
         var other = new ScoreNoteEvent(0,.08f,5,0,1,.32f,false).withBeamDotsAndStem(0,1,0,4);
         assertEquals(Double.NaN,CompoundClosingVoices.lowerOnset(last,List.of(other,attack,last)),0);
     }
+
+    @Test public void ledgerAndRestPairDelayAnIndependentUpperVoice() {
+        var upper = new ScoreNoteEvent(0,.70f,6,0,1,.28f,false).withBeamAndStem(0,1,1);
+        var tail = new ScoreNoteEvent(0,.91f,8,0,1,.24f,false).withBeamAndStem(1,1,0);
+        var chord = new ScoreNoteEvent(0,.16f,1,0,1,.38f,false).withBeamDotsAndStem(0,1,0,4);
+        var ledger = new ScoreNoteEvent(0,.16f,-4,0,1,.48f,false).withBeamDotsAndStem(0,1,0,1);
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0,1,.06f,.8f)),
+                List.of(chord,ledger,upper,tail)).withMeterChanges(List.of(new ScoreMeterChange(0,12,8)));
+        var frames = List.of(new PlayingTechniqueDetector.Staff(96,160,16,0,1));
+        byte[] im = new byte[WIDTH*HEIGHT];
+        Arrays.fill(im,(byte)255);
+        for (int y = 70; y<=80; y++) {
+            int width = y<78 ? 11 : 19;
+            Arrays.fill(im,y*WIDTH+70-width,y*WIDTH+71+width,(byte)0);
+        }
+        for (int x : new int[]{106,211}) for (int y=69; y<=75; y++)
+            Arrays.fill(im,y*WIDTH+x-3,y*WIDTH+x+4,(byte)0);
+        for (int y=0; y<40; y++) {
+            int center = 190 + (y<11 ? y/2 : y<22 ? 5-(y-11)*2/3 : y<30 ? -2+(y-22)/2 : -4);
+            int radius = y<6 || y>=33 ? 2 : 5;
+            for (int x=center-radius;x<=center+radius;x++) im[(54+y)*WIDTH+x]=0;
+        }
+        for (int dx=-10; dx<=10; dx++) for (int dy=-2; dy<=2; dy++)
+            im[(116+dy-Math.round(.45f*dx))*WIDTH+70+dx]=0;
+        for (int y=-7;y<=7;y++) for (int x=-14;x<=14;x++)
+            if (Math.abs(x)>=5 || Math.abs(y)<=1) im[(192+y)*WIDTH+70+x]=0;
+        var result = CompoundClosingVoices.belowSustain(page,null,im,im.clone(),WIDTH,HEIGHT,frames);
+        assertEquals(2,result.rests().size());
+        assertEquals(4,result.notes().get(1).unbeamedDurationBeats(),0);
+        assertEquals(1,NoteOrnament.tremoloBeams(result.notes().get(1).articulations()));
+        assertEquals(4.5,ScoreNoteTiming.beatInMeasure(result.notes().get(2),result.notes(),6),0);
+        assertEquals(5.5,ScoreNoteTiming.beatInMeasure(result.notes().get(3),result.notes(),6),0);
+        byte[] filled = im.clone();
+        for (int y=185; y<=199; y++) Arrays.fill(filled,y*WIDTH+60,y*WIDTH+80,(byte)0);
+        assertSame(page,CompoundClosingVoices.belowSustain(page,null,im,filled,WIDTH,HEIGHT,frames));
+        for (int y=69; y<=75; y++) Arrays.fill(im,y*WIDTH+204,y*WIDTH+216,(byte)255);
+        assertSame(page,CompoundClosingVoices.belowSustain(page,null,im,im.clone(),WIDTH,HEIGHT,frames));
+    }
 }

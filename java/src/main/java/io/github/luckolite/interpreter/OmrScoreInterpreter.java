@@ -56752,8 +56752,9 @@ final class OmrScoreInterpreter {
         var facts = new ArrayList<String>();
         if (gray == null || gray.length != (long) width * height)
             facts.add("SEMANTIC_FILL_ONLY_NO_VALID_RAW_PLANE");
+        boolean stem = hasAttachedStem(labels, width, height, head, gap);
         boolean open = hasOpenCenter(labels, gray, width, height, head, gap);
-        if (!open && beamCount > 0 && !hasAttachedStem(labels, width, height, head, gap)
+        if (!open && beamCount > 0 && !stem
                 && narrowWholeCounter(labels, gray, annotationGray, width, height, head, heads, gap)) {
             open = true;
             facts.add("NARROW_WHOLE_COUNTER_IN_CHORD");
@@ -56801,7 +56802,6 @@ final class OmrScoreInterpreter {
                 }
             }
         }
-        boolean stem = hasAttachedStem(labels, width, height, head, gap);
         facts.add(stem ? "SEMANTIC_STEM_OBSERVED" : "NO_SEMANTIC_STEM_OBSERVED");
         boolean divided = opaque && stem && beamCount == 0 && gray != null
                 && head.maxX - head.minX + 1 >= gap * 1.1f
@@ -64885,6 +64885,11 @@ final class OmrScoreInterpreter {
             pitch += (source.pitch + prepared.pitch) * .5f;
             count++;
         }
+        if (!wide && count == 0 && counters == 0 && head.minX > glyph.maxX) {
+            float center = dividedSharp(labels,gray,original,width,height,glyph.minX,glyph.maxX,
+                    glyph.minY,glyph.maxY,gap,head.centerY);
+            if (Float.isFinite(center)) return new RegisteredSign(ScoreNoteEvent.ACCIDENTAL_SHARP,center,false);
+        }
         if (wide && (sign != ScoreNoteEvent.ACCIDENTAL_SHARP || count < 12 || counters != 0)) return null;
         if (count == 0 && counters >= 2)
             return new RegisteredSign(ScoreNoteEvent.ACCIDENTAL_NATURAL, counterPitch / counters, true);
@@ -64981,7 +64986,53 @@ final class OmrScoreInterpreter {
     }
 
 
+    // A rule crossing the upper bar of a sharp can divide it among three
+    // semantic classes. Recheck the bounded ink without the class mask, but
+    // only after the ordinary reading failed on both sign and counter.
+    static float dividedSharp(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            int x0, int x1, int y0, int y1, float gap, float noteY) {
+        int w = x1-x0+1, h = y1-y0+1;
+        if (!(gap >= 9 && gap <= 28) || w < .85f*gap || w > 1.42f*gap
+                || h < 2.5f*gap || h > 3.25f*gap || x0 < 2 || y0 < 2 || x1 >= width-2 || y1 >= height-2
+                || Math.abs(.5f*(y0+y1)-noteY) > .26f*gap || gray == raw || !sameRaster(gray,raw)
+                || labels == null || labels.length != gray.length || gray.length != (long) width*height)
+            return Float.NaN;
+        int head = 0, rule = 0, lower = 0;
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+            byte label = labels[y*width+x];
+            if (label == OmrMeasurePostProcessor.NOTEHEAD) {
+                if (y > noteY+.1f*gap) return Float.NaN;
+                head++;
+            }
+            if (label == OmrMeasurePostProcessor.STAFF && y < noteY) rule++;
+            if (label == OmrMeasurePostProcessor.CLEF_OR_KEY && y > noteY) lower++;
+        }
+        if (head < .22f*gap*gap || rule < gap || lower < .58f*gap*gap) return Float.NaN;
+        var box = new Component(head+lower,x0,x1,y0,y1,.5f*(x0+x1),.5f*(y0+y1));
+        int cut = signCut(gray,width,box,.52f), rawCut = signCut(raw,width,box,.52f);
+        if (cut < 0 || rawCut < 0) return Float.NaN;
+        int pad = Math.round(h*.12f)+2, stride = w+2*pad, depth = h+4;
+        byte[] ink = new byte[stride*depth];
+        float sum = 0;
+        int count = 0;
+        for (int shear=-8; shear<=8; shear++) {
+            var a = registeredPlane(null,gray,width,box,gap,cut,ink,stride,depth,pad,shear,noteY);
+            var b = registeredPlane(null,raw,width,box,gap,rawCut,ink,stride,depth,pad,shear,noteY);
+            if (a != null && a.accidental != ScoreNoteEvent.ACCIDENTAL_SHARP
+                    || b != null && b.accidental != ScoreNoteEvent.ACCIDENTAL_SHARP) return Float.NaN;
+            if (a == null || b == null || Math.abs(a.pitch-b.pitch) > gap*.13f) continue;
+            count++;
+            sum += .5f*(a.pitch+b.pitch);
+        }
+        return count >= 10 && Math.abs(sum/count-noteY) < .25f*gap ? sum/count : Float.NaN;
+    }
+
+
     private static int signCut(byte[] plane, int width, Component glyph) {
+        return signCut(plane, width, glyph, .34f);
+    }
+
+    private static int signCut(byte[] plane, int width, Component glyph, float fraction) {
         int[] bins = new int[256];
         for (int y = glyph.minY - 2; y <= glyph.maxY + 2; y++)
             for (int x = glyph.minX - 2; x <= glyph.maxX + 2; x++) bins[plane[y * width + x] & 255]++;
@@ -64990,7 +65041,7 @@ final class OmrScoreInterpreter {
         while (low < 255 && (sum += bins[low]) < tail) low++;
         sum = 0;
         while (high > 0 && (sum += bins[high]) < tail) high--;
-        return high - low < 48 ? -1 : low + Math.round(.34f * (high - low));
+        return high - low < 48 ? -1 : low + Math.round(fraction * (high - low));
     }
 
     private static RegisteredSign registeredPlane(byte[] labels, byte[] plane, int width,
@@ -65002,7 +65053,7 @@ final class OmrScoreInterpreter {
             int shift = pad + Math.round((y - (glyph.minY + glyph.maxY) * .5f) * shear * .02f);
             for (int x = glyph.minX; x <= glyph.maxX; x++) {
                 int pos = y * width + x;
-                if (labels[pos] != OmrMeasurePostProcessor.CLEF_OR_KEY || (plane[pos] & 255) > threshold)
+                if ((labels != null && labels[pos] != OmrMeasurePostProcessor.CLEF_OR_KEY) || (plane[pos] & 255) > threshold)
                     continue;
                 int u = x - glyph.minX + shift, v = y - glyph.minY + 2;
                 ink[v * stride + u] = OmrMeasurePostProcessor.CLEF_OR_KEY;
