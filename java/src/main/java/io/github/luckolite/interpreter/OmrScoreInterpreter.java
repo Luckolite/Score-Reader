@@ -5124,7 +5124,7 @@ final class OmrScoreInterpreter {
                 beamCount = thirdLedgerFlags;
                 unbeamedDuration = 0;
             }
-            if (!unpitched && staff.count == 2 && (step == 12 || step == 13))
+            if (!unpitched && staff.count == 2 && (step == 12 || step == 13 || step == 15 && staff.index == 0))
                 step = pairedLedgerStep(labels, gray, annotationGray, width, height, Math.round(head.centerX),
                         Math.round(head.centerY), localGap, step, staff.index, writtenAccidental);
             if (staff.count == 2 && longLedgerSteps.containsKey(head)) { beamCount = 1; unbeamedDuration = 0; }
@@ -37388,16 +37388,19 @@ final class OmrScoreInterpreter {
     // to show the same short ledgers followed by a continuous staff rule.
     static int pairedLedgerStep(byte[] labels, byte[] gray, byte[] raw, int w, int h, int x, int y,
             float gap, int step, int staffIndex, int accidental) {
-        if (gray == raw || !sameRaster(gray, raw) || step != 12 && step != 13) return step;
+        if (gray == raw || !sameRaster(gray, raw)
+                || step != 12 && step != 13 && !(step == 15 && staffIndex == 0)) return step;
         boolean flat = staffIndex == 1 && step == 13 && accidental == ScoreNoteEvent.ACCIDENTAL_FLAT;
         if (step == 13 && staffIndex == 0 && stackedUpperLedger(labels,gray,raw,w,h,x,y,gap)) return 12;
-        if (!spreadUpperLedgers(gray, w, h, x, y, gap, step, flat)) return step;
-        if (spreadUpperLedgers(raw, w, h, x, y, gap, step, flat)) return step - 1;
+        boolean nominal = spreadUpperLedgers(gray, w, h, x, y, gap, step, flat);
+        if (!nominal && step != 15) return step;
+        if (nominal && spreadUpperLedgers(raw, w, h, x, y, gap, step, flat)) return step - 1;
         // A thick edge on the unprocessed image can encroach on a space.
-        // Retain the nominal prepared proof and verify both at the tighter scale.
+        // Retain the nominal prepared proof for spaces. For the third ledger,
+        // count all three short rails and the staff in both images at one scale.
         float inner = .92f * gap;
-        if (step == 12 && spreadUpperLedgers(gray, w, h, x, y, inner, step)
-                && spreadUpperLedgers(raw, w, h, x, y, inner, step)) return 11;
+        if ((step == 12 || step == 15) && spreadUpperLedgers(gray, w, h, x, y, inner, step)
+                && spreadUpperLedgers(raw, w, h, x, y, inner, step)) return step - 1;
         return step;
     }
 

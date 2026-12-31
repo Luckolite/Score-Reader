@@ -592,4 +592,27 @@ public final class MeasuredLedgerOwnershipTest {
             }
         }
     }
+
+    @Test public void pairedThirdLedgerRequiresThreeShortRailsAndAStaffInBothPlanes() {
+        int y = 34, key = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+        for (int radius : new int[]{9, 11}) {
+            byte[] ink = paper(242);
+            for (int row = y-4; row <= y+4; row++)
+                Arrays.fill(ink, row*W+X-6, row*W+X+7, (byte)35);
+            for (int dy : new int[]{0, 13, 26, 40}) {
+                int reach = dy == 40 ? 34 : radius;
+                Arrays.fill(ink, (y+dy)*W+X-reach, (y+dy)*W+X+reach+1, (byte)30);
+            }
+            byte[] raw = ink.clone();
+            assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,ink,raw,W,H,X,y,GAP,15,0,key) == 14);
+            assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,ink,raw,W,H,X,y,GAP,15,1,key) == 15);
+            for (int dy : new int[]{0, 13, 26, 40}) {
+                byte[] missing = raw.clone();
+                Arrays.fill(missing, (y+dy)*W+X-35, (y+dy)*W+X+36, (byte)242);
+                assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,ink,missing,W,H,X,y,GAP,15,0,key) == 15);
+                assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,missing,raw,W,H,X,y,GAP,15,0,key) == 15);
+            }
+        }
+    }
+
 }
