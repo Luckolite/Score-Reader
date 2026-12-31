@@ -85,6 +85,28 @@ public class DottedHalfDyadsTest {
         assertFalse(DottedHalfDyads.wholePair(ink, W, H, 260, 200, 226, 210, 20));
         ink[220*W + 290] = 40;
         assertTrue(DottedHalfDyads.wholePair(ink, W, H, 260, 200, 226, 210, 20));
+        var bass = new ScoreNoteEvent(0, .18f, -2, 0, 1, 250f/H, false,
+                0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0).withStemDirection(-1);
+        var low = new ScoreNoteEvent(0, .1825f, 2, 0, 1, 210f/H, false,
+                0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+        var high = new ScoreNoteEvent(0, .225f, 3, 0, 1, 200f/H, false,
+                0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 4);
+        var staff = List.of(new PlayingTechniqueDetector.Staff(160, 240, 20, 0, 1));
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(80f/W, 880f/W, 120f/H, 284f/H)),
+                List.of(bass, low, high), 1, List.of(), List.of(), List.of(new ScoreMeterChange(0, 12, 8)), List.of());
+        var repaired = DottedHalfDyads.apply(page, ink, ink.clone(), W, H, staff).notes();
+        assertSame(bass, repaired.get(0));
+        try (var session = ScoreNoteTiming.beginTimingSession(page.withRestTiming(repaired, List.of()))) {
+            assertEquals(0, ScoreNoteTiming.beatInMeasure(bass, repaired, 6), 0);
+        }
+        for (var n : repaired) {
+            assertEquals(bass.positionInMeasure(), n.positionInMeasure(), 0);
+            assertEquals(0, ScoreNoteTiming.beatInMeasure(n, repaired, 6), 0);
+            if (n != bass) {
+                assertEquals(4, n.unbeamedDurationBeats(), 0);
+                assertEquals(1, n.augmentationDots());
+            }
+        }
         for (int y = 205; y <= 215; y++) Arrays.fill(ink, y*W + 211, y*W + 242, (byte) 30);
         assertFalse(DottedHalfDyads.wholePair(ink, W, H, 260, 200, 226, 210, 20));
     }

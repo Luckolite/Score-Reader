@@ -1241,7 +1241,8 @@ public final class ScoreNoteTiming {
     // column. A page-wide estimate for the header cannot introduce a rest here.
     private static boolean writtenFullMeasureDownbeat(ScoreNoteEvent target,
             List<ScoreNoteEvent> notes, double span) {
-        if (span != 4 || target.staffCount() < 2 || target.stemDirection() == 0
+        boolean dottedWhole = span == 6 && target.staffCount() == 1;
+        if (!(dottedWhole || span == 4 && target.staffCount() >= 2) || target.stemDirection() == 0
                 || target.positionInMeasure() > .25f || !metricalNote(target)
                 || target.leadingRestBeats() != 0 || target.tupletDivisor() != 1
                 || target.tiedFromPrevious()) return false;
@@ -1257,7 +1258,8 @@ public final class ScoreNoteTiming {
             if (note.leadingRestBeats() != 0 || grace(note)) return false;
             hold |= note.stemDirection() == 0 && note.beamCount() == 0
                     && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
-                    && note.tupletDivisor() == 1 && note.augmentationDots() == 0
+                    && note.tupletDivisor() == 1 && note.augmentationDots() == (dottedWhole ? 1 : 0)
+                    && (!dottedWhole || distance == 0)
                     && note.followingRestBeats() == 0 && metricalNote(note);
         }
         return hold;

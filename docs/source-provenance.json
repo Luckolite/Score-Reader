@@ -15496,17 +15496,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "7df88b70ce286d4db1eeb50ddac42fefe7078e3819829af226783654828e76fe",
+      "source_sha256": "22917584ee9e9e668ad7eca9ff8e0affc525550f2d20ba997d089e60ffd24b81",
       "review_note": "Both timing paths reuse verified rapid rails during a score timing session.",
-      "source_normalized_sha256": "7df88b70ce286d4db1eeb50ddac42fefe7078e3819829af226783654828e76fe",
+      "source_normalized_sha256": "22917584ee9e9e668ad7eca9ff8e0affc525550f2d20ba997d089e60ffd24b81",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "92ba3d378cb61fba6b4edfd1c17ca76355a236585c764a8553bd548d7374e9c2",
-      "reviewed_app_commit": "751038d61453a89002c295a3d517567876632316",
+      "standalone_sha256": "8bdbf4673752b9bc7556f840187f2991f63d0e090a84faeb97ccf6d65b42fe39",
+      "reviewed_app_commit": "e867637926125606f2e4cb57f5b941e525c29786",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "92ba3d378cb61fba6b4edfd1c17ca76355a236585c764a8553bd548d7374e9c2",
+      "standalone_normalized_sha256": "8bdbf4673752b9bc7556f840187f2991f63d0e090a84faeb97ccf6d65b42fe39",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -15548,7 +15548,7 @@
       "notation_review": "Resolve a shared chord onset from shaft contacts only with complete printed rest rhythm. Pass the page roster to system inset calibration.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
       "dense_stroke_review": "Check dense tremolo strokes, clipped rests and duration agreement across shared shafts.",
-      "solo_geometry_and_rhythm_review": "Keep dots on the owning stem and reject inferred clocks with a last attack at the closing barline."
+      "solo_geometry_and_rhythm_review": "Keep a simultaneous attack in the opening column of a full-measure compound hold when no prior rest or pickup intervenes."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -28086,15 +28086,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DottedHalfDyadsTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DottedHalfDyadsTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "b9bac0df5b6a2fd5e27f5d0b0ea6f195c9fd3fe39726a44eb119a3d4dd522fa5",
-      "source_normalized_sha256": "b9bac0df5b6a2fd5e27f5d0b0ea6f195c9fd3fe39726a44eb119a3d4dd522fa5",
-      "standalone_sha256": "93be27503ad9b33d78220d90130d61f82cc603a9753d59f79a7e4d0481558155",
-      "standalone_normalized_sha256": "93be27503ad9b33d78220d90130d61f82cc603a9753d59f79a7e4d0481558155",
-      "reviewed_app_commit": "ca35e7657630f670d195ba85a8afc06248755ac0",
+      "source_sha256": "2fce46779d3e3c517a3245501f7b61891e856d201eb0359cef7f33f7c8020337",
+      "source_normalized_sha256": "2fce46779d3e3c517a3245501f7b61891e856d201eb0359cef7f33f7c8020337",
+      "standalone_sha256": "98326d03fc11c8d07e167e6faa111e856fbe5755ff4c35fb5df01e24a969d04d",
+      "standalone_normalized_sha256": "98326d03fc11c8d07e167e6faa111e856fbe5755ff4c35fb5df01e24a969d04d",
+      "reviewed_app_commit": "e867637926125606f2e4cb57f5b941e525c29786",
       "reviewed_source_state": "committed-app-source",
       "sequence35_review": "Procedural paired controls for DottedHalfDyads.",
       "review_note": "Procedural paired controls for DottedHalfDyads.",
-      "solo_geometry_and_rhythm_review": "Confirm the inner opening and outer rim on both rasters before restoring a held chord."
+      "solo_geometry_and_rhythm_review": "Keep a simultaneous attack in the opening column of a full-measure compound hold when no prior rest or pickup intervenes."
     },
     "HeldBassRest.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HeldBassRest.java",
