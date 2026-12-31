@@ -502,4 +502,32 @@ public final class InclinedDyadBeamTest {
         }
         assertFalse(OmrScoreInterpreter.cleanBeamShoulder(gray, gray.clone(), W, H, 86, 0, 108, GAP, false));
     }
+
+    @Test public void steepCompactBeamNeedsOneRailAndTwoAttachedShafts() {
+        byte[] a = new byte[W*(H+20)], map = new byte[W*(H+20)];
+        Arrays.fill(a,(byte) 245);
+        for (int col = 80; col <= 104; col++) {
+            int center = 68-(col-80)/2;
+            for (int row = center-5; row <= center+5; row++) {
+                a[row*W+col] = 50;
+                map[row*W+col] = OmrMeasurePostProcessor.SYMBOL;
+            }
+        }
+        for (int col : new int[]{80,104}) {
+            for (int row = col == 80 ? 68 : 56; row <= (col == 80 ? 152 : 122); row++) {
+                a[row*W+col] = 90;
+                map[row*W+col] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+        }
+        assertTrue(PrintedSingleBeamPath.compactLeap(map,a,a.clone(),W,H+20,16,70,152,94,92,122,1));
+        byte[] broken = a.clone();
+        for (int row = 82; row < 100; row++) broken[row*W+80] = (byte) 245;
+        assertFalse(PrintedSingleBeamPath.compactLeap(map,a,broken,W,H+20,16,70,152,94,92,122,1));
+        broken = a.clone();
+        for (int row = 56; row < 70; row++) broken[row*W+92] = (byte) 245;
+        assertFalse(PrintedSingleBeamPath.compactLeap(map,a,broken,W,H+20,16,70,152,94,92,122,1));
+        for (int col = 80; col <= 104; col++)
+            for (int row = 73; row < 79; row++) a[row*W+col] = 50;
+        assertFalse(PrintedSingleBeamPath.compactLeap(map,a,a.clone(),W,H+20,16,70,152,94,92,122,1));
+    }
 }

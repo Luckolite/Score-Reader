@@ -6760,6 +6760,8 @@ final class OmrScoreInterpreter {
             printedValueRoutes.computeIfPresent(repaired,
                     (head, route) -> route.withCallerState(ScoreNoteEvent.DURATION_QUARTER, 0, facts));
         }
+        restoreCompactLeaps(joined, voicedNotes, labels, gray, annotationGray, width, height,
+                printedValueAdmissions, printedValueRoutes);
         for (var repaired : restoreClosingTrebleDyadRhythm(
                 joined, voicedNotes, labels, gray, annotationGray, width, height)) {
             var facts = new ArrayList<>(printedValueAdmissions.getOrDefault(repaired.head, List.of()));
@@ -49366,6 +49368,11 @@ final class OmrScoreInterpreter {
                         || Math.abs(main.centerY - head.centerY) > gap * 6
                         || nearestHeadStaff(staffs, main.centerY) != staff) continue;
                 int[] stem = attachedRawStem(gray, width, height, main, gap);
+                // A taller shaft of the next attack may sit just outside the oval.
+                // Probe its own downstroke before discarding this owner.
+                if (stem != null && stem[2] < 0 && stem[0] > main.maxX
+                        && main.centerY < head.centerY && Math.abs(main.centerX-head.centerX) < gap)
+                    stem = directionalVoiceShaft(gray,width,height,main,gap,1,170,2f);
                 if (stem != null && Math.abs(stem[1] - head.centerY) < gap * 1.8f) owners.add(stem);
             }
             if (owners.size() < 2) continue;
@@ -49383,6 +49390,12 @@ final class OmrScoreInterpreter {
                     }
                     if (Math.abs(a[1] - head.centerY) >= gap * 1.1f
                             || Math.abs(b[1] - head.centerY) >= gap * 1.1f) continue;
+                    if (StemOwnedBeamTip.compactSingleBeam(gray,raw,width,height,a,b,
+                            head.centerX,head.centerY,head.maxX-head.minX+1,head.maxY-head.minY+1,
+                            head.area,gap)) {
+                        found = true;
+                        continue;
+                    }
                     if (StemOwnedBeamTip.wideSingleBeam(
                             gray,
                             width,
@@ -77665,6 +77678,46 @@ final class OmrScoreInterpreter {
                         new int[] {stem, end[1], 1}, end, gap, a.centerY - 4 * gap);
     }
 
+    private static void restoreCompactLeaps(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            IdentityHashMap<Component, List<String>> admissions,
+            IdentityHashMap<Component, PrintedValueDecision> routes) {
+        for (int i = 0; i+2 < notes.size(); i++) {
+            var a = notes.get(i);
+            var b = notes.get(i+1);
+            var c = notes.get(i+2);
+            if (a.staffCount() != 1 || b.staffCount() != 1 || c.staffCount() != 1
+                    || a.measureIndex() != b.measureIndex() || a.measureIndex() != c.measureIndex()
+                    || !regularDenseBeamHead(a) || !regularDenseBeamHead(b) || !regularDenseBeamHead(c)
+                    || a.beamCount()+b.beamCount()+c.beamCount() != 2
+                    || a.beamCount() > 1 || b.beamCount() > 1 || c.beamCount() > 1) continue;
+            int index = a.beamCount() == 0 ? i : b.beamCount() == 0 ? i+1 : i+2;
+            var quarter = notes.get(index);
+            int dir = quarter.stemDirection();
+            if (dir == 0 || quarter.unbeamedDurationBeats() != 1
+                    || a.stemDirection()*dir < 0 || b.stemDirection()*dir < 0 || c.stemDirection()*dir < 0)
+                continue;
+            var lead = printed.get(i).head;
+            var one = printed.get(i+1).head;
+            var two = printed.get(i+2).head;
+            float g = printed.get(i).staffGap;
+            if (Math.abs(one.centerX-two.centerX) > .2f*g
+                    || i > 0 && notes.get(i-1).measureIndex() == a.measureIndex()
+                    && lead.centerX-printed.get(i-1).head.centerX < g
+                    || i+3 < notes.size() && notes.get(i+3).measureIndex() == a.measureIndex()
+                    && printed.get(i+3).head.centerX-one.centerX < g
+                    || !PrintedSingleBeamPath.compactLeap(labels,gray,raw,w,h,g,lead.centerX,lead.centerY,
+                    (one.centerX+two.centerX)*.5f,Math.min(one.centerY,two.centerY),
+                    Math.max(one.centerY,two.centerY),dir)) continue;
+            notes.set(index,quarter.withBeamAndStem(1,dir,0));
+            var head = printed.get(index).head;
+            var facts = new ArrayList<>(admissions.getOrDefault(head,List.of()));
+            facts.add("COMPACT_LEAP_SINGLE_BEAM");
+            admissions.put(head,List.copyOf(facts));
+            routes.computeIfPresent(head,(key,route) -> route.withCallerState(0,1,facts));
+        }
+    }
+
     /** A terminal dyad can borrow an eighth from the preceding beam despite its own bare shaft. */
     private static List<DetectedNote> restoreClosingTrebleDyadRhythm(List<DetectedNote> notes,
             List<ScoreNoteEvent> events, byte[] labels, byte[] gray, byte[] raw, int width, int height) {
@@ -80623,6 +80676,29 @@ final class OmrScoreInterpreter {
                                 next.centerX, next.centerY, gap) > 0) continue;
                 if (above && dotBetweenSharedUpstemHeads(
                         gray, width, height, next, dot, neighboringHeads, gap)) continue;
+                // A short leap beside a chord puts the next staccato in the
+                // duration corridor. Require a second head on the same column
+                // and keep marks within the vertical span of a chord.
+                if (!hollowHead && Math.abs(next.centerX - dot.centerX) < gap * .15f
+                        && next.centerX - head.centerX > gap * 1.6f
+                        && Math.abs(dot.centerY - head.centerY) < gap * .75f
+                        && Math.abs(next.centerY - dot.centerY) > gap * .75f
+                        && Math.abs(next.centerY - dot.centerY) < gap * 1.65f
+                        && (head.centerY - dot.centerY) * (dot.centerY - next.centerY) > 0
+                        && (next.maxX-next.minX+1) >= gap * .8f && (dot.maxX-dot.minX+1) < gap * .65f) {
+                    boolean chord = false, inside = false;
+                    for (var other : neighboringHeads) {
+                        if (other == head || other == next || (other.maxX-other.minX+1) < gap * .8f) continue;
+                        boolean aligned = Math.abs(other.centerX - next.centerX) < gap * .2f;
+                        if (!aligned && Math.abs(other.centerX - head.centerX) >= gap * .2f) continue;
+                        float span = Math.abs(other.centerY - (aligned ? next : head).centerY);
+                        if (span > gap * 6) continue;
+                        if (aligned && (other.centerY - dot.centerY) * (next.centerY - dot.centerY) < 0)
+                            inside = true;
+                        if (span > gap * 1.65f) chord = true;
+                    }
+                    if (chord && !inside) return true;
+                }
                 if (below || above) return true;
             }
         return false;

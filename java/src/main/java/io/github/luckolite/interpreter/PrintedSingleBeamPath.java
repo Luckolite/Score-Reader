@@ -365,4 +365,65 @@ final class PrintedSingleBeamPath {
         return true;
     }
 
+
+    // A close single attack and dyad can have a shared inclined beam shorter
+    // than two spaces. Require one connected dark band between both shafts.
+    static boolean compactLeap(byte[] labels, byte[] a, byte[] b, int w, int h, float g,
+            float x, float y, float chordX, float top, float bottom, int direction) {
+        if (labels == null || a == null || b == null || a == b || a.length != (long)w*h
+                || labels.length != a.length || b.length != a.length || Math.abs(direction) != 1
+                || !(g >= 10 && g <= 26 && x > 2*g && chordX+2*g < w
+                && chordX-x >= 1.3f*g && chordX-x < 2*g && bottom-top >= 1.45f*g
+                && bottom-top <= 3.5f*g && y-bottom > 1.25f*g && y-top < 5.5f*g
+                && top > 5*g && y+5*g < h)) return false;
+        int left = Math.round(x+.63f*g*direction), right = Math.round(chordX+.63f*g*direction);
+        int margin = Math.round(.34f*g), near = Math.round(direction > 0 ? top : y);
+        int from = Math.round(near-direction*.75f*g), to = Math.round(near-direction*4.2f*g);
+        float first = 0, last = 0;
+        for (int col = left+margin; col <= right-margin; col++) {
+            int count = 0, votes = 0;
+            float center = -1;
+            for (int row = from; row != to; row -= direction) {
+                int k = row*w+col;
+                if ((a[k]&255) < 162 && (b[k]&255) < 162) {
+                    count++;
+                    if (labels[k] == OmrMeasurePostProcessor.SYMBOL) votes++;
+                    continue;
+                }
+                if (count >= .32f*g) {
+                    if (center >= 0 || count < .44f*g || count > 1.04f*g || votes < .36f*g)
+                        return false;
+                    center = row+direction*(count+1)*.5f;
+                }
+                count = votes = 0;
+            }
+            if (count >= .32f*g || center < 0) return false;
+            if (col == left+margin) first = center;
+            else if (Math.abs(center-last) > .24f*g) return false;
+            last = center;
+        }
+        float slope = (first-last)/(right-left-2*margin);
+        return slope > .28f && slope < 1.22f
+                && compactShaft(labels,a,b,w,left,y,first+margin*slope,direction,g)
+                && compactShaft(labels,a,b,w,right,direction > 0 ? bottom : top,last-margin*slope,direction,g);
+    }
+
+    private static boolean compactShaft(byte[] labels, byte[] a, byte[] b, int w,
+            int x, float head, float tip, int direction, float gap) {
+        int length = Math.round((head-tip)*direction);
+        if (length < 1.9f*gap || length > 7.5f*gap) return false;
+        int missing = 0, votes = 0, radius = Math.round(.2f*gap);
+        for (int i = 0; i < length; i++) {
+            int at = (Math.round(head)-direction*i)*w+x;
+            boolean dark = false, stem = false;
+            for (int j = at-radius; j <= at+radius; j++) {
+                if ((a[j]&255) >= 180 || (b[j]&255) >= 201) continue;
+                dark = true;
+                if (labels[j] == OmrMeasurePostProcessor.STEM_OR_REST) stem = true;
+            }
+            if (stem) votes++;
+            if (!dark && ++missing > .22f*gap) return false;
+        }
+        return votes > .46f*length;
+    }
 }

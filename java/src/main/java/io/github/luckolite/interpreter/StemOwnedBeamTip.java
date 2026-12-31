@@ -373,6 +373,18 @@ final class StemOwnedBeamTip {
                 || singleBeam(gray, w, h, a, b, cx, cy, boxWidth, boxHeight, area, gap, 1.2f, 70);
     }
 
+    // Short, steep beams leave less room to sample the rail between shafts.
+    // Require a small tip island and a uniform strip in both exposures.
+    static boolean compactSingleBeam(byte[] gray, byte[] raw, int w, int h, int[] a, int[] b,
+            float cx, float cy, int boxWidth, int boxHeight, int area, float gap) {
+        if (gray == raw || raw == null || gray == null || gray.length != (long) w * h
+                || raw.length != gray.length || a == null || b == null || a[2] != 1 || b[2] != 1
+                || boxWidth > .86f*gap || boxHeight > .68f*gap || area > .42f*gap*gap
+                || Math.abs(a[1]-b[1]) < .36f*Math.abs(a[0]-b[0])) return false;
+        return singleBeam(gray,w,h,a,b,cx,cy,boxWidth,boxHeight,area,gap,.86f,-1,2f,true)
+                && singleBeam(raw,w,h,a,b,cx,cy,boxWidth,boxHeight,area,gap,.86f,-1,2f,true);
+    }
+
     static boolean terminalWideSingleBeam(byte[] gray, int w, int h, int[] a, int[] b, float gap) {
         return singleBeam(gray, w, h, a, b, a[0], a[1], 1, 1, 1, gap, 1.2f, -1, 7.8f)
                 || singleBeam(gray, w, h, a, b, a[0], a[1], 1, 1, 1, gap, 1.2f, 70, 7.8f);
@@ -398,6 +410,12 @@ final class StemOwnedBeamTip {
     private static boolean singleBeam(byte[] gray, int w, int h, int[] a, int[] b,
             float cx, float cy, int boxWidth, int boxHeight, int area, float gap,
             float maximumWidth, int inkLimit, float maximumSpan) {
+        return singleBeam(gray,w,h,a,b,cx,cy,boxWidth,boxHeight,area,gap,maximumWidth,inkLimit,maximumSpan,false);
+    }
+
+    private static boolean singleBeam(byte[] gray, int w, int h, int[] a, int[] b,
+            float cx, float cy, int boxWidth, int boxHeight, int area, float gap,
+            float maximumWidth, int inkLimit, float maximumSpan, boolean compact) {
         if (gray == null
                 || gap < 8
                 || a == null
@@ -408,9 +426,9 @@ final class StemOwnedBeamTip {
                 || area > gap * gap * (maximumWidth > 1 ? .6f : .5f)) return false;
         int[] left = a[0] < b[0] ? a : b, right = a[0] < b[0] ? b : a;
         float dx = right[0] - left[0], slope = (right[1] - left[1]) / dx;
-        if (dx < gap * 2
+        if (dx < gap * (compact ? 1.45f : 2)
                 || dx > gap * maximumSpan
-                || Math.abs(slope) > .6f
+                || Math.abs(slope) > (compact ? .75f : .6f)
                 || Math.min(Math.abs(cx - left[0]), Math.abs(cx - right[0]))
                         > gap * (maximumWidth > 1 ? .65f : .5f)) return false;
         int threshold =
@@ -463,7 +481,7 @@ final class StemOwnedBeamTip {
                     if (okay) nearValid++;
                 }
             }
-            if (total >= gap * 1.5f
+            if (total >= gap * (compact ? 1.05f : 1.5f)
                     && valid >= total * .9f
                     && near >= 4
                     && nearValid >= near * .9f) {

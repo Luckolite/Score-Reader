@@ -76,4 +76,17 @@ public class StaccatoBelowNeighborTest {
         raster[101 * size + 133] = (byte) 255;
         assertTrue(staccato(dot, current, List.of(current, upper, lower), raster, size));
     }
+    @Test public void centeredMarkBelongsToFollowingAttackBesideChord() throws Exception {
+        var low = component(60, 100, 9);
+        var middle = component(90, 76, 9);
+        var high = component(90, 28, 9);
+        var dot = component(89, 90, 3);
+        assertTrue(staccato(dot, low, List.of(low, middle, high)));
+        assertFalse(staccato(dot, low, List.of(low, middle)));
+        assertFalse(staccato(component(76, 90, 3), low, List.of(low, middle, high)));
+        assertFalse(staccato(dot, low, List.of(low, middle, high, component(90, 132, 9))));
+        var next = component(122, 108, 9);
+        assertTrue(staccato(component(122, 85, 3), middle, List.of(high, middle, next)));
+    }
+
 }

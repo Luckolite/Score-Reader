@@ -1814,6 +1814,28 @@
     }
   },
   "files": {
+    "WideSingleBeamTipTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check ownership of detached staccatos beside chords and verify short connecting beams against their endpoint stems.",
+      "reviewed_app_commit": "c2769939a3079998d7670c220e4ae4d5d0691bd7",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/WideSingleBeamTipTest.java",
+      "source_sha256": "922c2ce2dfec3ff860d1029426449913cfda5284e57210462a3e62cbe44e4aa4",
+      "source_normalized_sha256": "922c2ce2dfec3ff860d1029426449913cfda5284e57210462a3e62cbe44e4aa4",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/WideSingleBeamTipTest.java",
+      "standalone_sha256": "eb2351e4e6381dd2dcb23312d4fb95e1407b1930e002634e6b9d2327e00778b4",
+      "standalone_normalized_sha256": "eb2351e4e6381dd2dcb23312d4fb95e1407b1930e002634e6b9d2327e00778b4"
+    },
+    "StaccatoBelowNeighborTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check ownership of detached staccatos beside chords and verify short connecting beams against their endpoint stems.",
+      "reviewed_app_commit": "c2769939a3079998d7670c220e4ae4d5d0691bd7",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaccatoBelowNeighborTest.java",
+      "source_sha256": "7ed9528db1eeba4784ea813a1952a44fd2deafe2ee77d1c0c42f91a5a53049c9",
+      "source_normalized_sha256": "7ed9528db1eeba4784ea813a1952a44fd2deafe2ee77d1c0c42f91a5a53049c9",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaccatoBelowNeighborTest.java",
+      "standalone_sha256": "29ca5914117504e67baa2018cbf0160c9a91b84d5ee1660ab9df95c61e17b29e",
+      "standalone_normalized_sha256": "29ca5914117504e67baa2018cbf0160c9a91b84d5ee1660ab9df95c61e17b29e"
+    },
     "FlatBowlUnderBeamTest.java": {
       "license": "Apache-2.0",
       "review_note": "Separate duplicate sign evidence from genuine ambiguity and verify stem tips, flat bowls and detached ink on both images.",
@@ -4273,19 +4295,20 @@
       "photo_geometry_review": "Paired synthetic regression for InteriorRuleEvidenceTest."
     },
     "InclinedDyadBeamTest.java": {
-      "reviewed_app_commit": "d9ac8eb4f080752cc701ab011dd5abcba913ace1",
+      "reviewed_app_commit": "c2769939a3079998d7670c220e4ae4d5d0691bd7",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InclinedDyadBeamTest.java",
-      "standalone_sha256": "b58fccc0be5df464148b2745e1867bf62e1982b125cc29ebf3b5070335f3245f",
+      "standalone_sha256": "79c9f23696bf6dbca31639925370b1dffe999cbb4bd56d118de11f7ff4204acc",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/InclinedDyadBeamTest.java",
-      "standalone_normalized_sha256": "b58fccc0be5df464148b2745e1867bf62e1982b125cc29ebf3b5070335f3245f",
-      "source_sha256": "8f79b160ae66a0892cfac7823c8419ed8f9af30b10213cf59cf04b7599b8f032",
-      "source_normalized_sha256": "8f79b160ae66a0892cfac7823c8419ed8f9af30b10213cf59cf04b7599b8f032",
+      "standalone_normalized_sha256": "79c9f23696bf6dbca31639925370b1dffe999cbb4bd56d118de11f7ff4204acc",
+      "source_sha256": "0af05365f3fdfd98102b07f4886726507eda2d4681e938c69adf39fb675d8d52",
+      "source_normalized_sha256": "0af05365f3fdfd98102b07f4886726507eda2d4681e938c69adf39fb675d8d52",
       "registered_evidence_review": "Both decoders test original synthetic inclined dyads and missing beam, stem, bulb or rest evidence.",
       "license": "Apache-2.0",
       "photo_geometry_review": "Paired synthetic regression for InclinedDyadBeamTest.",
       "tilted_dyad_review": "Exercise the current dyad solver with explicit admission and route maps.",
       "opening_frame_review": "Measure the five rules before refitting both beam owners at a compact crossing. Reuse stem measurements at identical spacing. Confirm inclined rails and retain the two verified rest positions during voice assignment.",
-      "local_staff_ink_review": "Require independent stem, cut and beam geometry for head and rest ownership before timing."
+      "local_staff_ink_review": "Require independent stem, cut and beam geometry for head and rest ownership before timing.",
+      "solo_geometry_and_rhythm_review": "Check ownership of detached staccatos beside chords and verify short connecting beams against their endpoint stems."
     },
     "EnsemblePulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsemblePulseTest.java",
@@ -11577,15 +11600,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "2130463b37d59580bc824c5457e6d24152fe060b9d48efb2bb63d195092ced86",
+      "source_sha256": "ca71cef7bb23be11b63e91a3fb278c89b7100f4ef95b4e9f71b703a2f3e46b56",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "2130463b37d59580bc824c5457e6d24152fe060b9d48efb2bb63d195092ced86",
+      "source_normalized_sha256": "ca71cef7bb23be11b63e91a3fb278c89b7100f4ef95b4e9f71b703a2f3e46b56",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "84b6e0f202b5057493d26db06c183026528a24fb56be1785ce7cac650364a4ab",
+      "standalone_sha256": "0f1fb1e338fb9aea9ec06e65152fa5c34f0baa31fd315f88400ee597793ae65e",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "b170d8424d404f4674a33a3e112314cf5f200797",
+      "reviewed_app_commit": "c2769939a3079998d7670c220e4ae4d5d0691bd7",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11596,7 +11619,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "84b6e0f202b5057493d26db06c183026528a24fb56be1785ce7cac650364a4ab",
+      "standalone_normalized_sha256": "0f1fb1e338fb9aea9ec06e65152fa5c34f0baa31fd315f88400ee597793ae65e",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11909,7 +11932,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Separate duplicate sign evidence from genuine ambiguity and verify stem tips, flat bowls and detached ink on both images."
+      "solo_geometry_and_rhythm_review": "Check ownership of detached staccatos beside chords and verify short connecting beams against their endpoint stems."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13732,23 +13755,24 @@
     },
     "PrintedSingleBeamPath.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSingleBeamPath.java",
-      "source_sha256": "fa9a4e09f19f52ecd404788e727ddeb283c8b24b8883fcc5e30d4567eac1f66c",
-      "source_normalized_sha256": "fa9a4e09f19f52ecd404788e727ddeb283c8b24b8883fcc5e30d4567eac1f66c",
-      "standalone_sha256": "5f06ff7392a60c5ae69f92ef7f360afe1db814da5c6f89223640163d7f60a8cb",
+      "source_sha256": "229bac31a8d593a2b112513397e85cebb7aafb8797288814e517e257af458c46",
+      "source_normalized_sha256": "229bac31a8d593a2b112513397e85cebb7aafb8797288814e517e257af458c46",
+      "standalone_sha256": "8827b8e158db8b671e1e8f8ba93d33664a6ebb8d4ffcf2f12f1224fe6bfd1c6b",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedSingleBeamPath.",
-      "reviewed_app_commit": "78d67949000dcfda23728a3da5836cc618d8b646",
+      "reviewed_app_commit": "c2769939a3079998d7670c220e4ae4d5d0691bd7",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedSingleBeamPath.java",
       "license": "Apache-2.0",
       "current_source_review": "Independently proved staff-rule contact permits a bounded owned continuous single-rail endpoint recovery. Existing ordinary path thresholds and two-rail behavior retained; 15 original procedural regressions only.",
-      "standalone_normalized_sha256": "5f06ff7392a60c5ae69f92ef7f360afe1db814da5c6f89223640163d7f60a8cb",
+      "standalone_normalized_sha256": "8827b8e158db8b671e1e8f8ba93d33664a6ebb8d4ffcf2f12f1224fe6bfd1c6b",
       "benchmark_review_note": "Equivalent after package declaration. Genuine inclined single beams and observed shape controls.",
       "historical_piano_full_and_cropped_voice_review": {
         "app_commit": "d4dcef389cb7603e330cb7d04df30251000958cc",
         "scope": "Identical normalized production deltas repair historical piano staff ownership, printed heads and beams, and proven written voice clocks. Both platforms share the checked recognition guards."
       },
       "sequence47_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedSingleBeamPath.",
-      "sparse_cap_review": "Check sparse beam caps on the connected path before using them as rhythm evidence."
+      "sparse_cap_review": "Check sparse beam caps on the connected path before using them as rhythm evidence.",
+      "solo_geometry_and_rhythm_review": "Check ownership of detached staccatos beside chords and verify short connecting beams against their endpoint stems."
     },
     "PrintedSingleRailCore.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSingleRailCore.java",
@@ -17495,17 +17519,18 @@
     },
     "StemOwnedBeamTip.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StemOwnedBeamTip.java",
-      "source_sha256": "38d8c8fd6200e157ecce5b23f1ce89a11c0e3518f6fe459daca5673e42b7f03f",
-      "reviewed_app_commit": "6bc80b17b5e943fc961316096f833787eb4bac91",
-      "source_normalized_sha256": "38d8c8fd6200e157ecce5b23f1ce89a11c0e3518f6fe459daca5673e42b7f03f",
+      "source_sha256": "962ff1dcf79228278415da12a6536b22b6af35016e932cb17c5a66160d127e6b",
+      "reviewed_app_commit": "c2769939a3079998d7670c220e4ae4d5d0691bd7",
+      "source_normalized_sha256": "962ff1dcf79228278415da12a6536b22b6af35016e932cb17c5a66160d127e6b",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed matching single-beam tip ownership: larger partial masks require two real stem owners and a continuous non-bulging band; dark-core fallback allows only narrow outer contact. Sixteen original procedural regressions; no private score assets or model changes.",
       "scoped_reviewed_app_commit": "0a805317ca2c737cba57a2596680cadfabc0627f",
-      "standalone_sha256": "975baa00da0dedb5d31fc6f00e1aa99082d8fbdfdf6366d6c6fdafe41d1e68f5",
+      "standalone_sha256": "663ef62f41033b8150fb33ba0369e6d151bdb25e82f51f55e1323565578f651f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StemOwnedBeamTip.java",
-      "standalone_normalized_sha256": "975baa00da0dedb5d31fc6f00e1aa99082d8fbdfdf6366d6c6fdafe41d1e68f5",
+      "standalone_normalized_sha256": "663ef62f41033b8150fb33ba0369e6d151bdb25e82f51f55e1323565578f651f",
       "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
-      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support."
+      "shaft_and_sign_review": "Reject turns inside a verified arpeggio before head assignment. Check opposite shaft ownership against both image planes at a staff crossing. Recover sharp evidence for displaced seconds only with independent printed support.",
+      "solo_geometry_and_rhythm_review": "Check ownership of detached staccatos beside chords and verify short connecting beams against their endpoint stems."
     },
     "StemOwnedBeamlet.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StemOwnedBeamlet.java",
