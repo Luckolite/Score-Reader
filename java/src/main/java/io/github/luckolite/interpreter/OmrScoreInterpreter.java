@@ -37112,6 +37112,64 @@ final class OmrScoreInterpreter {
     }
 
     // Distinguish a first ledger through the oval from one just below it.
+    // Some engravings spread ledger lines beyond the staff spacing. Count
+    // short lines inward to the top rule before rounding a borderline pitch.
+    static boolean spreadUpperLedgers(byte[] ink, int w, int h, int x, int y, float gap, int step) {
+        if (ink == null || !(gap >= 10 && gap <= 29) || ink.length != (long) w * h || step < 11 || step > 13
+                || x < 2 * gap || x + 2 * gap >= w || y < gap || y + 3.2f * gap >= h) return false;
+        int radius = Math.round(.88f * gap), wing = Math.round(.16f * gap);
+        // A space cannot contain a full ledger passing through the oval.
+        if (step == 12) {
+            int span = Math.round(.96f * gap);
+            for (int j = -Math.round(.23f * gap); j <= .23f * gap; j++) {
+                int dark = 0;
+                for (int d = -span; d <= span; d++)
+                    if ((ink[(y + j) * w + x + d] & 255) < 145) dark++;
+                if (dark >= .94f * (2 * span + 1)) return false;
+            }
+        }
+        float previous = 0;
+        int first = (step - 1) & ~1;
+        for (int rail = first; rail >= 8; rail -= 2) {
+            float target = rail == first ? (step == 12 ? .56f : 0) : previous + 1.18f;
+            float margin = rail == first ? .18f : .23f;
+            int lo = h, hi = -1;
+            for (int row = y + Math.round((target - margin) * gap);
+                    row <= y + Math.round((target + margin) * gap); row++) {
+                int center = row * w + x;
+                int left = 0, right = 0;
+                for (int d = radius - wing; d <= radius + wing; d++) {
+                    if ((ink[center - d] & 255) < 145) left++;
+                    if ((ink[center + d] & 255) < 145) right++;
+                }
+                if (Math.min(left, right) <= wing) continue;
+                int dark = 0;
+                for (int d = -radius; d <= radius; d++)
+                    if ((ink[center + d] & 255) < 145) dark++;
+                if (dark < .81f * (2 * radius + 1)) continue;
+                left = right = 0;
+                for (int d = Math.round(1.42f * gap); d <= Math.round(1.90f * gap); d++) {
+                    if (ledgerFlankDark(ink, center - d, w)) left++;
+                    if (ledgerFlankDark(ink, center + d, w)) right++;
+                }
+                if (rail == 8 ? Math.min(left, right) < .22f * gap : Math.max(left, right) > .21f * gap)
+                    continue;
+                if (hi >= 0 && row > hi + 2) return false;
+                lo = Math.min(lo, row);
+                hi = row;
+            }
+            if (hi < lo || hi - lo > .46f * gap) return false;
+            float measured = ((lo + hi) * .5f - y) / gap;
+            if (Math.abs(measured - target) > margin) return false;
+            previous = measured;
+        }
+        return previous >= (step - 9) * .5f + .14f && previous <= (step - 9) * .5f + .48f;
+    }
+
+    private static boolean ledgerFlankDark(byte[] ink, int p, int width) {
+        return (ink[p] & 255) < 132 || (ink[p - width] & 255) < 132 || (ink[p + width] & 255) < 132;
+    }
+
     private static int firstShortRail(Staff staff, byte[] ink, int width, int height,
             Component head, float gap) {
         int x = Math.round(head.centerX), y = Math.round(head.centerY);
@@ -44861,7 +44919,8 @@ final class OmrScoreInterpreter {
                 || stemX < x + .25f * gap || stemX > x + .8f * gap) return false;
         int phase = Math.round((edge-y) * 2 / gap);
         if (phase < 5 || phase > 9 || labels[y*width+x] != OmrMeasurePostProcessor.NOTEHEAD
-                || !ledgerShaft(gray, raw, width, height, stemX, y, gap, -1, 1.65f)) return false;
+                || (!ledgerShaft(gray, raw, width, height, stemX, y, gap, -1, 1.65f)
+                    && !insetUpperShaft(labels, gray, raw, width, x, y, stemX, gap))) return false;
         int radius = Math.round(.24f * gap), dark = 0;
         for (int row = y - radius; row <= y + radius; row++)
             for (int p = row * width + x - radius; p <= row * width + x + radius; p++)
@@ -44913,6 +44972,27 @@ final class OmrScoreInterpreter {
             }
         }
         return line && next && clear;
+    }
+
+
+    // A ledger joined to the mask can push its right bound past the actual
+    // upstem. Accept an inset column only with both semantic and optical ink.
+    private static boolean insetUpperShaft(byte[] labels, byte[] gray, byte[] raw,
+            int width, int x, int y, int stemX, float gap) {
+        int end = stemX - Math.round(.22f * gap);
+        int span = Math.round(1.65f * gap);
+        for (int col = x + Math.round(.30f * gap); col < end; col++) {
+            int marked = 0, dark = 0;
+            for (int row = y - span; row <= y; row++) {
+                int p = row * width + col;
+                if ((gray[p] & 255) < 175 && (raw[p] & 255) < 175) {
+                    dark++;
+                    if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST) marked++;
+                }
+            }
+            if (marked >= gap && dark >= .94f * (span + 1)) return true;
+        }
+        return false;
     }
 
 
@@ -50504,10 +50584,93 @@ final class OmrScoreInterpreter {
         return tieLabelsWithoutSlurHeads(labels, width, rejected, protectedHeads);
     }
 
+    // A slur blending into a staff rule may leave a small, nearly round semantic
+    // island. Follow a neighboring rule through the tilt. The slur must spread
+    // to opposite sides of the crossed rule and separate from it again.
+    private static boolean crossedInteriorRule(byte[] gray, byte[] raw, int w, int h,
+            Component head, float gap) {
+        if (!(gap >= 9 && gap <= 30) || head.area > .43f * gap * gap
+                || head.maxX - head.minX + 1 > .8f * gap || head.maxY - head.minY + 1 > .85f * gap
+                || gray == raw || !sameRaster(gray, raw) || gray.length != (long) w * h
+                || head.centerX < 3 * gap || head.centerX >= w - 3 * gap
+                || head.centerY < 3 * gap || head.centerY >= h - 3 * gap
+                || attachedRawStem(gray, w, h, head, gap) != null
+                || WholeHeadPocketEvidence.hasEnclosedOpening(gray, w, h, head.minX, head.minY,
+                        head.maxX, head.maxY, head.centerX, head.centerY, gap)) return false;
+        int path = ruleCrossingPath(gray, w, h, head, gap);
+        return path != 0 && (path & ruleCrossingPath(raw, w, h, head, gap)) != 0;
+    }
+
+    private static int ruleCrossingPath(byte[] ink, int w, int h, Component head, float gap) {
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        int threshold = Math.round(slurInkThreshold(ink, w, h, head, gap) * .72f);
+        int radius = Math.round(.38f * gap);
+        float upper = narrowNeighbor(ink, w, x, y - Math.round(gap), radius, threshold);
+        float lower = narrowNeighbor(ink, w, x, y + Math.round(gap), radius, threshold);
+        float measured = (lower - upper) * .5f;
+        if (!(Math.abs(measured - gap) < .13f * gap)) return 0;
+        // Bound the search by both staff scales so it cannot reach the next rule.
+        gap = Math.min(gap, measured);
+        int reach = Math.round(2.3f * gap);
+        int half = Math.round(.66f * gap), offset = Math.round(gap);
+        int result = 0;
+        for (int neighbor = -1; neighbor <= 1; neighbor += 2) {
+            int covered = 0, split = 0, left = 0, right = 0;
+            for (int side = -1; side <= 1; side += 2) {
+                int rule = y + neighbor * offset;
+                for (int d = 1; d <= reach; d++) {
+                    int col = x + side * d;
+                    float next = narrowNeighbor(ink, w, col, rule, radius, threshold);
+                    if (!Float.isFinite(next)) continue;
+                    rule = Math.round(next);
+                    int axis = rule - neighbor * offset;
+                    if (Math.abs(axis - y) > gap) break;
+                    if ((ink[axis * w + col] & 255) >= threshold) continue;
+                    int above = 0, below = 0, count = 1;
+                    for (int r = 1; r <= half; r++) {
+                        if ((ink[(axis - r) * w + col] & 255) < threshold) {
+                            above = r;
+                            count++;
+                        }
+                        if ((ink[(axis + r) * w + col] & 255) < threshold) {
+                            below = r;
+                            count++;
+                        }
+                    }
+                    if (d <= gap * .3f && count > .96f * gap) return 0;
+                    if (count < .27f * gap) continue;
+                    covered++;
+                    if (d < 1.7f * gap) continue;
+                    if (above + below >= count) split++;
+                    if (side < 0) left += below - above;
+                    else right += below - above;
+                }
+            }
+            int outer = reach - (int) (1.7f * gap);
+            if (covered >= reach * 1.65f && split >= outer * .4f
+                    && Math.min(Math.abs(left), Math.abs(right)) >= outer * gap * .12f && left * right < 0)
+                result |= left < 0 ? 1 : 2;
+        }
+        return result;
+    }
+
+    private static float narrowNeighbor(byte[] ink, int w, int x, int y, int radius, int threshold) {
+        for (int d = 0; d <= radius; d++) {
+            int row = (ink[(y - d) * w + x] & 255) < threshold ? y - d : y + d;
+            if ((ink[row * w + x] & 255) >= threshold) continue;
+            int first = row, last = row;
+            while (first > y - radius && (ink[(first - 1) * w + x] & 255) < threshold) first--;
+            while (last < y + radius && (ink[(last + 1) * w + x] & 255) < threshold) last++;
+            return last - first > radius ? Float.NaN : (first + last) * .5f;
+        }
+        return Float.NaN;
+    }
+
     private static boolean ownedByCurvedStroke(byte[] gray, byte[] raw, int width, int height,
             Component head, Staff staff, List<Component> components) {
         float gap = staff.gap;
-        if (flatStemlessFragment(gray, width, height, head, gap)
+        if ((flatStemlessFragment(gray, width, height, head, gap)
+                        || crossedInteriorRule(gray, raw, width, height, head, gap))
                 && !clippedChordHead(head, staff, height, components)
                 || staffCrossedNestedSlur(gray, width, height, head, staff)) return true;
         // A wave turn can just clear the semantic size gate. Only test small
@@ -72080,6 +72243,11 @@ final class OmrScoreInterpreter {
     private static int staffLedgerStep(Staff staff, byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, raw, width, height, head, bottom, gap);
+        if (staff.count == 1 && step >= 11 && step <= 13 && raw != gray && sameRaster(gray, raw)
+                && Math.abs((bottom - head.centerY) * 2 / gap - step + .45f) <= .44f
+                && spreadUpperLedgers(gray, width, height, Math.round(head.centerX), Math.round(head.centerY), gap, step)
+                && spreadUpperLedgers(raw, width, height, Math.round(head.centerX), Math.round(head.centerY), gap, step))
+            return step - 1;
         if ((step == 11 || step == 12) && curvedPairAt(staff, head.centerX)
                 && raw != gray && sameRaster(raw, gray)) {
             int proof = firstShortRail(staff, gray, width, height, head, gap);
@@ -74249,6 +74417,19 @@ final class OmrScoreInterpreter {
                     && provedMeasuredLedgerStep(raw, prepared, width, height, head, local[0], local[1],
                             Math.round(2*(local[0]-head.centerY)/local[1])))
                 return new HeadFrames(local, nominal, false);
+            // A right-hand ledger can extend past the ordinary staff walk's pitch
+            // range. Follow a sustained measured bend and count all inclined rules.
+            if (staff.count == 2 && staff.index == 0 && staff.ledgerStepOffset == 0
+                    && head.area >= .50f * staff.pitchGap * staff.pitchGap
+                    && head.area <= 1.65f * staff.pitchGap * staff.pitchGap) {
+                var fit = staff.curl.shifted(head.centerX, nominal[0], nominal[1]);
+                if (fit != null && fit[0] - nominal[0] > 1.4f * nominal[1]) {
+                    int counted = staff.curl.upperLedgerStep(prepared, raw, width, height,
+                            head.centerX, head.centerY, fit);
+                    if (counted != 0) return new HeadFrames(fit, nominal, false, counted);
+                }
+            }
+
             // The ordinary walk can follow the broad edge of a beam instead
             // of the outer rule. Only revisit an unverified lower staff.
             if (staff.count == 2 && staff.index == 1 && staff.ledgerStepOffset == 0

@@ -984,7 +984,41 @@ final class StaffLocalRules {
             return step == 0 ? null : new LowerPitch(floor, gap, step);
         }
 
+        int upperLedgerStep(byte[] a, byte[] b, int w, int h, float x, float y, float[] fit) {
+            int i = Math.round((x - start)/stride);
+            if (i < 10 || i + 2 >= size) return 0;
+            float gap = fit[1], slope = (floors[i+2] - floors[i-2]) / (4*stride);
+            float slot = 2*(fit[0]-y)/gap;
+            if (!(slot >= 11.6f && slot <= 16 && slope >= .05f && slope <= .42f)
+                    || Math.abs(gaps[i+2]-gaps[i-2]) > .16f*gap) return 0;
+            int proved = 0;
+            for (int step = 12; step <= 16; step++) {
+                if (Math.abs(slot-step) > .88f) continue;
+                boolean complete = true;
+                for (int line = 10; line <= step; line += 2) {
+                    float axis = y + .5f*gap*(step-line);
+                    float length = step == line ? 1.55f : 1.25f;
+                    float tolerance = step-line <= 1 ? .18f : .30f;
+                    if (!ledgerBand(a,w,h,x,axis,slope,gap,length,tolerance,.42f)
+                            || !ledgerBand(b,w,h,x,axis,slope,gap,length,tolerance,.42f)) {
+                        complete = false;
+                        break;
+                    }
+                }
+                if (!complete) continue;
+                if (proved != 0) return 0;
+                proved = step;
+            }
+            return proved;
+        }
+
+
         private static boolean ledgerBand(byte[] ink, int w, int h, float x, float y, float slope, float gap) {
+            return ledgerBand(ink, w, h, x, y, slope, gap, 1.94f, .22f, .58f);
+        }
+
+        private static boolean ledgerBand(byte[] ink, int w, int h, float x, float y, float slope,
+                float gap, float minimum, float tolerance, float wing) {
             int c = Math.round(x), row = Math.round(y), span = Math.round(2*gap);
             if (c < span || c + span >= w || row < span || row + span >= h) return false;
             int lo = 255, hi = 0;
@@ -995,7 +1029,7 @@ final class StaffLocalRules {
                     hi = Math.max(hi,tone);
                 }
             if (hi - lo < 42) return false;
-            int limit = (lo+hi)/2, range = Math.round(.22f*gap);
+            int limit = (lo+hi)/2, range = Math.round(tolerance*gap);
             for (int dy = -range; dy <= range; dy++) {
                 int at = (row+dy)*w+c;
                 if ((ink[at]&255) >= limit) continue;
@@ -1003,8 +1037,8 @@ final class StaffLocalRules {
                 while (left > -span && (ink[at + left-1 + w*Math.round((left-1)*slope)]&255) < limit) left--;
                 while (right < span && (ink[at + right+1 + w*Math.round((right+1)*slope)]&255) < limit) right++;
                 int length = right-left+1;
-                if (left > -span && right < span && -left >= .58f*gap && right >= .58f*gap
-                        && length >= 1.94f*gap && length <= 2.85f*gap) return true;
+                if (left > -span && right < span && -left >= wing*gap && right >= wing*gap
+                        && length >= minimum*gap && length <= 2.85f*gap) return true;
             }
             return false;
         }

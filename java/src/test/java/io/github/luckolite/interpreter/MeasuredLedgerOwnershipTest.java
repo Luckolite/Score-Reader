@@ -181,4 +181,45 @@ public final class MeasuredLedgerOwnershipTest {
                 x, y, stem, y + 3 * GAP, GAP));
     }
 
+    @Test public void widenedLedgersRequireAContinuousLadderBackToTheStaff() {
+        for (int step = 11; step <= 13; step++) {
+            byte[] ink = paper(235);
+            int y = 45;
+            int first = y + (step == 12 ? 7 : 0);
+            int top = first + (step == 13 ? 28 : 15);
+            for (int row = first; row < top - 2; row += 14)
+                Arrays.fill(ink, row*W + X-12, row*W + X+13, (byte)40);
+            assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
+            Arrays.fill(ink, top*W + X-40, top*W + X+41, (byte)40);
+            assertTrue(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
+            if (step == 12) {
+                var crossing = ink.clone();
+                Arrays.fill(crossing, y*W + X-14, y*W + X+15, (byte)40);
+                assertFalse(OmrScoreInterpreter.spreadUpperLedgers(crossing,W,H,X,y,GAP,step));
+            }
+            Arrays.fill(ink, first*W + X-12, first*W + X-6, (byte)235);
+            assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
+            Arrays.fill(ink, first*W + X-38, first*W + X+39, (byte)40);
+            assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
+        }
+    }
+    @Test public void anInsetUpperStemNeedsModelAndDualPlaneEvidence() {
+        byte[] a = paper(245), labels = new byte[W * H];
+        int x = X, y = 60, right = x + 8;
+        labels[y * W + x] = OmrMeasurePostProcessor.NOTEHEAD;
+        for (int j = -4; j <= 4; j++)
+            Arrays.fill(a, (y+j)*W+x-5, (y+j)*W+x+6, (byte)0);
+        for (int j = 0; j < 3; j++)
+            Arrays.fill(a, (y+GAP*j)*W+x-8, (y+GAP*j)*W+x+9, (byte)0);
+        for (int row = y - 21; row <= y; row++) a[row * W + x + 4] = 0;
+        byte[] b = a.clone();
+        int top = y + 3 * GAP;
+        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
+        for (int row = y - 21; row < y - 4; row++)
+            labels[row * W + x + 4] = OmrMeasurePostProcessor.STEM_OR_REST;
+        assertTrue(OmrScoreInterpreter.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
+        for (int row = y - 21; row < y - 14; row++) b[row * W + x + 4] = (byte)245;
+        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
+    }
+
 }

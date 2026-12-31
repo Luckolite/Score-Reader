@@ -93,4 +93,14 @@ public final class CurvedLowerStaffTest {
         var curl = new StaffLocalRules.Curl(a, b, W, H, BASE, G, 0, .25f);
         assertNull(curl.lowerPitch(a, b, W, H, X, Y, BASE, G));
     }
+    @Test public void upperVoiceRequiresAllInclinedRulesInBothPlanes() {
+        byte[] a = raster(true), b = raster(true);
+        var curl = new StaffLocalRules.Curl(a, b, W, H, BASE, G, 0);
+        var fit = curl.shifted(X, BASE, G);
+        assertNotNull(fit);
+        assertEquals(14, curl.upperLedgerStep(a, b, W, H, X, Y, fit));
+        assertEquals(0, curl.upperLedgerStep(a, raster(false), W, H, X, Y, fit));
+        assertEquals(0, curl.upperLedgerStep(raster(false), b, W, H, X, Y, fit));
+    }
+
 }

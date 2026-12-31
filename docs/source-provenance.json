@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "InteriorRuleSlurTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Confirm curved upper staff frames, measured ledger lines and slur crossings against both rasters.",
+      "reviewed_app_commit": "9e73a4858d845b1d6485b124a9384bb11d0e32d4",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/InteriorRuleSlurTest.java",
+      "source_sha256": "479394d5a99cccdcbe5af41419c8bfa8761f5ad66f534ea0530f5eea92f21658",
+      "source_normalized_sha256": "479394d5a99cccdcbe5af41419c8bfa8761f5ad66f534ea0530f5eea92f21658",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InteriorRuleSlurTest.java",
+      "standalone_sha256": "aedeff5e4ef2308c6697cbddc08d2f85fc826c9af5a5cdadc8d2e2bb256429ab",
+      "standalone_normalized_sha256": "aedeff5e4ef2308c6697cbddc08d2f85fc826c9af5a5cdadc8d2e2bb256429ab"
+    },
     "PageTrillEvidenceTest.java": {
       "license": "Apache-2.0",
       "review_note": "Verify repeated ornament shapes against independent printed marks, preserving staff and ledger ownership.",
@@ -1940,13 +1951,14 @@
     "CurvedLowerStaffTest.java": {
       "license": "Apache-2.0",
       "review_note": "Follow a pronounced lower staff bend only where tracking is unverified and both rasters support the local rows and required ledger series.",
-      "reviewed_app_commit": "dd124d82ceaf28aa10b847dafff1c8db8c0ba8ff",
+      "reviewed_app_commit": "9e73a4858d845b1d6485b124a9384bb11d0e32d4",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CurvedLowerStaffTest.java",
-      "source_sha256": "d5c4143275baf8c90187dc31adf8a7c9dd33fe8bae96222d1e9d70e08b6d251d",
-      "source_normalized_sha256": "d5c4143275baf8c90187dc31adf8a7c9dd33fe8bae96222d1e9d70e08b6d251d",
+      "source_sha256": "4c26001ac8068fb1504d38a061f42176666530e27b37e0c72079e7cdeb5a88f9",
+      "source_normalized_sha256": "4c26001ac8068fb1504d38a061f42176666530e27b37e0c72079e7cdeb5a88f9",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CurvedLowerStaffTest.java",
-      "standalone_sha256": "abe91ebd3817d485d6d7a7f0bcd322bcfccc2f651f9ab92b1ff7a5adbc6a2c8b",
-      "standalone_normalized_sha256": "abe91ebd3817d485d6d7a7f0bcd322bcfccc2f651f9ab92b1ff7a5adbc6a2c8b"
+      "standalone_sha256": "4aaeecd39a860c40877c884729f5a89320b2e01c1900a3885f531bd503da481b",
+      "standalone_normalized_sha256": "4aaeecd39a860c40877c884729f5a89320b2e01c1900a3885f531bd503da481b",
+      "solo_geometry_and_rhythm_review": "Confirm curved upper staff frames, measured ledger lines and slur crossings against both rasters."
     },
     "PrintedRepeatCaptionTest.java": {
       "license": "Apache-2.0",
@@ -4235,16 +4247,16 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasuredLedgerOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasuredLedgerOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "f5743389ded52fd5bf254d1da0af205a6ab6ec0018d9dfa0d7477bee621cb982",
-      "source_normalized_sha256": "f5743389ded52fd5bf254d1da0af205a6ab6ec0018d9dfa0d7477bee621cb982",
-      "standalone_sha256": "c071c90bfd9279c9f87cc95a7a0419b334fca66d33f00b3929928c934d08879a",
-      "standalone_normalized_sha256": "c071c90bfd9279c9f87cc95a7a0419b334fca66d33f00b3929928c934d08879a",
+      "source_sha256": "fc08670ec46fc93ddcbf6524ab9e51855229e291f7ecd6fe5d2955f16a902099",
+      "source_normalized_sha256": "fc08670ec46fc93ddcbf6524ab9e51855229e291f7ecd6fe5d2955f16a902099",
+      "standalone_sha256": "92f28aa1382dcdd3e6a329ed372f4f57e053cd3ce70621d5b07df75400f04300",
+      "standalone_normalized_sha256": "92f28aa1382dcdd3e6a329ed372f4f57e053cd3ce70621d5b07df75400f04300",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "physical_staff_beam_review": "Original regression confirms a fitted phase stays on its physical notehead and is withheld on conflicts.",
-      "reviewed_app_commit": "6beccfa84e6dd1fded7c0d3dee0271e52078f0ca",
+      "reviewed_app_commit": "9e73a4858d845b1d6485b124a9384bb11d0e32d4",
       "opening_frame_review": "Require a solid stem and rule crossing for rounded partial beams. Reuse a measured staff only with verified ledger evidence on both planes.",
       "local_staff_ink_review": "Verify staff tracks across occluded spans with two exposures, a matching stem and local ledger.",
-      "solo_geometry_and_rhythm_review": "Verify short ledger lines and their shafts against the correct staff, and confirm open counters independently on both planes."
+      "solo_geometry_and_rhythm_review": "Confirm curved upper staff frames, measured ledger lines and slur crossings against both rasters."
     },
     "PrintedChordAttackClockTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedChordAttackClockTest.java",
@@ -11373,15 +11385,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "7f5c2f01950a845dd0252deaf31de9fb9c02104a48e6fea6626b512e2faf0d72",
+      "source_sha256": "fe79d4ebac33425e9f03d84c83db7b09a6834bf40c0e6d3b49259545956bd885",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "7f5c2f01950a845dd0252deaf31de9fb9c02104a48e6fea6626b512e2faf0d72",
+      "source_normalized_sha256": "fe79d4ebac33425e9f03d84c83db7b09a6834bf40c0e6d3b49259545956bd885",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "735df2f0a9d53526e7253a22c33919e376d60d7974faba0d19ff648c41be42a0",
+      "standalone_sha256": "d770fc685c18e8da2b614bb020c3a41d1b67189afa8bc5086f395a6cecf1e04b",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "6beccfa84e6dd1fded7c0d3dee0271e52078f0ca",
+      "reviewed_app_commit": "9e73a4858d845b1d6485b124a9384bb11d0e32d4",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11392,7 +11404,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "735df2f0a9d53526e7253a22c33919e376d60d7974faba0d19ff648c41be42a0",
+      "standalone_normalized_sha256": "d770fc685c18e8da2b614bb020c3a41d1b67189afa8bc5086f395a6cecf1e04b",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11705,7 +11717,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Verify short ledger lines and their shafts against the correct staff, and confirm open counters independently on both planes."
+      "solo_geometry_and_rhythm_review": "Confirm curved upper staff frames, measured ledger lines and slur crossings against both rasters."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -22651,13 +22663,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffLocalRules.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffLocalRules.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "dd124d82ceaf28aa10b847dafff1c8db8c0ba8ff",
+      "reviewed_app_commit": "9e73a4858d845b1d6485b124a9384bb11d0e32d4",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared local staff-line dispatch and printed side evidence with the original projection policies.",
-      "source_sha256": "43b3706e0d50c0d450fa5bd8c1419b693c783aec45343a13e2ff06d9ec9d8465",
-      "source_normalized_sha256": "43b3706e0d50c0d450fa5bd8c1419b693c783aec45343a13e2ff06d9ec9d8465",
-      "standalone_sha256": "dab092da27769bb1fadfe05efd334bd2c9b00e652326f8627bda3d19f000bcdf",
-      "standalone_normalized_sha256": "dab092da27769bb1fadfe05efd334bd2c9b00e652326f8627bda3d19f000bcdf",
+      "source_sha256": "cac7ab2f6efd1c102485e1b4b18fdc9e70a1b2945e03d2fd9edea46b8b5736a5",
+      "source_normalized_sha256": "cac7ab2f6efd1c102485e1b4b18fdc9e70a1b2945e03d2fd9edea46b8b5736a5",
+      "standalone_sha256": "d155dbc15959ce68d18533fea59127f7614950c3243777b1905be92aa22bcdbc",
+      "standalone_normalized_sha256": "d155dbc15959ce68d18533fea59127f7614950c3243777b1905be92aa22bcdbc",
       "paired_head_rail_review": "Both runtimes refit a lower-staff note only when the raw and prepared rasters agree on five independently supported rails on both sides of the head; the fallback is limited to an unverified curved frame.",
       "curved_pitch_ledger_review": "If a nearby curved-staff fit abstains, revisit both sides in wider bounded windows guided by the selected physical direction. All five rules still need to agree on both rasters. A short ledger can corroborate its phase in that same sloped frame only when both rasters agree.",
       "upstream_ownership_review": "Require five local ruled lines on each side of a curved head and consistency between successful tilt searches. The center requires consistent curvature and flanking rules. A first ledger needs complete rules to either side and a separate ink check.",
@@ -22668,7 +22680,8 @@
       "cropped_flag_review": "Check bent chord lanes, two-flag rests, single-stem tremolos and deskewed five-line evidence on cropped systems.",
       "interior_chord_review": "Check local staff curvature, chord separation, beam ownership, detached dots and rest evidence.",
       "opening_frame_review": "Carry the measured opening frame into pitch and beam recognition.",
-      "curved_staff_and_rest_review": "Follow a pronounced lower staff bend only where tracking is unverified and both rasters support the local rows and required ledger series."
+      "curved_staff_and_rest_review": "Follow a pronounced lower staff bend only where tracking is unverified and both rasters support the local rows and required ledger series.",
+      "solo_geometry_and_rhythm_review": "Confirm curved upper staff frames, measured ledger lines and slur crossings against both rasters."
     },
     "TabRasterSourcePolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TabRasterSourcePolicy.java",
