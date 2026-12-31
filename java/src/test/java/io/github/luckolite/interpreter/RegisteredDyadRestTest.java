@@ -879,4 +879,84 @@ public final class RegisteredDyadRestTest {
         assertFalse(frame.sharesVoice(ending, 100, 1));
         assertFalse(frame.sharesVoice(new ScoreRestEvent(0, .10f, .46f, .08f, 0, 1, .5), 100, -1));
     }
+    @Test public void cutRestBulbsRequireTwoWrittenRestsAndAnUnbrokenBeam() throws Exception {
+        assertEquals(2, recoverBulbs(false, false, false, false));
+        assertEquals(2, recoverBulbs(true, false, false, false));
+        assertEquals(0, recoverBulbs(true, true, false, false));
+        assertEquals(0, recoverBulbs(false, false, true, false));
+        assertEquals(0, recoverBulbs(false, false, false, true));
+    }
+
+    @Test public void flatRulesVetoAOneStepShiftOfTheSecondDyad() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        for (int y = Y - 3 * GAP; y <= Y + GAP; y += GAP)
+            Arrays.fill(gray, y * W, (y + 1) * W, (byte) 0);
+        var source = gray.clone();
+        assertTrue(OmrScoreInterpreter.continuesDyadStaff(gray, source, W, H, 108, Y + GAP, GAP, 0));
+        for (int delta : new int[]{-GAP / 2, GAP / 2}) {
+            float slope = delta / 48f;
+            assertFalse(OmrScoreInterpreter.continuesDyadStaff(gray, source, W, H, 108, Y + GAP + delta, GAP, slope));
+        }
+    }
+
+    private int recoverBulbs(boolean innerBulb, boolean eraseTail, boolean owned, boolean brokenBeam) throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        int floor = Y + GAP;
+        for (int y = floor - 4 * GAP; y <= floor; y += GAP)
+            Arrays.fill(gray, y * W, (y + 1) * W, (byte) 0);
+        rest(gray, 34, Y);
+        rest(gray, 86, Y);
+        for (int y = floor - 3 * GAP - 3; y <= floor - 3 * GAP + 3; y++)
+            Arrays.fill(gray, y * W + 66, y * W + 115, (byte) 0);
+        for (int x : new int[]{60, 108}) {
+            for (int y = floor - 3 * GAP; y <= floor + GAP; y++)
+                Arrays.fill(gray, y * W + x + 5, y * W + x + 7, (byte) 0);
+            for (int row : new int[]{floor, floor + GAP})
+                for (int y = row - 4; y <= row + 4; y++)
+                    Arrays.fill(gray, y * W + x - 5, y * W + x + 6, (byte) 0);
+        }
+        System.arraycopy(gray, 0, raw, 0, gray.length);
+        if (eraseTail)
+            for (int y = Y + 1; y < floor; y++)
+                Arrays.fill(raw, y * W + 74, y * W + 88, (byte) 255);
+        if (brokenBeam)
+            for (int y = floor - 3 * GAP - 3; y <= floor - 3 * GAP + 3; y++)
+                Arrays.fill(raw, y * W + 75, y * W + 102, (byte) 255);
+        var components = new java.util.ArrayList<Object>();
+        var joined = new java.util.ArrayList<Object>();
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var head = component.getDeclaredConstructor(int.class, int.class, int.class, int.class,
+                int.class, float.class, float.class);
+        var detection = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                .getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
+        head.setAccessible(true);
+        detection.setAccessible(true);
+        for (int x : new int[]{31, 60, 60, 83, 108, 108}) {
+            boolean bulb = x == 31 || x == 83;
+            if (x == 83 && !innerBulb) continue;
+            boolean lower = !notes.isEmpty() && notes.get(notes.size() - 1).positionInMeasure() == x / (float) W;
+            int y = bulb ? Y - 4 : floor + (lower ? GAP : 0);
+            var part = head.newInstance(bulb ? 25 : 100, x - 4, x + 4, y - 3, y + 3, (float)x, (float)y);
+            var n = new ScoreNoteEvent(0, x / (float) W, 3, 0, 1, y / (float) H, false, 0).withBeamAndStem(2, 0, 0);
+            components.add(part);
+            joined.add(detection.newInstance(n, part, (float)GAP));
+            notes.add(n);
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("releaseDyadRestBulbs", List.class, List.class,
+                List.class, List.class, CompactRestArbitration.class, java.util.Map.class, List.class, byte[].class,
+                byte[].class, int.class, int.class, java.util.Map.class);
+        method.setAccessible(true);
+        var policy = owned ? CompactRestArbitration.proved(List.of(components.get(0))) : CompactRestArbitration.empty();
+        var rests = (List<?>)method.invoke(null, List.of(), notes, joined, components, policy, java.util.Map.of(),
+                List.of(new MeasureRegion(0, 1, 0, 1)), gray, raw, W, H, new java.util.IdentityHashMap<>());
+        if (!rests.isEmpty()) {
+            assertEquals(List.of(0, -2, 0, -2), notes.stream().map(ScoreNoteEvent::staffStep).toList());
+            assertTrue(notes.stream().allMatch(n -> n.beamCount() == 1 && n.stemDirection() == 1));
+        } else assertEquals(innerBulb ? 6 : 5, notes.size());
+        assertEquals(notes.size(), joined.size());
+        assertEquals(notes.size(), components.size());
+        return rests.size();
+    }
+
 }

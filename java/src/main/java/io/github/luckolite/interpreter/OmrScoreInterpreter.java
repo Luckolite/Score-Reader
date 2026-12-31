@@ -16857,11 +16857,140 @@ final class OmrScoreInterpreter {
         return result;
     }
 
+    // A segmented rest bulb can borrow a beam from two surrounding dyads. Prove both
+    // rest strokes, their staff and both stems before releasing any head ownership.
+    private static List<ScoreRestEvent> releaseDyadRestBulbs(List<ScoreRestEvent> rests,
+            List<ScoreNoteEvent> notes, List<DetectedNote> joined, List<Component> heads,
+            CompactRestArbitration ownership, Map<Component, Component> carries, List<MeasureRegion> bars,
+            byte[] gray, byte[] raw, int w, int h, Map<Component, DyadRestPlacement> frames) {
+        if (notes.size() < 5 || joined.size() != notes.size() || gray == raw
+                || !sameRaster(gray, raw) || gray.length != (long) w * h) return rests;
+        List<ScoreRestEvent> edited = null;
+        for (int end = notes.size(), start; end > 0; end = start) {
+            start = end - 1;
+            int m = notes.get(start).measureIndex();
+            while (start > 0 && notes.get(start - 1).measureIndex() == m) start--;
+            int count = end - start;
+            if (m < 0 || m >= bars.size() || count != 5 && count != 6) continue;
+            int b = end - 2, a = start + 1;
+            float g = joined.get(a).staffGap;
+            if (!(g >= 8 && g <= 24)) continue;
+            var bar = bars.get(m);
+            float left = bar.left() * w, span = (bar.right() - bar.left()) * w;
+            if (span < 6 * g || span > 14 * g) continue;
+            boolean valid = true;
+            for (int i = start; i < end; i++) {
+                var d = joined.get(i);
+                var n = notes.get(i);
+                var c = d.head;
+                boolean bulb = i == start || count == 6 && i == b - 1;
+                if (n != d.event || n.staffCount() != 1 || n.staffIndex() != 0 || n.crossStaffBeam()
+                        || n.stemDirection() < 0 || n.augmentationDots() != 0 || n.boundaryTies() != 0
+                        || n.tiedFromPrevious() || n.tupletDivisor() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || (n.articulations() & NoteOrnament.GRACE) != 0
+                        || carries.containsKey(c) || (bulb ? !ownership.mayRemove(c) || n.stemDirection() != 0
+                            || c.area > .75f * g * g || c.maxX - c.minX > g || c.maxY - c.minY > 1.55f * g
+                            : n.beamCount() < 1 || n.beamCount() > 3 || n.unbeamedDurationBeats() != 0)) {
+                    valid = false;
+                    break;
+                }
+            }
+            if (!valid) continue;
+            if (joined.get(a).head.centerY > joined.get(a+1).head.centerY) a++;
+            if (joined.get(b).head.centerY > joined.get(b+1).head.centerY) b++;
+            var u = joined.get(a).head;
+            var l = joined.get(2 * start + 3 - a).head;
+            var v = joined.get(b).head;
+            var r = joined.get(2 * end - 3 - b).head;
+            float dx = v.centerX - u.centerX;
+            if (dx < 3 * g || dx > 6 * g || u.centerX - left < 2.2f * g || left + span - v.centerX < g
+                    || Math.abs(u.centerX - l.centerX) > .25f * g || Math.abs(v.centerX - r.centerX) > .25f * g
+                    || Math.abs(v.centerY - u.centerY) > .18f * dx
+                    || Math.abs(l.centerY - u.centerY - g) > .2f * g || Math.abs(r.centerY - v.centerY - g) > .2f * g)
+                continue;
+            for (var rest : rests) if (rest.measureIndex() == m) valid = false;
+            if (!valid) continue;
+            float hint = .5f * (l.centerY - u.centerY + r.centerY - v.centerY);
+            var fit = PrintedDirectionStaff.printedRules(gray, w, h, u.centerX, u.centerY, hint);
+            var original = PrintedDirectionStaff.printedRules(raw, w, h, u.centerX, u.centerY, hint);
+            if (fit == null || original == null || Math.abs(fit[0] - original[0]) > .16f * g
+                    || Math.abs(fit[1] - original[1]) > .07f * g || Math.abs(fit[0] - u.centerY) > .18f * g
+                    || Math.abs(fit[1] - hint) > .15f * g) continue;
+            float gap = fit[1], slope = (v.centerY - u.centerY) / dx, middle = fit[0] - 2 * gap;
+            if (!continuesDyadStaff(gray, raw, w, h, v.centerX, v.centerY, gap, (v.centerY - fit[0]) / dx))
+                continue;
+            var first = fittedDyadShaft(gray, raw, w, h, u, l, gap, 32, 2.65f);
+            var last = fittedDyadShaft(gray, raw, w, h, v, r, gap, 32, 2.65f);
+            if (first == null || last == null || Math.abs(first.lean - last.lean) > .10f
+                    || Math.abs(last.x - first.x - dx) > .32f * gap
+                    || !singleBeamCore(gray, w, h, first.x, last.x, u.centerY, v.centerY, gap, 3f)
+                    || !singleBeamCore(raw, w, h, first.x, last.x, u.centerY, v.centerY, gap, 3f)) continue;
+            var opening = registeredDyadRest(gray, raw, w, h, gap, left, u.centerX, u.centerX, middle, slope, m, bar);
+            var inner = registeredDyadRest(gray, raw, w, h, gap, u.centerX + .85f * gap, v.centerX,
+                    u.centerX, middle, slope, m, bar);
+            if (opening == null || inner == null || !ownsDyadBulb(joined.get(start).head, opening, left, span, h, gap)
+                    || count == 6 && !ownsDyadBulb(joined.get(end-3).head, inner, left, span, h, gap)) continue;
+            if (edited == null) edited = new ArrayList<>(rests);
+            edited.add(opening);
+            edited.add(inner);
+            var placement = new DyadRestPlacement(opening, inner, u.centerX, middle, slope, gap, left, span);
+            for (int i = end-1; i >= start; i--) {
+                var c = joined.get(i).head;
+                if (i == start || count == 6 && i == end-3) {
+                    heads.remove(c);
+                    notes.remove(i);
+                    joined.remove(i);
+                } else {
+                    var event = notes.get(i).withStaffStep(i == a || i == b ? 0 : -2)
+                            .withBeamAndStem(1, 1, 0);
+                    notes.set(i, event);
+                    joined.set(i, new DetectedNote(event, c, gap));
+                    frames.put(c, placement);
+                }
+            }
+        }
+        if (edited == null) return rests;
+        edited.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex).thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return edited;
+    }
+
+    // Near a system end the full-width rule fitter can run off the paper.
+    // Reject a change of pitch masquerading as tilt: every predicted rule
+    // must continue through the second stem on both source planes.
+    static boolean continuesDyadStaff(byte[] gray, byte[] raw, int w, int h,
+            float x, float floor, float gap, float slope) {
+        int left = Math.round(x - 1.75f * gap), right = Math.round(x + .78f * gap);
+        if (left < 0 || right >= w || floor < 5 * gap || floor + gap >= h || Math.abs(slope) > .24f) return false;
+        int spread = Math.round(.13f * gap);
+        for (int line = 0; line < 5; line++) {
+            boolean found = false;
+            for (int offset = -spread; offset <= spread && !found; offset++) {
+                int count = 0;
+                for (int col = left; col <= right; col++) {
+                    int row = Math.round(floor - line * gap + (col - x) * slope) + offset;
+                    int at = row * w + col;
+                    if ((gray[at] & 255) < 165 && (raw[at] & 255) < 175) count++;
+                }
+                found = count >= .85f * (right - left + 1);
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    private static boolean ownsDyadBulb(Component c, ScoreRestEvent rest, float left, float span, int h, float gap) {
+        return Math.abs(c.centerX - left - rest.positionInMeasure() * span) <= .48f * gap
+                && Math.abs(c.centerY - rest.pageY() * h) <= .90f * gap;
+    }
+
     private static List<ScoreRestEvent> openingDyadRests(List<ScoreRestEvent> rests,
             List<ScoreNoteEvent> result, List<DetectedNote> joined, List<Component> heads,
             CompactRestArbitration ownership, Map<Component, Component> carries,
             List<MeasureRegion> measures, byte[] labels, byte[] gray, byte[] annotationGray, int width, int height,
             Map<Component, DyadRestPlacement> dyadRestFrames) {
+        rests = releaseDyadRestBulbs(rests, result, joined, heads, ownership, carries,
+                measures, gray, annotationGray, width, height, dyadRestFrames);
         rests = restsAroundFlaggedDyads(rests, result, joined, heads, ownership, carries,
                 measures, gray, annotationGray, width, height, dyadRestFrames);
         confirmDyadRails(joined,result,labels,gray,annotationGray,width,height);
