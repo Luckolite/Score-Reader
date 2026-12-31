@@ -72537,10 +72537,17 @@ final class OmrScoreInterpreter {
         RecoveredStaffHead result = null;
         float x = head.centerX / width;
         for (var candidate : candidates) {
-            if (candidate == ordinary || candidate.measuredTailFrame == null || candidate.count != 1
-                    || candidate.bottom >= ordinary.top || ordinary.top - candidate.bottom > ordinary.gap * 9) continue;
+            if (candidate.measuredTailFrame == null || candidate.count != 1) continue;
+            if (candidate == ordinary) {
+                // A bent staff can keep the upper head on its own row while the
+                // lower head falls outside the interior pitch window. Require a
+                // measured second ledger and the same two-plane proof as a transfer.
+                if (ordinaryProof == null || ordinaryProof[0] - ordinary.bottom <= ordinaryProof[1]
+                        || Math.round(2 * (ordinaryProof[0] - head.centerY) / ordinaryProof[1]) != -4) continue;
+            } else if (candidate.bottom >= ordinary.top || ordinary.top - candidate.bottom > ordinary.gap * 9)
+                continue;
             var origin = candidate.measuredTailFrame;
-            var measured = origin.measuredTail.at(head.centerX);
+            var measured = candidate == ordinary ? ordinaryProof : origin.measuredTail.at(head.centerX);
             if (measured == null) measured = refitMeasuredTailGap(origin, head, prepared, raw, width, height);
             if (measured == null) continue;
             float gap = measured[1], step = 2 * (measured[0] - head.centerY) / gap;

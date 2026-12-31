@@ -391,4 +391,41 @@ public class PartialBeamHeadContourTest {
         f.oval(102, 143, 6, 4);
         assertFalse(f.consumer(2, true));
     }
+
+    private static Figure ruledHook(boolean rule) {
+        Figure f = new Figure();
+        f.a = new int[] {90, 71, -1};
+        f.b = new int[] {122, 72, -1};
+        f.left = 113;
+        f.right = 122;
+        f.top = 84;
+        f.bottom = 93;
+        f.area = 80;
+        f.cx = 117;
+        f.cy = 88;
+        if (rule) Arrays.fill(f.gray, 88 * f.w, 89 * f.w, (byte) 35);
+        for (int y = 72; y <= 78; y++) Arrays.fill(f.gray, y * f.w + 90, y * f.w + 123, (byte) 35);
+        for (int y = 72; y <= 135; y++) f.gray[y * f.w + 90] = f.gray[y * f.w + 122] = 35;
+        for (int x = 111; x < 122; x++) {
+            int inset = Math.max(0, 113 - x);
+            for (int y = 84 + inset; y <= 93 - inset; y++) f.gray[y * f.w + x] = 35;
+        }
+        return f;
+    }
+
+    @Test public void roundedCapNeedsAnIndependentRuleAndSolidBeamRoot() {
+        for (boolean horizontal : new boolean[] {false, true})
+            for (boolean vertical : new boolean[] {false, true}) {
+                Figure f = ruledHook(true);
+                f.mirror(horizontal, vertical);
+                assertTrue(f.proof());
+            }
+        assertFalse(ruledHook(false).proof());
+        Figure detached = ruledHook(true);
+        for (int y = 84; y <= 93; y++) if (y != 88) detached.gray[y * detached.w + 120] = -1;
+        assertFalse(detached.proof());
+        Figure bulge = ruledHook(true);
+        bulge.oval(116, 88, 6, 7);
+        assertFalse(bulge.proof());
+    }
 }

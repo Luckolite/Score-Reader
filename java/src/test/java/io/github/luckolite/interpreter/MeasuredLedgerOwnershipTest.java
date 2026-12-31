@@ -51,6 +51,42 @@ public final class MeasuredLedgerOwnershipTest {
         org.junit.Assert.assertNull(row.notePhase(160, 92));
     }
 
+    @Test public void secondLedgerOnItsOwnMeasuredTailNeedsBothPlanesAndOneOwner() throws Exception {
+        var raw = slopedLedgers(180, 60, 9);
+        var ink = slopedLedgers(240, 35, 9);
+        assertTrue(ownTail(raw, ink, 2, 1));
+        assertFalse(ownTail(raw, paper(240), 2, 1));
+        assertFalse(ownTail(paper(180), ink, 2, 1));
+        assertFalse(ownTail(raw, ink, 0, 1));
+        assertFalse(ownTail(raw, ink, 2, 0));
+        assertFalse(ownTail(raw, ink, 2, 2));
+    }
+
+    private static boolean ownTail(byte[] raw, byte[] ink, int drift, int bars) throws Exception {
+        float base = FLOOR - drift * GAP;
+        var staff = new OmrScoreInterpreter.Staff(base - 4 * GAP, base, GAP);
+        var track = StaffPitchTrack.linear(W, FLOOR + (W / 2 - X) * .14f, GAP, .14f);
+        var frame = new SelectedMeasureOrigins.PhysicalMember(staff,
+                new int[]{55, 67, 79, 91, 103}, GAP, 20, 300, .14f, track);
+        frame.measuredTail = new SelectedMeasureOrigins.RegisteredPitch(track,
+                java.util.List.of(new SelectedMeasureOrigins.StaffSpan(20, 300)));
+        staff.measuredTailFrame = frame;
+        for (int i = 0; i < bars; i++)
+            frame.resolvedRegions.put(new MeasureRegion(.2f, .7f + i * .1f, .1f, .9f), true);
+        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = component.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
+                float.class, float.class);
+        ctor.setAccessible(true);
+        int y = FLOOR + 2 * GAP;
+        var head = ctor.newInstance(185, MIN, MAX, y - 6, y + 6, (float) X, (float) y);
+        var verify = OmrScoreInterpreter.class.getDeclaredMethod("measuredTailHead",
+                java.util.List.class, OmrScoreInterpreter.Staff.class, component,
+                byte[].class, byte[].class, int.class, int.class);
+        verify.setAccessible(true);
+        return verify.invoke(null, java.util.List.of(staff), staff, head, ink, raw, W, H) != null;
+    }
+
+
     private static boolean provedSlopedPair(byte[] raw, byte[] corrected) throws Exception {
         var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var ctor = component.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,

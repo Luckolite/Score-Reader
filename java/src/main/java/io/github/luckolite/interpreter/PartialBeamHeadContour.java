@@ -184,9 +184,11 @@ final class PartialBeamHeadContour {
                     partial.add(sample);
                     endDistance = distance + 1;
                 }
-                if (partial.size() < gap * .65f
-                        || endDistance > span * .8f
-                        || !stable(partial, gap)) continue;
+                if (endDistance > span * .8f) continue;
+                if ((partial.size() < gap * .65f || !stable(partial, gap))
+                        && (primaryHead || mergedMask || Math.abs(first[1] - last[1]) > 1
+                                || !ruledCap(gray, w, h, partial, owner, direction,
+                                        direction > 0 ? right : left, top, bottom, gap, threshold))) continue;
                 if ((primaryHead || mergedMask)
                         && !ownedLanes(
                                 gray, w, h, left, right, top, bottom, first, last, slope, shift,
@@ -340,6 +342,35 @@ final class PartialBeamHeadContour {
                 !bottomCut && !FlagRootStaffRule.matches(gray, w, h, last, x, gap, threshold);
         if (!topClear && !bottomClear) return null;
         return new Sample(x, first, last, reference, topClear, bottomClear);
+    }
+
+    /** A rule through a short beamlet can round the free cap just outside its semantic box.
+     * Require a flat, solid core all the way into the shaft, independent of that cap. */
+    private static boolean ruledCap(byte[] gray, int w, int h, List<Sample> samples,
+            int owner, int direction, int edge, int top, int bottom, float gap, int threshold) {
+        int n = samples.size();
+        if (n < Math.max(8, Math.round(gap * .65f)) || n > gap
+                || bottom - top + 1 > gap * .85f) return false;
+        int cap = (samples.get(n - 1).x - edge) * direction;
+        int core = n - cap;
+        if (cap < 1 || cap > Math.round(gap * .16f) || core < Math.round(gap * .5f)) return false;
+        int high = top, low = bottom;
+        for (int i = 0; i < core; i++) {
+            Sample s = samples.get(i);
+            if (!s.topClear || !s.bottomClear || Math.abs(s.top - top) > 1
+                    || Math.abs(s.bottom - bottom) > 1) return false;
+            high = Math.max(high, s.top);
+            low = Math.min(low, s.bottom);
+        }
+        if (low - high + 1 < .4f * gap) return false;
+        for (int i = core; i < n; i++) {
+            Sample s = samples.get(i);
+            if (s.top < high - 1 || s.bottom > low + 1) return false;
+        }
+        for (int x = owner; x != samples.get(0).x; x += direction)
+            for (int y = high; y <= low; y++)
+                if ((gray[y * w + x] & 255) > threshold) return false;
+        return FlagRootStaffRule.matches(gray, w, h, (high + low) / 2, edge, gap, threshold);
     }
 
     private static boolean stable(List<Sample> samples, float gap) {
