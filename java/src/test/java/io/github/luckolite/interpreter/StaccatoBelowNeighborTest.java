@@ -115,4 +115,23 @@ public class StaccatoBelowNeighborTest {
         assertTrue(staccato(mark, a, List.of(a,b), paper, size));
         assertFalse(staccato(component(97,90,2), a, List.of(a,b), paper, size));
     }
+
+    @Test public void risingSecondRequiresAnIndependentLowerMark() throws Exception {
+        int size = 144;
+        var current = component(46, 80, 9);
+        var next = component(77, 69, 9);
+        var dot = component(78, 86, 2);
+        var heads = List.of(current, next);
+        var ink = new byte[size * size];
+        java.util.Arrays.fill(ink, (byte) 255);
+        for (int y = 84; y <= 88; y++) java.util.Arrays.fill(ink, y * size + 76, y * size + 81, (byte) 0);
+        assertFalse(staccato(dot, current, heads, ink, size));
+        for (int y = 101; y <= 105; y++) java.util.Arrays.fill(ink, y * size + 44, y * size + 49, (byte) 0);
+        assertTrue(staccato(dot, current, heads, ink, size));
+        var upper = component(52, 40, 9);
+        assertFalse(staccato(dot, current, List.of(current, upper, next), ink, size));
+        assertFalse(staccato(component(71, 86, 2), current, heads, ink, size));
+        for (int y = 94; y <= 112; y++) ink[y * size + 46] = 0;
+        assertFalse(staccato(dot, current, heads, ink, size));
+    }
 }

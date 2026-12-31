@@ -30,15 +30,22 @@ public class StaggeredSignPairTest {
 
     private static Map<Object, Object> detect(
             byte[] labels, byte[] gray, byte[] raw, int w, int h, float gap) throws Exception {
+        return detect(labels, gray, raw, w, h, gap, false);
+    }
+
+    private static Map<Object, Object> detect(
+            byte[] labels, byte[] gray, byte[] raw, int w, int h, float gap, boolean between) throws Exception {
         var pair = new ExactComponentMembers.CollectorPair(
                 gray, labels, w, h, budget(), budget(), budget(), budget());
         var boxes = (List<?>) call("findComponents", labels, w, h, (byte) 3, gray, null, pair.second);
         pair.seal(budget(), budget());
         var heads = (List<?>) call("findComponents", labels, w, h, (byte) 2, gray, null, null);
         var staff = new OmrScoreInterpreter.Staff(45, 45 + 4 * gap, gap);
+        var next = new OmrScoreInterpreter.Staff(79,119,10);
+        if (between) staff = new OmrScoreInterpreter.Staff(-15,25,10);
         var found = new IdentityHashMap<Object, Object>();
         for (var box : boxes)
-            call("opposingSigns", gray, raw, w, box, pair.second, heads, List.of(staff), staff, found);
+            call("opposingSigns", gray, raw, w, box, pair.second, heads, between ? List.of(staff, next) : List.of(staff), staff, found);
         return found;
     }
 
@@ -142,5 +149,31 @@ public class StaggeredSignPairTest {
         var staff = new OmrScoreInterpreter.Staff(55, 95, 10);
         call("restoreSymbolOvals", heads, recovered, List.of(staff), labels, ink, source, WIDTH, HEIGHT);
         return recovered.size();
+    }
+
+    @Test public void shiftedSharpCounterNeedsOneCommonClearColumn() throws Exception {
+        pair(false, true, true);
+        byte[] source = ink.clone();
+        for (int y = 40; y <= 44; y++) {
+            int p = WIDTH*y+57;
+            ink[p] = source[p] = 20;
+            ink[p+1] = source[p+1] = 0;
+        }
+        assertEquals(2, read(source).size());
+        for (int y = 40; y <= 44; y++) {
+            int p = WIDTH*y+57;
+            source[p-1] = 0;
+            source[p+1] = (byte) 255;
+        }
+        assertTrue(read(source).isEmpty());
+    }
+
+    @Test public void gutterPairNeedsSharedShaftInBothPlanes() throws Exception {
+        pair(false, true, true);
+        byte[] blank = ink.clone();
+        assertTrue(detect(labels, ink, blank, WIDTH, HEIGHT, 10, true).isEmpty());
+        rect(66, 45, 2, 13, 1);
+        assertTrue(detect(labels, ink, blank, WIDTH, HEIGHT, 10, true).isEmpty());
+        assertEquals(2, detect(labels, ink, ink.clone(), WIDTH, HEIGHT, 10, true).size());
     }
 }

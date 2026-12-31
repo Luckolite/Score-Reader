@@ -300,4 +300,14 @@ final class BeamOccludedNatural {
         }
         return true;
     }
+
+    // A staff rule can join the preceding rest to the sign. Anchor the
+    // two poles to the head, using the glyph height to refine their center.
+    static boolean widenedNatural(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int right, int top, int bottom, int head, float y, float gap) {
+        float mid = (top + bottom) * .5f;
+        return head > right && head - right <= .30f * gap && Math.abs(mid - y) <= gap * .24f
+                && joinedNatural(labels, gray, raw, w, h, head - Math.round(1.1f * gap),
+                        head, (mid + y) * .5f, gap);
+    }
 }

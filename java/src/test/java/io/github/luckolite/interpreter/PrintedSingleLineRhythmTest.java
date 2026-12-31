@@ -284,4 +284,41 @@ public final class PrintedSingleLineRhythmTest {
         for (int row = y; row <= bottom; row++)
             Arrays.fill(ink, row * WIDTH + x, row * WIDTH + right + 1, (byte) 0);
     }
+
+    private static ScorePageInterpretation fourShafts() {
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < 8; i++)
+            notes.add(note(30 + 34 * i, i < 2 ? 1 : 2).withStemDirection(1));
+        return new ScorePageInterpretation(List.of(BAR), notes, 0, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 2, 4)), List.of());
+    }
+
+    private static byte[] risingRails(int rails) {
+        var ink = blank();
+        for (int x = 40; x <= 142; x++) {
+            int y = 33 - (x - 40) / 9;
+            for (int r = 0; r < rails; r++) fill(ink, x, x, y + r * 15 - 5, y + r * 15 + 5);
+        }
+        for (int x = 40; x <= 142; x += 34)
+            fill(ink, x - 1, x + 1, 33 - (x - 40) / 9, 90);
+        return ink;
+    }
+
+    @Test public void twoContinuousRailsRequireFourShaftsAndAgreementAcrossImages() {
+        var page = fourShafts();
+        var pair = risingRails(2);
+        var read = apply(page, pair);
+        assertEquals(read.notes(), apply(page.withMeterChanges(List.of()), pair).notes());
+        var triple = page.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+        assertSame(triple, apply(triple, pair));
+        for (var note : read.notes()) assertEquals(2, note.beamCount());
+        assertSame(page, apply(page, risingRails(1)));
+        assertSame(page, apply(page, risingRails(3)));
+        assertSame(page, PrintedSingleLineRhythm.apply(page, pair, risingRails(1), WIDTH, HEIGHT));
+        for (int y = 38; y <= 54; y++) Arrays.fill(pair, y * WIDTH + 48, y * WIDTH + 68, (byte) 255);
+        assertSame(page, apply(page, pair));
+        pair = risingRails(2);
+        for (int y = 22; y <= 90; y++) Arrays.fill(pair, y * WIDTH + 72, y * WIDTH + 77, (byte) 255);
+        assertSame(page, apply(page, pair));
+    }
 }

@@ -10159,6 +10159,7 @@ final class OmrScoreInterpreter {
             float g=staff.gap;
             if (onStackRail(low,heads,labels,ink,raw,w,h,g)) { remove.add(low); continue; }
             if (addSymbolThird(heads, add, remove, labels, ink, raw, w, h, low, g)) continue;
+            if (markedUpper(heads, add, low, labels, ink, raw, w, h, g)) continue;
             if (low.area<.65f*g*g || low.maxY-low.minY>1.32f*g || low.maxX-low.minX<.88f*g
                     || low.maxX-low.minX>1.61f*g || low.centerY<5.8f*g || low.centerY>=h-g
                     || low.centerX<2*g || low.centerX>=w-2*g) continue;
@@ -10310,6 +10311,55 @@ final class OmrScoreInterpreter {
             if (dx >= 1.7f*g && dx <= 2.8f*g) prior=true;
         }
         return below && prior;
+    }
+
+
+    // A marked repetition can absorb the upper head into the slash's
+    // symbol mask. Use the adjacent dyad's spacing and require the
+    // complete shaft, distinct body and paired staccatos on both views.
+    private static boolean markedUpper(List<Component> heads, List<Component> add, Component low,
+            byte[] labels, byte[] ink, byte[] raw, int w, int h, float gap) {
+        int x = Math.round(low.centerX), y = Math.round(low.centerY);
+        if (y < 6*gap || y >= h-2*gap || x < 2*gap || x >= w-3*gap
+                || low.area < .7f*gap*gap || low.maxY-low.minY > 1.45f*gap
+                || labels[(y-Math.round(2.5f*gap))*w+x] != OmrMeasurePostProcessor.SYMBOL
+                || !twinStaccatos(ink,w,h,x,y,gap) || !twinStaccatos(raw,w,h,x,y,gap)) return false;
+        Component next = null;
+        for (var n:heads) {
+            float dx = n.centerX-x;
+            if (Math.abs(dx)<.78f*gap && Math.abs(y-n.centerY-2.5f*gap)<.6f*gap && n.area>.10f*gap*gap) return false;
+            if (dx < 3*gap || dx > 5*gap || Math.abs(n.centerY-y)>.28f*gap || n.area<.65f*gap*gap) continue;
+            if (next != null) return false;
+            next = n;
+        }
+        if (next == null) return false;
+        for (var n:heads) {
+            float g = (next.centerY-n.centerY)/2.5f;
+            if (Math.abs(n.centerX-next.centerX)>.24f*gap || n.area<.65f*gap*gap
+                    || Math.abs(g-gap)>.09f*gap) continue;
+            int top = y-Math.round(2.5f*g);
+            if (!markedBody(labels,ink,raw,w,h,x,top,g)) return false;
+            int rx = Math.round(.55f*g), ry = Math.round(.42f*g);
+            add.add(new Component((2*rx+1)*(2*ry+1)*3/4,x-rx,x+rx,top-ry,top+ry,x,top));
+            return true;
+        }
+        return false;
+    }
+
+    static boolean markedBody(byte[] labels, byte[] ink, byte[] raw, int w, int h, int x, int y, float g) {
+        if (g<8 || g>26 || x<2*g || x>=w-2*g || y<4*g || y>=h-3*g
+                || !symbolOval(labels,ink,raw,w,x,y,Math.round(.4f*g),Math.round(.29f*g))) return false;
+        for (int i=Math.round(.4f*g);i<=.74f*g;i++) {
+            int stem = 0;
+            for (int j=y-Math.round(2.75f*g); j<=y+2.4f*g; j++) {
+                int at = j*w+x+i;
+                if ((ink[at]&255)<145 && (raw[at]&255)<145) stem++;
+            }
+            if (stem<4.72f*g) continue;
+            for (int u=x+i-1; u<=x+i+1; u++)
+                if (slashedRepeat(ink,w,h,u,y,g) && slashedRepeat(raw,w,h,u,y,g)) return true;
+        }
+        return false;
     }
 
 
@@ -18126,7 +18176,7 @@ final class OmrScoreInterpreter {
                 sum += j;
                 n++;
             }
-            if (n < .30f * g || n > .94f * g) return false;
+            if (n < .30f * g || n > Math.round(.94f * g)) return false;
             float center = (float) sum / n;
             if (Math.abs(center - y + 1.85f * g) > .49f * g) return false;
             if (side < 0) left = center;
@@ -63732,8 +63782,7 @@ final class OmrScoreInterpreter {
         if (low - high < gap * 1.35f || low - high > gap * 2.8f) return false;
         Component a = null, b = null;
         for (var head : heads) {
-            if (head.minX < box.maxX || head.minX > box.maxX + gap * .9f
-                    || nearestHeadStaff(staffs, head.centerY) != staff) continue;
+            if (head.minX < box.maxX || head.minX > box.maxX + gap * .9f) continue;
             if (Math.abs(head.centerY - low) <= gap * .45f) {
                 if (a != null) return false;
                 a = head;
@@ -63742,10 +63791,20 @@ final class OmrScoreInterpreter {
                 b = head;
             } else if (head.centerY > high && head.centerY < low) return false;
         }
-        if (a == null || b == null || Math.abs(a.centerX - b.centerX) > gap * .18f
-                && !tiltedSignShaft(gray, raw, width, a, b, gap)
+        if (a == null || b == null
                 || a.centerY - b.centerY < gap * 1.25f || a.centerY - b.centerY > gap * 2.55f
                 || separated.containsKey(a) || separated.containsKey(b)) return false;
+        var lowerStaff = nearestHeadStaff(staffs, a.centerY);
+        var upperStaff = nearestHeadStaff(staffs, b.centerY);
+        // A tilted dyad can cross the midpoint between two solo systems.
+        // Bind its signs only if both rasters prove a single uninterrupted stem.
+        boolean split = lowerStaff != staff || upperStaff != staff;
+        if (split && (lowerStaff == null || upperStaff == null || lowerStaff == upperStaff
+                || lowerStaff != staff && upperStaff != staff || lowerStaff.count != 1 || upperStaff.count != 1
+                || upperStaff.bottom >= b.centerY || lowerStaff.top <= a.centerY
+                || Math.abs(lowerStaff.gap - upperStaff.gap) > gap * .15f)) return false;
+        if ((split || Math.abs(a.centerX - b.centerX) > gap * .18f)
+                && !tiltedSignShaft(gray, raw, width, a, b, gap)) return false;
         int cut = (stems[1].x + stems[2].x) / 2;
         Component left = null, right = null;
         for (int side = 0; side < 2; side++) {
@@ -63803,19 +63862,32 @@ final class OmrScoreInterpreter {
                 }
                 if (dark < (stem.bottom - stem.top - 3) * .88f) return -1;
             }
-            int x = (a.x + b.x + 1) / 2;
-            int above = 255, below = 255, seam = 0;
-            for (int d = 0; d <= .84f * gap; d++) {
-                int up = plane[(mid - d) * width + x] & 255, down = plane[(mid + d) * width + x] & 255;
-                if (d <= .26f * gap) seam = Math.max(seam, Math.max(up, down));
-                if (d >= .34f * gap) {
-                    above = Math.min(above, up);
-                    below = Math.min(below, down);
-                }
-            }
-            if (seam < Math.max(above, below) + 24) return -1;
         }
+        // A blurred stem may shift a narrow sharp's opening by one pixel.
+        // Require residual contrast on axis and a common clear column.
+        int x = (a.x + b.x + 1) / 2;
+        int contrast = signCounter(gray, raw, width, x, mid, gap);
+        if (contrast < 24 && (!sharp || contrast < 16 || dx < 6
+                || Math.max(signCounter(gray, raw, width, x-1, mid, gap),
+                        signCounter(gray, raw, width, x+1, mid, gap)) < 24)) return -1;
         return natural ? ScoreNoteEvent.ACCIDENTAL_NATURAL : ScoreNoteEvent.ACCIDENTAL_SHARP;
+    }
+
+    private static int signCounter(byte[] gray, byte[] raw, int width, int x, int mid, float gap) {
+        return Math.min(signContrast(gray, width, x, mid, gap), signContrast(raw, width, x, mid, gap));
+    }
+
+    private static int signContrast(byte[] plane, int width, int x, int mid, float gap) {
+        int above = 255, below = 255, seam = 0;
+        for (int d = 0; d <= .84f * gap; d++) {
+            int up = plane[(mid - d) * width + x] & 255, down = plane[(mid + d) * width + x] & 255;
+            if (d <= .26f * gap) seam = Math.max(seam, Math.max(up, down));
+            if (d >= .34f * gap) {
+                above = Math.min(above, up);
+                below = Math.min(below, down);
+            }
+        }
+        return seam - Math.max(above, below);
     }
 
     // A staff line through a chord may connect signs in two dimensions.
@@ -63945,6 +64017,22 @@ final class OmrScoreInterpreter {
         var box = parent.component;
         int w = box.maxX - box.minX + 1, h = box.maxY - box.minY + 1;
         float gap = staff.gap;
+        if (staff.count == 1 && parent.label == OmrMeasurePostProcessor.CLEF_OR_KEY
+                && gap >= 10 && gap <= 26 && w >= 1.35f * gap && w <= 1.85f * gap
+                && h >= 2.9f * gap && h <= 3.55f * gap) {
+            Component target = null;
+            for (var head : heads) {
+                if (!BeamOccludedNatural.widenedNatural(labels, gray, raw, width, height,
+                        box.maxX, box.minY, box.maxY, head.minX, head.centerY, gap)
+                        || nearestHeadStaff(staffs, head.centerY) != staff) continue;
+                if (target != null) return;
+                target = head;
+            }
+            if (target != null && !separated.containsKey(target))
+                separated.put(target, new WrittenAccidentalChoice(ScoreNoteEvent.ACCIDENTAL_NATURAL,
+                        box, target, 1, 1, false));
+            return;
+        }
         if (box.minX < 0 || box.minY < 0 || box.maxX >= width || box.maxY >= height
                 || gap < 10 || gap > 60 || w < .8f * gap || w > 3.5f * gap
                 || h < 3.75f * gap || h > 6.5f * gap) return;
@@ -81734,6 +81822,25 @@ final class OmrScoreInterpreter {
                         if (span > gap * 1.65f) chord = true;
                     }
                     if (chord && !inside) return true;
+                }
+                // A sloping staff can move a rising second outside the vertical
+                // window. Require a separate articulation under the first head.
+                if (!hollowHead && gray != null && gap >= 8
+                        && head.centerY - next.centerY >= .6f * gap
+                        && head.centerY - next.centerY < .8f * gap
+                        && dot.centerY - next.centerY > .8f * gap
+                        && dot.centerY - next.centerY < 1.32f * gap
+                        && Math.abs(dot.centerX - next.centerX) < .14f * gap
+                        && dot.minY - next.maxY >= .24f * gap
+                        && dot.centerX - head.centerX > 1.55f * gap
+                        && centerOwnedLowerStaccato(gray, width, height, head.centerX,
+                                head.centerY, gap, .9f, 1.7f, .6)) {
+                    // Leave tilted chords to alignInclinedStaccatos, which
+                    // resolves both the mark and the common onset together.
+                    for (var upper : neighboringHeads)
+                        if (upper.centerY < head.centerY - 1.35f * gap && upper.centerY >= head.centerY - 4 * gap
+                                && Math.abs(upper.centerX - head.centerX) <= gap) return false;
+                    return true;
                 }
                 // On a rising fourth the next articulation can sit directly
                 // beside this head. Check for its partner below this note.

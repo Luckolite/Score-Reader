@@ -98,4 +98,19 @@ public final class BeamOccludedNaturalTest {
     private boolean priorNoteMatch() {
         return BeamOccludedNatural.matchesBesidePriorNote(gray, W, H, 65, 76, 70, 20);
     }
+
+    @Test public void widenedSignChecksBothTipsBesideTheHead() {
+        Arrays.fill(gray, (byte) 255);
+        rect(65, 42, 66, 80);
+        rect(76, 59, 77, 98);
+        rect(65, 59, 77, 64);
+        rect(65, 76, 77, 81);
+        byte[] labels = new byte[W * H];
+        for (int i = 0; i < labels.length; i++) if (gray[i] == 0) labels[i] = 3;
+        byte[] raw = gray.clone();
+        assertTrue(BeamOccludedNatural.widenedNatural(labels, gray, raw, W, H, 79, 40, 100, 82, 72, 20));
+        assertFalse(BeamOccludedNatural.widenedNatural(labels, gray, raw, W, H, 79, 40, 100, 95, 72, 20));
+        rect(65, 80, 66, 98);
+        assertFalse(BeamOccludedNatural.widenedNatural(labels, gray, raw, W, H, 79, 40, 100, 82, 72, 20));
+    }
 }

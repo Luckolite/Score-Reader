@@ -277,6 +277,18 @@ final class PrintedSingleLineRhythm {
         var first = row.get(0);
         var last = row.get(row.size() - 1);
         if (silence == 0 && (expected == 0 || expected == 2) && row.size() == 4 && dottedDyads(row)) return true;
+        if (silence == 0 && (expected == 0 || expected == 2) && row.size() == 8) {
+            boolean repaired = false;
+            for (int start = 0; start <= 4; start += 4) {
+                if (!doubleQuartet(row.subList(start, start + 4))) continue;
+                for (int i = start; i < start + 4; i++) {
+                    var note = row.get(i);
+                    if (note.beamCount() != 2) row.set(i, note.withBeamAndStem(2, note.stemDirection(), 0));
+                }
+                repaired = true;
+            }
+            if (repaired) return true;
+        }
         if (silence == 0 && (expected == 0 || expected == 2) && flaggedThird(row, owners)) return true;
         if (silence == 0 && expected == 4 && row.size() == 2 && first.beamCount() == 0
                 && first.unbeamedDurationBeats() == 4 && first.augmentationDots() == 0
@@ -459,6 +471,95 @@ final class PrintedSingleLineRhythm {
             }
         }
         return clear >= 6 && tip >= 10 && dark(stem + .5f * gap, y(n) - 2.5f * gap);
+    }
+
+    // Fit a shared pair of rails to the four stems. A staff rule can hide the
+    // seam in one span, but cannot provide two thick rails through every span.
+    private boolean doubleQuartet(List<ScoreNoteEvent> row) {
+        int direction = row.get(0).stemDirection();
+        if (Math.abs(direction) != 1) return false;
+        int known = 0;
+        for (var n : row) {
+            if (n.stemDirection() != direction || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.unbeamedDurationBeats() > 1
+                    || n.augmentationDots() != 0 || n.beamCount() > 3
+                    || (n.articulations() & NoteOrnament.GRACE) != 0) return false;
+            if (n.beamCount() == 2) known++;
+        }
+        if (known < 2 || known == 4) return false;
+        float[] stems = new float[4], heads = new float[4];
+        for (int i = 0; i < 4; i++) {
+            var note = row.get(i);
+            heads[i] = y(note);
+            stems[i] = shaft(x(note), heads[i], direction);
+            if (!Float.isFinite(stems[i]) || i > 0 && (stems[i] - stems[i-1] < 1.5f*gap
+                    || stems[i] - stems[i-1] > 4*gap)) return false;
+        }
+        float run = stems[3] - stems[0];
+        for (int a = 19; a <= 53; a++) {
+            float first = heads[0] - direction * .1f * a * gap;
+            for (int b = 19; b <= 53; b++) {
+                float last = heads[3] - direction * .1f * b * gap;
+                float slope = (last - first) / run;
+                if (Math.abs(slope) > .36f) continue;
+                if (bothRails(stems, heads, direction, first, slope)) return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean bothRails(float[] stems, float[] heads, int direction, float first, float slope) {
+        int open = 0, separate = 0;
+        for (int i = 0; i < 3; i++) {
+            float reach = direction * (heads[i] - first - slope * (stems[i] - stems[0])) / gap;
+            if (reach < 1.8f || reach > 5.7f) return false;
+            int missing = 0, extra = 0, seam = 0;
+            for (int j = 2; j <= 8; j++) {
+                float x = stems[i] + (stems[i+1] - stems[i]) * j * .1f;
+                float center = first + (x - stems[0]) * slope;
+                if (!rail(x, center - gap * .38f) || !rail(x, center + gap * .38f)) {
+                    if (++missing > 1) return false;
+                    continue;
+                }
+                if (rail(x, center - 1.14f*gap) || rail(x, center + 1.14f*gap)) extra++;
+                int mid = Math.round(center)*width + Math.round(x);
+                int upper = Math.round(center - gap * .38f)*width + Math.round(x);
+                int lower = Math.round(center + gap * .38f)*width + Math.round(x);
+                if (contrast(gray, mid, upper, lower) >= 38
+                        && contrast(source, mid, upper, lower) >= 20) seam++;
+            }
+            if (extra >= 5) return false;
+            if (seam >= 1) separate++;
+            open += seam;
+        }
+        if (open < 5 || separate < 2) return false;
+        // Longer stems must actually meet the fitted pair, even when the
+        // semantic stem mask broke off at an intervening staff line.
+        for (int i = 0; i < stems.length; i++) {
+            float end = first + slope * (stems[i] - stems[0]);
+            int missing = 0;
+            for (int j = 2; j <= 18; j++) {
+                float y = heads[i] + (end - heads[i]) * j / 20;
+                boolean joined = false;
+                for (int dx = -Math.round(.23f * gap); dx <= .23f * gap; dx++)
+                    if (dark(stems[i] + dx, y)) {
+                        joined = true;
+                        break;
+                    }
+                if (!joined && ++missing > 2) return false;
+            }
+        }
+        return true;
+    }
+
+    private int contrast(byte[] ink, int middle, int upper, int lower) {
+        int d = (lower - upper) / width >= 7 ? width : 0;
+        int peak = Math.max(ink[middle] & 255, Math.max(ink[middle+d] & 255, ink[middle-d] & 255));
+        return peak - Math.max(ink[upper] & 255, ink[lower] & 255);
+    }
+
+    private boolean rail(float x, float y) {
+        return dark(x, y - .13f*gap) && dark(x, y + .13f*gap);
     }
 
     private boolean eighthFlag(ScoreNoteEvent n) {
