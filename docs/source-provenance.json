@@ -37616,11 +37616,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "6110f17c23a019b588b7715ae5623c61fe1dc51e327229aa0c17223f29b9a19b",
-      "source_normalized_sha256": "6110f17c23a019b588b7715ae5623c61fe1dc51e327229aa0c17223f29b9a19b",
-      "standalone_sha256": "c394163cee3c753c0f3addf25592501daf5203d812ba888b39f6396cf005cc8c",
-      "standalone_normalized_sha256": "c394163cee3c753c0f3addf25592501daf5203d812ba888b39f6396cf005cc8c",
-      "reviewed_app_commit": "7a8a34cdea39349282fd4d585afd534fcfdb992a",
+      "source_sha256": "cdf4719a08dee0d02aa9df5923e05d7ad7fbbd78beeccb9184962653d9e29a61",
+      "source_normalized_sha256": "cdf4719a08dee0d02aa9df5923e05d7ad7fbbd78beeccb9184962653d9e29a61",
+      "standalone_sha256": "68055f634351e783163c93eb595f99166d6eaf5f9450df8df301e43548114aaa",
+      "standalone_normalized_sha256": "68055f634351e783163c93eb595f99166d6eaf5f9450df8df301e43548114aaa",
+      "reviewed_app_commit": "dfb6978bd9a4d524e40cff3693b6c4d010facd66",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Retained two-staff MusicXML uses the playback written register for unknown pitched clefs and emits that effective display clef without touching source ownership. Standalone already writes from each typed event pitch with a distinct display-clef fallback.",
       "accuracy_review": "Collapsed treble export uses the playback register for unresolved pitched heads without asserting a source clef. Standalone already uses the retained typed event pitch. The paired XML writers reject disputed effective key or meter ownership for physical fragments of a joined bar, regardless of input order. Identical restatements and later independent owners stay valid. The voice-evidence module is unchanged.",
@@ -37638,7 +37638,7 @@
       "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition. Reader changes are in musicxml.py and part_pitch.py. The voice evidence adapter is unchanged.",
       "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display.",
       "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries.",
-      "solo_geometry_and_rhythm_review": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice."
+      "solo_geometry_and_rhythm_review": "Require opposite stem clocks, aligned attacks and independent rest placement before exposing voice gaps."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",

@@ -71,6 +71,12 @@ def accompanied_melody(page, source_notes, clocks, measure_starts):
                 break
             sides[i] = -stem
         else:
+            if len(columns[m]) == 2 and upper and lower and (neutral is None or neutral == start):
+                lane = [dict(page['events'][i], start=clocks[i][0], end=clocks[i][0]+clocks[i][1])
+                        for i in indices]
+                if _exchanged_rests(columns[m], lane, source_notes, start, end):
+                    result.update((i, -1 if clocks[i][0] == start else sides[i]) for i in indices)
+                    continue
             # Equal durations would merge an inset lower line into the running
             # upper chords. Require visible rests on both sides of the inset.
             if (neutral is None and rests[m] and len(lower) >= 2 and upper
@@ -105,6 +111,56 @@ def accompanied_melody(page, source_notes, clocks, measure_starts):
                 if silence + end - cursor == rests[m]:
                     result.update(sides)
     return result
+
+
+def _exchanged_rests(rows, events, notes, start, end):
+    """Two rests in opposite registers each align with an attack of the other line."""
+    if len(rows) != 2 or not all(type(r.get('positionInMeasure')) in (int, float) for r in rows):
+        return []
+    upper, lower = {}, {}
+    heads = defaultdict(list)
+    voices = {}
+    for e in events:
+        n = notes[e['sourceNoteIndex']]
+        t, release = e['start'], e['end']
+        stem = n.get('stemDirection')
+        if stem == 0 and t == start and n.get('beamCount') == 1 and release - t == DIVISIONS // 2:
+            stem = 1
+        if stem not in (-1, 1):
+            return []
+        if 'voice' in e and voices.setdefault(stem, e['voice']) != e['voice']:
+            return []
+        lane = upper if stem > 0 else lower
+        if lane.setdefault(t, release) != release:
+            return []
+        heads[t, stem].append(n)
+    if min(len(upper), len(lower)) < 2 or min(upper) != start or min(lower) != max(upper):
+        return []
+    join = min(lower)
+    for lane in (upper, lower):
+        order = sorted(lane)
+        if any(lane[t] != u for t, u in zip(order, order[1:])):
+            return []
+    tail = upper[join]
+    if lower[max(lower)] != end or tail not in lower or tail <= join:
+        return []
+    first, last = sorted(rows, key=lambda r: r['positionInMeasure'])
+    if not first['positionInMeasure'] < last['positionInMeasure']:
+        return []
+    lead = join - ticks(first['durationBeats'])
+    if not (start < lead < join and lead in upper and tail + ticks(last['durationBeats']) == end):
+        return []
+    for row, anchor, stem in ((first, lead, 1), (last, tail, -1)):
+        x, y, h = (row.get(key) for key in ('positionInMeasure', 'pageY', 'pageHeight'))
+        if not all(type(v) in (int, float) and 0 < v < 1 for v in (x, y, h)):
+            return []
+        peers = heads[anchor, stem]
+        if any(n.get('stemDirection') != stem or type(n.get('pageY')) not in (int, float)
+               or not 0 < n['pageY'] < 1 or (y - n['pageY']) * stem < .5 * h
+               or type(n.get('positionInMeasure')) not in (int, float)
+               or not abs(n['positionInMeasure'] - x) <= .018 for n in peers):
+            return []
+    return [(lead, join), (tail, end)]
 
 
 def paired_rest_spans(rows, present, notes, start, end):
@@ -154,7 +210,7 @@ def paired_rest_spans(rows, present, notes, start, end):
             spans.append((cursor, end, left, 1))
         if spans:
             if gaps:
-                return []
+                return _exchanged_rests(rows, present, notes, start, end)
             gaps = spans
     result = []
     columns = sorted(marks, reverse=True)
