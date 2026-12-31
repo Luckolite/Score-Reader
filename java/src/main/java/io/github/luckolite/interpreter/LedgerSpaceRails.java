@@ -7,6 +7,63 @@ package io.github.luckolite.interpreter;
 final class LedgerSpaceRails {
     private LedgerSpaceRails() {}
 
+    // Short ledgers can be spaced more widely than the staff itself.
+    // Require the complete ladder on both planes before replacing a pitch
+    // extrapolated from the five rules. The last rail either crosses the
+    // oval (above) or clears its centre by half a ledger interval (below).
+    static int expandedThirdStep(byte[] prepared, byte[] raw, int w, int h, int x, int y,
+            float bottom, float gap, int step) {
+        if (step != -8 && step != 15 || !(gap >= 12 && gap <= 30)
+                || prepared == raw || prepared == null || raw == null
+                || prepared.length != (long) w * h || raw.length != prepared.length
+                || x < 1.7f * gap || x + 1.7f * gap >= w || y < 4 * gap || y + 4 * gap >= h)
+            return step;
+        int side = step < 0 ? -1 : 1;
+        float distance = side * (bottom - y) - (side > 0 ? 4 * gap : 0);
+        float interval = distance / (side > 0 ? 3f : 3.5f);
+        if (!(interval > 1.045f * gap && interval < 1.19f * gap)
+                || !FilledSparseBeamHead.matches(prepared, w, h, x, y, gap)
+                || !FilledSparseBeamHead.matches(raw, w, h, x, y, gap)) return step;
+        int first = Math.round(.80f * gap), end = Math.round(gap);
+        for (byte[] ink : new byte[][]{prepared, raw}) {
+            if (side < 0) {
+                // A fourth rule through the head contradicts the space.
+                int radius = Math.round(.22f * gap);
+                for (int row = y - radius; row <= y + radius; row++)
+                    if (wingShade(ink, row * w + x, first, end) < 212) return step;
+            }
+            float previous = y + side * distance;
+            for (int i = 1; i <= 3; i++) {
+                int center = Math.round(y + side * (distance - i * interval));
+                int reach = Math.round(.23f * gap);
+                int lo = -1, hi = -1;
+                for (int row = center - reach; row <= center + reach; row++) {
+                    int p = row * w + x;
+                    int flank = wingShade(ink, p, first, end);
+                    int outside = Math.round(1.4f * gap);
+                    int paper = Math.min(ink[p - outside] & 255, ink[p + outside] & 255);
+                    if (flank > 207 || paper - flank < 32 || (ink[p] & 255) > 212) continue;
+                    if (lo < 0) lo = row;
+                    hi = row;
+                }
+                if (lo < 0 || hi <= lo || hi - lo > .36f * gap) return step;
+                float actual = (lo + hi) * .5f;
+                if (Math.abs(side * (previous - actual) - interval) > .22f * gap) return step;
+                previous = actual;
+            }
+        }
+        return side > 0 ? 14 : -7;
+    }
+
+    private static int wingShade(byte[] ink, int p, int first, int end) {
+        int left = 0, right = 0;
+        for (int i = first; i <= end; i++) {
+            left += ink[p - i] & 255;
+            right += ink[p + i] & 255;
+        }
+        return Math.max(left, right) / (end - first + 1);
+    }
+
     static boolean supported(byte[] gray, byte[] labels, int w, int h, int x, int y,
             float gap, int direction) {
         return supported(gray, labels, w, h, x, y, gap, direction, false);

@@ -139,8 +139,9 @@ final class SixteenthRestDetector {
             var recovered = softContours(gray, width, height, measures, staffs, notes);
             if (!recovered.isEmpty()) return new Detection(recovered, List.of());
         }
-        return resolveRepeatedInterstaffEighths(resolveRaisedOverlap(resolveDottedFoot(found, measures, width, height), notes),
+        var resolved = resolveRepeatedInterstaffEighths(resolveRaisedOverlap(resolveDottedFoot(found, measures, width, height), notes),
                 gray, width, height, measures, staffs, notes);
+        return RawBeamedTwoBulbRests.repeated(resolved, gray, width, height, measures);
     }
 
     // In narrow measures the upper flag can move the complete glyph's center

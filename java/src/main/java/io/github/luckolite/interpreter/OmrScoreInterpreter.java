@@ -30382,6 +30382,36 @@ final class OmrScoreInterpreter {
         return Float.NaN;
     }
 
+    // The digits can be too soft to name. Matching stacked numeral ink can
+    // still delimit the flat run without making a new meter declaration.
+    static boolean repeatedMeterInk(byte[] labels, byte[] gray, int width, int height,
+            MeterChangeDetector.Crop crop, int dy) {
+        float gap = crop.gap();
+        int span = crop.right() - crop.left(), top = crop.firstLine();
+        int half = Math.round(2 * gap);
+        if (labels == null || gray == null || labels.length != (long) width * height || labels.length != gray.length
+                || gap < 8 || gap > 40 || span < 1.3f * gap || span > 2.6f * gap || Math.abs(dy) < 6 * gap
+                || crop.left() < 0 || crop.right() > width || top < 0 || top + 2 * half > height
+                || top + dy < 0 || top + dy + 2 * half > height) return false;
+        for (int part = 0; part < 2; part++) {
+            int ink = 0, paired = 0, symbols = 0, peerSymbols = 0;
+            for (int y = top + part * half; y < top + (part + 1) * half; y++) {
+                for (int x = crop.left(); x < crop.right(); x++) {
+                    int p = y * width + x, q = p + dy * width;
+                    if (labels[p] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                    if (labels[q] == OmrMeasurePostProcessor.SYMBOL) peerSymbols++;
+                    boolean first = (gray[p] & 255) < 155, second = (gray[q] & 255) < 155;
+                    if (first || second) ink++;
+                    if (first && second) paired++;
+                }
+            }
+            int area = span * half;
+            if (Math.min(symbols, peerSymbols) < area * .23f || ink > area * .78f
+                    || paired < area * .25f || paired < ink * .72f) return false;
+        }
+        return true;
+    }
+
     /** A clipped crop can miss the meter even though the two printed copies agree. */
     private static float pairedNumericMeterAfterFlats(byte[] labels, byte[] gray, int width, int height,
             float lastFlat, float boundary, Staff staff, List<Staff> staffs) {
@@ -30405,7 +30435,8 @@ final class OmrScoreInterpreter {
             if (Math.abs(crop.firstLine() - frame.top) > gap * .65f) continue;
             var other = headerPrintedFrame(peer, center);
             int dy = Math.round(other.top - frame.top);
-            if (OmrMeasurePostProcessor.pairedOpeningMeter(gray, width, height, crop, dy) != null)
+            if (OmrMeasurePostProcessor.pairedOpeningMeter(gray, width, height, crop, dy) != null
+                    || repeatedMeterInk(labels, gray, width, height, crop, dy))
                 return crop.left() - 1;
         }
         return Float.NaN;
@@ -44558,12 +44589,40 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    // A ledger note may lie exactly between the staves. Bind it to the
+    // note on the staff only when the same stem and short rules survive
+    // independently in the prepared and original images.
+    private static boolean alignedLedgerOctave(Component head, Staff bass, List<Component> heads,
+            byte[] gray, byte[] raw, int width, int height, int step) {
+        if (bass == null || bass.index != 1 || bass.count != 2 || gray == raw
+                || heads.size() > 4096 || heads.isEmpty()) return false;
+        int x = Math.round(head.centerX);
+        float top = staffRuleAt(bass, 0, x, width), bottom = staffRuleAt(bass, 4, x, width);
+        float gap = (bottom - top) / 4;
+        if (!(gap >= 11 && gap <= 30) || Math.abs((bottom - head.centerY) * 2 / gap - step) > .52f
+                || head.area < .59f * gap * gap || head.area > 1.6f * gap * gap) return false;
+        int direction = step > 8 ? 1 : -1;
+        Component other = null;
+        for (var peer : heads) {
+            if (peer == head || Math.abs(peer.centerX - head.centerX) > .21f * gap) continue;
+            float distance = direction * (peer.centerY - head.centerY) / gap;
+            if (distance < .4f || distance > 3.8f) continue;
+            if (distance < 3.29f || distance > 3.71f || other != null) return false;
+            other = peer;
+        }
+        return other != null && LedgerOctaveHeads.joinedLedger(gray, raw, width, height, gap,
+                x, Math.round(head.centerY), Math.round(other.centerX), Math.round(other.centerY), step);
+    }
+
+
     /** Read a high bass note whose own shaft and short ledgers reach the lower piano staff. */
     private static HighBassLedger highBassLedger(
             byte[] labels, byte[] gray, byte[] raw, int width, int height, Component head,
             Staff closest, List<Staff> staffs, List<Component> heads) {
         if (!sameRaster(gray, raw) || closest == null || closest.count != 2) return null;
         var bass=closest.index==1?closest:firstStaffBelow(staffs,head.centerY);
+        if (alignedLedgerOctave(head, bass, heads, gray, raw, width, height, 14))
+            return new HighBassLedger(bass, 14);
         if (bass != null && bass.index == 1 && bass.count == 2 && head.area > .75f*bass.gap*bass.gap
                 && head.area < 2.55f*bass.gap*bass.gap && (Math.abs(head.centerY-bass.top) < 6*bass.gap
                         || Math.abs(head.centerY-staffRuleAt(bass, 0, Math.round(head.centerX), width)) < 5*bass.gap)) {
@@ -56445,7 +56504,32 @@ final class OmrScoreInterpreter {
                 }
             }
         }
+        // Touching hollow heads form a small X at their join. Two enclosed
+        // counters above and below that join belong to the ovals, not a cross.
+        if (best != null && Math.abs(head.centerY - best.centerY) > .28f * gap
+                && stackedCounters(gray, width, height, Math.round(best.centerX), Math.round(best.centerY), gap))
+            return null;
         return best;
+    }
+
+    private static boolean stackedCounters(byte[] ink, int width, int height, int x, int y, float gap) {
+        int reach = Math.round(1.18f * gap);
+        if (x < reach || x + reach >= width || y < reach || y + reach >= height) return false;
+        for (int side : new int[]{-1, 1}) {
+            int rows = 0;
+            for (int offset = Math.round(.32f * gap); offset <= Math.round(.65f * gap); offset++) {
+                int base = (y + side * offset) * width + x;
+                int left = 0, right = 0;
+                while (left < reach && (ink[base - left] & 255) >= 170) left++;
+                while (right < reach && (ink[base + right] & 255) >= 170) right++;
+                if (left < reach && right < reach && left + right >= .48f * gap) rows++;
+            }
+            int cap = 0;
+            for (int offset = Math.round(.71f * gap); offset <= reach; offset++)
+                if ((ink[(y + side * offset) * width + x] & 255) < 160) cap++;
+            if (rows < 2 || cap < 2) return false;
+        }
+        return true;
     }
 
     private static int[] crossHeadSides(
@@ -73465,6 +73549,8 @@ final class OmrScoreInterpreter {
     /** A filled high octave can share most of its visible ledger ladder with its lower head. */
     private static int filledLedgerLineOctave(byte[] gray, byte[] raw, int width, int height,
             Component head, Staff physical, Staff owner, List<Component> heads) {
+        if (alignedLedgerOctave(head, owner, heads, gray, raw, width, height, -4))
+            return -4;
         float gap = physical.pitchGap;
         float position = (physical.pitchBottom - head.centerY) * 2 / gap;
         if (raw == null || gray.length != raw.length || owner.count != 1 || gap < 12 || gap > 24
@@ -75228,6 +75314,11 @@ final class OmrScoreInterpreter {
     private static int staffLedgerStep(Staff staff, byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, raw, width, height, head, bottom, gap);
+        if ((step == -8 || step == 15) && staff.count == 2 && staff.index == 1) {
+            int measured = LedgerSpaceRails.expandedThirdStep(gray, raw, width, height,
+                    Math.round(head.centerX), Math.round(head.centerY), bottom, gap, step);
+            if (measured != step) return measured;
+        }
         if (step >= 17 && step <= 29 && (step & 1) != 0 && gap >= 10 && gap <= 26
                 && staff.count == 1 && gray != raw && sameRaster(gray, raw)
                 && (bottom - head.centerY) * 2 / gap >= step + .15f
@@ -101604,7 +101695,8 @@ final class OmrScoreInterpreter {
             var a = first.event;
             float dx = last.head.centerX - first.head.centerX;
             if (a.measureIndex() != b.measureIndex() || dx > 22*gap) break;
-            if (!ScoreTiePitchGuard.sameContinuingStaff(a, b) || a.diatonicPitchIdentity() != b.diatonicPitchIdentity())
+            if (a.kind() != ScoreNoteEvent.Kind.PITCHED || !ScoreTiePitchGuard.sameContinuingStaff(a, b)
+                    || a.diatonicPitchIdentity() != b.diatonicPitchIdentity())
                 continue;
             if (dx < 8*gap || !regularDenseBeamHead(a) || a.beamCount() > 1
                     || a.beamCount() == 0 && a.unbeamedDurationBeats() != 1

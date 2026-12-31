@@ -26,6 +26,7 @@ final class PrintedEighthRestRecovery {
         var found = new ArrayList<Exchange>();
         closingEighths(found, notes, rests, measures, gray, raw, w, h);
         displacedRests(found, notes, rests, measures, staffs, gray, raw, w, h);
+        clippedClosingEighths(found, notes, rests, measures, staffs, gray, raw, w, h);
         if (rows.isEmpty()) return found;
         var silence = new java.util.HashMap<Integer, List<ScoreRestEvent>>();
         for (var r : rests) if (rows.containsKey(r.measureIndex()))
@@ -809,6 +810,114 @@ final class PrintedEighthRestRecovery {
     }
 
 
+    // A closing glyph may touch the right side of the rule. Do not borrow an
+    // attack from the next measure: the same staff must be visibly silent there.
+    private static void clippedClosingEighths(List<Exchange> found, List<ScoreNoteEvent> notes,
+            List<ScoreRestEvent> rests, List<MeasureRegion> bars, List<Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h) {
+        for (var full : rests) {
+            int m = full.measureIndex() - 1;
+            if (m < 0 || m + 1 >= bars.size() || full.staffCount() != 2 || !full.isFullMeasure()) continue;
+            var bar = bars.get(m);
+            var next = bars.get(m + 1);
+            int index = full.staffIndex();
+            ScoreRestEvent previous = null;
+            boolean conflict = false;
+            for (var rest : rests) {
+                if (rest.staffIndex() != index || rest.staffCount() != 2) continue;
+                if (rest.measureIndex() == m + 1 && rest != full) conflict = true;
+                if (rest.measureIndex() == m && rest.positionInMeasure() > .76f) {
+                    if (previous != null || rest.durationBeats() != .25) conflict = true;
+                    previous = rest;
+                }
+            }
+            if (conflict || previous == null || previous.positionInMeasure() > .94f) continue;
+            boolean run = false;
+            for (var n : notes) {
+                if (n.staffIndex() != index || n.staffCount() != 2) continue;
+                if (n.measureIndex() == m + 1) conflict = true;
+                if (n.measureIndex() != m) continue;
+                if (n.positionInMeasure() > previous.positionInMeasure()) conflict = true;
+                if (n.positionInMeasure() > .45f && n.beamCount() == 2) run = true;
+            }
+            if (!run || conflict) continue;
+            float boundary = (bar.right() + next.left()) * w * .5f;
+            for (var staff : staffs) {
+                float g = staff.gap();
+                if (staff.index() != index || staff.count() != 2 || !(g >= 9 && g <= 36)
+                        || Math.abs(previous.pageY() * h - staff.top() - 2.5f * g) > .42f * g
+                        || Math.abs(next.left() - bar.right()) * w > 1.6f * g
+                        || boundary < g || boundary + 2 * g >= w || staff.top() < 1 || staff.bottom() >= h - 1)
+                    continue;
+                int x = Math.round(boundary);
+                if (!ruleAndHook(gray, w, x, staff.top(), g) || !ruleAndHook(raw, w, x, staff.top(), g))
+                    continue;
+                found.add(new Exchange(new ScoreRestEvent(m, 1f, (staff.top() + 2 * g) / h,
+                        1.9f * g / h, index, 2, .5), null));
+                break;
+            }
+        }
+    }
+
+    private static boolean ruleAndHook(byte[] ink, int w, int x, float top, float g) {
+        int start = Math.round(top + .25f * g), stop = Math.round(top + 3.75f * g);
+        int bar = -1;
+        for (int col = x - Math.round(.24f * g); col <= x + .24f * g; col++) {
+            int count = 0;
+            for (int y = start; y <= stop; y++) if ((ink[y * w + col] & 255) < 160) count++;
+            if (count >= .9f * (stop - start + 1)) bar = col;
+        }
+        if (bar < 0) return false;
+        // Broad bulb under the second rule, then a narrow shaft bending back
+        // toward the bar. Require a gap between the rule and the free tail.
+        int bulb = 0, neck = 0, foot = 0;
+        for (int y = Math.round(top + 1.28f * g); y <= top + 2.95f * g; y++) {
+            int first = -1, last = -1, count = 0;
+            for (int col = bar + 1; col <= bar + 1.42f * g; col++) {
+                if ((ink[y * w + col] & 255) >= 145) continue;
+                if (first < 0) first = col;
+                last = col;
+                count++;
+            }
+            if (y < top + 1.9f * g && first > 0 && first - bar <= .25f * g && count >= .62f * g) bulb++;
+            if (count < .12f * g || count > .45f * g || last - first > .45f * g) continue;
+            float center = (first + last) * .5f - bar;
+            if (y > top + 2 * g && y < top + 2.5f * g && center >= .55f * g && center <= g) neck++;
+            if (y >= top + 2.5f * g && center >= .26f * g && center <= .52f * g) foot++;
+        }
+        return bulb >= .21f * g && neck >= .14f * g && foot >= .13f * g;
+    }
+
+    // Cropping a sharp immediately before a beamed note can leave its lower
+    // crossbar in the rest lane. A real eighth rest must also have a free foot.
+    private static boolean croppedSharp(byte[] ink, int w, int h, float x, float y, float gap, float foot) {
+        if (!(gap >= 10 && gap <= 28 && x > gap && x + gap < w && y > 1.5f * gap
+                && foot + gap < h)) return false;
+        int cx = Math.round(x), half = Math.round(.48f * gap);
+        for (int row = Math.round(foot + .58f * gap); row <= foot + .85f * gap; row++)
+            for (int col = cx - half; col <= cx + half; col++)
+                if ((ink[row * w + col] & 255) < 180) return false;
+        for (int sign : new int[]{-1, 1}) {
+            int cross = 0;
+            for (int i = Math.round(.3f * gap); i <= .8f * gap; i++) {
+                int at = (Math.round(y) + sign * i) * w + cx;
+                int count = 0;
+                for (int j = -half; j <= half; j++) if ((ink[at + j] & 255) < 145) count++;
+                if (count >= .65f * gap) cross++;
+            }
+            if (cross < .17f * gap) return false;
+            boolean rail = false;
+            for (int j = Math.round(.15f * gap); j <= .45f * gap; j++) {
+                int count = 0;
+                for (int row = Math.round(y - gap); row <= y + gap; row++)
+                    if ((ink[row * w + cx + sign * j] & 255) < 185) count++;
+                if (count >= 1.7f * gap) rail = true;
+            }
+            if (!rail) return false;
+        }
+        return true;
+    }
+
     private static boolean ownsFlag(List<ScoreNoteEvent> notes, ScoreRestEvent rest, float span,
             float rx, float ry, float gap, byte[] gray, byte[] raw, int w, int h) {
         boolean paired = rest.staffCount() == 2 && gray != raw && gap <= 24;
@@ -818,6 +927,12 @@ final class PrintedEighthRestRecovery {
                     || n.staffCount() != rest.staffCount()) continue;
             float dx = span * (rest.positionInMeasure() - n.positionInMeasure());
             if (paired) {
+                float y = h * n.pageY();
+                if (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP && n.beamCount() >= 1
+                        && dx < -1.05f * gap && dx > -1.9f * gap
+                        && ry - y > .8f * gap && ry - y < 1.5f * gap
+                        && croppedSharp(gray, w, h, rx, y, gap, ry)
+                        && croppedSharp(raw, w, h, rx, y, gap, ry)) return true;
                 if (Math.abs(dx) < 1.4f * gap) occupied = true;
                 if (Math.abs(h * n.pageY() - ry) < 1.6f * gap && !n.crossStaffBeam()) {
                     if (dx > 1.6f * gap && dx < 3.3f * gap) left = true;

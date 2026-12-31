@@ -9,6 +9,55 @@ import java.util.List;
 final class LedgerOctaveHeads {
     private LedgerOctaveHeads() {}
 
+    static boolean joinedLedger(byte[] gray, byte[] raw, int width, int height, float gap,
+            int x, int y, int otherX, int otherY, int step) {
+        if (gray == null || raw == null || raw == gray || gray.length != (long) width * height
+                || gray.length != raw.length || !(gap >= 11 && gap <= 30)
+                || Math.abs(x - otherX) > .25f * gap || step != 14 && step != -4
+                || Math.abs((otherY - y) / gap - (step == 14 ? 3.5f : -3.5f)) > .25f
+                || x < gap * 1.6f || x >= width - gap * 1.6f
+                || Math.min(y, otherY) < gap || Math.max(y, otherY) >= height - gap) return false;
+        for (byte[] ink : List.of(gray, raw)) {
+            if (!FilledSparseBeamHead.matches(ink, width, height, x, y, gap)
+                    || !FilledSparseBeamHead.matches(ink, width, height, otherX, otherY, gap)) return false;
+            int count = step == 14 ? 2 : 1;
+            for (int r = 1; r <= count; r++) {
+                int target = Math.round(y + (step == 14 ? r : -r) * gap);
+                if (!shortRule(ink, width, x, target, gap)) return false;
+            }
+        }
+        int top = Math.min(y, otherY), bottom = Math.max(y, otherY);
+        for (int offset = Math.round(.35f * gap); offset <= .72f * gap; offset++) {
+            for (int side : new int[]{-1, 1}) {
+                int shaft = x + side * offset;
+                int interruptions = 0;
+                for (int row = top; row <= bottom; row++) {
+                    int p = row * width + shaft;
+                    if ((gray[p] & 255) > 220 || (raw[p] & 255) > 220) interruptions++;
+                }
+                if (interruptions <= .18f * gap) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean shortRule(byte[] ink, int width, int x, int y, float gap) {
+        int reach = Math.round(.6f * gap), radius = Math.round(.27f * gap);
+        int outer = Math.round(1.24f * gap);
+        for (int row = y - radius; row <= y + radius; row++) {
+            int p = row * width + x;
+            int left = 0, right = 0;
+            for (int k = 1; k <= reach; k++) {
+                if ((ink[p - k] & 255) <= 220) left++;
+                if ((ink[p + k] & 255) <= 220) right++;
+            }
+            if (Math.min(left, right) >= .8f * reach
+                    && (ink[p - outer] & 255) > 225 && (ink[p + outer] & 255) > 225) return true;
+        }
+        return false;
+    }
+
+
     // A small isolated eight below a held bass note lowers its pitch.
     // A stemless fragment above it is removable only under a visible arch.
     private static ScorePageInterpretation bassFigure(ScorePageInterpretation page, byte[] g, int w, int h,

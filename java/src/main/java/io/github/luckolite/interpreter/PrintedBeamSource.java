@@ -2716,6 +2716,9 @@ public final class PrintedBeamSource {
                                 ? y >= shaft.startY() && y <= col.endY()
                                 : y <= shaft.startY() && y >= col.endY())) {
                     if (point != null) {
+                        // Contrast recovery can reach a gap inside the shaft envelope.
+                        // Continue the flood until the traced scan itself owns a pixel.
+                        if (!shaft.pixels().has(x, y)) continue;
                         point[0] = x;
                         point[1] = y;
                     }

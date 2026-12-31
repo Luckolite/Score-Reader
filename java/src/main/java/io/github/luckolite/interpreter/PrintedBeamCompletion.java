@@ -772,6 +772,102 @@ final class PrintedBeamCompletion {
         return true;
     }
 
+    // A remote chord member can be mistaken for a flagged attack even though
+    // the same bare shaft crosses the stack and ends past the opposite head.
+    private static ArrayList<ScoreNoteEvent> sharedQuarters(ScorePageInterpretation score, Planes planes,
+            int[] first, int[] next) {
+        var notes = score.notes();
+        var source = score.beamSource();
+        int width = planes.width, height = planes.height;
+        ArrayList<ScoreNoteEvent> edits = null;
+        outer: for (int index = 0; index < notes.size(); index++) {
+            var seed = notes.get(index);
+            if (seed.staffCount() != 2 || seed.beamCount() != 1 || seed.augmentationDots() > 1
+                    || seed.measureIndex() < 0 || seed.measureIndex() >= score.measures().size()) continue;
+            var bar = score.measures().get(seed.measureIndex());
+            float span = width * (bar.right() - bar.left());
+            var column = new ArrayList<Integer>();
+            int dir = 0;
+            var high = seed;
+            var low = seed;
+            for (int i = first[seed.measureIndex()] - 1; i >= 0; i = next[i] - 1) {
+                var n = notes.get(i);
+                if (n.staffIndex() != seed.staffIndex()
+                        || Math.abs(n.positionInMeasure() - seed.positionInMeasure()) * span > .32f * 26) continue;
+                if (n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tiedFromPrevious()
+                        || n.boundaryTies() != 0 || n.tupletDivisor() != 1 || n.articulations() != 0
+                        || n.augmentationDots() != seed.augmentationDots() || n.harmonicSemitones() != 0
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n != seed && (n.beamCount() != 0 || n.unbeamedDurationBeats() != 1)) continue outer;
+                if (n.stemDirection() != 0) {
+                    if (dir != 0 && n.stemDirection() != dir) continue outer;
+                    dir = n.stemDirection();
+                }
+                if (n.staffStep() > high.staffStep()) high = n;
+                if (n.staffStep() < low.staffStep()) low = n;
+                column.add(i);
+            }
+            int steps = high.staffStep() - low.staffStep();
+            if (column.size() < 2 || column.size() > 4 || steps < 5 || steps > 9 || dir == 0
+                    || (dir > 0 ? low : high) != seed) continue;
+            float gap = 2 * height * (low.pageY() - high.pageY()) / steps;
+            int x = Math.round(width * bar.left() + seed.positionInMeasure() * span);
+            int near = Math.round(height * (dir > 0 ? high : low).pageY());
+            int far = Math.round(height * seed.pageY());
+            if (!(gap >= 9 && gap <= 26 && x > 3 * gap && x < width - 3 * gap
+                    && Math.min(near, far) > 5 * gap && Math.max(near, far) < height - 5 * gap)) continue;
+            for (int i : column) {
+                var n = notes.get(i);
+                if (Math.abs(n.positionInMeasure() - seed.positionInMeasure()) * span > .24f * gap
+                        || Math.abs((n.pageY() - high.pageY()) * height - (high.staffStep() - n.staffStep()) * gap / 2) > .22f * gap)
+                    continue outer;
+                var origin = source.noteOrigins().get(i);
+                if (origin.isEmpty() || Collections.frequency(source.noteOrigins(), origin) != 1
+                        || source.groups().stream().flatMap(t -> t.columns().stream()).anyMatch(c -> c.members().contains(origin.get()))
+                        || source.detachedColumns().stream().anyMatch(c -> c.members().contains(origin.get()))) continue outer;
+            }
+            int stem = isolatedStackShaft(planes.prepared, width, x, near, far, dir, gap);
+            if (stem < 0 || Math.abs(stem - isolatedStackShaft(planes.raw, width, x, near, far, dir, gap)) > gap * .15f) continue;
+            if (edits == null) edits = new ArrayList<>(notes);
+            for (int i : column) edits.set(i, notes.get(i).withBeamAndStem(0, dir, 1));
+        }
+        return edits;
+    }
+
+    private static int isolatedStackShaft(byte[] ink, int w, int x, int near, int far, int dir, float gap) {
+        int min = Math.round(gap * .46f), max = Math.round(gap * .78f);
+        int span = Math.abs(far - near), reach = Math.round(gap * 3);
+        int stem = -1;
+        for (int k = min; k <= max; k++) {
+            int hits = 0;
+            for (int i = -reach; i < span; i++)
+                if ((ink[(near + dir * i) * w + x + dir * k] & 255) < 222) hits++;
+            if (hits >= (span + reach) * .95f) stem = x + dir * k;
+            int opposite = 0;
+            for (int i = 1; i < reach; i++)
+                if ((ink[(far + dir * i) * w + x - dir * k] & 255) < 222) opposite++;
+            if (opposite > reach * .55f) return -1;
+        }
+        if (stem < 0) return -1;
+        // A visible extension beyond the free end is not an isolated quarter.
+        int beyond = 0;
+        for (int i = Math.round(3.85f * gap); i <= gap * 4.75f; i++)
+            if ((ink[(near - dir * i) * w + stem] & 255) < 222) beyond++;
+        if (beyond > gap * .45f) return -1;
+        int branch = 0;
+        for (int i = Math.round(gap * .75f); i <= gap * 4; i++) {
+            int row = (near - dir * i) * w + stem;
+            int dark = 0;
+            for (int k = min; k <= gap * 1.1f; k++)
+                if ((ink[row + k] & 255) < 150 || (ink[row - k] & 255) < 150
+                        || Math.min(ink[row + k] & 255, ink[row - k] & 255) + 18
+                        < Math.min(ink[row + max * 2] & 255, ink[row - max * 2] & 255)) dark++;
+            if (dark >= gap * .17f) branch++;
+        }
+        return branch <= gap * .2f ? stem : -1;
+    }
+
     private static ScorePageInterpretation unflaggedStacks(ScorePageInterpretation score, Planes p) {
         var notes = score.notes();
         var source = score.beamSource();
@@ -788,7 +884,7 @@ final class PrintedBeamCompletion {
             next[i] = first[m];
             first[m] = i + 1;
         }
-        ArrayList<ScoreNoteEvent> edits = null;
+        ArrayList<ScoreNoteEvent> edits = sharedQuarters(score, p, first, next);
         outer: for (var high : notes) {
             if (high.staffCount() < 2 || high.beamCount() != 1 || high.stemDirection() != 1 || high.staffStep() < 1
                     || high.staffStep() > 5 || !plainAttack(high) || high.measureIndex() < 0

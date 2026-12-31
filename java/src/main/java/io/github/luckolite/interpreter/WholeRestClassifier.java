@@ -98,6 +98,12 @@ final class WholeRestClassifier {
             }
             boolean clipped = lines == null;
             if (clipped) lines = clippedRestStaff(gray, width, height, staff, otherRests, measures, notes);
+            boolean pale = lines == null && staff.count() == 2;
+            if (pale) {
+                int[] rows = new int[5];
+                for (int k = 0; k < rows.length; k++) rows[k] = Math.round(staff.top() + k * staff.gap());
+                lines = new RawStaffLineDetector.StaffLines(rows, staff.gap());
+            }
             if (lines == null) continue;
             float gap = lines.gap();
             for (int mi = 0; mi < measures.size(); mi++) {
@@ -109,7 +115,17 @@ final class WholeRestClassifier {
                 int hi = Math.min(width - 2, (int) Math.floor(m.right() * width));
                 var plates = new ArrayList<Plate>();
                 // Anchor the hanging body to the detected rule rather than averaged spacing.
-                scanSecondRule(gray, width, height, lo, hi, lines.rows()[1] - gap, gap, plates);
+                if (!pale) scanSecondRule(gray, width, height, lo, hi, lines.rows()[1] - gap, gap, plates);
+                Plate lightPlate = null;
+                if (plates.isEmpty() && staff.count() == 2) {
+                    lightPlate = paleHangingPlate(gray, width, height, lo, hi, staff.top(), staff.gap());
+                    if (lightPlate != null) {
+                        final int measure = mi;
+                        if (notes.stream().noneMatch(n -> n != null && n.measureIndex() == measure
+                                && n.staffIndex() == staff.index() && n.staffCount() == staff.count()))
+                            plates.add(lightPlate);
+                    }
+                }
                 if (!clipped) scanRaised(gray, width, height, lo, hi, lines.top(), gap, plates);
                 for (var plate : plates) {
                     float plateGap = plate.gap();
@@ -136,7 +152,9 @@ final class WholeRestClassifier {
                     // Failure to trace a dot is not proof of an undotted glyph. Faint, clipped,
                     // irregular or connected marks in the augmentation corridor stay ambiguous.
                     uncertainDot |=
-                            unaccountedDotInk(gray, width, height, plate, m, rawDots, lines.rows());
+                            unaccountedDotInk(gray, width, height, plate, m, rawDots, lines.rows())
+                                    && !(plate == lightPlate && rawDots.isEmpty()
+                                            && clearPaleMargin(gray, width, plate, m));
                     double duration = dots.isEmpty() ? 4 : dots.size() == 1 ? 6 : 7;
                     float cx = (plate.left() + plate.right()) * .5f / width;
                     float cy = (plate.first() + plate.last()) * .5f / height;
@@ -719,6 +737,88 @@ final class WholeRestClassifier {
                 || localTop < 0
                 || localTop + 4 * localGap >= h) return null;
         return new float[] {localTop, localGap};
+    }
+
+    // A pale rule can fall outside the global dark-staff mask. Check the two arms
+    // of the hanging rule and three companion rules locally before admitting a
+    // centered solid body. The ordinary dot and voice conflict checks still apply.
+    private static Plate paleHangingPlate(byte[] gray, int width, int height,
+            int lo, int hi, float top, float gap) {
+        if (!(gap >= 10 && gap <= 48 && hi - lo >= 6 * gap && top > gap
+                && top + 5 * gap < height)) return null;
+        int x = (lo + hi) / 2;
+        int y = Math.round(top + 1.18f * gap);
+        if ((gray[y * width + x] & 255) >= 95) return null;
+        int left = x, right = x;
+        while (left > x - 1.6f * gap && (gray[y * width + left - 1] & 255) < 95) left--;
+        while (right < x + 1.6f * gap && (gray[y * width + right + 1] & 255) < 95) right++;
+        int span = right - left + 1;
+        if (span < 1.1f * gap || span > 1.85f * gap || Math.abs(left + right - 2 * x) > 1.3f * gap) return null;
+        int first = y, last = y;
+        while (first > y - gap && saturated(gray, width, first - 1, left, right)) first--;
+        while (last < y + gap && saturated(gray, width, last + 1, left, right)) last++;
+        if (last - first + 1 < .31f * gap || last - first + 1 > .68f * gap) return null;
+        int margin = Math.round(.65f * gap);
+        for (int row = first - Math.round(.25f * gap); row <= last + Math.round(.32f * gap); row++) {
+            for (int col = left - margin; col <= right + margin; col++) {
+                if (col >= left - 1 && col <= right + 1 && row >= first - 1 && row <= last + 1) continue;
+                if ((gray[row * width + col] & 255) < 90) return null;
+            }
+        }
+        int support = -1;
+        for (int rail = 0; rail <= 4; rail++) {
+            if (rail == 2) continue;
+            int row = Math.round(top + gap * rail);
+            int found = -1;
+            for (int k = row - Math.round(.27f * gap); k <= row + Math.round(.27f * gap); k++) {
+                if (rail == 1 && (k < first - .28f * gap || k > first + .25f * gap)) continue;
+                int count = 0;
+                for (int j = 2; j <= margin; j++) {
+                    if ((gray[k * width + left - j] & 255) < 225) count++;
+                    if ((gray[k * width + right + j] & 255) < 225) count++;
+                }
+                if (count >= 1.7f * (margin - 1)) {
+                    found = k;
+                    break;
+                }
+            }
+            if (found < 0) return null;
+            if (rail == 1) support = found;
+        }
+        int above = Math.round(top + .5f * gap);
+        for (int k = left - margin; k <= right + margin; k++)
+            if ((gray[above * width + k] & 255) < 225) return null;
+        return new Plate(left, right, support, first, last, gap, Support.SECOND_RULE);
+    }
+
+    private static boolean saturated(byte[] gray, int width, int y, int left, int right) {
+        int count = 0;
+        for (int x = left; x <= right; x++) if ((gray[y * width + x] & 255) < 95) count++;
+        return count >= .85f * (right - left + 1);
+    }
+
+
+    private static boolean clearPaleMargin(byte[] gray, int width, Plate p, MeasureRegion bar) {
+        int end = p.right() + Math.round(2.4f * p.gap());
+        if (end >= bar.right() * width || end >= width) return false;
+        // Allow a faint continuous support band and a short, attached edge halo,
+        // never a separate island of ink where an augmentation dot could sit.
+        int paper = 0;
+        for (int y = p.first() + 1; y <= p.rule() + Math.round(.85f * p.gap()); y++) {
+            int low = 255, high = 0;
+            boolean edge = true;
+            for (int x = p.right() + 1; x <= end; x++) {
+                int value = gray[y * width + x] & 255;
+                if (value < 105) return false;
+                if (value >= 225) edge = false;
+                if (edge && x - p.right() <= .32f * p.gap()) continue;
+                low = Math.min(low, value);
+                high = Math.max(high, value);
+            }
+            if (low < 180 || low < 225 && high - low > 22) return false;
+            if (low >= 225) paper++;
+        }
+        return paper >= .28f * p.gap();
     }
 
     private static void scanSecondRule(

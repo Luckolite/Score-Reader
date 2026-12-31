@@ -10341,7 +10341,7 @@ final class OmrMeasurePostProcessor {
         }
         if (!requireMultipleInteriorRules && source != null && source.length == gray.length
                 && slantedOpeningConnector(gray, source, width, height, upper.lastStaff, lower, gap)) return true;
-        return paleSharedInteriorRules(gray, width, height, upper.lastStaff, lower, gap, top, bottom);
+        return paleSharedInteriorRules(gray, source, width, height, upper.lastStaff, lower, gap, top, bottom);
     }
 
     private static void recoverSlantedOpeningDivider(List<SystemRun> systems, byte[] prepared,
@@ -10466,7 +10466,7 @@ final class OmrMeasurePostProcessor {
 
     /** Faded rules require two distinct aligned full-height printed dividers. */
     private static boolean paleSharedInteriorRules(
-            byte[] gray, int width, int height, StaffRun upper, StaffRun lower,
+            byte[] gray, byte[] source, int width, int height, StaffRun upper, StaffRun lower,
             float gap, int top, int bottom) {
         if (Math.abs(upper.left - lower.left) > gap * 2.5f
                 || Math.abs(upper.right - lower.right) > gap * 2.5f) return false;
@@ -10489,6 +10489,23 @@ final class OmrMeasurePostProcessor {
                 if (first >= 0) return true;
                 first = x;
                 break;
+            }
+        }
+        // A resampled hairline may stay lighter than the absolute bar threshold.
+        // Only supplement one intact through-rule on an aligned grid, with local
+        // contrast along every quarter of a second connector in both rasters.
+        if (first >= 0 && source != null && source != gray && source.length == gray.length
+                && Math.abs(upper.gap - lower.gap) <= gap * .12f
+                && sharedInteriorBarlines(upper, lower, gap)) {
+            for (int i = 1; i + 1 < upper.boundaries.size(); i++) {
+                int x = upper.boundaries.get(i);
+                if (Math.abs(x - first) <= gap * 4 || Math.abs(x - lower.boundaries.get(i)) > gap * .3f)
+                    continue;
+                if (joinedDividerAt(upper, lower, source, gray, width, height, x, gap)
+                        && horizontalStaffBeside(gray, width, height, x, upper.top,
+                                upper.gap, upper.slope, upper.track, 238, 4)
+                        && horizontalStaffBeside(gray, width, height, x, lower.top,
+                                lower.gap, lower.slope, lower.track, 238, 4)) return true;
             }
         }
         return false;

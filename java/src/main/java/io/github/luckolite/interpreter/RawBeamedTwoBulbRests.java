@@ -2151,4 +2151,108 @@ final class RawBeamedTwoBulbRests {
         for (int j = y-radius; j <= y+radius; j++) if (black(a,b,j*w+x)) count++;
         return count;
     }
+
+    private record RestLane(int bar, int staff, int count) {}
+    private record Match(int x, float score) {}
+
+    // Thresholding can split the lower hook or clip the tail of a repeated sign.
+    // Compare all three parts with a complete local exemplar on the unchanged staff.
+    static SixteenthRestDetector.Detection repeated(SixteenthRestDetector.Detection current,
+            byte[] ink, int w, int h, List<MeasureRegion> bars) {
+        if (current.rests().size() < 3 || ink == null || ink.length != (long) w * h) return current;
+        var rows = new LinkedHashMap<RestLane, List<ScoreRestEvent>>();
+        for (var r : current.rests()) {
+            if (r.staffCount() != 2 || r.measureIndex() < 0 || r.measureIndex() >= bars.size()) continue;
+            rows.computeIfAbsent(new RestLane(r.measureIndex(), r.staffIndex(), r.staffCount()),
+                    k -> new ArrayList<>()).add(r);
+        }
+        List<ScoreRestEvent> result = null;
+        long budget = 12_000_000;
+        for (var row : rows.values()) {
+            if (row.size() < 3 || row.size() > 32) continue;
+            ScoreRestEvent seed = null;
+            int shortSigns = 0;
+            for (var r : row) {
+                if (r.durationBeats() == .25 || r.durationBeats() == .5) shortSigns++;
+                if (r.durationBeats() == .25 && seed == null) seed = r;
+            }
+            if (seed == null || shortSigns < 3) continue;
+            var bar = bars.get(seed.measureIndex());
+            int left = Math.round(w * bar.left()), right = Math.round(w * bar.right());
+            int span = right - left, size = Math.round(h * seed.pageHeight());
+            if (size < 22 || size > 96 || left < 0 || right > w || span < 2 * size) continue;
+            int cx = left + Math.round(seed.positionInMeasure() * span);
+            int top = Math.round(seed.pageY() * h) - size / 2;
+            int radius = size / 4;
+            if (cx < left + radius || cx >= right - radius || top < 0 || top + size >= h) continue;
+            if (!twoHooks(ink, w, top, cx, radius, size)) continue;
+            budget -= (long) span * size * (2 * radius + 1);
+            if (budget < 0) break;
+            var matches = new ArrayList<Match>();
+            for (int x = left + radius; x < right - radius; x++) {
+                float score = similarity(ink, w, top, cx, x, radius, size);
+                if (score < .65f) continue;
+                int last = matches.size() - 1;
+                if (last < 0 || x - matches.get(last).x() > size * .36f)
+                    matches.add(new Match(x, score));
+                else if (score > matches.get(last).score()) matches.set(last, new Match(x, score));
+            }
+            if (matches.size() < 3 || matches.size() > 32) continue;
+            for (var hit : matches) {
+                ScoreRestEvent previous = null;
+                for (var old : row) {
+                    if (Math.abs(old.positionInMeasure() * span + left - hit.x()) < .28f * size) {
+                        previous = old;
+                        break;
+                    }
+                }
+                if (previous != null && (previous.durationBeats() != .5 && previous.durationBeats() != 1
+                        || Math.abs(previous.pageY() - seed.pageY()) * h > .3f * size)) continue;
+                if (result == null) result = new ArrayList<>(current.rests());
+                if (previous != null) result.remove(previous);
+                result.add(new ScoreRestEvent(seed.measureIndex(), (hit.x() - left) / (float) span,
+                        seed.pageY(), seed.pageHeight(), seed.staffIndex(), seed.staffCount()));
+            }
+        }
+        return result == null ? current : SixteenthRestDetector.collected(result, current.dots());
+    }
+
+    private static boolean twoHooks(byte[] ink, int width, int top, int x, int radius, int size) {
+        int[] pixels = new int[3], moments = new int[3];
+        for (int band = 0; band < 3; band++) {
+            for (int row = band * size / 3; row < (band + 1) * size / 3; row++) {
+                int center = (top + row) * width + x;
+                for (int dx = -radius; dx <= radius; dx++) {
+                    if ((ink[center + dx] & 255) >= 144) continue;
+                    pixels[band]++;
+                    moments[band] += dx;
+                }
+            }
+        }
+        // Bulbs descend to the left; the last band is the much narrower tail.
+        int area = (2 * radius + 1) * size / 3;
+        return pixels[0] >= .19f * area && pixels[1] >= .19f * area
+                && pixels[0] <= .7f * area && pixels[1] <= .7f * area
+                && pixels[2] >= .055f * area && pixels[2] < .8f * Math.min(pixels[0], pixels[1])
+                && (float) moments[0] / pixels[0] - (float) moments[1] / pixels[1] > .028f * size;
+    }
+
+    private static float similarity(byte[] ink, int width, int top, int seed, int x, int radius, int size) {
+        float score = 0;
+        for (int band = 0; band < 3; band++) {
+            int a = 0, b = 0, shared = 0;
+            for (int y = top + band * size / 3; y < top + (band + 1) * size / 3; y++) {
+                for (int i = y * width - radius; i <= y * width + radius; i++) {
+                    boolean ref = (ink[i + seed] & 255) < 144, match = (ink[i + x] & 255) < 144;
+                    if (ref) a++;
+                    if (match) b++;
+                    if (ref && match) shared++;
+                }
+            }
+            if (a < size * (band == 2 ? .45f : 1.2f) || b < a * .45f || b > a * 1.85f
+                    || 2 * shared < .47f * (a + b)) return 0;
+            score += 2f * shared / (a + b);
+        }
+        return score / 3;
+    }
 }
