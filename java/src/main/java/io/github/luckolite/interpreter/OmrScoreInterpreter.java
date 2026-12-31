@@ -63913,6 +63913,50 @@ final class OmrScoreInterpreter {
                 || recoverFlatFromBowl(gray, width, height, candidates, head, gap, 235);
     }
 
+    // A pale staff crossing may leave a thin, separately labelled upper spine.
+    // Require a single pole above the bowl and its original hollow below it.
+    static boolean detachedFlatPole(byte[] labels, byte[] ink, int w, int h,
+            int left, int right, int top, int bottom, float y, float gap) {
+        if (!(gap >= 10 && gap <= 26 && left > 0 && right < w && y > 2 * gap && bottom < h
+                && top < y - .39f * gap && top > y - .8f * gap && bottom > y + .38f * gap
+                && bottom < y + .85f * gap && right - left > .62f * gap && right - left < 1.08f * gap))
+            return false;
+        int split = left + Math.round(.32f * (right - left)), pole = 0, start = top;
+        for (int row = top - 1; row >= y - 1.8f * gap; row--) {
+            boolean dark = false;
+            for (int x = left; x <= right; x++) {
+                int i = row * w + x;
+                if (labels[i] != OmrMeasurePostProcessor.CLEF_OR_KEY) continue;
+                if (x > split) return false;
+                if ((ink[i] & 255) < 210) dark = true;
+            }
+            if (dark) {
+                pole++;
+                start = row;
+            }
+        }
+        if (pole < .65f * gap || start > y - 1.34f * gap) return false;
+        int area = 0;
+        for (int row = start; row <= bottom; row++)
+            for (int x = left; x <= right; x++)
+                if (labels[row * w + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) area++;
+        var box = new Component(area, left, right, start, bottom,
+                (left + right) * .5f, (start + bottom) * .5f);
+        var sign = new AccidentalCandidate(box, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        if (!isFlatGlyphCore(labels, w, h, sign, gap)
+                || Math.abs(flatPitchCenterCore(labels, w, sign, gap) - y) > .28f * gap) return false;
+        int open = 0, foot = 0;
+        for (int row = top; row <= bottom; row++) {
+            int x = left + Math.round(.43f * (right - left));
+            int center = ink[row * w + x] & 255;
+            if (row < y && center > 200 && grayInk(ink, w, left, split, row, row, center - 30) >= 1
+                    && grayInk(ink, w, right - Math.round(.2f * gap), right, row, row, 145) >= 2) open++;
+            if (row > y + .32f * gap && grayInk(ink, w, left, split, row, row, 170) >= 2
+                    && grayInk(ink, w, x + 1, right, row, row, 200) == 0) foot++;
+        }
+        return open >= .19f * gap && foot >= .1f * gap;
+    }
+
     // A crossing rule can join the semantic bowl to the barline. Retain the
     // labelled bowl and restore only a continuous, independently visible pole.
     private static boolean ruledFlatBowl(byte[] labels, byte[] plane, int w, int h,
@@ -63920,6 +63964,7 @@ final class OmrScoreInterpreter {
         if (gap < 10 || gap > 26 || box.minX < 2 || box.maxX+2 >= w
                 || box.minY < 2 || box.maxY+2 >= h || y < 2.5f*gap || y+1.5f*gap >= h || y-box.minY > .82f*gap
                 || box.maxY-y < .4f*gap || box.maxY-y > .96f*gap) return false;
+        if (detachedFlatPole(labels, plane, w, h, box.minX, box.maxX, box.minY, box.maxY, y, gap)) return true;
         int cut = signCut(plane,w,box,.46f);
         if (cut < 0) return false;
         int left = box.minX, right = box.maxX;
@@ -67692,6 +67737,13 @@ final class OmrScoreInterpreter {
                             && other.centerX > glyph.maxX + gap * .2f
                             && other.centerX < head.minX - gap * .3f
                             && Math.abs(other.centerY - head.centerY) < gap * 2
+                            && !(accidental == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                                    && candidate.label == OmrMeasurePostProcessor.CLEF_OR_KEY
+                                    && Math.abs(pitchCenter - head.centerY) <= gap * .2f
+                                    && head.centerX - other.centerX <= gap * 1.6f
+                                    && maskedChordSeam(labels, gray, original, width, height,
+                                            other.maxX, head.minX, Math.round(other.centerY),
+                                            Math.round(head.centerY), gap))
                             && (!sharedAccidentalChordShaft(labels, width, height, head, other, gap)
                                     || accidental == ScoreNoteEvent.ACCIDENTAL_SHARP
                                             && sharpOwnedByEarlierCompactDyad(
@@ -72046,6 +72098,33 @@ final class OmrScoreInterpreter {
                     || core.minY < union.minY
                     || core.maxY > union.maxY) continue;
             if (isNaturalGlyph(labels, width, height, original, gap)) return true;
+        }
+        return false;
+    }
+
+    // A staggered chord can put the seam between two open heads in the
+    // accidental mask. Follow that exact column into the visible downstem.
+    static boolean maskedChordSeam(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            int upperRight, int lowerLeft, int upperY, int lowerY, float gap) {
+        if (gray == null || raw == null || labels == null || gray == raw
+                || gray.length != (long) width * height || raw.length != gray.length || labels.length != gray.length
+                || gap < 8 || gap > 32 || upperY < 0 || lowerY + 2.3f * gap >= height
+                || lowerY - upperY < .8f * gap || lowerY - upperY > 2 * gap
+                || Math.abs(upperRight - lowerLeft) > .36f * gap) return false;
+        int radius = Math.round(.22f * gap);
+        int first = Math.max(upperRight, lowerLeft) - radius;
+        int last = Math.min(upperRight, lowerLeft) + radius;
+        int tail = lowerY + Math.round(.6f * gap), end = lowerY + Math.round(2.2f * gap);
+        for (int x = Math.max(first, 0); x <= Math.min(width - 1, last); x++) {
+            int masked = 0, shaft = 0, ink = 0;
+            for (int y = upperY; y < end; y++) {
+                int p = y * width + x;
+                if (y < lowerY && labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) masked++;
+                if (y >= tail && labels[p] == OmrMeasurePostProcessor.STEM_OR_REST) shaft++;
+                if ((gray[p] & 255) < 185 && (raw[p] & 255) < 196) ink++;
+            }
+            if (masked >= gap * .32f && shaft >= .84f * (end - tail)
+                    && ink >= .94f * (end - upperY)) return true;
         }
         return false;
     }
