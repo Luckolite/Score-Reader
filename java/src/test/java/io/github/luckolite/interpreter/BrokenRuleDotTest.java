@@ -29,19 +29,23 @@ public class BrokenRuleDotTest {
     }
 
     private static int count(byte[] ink, byte[] raw) throws Exception {
+        return count(ink, raw, new byte[W * H], false);
+    }
+
+    private static int count(byte[] ink, byte[] raw, byte[] labels, boolean sixteenth) throws Exception {
         var owner = OmrScoreInterpreter.class;
         var component = Class.forName(owner.getName() + "$Component").getDeclaredConstructors()[0];
         component.setAccessible(true);
         Object head = component.newInstance(144, 81, 96, 74, 82, 89f, 78f);
         var source = Class.forName(owner.getName() + "$DotAccidentalSource").getDeclaredConstructors()[0];
         source.setAccessible(true);
-        Object original = source.newInstance(new byte[W * H], raw, List.of());
+        Object original = source.newInstance(labels, raw, List.of());
         var method = Arrays.stream(owner.getDeclaredMethods())
                 .filter(m -> m.getName().equals("countAugmentationDots") && m.getParameterCount() == 15)
                 .findFirst().orElseThrow();
         method.setAccessible(true);
         return (int) method.invoke(null, List.of(), head, 16f, ink, W, H, false, List.of(),
-                List.of(head), Float.NaN, null, null, original, null, null);
+                List.of(head), Float.NaN, null, null, sixteenth ? null : original, sixteenth ? original : null, null);
     }
 
     @Test public void faintIslandMustContinueAcrossBothRasters() throws Exception {
@@ -117,6 +121,30 @@ public class BrokenRuleDotTest {
                 var owners = mode == 3 ? List.of(dot) : List.of();
                 assertEquals(mode == 0, method.invoke(null, gray,W,H,dot,10f,owners));
             }
+        }
+    }
+
+    @Test public void followingRestFootIsNotAnAugmentationOnEitherBeamValue() throws Exception {
+        var ink = page(0, 70, 18, true);
+        var labels = new byte[W * H];
+        for (int dy = 5; dy <= 25; dy++) {
+            int at = (72 - dy) * W + 109 + Math.round(.4f * (dy - 3));
+            ink[at] = 98;
+            if (dy >= 20) {
+                Arrays.fill(ink, at - 12, at + 2, (byte)20);
+                Arrays.fill(labels, at - 12, at + 2, OmrMeasurePostProcessor.SYMBOL);
+            }
+        }
+        var raw = ink.clone();
+        for (int i = 0; i < raw.length; i++)
+            if ((raw[i] & 255) > 140) raw[i] = (byte)140;
+            else if (raw[i] == 98) raw[i] = 38;
+        for (boolean shorter : new boolean[]{false, true}) {
+            assertEquals(0, count(ink, raw, labels, shorter));
+            assertEquals(1, count(ink, raw, new byte[W * H], shorter));
+            var detached = raw.clone();
+            Arrays.fill(detached, 63 * W, 64 * W, (byte)140);
+            assertEquals(1, count(ink, detached, labels, shorter));
         }
     }
 }

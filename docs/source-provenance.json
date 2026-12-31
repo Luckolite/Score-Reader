@@ -2789,15 +2789,16 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed the paired test additions for curved staff, rule fragment and ledger recognition.",
-      "source_sha256": "6c65eb5203f84f54930a692d79e03f60b5bc162e730538f9483953a4606de82e",
-      "source_normalized_sha256": "6c65eb5203f84f54930a692d79e03f60b5bc162e730538f9483953a4606de82e",
-      "standalone_sha256": "35cc47941e61c0e1d085f21fde4d4ef0f807c33b6741556a6b8375445556164f",
-      "standalone_normalized_sha256": "35cc47941e61c0e1d085f21fde4d4ef0f807c33b6741556a6b8375445556164f",
-      "reviewed_app_commit": "3f839a191513944a0025a2c490108328b43e68bf",
+      "source_sha256": "c3cf2b14697b824d1cba2f391ece053ecc1b361a160e8135e1b81fa05da601a0",
+      "source_normalized_sha256": "c3cf2b14697b824d1cba2f391ece053ecc1b361a160e8135e1b81fa05da601a0",
+      "standalone_sha256": "a6ae91890ac5ab7d199219d7db741a295b51510f75774b0c5068cb6f9690e65c",
+      "standalone_normalized_sha256": "a6ae91890ac5ab7d199219d7db741a295b51510f75774b0c5068cb6f9690e65c",
+      "reviewed_app_commit": "2a5b3f81cc60cc76ef4e6b66b7304c9279dd75e3",
       "opening_ink_review": "Same artificial rule fragment and true dot controls. Reflection supplies one extra null for the app overload of countAugmentationDots.",
       "voice_optics_review": "Exclude connected flag tips and damaged rule crossings from augmentation evidence.",
       "ledger_review": "Distinguish broken rule flecks and displaced hollow heads from printed ledger and stem evidence.",
-      "interior_chord_review": "Check local staff curvature, chord separation, beam ownership, detached dots and rest evidence."
+      "interior_chord_review": "Check local staff curvature, chord separation, beam ownership, detached dots and rest evidence.",
+      "opening_frame_review": "Trace a two-plane stroke to a labelled rest bulb for eighth and sixteenth dot candidates. Allow shadowed flanks only with strong original contrast."
     },
     "ProjectedBeamFrameTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ProjectedBeamFrameTest.java",
@@ -11115,15 +11116,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "a95466b85c13f0b08179215250a22c155fd920f3f31026b54caefe11ef68d347",
+      "source_sha256": "bd8b6ff938f7bd2c914136e7d9a2196757a8518728a21da0157e4078452d6f38",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "a95466b85c13f0b08179215250a22c155fd920f3f31026b54caefe11ef68d347",
+      "source_normalized_sha256": "bd8b6ff938f7bd2c914136e7d9a2196757a8518728a21da0157e4078452d6f38",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "638fdc4a60e9c9dac38f34b1125707fef5d1ad9a6857e855e702058bb7246676",
+      "standalone_sha256": "f5c363d786fcedb894a5b1ca387365014dec0c15cfa6185e62caf888c7a3a47b",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "77cf75de7665f09ecd60aace038ee1f38d8b4de7",
+      "reviewed_app_commit": "2a5b3f81cc60cc76ef4e6b66b7304c9279dd75e3",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11134,7 +11135,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "638fdc4a60e9c9dac38f34b1125707fef5d1ad9a6857e855e702058bb7246676",
+      "standalone_normalized_sha256": "f5c363d786fcedb894a5b1ca387365014dec0c15cfa6185e62caf888c7a3a47b",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11439,7 +11440,7 @@
       "interior_chord_review": "Check local staff curvature, chord separation, beam ownership, detached dots and rest evidence.",
       "sloping_staff_review": "Check inclined staff assignment, double beam evidence and rests following flagged chords.",
       "dense_stroke_review": "Check dense tremolo strokes, clipped rests and duration agreement across shared shafts.",
-      "opening_frame_review": "Require consistent chord spacing, both printed rest contours and no overlapping tied attack before recovering mixed rests."
+      "opening_frame_review": "Trace a two-plane stroke to a labelled rest bulb for eighth and sixteenth dot candidates. Allow shadowed flanks only with strong original contrast."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",

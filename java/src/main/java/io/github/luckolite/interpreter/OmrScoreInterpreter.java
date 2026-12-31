@@ -74884,8 +74884,14 @@ final class OmrScoreInterpreter {
             if (best < 0) return false;
             trace = best;
             int at = row + trace;
-            if (dy < .85f * gap && (gray[at - pad] & 255) > 150 && (gray[at + pad] & 255) > 150
-                    && (raw[at - pad] & 255) > 150 && (raw[at + pad] & 255) > 150) clear++;
+            if (dy < .85f * gap) {
+                int paper = Math.min(gray[at - pad] & 255, gray[at + pad] & 255);
+                int original = Math.min(raw[at - pad] & 255, raw[at + pad] & 255);
+                // Shadowed paper can be dark even on both empty flanks.
+                // Require strong contrast against the traced stroke in both views.
+                if (paper > 150 && original > 150
+                        || paper > 200 && original > 120 && original - (raw[at] & 255) >= 75) clear++;
+            }
         }
         if (clear < .36f * gap || trace - x < .32f * gap || trace - x > .85f * gap) return false;
         int rows = 0;
@@ -75314,10 +75320,14 @@ final class OmrScoreInterpreter {
             if (original != null && pairedLowerMarks(gray, original, width, height,
                     head, first, neighboringHeads, gap, true)) return 0;
             if (bentLowerSpeck(gray, original, width, height, head, first, gap, neighboringHeads, combined)) return 0;
+            // The bottom of a following rest can be segmented as a dot
+            // beside either beam value. Trace it back to its printed bulb.
+            var restSource = eighthSource != null ? eighthSource : accidentalSource;
+            if (restSource != null && attachedRestFoot(restSource.labels, gray, restSource.original,
+                    width, height, first, gap)) return 0;
             if (eighthSource != null
                     && (correctedDotSpeck(gray, eighthSource.original, width, height, first, gap)
                             || brokenRuleDot(gray, eighthSource.original, width, height, head, first, gap)
-                            || attachedRestFoot(eighthSource.labels, gray, eighthSource.original, width, height, first, gap)
                             || returningFlagTip(eighthSource.labels, gray, eighthSource.original,
                                     width, height, head, first, gap))) return 0;
             if (adjacentDescendingStaccato(gray, width, height, head, first, neighboringHeads, gap)
