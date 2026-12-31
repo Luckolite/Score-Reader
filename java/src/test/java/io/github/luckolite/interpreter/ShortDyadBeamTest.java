@@ -44,6 +44,64 @@ public class ShortDyadBeamTest {
         return (boolean) method.invoke(null, printed, notes, gray, raw, W, H, false);
     }
 
+    private static byte[] shadedThird(int first, int last, boolean second) {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 240);
+        for (int y = 54; y <= 102; y++) {
+            ink[y * W + 46] = (byte) first;
+            ink[y * W + 94] = (byte) last;
+        }
+        for (int y = 42; y <= 90; y += 12)
+            Arrays.fill(ink, y * W, (y + 1) * W, (byte) 0);
+        for (int y = 51; y <= 57; y++) {
+            Arrays.fill(ink, y * W + 46, y * W + 95, (byte) 0);
+            if (second) Arrays.fill(ink, (y - 11) * W + 46, (y - 11) * W + 95, (byte) 0);
+        }
+        return ink;
+    }
+
+    private static boolean oneBeam(byte[] gray, byte[] raw, boolean opening) throws Exception {
+        var printed = new ArrayList<Object>();
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[]{40, 88}) for (int y : new int[]{90, 102}) {
+            int count = x == 40 ? 2 : 3;
+            var n = new ScoreNoteEvent(0, (float) x/W, y == 90 ? 0 : -2, 0, 1, (float)y/H,
+                    false, 0, count, 2, 0f).withBeamAndStem(count, 1, 0);
+            if (x == 40) n = n.withFollowingRest(.5f).withLeadingRest(opening ? .5f : 0);
+            notes.add(n);
+            printed.add(IncomingTieGridScenes.make("DetectedNote", n, IncomingTieGridScenes.make(
+                    "Component", 120, x-7, x+7, y-4, y+4, (float)x, (float)y), 12f));
+        }
+        var rests = new ArrayList<ScoreRestEvent>();
+        if (opening) rests.add(new ScoreRestEvent(0,.1f,.5f,.12f,0,1,.5));
+        rests.add(new ScoreRestEvent(0,.4f,.5f,.12f,0,1,.5));
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPairs",
+                List.class, List.class, List.class, List.class, List.class, byte[].class,
+                byte[].class, byte[].class, int.class, int.class, Map.class);
+        method.setAccessible(true);
+        method.invoke(null, printed, notes, List.of(new MeasureRegion(0,1,0,1)), rests,
+                new ArrayList<>(), new byte[W*H], gray, raw, W, H, new IdentityHashMap<>());
+        return notes.stream().allMatch(n -> n.beamCount() == 1);
+    }
+
+    @Test public void twoRestSlotsCanSupportOneFaintStemOnEitherSide() throws Exception {
+        var left = shadedThird(159, 25, false);
+        var right = shadedThird(25, 159, false);
+        assertTrue(oneBeam(left, left.clone(), true));
+        assertTrue(oneBeam(right, right.clone(), true));
+        assertFalse(oneBeam(left, left.clone(), false));
+        var both = shadedThird(159, 159, false);
+        assertFalse(oneBeam(both, both.clone(), true));
+    }
+
+    @Test public void aMissingStemOrExtraBeamOnEitherPlaneBlocksTheRepair() throws Exception {
+        var single = shadedThird(159, 25, false);
+        for (var other : new byte[][] {shadedThird(240, 25, false), shadedThird(159, 25, true)}) {
+            assertFalse(oneBeam(single, other, true));
+            assertFalse(oneBeam(other, single, true));
+        }
+    }
+
     @Test public void bothRastersMustSupportOneShortBeamAndBothStems() throws Exception {
         var single = scene(false, false);
         var pair = scene(true, false);

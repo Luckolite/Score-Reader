@@ -16300,6 +16300,19 @@ final class OmrScoreInterpreter {
         }
         var left = fittedDyadShaft(gray, raw, w, h, u, l, staff, 32);
         var right = fittedDyadShaft(gray, raw, w, h, v, r, staff, 32);
+        // A thin shaft can split between adjacent pixels on a reduced scan.
+        // Only reconsider it between two literal eighth rests, with the other
+        // stem and the single shared beam still independently visible.
+        if (anchored && steps == 2 && shift == 0 && (left == null) != (right == null)) {
+            float y = (u.centerY + v.centerY) * .5f - 2 * staff;
+            float paper = Math.min(restPaper(gray,w,h,u.centerX,v.centerX,y,staff),
+                    restPaper(raw,w,h,u.centerX,v.centerX,y,staff));
+            int limit = Math.min(184, Math.round(190 * paper));
+            if (limit > 135) {
+                if (left == null) left = fittedDyadShaft(gray,raw,w,h,u,l,staff,32,2.9f,limit);
+                else right = fittedDyadShaft(gray,raw,w,h,v,r,staff,32,2.9f,limit);
+            }
+        }
         if (left == null || right == null || Math.abs(left.lean - right.lean) > .10f
                 || Math.abs(right.x - left.x - span) > .32f * staff) return false;
         // Project the sloping staff to the two measured stem tips.
