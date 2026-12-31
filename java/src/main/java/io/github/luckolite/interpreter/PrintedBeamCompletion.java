@@ -25,6 +25,7 @@ final class PrintedBeamCompletion {
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs, byte[] labels) {
         if (width < 1 || height < 1 || raw == null || prepared == null
                 || prepared.length != (long) width * height || raw.length != prepared.length) return score;
+        score = OpposedDottedEighthVoices.closeDuplePairs(score, prepared, raw, width, height);
         var planes = new Planes(prepared, raw, width, height);
         if (raw == prepared) {
             if (staffs == null || staffs.size() != 2 || score.notes().size() > 1024

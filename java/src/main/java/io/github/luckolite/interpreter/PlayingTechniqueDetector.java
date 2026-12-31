@@ -118,7 +118,7 @@ final class PlayingTechniqueDetector {
             byte[] labels, byte[] gray, int width, int height, byte[] original) {
         var staffWords = PrintedArcoWord.recover(words, gray, width, height);
         if (gray != null && !notes.isEmpty() && !staffWords.isEmpty())
-            staffWords = staffWords.stream().filter(word -> PrintedExpressionRecognition.lowerArco(
+            staffWords = staffWords.stream().filter(word -> PrintedExpressionRecognition.reservedLowerCaption(
                     measures, notes, staffs, word, words, gray, width, height) == null || !words.contains(word)).toList();
         List<ScoreTechniqueChange> result =
                 new ArrayList<>(detect(staffWords, staffs, measures, notes, width, height));

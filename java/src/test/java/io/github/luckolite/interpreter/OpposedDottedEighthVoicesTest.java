@@ -152,4 +152,76 @@ public final class OpposedDottedEighthVoicesTest {
         }
         return gray;
     }
+
+    private static ScorePageInterpretation dupleBar(boolean complete) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int slot = 0; slot < 8; slot++) {
+            if (!complete && slot == 7) break;
+            notes.add(dupleNote(slot, 1, 2, 0));
+        }
+        int first = notes.size();
+        notes.add(dupleNote(0, -1, 1, 1));
+        notes.add(dupleNote(3, -1, 2, 0));
+        notes.add(dupleNote(4, -1, 1, 0));
+        notes.add(dupleNote(6, -1, 2, 0));
+        var a = new ScoreBeamSource.Anchor(0, first);
+        var b = new ScoreBeamSource.Anchor(0, first+1);
+        var group = new ScoreBeamSource.Group("opening", List.of(
+                new ScoreBeamSource.Column(List.of(a)), new ScoreBeamSource.Column(List.of(b))),
+                List.of(1), List.of(new ScoreBeamSource.Hook(1, 2, ScoreBeamSource.Direction.BACKWARD)));
+        var origins = new ArrayList<Optional<ScoreBeamSource.Anchor>>(
+                Collections.nCopies(notes.size(), Optional.empty()));
+        origins.set(first, Optional.of(a));
+        origins.set(first+1, Optional.of(b));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0,2,4)))
+                .withBeamSource(new ScoreBeamSource(List.of(group), List.of(), origins));
+    }
+
+    private static ScoreNoteEvent dupleNote(int slot, int stem, int beams, int dots) {
+        int step = stem > 0 ? 8 : 0;
+        return new ScoreNoteEvent(0, (100 + slot*60)/(float)W, step, 0, 1,
+                (220 - 8*step)/(float)H, false, dots, beams, ScoreNoteEvent.ACCIDENTAL_FROM_KEY,
+                0, 1, 0, 0, ScoreNoteEvent.CLEF_TREBLE).withStemDirection(stem);
+    }
+
+    private static byte[] closingPair(boolean hook) {
+        byte[] ink = new byte[W*H];
+        Arrays.fill(ink, (byte)250);
+        for (int x : new int[]{330,450}) {
+            for (int y = 220; y <= 268; y++) Arrays.fill(ink, y*W+x, y*W+x+3, (byte)15);
+        }
+        for (int y = 261; y <= 268; y++) Arrays.fill(ink, y*W+330, y*W+453, (byte)15);
+        if (hook) for (int y = 247; y <= 253; y++) Arrays.fill(ink, y*W+436, y*W+451, (byte)15);
+        return ink;
+    }
+
+    @Test public void opposingSixteenthsAndSingleRailRecoverClosingEighth() {
+        var source = dupleBar(true);
+        var fixed = OpposedDottedEighthVoices.closeDuplePairs(source, closingPair(false), closingPair(false), W,H);
+        assertEquals(1, fixed.notes().get(11).beamCount());
+        assertEquals(2, fixed.beamSource().groups().size());
+        for (int i = 0; i < 11; i++) assertSame(source.notes().get(i), fixed.notes().get(i));
+        assertSame(fixed, OpposedDottedEighthVoices.closeDuplePairs(fixed, closingPair(false), closingPair(false), W,H));
+    }
+
+    @Test public void realInwardHookOrIncompleteGridVetoesCorrection() {
+        var source = dupleBar(true);
+        var incomplete = dupleBar(false);
+        var otherMeter = source.withMeterChanges(List.of(new ScoreMeterChange(0,3,4)));
+        assertSame(source, OpposedDottedEighthVoices.closeDuplePairs(source, closingPair(true), closingPair(false), W,H));
+        assertSame(source, OpposedDottedEighthVoices.closeDuplePairs(source, closingPair(false), closingPair(true), W,H));
+        assertSame(incomplete, OpposedDottedEighthVoices.closeDuplePairs(incomplete, closingPair(false), closingPair(false), W,H));
+        assertSame(otherMeter, OpposedDottedEighthVoices.closeDuplePairs(otherMeter, closingPair(false), closingPair(false), W,H));
+    }
+
+    @Test public void lateBeamCaptureCanStillRepairTheOpposingVoices() {
+        var source = dupleBar(true);
+        var gray = closingPair(false);
+        var raw = gray.clone();
+        var complete = PrintedBeamCompletion.apply(source, gray, raw, W, H, List.of());
+        assertEquals(1, complete.notes().get(11).beamCount());
+        assertEquals(2, complete.beamSource().groups().size());
+        assertSame(source, OpposedDottedEighthVoices.closeDuplePairs(source, gray, gray, W, H));
+    }
 }

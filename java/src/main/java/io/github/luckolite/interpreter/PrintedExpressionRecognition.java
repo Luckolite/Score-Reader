@@ -554,17 +554,19 @@ final class PrintedExpressionRecognition {
     private static ScoreExpressiveEvent voiceTechnique(ScorePageInterpretation score,
             List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
             List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height) {
-        var lower = lowerArco(score.measures(), score.notes(), staffs, word, words, gray, width, height);
+        var lower = reservedLowerCaption(score.measures(), score.notes(), staffs, word, words, gray, width, height);
         return lower != null ? lower : voiceCaption(score.measures(), score.notes(), staffs, word, words,
                 gray, width, height, false);
     }
 
     // A second system can have ledger notes immediately under the same word.
     // Reserve it for the upper system only when both opposing instructions agree.
-    static ScoreExpressiveEvent lowerArco(List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+    static ScoreExpressiveEvent reservedLowerCaption(List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
             List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
             List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height) {
         String text = word.text().strip();
+        if (text.equalsIgnoreCase("pizz.") || text.equalsIgnoreCase("pizz"))
+            return isolatedPluck(measures, notes, staffs, word, gray, width, height);
         if (!text.equalsIgnoreCase("arco") && !text.equalsIgnoreCase("arco.")) return null;
         return voiceCaption(measures, notes, staffs, word, words, gray, width, height, true);
     }
@@ -629,6 +631,75 @@ final class PrintedExpressionRecognition {
             owner = candidate;
         }
         if (owner == null) return null;
+        return techniqueCaption(owner, word, caption, below);
+    }
+
+    // A short lower interjection can sit much closer to the next system than
+    // to its own staff. Require two independent shafts under a continuing run.
+    private static ScoreExpressiveEvent isolatedPluck(List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+            List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
+            byte[] gray, int width, int height) {
+        if (gray == null || !ScoreDynamicsDetector.containsInk(word, gray, width, height)) return null;
+        float span = (word.right() - word.left()) * width;
+        float x = word.left() * width + span / 3, top = word.top() * height;
+        ScoreNoteEvent owner = null;
+        for (var staff : staffs) {
+            float gap = staff.gap();
+            if (staff.count() != 1 || !(gap > 0) || span < 2 * gap || span > 6.5f * gap
+                    || (word.bottom() - word.top()) * height > 4.5f * gap
+                    || Math.abs(top - staff.bottom()) > 9 * gap) continue;
+            var frame = PrintedDirectionStaff.local(staff, measures, notes, gray, width, height, x);
+            if (frame == null || top < frame.bottom() + 2 * gap || top > frame.bottom() + 7 * gap) continue;
+            for (var first : notes) {
+                if (first.staffCount() != 1 || first.stemDirection() != -1 || first.beamCount() < 1
+                        || first.pageY() * height < frame.bottom()
+                        || top - first.pageY() * height < 1.5f * gap
+                        || top - first.pageY() * height > 5 * gap) continue;
+                var bar = measures.get(first.measureIndex());
+                float scale = (bar.right() - bar.left()) * width;
+                if (Math.abs(bar.left() * width + first.positionInMeasure() * scale - x) > .65f * gap) continue;
+                if (!isolatedPair(first, notes, scale, gap)) continue;
+                if (owner != null) return null;
+                owner = first;
+            }
+        }
+        return owner == null ? null : techniqueCaption(owner, word, "pizz.", true);
+    }
+
+    static boolean isolatedPair(ScoreNoteEvent first, List<ScoreNoteEvent> notes, float scale, float gap) {
+        ScoreNoteEvent other = null;
+        for (var n : notes) {
+            if (n.measureIndex() != first.measureIndex()) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.staffCount() != 1 || n.crossStaffBeam()
+                    || n.beamCount() != 2 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || (n.articulations() & NoteOrnament.GRACE) != 0 || n.stemDirection() == 0) return false;
+            if (n.stemDirection() == -1 && n != first) {
+                float dx = (n.positionInMeasure() - first.positionInMeasure()) * scale;
+                if (other != null || dx < gap || dx > 5 * gap || n.beamCount() < 1) return false;
+                other = n;
+            }
+        }
+        if (other == null || first.followingRestBeats() != 0 || !(other.followingRestBeats() > 0)
+                || other.positionInMeasure() - first.positionInMeasure() < .025f) return false;
+        boolean before = false, after = false, atFirst = false, atOther = false;
+        for (var n : notes) {
+            if (n.measureIndex() != first.measureIndex() || n.stemDirection() != 1) continue;
+            if (n.beamCount() < 1 || n.staffStep() < Math.max(first.staffStep(), other.staffStep()) + 3)
+                return false;
+            float a = (n.positionInMeasure() - first.positionInMeasure()) * scale;
+            float b = (n.positionInMeasure() - other.positionInMeasure()) * scale;
+            if (a > .4f * gap && b < -.4f * gap) return false;
+            before |= a < -gap;
+            after |= b > gap;
+            atFirst |= Math.abs(a) < .4f * gap;
+            atOther |= Math.abs(b) < .4f * gap;
+        }
+        return before && after && atFirst && atOther;
+    }
+
+    private static ScoreExpressiveEvent techniqueCaption(ScoreNoteEvent owner, PlayingTechniqueDetector.Word word,
+            String caption, boolean below) {
         String target = target(owner.measureIndex(), owner.staffIndex(), owner.staffCount(),
                 owner.positionInMeasure(), false);
         return new ScoreExpressiveEvent("printed-voice-technique:" + target + ":" + caption,

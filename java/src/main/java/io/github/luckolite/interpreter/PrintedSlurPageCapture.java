@@ -6,6 +6,93 @@ import java.util.*;
 
 /** Captures raw printed bows into explicit physical-page source identities. */
 final class PrintedSlurPageCapture {
+    private record AdjacentOwners(PrintedSlurOwners.Location first, PrintedSlurOwners.Location last) {}
+
+    // A steep short arc may touch several staff rules. Use the continuous symbol mask
+    // only where both ink planes agree. Never interpolate across a missing column.
+    static Map<PrintedSlurContours.Bow, AdjacentOwners> adjacentArcs(
+            Frame<?> frame, List<ScoreNoteEvent> notes, byte[] gray, byte[] original,
+            byte[] labels, int width, int height, long[] budget) {
+        if (labels == null || labels.length != gray.length || original == null || gray == original || original.length != gray.length
+                || frame.heads().size() < 2 || frame.heads().size() > 128
+                || frame.heads().stream().anyMatch(h -> h.staffCount() != 1)) return Map.of();
+        var heads = new ArrayList<>(frame.heads());
+        heads.sort(Comparator.comparingDouble(PrintedSlurOwners.Location::x));
+        var arcs = new LinkedHashMap<PrintedSlurContours.Bow, AdjacentOwners>();
+        for (int i = 1; i < heads.size(); i++) {
+            var a = heads.get(i - 1);
+            var b = heads.get(i);
+            var first = notes.get(a.owner());
+            var last = notes.get(b.owner());
+            if (a.grace() || b.grace() || a.owner() >= b.owner() || first.measureIndex() != last.measureIndex()
+                    || first.kind() != ScoreNoteEvent.Kind.PITCHED || last.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || first.positionInMeasure() >= last.positionInMeasure() || last.tiedFromPrevious()
+                    || Math.abs(first.staffStep() - last.staffStep()) < 3) continue;
+            float gap = frame.track().at((a.x() + b.x()) / 2)[1];
+            float rise = Math.abs(b.y() - a.y());
+            if (gap < 10 || gap > 28 || b.x() - a.x() < 1.9f * gap || b.x() - a.x() > 4.5f * gap
+                    || rise < 1.6f * gap || rise > 4.5f * gap
+                    || i >= 2 && a.x() - heads.get(i - 2).x() < .75f * gap
+                    || i + 1 < heads.size() && heads.get(i + 1).x() - b.x() < .75f * gap) continue;
+            int x0 = Math.max(frame.left(), Math.round(a.x() - gap));
+            int x1 = Math.min(frame.right(), Math.round(b.x() + gap));
+            int y0 = Math.max(frame.top(), Math.round(Math.min(a.y(), b.y()) - 2.5f * gap));
+            int y1 = Math.min(frame.bottom(), Math.round(Math.max(a.y(), b.y()) + 2.5f * gap));
+            int w = x1 - x0 + 1, h = y1 - y0 + 1;
+            if (w < 1 || h < 1 || (long) w * h > budget[0]) break;
+            budget[0] -= w * h;
+            var mask = new byte[w * h];
+            for (int y = 0; y < h; y++) {
+                int row = (y + y0) * width + x0;
+                for (int x = 0; x < w; x++) {
+                    int p = row + x;
+                    if (labels[p] != OmrMeasurePostProcessor.SYMBOL
+                            || (gray[p] & 255) >= 185 || (original[p] & 255) >= 205)
+                        mask[y * w + x] = -1;
+                }
+            }
+            PrintedSlurContours.Bow found = null;
+            for (var c : RawNumeralComponents.captureWindow(mask, w, h, 0, 0, w - 1, h - 1, 128).components()) {
+                if (Math.abs(c.left + x0 - a.x()) > .48f * gap || Math.abs(c.right + x0 - b.x()) > .48f * gap
+                        || c.top == 0 || c.bottom == h - 1 || c.bottom - c.top < gap
+                        || c.size() > .65f * gap * Math.hypot(c.right - c.left, c.bottom - c.top)) continue;
+                int n = c.right - c.left + 1;
+                int[] lo = new int[n], hi = new int[n];
+                Arrays.fill(lo, h);
+                for (int j = 0; j < c.size(); j++) {
+                    int x = c.pixel(j) % w - c.left, y = c.pixel(j) / w;
+                    lo[x] = Math.min(lo[x], y);
+                    hi[x] = Math.max(hi[x], y);
+                }
+                var bands = new ArrayList<PrintedSlurContours.ForeignRun>(n);
+                int cells = 0;
+                for (int x = 0; x < n; x++) {
+                    int thick = hi[x] - lo[x] + 1;
+                    if (thick < 1 || thick > 1.8f * gap) break;
+                    cells += thick;
+                    bands.add(new PrintedSlurContours.ForeignRun(c.left + x0 + x,
+                            List.of(new PrintedSlurContours.RawBand(lo[x] + y0, hi[x] + y0))));
+                }
+                if (bands.size() != n || cells - c.size() > .3f * n) continue;
+                var bow = PrintedSlurContours.fitPixelCells(bands, frame.track());
+                if (bow == null || bow.bendInGaps() < .42f || bow.rmsInGaps() > .115f) continue;
+                int side = bow.above() ? -1 : 1;
+                float left = side * (bow.start().y() - a.y()) / gap;
+                float right = side * (bow.end().y() - b.y()) / gap;
+                if (Math.min(left, right) < .72f || Math.min(left, right) > 1.65f
+                        || Math.max(left, right) > 3.2f) continue;
+                if (found != null) {
+                    found = null;
+                    break;
+                }
+                found = bow;
+            }
+            if (found != null) arcs.put(found, new AdjacentOwners(a, b));
+        }
+        return arcs;
+    }
+
+
     // A soft edge can merge an otherwise detached bow with a stem, rail or
     // articulation at the normal ink cutoff. Inspect the complete darker
     // component, without erasing staff pixels or joining broken fragments.
@@ -430,7 +517,7 @@ final class PrintedSlurPageCapture {
         boolean retainDeclined = sourceNotes != null;
         boolean admitJoins = sourceNotes != null;
         long[] localWindowPixels = {2_000_000};
-        long[] corePixels = {4_000_000};
+        long[] corePixels = {4_000_000}, adjacentPixels = {1_000_000};
         long[] railAndTipPixels = {600_000};
         long[] accidentalSlurPixels = {800_000};
         long[] junctionSlurPixels = {250_000};
@@ -494,6 +581,10 @@ final class PrintedSlurPageCapture {
             int ordinaryCount = frameBows.size();
             if (sourceNotes != null && !raw.optionalLimitReached())
                 frameBows.addAll(detachedCores(frame, gray, originalInk, labels, width, height, corePixels));
+            var adjacent = sourceNotes != null && !raw.optionalLimitReached()
+                    ? adjacentArcs(frame, sourceNotes, gray, originalInk, labels, width, height, adjacentPixels)
+                    : Map.<PrintedSlurContours.Bow, AdjacentOwners>of();
+            frameBows.addAll(adjacent.keySet());
             for (int arcIndex = 0; arcIndex < frameBows.size(); arcIndex++) {
                 var bow = frameBows.get(arcIndex);
                 boolean detached = arcIndex >= ordinaryCount;
@@ -540,6 +631,10 @@ final class PrintedSlurPageCapture {
                                 width,
                                 height,
                                 frame.track());
+                var endpoints = adjacent.get(bow);
+                if (detached && endpoints != null)
+                    bound = PrintedSlurOwners.geometryBinding(id, physicalPage, bow,
+                            endpoints.first(), endpoints.last(), width, height);
                 if (detached) {
                     var candidate = bound.span().orElse(null);
                     if (candidate == null) continue;

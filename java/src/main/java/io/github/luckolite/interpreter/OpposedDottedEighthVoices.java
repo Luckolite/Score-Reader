@@ -186,6 +186,134 @@ final class OpposedDottedEighthVoices {
                 && NoteOrnament.tremoloBeams(note.articulations()) == 0;
     }
 
+    // A dotted pair followed by two plain eighths can share every downstem
+    // onset with the opposing sixteenths. A real hook must survive that clock.
+    static ScorePageInterpretation closeDuplePairs(ScorePageInterpretation score,
+            byte[] gray, byte[] raw, int width, int height) {
+        var beams = score.beamSource();
+        if (gray == raw || beams.groups().isEmpty() || score.meterChanges().isEmpty()) return score;
+        var hook = new ScoreBeamSource.Hook(1, 2, ScoreBeamSource.Direction.BACKWARD);
+        if (beams.groups().stream().noneMatch(g -> g.hooks().equals(List.of(hook)))) return score;
+        var changes = new ScoreMeterMap(4, score.meterChanges());
+        var openings = new java.util.HashMap<Integer, Integer>();
+        int page = -1;
+        for (var group : beams.resolve().groups()) {
+            if (!group.source().bridges().equals(List.of(1)) || !group.source().hooks().equals(List.of(hook)))
+                continue;
+            var a = group.columns().get(0);
+            var b = group.columns().get(1);
+            int sourcePage = a.source().members().get(0).pageIndex();
+            if (sourcePage != b.source().members().get(0).pageIndex()
+                    || page >= 0 && page != sourcePage) return score;
+            page = sourcePage;
+            if (a.usable() && b.usable() && a.owners().size() == 1 && b.owners().size() == 1)
+                openings.put(a.owners().get(0), b.owners().get(0));
+        }
+        if (openings.isEmpty()) return score;
+        var bars = new java.util.HashMap<Integer, List<Integer>>();
+        var notes = score.notes();
+        for (int i : openings.keySet()) {
+            var n = notes.get(i);
+            int m = n.measureIndex();
+            if (n.staffCount() == 1 && n.stemDirection() == -1 && n.beamCount() == 1 && fullDot(n)
+                    && m >= 0 && m < score.measures().size() && changes.quarterBeatsInMeasure(m) == 2)
+                bars.put(m, new ArrayList<>());
+        }
+        for (var rest : score.rests()) bars.remove(rest.measureIndex());
+        if (bars.isEmpty()) return score;
+        for (int i = 0; i < notes.size(); i++) {
+            var ids = bars.get(notes.get(i).measureIndex());
+            if (ids != null) ids.add(i);
+        }
+        int physicalPage = page;
+        var groups = new ArrayList<ScoreBeamSource.Group>();
+        var tails = new java.util.HashMap<String, Integer>();
+        for (var entry : bars.entrySet()) {
+            var ids = entry.getValue();
+            if (ids.size() != 12) continue;
+            ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var upper = new ArrayList<ScoreNoteEvent>();
+            var lower = new ArrayList<Integer>();
+            for (int i : ids) {
+                var n = notes.get(i);
+                if (n.staffCount() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.tupletDivisor() != 1 || n.unbeamedDurationBeats() != 0
+                        || (n.articulations() & NoteOrnament.GRACE) != 0
+                        || NoteOrnament.tremoloBeams(n.articulations()) != 0) break;
+                if (n.stemDirection() == 1 && n.beamCount() == 2 && n.augmentationDots() == 0)
+                    upper.add(n);
+                else if (n.stemDirection() == -1) lower.add(i);
+            }
+            if (upper.size() != 8 || lower.size() != 4 || !lower.get(1).equals(openings.get(lower.get(0))))
+                continue;
+            int a = lower.get(2), b = lower.get(3);
+            if (beams.noteOrigins().get(a).isPresent() || beams.noteOrigins().get(b).isPresent()
+                    || notes.get(lower.get(1)).beamCount() != 2 || notes.get(a).beamCount() != 1
+                    || notes.get(b).beamCount() != 2
+                    || lower.subList(1,4).stream().anyMatch(i -> notes.get(i).augmentationDots() != 0)) continue;
+            float gap = gridGap(upper, lower.stream().map(notes::get).toList(), height);
+            var bar = score.measures().get(entry.getKey());
+            if (!(gap >= 9 && gap <= 30) || !plainPair(gray, width, height, bar, notes.get(a), notes.get(b), gap, 168)
+                    || !plainPair(raw, width, height, bar, notes.get(a), notes.get(b), gap, 184)) continue;
+            String id = "opposed-eighth-pair:" + page + ":" + a;
+            if (beams.groups().stream().anyMatch(g -> g.id().equals(id))) continue;
+            var columns = List.of(a,b).stream().map(i -> new ScoreBeamSource.Column(
+                    List.of(new ScoreBeamSource.Anchor(physicalPage, i)))).toList();
+            groups.add(new ScoreBeamSource.Group(id, columns, List.of(1), List.of()));
+            tails.put(id,b);
+        }
+        if (groups.isEmpty()) return score;
+        var merged = PrintedBeamSource.supplement(beams, ScoreBeamSource.capture(page,notes.size(),groups,List.of()),page);
+        if (merged == beams) return score;
+        var edited = new ArrayList<>(notes);
+        var changed = new HashSet<Integer>();
+        for (var group : merged.groups()) {
+            var tail = tails.get(group.id());
+            if (tail == null) continue;
+            edited.set(tail, notes.get(tail).withBeamCount(1));
+            changed.add(tail);
+        }
+        return score.withBeamSource(merged).withNotes(edited,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource().withoutNoteObservations(changed));
+    }
+
+    private static float gridGap(List<ScoreNoteEvent> upper, List<ScoreNoteEvent> lower, int height) {
+        for (int i = 1; i < upper.size(); i++)
+            if (upper.get(i).positionInMeasure() - upper.get(i-1).positionInMeasure() <= .04f) return 0;
+        int[] slots = {0,3,4,6};
+        float sum = 0;
+        int steps = 0;
+        for (int i = 0; i < slots.length; i++) {
+            var a = upper.get(slots[i]);
+            var b = lower.get(i);
+            if (!near(a,b.positionInMeasure()) || a.staffStep() - b.staffStep() < 2
+                    || a.pageY() >= b.pageY()) return 0;
+            sum += (b.pageY() - a.pageY()) * 2 * height;
+            steps += a.staffStep() - b.staffStep();
+        }
+        return sum / steps;
+    }
+
+    private static boolean plainPair(byte[] ink, int width, int height, MeasureRegion box,
+            ScoreNoteEvent left, ScoreNoteEvent right, float gap, int threshold) {
+        float span = box.right() - box.left();
+        var a = downShaft(ink, width, height, (box.left() + span*left.positionInMeasure())*width,
+                Math.round(left.pageY()*height), gap, threshold);
+        var b = downShaft(ink, width, height, (box.left() + span*right.positionInMeasure())*width,
+                Math.round(right.pageY()*height), gap, threshold);
+        if (a == null || b == null || !singleRail(ink, width, height, a, b, gap, true)) return false;
+        int margin = Math.round(.35f * gap);
+        for (int x = a.x()+margin; x <= b.x()-margin; x++) {
+            int edge = a.end() + Math.round((b.end()-a.end()) * (float)(x-a.x()) / (b.x()-a.x()));
+            int start = edge - Math.round(1.5f * gap), stop = edge - Math.round(.77f * gap);
+            if (start < 0 || darkBand(ink, width, x, start, stop)) return false;
+        }
+        return true;
+    }
+
     private static boolean printedRail(byte[] ink, int width, int height, MeasureRegion box,
             List<ScoreNoteEvent> notes, List<Integer> moving, float gap) {
         Shaft previous = null;
@@ -202,6 +330,10 @@ final class OpposedDottedEighthVoices {
     }
 
     private static Shaft downShaft(byte[] ink, int width, int height, float headX, int headY, float gap) {
+        return downShaft(ink, width, height, headX, headY, gap, 168);
+    }
+
+    private static Shaft downShaft(byte[] ink, int width, int height, float headX, int headY, float gap, int threshold) {
         int left = Math.round(headX - gap * .83f), right = Math.round(headX - gap * .28f);
         if (left < 1 || right >= width - 1 || headY < 0 || headY >= height) return null;
         int extent = 0, owner = 0;
@@ -212,7 +344,7 @@ final class OpposedDottedEighthVoices {
                 int y = headY + step;
                 if (y >= height) break;
                 int p = y * width + x;
-                if (Math.min(ink[p - 1] & 255, Math.min(ink[p] & 255, ink[p + 1] & 255)) < 168) {
+                if (Math.min(ink[p - 1] & 255, Math.min(ink[p] & 255, ink[p + 1] & 255)) < threshold) {
                     attached++;
                     last = step;
                     missing = 0;
@@ -227,6 +359,10 @@ final class OpposedDottedEighthVoices {
     }
 
     private static boolean singleRail(byte[] ink, int width, int height, Shaft a, Shaft b, float gap) {
+        return singleRail(ink, width, height, a, b, gap, false);
+    }
+
+    private static boolean singleRail(byte[] ink, int width, int height, Shaft a, Shaft b, float gap, boolean narrow) {
         int dx = b.x() - a.x(), dy = b.end() - a.end();
         if (dx < 3 * gap || dx > 13 * gap || Math.abs(dy) > .22f * dx) return false;
         int hits = 0;
@@ -237,10 +373,10 @@ final class OpposedDottedEighthVoices {
             int x = Math.round(a.x() + progress * dx);
             int edge = Math.round(a.end() + progress * dy);
             if (edge < secondRailLimit || edge + below >= height) return false;
-            int middle = edge - Math.round(gap * .34f);
+            int middle = edge - Math.round(gap * (narrow ? .27f : .34f)), radius = narrow ? 1 : 2;
             if ((ink[middle * width + x] & 255) < 136
-                    && (ink[(middle - 2) * width + x] & 255) < 155
-                    && (ink[(middle + 2) * width + x] & 255) < 155
+                    && (ink[(middle - radius) * width + x] & 255) < 155
+                    && (ink[(middle + radius) * width + x] & 255) < 155
                     && (ink[(edge - above) * width + x] & 255) >= 144
                     && (ink[(edge + below) * width + x] & 255) >= 144
                     && !darkBand(ink, width, x, edge - secondRailLimit, edge - above)) hits++;

@@ -50,4 +50,19 @@ public final class OpposedTechniqueCaptionTest {
         assertEquals(0, detect(0, -1, false, "pizz.", "arco."));
         assertEquals(0, detect(0, -1, true, "arco.", "arco."));
     }
+
+    @Test public void isolatedLowerPairNeedsBothAttacksUnderAContinuingRun() {
+        var first = head(-4, -1);
+        var notes = new java.util.ArrayList<>(List.of(first, head(-1, -1).withPositionInMeasure(.55f).withFollowingRest(.25f),
+                head(8, 1).withPositionInMeasure(.25f), head(6, 1), head(5, 1).withPositionInMeasure(.55f),
+                head(4, 1).withPositionInMeasure(.7f)));
+        notes.replaceAll(n -> n.withBeamAndStem(2, n.stemDirection()));
+        first = notes.get(0);
+        assertTrue(PrintedExpressionRecognition.isolatedPair(first, notes, 200, 10));
+        notes.remove(5);
+        assertFalse(PrintedExpressionRecognition.isolatedPair(first, notes, 200, 10));
+        notes.add(head(4, 1).withPositionInMeasure(.7f).withBeamAndStem(2, 1));
+        notes.remove(3);
+        assertFalse(PrintedExpressionRecognition.isolatedPair(first, notes, 200, 10));
+    }
 }

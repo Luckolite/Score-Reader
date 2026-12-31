@@ -27,6 +27,22 @@ final class PrintedSlurFrames {
 
     private PrintedSlurFrames() {}
 
+    // A faded track establishes the staff but cannot separate overlapping voices.
+    // Do not let a moving inner voice claim the arc of a held outer note.
+    static boolean singleLine(PlayingTechniqueDetector.Staff staff,
+            List<? extends PrintedSlurOwners.Location> heads) {
+        var columns = new TreeSet<Float>();
+        float gap = staff.gap();
+        for (var head : heads) {
+            if (head.staffCount() != 1 || head.y() < staff.top() - 4 * gap
+                    || head.y() > staff.bottom() + 4 * gap) continue;
+            Float near = columns.ceiling(head.x() - .75f * gap);
+            if (near != null && near <= head.x() + .75f * gap) return false;
+            columns.add(head.x());
+        }
+        return columns.size() >= 2;
+    }
+
     static <T extends PrintedSlurOwners.Location> Result<T> prepare(
             byte[] gray,
             int width,
@@ -34,8 +50,60 @@ final class PrintedSlurFrames {
             List<PlayingTechniqueDetector.Staff> staffs,
             List<ScoreNoteEvent> notes,
             List<T> heads) {
-        return prepareInternal(gray, width, height, staffs, notes, heads, null, List.of());
+        return prepareInternal(gray, width, height, staffs, notes, heads, null, List.of(), null, null);
     }
+
+    static <T extends PrintedSlurOwners.Location> Result<T> prepare(
+            byte[] gray, int width, int height, List<PlayingTechniqueDetector.Staff> staffs,
+            List<ScoreNoteEvent> notes, List<T> heads, byte[] original, byte[] labels) {
+        return prepareInternal(gray, width, height, staffs, notes, heads, null, List.of(), original, labels);
+    }
+
+    // Faint rules can have excellent bilateral contrast while failing the ordinary
+    // absolute cutoff. Labels select columns only. Prove all five peaks independently
+    // on each plane, then recheck the entire strip, including any competing sixth line.
+    static StaffPitchTrack faintSolo(byte[] gray, byte[] original, byte[] labels,
+            int width, int height, PlayingTechniqueDetector.Staff staff) {
+        float gap = staff.gap(), bottom = staff.bottom();
+        if (staff.count() != 1 || original == null || original == gray || labels == null
+                || original.length != gray.length || labels.length != gray.length
+                || width < 160 || width > 8192 || !(gap >= 10 && gap <= 28)
+                || !(bottom >= 6 * gap && bottom + 2 * gap < height)) return null;
+        int[] columns = new int[width];
+        int radius = Math.round(gap * .2f), count = 0;
+        for (int x = 0; x < width; x++) {
+            int votes = 0;
+            for (int i = 0; i < 5; i++) {
+                int middle = Math.round(bottom - i * gap) * width + x;
+                for (int dy = -radius; dy <= radius; dy++) {
+                    if (labels[middle + dy * width] == OmrMeasurePostProcessor.STAFF) {
+                        votes++;
+                        break;
+                    }
+                }
+            }
+            if (votes >= 4) columns[count++] = x;
+        }
+        if (count < .35f * width || columns[count - 1] - columns[0] < .7f * width) return null;
+        var a = StaffPitchRasterEvidence.directionPitch(gray, count, height, bottom, gap,
+                false, null, 220, 14, columns, width);
+        if (a == null) return null;
+        var b = StaffPitchRasterEvidence.directionPitch(original, count, height, bottom, gap,
+                false, null, 220, 14, columns, width);
+        if (b == null || Math.abs(a[0] - b[0]) > .1f * gap || Math.abs(a[1] - b[1]) > .03f * gap)
+            return null;
+        int first = columns[0], last = columns[count - 1];
+        float floor = (a[0] + b[0]) * .5f, spacing = (a[1] + b[1]) * .5f;
+        int[] rows = new int[5];
+        for (int i = 0; i < 5; i++) rows[i] = Math.round(floor - (4 - i) * spacing);
+        var lines = new RawStaffLineDetector.StaffLines(rows, spacing);
+        if (!StaffPitchTrack.completePrintedSlurRulesInRange(gray, width, height, lines, first, last + 1)
+                || !StaffPitchTrack.completePrintedSlurRulesInRange(original, width, height, lines, first, last + 1))
+            return null;
+        return StaffPitchTrack.fromVerifiedSamples(List.of(
+                new float[] {first, floor, spacing}, new float[] {last, floor, spacing}));
+    }
+
 
     static <T extends PrintedSlurOwners.Location> Result<T> prepareSupplemental(
             byte[] gray,
@@ -58,7 +126,7 @@ final class PrintedSlurFrames {
                 staffs,
                 notes,
                 heads.stream().filter(h -> legacy.unboundOwners().contains(h.owner())).toList(),
-                legacy.unprovedStaffSlots(), measures);
+                legacy.unprovedStaffSlots(), measures, null, null);
     }
 
     /** Rebuild an unbound staff from local five-rule observations in both source planes. */
@@ -197,7 +265,7 @@ final class PrintedSlurFrames {
             List<PlayingTechniqueDetector.Staff> staffs,
             List<ScoreNoteEvent> notes,
             List<T> heads,
-            Set<Integer> supplementalSlots, List<MeasureRegion> measures) {
+            Set<Integer> supplementalSlots, List<MeasureRegion> measures, byte[] original, byte[] labels) {
         if (width <= 0 || height <= 0 || gray == null || gray.length != (long) width * height)
             throw new IllegalArgumentException("Invalid printed frame raster");
         Objects.requireNonNull(staffs);
@@ -214,6 +282,7 @@ final class PrintedSlurFrames {
                 supplementalSlots == null
                         ? null
                         : new WholeStaffSlurRules.Page(gray, width, height);
+        int faintAttempts = 0;
         for (var staff : staffs) {
             if (staff.index() < 0 || staff.count() < 1 || staff.index() >= staff.count())
                 throw new IllegalArgumentException("Invalid physical staff identity");
@@ -224,6 +293,8 @@ final class PrintedSlurFrames {
                             : supplementalSlots.contains(tracks.size())
                                     ? optionalProof.prove(gray, width, height, staff)
                                     : null;
+            if (track == null && supplementalSlots == null && staff.count() == 1 && faintAttempts++ < 12)
+                track = singleLine(staff, heads) ? faintSolo(gray, original, labels, width, height, staff) : null;
             WholeStaffSlurRules.SoundingRegion sounding = null;
             if (track == null && optionalProof != null && supplementalSlots.contains(tracks.size())) {
                 var range = WholeStaffSlurRules.afterLeadingRest(staff, measures, width, height);

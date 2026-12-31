@@ -79,7 +79,7 @@ final class PrintedSlurRecognition {
                     PrintedSlurContext.geometryHeads(
                             score.notes(), score.measures(), width, height);
             var prepared =
-                    PrintedSlurFrames.prepare(gray, width, height, staffs, score.notes(), heads);
+                    PrintedSlurFrames.prepare(gray, width, height, staffs, score.notes(), heads, originalInk, labels);
             labels =
                     OmrScoreInterpreter.printedSlurLabels(
                             labels, gray, width, height, score.measures(), heads);
@@ -199,7 +199,7 @@ final class PrintedSlurRecognition {
                         pitches,
                         width,
                         height);
-        var prepared = PrintedSlurFrames.prepare(gray, width, height, staffs, score.notes(), heads);
+        var prepared = PrintedSlurFrames.prepare(gray, width, height, staffs, score.notes(), heads, originalInk, labels);
         var ties = retainedTies(score.notes(), written, heads);
         labels =
                 OmrScoreInterpreter.printedSlurLabels(
