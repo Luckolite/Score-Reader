@@ -775,4 +775,49 @@ public final class PrintedBeamCompletionTest {
         return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
                 .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8))).withBeamSource(beam);
     }
+
+    @Test
+    public void separatesOpposedRailsOnlyWhenBothAreClosed() {
+        for (boolean shared : List.of(false, true)) {
+            var ink = endpointInk();
+            for (int y = 110; y <= 160; y++) {
+                for (int x : new int[]{50, 92, 134}) Arrays.fill(ink, y * WIDTH + x - 1, y * WIDTH + x + 2, (byte)0);
+                if (y >= 154) Arrays.fill(ink, y * WIDTH + 50, y * WIDTH + 135, (byte)0);
+            }
+            if (shared) {
+                for (int y = 16; y <= 62; y++) Arrays.fill(ink, y * WIDTH + 64, y * WIDTH + 111, (byte)255);
+                for (int y = 62; y <= 110; y++) Arrays.fill(ink, y * WIDTH + 111, y * WIDTH + 114, (byte)0);
+            }
+            var score = opposedRailsFixture(shared);
+            var result = PrintedBeamCompletion.compoundRails(score, ink, ink.clone(), WIDTH, HEIGHT, STAFFS);
+            assertEquals(shared ? 2 : 3, result.beamSource().groups().size());
+            assertEquals(score, result.withBeamSource(score.beamSource()));
+            assertEquals(List.of(1, 1), result.beamSource().groups().get(1).bridges());
+            var broken = ink.clone();
+            for (int y = 16; y <= 22; y++) Arrays.fill(broken, y * WIDTH + 116, y * WIDTH + 147, (byte)255);
+            assertSame(score, PrintedBeamCompletion.compoundRails(score, ink, broken, WIDTH, HEIGHT, STAFFS));
+        }
+    }
+
+    private static ScorePageInterpretation opposedRailsFixture(boolean shared) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[]{60, 102, 144, 182, 222}) {
+            notes.add(new ScoreNoteEvent(0, x / (float) WIDTH, 0, 0, 1, 110f / HEIGHT,
+                    false, 0, 1, 2, 0, 1, 0, 0, 30).withStemDirection(shared && x == 102 ? 0 : -1));
+            if (x <= 144 && (!shared || x == 144))
+                notes.add(new ScoreNoteEvent(0, x / (float) WIDTH, 6, 0, 1, 62f / HEIGHT,
+                        false, 0, 1, 2, 0, 1, 0, 0, 30).withStemDirection(1));
+        }
+        var a = new ScoreBeamSource.Anchor(0, 0);
+        var b = new ScoreBeamSource.Anchor(0, 1);
+        var group = new ScoreBeamSource.Group("other", List.of(new ScoreBeamSource.Column(List.of(a)),
+                new ScoreBeamSource.Column(List.of(b))), List.of(1), List.of());
+        var origins = new ArrayList<Optional<ScoreBeamSource.Anchor>>();
+        while (origins.size() < notes.size() - 2) origins.add(Optional.empty());
+        origins.add(Optional.of(a));
+        origins.add(Optional.of(b));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8)))
+                .withBeamSource(new ScoreBeamSource(List.of(group), List.of(), origins));
+    }
 }

@@ -177,28 +177,7 @@ public final class PrintedNaturalHarmonicDetector {
                                 ScoreAnchor.fromComputedTiming(
                                         note.measureIndex(), onset, meter, score.measures().size());
                     }
-                    events.add(
-                            new ScoreExpressiveEvent(
-                                    id,
-                                    ScoreExpressiveEvent.Kind.NATURAL_HARMONIC,
-                                    java.util.Optional.ofNullable(anchor),
-                                    java.util.Optional.empty(),
-                                    meter == null
-                                            ? ScoreExpressiveEvent.Scope.UNRESOLVED
-                                            : ScoreExpressiveEvent.Scope.NOTE,
-                                    note.staffIndex(),
-                                    note.staffCount(),
-                                    java.util.Optional.of(owned.note().target()),
-                                    ScoreExpressiveEvent.Strength.UNSPECIFIED,
-                                    "",
-                                    List.of(
-                                            new ScoreExpressiveEvent.Evidence(
-                                                    ScoreNaturalHarmonicNotation.SOURCE,
-                                                    physicalPage,
-                                                    visualX,
-                                                    note.staffIndex(),
-                                                    note.staffCount(),
-                                                    "○"))));
+                    events.add(harmonic(note, owned.note().target(), visualX, physicalPage, anchor));
                 }
             }
             return events.size() == score.expressiveEvents().size()
@@ -208,6 +187,143 @@ public final class PrintedNaturalHarmonicDetector {
             // An exhausted or invalid local proof cannot emit a partial semantic interpretation.
             return score;
         }
+    }
+
+    private record OctaveRing(ScoreNoteEvent note, NaturalHarmonicRingProof.Ring ring, float rise, boolean readAsZero) {}
+
+    // Pale circles may close only at a lighter cutoff. Limit the second pass to
+    // contiguous beamed octave passages, independently of the page union budget.
+    static ScorePageInterpretation octaveRings(ScorePageInterpretation score, byte[] labels,
+            byte[] gray, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs,
+            List<PlayingTechniqueDetector.Word> words, int page) {
+        if (page < 0 || gray == null || labels == null || source == null || gray == source
+                || gray.length != (long) width * height || source.length != gray.length
+                || labels.length != gray.length || score.notes().size() > 4096 || words.size() > 10000) return score;
+        int count = 0;
+        for (var n : score.notes()) if (eligible(n)) count++;
+        if (count < 3 || count > 96) return score;
+        var events = new ArrayList<>(score.expressiveEvents());
+        var ids = new HashSet<String>();
+        for (var event : events) ids.add(event.eventId());
+        var budget = new NaturalHarmonicRingProof.Budget(12_000_000, 24 * 1024 * 1024);
+        var run = new ArrayList<OctaveRing>();
+        try {
+            for (var n : score.notes()) {
+                var candidate = eligible(n) ? octaveRing(score, n, labels, gray, source, width, height,
+                        staffs, words, budget) : null;
+                if (!run.isEmpty() && (candidate == null || n.measureIndex() != run.get(0).note.measureIndex()
+                        || Math.abs(candidate.rise - run.get(0).rise) > .23f
+                        || candidate.ring.centerX() <= run.get(run.size() - 1).ring.centerX())) {
+                    retainRun(run, events, ids, width, page);
+                    run.clear();
+                }
+                if (candidate != null) run.add(candidate);
+            }
+            retainRun(run, events, ids, width, page);
+        } catch (IllegalArgumentException boundedRefusal) {
+            return score;
+        }
+        return events.size() == score.expressiveEvents().size() ? score : score.withExpressiveEvents(events);
+    }
+
+    private static boolean eligible(ScoreNoteEvent n) {
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.staffCount() == 1 && n.octaveShift() > 0
+                && n.staffStep() >= 10 && n.stemDirection() == -1 && n.beamCount() > 0
+                && n.visualSize() == ScoreNoteEvent.VisualSize.FULL && n.harmonicSemitones() == 0
+                && n.openStringTouch() == null && !n.tiedFromPrevious()
+                && (n.articulations() & NoteOrnament.GRACE) == 0;
+    }
+
+    private static void retainRun(List<OctaveRing> run, List<ScoreExpressiveEvent> events,
+            Set<String> ids, int width, int page) {
+        if (run.size() < 3) return;
+        int high = Integer.MIN_VALUE, low = Integer.MAX_VALUE, aliases = 0;
+        for (var hit : run) {
+            if (hit.readAsZero && ++aliases > 1) return;
+            high = Math.max(high, hit.note.staffStep());
+            low = Math.min(low, hit.note.staffStep());
+        }
+        // Require the circles to follow a changing contour, not a row of text.
+        if (high - low < 2) return;
+        for (var hit : run) {
+            String target = ScoreNaturalHarmonicNotation.target(hit.note);
+            if (target == null || !ids.add("printed-natural-harmonic:" + target)) continue;
+            events.add(harmonic(hit.note, target, hit.ring.centerX() / width, page, null));
+        }
+    }
+
+    private static OctaveRing octaveRing(ScorePageInterpretation score, ScoreNoteEvent n, byte[] labels,
+            byte[] gray, byte[] source, int width, int height, List<PlayingTechniqueDetector.Staff> staffs,
+            List<PlayingTechniqueDetector.Word> words, NaturalHarmonicRingProof.Budget budget) {
+        if (n.measureIndex() < 0 || n.measureIndex() >= score.measures().size()) return null;
+        var bar = score.measures().get(n.measureIndex());
+        var staff = NaturalHarmonicStaffBinding.uniqueForMeasure(staffs, n.staffIndex(), n.staffCount(), bar, height);
+        if (staff == null) return null;
+        float g = staff.gap(), span = width * (bar.right() - bar.left());
+        float x = width * bar.left() + span * n.positionInMeasure(), y = height * n.pageY();
+        if (!(g >= 9 && g <= 32 && x > 1.5f * g && x < width - 1.5f * g
+                && y > 4.5f * g && y < height - 2.1f * g)) return null;
+        for (var other : score.notes())
+            if (other != n && n.measureIndex() == other.measureIndex()
+                    && Math.abs(other.positionInMeasure() - n.positionInMeasure()) * span <= .8f * g) return null;
+        int cx = Math.round(x), cy = Math.round(y);
+        int radius = Math.round(.28f * g);
+        for (int r = cy - radius; r <= cy + radius; r++)
+            for (int c = cx - radius; c <= cx + radius; c++) {
+                int p = r * width + c;
+                if (labels[p] != OmrMeasurePostProcessor.NOTEHEAD || (gray[p] & 255) >= 180
+                        || (source[p] & 255) >= 180) return null;
+            }
+        boolean shaft = false;
+        int length = Math.round(g * 1.5f);
+        for (int c = cx - Math.round(.75f * g); c <= cx - Math.round(.35f * g); c++) {
+            int dark = 0;
+            int start = (cy + Math.round(.45f * g)) * width + c;
+            for (int j = 0; j < length; j++) {
+                int p = start + j * width;
+                if ((gray[p] & 255) < 180 && (source[p] & 255) < 180) dark++;
+            }
+            if (dark >= length * .86f) shaft = true;
+        }
+        if (!shaft) return null;
+        var box = new NaturalHarmonicRingProof.Box(Math.round(x - 1.25f * g), Math.round(y - 4.3f * g),
+                Math.round(x + 1.25f * g), Math.round(y - 1.5f * g));
+        int min = Math.round(.75f * g), max = Math.round(1.4f * g);
+        var a = NaturalHarmonicRingProof.rings(gray, width, height, box, 220, min, max, budget);
+        var b = NaturalHarmonicRingProof.rings(source, width, height, box, 220, min, max, budget);
+        if (a.size() != 1 || b.size() != 1) return null;
+        var ring = a.get(0);
+        float rise = (y - ring.centerY()) / g;
+        if (rise < 2.35f || rise > 3.55f || Math.abs(ring.centerX() - x) > .22f * g
+                || Math.abs(ring.centerX() - b.get(0).centerX()) > .12f * g
+                || Math.abs(ring.centerY() - b.get(0).centerY()) > .12f * g
+                || Math.min(ring.counterPixels(), b.get(0).counterPixels()) < .14f * g * g) return null;
+        var bounds = ring.bounds();
+        boolean readAsZero = false;
+        for (var word : words)
+            if (bounds.left() <= word.right() * width && bounds.right() >= word.left() * width
+                    && bounds.top() <= word.bottom() * height && bounds.bottom() >= word.top() * height) {
+                // A single OCR zero may outline the very same closed ring. Other
+                // text, including any larger overlapping box, remains a veto.
+                if (readAsZero || !"0".equals(word.text())
+                        || Math.abs(bounds.left() - word.left() * width) > .2f * g
+                        || Math.abs(bounds.right() - word.right() * width) > .2f * g
+                        || Math.abs(bounds.top() - word.top() * height) > .2f * g
+                        || Math.abs(bounds.bottom() - word.bottom() * height) > .2f * g) return null;
+                readAsZero = true;
+            }
+        return new OctaveRing(n, ring, rise, readAsZero);
+    }
+
+    private static ScoreExpressiveEvent harmonic(ScoreNoteEvent note, String target, float visualX,
+            int page, ScoreAnchor anchor) {
+        return new ScoreExpressiveEvent("printed-natural-harmonic:" + target, ScoreExpressiveEvent.Kind.NATURAL_HARMONIC,
+                java.util.Optional.ofNullable(anchor), java.util.Optional.empty(),
+                anchor == null ? ScoreExpressiveEvent.Scope.UNRESOLVED : ScoreExpressiveEvent.Scope.NOTE,
+                note.staffIndex(), note.staffCount(), java.util.Optional.of(target),
+                ScoreExpressiveEvent.Strength.UNSPECIFIED, "",
+                List.of(new ScoreExpressiveEvent.Evidence(ScoreNaturalHarmonicNotation.SOURCE, page,
+                        visualX, note.staffIndex(), note.staffCount(), "\u25cb")));
     }
 
     private static int clamp(int value, int min, int max) {

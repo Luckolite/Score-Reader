@@ -1101,6 +1101,8 @@ public final class SheetInterpreter {
                             techniqueWords,
                             physicalPage,
                             Float.NaN);
+        finalInterpretation = PrintedNaturalHarmonicDetector.octaveRings(
+                finalInterpretation, labels, gray, annotationGray, width, height, staffs, techniqueWords, physicalPage);
         if (physicalPage >= 0)
             finalInterpretation =
                     PrintedFallOffDetector.apply(

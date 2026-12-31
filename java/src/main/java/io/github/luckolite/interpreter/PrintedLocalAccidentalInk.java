@@ -160,7 +160,9 @@ final class PrintedLocalAccidentalInk {
                         agree(raw, gray, width, height, x, y, gap, clearance, 1.95f, 1.05f, sign)
                         || agree(raw, gray, width, height, x, y, gap, clearance, 2.55f, .86f, sign)
                         || agree(raw, gray, width, height, x, y, gap, clearance, 1.75f, 1.08f, sign)
-                        || repeatedBeamedNatural(notes, owner, bar, raw, gray, width, x, y, gap);
+                        || repeatedBeamedNatural(notes, owner, bar, raw, gray, width, x, y, gap)
+                        || note.beamCount() > 0 && note.augmentationDots() == 0 && !note.tiedFromPrevious()
+                                && compactBeamedNatural(raw, gray, width, height, x, y, gap, clearance);
                 case ScoreNoteEvent.ACCIDENTAL_FLAT ->
                         agree(raw, gray, width, height, x, y, gap, clearance, 2.65f, .70f, sign)
                         || agree(raw, gray, width, height, x, y, gap, clearance, 1.95f, .70f, sign)
@@ -311,6 +313,29 @@ final class PrintedLocalAccidentalInk {
                             2.1f, 1.05f, sharp)) return true;
         }
         return false;
+    }
+
+    // Paper normalization can darken the counter between otherwise clear natural bars.
+    // Require the original asymmetric contour and both crossbars in the same prepared columns.
+    static boolean compactBeamedNatural(byte[] raw, byte[] gray, int width, int height,
+            float x, float y, float gap, float clearance) {
+        int left = Math.round(x - 1.72f * gap), right = Math.round(x - .96f * gap);
+        if (raw == gray || left < clearance || y < gap || y + gap >= height
+                || !OmrScoreInterpreter.provesBoundedNaturalInk(raw, width, height, x, y, gap, left, right))
+            return false;
+        int paired = 0;
+        for (int col = left; col <= right; col++) {
+            boolean upper = false, lower = false;
+            int center = Math.round(y);
+            for (int dy = Math.round(.28f * gap); dy <= .9f * gap; dy++) {
+                int a = (center - dy) * width + col, b = (center + dy) * width + col;
+                upper |= (raw[a] & 255) < 90 && (gray[a] & 255) < 90;
+                lower |= (raw[b] & 255) < 90 && (gray[b] & 255) < 90;
+            }
+            if (upper && lower && (raw[center * width + col] & 255) > 120
+                    && (gray[center * width + col] & 255) > 90) paired++;
+        }
+        return paired >= gap * .2f;
     }
 
     /** A ledger head can sit close to the natural's lower right spine. */

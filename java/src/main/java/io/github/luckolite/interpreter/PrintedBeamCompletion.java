@@ -1057,7 +1057,8 @@ final class PrintedBeamCompletion {
                     existing = owner;
                     used++;
                 }
-                if (conflict || dir == 0 || fresh == 0 || next + fresh > ScoreBeamSource.MAX_NOTES) continue;
+                if (dir == 0 || fresh == 0 || next + fresh > ScoreBeamSource.MAX_NOTES) continue;
+                if (conflict && fresh != beat.stream().mapToInt(List::size).sum()) continue;
                 if (existing >= 0) {
                     var prior = runs.get(existing).columns();
                     int offset = beat.get(0).containsAll(prior.get(0).owners()) ? 0 : 1;
@@ -1065,35 +1066,88 @@ final class PrintedBeamCompletion {
                             || !beat.get(offset).containsAll(prior.get(0).owners())
                             || !beat.get(offset + 1).containsAll(prior.get(1).owners())) continue;
                 }
-                if (!compoundRailInk(notes, beat, planes, bar, dir, gap)) continue;
-                String id = existing < 0 ? "compound-rail:" + page + ":" + beat.get(0).get(0) : groups.get(existing).id();
-                if (existing < 0 && !ids.add(id)) continue;
-                var complete = new ArrayList<ScoreBeamSource.Column>();
-                for (var c : beat) {
-                    var members = new ArrayList<ScoreBeamSource.Anchor>();
-                    for (int index : c) {
-                        var a = origins.get(index).orElse(null);
-                        if (a == null) {
-                            a = new ScoreBeamSource.Anchor(page, next++);
-                            origins.set(index, java.util.Optional.of(a));
-                        }
-                        members.add(a);
-                    }
-                    complete.add(new ScoreBeamSource.Column(members));
+                List<List<List<Integer>>> lanes;
+                if (conflict) {
+                    lanes = opposedCompoundRails(notes, beat, planes, bar, gap);
+                    if (lanes.isEmpty()) continue;
+                } else {
+                    if (!compoundRailInk(notes, beat, planes, bar, dir, gap)) continue;
+                    lanes = List.of(beat);
                 }
-                var g = new ScoreBeamSource.Group(id, complete, List.of(1, 1), List.of());
-                if (existing < 0) groups.add(g);
-                else groups.set(existing, g);
-                changed = true;
+                for (var lane : lanes) {
+                    String id = existing < 0 ? "compound-rail:" + page + ":" + lane.get(0).get(0) : groups.get(existing).id();
+                    if (existing < 0 && !ids.add(id)) continue;
+                    var complete = new ArrayList<ScoreBeamSource.Column>();
+                    for (var c : lane) {
+                        var members = new ArrayList<ScoreBeamSource.Anchor>();
+                        for (int index : c) {
+                            var a = origins.get(index).orElse(null);
+                            if (a == null) {
+                                a = new ScoreBeamSource.Anchor(page, next++);
+                                origins.set(index, java.util.Optional.of(a));
+                            }
+                            members.add(a);
+                        }
+                        complete.add(new ScoreBeamSource.Column(members));
+                    }
+                    var g = new ScoreBeamSource.Group(id, complete, List.of(1, 1), List.of());
+                    if (existing < 0) groups.add(g);
+                    else groups.set(existing, g);
+                    changed = true;
+                }
                 j += 2;
             }
         }
         return changed ? score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), origins)) : score;
     }
 
+    // Independent voices may converge on one written head partway through
+    // the beat. Keep that head with the continuous run. The shorter rail
+    // is evidence of a second shaft, not a second performed attack.
+    private static List<List<List<Integer>>> opposedCompoundRails(List<ScoreNoteEvent> notes,
+            List<List<Integer>> beat, Planes p, MeasureRegion bar, float gap) {
+        var upper = new ArrayList<List<Integer>>();
+        var lower = new ArrayList<List<Integer>>();
+        int shared = -1;
+        for (var c : beat) {
+            if (c.size() > 2) return List.of();
+            var up = new ArrayList<Integer>();
+            var down = new ArrayList<Integer>();
+            for (int i : c) {
+                var n = notes.get(i);
+                if (n.stemDirection() == 0) {
+                    if (c.size() != 1 || shared != -1) return List.of();
+                    shared = upper.size();
+                }
+                if (n.stemDirection() >= 0) up.add(i);
+                if (n.stemDirection() <= 0) down.add(i);
+            }
+            if (!up.isEmpty() && !down.isEmpty() && c.size() == 2) {
+                var high = notes.get(up.get(0));
+                var low = notes.get(down.get(0));
+                if (high.staffStep() <= low.staffStep() || high.pageY() >= low.pageY()) return List.of();
+            }
+            upper.add(up);
+            lower.add(down);
+        }
+        if (lower.stream().anyMatch(List::isEmpty)) return List.of();
+        boolean inset = shared == 1 && upper.get(0).isEmpty() && upper.get(2).size() == 1;
+        if (!inset && (shared != -1 || upper.stream().anyMatch(c -> c.size() != 1))) return List.of();
+        var top = inset ? upper.subList(1, 3) : upper;
+        if (!compoundRailInk(notes, top, p, bar, 1, gap)
+                || !compoundRailInk(notes, lower, p, bar, -1, gap, upper)) return List.of();
+        return inset ? List.of(lower) : List.of(lower, upper);
+    }
+
     private static boolean compoundRailInk(List<ScoreNoteEvent> notes, List<List<Integer>> columns,
             Planes p, MeasureRegion bar, int dir, float gap) {
+        return compoundRailInk(notes, columns, p, bar, dir, gap, null);
+    }
+
+    private static boolean compoundRailInk(List<ScoreNoteEvent> notes, List<List<Integer>> columns,
+            Planes p, MeasureRegion bar, int dir, float gap, List<List<Integer>> upper) {
         Tip first = null, prior = null;
+        int slot = 0;
         for (var c : columns) {
             float x = (bar.left() + (bar.right() - bar.left()) * notes.get(c.get(0)).positionInMeasure()) * p.width;
             float low = p.height, high = 0;
@@ -1104,6 +1158,16 @@ final class PrintedBeamCompletion {
             }
             var a = tip(p.prepared, p, x, low, high, dir, gap, true, false);
             var b = tip(p.raw, p, x, low, high, dir, gap, true, false);
+            if (upper != null) {
+                var other = upper.get(slot++);
+                // A displaced second can put the lower stem on the far side of the detector center.
+                if ((a == null || b == null) && other.size() == 1 && c.size() == 1
+                        && notes.get(other.get(0)).staffStep() == notes.get(c.get(0)).staffStep() + 1) {
+                    float center = x + 1.15f * gap;
+                    a = tip(p.prepared, p, center, low, high, dir, gap, true, false);
+                    b = tip(p.raw, p, center, low, high, dir, gap, true, false);
+                }
+            }
             if ((a == null || b == null) && c.size() > 1) {
                 // Seconds can be snapped to the shared shaft instead of the head center.
                 boolean second = false;
