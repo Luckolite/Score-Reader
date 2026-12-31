@@ -59,7 +59,8 @@ public class BeamedFlatBowlTest {
         Object head = make("Component", 180, 88, 108, 58, 74, 98f, 65f);
         var m =
                 OmrScoreInterpreter.class.getDeclaredMethod(
-                        "flatBowlUnderBeamedStem",
+                        "flatBowlWithCrossingInk",
+                        byte[].class,
                         byte[].class,
                         byte[].class,
                         int.class,
@@ -68,7 +69,7 @@ public class BeamedFlatBowlTest {
                         head.getClass(),
                         float.class);
         m.setAccessible(true);
-        return (boolean) m.invoke(null, labels, gray, W, H, candidates, head, 18f);
+        return (boolean) m.invoke(null, labels, gray, gray, W, H, candidates, head, 18f);
     }
 
     @Test

@@ -111,4 +111,32 @@ public class BlurredFlatRecoveryTest {
         detect();
         assertArrayEquals(before, gray);
     }
+
+    @Test public void clippedBowlNeedsOnePrintedPoleEndingAtTheBowl() throws Exception {
+        byte[] labels = new byte[W*H];
+        Arrays.fill(gray,(byte)143);
+        ink(30,33,34,60,22);
+        ink(30,42,45,47,22);
+        ink(40,42,48,53,22);
+        ink(35,41,54,56,22);
+        ink(32,38,57,58,22);
+        for (int y=39;y<=64;y++) for (int x=30;x<=42;x++)
+            if ((gray[y*W+x]&255)<100) labels[y*W+x]=3;
+        var seed = make("Component",105,30,42,39,64,35f,51f);
+        var head = make("Component",160,48,64,45,59,55f,52f);
+        var signs = List.of(make("AccidentalCandidate",seed,(byte)3));
+        var m = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+                .filter(x -> x.getName().equals("flatBowlWithCrossingInk")).findFirst().orElseThrow();
+        m.setAccessible(true);
+        assertTrue((boolean)m.invoke(null,labels,gray,gray.clone(),W,H,signs,head,16f));
+        assertFalse((boolean)m.invoke(null,labels,gray,gray,W,H,signs,head,16f));
+        byte[] faded = gray.clone();
+        for (int y=34;y<=44;y++) Arrays.fill(faded,y*W+30,y*W+34,(byte)143);
+        assertFalse((boolean)m.invoke(null,labels,gray,faded,W,H,signs,head,16f));
+        ink(30,33,59,74,22);
+        assertFalse((boolean)m.invoke(null,labels,gray,gray.clone(),W,H,signs,head,16f));
+        ink(30,33,61,74,143);
+        ink(40,42,32,51,22);
+        assertFalse((boolean)m.invoke(null,labels,gray,gray.clone(),W,H,signs,head,16f));
+    }
 }

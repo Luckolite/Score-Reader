@@ -4630,8 +4630,8 @@ final class OmrScoreInterpreter {
                                 head,
                                 accidentalGap)) writtenAccidental = ScoreNoteEvent.ACCIDENTAL_FLAT;
                 if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
-                        && flatBowlUnderBeamedStem(
-                                labels, gray, width, height, localAccidentals, head, accidentalGap))
+                        && flatBowlWithCrossingInk(
+                                labels, gray, annotationGray, width, height, localAccidentals, head, accidentalGap))
                     writtenAccidental = ScoreNoteEvent.ACCIDENTAL_FLAT;
                 if (!typedStackedAccidental
                         && (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
@@ -5506,7 +5506,7 @@ final class OmrScoreInterpreter {
                     ? new DetectedNote(note.event.withBeamAndStem(2, note.event.stemDirection()),
                             note.head, note.staffGap)
                     : note);
-        removeRuleForzando(detected, gray, annotationGray, width, height);
+        removeSustainedRuleAliases(detected, gray, annotationGray, width, height);
         removeOpeningHeaderFragments(detected, measures, staffs, annotationGray == null ? gray : annotationGray,
                 width, height);
         removeOwnedSharpFragments(detected, writtenAccidentalChoices, labels, gray, width);
@@ -14239,9 +14239,9 @@ final class OmrScoreInterpreter {
                         head.centerX, head.centerY + .25f * staff.gap, staff.gap, 1);
     }
 
-    // A stemless filled spot below a sustained attack can be a letter on
+    // A stemless filled spot below a sustained attack can be a letter or ink fleck on
     // the bottom rule. Never use an isolated duration conflict as proof.
-    private static void removeRuleForzando(List<DetectedNote> notes, byte[] gray, byte[] source,
+    private static void removeSustainedRuleAliases(List<DetectedNote> notes, byte[] gray, byte[] source,
             int width, int height) {
         if (gray == source || !sameRaster(gray, source)) return;
         var aliases = new ArrayList<DetectedNote>();
@@ -14249,8 +14249,11 @@ final class OmrScoreInterpreter {
             var e = z.event;
             if (!unmarkedSpot(e) || e.staffStep() < -1 || e.staffStep() > 0) continue;
             float x = z.head.centerX, y = z.head.centerY, g = z.staffGap;
-            if (!PrintedForzando.acrossRule(gray, width, height, x, y, g)
-                    || !PrintedForzando.acrossRule(source, width, height, x, y, g)) continue;
+            boolean letter = PrintedForzando.acrossRule(gray, width, height, x, y, g)
+                    && PrintedForzando.acrossRule(source, width, height, x, y, g);
+            if (!letter && (e.staffStep() != -1
+                    || !RepeatedQuarterRestTurns.pairedRuleFlecks(gray, source, width, height, x, y, g)))
+                continue;
             DetectedNote whole = null, foot = null;
             boolean conflict = false;
             for (var n : notes) {
@@ -14261,7 +14264,7 @@ final class OmrScoreInterpreter {
                         && n.event.stemDirection() == 0 && n.event.beamCount() == 0
                         && n.event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
                         && Math.abs(dx) < g && dy < -3 * g) whole = n;
-                else if (foot == null && unmarkedSpot(n.event)
+                else if (letter && foot == null && unmarkedSpot(n.event)
                         && dx > 1.25f * g && dx < 2.3f * g && dy > .45f * g && dy < 1.35f * g)
                     foot = n;
                 else {
@@ -37382,6 +37385,28 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // The lower head of a chord may leave too little shaft below it for
+    // ordinary stem detection. Trace the full downstem from the upper head.
+    private static boolean shortChordDownstem(byte[] gray, byte[] raw, int w, int h,
+            Component head, List<Component> heads, float gap) {
+        if (heads == null || gray == raw || !sameRaster(gray,raw) || gap < 10 || gap > 26
+                || head.area < .60f*gap*gap || !bareOutsideTip(gray,raw,w,h,head,gap,1)) return false;
+        for (var upper : heads) {
+            if (Math.abs(upper.centerX-head.centerX) > .28f*gap || upper.area < .60f*gap*gap
+                    || head.centerY-upper.centerY < 1.5f*gap || head.centerY-upper.centerY > 2.5f*gap)
+                continue;
+            int[] shaft = attachedRawStem(gray,w,h,upper,gap);
+            if (shaft != null && shaft[2] == 1 && shaft[1]-head.centerY >= 1.7f*gap
+                    && shaft[1]-head.centerY <= 2.7f*gap && head.centerX-shaft[0] >= .25f*gap
+                    && head.centerX-shaft[0] <= .95f*gap
+                    && shaftBetween(gray,w,h,upper,head,shaft[0],gap)
+                    // Shaded paper can be darker than the fixed shaft threshold.
+                    && ShadedLedgerRule.shaftBetween(raw,w,shaft[0],upper.centerY+.52f*gap,
+                            head.centerY-.50f*gap,gap,.75f)) return true;
+        }
+        return false;
+    }
+
     private static int refineStemBeams(int count, boolean unpitched, Staff staff, Staff rhythmStaff,
             int upperStep, boolean splitHalf, byte[] gray, byte[] raw, int w, int h,
             Component head, List<Component> heads, float gap) {
@@ -37392,6 +37417,8 @@ final class OmrScoreInterpreter {
             if (count == 3 && hasThinThirdRail(gray, raw, w, h, head, heads, gap)) return 2;
             if (count == 1 && shortBareOpposedDownstem(gray, raw, w, h, head, rhythmStaff, heads)) return 0;
         }
+        if (!splitHalf && count == 1 && staff.count == 2 && staff.index == 0
+                && shortChordDownstem(gray,raw,w,h,head,heads,gap)) return 0;
         if (!splitHalf && staff.count == 2 && staff.index == 0 && upperStep == 12 && count > 0
                 && StaffLocalRules.bareCompactUpstem(gray, raw, w, h,
                         Math.round(head.centerX), Math.round(head.centerY), gap)) return 0;
@@ -62551,10 +62578,59 @@ final class OmrScoreInterpreter {
                 || recoverFlatFromBowl(gray, width, height, candidates, head, gap, 235);
     }
 
-    /** A semantic flat bowl can share its upper raw stroke with the stem of a beamed note above. */
-    private static boolean flatBowlUnderBeamedStem(
+    // A crossing rule can join the semantic bowl to the barline. Retain the
+    // labelled bowl and restore only a continuous, independently visible pole.
+    private static boolean ruledFlatBowl(byte[] labels, byte[] plane, int w, int h,
+            Component box, float y, float gap) {
+        if (gap < 10 || gap > 26 || box.minX < 2 || box.maxX+2 >= w
+                || box.minY < 2 || box.maxY+2 >= h || y < 2.5f*gap || y+1.5f*gap >= h || y-box.minY > .82f*gap
+                || box.maxY-y < .4f*gap || box.maxY-y > .96f*gap) return false;
+        int cut = signCut(plane,w,box,.46f);
+        if (cut < 0) return false;
+        int left = box.minX, right = box.maxX;
+        int top = Math.round(y-1.35f*gap), last = Math.round(y-.65f*gap);
+        int width = right-left+1, height = box.maxY-top+1;
+        int split = left + Math.round(width*.43f);
+        int sole = 0;
+        for (int row = top; row <= last; row++) {
+            if (grayInk(plane,w,left,split,row,row,cut) >= 2
+                    && grayInk(plane,w,split+1,right,row,row,cut) == 0) sole++;
+        }
+        if (sole < .45f*gap) return false;
+        int poles = 0;
+        byte[] ink = new byte[width*height];
+        for (int x = left; x <= right; x++) {
+            int upper = 0, lower = 0;
+            for (int row = Math.round(y-2.25f*gap); row <= y-1.65f*gap; row++)
+                if ((plane[row*w+x]&255) < cut) upper++;
+            for (int row = Math.round(y+.96f*gap); row <= y+1.28f*gap; row++)
+                if ((plane[row*w+x]&255) < cut) lower++;
+            if (upper > .21f*gap || lower > .20f*gap) return false;
+            int span = 0;
+            if (x <= split)
+                for (int row = top; row <= Math.round(y-.2f*gap); row++)
+                    if ((plane[row*w+x]&255) < cut) span++;
+            boolean pole = span >= .99f*gap;
+            if (pole) poles++;
+            for (int row = top; row <= box.maxY; row++) {
+                int i = row*w+x;
+                if ((pole || labels[i] == OmrMeasurePostProcessor.CLEF_OR_KEY) && (plane[i]&255) < cut)
+                    ink[(row-top)*width+x-left] = OmrMeasurePostProcessor.SYMBOL;
+            }
+        }
+        if (poles < 2 || poles > .42f*gap) return false;
+        var body = retainSeedConnectedInk(ink,width,height,box,left,top);
+        if (body == null) return false;
+        var sign = new AccidentalCandidate(body,OmrMeasurePostProcessor.SYMBOL);
+        return isFlatGlyph(ink,width,height,sign,gap)
+                && !isNaturalGlyph(ink,width,height,sign,gap) && !isSharpGlyph(ink,width,height,sign,gap)
+                && Math.abs(top+flatPitchCenter(ink,width,sign,gap)-y) < .32f*gap;
+    }
+
+    /** A flat may retain only its bowl when the pole crosses a rule or a beamed stem. */
+    private static boolean flatBowlWithCrossingInk(
             byte[] labels,
-            byte[] gray,
+            byte[] gray, byte[] original,
             int width,
             int height,
             List<AccidentalCandidate> candidates,
@@ -62570,8 +62646,14 @@ final class OmrScoreInterpreter {
                     || bowlWidth < gap * .7f
                     || bowlWidth > gap * 1.1f
                     || bowlHeight < Math.round(gap * 1.1f)
-                    || bowlHeight > Math.round(gap * 1.5f)
+                    || bowlHeight > Math.round(gap * 1.8f)
                     || Math.abs(c.centerY - head.centerY) > gap * .25f) continue;
+            if (original != gray && sameRaster(gray,original)
+                    && !isSharpGlyph(labels,width,height,seed,gap)
+                    && !isNaturalGlyph(labels,width,height,seed,gap)
+                    && ruledFlatBowl(labels,gray,width,height,c,head.centerY,gap)
+                    && ruledFlatBowl(labels,original,width,height,c,head.centerY,gap)) return true;
+            if (bowlHeight > Math.round(gap * 1.5f)) continue;
             int stemInk = 0, beamInk = 0;
             int xLeft = Math.max(0, c.minX),
                     xRight = Math.min(width - 1, c.minX + Math.max(2, Math.round(gap * .2f)));
@@ -65478,7 +65560,7 @@ final class OmrScoreInterpreter {
         // A broad head can have ordinary ink clearance but a distant centroid.
         // Accept the extra reach only with a close edge and a stable two-plane sharp.
         boolean wide = head.centerX - glyph.maxX > gap * 1.35f;
-        if (wide && (head.minX - glyph.maxX > gap * .85f || head.minX <= glyph.maxX
+        if (wide && (head.minX - glyph.maxX > Math.round(gap * .85f) || head.minX <= glyph.maxX
                 || Math.abs(head.centerY - glyph.centerY) > gap * .25f)) return null;
         int cut = signCut(gray, width, glyph), rawCut = signCut(original, width, glyph);
         if (cut < 0 || rawCut < 0) return null;
@@ -66058,7 +66140,10 @@ final class OmrScoreInterpreter {
             }
             // Optical recovery never competes with a recognized accidental or resolves a tie.
             if (registered != null) {
-                if (recovered != null) disputed = true;
+                // A connected component can reach us from two candidate lists.
+                // Only distinct evidence can conflict with an optical reading.
+                if (recovered != null && (!candidate.equals(recovered) || accidental != recoveredSign))
+                    disputed = true;
                 recovered = candidate;
                 recoveredSign = accidental;
                 continue;

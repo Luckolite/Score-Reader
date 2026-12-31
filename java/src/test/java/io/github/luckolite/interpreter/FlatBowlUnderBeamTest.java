@@ -38,11 +38,11 @@ public class FlatBowlUnderBeamTest {
         Object head = make("Component", 120, 91, 110, 93, 107, 100f, 100f);
         var method =
                 Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
-                        .filter(m -> m.getName().equals("flatBowlUnderBeamedStem"))
+                        .filter(m -> m.getName().equals("flatBowlWithCrossingInk"))
                         .findFirst()
                         .orElseThrow();
         method.setAccessible(true);
-        return (boolean) method.invoke(null, labels, gray, W, H, List.of(glyph), head, 16f);
+        return (boolean) method.invoke(null, labels, gray, gray, W, H, List.of(glyph), head, 16f);
     }
 
     private void flat() {

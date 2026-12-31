@@ -210,6 +210,28 @@ final class RepeatedQuarterRestTurns {
 
     // A small, shaftless patch touching the last line may survive as a
     // separate attack. A conventional oval or an isolated dot is not enough.
+    // A stain hanging from the last rule can taper to a point alongside a
+    // detached fleck. Require both silhouettes on the same rows in both planes.
+    static boolean pairedRuleFlecks(byte[] gray, byte[] raw, int w, int h, float x, float y, float gap) {
+        if (!hangingSpeck(gray, raw, w, h, x, y, gap)) return false;
+        int cx = Math.round(x), cy = Math.round(y);
+        int reach = Math.round(1.72f*gap), tip = Math.round(.5f*gap), rows = 0;
+        for (int dy = 0; dy <= .86f*gap; dy++) {
+            int at = (cy+dy)*w + cx, left = 0, center = 0;
+            for (int dx = -reach; dx <= gap; dx++) {
+                if ((gray[at+dx]&255) >= 145 || (raw[at+dx]&255) >= 105) continue;
+                if (dx <= -.8f*gap) left++;
+                else if (Math.abs(dx) <= tip || dy < .32f*gap) center++;
+                else return false;
+            }
+            if (dy == 0 && (center < .55f*gap || center > 1.07f*gap)) return false;
+            if (left > 0 && (dy < .25f*gap || left > .65f*gap)) return false;
+            if (dy >= .32f*gap && left >= .16f*gap && center > 0 && center <= .42f*gap)
+                rows++;
+        }
+        return rows >= 2;
+    }
+
     static boolean hangingSpeck(byte[] gray, byte[] raw, int w, int h, float x, float y, float gap) {
         if (gray == null || raw == null || gray == raw || gray.length != (long)w*h
                 || raw.length != gray.length || !Float.isFinite(x+y+gap) || gap < 10 || gap > 27

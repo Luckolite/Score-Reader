@@ -241,4 +241,29 @@ public class ConfirmedCurvedPitchTest {
                 HEAD_X,BOTTOM-4*GAP,BOTTOM,GAP,new int[]{HEAD_X-9,BOTTOM,1}, false);
     }
 
+
+    @Test public void compactChordConfusionNeedsShaftContactAndBareOuterFlanks() {
+        byte[] ink = new byte[WIDTH*HEIGHT], mask = new byte[ink.length];
+        Arrays.fill(ink, (byte)245);
+        int x = HEAD_X - 9, y = BOTTOM - 4*GAP;
+        for (int i = 0; i < 5; i++) {
+            int row = (BOTTOM - i*GAP)*WIDTH;
+            Arrays.fill(ink, row-WIDTH, row+2*WIDTH, (byte)22);
+        }
+        for (int row = y; row <= BOTTOM; row++) ink[row*WIDTH+x] = 15;
+        for (int row = BOTTOM-9; row < BOTTOM; row++)
+            Arrays.fill(mask,row*WIDTH+x+1,row*WIDTH+x+7,OmrMeasurePostProcessor.SYMBOL);
+        int[] stem = {x,BOTTOM,1};
+        assertFalse(StaffLocalRules.ruleOnlyDownstem(mask,ink,ink.clone(),WIDTH,HEIGHT,
+                HEAD_X,y,BOTTOM,GAP,stem,true));
+        for (int row = BOTTOM-9; row < BOTTOM; row++) mask[row*WIDTH+x] = OmrMeasurePostProcessor.SYMBOL;
+        assertFalse(StaffLocalRules.ruleOnlyDownstem(mask,ink,ink.clone(),WIDTH,HEIGHT,
+                HEAD_X,y,BOTTOM,GAP,stem,false));
+        assertTrue(StaffLocalRules.ruleOnlyDownstem(mask,ink,ink.clone(),WIDTH,HEIGHT,
+                HEAD_X,y,BOTTOM,GAP,stem,true));
+        for (int row = BOTTOM-7; row <= BOTTOM; row++)
+            Arrays.fill(ink,row*WIDTH+x,row*WIDTH+x+2*GAP,(byte)18);
+        assertFalse(StaffLocalRules.ruleOnlyDownstem(mask,ink,ink.clone(),WIDTH,HEIGHT,
+                HEAD_X,y,BOTTOM,GAP,stem,true));
+    }
 }

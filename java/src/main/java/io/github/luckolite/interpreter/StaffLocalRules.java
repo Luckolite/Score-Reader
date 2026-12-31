@@ -1382,10 +1382,15 @@ final class StaffLocalRules {
         int shaft = stem[0], tip = stem[1];
         int symbols = 0;
         int offset = Math.round(.65f*gap);
+        // A compact chord can merge a short symbol patch into its shaft.
+        // Require contact at the shaft and still check both outer flanks.
+        int shoulder = Math.round(.35f*gap);
         for (int row = tip - Math.round(1.8f*gap); row <= tip+.5f*gap; row++) {
             int i = row*w+shaft;
             if (labels[i-offset] == OmrMeasurePostProcessor.SYMBOL
-                    || labels[i+offset] == OmrMeasurePostProcessor.SYMBOL) symbols++;
+                    || labels[i+offset] == OmrMeasurePostProcessor.SYMBOL
+                    || closeChord && labels[i] == OmrMeasurePostProcessor.SYMBOL
+                            && labels[i+shoulder] == OmrMeasurePostProcessor.SYMBOL) symbols++;
         }
         boolean displaced = symbols < .2f*gap;
         if (displaced && tip-floor < .6f*gap) return false;

@@ -130,4 +130,33 @@ public class OpposingVoiceStemTest {
         Arrays.fill(gray,40*w+95,40*w+122,(byte)20);
         assertEquals(false,check.invoke(null,gray,gray.clone(),w,h,parts,staff));
     }
+
+    @Test public void aShortChordTailNeedsOneContinuousDownstemAndAFreeTip() throws Exception {
+        Arrays.fill(gray, (byte)255);
+        var make = type.getDeclaredConstructors()[0];
+        make.setAccessible(true);
+        var bottom = make.newInstance(220,90,110,115,129,100f,122f);
+        var staff = new OmrScoreInterpreter.Staff(66,130,16);
+        staff.count = 2;
+        staff.index = 0;
+        for (int y : new int[]{90,122})
+            for (int j = y-7; j <= y+7; j++) Arrays.fill(gray,j*w+90,j*w+111,(byte)10);
+        shaft(91,90,154);
+        var refine = OmrScoreInterpreter.class.getDeclaredMethod("refineStemBeams",
+                int.class, boolean.class, staff.getClass(), staff.getClass(), int.class, boolean.class,
+                byte[].class, byte[].class, int.class, int.class, type, List.class, float.class);
+        refine.setAccessible(true);
+        var pair = List.of(upper,bottom);
+        assertEquals(0,refine.invoke(null,1,false,staff,staff,0,false,gray,gray.clone(),
+                w,h,bottom,pair,16f));
+        assertEquals(1,refine.invoke(null,1,false,staff,staff,0,false,gray,gray.clone(),
+                w,h,bottom,List.of(bottom),16f));
+        var broken = gray.clone();
+        for (int j = 101; j <= 109; j++) broken[j*w+91] = (byte)255;
+        assertEquals(1,refine.invoke(null,1,false,staff,staff,0,false,gray,broken,
+                w,h,bottom,pair,16f));
+        for (int j = 148; j <= 154; j++) Arrays.fill(gray,j*w+91,j*w+110,(byte)18);
+        assertEquals(1,refine.invoke(null,1,false,staff,staff,0,false,gray,gray.clone(),
+                w,h,bottom,pair,16f));
+    }
 }

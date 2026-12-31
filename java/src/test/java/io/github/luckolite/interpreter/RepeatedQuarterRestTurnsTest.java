@@ -151,4 +151,27 @@ public class RepeatedQuarterRestTurnsTest {
             Arrays.fill(prepared, row*w+x-8, row*w+x+9, (byte) 48);
         assertFalse(RepeatedQuarterRestTurns.offsetTurn(prepared, raw, w, h, x, y, 16));
     }
+
+    @Test public void ruleStainNeedsAnIndependentFleckBesideItsNarrowTip() {
+        int w = 160, h = 200;
+        byte[] ink = new byte[w*h];
+        Arrays.fill(ink, (byte) 232);
+        for (int y = 64; y <= 128; y += 16)
+            for (int dy = -1; dy <= 1; dy++)
+                Arrays.fill(ink, (y+dy)*w+24, (y+dy)*w+135, (byte) 50);
+        for (int y = 130; y <= 144; y++)
+            Arrays.fill(ink, y*w+74, y*w+87, (byte) 64);
+        byte[] clean = ink.clone();
+        for (int y = 141; y <= 144; y++)
+            Arrays.fill(ink, y*w+57, y*w+62, (byte) 64);
+        assertFalse(RepeatedQuarterRestTurns.pairedRuleFlecks(ink, ink.clone(), w,h,80,134,16));
+        for (int y = 139; y <= 144; y++) {
+            Arrays.fill(ink, y*w+74, y*w+87, (byte) 232);
+            Arrays.fill(ink, y*w+79, y*w+83, (byte) 64);
+        }
+        assertTrue(RepeatedQuarterRestTurns.pairedRuleFlecks(ink, ink.clone(), w,h,80,134,16));
+        assertFalse(RepeatedQuarterRestTurns.pairedRuleFlecks(ink, clean, w,h,80,134,16));
+        for (int y = 130; y <= 165; y++) ink[y*w+81] = 30;
+        assertFalse(RepeatedQuarterRestTurns.pairedRuleFlecks(ink, ink.clone(), w,h,80,134,16));
+    }
 }

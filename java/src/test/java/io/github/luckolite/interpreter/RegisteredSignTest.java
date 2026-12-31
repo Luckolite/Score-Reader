@@ -82,7 +82,41 @@ public final class RegisteredSignTest {
         assertNull(probe(true, false, false, 51f));
     }
 
+    @Test public void duplicateOpticalCandidateIsStillOneSign() throws Exception {
+        probe(true, false, false, 42f);
+        // The segmentation fills the counters but both rasters keep them open.
+        for (int y = 8; y < 37; y++) {
+            int skew = Math.round((22 - y) * .15f);
+            for (int x = 4; x < 11; x++) labels[(20 + y) * W + 40 + x + skew] = 3;
+        }
+        int left = W, right = 0, area = 0;
+        for (int i = 0; i < labels.length; i++) if (labels[i] == 3) {
+            left = Math.min(left, i % W);
+            right = Math.max(right, i % W);
+            area++;
+        }
+        var component = constructor("Component");
+        var candidate = constructor("AccidentalCandidate");
+        Object glyph = component.newInstance(area, left, right, 20, 64, 47f, 42f);
+        Object note = component.newInstance(170, right + 12, right + 30, 35, 49, right + 21f, 42f);
+        Object first = candidate.newInstance(glyph, (byte) 3);
+        Object duplicate = candidate.newInstance(component.newInstance(area, left, right, 20, 64, 47f, 42f), (byte) 3);
+        Object distinct = candidate.newInstance(component.newInstance(area, left, right, 20, 64, 48f, 42f), (byte) 3);
+        var choose = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+                .filter(m -> m.getName().equals("chooseWrittenAccidental") && m.getParameterCount() == 10)
+                .findFirst().orElseThrow();
+        choose.setAccessible(true);
+        for (var signs : java.util.List.of(java.util.List.of(first), java.util.List.of(first, duplicate),
+                java.util.List.of(first, distinct, duplicate))) {
+            Object result = choose.invoke(null, labels, W, H, signs, note, 15f,
+                    java.util.List.of(note), prepared, java.util.Map.of(), original);
+            assertEquals(signs.size() == 3 ? ScoreNoteEvent.ACCIDENTAL_FROM_KEY : ScoreNoteEvent.ACCIDENTAL_SHARP,
+                    accidental(result));
+        }
+    }
+
     @Test public void closeInkCanOwnAStrongSharpEvenWhenTheCentroidIsDistant() throws Exception {
+        assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, accidental(probe(true, false, false, 42f, 10)));
         assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, accidental(probe(true, false, false, 42f, 9)));
         assertNull(probe(true, false, false, 42f, 11));
         assertNull(probe(false, false, false, 42f, 9));
