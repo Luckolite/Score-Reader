@@ -264,4 +264,40 @@ final class BeamOccludedNatural {
                 || labels[i - 1] == OmrMeasurePostProcessor.CLEF_OR_KEY
                 || labels[i + 1] == OmrMeasurePostProcessor.CLEF_OR_KEY;
     }
+
+    // When the natural touches a downstem its mask can be as wide as a sharp.
+    // Locate both offset tips inside the sign instead of using the mask's right edge.
+    static boolean joinedNatural(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int left, int head, float y, float gap) {
+        if (labels == null || gray == null || raw == null || gray == raw
+                || labels.length != (long) w * h || gray.length != labels.length || raw.length != labels.length
+                || !(gap >= 10 && gap <= 26 && y >= gap * 1.6f && y < h - 1.6f * gap)
+                || left < 1 || head >= w || head - left < gap * .88f || head - left > gap * 1.3f) return false;
+        for (int a = left; a <= left + gap * .26f; a++)
+            for (int b = a + Math.round(gap * .48f); b <= a + gap * .72f && b <= head - gap * .22f; b++) {
+                if (head - b > gap * .5f) continue;
+                if (joinedPoles(labels, gray, w, a, b, y, gap)
+                        && joinedPoles(labels, raw, w, a, b, y, gap)) return true;
+            }
+        return false;
+    }
+
+    private static boolean joinedPoles(byte[] labels, byte[] ink, int w, int a, int b, float y, float gap) {
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int longPole = sign < 0 ? a : b, shortPole = sign < 0 ? b : a;
+            int tips = 0, bars = 0;
+            for (int i = 0; i < 6; i++) {
+                int row = Math.round(y + sign * gap * (1.18f + i * .04f)) * w;
+                int dark = ink[row + longPole] & 255;
+                if (signInk(labels, row + longPole) && dark < 140
+                        && (ink[row + shortPole] & 255) > dark + 65) tips++;
+                row = Math.round(y + sign * gap * (.28f + i * .06f)) * w;
+                int hits = 0;
+                for (int x = a; x <= b; x++) if ((ink[row+x] & 255) < 135) hits++;
+                if (hits >= (b - a + 1) * .84f) bars++;
+            }
+            if (tips < 4 || bars < 3) return false;
+        }
+        return true;
+    }
 }

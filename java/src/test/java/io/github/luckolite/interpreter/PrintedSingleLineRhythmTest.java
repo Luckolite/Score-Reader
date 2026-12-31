@@ -220,6 +220,45 @@ public final class PrintedSingleLineRhythmTest {
                 .withStemDirection(stem);
     }
 
+    @Test
+    public void flaggedThirdNeedsBothCoresFlagAndSeparateRails() {
+        var high = chordHead(55, 72, 7, 2, 0, -1)
+                .withArticulations(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH);
+        var a = chordHead(133, 82, 6, 3, 0, -1);
+        var b = chordHead(188, 82, 6, 2, 0, -1);
+        var end = chordHead(241, 82, 6, 0, 0, -1);
+        var page = page(List.of(high, a, b, end)).withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+        var ink = blank();
+        fill(ink, 41, 44, 72, 145);
+        fill(ink, 43, 66, 65, 79);
+        fill(ink, 121, 176, 136, 145);
+        fill(ink, 121, 176, 152, 161);
+        fill(ink, 60, 64, 107, 125);
+        assertSame(page, apply(page, ink));
+        var missing = ink.clone();
+        fill(ink, 43, 66, 85, 99);
+        assertSame(page, PrintedSingleLineRhythm.apply(page, ink, missing, WIDTH, HEIGHT));
+        var result = apply(page, ink);
+        assertEquals(5, result.notes().size());
+        assertEquals(5, result.notes().get(1).staffStep());
+        assertEquals(0, result.notes().get(0).articulations());
+        assertEquals(1, result.notes().get(0).beamCount());
+        assertEquals(2, result.notes().get(2).beamCount());
+        assertSame(result, apply(result, ink));
+        assertEquals(result.notes(), apply(page.withMeterChanges(List.of()), ink).notes());
+        var triple = page.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+        assertSame(triple, apply(triple, ink));
+        var low = chordHead(52, 92, 5, 0, 0, 1);
+        var opposed = page(List.of(high, low, a, b, end)).withMeterChanges(page.meterChanges());
+        assertSame(opposed, apply(opposed, ink));
+        var shared = page(List.of(low.withStemDirection(-1), high, a, b, end))
+                .withMeterChanges(page.meterChanges());
+        var pair = apply(shared, ink).notes();
+        assertEquals(pair.get(0).positionInMeasure(), pair.get(1).positionInMeasure(), 1e-6);
+        for (int y = 152; y <= 161; y++) Arrays.fill(ink, y * WIDTH, (y + 1) * WIDTH, (byte) 255);
+        assertSame(page, apply(page, ink));
+    }
+
     private static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] ink) {
         return PrintedSingleLineRhythm.apply(score, ink, ink.clone(), WIDTH, HEIGHT);
     }

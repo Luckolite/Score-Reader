@@ -180,11 +180,104 @@ final class PrintedSingleLineRhythm {
         return true;
     }
 
+    // A full-size chord on a flagged stem can lose its lower head to the flag,
+    // or be mistaken for a grace note. Require both head interiors and a
+    // separate pair of sixteenths before counting this as one full beat.
+    private boolean flaggedThird(List<ScoreNoteEvent> row, List<Integer> owners) {
+        int count = row.size() - 3;
+        if (count < 1 || count > 2 || !quarter(row.get(count + 2))) return false;
+        var a = row.get(count);
+        var b = row.get(count + 1);
+        if (a.beamCount() != 2 && b.beamCount() != 2 || a.beamCount() < 1 || b.beamCount() < 1
+                || x(b) - x(a) < 1.4f * gap || x(b) - x(a) > 4f * gap
+                || Math.abs(y(a) - y(b)) > .5f * gap || x(row.get(count + 2)) - x(b) < 1.35f * gap)
+            return false;
+        for (int i = 0; i < row.size(); i++) {
+            var n = row.get(i);
+            if (n.augmentationDots() != 0 || i < count + 2 && n.stemDirection() != -1
+                    || i >= count && (n.articulations() & NoteOrnament.GRACE) != 0) return false;
+        }
+        var top = row.get(0);
+        var low = count == 1 ? null : row.get(1);
+        if (low != null && top.staffStep() < low.staffStep()) {
+            top = low;
+            low = row.get(0);
+        }
+        if ((top.staffStep() & 1) == 0 || x(a) - x(top) < 2f * gap
+                || top.beamCount() != 1 && (top.articulations() & NoteOrnament.GRACE) == 0
+                || low != null && (top.staffStep() - low.staffStep() != 2
+                || Math.abs(x(low) - x(top)) > .33f * gap || Math.abs(y(low) - y(top) - gap) > .25f * gap))
+            return false;
+        if (low != null && low.beamCount() == 1 && top.beamCount() == 1
+                && ((low.articulations() | top.articulations()) & NoteOrnament.GRACE) == 0
+                && a.beamCount() == 2 && b.beamCount() == 2) return false;
+        float cx = x(top), cy = y(top);
+        if (!fullCore(cx, cy) || !fullCore(low == null ? cx : x(low), cy + gap)
+                || !downFlag(cx, cy) || !lowerRails(a, b)) return false;
+        if (low == null) {
+            row.add(1, attack(top, cx, top.staffStep() - 2, 1, 0, -1, 0));
+            owners.add(1, -1);
+        }
+        for (int i = 0; i < 4; i++) {
+            var n = row.get(i);
+            var next = n.withBeamAndStem(i < 2 ? 1 : 2, -1, 0);
+            if (i < 2) next = next.withPositionInMeasure(top.positionInMeasure())
+                    .withArticulations(n.articulations() & ~(NoteOrnament.GRACE | NoteOrnament.GRACE_SLASH));
+            row.set(i, next);
+        }
+        return true;
+    }
+
+    private boolean fullCore(float x, float y) {
+        int hits = 0;
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++)
+            if (dark(x + i * .15f * gap, y + j * .12f * gap)) hits++;
+        return hits >= 17;
+    }
+
+    private boolean downFlag(float x, float y) {
+        for (int dx = 4; dx <= 9; dx++) {
+            float stem = x - dx * .1f * gap;
+            int hits = 0, holes = 0;
+            for (int i = 0; i <= 24; i++)
+                if (dark(stem, y + i * .125f * gap)) hits++;
+            if (hits < 21) continue;
+            for (int i = 0; i < 6; i++) {
+                float yy = y + (1.8f + .08f * i) * gap;
+                if (dark(stem + .42f * gap, yy)) continue;
+                for (int j = 7; j <= 12; j++) if (dark(stem + .1f * j * gap, yy)) {
+                    holes++;
+                    break;
+                }
+            }
+            if (holes >= 4) return true;
+        }
+        return false;
+    }
+
+    private boolean lowerRails(ScoreNoteEvent a, ScoreNoteEvent b) {
+        for (int start = 23; start <= 35; start++) for (int offset = 7; offset <= 10; offset++) {
+            int hits = 0, holes = 0;
+            for (int i = 0; i < 9; i++) {
+                float f = i / 8f;
+                float xx = x(a) - .3f * gap + f * (x(b) - x(a) - .6f * gap);
+                float yy = y(a) + f * (y(b) - y(a)) + start * .1f * gap;
+                float end = yy + offset * .1f * gap;
+                if (dark(xx, yy - .1f * gap) && dark(xx, yy + .1f * gap)
+                        && dark(xx, end - .1f * gap) && dark(xx, end + .1f * gap)) hits++;
+                if (!dark(xx, (yy + end) * .5f)) holes++;
+            }
+            if (hits >= 7 && holes >= 4) return true;
+        }
+        return false;
+    }
+
     private boolean repair(List<ScoreNoteEvent> row, List<Integer> owners,
             double expected, double actual, double silence, List<ScoreRestEvent> rests) {
         var first = row.get(0);
         var last = row.get(row.size() - 1);
         if (silence == 0 && (expected == 0 || expected == 2) && row.size() == 4 && dottedDyads(row)) return true;
+        if (silence == 0 && (expected == 0 || expected == 2) && flaggedThird(row, owners)) return true;
         if (silence == 0 && expected == 4 && row.size() == 2 && first.beamCount() == 0
                 && first.unbeamedDurationBeats() == 4 && first.augmentationDots() == 0
                 && last.positionInMeasure() == 1 && last.stemDirection() == 0

@@ -139,4 +139,42 @@ public class NarrowBassClefTest {
         assertEquals(2,splitOpening(true,false,.04f).size());
         assertEquals(2,splitOpening(true,true,.22f).size());
     }
+
+    private boolean attacksOwnInk(boolean bar, boolean through, int dx, int measure) throws Exception {
+        int w = 300;
+        var gray = new byte[w * 210];
+        Arrays.fill(gray, (byte) 255);
+        var staff = construct("Staff", 80f, 144f, 16f);
+        var owners = java.lang.reflect.Array.newInstance(staff.getClass(), 2);
+        for (int i = 0; i < 2; i++) java.lang.reflect.Array.set(owners, i, staff);
+        var box = bar ? construct("Component", 145, 145, 155, 80, 144, 150f, 112f)
+                : construct("Component", 315, 137, 163, 80, 126, 150f, 103f);
+        rect(gray, w, 1, 149, 80, 2, through ? 88 : 32);
+        var notes = new java.util.ArrayList<Object>();
+        for (int i = 0; i < 2; i++) {
+            int x = (bar ? 130 + i * 40 : 140) + i * dx;
+            int y = bar ? 120 : 136 + i * 32;
+            var head = construct("Component", 180, x - 10, x + 10, y - 7, y + 7, (float) x, (float) y);
+            rect(gray, w, 1, x - 10, y - 7, 21, 15);
+            var event = new ScoreNoteEvent(i * measure, .5f, (144 - y) / 8, 0, 1, y / 210f, false, 0, bar ? 1 : 0);
+            notes.add(construct("DetectedNote", event, head, 16f));
+        }
+        var check = OmrScoreInterpreter.class.getDeclaredMethod(bar ? "crowdedClefBar" : "chordOwnsSplitCurl",
+                box.getClass(), staff.getClass(), java.util.List.class, owners.getClass(), byte[].class, int.class);
+        check.setAccessible(true);
+        return (boolean) check.invoke(null, box, staff, notes, owners, gray, w);
+    }
+
+    @Test public void aDividedCurlNeedsInkIndependentOfTheChordStem() throws Exception {
+        assertTrue(attacksOwnInk(false, true, 0, 0));
+        assertFalse(attacksOwnInk(false, false, 0, 0));
+        assertFalse(attacksOwnInk(false, true, 16, 0));
+    }
+
+    @Test public void aNarrowBarCannotBorrowBowlsAcrossTwoBeamedAttacks() throws Exception {
+        assertTrue(attacksOwnInk(true, true, 0, 1));
+        assertFalse(attacksOwnInk(true, false, 0, 1));
+        assertFalse(attacksOwnInk(true, true, 16, 1));
+        assertFalse(attacksOwnInk(true, true, 0, 0));
+    }
 }

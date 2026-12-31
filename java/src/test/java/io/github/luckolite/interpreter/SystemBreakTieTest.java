@@ -109,4 +109,27 @@ public class SystemBreakTieTest {
         assertArrayEquals(l, labels);
         assertArrayEquals(g, gray);
     }
+
+    private boolean shortExit(boolean bar, boolean bow, boolean returnTip, boolean moreStaff) {
+        Arrays.fill(gray, (byte) 255);
+        int x = 640, y = 138, edge = 682;
+        for (int row = 90; row <= 154; row += 16)
+            for (int col = 560; col <= (moreStaff ? 730 : edge); col++) ink(col, row, 4);
+        if (bar) for (int row = 90; row <= 154; row++) ink(edge, row, 1);
+        for (int col = x + 16; col <= (returnTip ? edge + 9 : edge); col++) {
+            float t = (col - x - 16) / 36f;
+            int row = y - Math.round(6 + (bow ? 24 * t * (1 - t) : 0));
+            ink(col, row, 5);
+            ink(col, row + 1, 5);
+        }
+        return VerifiedStaffTieRidge.overFinalBar(gray, W, H, x, y, 16, 2);
+    }
+
+    @Test public void aShortTieCanReturnBeyondTheSystemBar() {
+        assertTrue(shortExit(true, true, true, false));
+        assertFalse(shortExit(false, true, true, false));
+        assertFalse(shortExit(true, false, true, false));
+        assertFalse(shortExit(true, true, false, false));
+        assertFalse(shortExit(true, true, true, true));
+    }
 }

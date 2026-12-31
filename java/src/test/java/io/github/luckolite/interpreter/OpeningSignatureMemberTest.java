@@ -51,4 +51,24 @@ public class OpeningSignatureMemberTest {
         assertTrue(member(-2, -1, 15, -24, false));
         assertTrue(member(3, 1, 16, -32, false));
     }
+
+    @Test public void isolatedFlatRequiresTheClefAndMatchingKey() throws Exception {
+        Class<?> root = OmrScoreInterpreter.class;
+        Class<?> component = Class.forName(root.getName() + "$Component");
+        Class<?> staff = Class.forName(root.getName() + "$Staff");
+        var glyph = component.getDeclaredConstructor(int.class, int.class, int.class, int.class,
+                int.class, float.class, float.class);
+        var frame = staff.getDeclaredConstructor(float.class, float.class, float.class);
+        var method = root.getDeclaredMethod("firstFlatAfterClef", component, staff, float.class,
+                int.class, List.class, int.class, List.class, List.class);
+        for (var object : List.of(glyph, frame, method)) object.setAccessible(true);
+        var clef = glyph.newInstance(460, 20, 68, 18, 140, 44f, 80f);
+        var sign = glyph.newInstance(170, 75, 90, 54, 92, 82f, 74f);
+        var bar = new MeasureRegion(.5f, .95f, .1f, .9f);
+        var line = frame.newInstance(48f, 112f, 16f);
+        var key = List.of(new ScoreKeyChange(0, -1));
+        assertTrue((Boolean) method.invoke(null, sign, line, 16f, 0, List.of(bar), 160, key, List.of(clef)));
+        assertFalse((Boolean) method.invoke(null, sign, line, 16f, 0, List.of(bar), 160, key, List.of()));
+        assertFalse((Boolean) method.invoke(null, sign, line, 16f, 0, List.of(bar), 160, List.of(), List.of(clef)));
+    }
 }

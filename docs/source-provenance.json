@@ -1814,6 +1814,61 @@
     }
   },
   "files": {
+    "SystemBreakTieTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord.",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SystemBreakTieTest.java",
+      "source_sha256": "0ec30d52a61996f10c5cfeb05951512eb29519d4c2694b03bb32db538f4bcd2d",
+      "source_normalized_sha256": "0ec30d52a61996f10c5cfeb05951512eb29519d4c2694b03bb32db538f4bcd2d",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SystemBreakTieTest.java",
+      "standalone_sha256": "2ac2f48d46c995a2b5baf4ab07f2aa426a573a632f830a7775fee02b5115efde",
+      "standalone_normalized_sha256": "2ac2f48d46c995a2b5baf4ab07f2aa426a573a632f830a7775fee02b5115efde"
+    },
+    "StackedFlecksTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord.",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StackedFlecksTest.java",
+      "source_sha256": "204e8394a598146060f2e40e18f5e1efb8dca44f01ad47edd1aeda420ba27463",
+      "source_normalized_sha256": "204e8394a598146060f2e40e18f5e1efb8dca44f01ad47edd1aeda420ba27463",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StackedFlecksTest.java",
+      "standalone_sha256": "f8ce8da8e50c0a10d0d3cd06d0310e5179ca9cecc2ef236e69eb8dbbb3da16d8",
+      "standalone_normalized_sha256": "f8ce8da8e50c0a10d0d3cd06d0310e5179ca9cecc2ef236e69eb8dbbb3da16d8"
+    },
+    "NarrowBassClefTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord.",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/NarrowBassClefTest.java",
+      "source_sha256": "23af3c7d6a547fd07bb6c97d338a31988f56036d3341426a198d22374f739d54",
+      "source_normalized_sha256": "23af3c7d6a547fd07bb6c97d338a31988f56036d3341426a198d22374f739d54",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/NarrowBassClefTest.java",
+      "standalone_sha256": "5649b0700be385da084fb424af60442f51076cd0fb0c9e9f300fb405f2b98e3a",
+      "standalone_normalized_sha256": "5649b0700be385da084fb424af60442f51076cd0fb0c9e9f300fb405f2b98e3a"
+    },
+    "LowerSpaceOctaveTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord.",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LowerSpaceOctaveTest.java",
+      "source_sha256": "2ffd00ae9acf6474e998c3e6a9c1d896a502ad4d556a867ba5053c3db076930d",
+      "source_normalized_sha256": "2ffd00ae9acf6474e998c3e6a9c1d896a502ad4d556a867ba5053c3db076930d",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LowerSpaceOctaveTest.java",
+      "standalone_sha256": "4028b3d3bb59e8105d1a205ff15161017cbb9bc28efc178d25f6c0e03fe18bd4",
+      "standalone_normalized_sha256": "4028b3d3bb59e8105d1a205ff15161017cbb9bc28efc178d25f6c0e03fe18bd4"
+    },
+    "CaptionFragmentTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord.",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CaptionFragmentTest.java",
+      "source_sha256": "5770d2171272d6ec8dde7aa6ad1b4534409fa8bb0b65cc79520deaf076a84e06",
+      "source_normalized_sha256": "5770d2171272d6ec8dde7aa6ad1b4534409fa8bb0b65cc79520deaf076a84e06",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CaptionFragmentTest.java",
+      "standalone_sha256": "f38163436f6a8025aab26002cc95768d40357a57f061a31dc5af827bdf4524c1",
+      "standalone_normalized_sha256": "f38163436f6a8025aab26002cc95768d40357a57f061a31dc5af827bdf4524c1"
+    },
     "ScoreDynamicContinuationTest.java": {
       "license": "Apache-2.0",
       "review_note": "Confirm continuous shaft ownership across inclined staves and carry shared caption evidence through MusicXML projection.",
@@ -2462,13 +2517,14 @@
     "ThinThirdRailTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check the interior rest against opening spacing and validate isolated flags, shared rails, ledger pitches, clipped hollow heads, opening clefs and rest bulbs against both rasters. Verify accidental shafts, exposed ledger ends and beam tips independently. Check thin staff rules and staccato ownership on double beams. Separate closing bars, signature ink and rests from head masks before assigning rhythms.",
-      "reviewed_app_commit": "118040e561f8d7eb338ff5c71ab47eb721d3cf77",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ThinThirdRailTest.java",
-      "source_sha256": "812954bfc9a2ea963488bc022831096af3127f04819f829aa5301f032be68563",
-      "source_normalized_sha256": "812954bfc9a2ea963488bc022831096af3127f04819f829aa5301f032be68563",
+      "source_sha256": "81905e48a01a8e0f79d40f335f7c16c41985e9773dc12d0bd7b44ef9120dfde4",
+      "source_normalized_sha256": "81905e48a01a8e0f79d40f335f7c16c41985e9773dc12d0bd7b44ef9120dfde4",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ThinThirdRailTest.java",
-      "standalone_sha256": "6b07ee86b8680fb0a42844d09e10179f887903fa3dfca888ffde813595b66903",
-      "standalone_normalized_sha256": "6b07ee86b8680fb0a42844d09e10179f887903fa3dfca888ffde813595b66903"
+      "standalone_sha256": "c6a9cad0551d6da9ee28690738516f8edac916b86796ef2d8f1222c9b3f76617",
+      "standalone_normalized_sha256": "c6a9cad0551d6da9ee28690738516f8edac916b86796ef2d8f1222c9b3f76617",
+      "solo_geometry_and_rhythm_review": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord."
     },
     "SlopingBeamPairTest.java": {
       "license": "Apache-2.0",
@@ -2485,13 +2541,14 @@
     "RuledNaturalTest.java": {
       "license": "Apache-2.0",
       "review_note": "Recover a natural sign crossing a beam only when both raster planes support the upright strokes.",
-      "reviewed_app_commit": "334dd6ea1a44fff0fe449dba6b5e2b6e18dd4b91",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RuledNaturalTest.java",
-      "source_sha256": "49bdbc25166f5e2eb034654c577b5207cf1349e7b1243c8f4bc3de8fdf720f54",
-      "source_normalized_sha256": "49bdbc25166f5e2eb034654c577b5207cf1349e7b1243c8f4bc3de8fdf720f54",
+      "source_sha256": "2e39302b741fa91103503b779df2c077e48c8bd6b363af637a90020d54ed58f2",
+      "source_normalized_sha256": "2e39302b741fa91103503b779df2c077e48c8bd6b363af637a90020d54ed58f2",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RuledNaturalTest.java",
-      "standalone_sha256": "53abd4cd559937fea77250ad7438eb0980dd05dafb04dd2a287b38dab8e0e168",
-      "standalone_normalized_sha256": "53abd4cd559937fea77250ad7438eb0980dd05dafb04dd2a287b38dab8e0e168"
+      "standalone_sha256": "710b45ebf8ae119ce89ed65759e19e52b5013d6f48a9c9bf4d1cff86e2b9d812",
+      "standalone_normalized_sha256": "710b45ebf8ae119ce89ed65759e19e52b5013d6f48a9c9bf4d1cff86e2b9d812",
+      "solo_geometry_and_rhythm_review": "Separate a key flat from note accidentals and verify offset natural tips beside a downstem."
     },
     "RegisteredOpeningFrameTest.java": {
       "license": "Apache-2.0",
@@ -5515,16 +5572,17 @@
     },
     "OpeningSignatureMemberTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningSignatureMemberTest.java",
-      "source_sha256": "a6dd3b7b5977566237969d2bf50d3e49e6c94dd9174f4cac46d2080b1b987b0d",
-      "source_normalized_sha256": "a6dd3b7b5977566237969d2bf50d3e49e6c94dd9174f4cac46d2080b1b987b0d",
+      "source_sha256": "d5dd3ea53e80e184a1fe254746c764cc7db24a0fd32e4689497978b086923c77",
+      "source_normalized_sha256": "d5dd3ea53e80e184a1fe254746c764cc7db24a0fd32e4689497978b086923c77",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningSignatureMemberTest.java",
-      "standalone_sha256": "3ea89b0f07fe7c480196f1aee03675be06e32eeda54b84662514e6f2de965d85",
-      "standalone_normalized_sha256": "3ea89b0f07fe7c480196f1aee03675be06e32eeda54b84662514e6f2de965d85",
+      "standalone_sha256": "1ffa21a12bf239e7d643b11978567f3c9aee612ec3940bc4e25c196becf2621b",
+      "standalone_normalized_sha256": "1ffa21a12bf239e7d643b11978567f3c9aee612ec3940bc4e25c196becf2621b",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "6b7c13a730b77ad77ec8ee6557310d22ff997cfd",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
-      "review_note": "Matched synthetic regression and negative controls in the two readers."
+      "review_note": "Matched synthetic regression and negative controls in the two readers.",
+      "solo_geometry_and_rhythm_review": "Separate a key flat from note accidentals and verify offset natural tips beside a downstem."
     },
     "PrintedNaturalStrokesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedNaturalStrokesTest.java",
@@ -7217,19 +7275,20 @@
     },
     "BeamOccludedNatural.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamOccludedNatural.java",
-      "source_sha256": "033dbd5a885b7c598e7fb829806ec99b7ef97a5cde19e386021d970144939e66",
-      "reviewed_app_commit": "334dd6ea1a44fff0fe449dba6b5e2b6e18dd4b91",
-      "source_normalized_sha256": "033dbd5a885b7c598e7fb829806ec99b7ef97a5cde19e386021d970144939e66",
+      "source_sha256": "74d8197092b47e6b516d41c41a077d9aebe104d828ff3098edfb946d62837613",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "source_normalized_sha256": "74d8197092b47e6b516d41c41a077d9aebe104d828ff3098edfb946d62837613",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/BeamOccludedNatural.java",
       "prior_note_natural_bridge_review": {
         "reviewed_app_commit": "fe613325afe04800491fac71727ad0f9f814133c",
         "scope": "Prior-note natural recognition proves both crossbars and the descender. The legacy beam witness continues to use its existing proof.",
         "shared_source_sha256": "d1451f256d27ddb832b9494919188bf4fbafc9d8874ee93492a8347b98c0a927"
       },
-      "standalone_sha256": "b1353ab323de1cd9c93955b8b3b04f1f90c8def1f5e703d0ef709cfe8b93abc5",
-      "standalone_normalized_sha256": "b1353ab323de1cd9c93955b8b3b04f1f90c8def1f5e703d0ef709cfe8b93abc5",
+      "standalone_sha256": "fb99ef0ee77245552ddcc90019b28b8315897aa305e5636182ead07a3acb44e7",
+      "standalone_normalized_sha256": "fb99ef0ee77245552ddcc90019b28b8315897aa305e5636182ead07a3acb44e7",
       "review_note": "Shared faded natural evidence for staff lines and spaces.",
-      "opening_frame_review": "Recover a natural sign crossing a beam only when both raster planes support the upright strokes."
+      "opening_frame_review": "Recover a natural sign crossing a beam only when both raster planes support the upright strokes.",
+      "solo_geometry_and_rhythm_review": "Separate a key flat from note accidentals and verify offset natural tips beside a downstem."
     },
     "BeamOccludedStaffPhase.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/BeamOccludedStaffPhase.java",
@@ -11765,15 +11824,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "0d5e54d8a9dc5f556f40a8ab1f0a20c80928a6b71f4786ff6392d722da2b0c25",
+      "source_sha256": "deec9230658bdcd7bab143426468b06cf8fdaea58b7f0084bfea6036c4708573",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "0d5e54d8a9dc5f556f40a8ab1f0a20c80928a6b71f4786ff6392d722da2b0c25",
+      "source_normalized_sha256": "deec9230658bdcd7bab143426468b06cf8fdaea58b7f0084bfea6036c4708573",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "f65ce16a4d5cee2f191c46686001056edf59b6b4cf73fb19f3ab94330ca18153",
+      "standalone_sha256": "812d6819890ac770a4ccd6af1c5065adb375c439ab9e07d3ed2cc57d7eefe882",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "515e31553b8cde70b626b8433724cc7a5260bdb5",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11784,7 +11843,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "f65ce16a4d5cee2f191c46686001056edf59b6b4cf73fb19f3ab94330ca18153",
+      "standalone_normalized_sha256": "812d6819890ac770a4ccd6af1c5065adb375c439ab9e07d3ed2cc57d7eefe882",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -12097,7 +12156,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Keep opposing stem evidence separate and follow printed curves and markings on tilted pages."
+      "solo_geometry_and_rhythm_review": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -18479,14 +18538,14 @@
     },
     "VerifiedStaffTieRidge.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/VerifiedStaffTieRidge.java",
-      "reviewed_app_commit": "872547cbc6d69919caa9cbb33ffcd959f5c8f9f3",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
       "review_note": "Original-pixel returning contours use independently verified physical frames and actual endpoints; connected opposite closed bodies veto false ties, including controlled complementary system bows. Original Apache-2.0 procedural positive/rejection controls; exact package/diagnostics-adapter token parity and existing JDK/interpreter dependencies only. No private source fixtures, model weights or record layouts are added.",
-      "source_sha256": "1d39adb5ee78cbb2dd8495cd4265c02ece1f5d31a83a355e91fa7e9a3496ec63",
-      "source_normalized_sha256": "1d39adb5ee78cbb2dd8495cd4265c02ece1f5d31a83a355e91fa7e9a3496ec63",
+      "source_sha256": "7965c674e65adc5e72492288e63a233947c42339a8f5131e0d439898919b9e87",
+      "source_normalized_sha256": "7965c674e65adc5e72492288e63a233947c42339a8f5131e0d439898919b9e87",
       "scoped_reviewed_app_commit": "0a805317ca2c737cba57a2596680cadfabc0627f",
       "reviewed_source_state": "Frozen recognition20 app source; reviewed standalone adaptation and original procedural controls.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/VerifiedStaffTieRidge.java",
-      "standalone_normalized_sha256": "697bbd2d05ae505dd593f20dda9a7ab9300a56174de32c6f7555c8541b113659",
+      "standalone_normalized_sha256": "cc8259a57ceabafe57e7a7061ee0b7a4fd27fe45774eb28c5d2dbb943fbbb03b",
       "baseline_source_reconciliation": {
         "public_commit": "96cdc043633ad40293379bb8692ee18691195b36",
         "public_blob": "6316eb111de3ef02b8529d6cde8481a511fea7e8",
@@ -18496,7 +18555,9 @@
         "matching_class_sha256": {
           "com/musicsheets/app/pdf/VerifiedStaffTieRidge.class": "c01c76e059b2640ad956c7f3e859e14a2532dd58a7afcba97e2010ade81fb2ec"
         }
-      }
+      },
+      "standalone_sha256": "cc8259a57ceabafe57e7a7061ee0b7a4fd27fe45774eb28c5d2dbb943fbbb03b",
+      "solo_geometry_and_rhythm_review": "Require a bowed outgoing tie across the final rule and matching incoming ink."
     },
     "WaveGlissDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/WaveGlissDetector.java",
@@ -24815,12 +24876,12 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedSingleLineRhythm.java",
       "license": "Apache-2.0",
       "rhythm_figure_review": "Checks duration outliers in single-line bars against the original and prepared rasters.",
-      "source_sha256": "496d778d3c2ca0bfa359968cdbbea4019d310852b824e300ef5fe72a7cbf5996",
-      "source_normalized_sha256": "496d778d3c2ca0bfa359968cdbbea4019d310852b824e300ef5fe72a7cbf5996",
-      "standalone_sha256": "11816a189606ad3152461d1f9e5252338f567732496d43508b884394017d7b78",
-      "standalone_normalized_sha256": "11816a189606ad3152461d1f9e5252338f567732496d43508b884394017d7b78",
-      "reviewed_app_commit": "0320231df7357e6e0065dbf807738b27706b171f",
-      "solo_geometry_and_rhythm_review": "Check joined curls and local paper contrast before navigation and preserve shared timing on slanted chords."
+      "source_sha256": "06f7cf4056e3b711b5dae7c9483c9fec7a0c0306e3f700123c915a948157d578",
+      "source_normalized_sha256": "06f7cf4056e3b711b5dae7c9483c9fec7a0c0306e3f700123c915a948157d578",
+      "standalone_sha256": "e455f31581dc948e1378ba1a97ba7a32981cb1a097aa4bb55e7c8d31f49adab6",
+      "standalone_normalized_sha256": "e455f31581dc948e1378ba1a97ba7a32981cb1a097aa4bb55e7c8d31f49adab6",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "solo_geometry_and_rhythm_review": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord."
     },
     "PrintedTupletGroups.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTupletGroups.java",
@@ -24849,12 +24910,12 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedSingleLineRhythmTest.java",
       "license": "Apache-2.0",
       "rhythm_figure_review": "Procedural tests of rhythmic values, noteheads, beams and false attacks.",
-      "source_sha256": "767982a52b8dbccfa2130a6c41a98790499c66077e64f9528a742cf00dafdf94",
-      "source_normalized_sha256": "767982a52b8dbccfa2130a6c41a98790499c66077e64f9528a742cf00dafdf94",
-      "standalone_sha256": "5e871a483d43307b615013e35bb5beeb067891fad3adc39548a174b9ca901b25",
-      "standalone_normalized_sha256": "5e871a483d43307b615013e35bb5beeb067891fad3adc39548a174b9ca901b25",
-      "reviewed_app_commit": "0320231df7357e6e0065dbf807738b27706b171f",
-      "solo_geometry_and_rhythm_review": "Check joined curls and local paper contrast before navigation and preserve shared timing on slanted chords."
+      "source_sha256": "b88353502f58bb14aa940637fc7d72a4e51df354aba0d1ff0c16d4b54b3b518e",
+      "source_normalized_sha256": "b88353502f58bb14aa940637fc7d72a4e51df354aba0d1ff0c16d4b54b3b518e",
+      "standalone_sha256": "634539081c2e59a04ecf7298dc8269dbf957218e315bf485dd0b7e8e46a066af",
+      "standalone_normalized_sha256": "634539081c2e59a04ecf7298dc8269dbf957218e315bf485dd0b7e8e46a066af",
+      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "solo_geometry_and_rhythm_review": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord."
     },
     "PrintedTupletGroupsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedTupletGroupsTest.java",

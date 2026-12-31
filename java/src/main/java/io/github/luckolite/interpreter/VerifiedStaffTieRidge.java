@@ -77,6 +77,60 @@ final class VerifiedStaffTieRidge {
         return false;
     }
 
+    /**
+     * At the end of a system the flag and the last bar can hide both shoulders
+     * of a short upper bow. Verify the crest inside the staff, then its falling
+     * tip in the clear margin. Caller must prove the incoming curve separately.
+     */
+    static boolean overFinalBar(byte[] gray, int width, int height, float x, float y, float gap, int step) {
+        if (!(gap >= 8 && gap <= 64) || step < 0 || step > 6 || (step & 1) != 0
+                || gray == null || gray.length != (long) width * height) return false;
+        int bottom = Math.round(y + .5f * step * gap), top = bottom - Math.round(4 * gap);
+        if (top < 0 || y < gap || bottom >= height || x < 0 || x + 5 * gap >= width) return false;
+        int bar = -1, best = 0;
+        for (int col = Math.round(x + 2.1f * gap); col <= x + 3.45f * gap; col++) {
+            int count = 0;
+            for (int row = top; row <= bottom; row++)
+                if ((gray[row * width + col] & 255) < 165) count++;
+            if (count > best) {
+                best = count;
+                bar = col;
+            }
+        }
+        if (best < .8f * (bottom - top + 1)) return false;
+        int first = Math.round(x + 1.05f * gap);
+        int last = bar + Math.round(gap * .5f);
+        float crest = 0, tip = 0;
+        int clear = 0, inside = 0;
+        for (int col = first; col <= last; col++) {
+            float t = (col - first) / (float) (last - first);
+            float center = y - gap * (.36f + 1.44f * t * (1 - t));
+            int dark = 256, peak = -1;
+            for (int row = Math.round(center - .17f * gap); row <= Math.round(center + .17f * gap); row++) {
+                int value = gray[row * width + col] & 255;
+                if (value < dark) {
+                    dark = value;
+                    peak = row;
+                }
+            }
+            if (dark > 185) return false;
+            if (t > .28f && t < .65f && col < bar - .25f * gap) {
+                inside++;
+                crest += y - peak;
+                if ((gray[Math.round(y - .34f * gap) * width + col] & 255) > dark + 55) clear++;
+            }
+            if (col == last) tip = y - peak;
+        }
+        if (inside < 3 || clear < inside * .7f || crest / inside - tip < .12f * gap) return false;
+        int tailInk = 0;
+        for (int row = top; row <= bottom; row++) {
+            if ((gray[row * width + last] & 255) < 185) tailInk++;
+            if ((gray[row * width + bar + Math.round(1.25f * gap)] & 255) < 175) return false;
+        }
+        return tailInk <= gap * .5f;
+    }
+
+
     static boolean provedSystemEnd(
             byte[] labels,
             byte[] gray,

@@ -52,4 +52,22 @@ public final class RuledNaturalTest {
         for (int i = 38; i <= 51; i++) Arrays.fill(mask, i*W+28, i*W+34, (byte)0);
         assertFalse(proved());
     }
+
+    @Test public void joinedStemNeedsBothOffsetTipsInEachPlane() {
+        byte[] ink = new byte[W*H];
+        Arrays.fill(ink, (byte) 215);
+        Arrays.fill(mask, (byte) 0);
+        for (int y = 30; y <= 70; y++) for (int x = 20; x <= 30; x++) {
+            if (x <= 22 && y <= 59 || x >= 28 && y >= 41 || Math.abs(y - 50) <= 9) {
+                mask[y*W+x] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+                ink[y*W+x] = 30;
+            }
+        }
+        assertTrue(BeamOccludedNatural.joinedNatural(mask, ink, ink.clone(), W, H, 20, 35, 50, 15));
+        var sharp = ink.clone();
+        for (int y = 30; y <= 70; y++)
+            Arrays.fill(sharp, y*W+20, y*W+31, (byte) 30);
+        assertFalse(BeamOccludedNatural.joinedNatural(mask, ink, sharp, W, H, 20, 35, 50, 15));
+        assertFalse(BeamOccludedNatural.joinedNatural(mask, ink, ink.clone(), W, H, 20, 48, 50, 15));
+    }
 }

@@ -25,6 +25,22 @@ public final class ThinThirdRailTest {
         assertFalse(OmrScoreInterpreter.solidClosingRule(ink,SIZE,SIZE,111,125,30,90,15));
     }
 
+    @Test public void slantedTerminalMaskNeedsTwoRulesAndClearMargin() {
+        byte[] ink = new byte[SIZE * SIZE];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 30; y <= 90; y++)
+            Arrays.fill(ink, y * SIZE + 110, y * SIZE + 119, (byte) 0);
+        assertFalse(OmrScoreInterpreter.closingPair(ink, SIZE, SIZE, 110, 60, 15));
+        for (int y = 30; y <= 90; y++) {
+            int x = y * SIZE + 103 + (y - 30) / 20;
+            Arrays.fill(ink, x, x + 4, (byte) 0);
+        }
+        assertTrue(OmrScoreInterpreter.closingPair(ink, SIZE, SIZE, 110, 60, 15));
+        for (int y = 50; y <= 64; y++)
+            Arrays.fill(ink, y * SIZE + 119, y * SIZE + 126, (byte) 0);
+        assertFalse(OmrScoreInterpreter.closingPair(ink, SIZE, SIZE, 110, 60, 15));
+    }
+
     @Test public void thinStrokeBesideDoubleRailsCannotOwnAThirdBeam() throws Exception {
         assertTrue(proof(5, 8, 8));
         assertFalse(proof(8, 8, 8));
