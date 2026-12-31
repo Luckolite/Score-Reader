@@ -638,4 +638,36 @@ public final class PrintedBeamCompletionTest {
         var longer = page.withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
         assertEquals(longer, PrintedBeamCompletion.apply(longer, ink, ink.clone(), WIDTH, HEIGHT, STAFFS));
     }
+
+    @Test public void filledDoubleBeamRequiresTwoRailsAndOpposingVoice() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        notes.add(new ScoreNoteEvent(0,.10f,6,0,1,.20f,false,1,0,2,1,1,0,0,30).withStemDirection(1));
+        for (int i = 0; i < 3; i++) {
+            for (int step : new int[]{1,4}) {
+                notes.add(new ScoreNoteEvent(0,(72+i*40)/(float) WIDTH,step,0,1,(98-8*step)/(float) HEIGHT,
+                        false,0,i == 0 ? 2 : 1,2,0,1,0,0,30).withStemDirection(-1));
+            }
+        }
+        notes.add(new ScoreNoteEvent(0,.80f,6,0,1,.20f,false,0,1,2,0,1,0,0,30).withStemDirection(1));
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0,2,4)))
+                .withBeamSource(ScoreBeamSource.capture(0, notes.size(), List.of(), List.of()))
+                .withRests(List.of(new ScoreRestEvent(0,.04f,.6f,.1f,0,1,.5),
+                        new ScoreRestEvent(0,.82f,.6f,.1f,0,1,.5)));
+        byte[] gray = new byte[WIDTH*HEIGHT];
+        Arrays.fill(gray, (byte)255);
+        for (int y = 65; y <= 146; y++) {
+            for (int x : new int[]{62,102}) Arrays.fill(gray, y*WIDTH+x, y*WIDTH+x+3, (byte)0);
+            if (y >= 124) Arrays.fill(gray, y*WIDTH+62, y*WIDTH+103, (byte)0);
+        }
+        var solid = gray.clone();
+        Arrays.fill(gray,136*WIDTH+65,136*WIDTH+102,(byte)75);
+        var fixed = PrintedBeamCompletion.filledDyadRails(score,gray,gray.clone(),WIDTH,HEIGHT);
+        assertEquals(List.of(3),fixed.beamSource().groups().get(0).bridges());
+        assertEquals(2,fixed.notes().get(3).beamCount());
+        assertEquals(2,fixed.notes().get(4).beamCount());
+        assertSame(score,PrintedBeamCompletion.filledDyadRails(score,gray,solid,WIDTH,HEIGHT));
+        var withoutRests = score.withRests(List.of());
+        assertSame(withoutRests,PrintedBeamCompletion.filledDyadRails(withoutRests,gray,gray.clone(),WIDTH,HEIGHT));
+    }
 }

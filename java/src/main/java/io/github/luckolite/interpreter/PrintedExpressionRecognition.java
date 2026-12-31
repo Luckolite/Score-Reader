@@ -505,6 +505,13 @@ final class PrintedExpressionRecognition {
                     id += ":word:" + direction.printedText().trim();
                 String eventId = id;
                 if (events.stream().anyMatch(e -> e.eventId().equals(eventId))) continue;
+                if (!disputed && !anchor.rest() && staff != null && staff.count() == 1 && anchor.count() == 1
+                        && direction.kind() == Kind.UNRESOLVED_DIRECTION && direction.qualifierText().isEmpty()
+                        && !symbols.contains(word) && word.top() * height >= staff.bottom() + .25f * staff.gap()
+                        && word.top() * height <= staff.bottom() + 7 * staff.gap()
+                        && gray != null && ScoreDynamicsDetector.containsInk(word, gray, width, height))
+                    direction = new ExpressiveDirectionText.Direction(direction.kind(), direction.strength(),
+                            direction.printedText(), "printed-word-below");
                 var binding = printedBinding(score, anchor, direction.kind(), direction.strength(),
                         direction.qualifierText(), direction.printedText());
                 if (binding != null && !printedBindings.add(binding)) continue;
@@ -555,8 +562,44 @@ final class PrintedExpressionRecognition {
             List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
             List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height) {
         var lower = reservedLowerCaption(score.measures(), score.notes(), staffs, word, words, gray, width, height);
-        return lower != null ? lower : voiceCaption(score.measures(), score.notes(), staffs, word, words,
+        if (lower != null) return lower;
+        if (word.text().strip().matches("(?i)arco[.]?") && gray != null) {
+            var below = printedReturn(score, staffs, word, gray, width, height);
+            if (below != null) return below;
+        }
+        return voiceCaption(score.measures(), score.notes(), staffs, word, words,
                 gray, width, height, false);
+    }
+
+    // A staff-wide return affects playback as before. Retain its side on the exact
+    // downstem column so both writers can position the existing instruction.
+    private static ScoreExpressiveEvent printedReturn(ScorePageInterpretation score,
+            List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
+            byte[] gray, int width, int height) {
+        if (!ScoreDynamicsDetector.containsInk(word, gray, width, height)) return null;
+        float x = (word.left() + .25f * (word.right() - word.left())) * width;
+        float y = word.top() * height;
+        ScoreNoteEvent owner = null;
+        for (var change : score.techniqueChanges()) {
+            if (change.technique() != ScoreTechniqueChange.ARCO || change.staffCount() != 1
+                    || change.measureIndex() >= score.measures().size()) continue;
+            var bar = score.measures().get(change.measureIndex());
+            float nx = (bar.left() + change.positionInMeasure() * (bar.right() - bar.left())) * width;
+            for (var staff : staffs) {
+                float gap = staff.gap();
+                if (staff.count() != 1 || Math.abs(x - nx) > gap || y < staff.bottom() + .5f * gap
+                        || y > staff.bottom() + 4.2f * gap || !PlayingTechniqueDetector.lowerArcoRun(
+                                word, staff, score.notes(), bar, change.measureIndex(), width, height)) continue;
+                for (var note : score.notes()) {
+                    if (note.measureIndex() != change.measureIndex() || note.staffCount() != 1
+                            || note.positionInMeasure() != change.positionInMeasure()
+                            || note.stemDirection() >= 0 || note.beamCount() == 0) continue;
+                    if (owner != null && owner != note) return null;
+                    owner = note;
+                }
+            }
+        }
+        return owner == null ? null : techniqueCaption(owner, word, "arco", true);
     }
 
     // A second system can have ledger notes immediately under the same word.

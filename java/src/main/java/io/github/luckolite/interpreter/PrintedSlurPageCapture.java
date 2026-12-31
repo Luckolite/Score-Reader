@@ -41,41 +41,13 @@ final class PrintedSlurPageCapture {
             int w = x1 - x0 + 1, h = y1 - y0 + 1;
             if (w < 1 || h < 1 || (long) w * h > budget[0]) break;
             budget[0] -= w * h;
-            var mask = new byte[w * h];
-            for (int y = 0; y < h; y++) {
-                int row = (y + y0) * width + x0;
-                for (int x = 0; x < w; x++) {
-                    int p = row + x;
-                    if (labels[p] != OmrMeasurePostProcessor.SYMBOL
-                            || (gray[p] & 255) >= 185 || (original[p] & 255) >= 205)
-                        mask[y * w + x] = -1;
-                }
-            }
             PrintedSlurContours.Bow found = null;
-            for (var c : RawNumeralComponents.captureWindow(mask, w, h, 0, 0, w - 1, h - 1, 128).components()) {
+            for (var c : commonSymbols(gray, original, labels, width, x0, y0, w, h).components()) {
                 if (Math.abs(c.left + x0 - a.x()) > .48f * gap || Math.abs(c.right + x0 - b.x()) > .48f * gap
                         || c.top == 0 || c.bottom == h - 1 || c.bottom - c.top < gap
                         || c.size() > .65f * gap * Math.hypot(c.right - c.left, c.bottom - c.top)) continue;
-                int n = c.right - c.left + 1;
-                int[] lo = new int[n], hi = new int[n];
-                Arrays.fill(lo, h);
-                for (int j = 0; j < c.size(); j++) {
-                    int x = c.pixel(j) % w - c.left, y = c.pixel(j) / w;
-                    lo[x] = Math.min(lo[x], y);
-                    hi[x] = Math.max(hi[x], y);
-                }
-                var bands = new ArrayList<PrintedSlurContours.ForeignRun>(n);
-                int cells = 0;
-                for (int x = 0; x < n; x++) {
-                    int thick = hi[x] - lo[x] + 1;
-                    if (thick < 1 || thick > 1.8f * gap) break;
-                    cells += thick;
-                    bands.add(new PrintedSlurContours.ForeignRun(c.left + x0 + x,
-                            List.of(new PrintedSlurContours.RawBand(lo[x] + y0, hi[x] + y0))));
-                }
-                if (bands.size() != n || cells - c.size() > .3f * n) continue;
-                var bow = PrintedSlurContours.fitPixelCells(bands, frame.track());
-                if (bow == null || bow.bendInGaps() < .42f || bow.rmsInGaps() > .115f) continue;
+                var bow = maskedBow(frame, c, x0, y0, w, gap);
+                if (bow == null) continue;
                 int side = bow.above() ? -1 : 1;
                 float left = side * (bow.start().y() - a.y()) / gap;
                 float right = side * (bow.end().y() - b.y()) / gap;
@@ -88,6 +60,134 @@ final class PrintedSlurPageCapture {
                 found = bow;
             }
             if (found != null) arcs.put(found, new AdjacentOwners(a, b));
+        }
+        return arcs;
+    }
+
+
+    private static RawNumeralComponents commonSymbols(byte[] gray, byte[] original, byte[] labels,
+            int width, int x0, int y0, int w, int h) {
+        var mask = new byte[w * h];
+        for (int y = 0; y < h; y++) {
+            int row = (y + y0) * width + x0;
+            for (int x = 0; x < w; x++) {
+                int p = row + x;
+                if (labels[p] != OmrMeasurePostProcessor.SYMBOL
+                        || (gray[p] & 255) >= 185 || (original[p] & 255) >= 205)
+                    mask[y * w + x] = -1;
+            }
+        }
+        return RawNumeralComponents.captureWindow(mask, w, h, 0, 0, w - 1, h - 1, 128);
+    }
+
+    private static PrintedSlurContours.Bow maskedBow(Frame<?> frame, RawNumeralComponents.Component c,
+            int x0, int y0, int w, float gap) {
+        int n = c.right - c.left + 1;
+        int[] lo = new int[n], hi = new int[n];
+        Arrays.fill(lo, Integer.MAX_VALUE);
+        for (int j = 0; j < c.size(); j++) {
+            int x = c.pixel(j) % w - c.left, y = c.pixel(j) / w;
+            lo[x] = Math.min(lo[x], y);
+            hi[x] = Math.max(hi[x], y);
+        }
+        var bands = new ArrayList<PrintedSlurContours.ForeignRun>(n);
+        int cells = 0;
+        for (int x = 0; x < n; x++) {
+            int thick = hi[x] - lo[x] + 1;
+            if (thick < 1 || thick > 1.8f * gap) break;
+            cells += thick;
+            bands.add(new PrintedSlurContours.ForeignRun(c.left + x0 + x,
+                    List.of(new PrintedSlurContours.RawBand(lo[x] + y0, hi[x] + y0))));
+        }
+        if (bands.size() != n || cells - c.size() > .3f * n) return null;
+        var bow = PrintedSlurContours.fitPixelCells(bands, frame.track());
+        if (bow == null || bow.bendInGaps() < .42f || bow.rmsInGaps() > .115f) return null;
+        return bow;
+    }
+
+    // The end of a longer slur may stop at an accidental before the final
+    // notehead. Require one complete symbol above or below every attack, and
+    // unambiguous horizontal clearance from the preceding attack.
+    static Map<PrintedSlurContours.Bow, AdjacentOwners> accidentalArcs(
+            Frame<?> frame, List<ScoreNoteEvent> notes, byte[] gray, byte[] original,
+            byte[] labels, int width, long[] budget) {
+        if (labels == null || labels.length != gray.length || original == null || gray == original
+                || original.length != gray.length || frame.heads().size() < 3 || frame.heads().size() > 128
+                || frame.heads().stream().anyMatch(h -> h.staffCount() != 1)) return Map.of();
+        var heads = new ArrayList<>(frame.heads());
+        heads.sort(Comparator.comparingDouble(PrintedSlurOwners.Location::x));
+        boolean eligible = false;
+        float top = frame.bottom(), bottom = frame.top();
+        for (var head : heads) {
+            var note = notes.get(head.owner());
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.beamCount() < 1) continue;
+            if (note.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) eligible = true;
+            top = Math.min(top, head.y());
+            bottom = Math.max(bottom, head.y());
+        }
+        if (!eligible) return Map.of();
+        float gap = frame.track().at((frame.left() + frame.right()) * .5f)[1];
+        if (!(gap >= 10 && gap <= 28)) return Map.of();
+        int x0 = Math.max(frame.left(), Math.round(heads.get(0).x() - gap));
+        int x1 = Math.min(frame.right(), Math.round(heads.get(heads.size() - 1).x() + gap));
+        int y0 = Math.max(frame.top(), Math.round(top - 2.5f * gap));
+        int y1 = Math.min(frame.bottom(), Math.round(bottom + 2.5f * gap));
+        int w = x1 - x0 + 1, h = y1 - y0 + 1;
+        if (w < 1 || h < 1 || (long) w * h > Math.min(650_000, budget[0])) return Map.of();
+        budget[0] -= w * h;
+        var arcs = new LinkedHashMap<PrintedSlurContours.Bow, AdjacentOwners>();
+        for (var c : commonSymbols(gray, original, labels, width, x0, y0, w, h).components()) {
+            int span = c.right - c.left;
+            if (span < 2.8f * gap || span > 32 * gap || c.bottom - c.top < gap
+                    || c.left == 0 || c.right == w - 1 || c.top == 0 || c.bottom == h - 1
+                    || c.size() > .55f * span * gap) continue;
+            int start = -1, end = -1;
+            for (int i = 0; i < heads.size(); i++) {
+                var head = heads.get(i);
+                if (Math.abs(head.x() - x0 - c.left) <= .4f * gap) {
+                    if (start >= 0) {
+                        start = -1;
+                        break;
+                    }
+                    start = i;
+                }
+                float offset = head.x() - x0 - c.right;
+                if (offset >= -.35f * gap && offset <= 1.7f * gap
+                        && notes.get(head.owner()).writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                    if (end >= 0) {
+                        end = -1;
+                        break;
+                    }
+                    end = i;
+                }
+            }
+            if (start < 0 || end < start + 2 || end - start > 15
+                    || x0 + c.right - heads.get(end - 1).x() < 1.1f * gap
+                    || end + 1 < heads.size() && heads.get(end + 1).x() - heads.get(end).x() < .9f * gap)
+                continue;
+            var first = heads.get(start);
+            var last = heads.get(end);
+            var a = notes.get(first.owner());
+            if (a.staffStep() == notes.get(last.owner()).staffStep()) continue;
+            var bow = maskedBow(frame, c, x0, y0, w, gap);
+            if (bow == null || bow.rmsInGaps() > .09f || bow.bendInGaps() < .45f) continue;
+            // Secondary rails can still be pending at this stage.
+            boolean clear = true;
+            for (int i = start; i <= end; i++) {
+                var head = heads.get(i);
+                var note = notes.get(head.owner());
+                int col = Math.max(0, Math.min(span, Math.round(head.x()) - bow.start().x()));
+                float distance = (bow.points().get(col).y() - head.y()) * (bow.above() ? -1 : 1);
+                if (head.owner() != first.owner() + i - start || head.grace()
+                        || note.measureIndex() != a.measureIndex() || note.beamCount() < 1
+                        || note.kind() != ScoreNoteEvent.Kind.PITCHED || note.tiedFromPrevious()
+                        || i > start && head.x() - heads.get(i - 1).x() < gap
+                        || distance < .54f * gap || (i == start || i == end) && distance > 2 * gap) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (clear) arcs.put(bow, new AdjacentOwners(first, last));
         }
         return arcs;
     }
@@ -518,6 +618,7 @@ final class PrintedSlurPageCapture {
         boolean admitJoins = sourceNotes != null;
         long[] localWindowPixels = {2_000_000};
         long[] corePixels = {4_000_000}, adjacentPixels = {1_000_000};
+        long[] accidentalArcPixels = {3_000_000};
         long[] railAndTipPixels = {600_000};
         long[] accidentalSlurPixels = {800_000};
         long[] junctionSlurPixels = {250_000};
@@ -585,6 +686,10 @@ final class PrintedSlurPageCapture {
                     ? adjacentArcs(frame, sourceNotes, gray, originalInk, labels, width, height, adjacentPixels)
                     : Map.<PrintedSlurContours.Bow, AdjacentOwners>of();
             frameBows.addAll(adjacent.keySet());
+            var accidental = sourceNotes != null && !raw.optionalLimitReached()
+                    ? accidentalArcs(frame, sourceNotes, gray, originalInk, labels, width, accidentalArcPixels)
+                    : Map.<PrintedSlurContours.Bow, AdjacentOwners>of();
+            frameBows.addAll(accidental.keySet());
             for (int arcIndex = 0; arcIndex < frameBows.size(); arcIndex++) {
                 var bow = frameBows.get(arcIndex);
                 boolean detached = arcIndex >= ordinaryCount;
@@ -632,6 +737,7 @@ final class PrintedSlurPageCapture {
                                 height,
                                 frame.track());
                 var endpoints = adjacent.get(bow);
+                if (endpoints == null) endpoints = accidental.get(bow);
                 if (detached && endpoints != null)
                     bound = PrintedSlurOwners.geometryBinding(id, physicalPage, bow,
                             endpoints.first(), endpoints.last(), width, height);

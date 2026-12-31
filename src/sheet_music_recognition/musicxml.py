@@ -25,7 +25,7 @@ from ._musicxml_elements import (
     metric_pulse as metric_pulse, tempo_mark,
 )
 from ._musicxml_voice_evidence import (
-    beamed_upper_line, complete_stem_order, displaced_second_voices, displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
+    accompanied_melody, beamed_upper_line, complete_stem_order, displaced_second_voices, displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
     opposed_tie_origins, opposed_beamed_voices, opposed_unisons, repeated_opposed_quarters, shared_head_voices,
     rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices, tied_half_voices,
 )
@@ -751,6 +751,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         shared_sides.update(opposed_beamed_voices(page, source_notes, written_clocks, groups, measure_starts))
         shared_sides.update(shared_head_voices(page, source_notes, written_clocks, measure_starts))
         printed_voice_sides.update(shared_sides)
+        accompanied = accompanied_melody(page, source_notes, written_clocks, measure_starts)
+        printed_voice_sides.update(accompanied)
         parallel_lower_rest = parallel_lower_rest_owners(page, source_notes, written_clocks)
         for note_index, (n, clock) in enumerate(zip(page['events'], written_clocks, strict=True)):
             start, duration, is_grace = clock
@@ -765,6 +767,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                                sourceIdentity=len(events), _sourceSection=section,
                                partShift=part_maps[page_index].get((measure_index, n.get('staffIndex')), (0, 0))[1],
                                tremoloPage=page_index, sourcePageIndex=page_index, retainedClef=clef_export.retained(page, note_index),
+                               accompanimentSide=accompanied.get(note_index, 0),
                                sharedVoiceOrder=shared_sides.get(note_index, 0),
                                retainedPrintedVoiceSide=printed_voice_sides.get(note_index, 0),
                                parallelLowerRest=note_index in parallel_lower_rest,
@@ -948,7 +951,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         instructions = technique_export.plan(page, events[first_event:], bars[first_bar:], f'page:{page_index}')
         expressions.extend(instructions)
         instruction_columns = {(mark['startTick'], mark['staffIndex'], mark['staffCount'],
-                                mark['evidence'][0]['printedText']) for mark in instructions}
+                                mark['evidence'][0]['printedText']): mark for mark in instructions}
         from . import dynamic_export
         expressions.extend(dynamic_export.plan(
             page, events[first_event:], bars[first_bar:], f'page:{page_index}',
@@ -1126,6 +1129,10 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                     in instruction_columns for row in mark.get('evidence', []))
                 if not duplicate_instruction:
                     expressions.append(mark)
+                elif string_caption and mark.get('qualifierText') == 'staff-text-below':
+                    key = (mark['startTick'], mark['staffIndex'], mark['staffCount'],
+                           mark['evidence'][0]['printedText'])
+                    instruction_columns[key]['qualifierText'] = 'printed-word-below'
         for mark in expressions[first_expression:]:
             mark['sourcePageIndex'] = page_index
         offset += local_start
@@ -1398,7 +1405,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
         # its chord sustains over shorter downstem notes.
         def allocation_order(item):
             key, chord = item
-            return key[0], opposed.get(chord[0]['sourceIdentity'], chord[0]['sharedVoiceOrder']), key
+            return key[0], chord[0].get('accompanimentSide') or opposed.get(chord[0]['sourceIdentity'], chord[0]['sharedVoiceOrder']), key
 
         for (start, end, *_, pair), chord in sorted(groups.items(), key=allocation_order):
             if pair:
@@ -1408,6 +1415,13 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                     continue
                 end = releases[pair]
             voice = next((i for i, at in enumerate(voice_ends) if at <= start), len(voice_ends))
+            side = chord[0].get('accompanimentSide')
+            if side:
+                preferred = int(side > 0)
+                if preferred == 1 and not voice_ends:
+                    voice_ends.append(start)
+                if preferred == len(voice_ends) or voice_ends[preferred] <= start:
+                    voice = preferred
             prior = triplet_links.get(start)
             if (prior and end - start == DIVISIONS // 6
                     and all(n['retainedStemDirection'] == 1 and n.get('tupletActualNotes') == 3 for n in chord)
@@ -1552,7 +1566,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                     and mark['startTick'] == bar['start'] and any(
                         e['sourceId'] == 'printed-expression-word' and e.get('printedText', '').strip()
                         for e in mark.get('evidence', ()))), None)
-                if opening_tempo_word is None:
+                if opening_tempo_word is None and (not single_shared_direction or staff == 0):
                     # A playback default or page reset is not a printed tempo mark.
                     element(measure, 'sound', tempo=str(bpm))
             for tempo in tempos:

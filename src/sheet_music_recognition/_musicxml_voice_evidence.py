@@ -10,6 +10,90 @@ from .musicxml_notation import DIVISIONS, ticks
 from .rest_kinds import rest_kind
 
 
+def accompanied_melody(page, source_notes, clocks, measure_starts):
+    """A continuous lower part under a held or resting upper part stays in voice two."""
+    candidates = {n.get('measureIndex') for n in source_notes
+                  if isinstance(n, dict) and n.get('staffCount') == 1 and n.get('stemDirection') == 1
+                  and type(n.get('measureIndex')) is int}
+    if not candidates:
+        return {}
+    rows = defaultdict(list)
+    rests = defaultdict(int)
+    for r in page.get('score', {}).get('rests', []):
+        m = r.get('measureIndex')
+        if type(m) is not int or m not in candidates:
+            continue
+        duration = r.get('durationBeats')
+        if (r.get('staffCount') != 1 or r.get('kind', 'LITERAL') != 'LITERAL'
+                or type(duration) not in (int, float) or not 0 <= m < len(measure_starts) - 1
+                or not 0 < duration <= measure_starts[m+1] - measure_starts[m] + 1e-6):
+            candidates.discard(m)
+        else:
+            rests[m] += ticks(duration)
+    for i, e in enumerate(page['events']):
+        m = e.get('measureIndex')
+        if type(m) is int and 0 <= m < len(measure_starts) - 1:
+            if m in candidates:
+                rows[m].append(i)
+            if e.get('tiedFromPrevious') and clocks[i][0] == ticks(measure_starts[m]):
+                candidates.discard(m - 1)
+    result = {}
+    for m, indices in rows.items():
+        if m not in candidates or len(indices) < 4:
+            continue
+        start, end = ticks(measure_starts[m]), ticks(measure_starts[m + 1])
+        upper, lower = {}, {}
+        sides = {}
+        neutral = None
+        for i in indices:
+            e = page['events'][i]
+            owner = e.get('sourceNoteIndex')
+            if type(owner) is not int or not 0 <= owner < len(source_notes):
+                break
+            n = source_notes[owner]
+            if not isinstance(n, dict):
+                break
+            t, length, grace = clocks[i]
+            stem = n.get('stemDirection')
+            if stem == 0 and neutral is None and n.get('beamCount') == 1 and length * 2 == DIVISIONS:
+                neutral = t
+                stem = -1
+            if (stem not in (-1, 1) or n.get('staffCount') != 1 or e.get('staffCount') != 1
+                    or n.get('measureIndex') != m or n.get('crossStaffBeam') or grace or e.get('durationFallback')
+                    or n.get('kind', 'PITCHED') != 'PITCHED' or n.get('visualSize', 'FULL') != 'FULL'
+                    or e.get('tiedFromPrevious') or n.get('tiedFromPrevious') or n.get('boundaryTies')
+                    or n.get('tupletDivisor', 1) != 1 or n.get('octaveShift') or length <= 0 or t < start or t+length > end):
+                break
+            lane = upper if stem > 0 else lower
+            if lane.setdefault(t, t+length) != t+length:
+                break
+            sides[i] = -stem
+        else:
+            if not upper or len(lower) < 3 or not upper.keys() <= lower.keys():
+                continue
+            if not any(upper[t] > lower[t] for t in upper) and not rests[m]:
+                continue
+            # A lone obscured shaft is eligible only inside a continuous eighth-note run.
+            if neutral is not None:
+                half = DIVISIONS // 2
+                if neutral in upper or lower.get(neutral-half) != neutral or lower.get(neutral+half) != neutral+2*half:
+                    continue
+            order = sorted(lower)
+            if [lower[t] for t in order] != order[1:] + [end] or order[0] != start:
+                continue
+            cursor = min(upper)
+            silence = 0
+            for t in sorted(upper):
+                if t < cursor:
+                    break
+                silence += t - cursor
+                cursor = upper[t]
+            else:
+                if silence + end - cursor == rests[m]:
+                    result.update(sides)
+    return result
+
+
 def complete_stem_order(groups, beamed_owners, bar_starts, bar_ends, tie_sources):
     """Keep a pair of complete lines stable when the faster voice changes."""
     if len(bar_starts) < 2 or len(groups) < 4:

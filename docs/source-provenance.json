@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "AccidentalPhraseTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks.",
+      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AccidentalPhraseTest.java",
+      "source_sha256": "064a2699b68b1728f8c2fbe6198ec564443a818ff96e6885d573792e20e7ba1c",
+      "source_normalized_sha256": "064a2699b68b1728f8c2fbe6198ec564443a818ff96e6885d573792e20e7ba1c",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AccidentalPhraseTest.java",
+      "standalone_sha256": "80057f8e2cc2bf7b8215bd180a28e0bd249c1aab796d45b0e9432d6a87fa733e",
+      "standalone_normalized_sha256": "80057f8e2cc2bf7b8215bd180a28e0bd249c1aab796d45b0e9432d6a87fa733e"
+    },
     "AdjacentPhraseTest.java": {
       "license": "Apache-2.0",
       "review_note": "Separate simultaneous plucked and bowed lines with paired caption evidence.",
@@ -1828,9 +1839,10 @@
     "src/sheet_music_recognition/_musicxml_elements.py": {
       "license": "Apache-2.0",
       "standalone_path": "src/sheet_music_recognition/_musicxml_elements.py",
-      "standalone_sha256": "6149810c4fea8a68ce97b57c0b61810a1d1cc24ac7060bef1ae78f9651b538e5",
-      "standalone_normalized_sha256": "6149810c4fea8a68ce97b57c0b61810a1d1cc24ac7060bef1ae78f9651b538e5",
-      "review_note": "Render the technical mark on the same source note as the Java MusicXML writer."
+      "standalone_sha256": "603f41115292c92fb6740431f8c9903209194f763f796044acc45b451c641636",
+      "standalone_normalized_sha256": "603f41115292c92fb6740431f8c9903209194f763f796044acc45b451c641636",
+      "review_note": "Render the technical mark on the same source note as the Java MusicXML writer.",
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "ScoreLeftHandPizzicatoTest.java": {
       "license": "Apache-2.0",
@@ -1890,14 +1902,14 @@
     "OpposedTechniqueCaptionTest.java": {
       "license": "Apache-2.0",
       "review_note": "Attach printed directions to supported voices and verify ambiguous rest and phrase contours.",
-      "reviewed_app_commit": "58de014b32ee659e81fff88d5e687a203edd1b2f",
+      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpposedTechniqueCaptionTest.java",
-      "source_sha256": "20910469f284805a3b9186b7deda092c1ed6ba2b7a337ac548106165209ea447",
-      "source_normalized_sha256": "20910469f284805a3b9186b7deda092c1ed6ba2b7a337ac548106165209ea447",
+      "source_sha256": "23f2b131ec3d1fb9ede16ebded657073b549a23bbd1e81bd4454eb883e9bf689",
+      "source_normalized_sha256": "23f2b131ec3d1fb9ede16ebded657073b549a23bbd1e81bd4454eb883e9bf689",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpposedTechniqueCaptionTest.java",
-      "standalone_sha256": "12c4e99629a62e0085a2c02b4c4fe1af0323fd2d78812b7fb7c0d2235c7a4b60",
-      "standalone_normalized_sha256": "12c4e99629a62e0085a2c02b4c4fe1af0323fd2d78812b7fb7c0d2235c7a4b60",
-      "solo_geometry_and_rhythm_review": "Separate simultaneous plucked and bowed lines with paired caption evidence."
+      "standalone_sha256": "503dbfc6c6369a17e323ad4e61f0195babfbc2aadf0561c4504dde3d724f34d8",
+      "standalone_normalized_sha256": "503dbfc6c6369a17e323ad4e61f0195babfbc2aadf0561c4504dde3d724f34d8",
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "DetachedCorePhraseTest.java": {
       "license": "Apache-2.0",
@@ -12998,21 +13010,21 @@
     },
     "PlayingTechniqueDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PlayingTechniqueDetector.java",
-      "source_sha256": "a73cb96ecfee95a21f88c5a29b0e3266120c19c8351622afe04fcb37f8123c93",
-      "source_normalized_sha256": "a73cb96ecfee95a21f88c5a29b0e3266120c19c8351622afe04fcb37f8123c93",
+      "source_sha256": "2ea04b8493a9da330e337c37062c1f4c1b62c952dd08fdbdd75a23905367bc4e",
+      "source_normalized_sha256": "2ea04b8493a9da330e337c37062c1f4c1b62c952dd08fdbdd75a23905367bc4e",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PlayingTechniqueDetector.",
-      "standalone_sha256": "cb2df1c11944f0be269826ce03ed238d9a275d82c68a811b4d0914b309d5e5fa",
-      "reviewed_app_commit": "58de014b32ee659e81fff88d5e687a203edd1b2f",
+      "standalone_sha256": "d34c7d4191ae490ae33ada1dd3c29d9ba918c309b9d3b5b685a48e6bf235830c",
+      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
       "license": "Apache-2.0",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "bow291_review_note": "Add attack-local bow detection after unchanged word technique acquisition; do not interpret bow directions as persistent character or instrument modes.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PlayingTechniqueDetector.java",
       "shared_detector_review": "Namespace-equivalent technique parsing and attachment. TechniqueOwnershipPolicy preserves the existing deduplication of raised cantabile. ASCII single tokens avoid regular-expression work while multiword and Unicode text retain the original parser.",
-      "standalone_normalized_sha256": "cb2df1c11944f0be269826ce03ed238d9a275d82c68a811b4d0914b309d5e5fa",
+      "standalone_normalized_sha256": "d34c7d4191ae490ae33ada1dd3c29d9ba918c309b9d3b5b685a48e6bf235830c",
       "current_source_review": "The portable and app readers share the expanded upper pizzicato band, requiring a small printed label, unique staff and nearby written attack.",
       "sequence83_review": "Reviewed corresponding optical and timing changes in both implementations of PlayingTechniqueDetector.",
-      "solo_geometry_and_rhythm_review": "Separate simultaneous plucked and bowed lines with paired caption evidence."
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "PolyphonicHalfRests.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PolyphonicHalfRests.java",
@@ -13141,13 +13153,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "1c01f0c47b1d96d5efa118c39f86f832c6e69b66be00f8ecf244a484e369e99a",
-      "source_normalized_sha256": "1c01f0c47b1d96d5efa118c39f86f832c6e69b66be00f8ecf244a484e369e99a",
+      "source_sha256": "bf2fc7f25b2b9af2b03ce9770fe47465bf148151076e3e53cea935b1b85729bb",
+      "source_normalized_sha256": "bf2fc7f25b2b9af2b03ce9770fe47465bf148151076e3e53cea935b1b85729bb",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "787de837f2ffc2d15e74e516422256b618ee5062f5c95b6f7dfe2669e11500ec",
+      "standalone_sha256": "d94b73b202f5888e6b21feac2aa9fc38e21cafb86fdc09eea3d20a1654ca4ca2",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "58de014b32ee659e81fff88d5e687a203edd1b2f",
-      "standalone_normalized_sha256": "787de837f2ffc2d15e74e516422256b618ee5062f5c95b6f7dfe2669e11500ec",
+      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
+      "standalone_normalized_sha256": "d94b73b202f5888e6b21feac2aa9fc38e21cafb86fdc09eea3d20a1654ca4ca2",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -13165,7 +13177,7 @@
       "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence.",
       "photo_geometry_review": "Both implementations retain optically connected dyads across corroborated literal rests.",
       "opening_ink_review": "Verify projected staff ownership, inclined chord beams and bare ledger stems in paired rasters.",
-      "solo_geometry_and_rhythm_review": "Separate simultaneous plucked and bowed lines with paired caption evidence."
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -13178,13 +13190,13 @@
     },
     "PrintedBeamCompletionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBeamCompletionTest.java",
-      "source_sha256": "ccbfbe9b5684f9f7b19d46c6483450bb053639576eb940ccedcb40ffef547a91",
-      "source_normalized_sha256": "ccbfbe9b5684f9f7b19d46c6483450bb053639576eb940ccedcb40ffef547a91",
+      "source_sha256": "f41ae820ef102c14bd580d1ab8112a64853075175bebee569671fcd7545688ee",
+      "source_normalized_sha256": "f41ae820ef102c14bd580d1ab8112a64853075175bebee569671fcd7545688ee",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBeamCompletionTest.java",
-      "standalone_sha256": "d057aab1ef68b46d15a2cf25abbf439f5d15439e929c82bfcc0b407c86aeb3be",
+      "standalone_sha256": "4b1f2ad1047351de05e6d42c450824e7bfd817a28b47252ddd78a21fad86b8dc",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "5fda5cf072fa7740aba5564a9aee9ad6189721a1",
-      "standalone_normalized_sha256": "d057aab1ef68b46d15a2cf25abbf439f5d15439e929c82bfcc0b407c86aeb3be",
+      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
+      "standalone_normalized_sha256": "4b1f2ad1047351de05e6d42c450824e7bfd817a28b47252ddd78a21fad86b8dc",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Procedural paired controls for PrintedBeamCompletion.",
@@ -13196,7 +13208,7 @@
       "sequence81_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence82_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence93_review": "Procedural paired controls for PrintedBeamCompletion.",
-      "solo_geometry_and_rhythm_review": "Keep score tempo text on one part, route shared keyboard levels to the braced part and verify shifted stems against both rasters."
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "PrintedBeamContrastWitness.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamContrastWitness.java",
@@ -14423,26 +14435,26 @@
     },
     "PrintedSlurPageCapture.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSlurPageCapture.java",
-      "source_sha256": "afa8db66cbf95a5bf1b748d84d76955f23a466c407f329cb12993e8624d42335",
-      "source_normalized_sha256": "afa8db66cbf95a5bf1b748d84d76955f23a466c407f329cb12993e8624d42335",
+      "source_sha256": "dc245338c20916bb2744544474ea34716da1a970f1378b8e29f587b89f384deb",
+      "source_normalized_sha256": "dc245338c20916bb2744544474ea34716da1a970f1378b8e29f587b89f384deb",
       "source_state": "Committed source; paired packaged rollout remains pending.",
-      "reviewed_app_commit": "58de014b32ee659e81fff88d5e687a203edd1b2f",
+      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
       "scoped_reviewed_app_commit": "3762d6ecaead39b460ed0c65b1220b8ee09abc39",
       "reviewed_source_state": "Accepted source130; Guide295, recognition112, audio97",
       "review_note": "Retain uniquely bound pixel arcs when preliminary timing is reversed or equal; final assembled clocks/pitches/ties still govern promotion. Recognition37 agrees across app/Hub/writers; guide285 and audio79 remain unchanged. Original procedural regression only; no private score or model changes.",
-      "standalone_sha256": "a6295ee7d367a135fc36e80784ec8b82bf089656cd1540b3785f2bb94a1210d8",
+      "standalone_sha256": "0d7a151af3c8743420a11ae7edb07c5bf9827d05008a5ba14138ceb77d74c14b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedSlurPageCapture.java",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "a6295ee7d367a135fc36e80784ec8b82bf089656cd1540b3785f2bb94a1210d8",
+      "standalone_normalized_sha256": "0d7a151af3c8743420a11ae7edb07c5bf9827d05008a5ba14138ceb77d74c14b",
       "recognition139_review_note": "Reviewed namespace-equivalent source port.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
         "scope": "Shared portable source evidence with namespace and source-wire adaptation."
       },
       "current_source_review": "Geometry-only capture also preserves the original raster for the paired grace and beam proof.",
-      "solo_geometry_and_rhythm_review": "Separate simultaneous plucked and bowed lines with paired caption evidence."
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "PrintedSlurRecognition.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSlurRecognition.java",
@@ -19324,7 +19336,7 @@
       "reviewed_sha256": "9141cf2501e2a7a3e8f8421680c70be4ae5d9161ce9b5ce52244bf0eabb19e4a",
       "review_note": "Standalone restores a terminal Segno or Coda only at the next contiguous printed and physically bound page opening. Android joins directions by measure offset before writing destinations. Simile handling is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "0bd08799be949002bddad37e0448776a97a82db49fca8dfb98fc3a51c057d70e",
+      "standalone_sha256": "9ab03f18bcee2c83a48b873ada51cd5b6394628aa3ffc479801c3cc6f5b17655",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -19336,7 +19348,7 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "0bd08799be949002bddad37e0448776a97a82db49fca8dfb98fc3a51c057d70e",
+      "standalone_normalized_sha256": "9ab03f18bcee2c83a48b873ada51cd5b6394628aa3ffc479801c3cc6f5b17655",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
@@ -19360,7 +19372,7 @@
       "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition.",
       "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display.",
       "compact_selection_and_ink_review": "Preserve named players through a compact-only selection from the same proved arrangement. Standalone validates bound page keys and emits the silent upper lane. The app verifies the selected source objects and projects their roles.",
-      "solo_geometry_and_rhythm_review": "Keep the printed plus on a unique downstem note across repeats, page boundaries, playback and MusicXML export."
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -19679,12 +19691,15 @@
     "tests/test_technique_written_clock.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0.",
       "standalone_path": "tests/test_technique_written_clock.py",
-      "standalone_sha256": "bba1c78ffaf4d9e2d0cd36d3703133f7ab06bdbcec56a0cd7bf3821fc9c16b7f",
-      "reviewed_sha256": "bba1c78ffaf4d9e2d0cd36d3703133f7ab06bdbcec56a0cd7bf3821fc9c16b7f",
+      "standalone_sha256": "2a2960ba8eab6725f10da821e8ef16b421fd084978800f4ec16d58388a5c0c69",
+      "reviewed_sha256": "2a2960ba8eab6725f10da821e8ef16b421fd084978800f4ec16d58388a5c0c69",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "053bce07730823a4efa5f40248f1e0931548cc24",
-      "reviewed_app_state": "Reviewed recognition99 source committed; cumulative matched rollout deferred during active goal."
+      "reviewed_app_state": "Reviewed recognition99 source committed; cumulative matched rollout deferred during active goal.",
+      "review_note": "Reviewed the prior duplicate-expression test added at bc16ec68 and verified a lower bow return is placed once on its written clock.",
+      "standalone_normalized_sha256": "2a2960ba8eab6725f10da821e8ef16b421fd084978800f4ec16d58388a5c0c69",
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "tests/test_unison_duration_consumer.py": {
       "origin": "Original standalone Apache-2.0 consumer/contracts; semantic app counterpart reviewed separately.",
@@ -23847,19 +23862,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionRecognition.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedExpressionRecognition.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "58de014b32ee659e81fff88d5e687a203edd1b2f",
+      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared optical expression and glyph-recognition pass.",
-      "source_sha256": "d2805ec4c6cca9df575b6c9f3ff990a4136d5c4c9fa07d5acf3afce36be51271",
-      "source_normalized_sha256": "d2805ec4c6cca9df575b6c9f3ff990a4136d5c4c9fa07d5acf3afce36be51271",
-      "standalone_sha256": "fdf083864344b46ccda2711fd305a96ab09d5a5a6cbfb355be8bf36b632223ab",
-      "standalone_normalized_sha256": "fdf083864344b46ccda2711fd305a96ab09d5a5a6cbfb355be8bf36b632223ab",
+      "source_sha256": "412b204009f7073745baa3d78d965552e74954d082bcf573837a34236bbe2742",
+      "source_normalized_sha256": "412b204009f7073745baa3d78d965552e74954d082bcf573837a34236bbe2742",
+      "standalone_sha256": "7a09e24bc4de37d279c3730137335ca8aad4a0c0c42f4dcf2c1d1d00e8bc16e8",
+      "standalone_normalized_sha256": "7a09e24bc4de37d279c3730137335ca8aad4a0c0c42f4dcf2c1d1d00e8bc16e8",
       "current_source_review": "Both readers bind isolated pizzicato below the staff and high arco above the staff to independently proved opposing written voices on one staff.",
       "piano_caption_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover piano text ownership and qualified dynamic captions. No new guide fields.",
       "review_note": "The same bilateral five-rail witness used for small upper accents backs lower-staff accents on the paired compact path when ordinary rail fitting fails.",
       "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedExpressionRecognition.",
       "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures.",
-      "solo_geometry_and_rhythm_review": "Separate simultaneous plucked and bowed lines with paired caption evidence."
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "PrintedRepeatGlyphPolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphPolicy.java",
@@ -37588,11 +37603,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "e37ab1019c36a2ef4b8267d2066c6a3f00b82e9b64fe81d3d4c5529d1ff42b1d",
-      "source_normalized_sha256": "e37ab1019c36a2ef4b8267d2066c6a3f00b82e9b64fe81d3d4c5529d1ff42b1d",
-      "standalone_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
-      "standalone_normalized_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
-      "reviewed_app_commit": "7495c0a47ca30516c3ac2c81e64d39feb5b156bd",
+      "source_sha256": "3fc0cf74ff6f429f9e894664febf83b405037c3ab8934ac606a80991913b4775",
+      "source_normalized_sha256": "3fc0cf74ff6f429f9e894664febf83b405037c3ab8934ac606a80991913b4775",
+      "standalone_sha256": "8c82d9bda270b8d32d5f96ce966abb050a9e1603789d1c42acdfc4e4ff336548",
+      "standalone_normalized_sha256": "8c82d9bda270b8d32d5f96ce966abb050a9e1603789d1c42acdfc4e4ff336548",
+      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Retained two-staff MusicXML uses the playback written register for unknown pitched clefs and emits that effective display clef without touching source ownership. Standalone already writes from each typed event pitch with a distinct display-clef fallback.",
       "accuracy_review": "Collapsed treble export uses the playback register for unresolved pitched heads without asserting a source clef. Standalone already uses the retained typed event pitch. The paired XML writers reject disputed effective key or meter ownership for physical fragments of a joined bar, regardless of input order. Identical restatements and later independent owners stay valid. The voice-evidence module is unchanged.",
@@ -37610,7 +37625,7 @@
       "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition. Reader changes are in musicxml.py and part_pitch.py. The voice evidence adapter is unchanged.",
       "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display.",
       "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries.",
-      "solo_geometry_and_rhythm_review": "Keep the printed plus on a unique downstem note across repeats, page boundaries, playback and MusicXML export."
+      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",

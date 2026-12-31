@@ -333,7 +333,7 @@ final class PlayingTechniqueDetector {
 
     // When a second staff is close, a caption between systems can belong to
     // either. Only recover a lower arco at the start of a beamed downstem run.
-    private static boolean lowerArcoRun(Word word, Staff row, List<ScoreNoteEvent> notes,
+    static boolean lowerArcoRun(Word word, Staff row, List<ScoreNoteEvent> notes,
             MeasureRegion bar, int measure, int width, int height) {
         float gap = row.gap;
         float span = (bar.right() - bar.left()) * width;

@@ -64,6 +64,8 @@ def expression_direction(measure, mark, offset, *, playback_bpm=None):
     hairpin_caption = (kind == 'UNRESOLVED_DIRECTION'
                        and (mark.get('eventId') or '').startswith('printed-hairpin-caption:'))
     below = (caption or below_bow_caption or hairpin_caption or kind in ('PEDAL_DOWN', 'PEDAL_UP')
+             or kind == 'UNRESOLVED_DIRECTION' and mark.get('staffCount') == 1
+             and mark.get('qualifierText') == 'printed-word-below'
              or is_staff_technique(mark) and mark['qualifierText'] == 'staff-text-below')
     direction = element(measure, 'direction', placement='below' if below else 'above')
     type_node = element(direction, 'direction-type')

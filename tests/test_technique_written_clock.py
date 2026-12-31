@@ -27,6 +27,23 @@ class TechniqueWrittenClockTests(unittest.TestCase):
         self.assertEqual(before,doc)
         return [(d.findtext('direction-type/words'),int(d.findtext('offset','0')))
                 for d in root.findall('.//direction')if d.find('direction-type/words')is not None]
+    def test_lower_return_positions_the_existing_instruction_once(self):
+        doc = document(.12, 0)
+        score = doc['pages'][0]['score']
+        score['expressiveEvents'] = [dict(
+            eventId='printed-voice-technique:expression-column:0:0:1:1039516303:arco',
+            targetEventId='expression-column:0:0:1:1039516303', staffIndex=0, staffCount=1,
+            kind='UNRESOLVED_DIRECTION', scope='PART', start=dict(measureIndex=0, quarterBeatOffset=0),
+            end=None, qualifierText='staff-text-below', strength='UNSPECIFIED',
+            evidence=[dict(sourceId='printed-expression-word', pageIndex=0, visualX=.12,
+                           staffIndex=0, staffCount=1, printedText='arco')])]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'score.musicxml'
+            write_musicxml(doc, path)
+            rows = [(d.findtext('direction-type/words'), d.get('placement'))
+                    for d in ET.parse(path).findall('.//direction') if d.find('direction-type/words') is not None]
+            self.assertEqual([('arco', 'below')], rows)
+
     def test_unsnapped_pizzicato_before_first_attack_starts_at_zero(self):
         self.assertEqual([('pizz.',0)],self.xml(document()))
     def test_between_uneven_columns_uses_the_first_affected_attack(self):

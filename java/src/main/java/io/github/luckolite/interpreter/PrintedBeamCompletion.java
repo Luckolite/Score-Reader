@@ -32,6 +32,7 @@ final class PrintedBeamCompletion {
                     || score.rests().size() > 1024 || score.beamSource().noteOrigins().isEmpty()) return score;
             return complete(score, planes, staffs, false);
         }
+        score = filledDyadRails(score, prepared, raw, width, height);
         score = StaffRestSilhouette.recover(score, prepared, raw, width, height, staffs);
         score = ContinuousTripleBeams.apply(score, raw, prepared, width, height, staffs, labels);
         score = PairedDottedQuarterBeams.apply(score, raw, prepared, width, height, staffs);
@@ -45,6 +46,119 @@ final class PrintedBeamCompletion {
         var completed = complete(score, planes, staffs, false);
         var beamed = ParallelSixteenthBeams.capture(dottedHooks(completed, planes), prepared, raw, width, height);
         return PrintedBarlineTies.apply(beamed, prepared, raw, width, height, staffs);
+    }
+
+    // Ink spread can fill the slit between two beams. Recover only a pair
+    // whose two rests and following eighth close a separate lower voice.
+    static ScorePageInterpretation filledDyadRails(ScorePageInterpretation score, byte[] prepared,
+            byte[] raw, int width, int height) {
+        var source = score.beamSource();
+        if (raw == prepared || score.rests().size() < 2 || score.meterChanges().isEmpty()
+                || source.noteOrigins().isEmpty()) return score;
+        if (source.noteOrigins().size() != score.notes().size()) return score;
+        var meter = new ScoreMeterMap(4, score.meterChanges());
+        record Lane(int measure, int staff, int count) {}
+        var lanes = new HashMap<Lane, List<Integer>>();
+        for (var r : score.rests()) {
+            if (r.durationBeats() == .5 && r.positionInMeasure() < .2f && r.measureIndex() >= 0
+                    && r.measureIndex() < score.measures().size() && meter.quarterBeatsInMeasure(r.measureIndex()) == 2)
+                lanes.put(new Lane(r.measureIndex(), r.staffIndex(), r.staffCount()), new ArrayList<>());
+        }
+        if (lanes.isEmpty()) return score;
+        var notes = score.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var lane = lanes.get(new Lane(n.measureIndex(), n.staffIndex(), n.staffCount()));
+            if (lane != null) lane.add(i);
+        }
+        for (var entry : lanes.entrySet()) {
+            var key = entry.getKey();
+            var row = entry.getValue();
+            if (row.size() < 8 || row.size() > 12) continue;
+            var down = row.stream().filter(i -> notes.get(i).stemDirection() == -1)
+                    .sorted(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure())).toList();
+            if (down.size() != 6 || down.stream().anyMatch(i -> source.noteOrigins().get(i).isEmpty())) continue;
+            var bar = score.measures().get(key.measure());
+            float gap = 0;
+            var lows = new ScoreNoteEvent[3];
+            int page = source.noteOrigins().get(down.get(0)).get().pageIndex();
+            if (down.stream().anyMatch(i -> source.noteOrigins().get(i).get().pageIndex() != page)) continue;
+            for (int j = 0; j < 3; j++) {
+                int ai = down.get(2 * j), bi = down.get(2 * j + 1);
+                var a = notes.get(ai);
+                var b = notes.get(bi);
+                var low = a.staffStep() < b.staffStep() ? a : b;
+                var high = low == a ? b : a;
+                int steps = high.staffStep() - low.staffStep();
+                float g = 2 * (low.pageY() - high.pageY()) * height / steps;
+                if (steps < 2 || steps > 6 || !(g >= 9 && g <= 28) || j > 0 && Math.abs(g - gap) > .15f * gap
+                        || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > .02f
+                        || a.beamCount() != (j == 0 ? 2 : 1) || b.beamCount() != a.beamCount()
+                        || !ordinaryDyad(a) || !ordinaryDyad(b)) break;
+                gap = j == 0 ? g : (gap + g) / 2;
+                lows[j] = low;
+            }
+            if (lows[2] == null || lows[0].staffStep() != lows[1].staffStep()) continue;
+            float step = lows[1].positionInMeasure() - lows[0].positionInMeasure();
+            if (step <= .05f || Math.abs(lows[2].positionInMeasure() - lows[1].positionInMeasure() - step) > .3f * step)
+                continue;
+            var rests = score.rests().stream().filter(r -> r.measureIndex() == key.measure()
+                    && r.staffIndex() == key.staff() && r.staffCount() == key.count()).toList();
+            if (rests.size() != 2 || rests.stream().noneMatch(r -> r.durationBeats() == .5
+                    && r.positionInMeasure() > lows[2].positionInMeasure() + .05f)
+                    || row.stream().map(notes::get).noneMatch(n -> n.stemDirection() == 1 && n.augmentationDots() == 1
+                    && n.unbeamedDurationBeats() == 1 && n.positionInMeasure() < lows[0].positionInMeasure())
+                    || row.stream().map(notes::get).noneMatch(n -> n.stemDirection() == 1 && n.beamCount() == 1 && n.augmentationDots() == 0
+                    && n.positionInMeasure() > lows[2].positionInMeasure())) continue;
+            if (!filledRails(prepared, width, height, bar, gap, lows)
+                    || !filledRails(raw, width, height, bar, gap, lows)) continue;
+            String id = "filled-dyad-rails:" + page + ":" + down.get(0);
+            var columns = List.of(0, 2).stream().map(j -> new ScoreBeamSource.Column(List.of(
+                    new ScoreBeamSource.Anchor(page, down.get(j)), new ScoreBeamSource.Anchor(page, down.get(j + 1))))).toList();
+            var pair = new ScoreBeamSource.Group(id, columns, List.of(3), List.of());
+            var merged = PrintedBeamSource.supplement(score.beamSource(),
+                    ScoreBeamSource.capture(page, notes.size(), List.of(pair), List.of()), page);
+            if (merged == score.beamSource()) continue;
+            var edited = new ArrayList<>(score.notes());
+            for (int i : down.subList(2, 4)) edited.set(i, notes.get(i).withBeamCount(2));
+            score = score.withBeamSource(merged).withNotes(edited,
+                    java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                    .withClockContextSource(score.clockContextSource().withoutNoteObservations(Set.copyOf(down.subList(2, 4))));
+        }
+        return score;
+    }
+
+    private static boolean ordinaryDyad(ScoreNoteEvent n) {
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && !n.crossStaffBeam() && !grace(n) && n.tupletDivisor() == 1 && n.augmentationDots() == 0
+                && NoteOrnament.tremoloBeams(n.articulations()) == 0;
+    }
+
+    private static boolean filledRails(byte[] ink, int w, int h, MeasureRegion bar, float gap, ScoreNoteEvent[] lows) {
+        var a = OpposedSixteenthVoice.sourceStem(lows[0], bar, ink, w, h, gap, -1);
+        var b = OpposedSixteenthVoice.sourceStem(lows[1], bar, ink, w, h, gap, -1);
+        if (a == null || b == null) return false;
+        int dx = b.x() - a.x(), dy = b.endY() - a.endY();
+        if (dx < 2 * gap || dx > 6 * gap || Math.abs(dy) > .24f * dx) return false;
+        int inset = Math.round(.38f * gap), broad = 0, split = 0;
+        for (int i = inset; i <= dx - inset; i++) {
+            int y = a.endY() + Math.round((float) dy * i / dx);
+            if (y < 2 * gap || y + .5f * gap >= h) return false;
+            int pixel = y * w + a.x() + i;
+            if ((ink[pixel - Math.round(1.7f * gap) * w] & 255) < 155
+                    || (ink[pixel + Math.round(.28f * gap) * w] & 255) < 155) continue;
+            int peak = 0, core = 0;
+            for (int k = Math.round(.12f * gap); k <= Math.round(1.25f * gap); k++) {
+                int gray = ink[pixel - k * w] & 255;
+                if (k > .43f * gap && k < gap) peak = Math.max(peak, gray);
+                else core = Math.max(core, gray);
+            }
+            if (core >= 95 || peak > 160) continue;
+            broad++;
+            if (peak >= core + 25) split++;
+        }
+        int length = dx - 2 * inset + 1;
+        return broad >= .85f * length && split >= .25f * length;
     }
 
     private static ScorePageInterpretation dottedHooks(ScorePageInterpretation score, Planes p) {

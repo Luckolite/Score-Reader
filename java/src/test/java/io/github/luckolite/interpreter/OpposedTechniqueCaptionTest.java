@@ -65,4 +65,14 @@ public final class OpposedTechniqueCaptionTest {
         notes.remove(3);
         assertFalse(PrintedExpressionRecognition.isolatedPair(first, notes, 200, 10));
     }
+
+    @Test public void lowerReturnNeedsTheStartOfABeamedRun() {
+        var staff = new PlayingTechniqueDetector.Staff(160, 200, 10, 0, 1);
+        var word = new PlayingTechniqueDetector.Word("arco.", .37f, 237f/360, .49f, 253f/360);
+        var region = new MeasureRegion(0, 1, .3f, .68f);
+        var first = head(0, -1);
+        var run = List.of(first, first.withPositionInMeasure(.46f), first.withPositionInMeasure(.52f));
+        assertTrue(PlayingTechniqueDetector.lowerArcoRun(word, staff, run, region, 0, 400, 360));
+        assertFalse(PlayingTechniqueDetector.lowerArcoRun(word, staff, run.subList(1, 3), region, 0, 400, 360));
+    }
 }
