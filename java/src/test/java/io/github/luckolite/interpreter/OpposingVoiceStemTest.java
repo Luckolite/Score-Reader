@@ -68,9 +68,33 @@ public class OpposingVoiceStemTest {
         }
         assertTrue(OmrScoreInterpreter.opposedBassInk(map,a,b,w,h,100,108,12));
         assertFalse(OmrScoreInterpreter.opposedBassInk(map,a,a,w,h,100,108,12));
+        // A detached rail in the staff above should not count as a second beam.
+        byte[] first = a.clone(), second = b.clone(), mask = map.clone();
+        for (int y=24; y<74; y++) for (int x=108; x<=169; x++) {
+            int p=y*w+x;
+            boolean strip = y<30 || y>=66;
+            first[p]=second[p]=strip ? (byte)35 : (byte)210;
+            mask[p]=strip ? OmrMeasurePostProcessor.SYMBOL : (byte)0;
+        }
+        assertTrue(OmrScoreInterpreter.opposedBassInk(mask,first,second,w,h,100,108,12));
+        for (int y=54; y<60; y++) for (int x=108; x<=169; x++) {
+            int p=y*w+x;
+            first[p]=second[p]=35;
+            mask[p]=OmrMeasurePostProcessor.SYMBOL;
+        }
+        assertFalse(OmrScoreInterpreter.opposedBassInk(mask,first,second,w,h,100,108,12));
         byte[] missing=b.clone();
         Arrays.fill(missing,124*w,145*w,(byte) 141);
         assertFalse(OmrScoreInterpreter.opposedBassInk(map,a,missing,w,h,100,108,12));
+        // Three separated staff intersections can be labelled as short beam strips.
+        for (int y : new int[]{119,131,143}) for (int row=y; row<y+3; row++) {
+            for (int x=88; x<=110; x++) {
+                int pixel = row*w+x;
+                a[pixel] = b[pixel] = 35;
+                map[pixel] = OmrMeasurePostProcessor.SYMBOL;
+            }
+        }
+        assertTrue(OmrScoreInterpreter.opposedBassInk(map,a,b,w,h,100,108,12));
         for (int x=92;x<=120;x++) for(int y=140;y<=147;y++) {
             int p=y*w+x;
             a[p]=b[p]=35;

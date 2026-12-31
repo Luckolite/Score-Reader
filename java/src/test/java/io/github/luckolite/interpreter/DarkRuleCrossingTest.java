@@ -88,4 +88,34 @@ public class DarkRuleCrossingTest {
         for (int d = 2; d <= 8; d++) mark(-28, -2, TIP + d, (byte) 0, 235);
         assertEquals(2, count(2));
     }
+
+    @Test public void doubleJointNeedsTwoVerticalsAndBothOutsideEdgesClear() {
+        Arrays.fill(raw,(byte)240);
+        Arrays.fill(gray,(byte)245);
+        mark(-28,0,TIP,(byte)4,28);
+        for (int y=TIP-30;y<TIP;y++) mark(0,0,y,(byte)1,28);
+        assertEquals(false,GrandStaffBarlineInk.bottomDoubleJoint(gray,raw,W,W,X,TIP,12));
+        for (int y=TIP-30;y<TIP;y++) mark(-6,-6,y,(byte)1,28);
+        assertEquals(true,GrandStaffBarlineInk.bottomDoubleJoint(gray,raw,W,W,X,TIP,12));
+        raw[(TIP+5)*W+X]=25;
+        assertEquals(false,GrandStaffBarlineInk.bottomDoubleJoint(gray,raw,W,W,X,TIP,12));
+        raw[(TIP+5)*W+X]=(byte)240;
+        mark(0,24,TIP,(byte)4,28);
+        assertEquals(false,GrandStaffBarlineInk.bottomDoubleJoint(gray,raw,W,W,X,TIP,12));
+    }
+
+    @Test public void italicModifierNeedsHookCrossingAndFoot() {
+        Arrays.fill(gray,(byte)242);
+        for (int i=0;i<32;i++) {
+            int left=10-i/3;
+            mark(left,left+3,TIP+i,(byte)5,40);
+            if(i>=10 && i<24) mark(-10,-6,TIP+i,(byte)5,40);
+        }
+        for (int i=1;i<5;i++) mark(10,18,TIP+i,(byte)5,40);
+        for (int i=10;i<12;i++) mark(4,13,TIP+i,(byte)5,40);
+        for (int i=27;i<32;i++) mark(-7,4,TIP+i,(byte)2,40);
+        assertEquals(true,OmrScoreInterpreter.forteContour(labels,gray,W,X-12,X+18,TIP,TIP+31,12));
+        for (int i=27;i<32;i++) mark(-7,4,TIP+i,(byte)4,40);
+        assertEquals(false,OmrScoreInterpreter.forteContour(labels,gray,W,X-12,X+18,TIP,TIP+31,12));
+    }
 }

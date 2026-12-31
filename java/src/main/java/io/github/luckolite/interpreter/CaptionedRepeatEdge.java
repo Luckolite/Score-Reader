@@ -265,7 +265,7 @@ final class CaptionedRepeatEdge {
         int[] dot = narrow ? new int[]{-1, 0, 1} : new int[]{-2, -1, 0, 1, 2};
         int[] paperSamples = new int[3], dotSamples = new int[dot.length];
         int top = Math.round(center - 1.6f * gap), bottom = Math.round(center + 1.6f * gap);
-        for (int distance = Math.round(gap * .40f); distance <= Math.round(gap * 1.35f); distance++) {
+        columns: for (int distance = Math.round(gap * .40f); distance <= Math.round(gap * 1.35f); distance++) {
             int x = inner + side * distance;
             int start = -1;
             double peak = 0;
@@ -283,8 +283,14 @@ final class CaptionedRepeatEdge {
                         for (float upper : spots) {
                             float spacing = middle - upper;
                             if (spacing >= gap * .62f && spacing <= gap * 1.32f
-                                    && Math.abs((middle + upper) * .5f - center) <= gap * tolerance)
+                                    && Math.abs((middle + upper) * .5f - center) <= gap * tolerance) {
+                                // Staff crossings interrupt local contrast even on an unbroken barline.
+                                int dark = 0;
+                                for (int row = top; row <= bottom; row++)
+                                    if ((gray[row * width + x] & 255) < 158) dark++;
+                                if (dark >= (bottom - top + 1) * .92f) continue columns;
                                 return new DotPair(x, upper, middle);
+                            }
                         }
                         spots.add(middle);
                     }

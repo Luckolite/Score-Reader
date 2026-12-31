@@ -43,4 +43,29 @@ public class ProjectedFirstLedgerTest {
         assertFalse(measured(null));
         assertFalse(measured(new byte[1]));
     }
+
+    private static byte[] inclinedStaff(int lines) {
+        byte[] ink = new byte[260 * 220];
+        Arrays.fill(ink, (byte) 235);
+        for (int x = 8; x < 252; ++x)
+            for (int line = 0; line < lines; ++line) {
+                int y = 144 - line * 16 + Math.round(.15f * (x - 130));
+                for (int dy = -1; dy <= 1; ++dy) ink[(y + dy) * 260 + x] = 22;
+            }
+        return ink;
+    }
+
+    private static boolean supported(byte[] gray, byte[] raw, float y) {
+        return OmrScoreInterpreter.supportedProjectedInterior(gray, raw, 260, 220,
+                130, y, 120, 140, 144, 16, .15f);
+    }
+
+    @Test public void inclinedInteriorNeedsMatchingRulesInBothPlanes() {
+        byte[] ink = inclinedStaff(5), other = ink.clone();
+        for (int step : new int[]{2, 8, 9}) assertTrue(supported(ink, other, 144 - step * 8));
+        assertFalse(supported(ink, inclinedStaff(2), 80));
+        assertFalse(supported(ink, ink, 80));
+        assertFalse(supported(ink, other, 64));
+        assertFalse(supported(ink, other, 76));
+    }
 }

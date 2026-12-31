@@ -36,6 +36,19 @@ public class PaleInlineFlatOwnershipTest {
     }
 
     @Test
+    public void repeatedFlatNeedsPreparedBowlAndIndependentSourcePole() {
+        var ink = flat();
+        draw(ink, 50, 99, 77, 80, 38);
+        draw(ink, 83, 92, 86, 93, 76);
+        draw(ink, 91, 95, 83, 91, 91);
+        var source = ink.clone();
+        assertTrue(OmrScoreInterpreter.shadedHeaderFlat(ink, source, WIDTH, HEIGHT, 86, 90, GAP));
+        assertFalse(OmrScoreInterpreter.shadedHeaderFlat(ink, ink, WIDTH, HEIGHT, 86, 90, GAP));
+        draw(source, 51, 80, 77, 80, 232);
+        assertFalse(OmrScoreInterpreter.shadedHeaderFlat(ink, source, WIDTH, HEIGHT, 86, 90, GAP));
+    }
+
+    @Test
     public void paleSpineAndDarkBowlMustBothBePrinted() {
         assertTrue(proves(flat()));
         var noSpine = flat();

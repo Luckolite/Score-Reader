@@ -89,4 +89,30 @@ public class StaccatoBelowNeighborTest {
         assertTrue(staccato(component(122, 85, 3), middle, List.of(high, middle, next)));
     }
 
+    @Test public void separatedStaccatosStraddleAnAccentedRepeatedPitch() throws Exception {
+        int size=180;
+        var a=component(36,92,10);
+        var b=component(82,92,10);
+        var c=component(117,76,10);
+        var mark=component(117,96,2);
+        var paper=new byte[size*size];
+        java.util.Arrays.fill(paper,(byte)255);
+        for (int y=94;y<=98;y++) java.util.Arrays.fill(paper,y*size+115,y*size+120,(byte)0);
+        assertFalse(staccato(mark,b,List.of(a,b,c),paper,size));
+        for (int y=109;y<=113;y++) java.util.Arrays.fill(paper,y*size+34,y*size+39,(byte)0);
+        assertTrue(staccato(mark,b,List.of(a,b,c),paper,size));
+        assertFalse(staccato(component(102,96,2),b,List.of(a,b,c),paper,size));
+    }
+    @Test public void fourthRequiresAnotherCenteredArticulation() throws Exception {
+        int size = 180;
+        var a = component(70, 92, 10);
+        var b = component(102, 68, 10);
+        var mark = component(102, 90, 2);
+        var paper = new byte[size*size];
+        java.util.Arrays.fill(paper, (byte)255);
+        assertFalse(staccato(mark, a, List.of(a,b), paper, size));
+        for (int y=110; y<=114; y++) java.util.Arrays.fill(paper, y*size+68, y*size+73, (byte)0);
+        assertTrue(staccato(mark, a, List.of(a,b), paper, size));
+        assertFalse(staccato(component(97,90,2), a, List.of(a,b), paper, size));
+    }
 }

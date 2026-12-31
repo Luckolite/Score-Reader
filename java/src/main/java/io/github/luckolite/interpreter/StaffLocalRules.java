@@ -25,6 +25,28 @@ final class StaffLocalRules {
                 : confirmedPhase(prepared, source, width, height, x, y, headLeft, headRight, floor, gap, 7.3f, nominalSlope);
     }
 
+    // The opening of a curved bass staff can sit several spaces below its
+    // extrapolated track. Verify a complete widening five-rule group in both
+    // images. Keep a single narrow search and reject flat or marginal fits.
+    static float[] recedingOpening(byte[] prepared, byte[] raw, int w, int h, float x, float y,
+            int left, int right, float floor, float gap) {
+        if (prepared == raw || prepared == null || raw == null || prepared.length != (long) w*h
+                || raw.length != prepared.length || !(gap >= 9 && gap <= 26)
+                || floor - y < -2.5f*gap || floor - y > 4*gap) return null;
+        var fit = confirmedPhase(prepared, raw, w, h, x, y, left, right,
+                floor + gap, 1.125f*gap, 3.6f, 0);
+        // At the upper rule the extrapolated floor can already be close to the
+        // true track. Check its neighborhood when the lower window missed.
+        if (fit == null && floor - y >= 3*gap)
+            fit = confirmedPhase(prepared, raw, w, h, x, y, left, right,
+                    floor, 1.125f*gap, 3.6f, 0);
+        if (fit == null || !(fit.slope() <= -.10f) || fit.gap() < 1.03f*gap
+                || fit.bottom() < floor + .72f*gap || fit.bottom() > floor + 3.5f*gap) return null;
+        int step = Math.round(2*(fit.bottom() - y)/fit.gap());
+        if (step < 0 || step > 9) return null;
+        return new float[]{fit.bottom(), fit.gap()};
+    }
+
     private static CurvedPhase confirmedPhase(byte[] prepared, byte[] source, int width, int height,
             float x, float y, int headLeft, int headRight, float floor, float gap, float span, float nominalSlope) {
         var a = contrastPhase(source, width, height, x, headLeft, headRight, floor, gap, span, nominalSlope);

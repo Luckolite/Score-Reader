@@ -11,6 +11,32 @@ public class ConfirmedCurvedPitchTest {
     private static final int BOTTOM = 220, GAP = 16;
 
     @Test
+    public void curvedOpeningNeedsTwoMatchingSteepFiveRuleImages() {
+        byte[] paper = new byte[WIDTH * HEIGHT];
+        Arrays.fill(paper, (byte) 236);
+        for (int x = HEAD_X - 70; x <= HEAD_X + 70; x++) {
+            int bottom = BOTTOM + Math.round((x - HEAD_X) * -.156f);
+            for (int i = 0; i < 5; i++) {
+                int at = (bottom - i * 14) * WIDTH + x;
+                paper[at] = paper[at + WIDTH] = 29;
+            }
+        }
+        float[] phase = curvedOpening(paper, paper.clone());
+        assertNotNull(phase);
+        assertEquals(BOTTOM, phase[0], 1);
+        assertEquals(14, phase[1], .5f);
+        assertNotNull(StaffLocalRules.recedingOpening(paper, paper.clone(), WIDTH, HEIGHT,
+                HEAD_X, BOTTOM - 56, HEAD_X - 10, HEAD_X + 10, BOTTOM - 10, 12));
+        assertNull(curvedOpening(paper, paper));
+        assertNull(curvedOpening(paper, new byte[paper.length]));
+    }
+
+    private static float[] curvedOpening(byte[] first, byte[] second) {
+        return StaffLocalRules.recedingOpening(first, second, WIDTH, HEIGHT, HEAD_X, BOTTOM - 14,
+                HEAD_X - 10, HEAD_X + 10, BOTTOM - 36, 12);
+    }
+
+    @Test
     public void bothRasterPlanesMustSupportFiveRulesOnBothSides() {
         byte[] source = staff(0, false);
         byte[] prepared = staff(0, false);

@@ -36,6 +36,16 @@ public final class OpeningRuleOwnershipTest {
         assertFalse(CaptionedRepeatEdge.heavyOpening(ink, raster(false), 400, 240, 111, 120, 16, 98, 108, 90, 110));
     }
 
+    @Test public void staffCrossingsCannotSplitAnUprightRuleIntoRepeatDots() {
+        var ink = mirrored(true);
+        assertNotNull(CaptionedRepeatEdge.find(ink, 400, 240, 288, 120, 16, true));
+        for (int y = 88; y <= 152; y++) {
+            Arrays.fill(ink, y * 400 + 271, y * 400 + 276, (byte) 0);
+            if ((y - 88) % 16 < 4) Arrays.fill(ink, y * 400 + 260, y * 400 + 287, (byte) 0);
+        }
+        assertNull(CaptionedRepeatEdge.find(ink, 400, 240, 288, 120, 16, true));
+    }
+
     @Test public void shiftedClosingRuleOwnsOnlyItsHeavyInkOnBothPlanes() {
         var ink = mirrored(true);
         var source = ink.clone();

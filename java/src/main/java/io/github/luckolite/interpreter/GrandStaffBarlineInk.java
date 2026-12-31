@@ -45,6 +45,34 @@ final class GrandStaffBarlineInk {
         return true;
     }
 
+    // At the bottom corner of a closing double bar both verticals
+    // terminate at the incoming rule. Require paper beyond both edges.
+    static boolean bottomDoubleJoint(byte[] gray, byte[] raw, int w, int h, int x, int y, float g) {
+        if (gray == raw || gray == null || raw == null || raw.length != (long)w*h || gray.length != raw.length
+                || g<9 || g>28 || x<2*g || x+g>=w || y<3*g || y+g>=h) return false;
+        int reach=Math.round(2.35f*g), inset=Math.round(.35f*g);
+        int first=-1;
+        for (int u=x-Math.round(.70f*g);u<=x+.24f*g;u++) {
+            int axis=0;
+            for (int v=y-reach;v<=y-inset;v++)
+                if ((gray[v*w+u]&255)<145 && (raw[v*w+u]&255)<145) axis++;
+            if (axis < .87f*(reach-inset+1)) continue;
+            if (first<0) first=u;
+            if (u-first<.36f*g || Math.abs(u-x)>.24f*g) continue;
+            int rows=0;
+            for (int j=x-Math.round(1.7f*g);j<x-.7f*g;j++)
+                if (ruleInkNear(gray,w,j,y) && ruleInkNear(raw,w,j,y)) rows++;
+            if (rows<.75f*g) return false;
+            for (int v=y-inset;v<=y+inset;v++) for (int j=x+inset;j<=x+.8f*g;j++)
+                if ((gray[v*w+j]&255)<135 || (raw[v*w+j]&255)<135) return false;
+            for (int v=y+inset;v<=y+.8f*g;v++) for (int j=first;j<=u;j++)
+                if ((gray[v*w+j]&255)<135 || (raw[v*w+j]&255)<135) return false;
+            return true;
+        }
+        return false;
+    }
+
+
     private static boolean ruleInkNear(byte[] ink, int width, int column, int y) {
         return (ink[(y - 1) * width + column] & 255) < 158
                 || (ink[y * width + column] & 255) < 158
