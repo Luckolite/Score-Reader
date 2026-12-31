@@ -216,6 +216,11 @@ public class FadedGraceOwnershipTest {
         var prefix = markTwoPlanes("markSlashedGracePrefixes",heads,src,gray.clone()).get(0);
         assertTrue(grace(prefix));
         assertEquals(1,prefix.stemDirection());
+        var resolve = OmrScoreInterpreter.class.getDeclaredMethod("resolveWrittenStem",
+                ScoreNoteEvent.class,int.class,Class.forName(OmrScoreInterpreter.class.getName()+"$TailChordAttack"));
+        resolve.setAccessible(true);
+        assertEquals(1,((ScoreNoteEvent)resolve.invoke(null,prefix,0,null)).stemDirection());
+        assertEquals(-1,((ScoreNoteEvent)resolve.invoke(null,prefix,-1,null)).stemDirection());
         assertTrue((prefix.articulations() & NoteOrnament.GRACE_SLASH) != 0);
         assertFalse(grace(markTwoPlanes("markSlashedGracePrefixes",heads,src,flagOnly).get(0)));
     }

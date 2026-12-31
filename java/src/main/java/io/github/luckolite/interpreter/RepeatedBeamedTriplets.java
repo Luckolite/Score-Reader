@@ -120,19 +120,19 @@ final class RepeatedBeamedTriplets {
 
     // A repeated triplet pulse may end with a subdivided eighth, an eighth
     // and a silent eighth. Require the printed rest and the change of rail.
-    private static boolean releasedTriplet(List<ScoreNoteEvent> notes, List<Integer> prior,
+    private static ScoreRestEvent releasedTriplet(List<ScoreNoteEvent> notes, List<Integer> prior,
             List<Integer> ids, MeasureRegion bar, byte[] gray, int w, int h) {
-        if (prior.size() != ATTACKS || bar.cadenceQuarterBeats() != 0) return false;
+        if (prior.size() != ATTACKS || bar.cadenceQuarterBeats() != 0) return null;
         for (int i : prior) {
             var n = notes.get(i);
             if (n.staffCount() != 1 || n.beamCount() != 2 || n.tupletDivisor() != 3
-                    || n.tupletNormalNotes() != 2 || n.augmentationDots() != 0) return false;
+                    || n.tupletNormalNotes() != 2 || n.augmentationDots() != 0) return null;
         }
         float gap = (bar.bottom() - bar.top()) * h / 8.2f;
-        if (gap < 9 || gap > 32) return false;
+        if (gap < 9 || gap > 32) return null;
         float lastX = 0, lastY = 0;
         int first = notes.get(ids.get(0)).stemDirection();
-        if (Math.abs(first) != 1) return false;
+        if (Math.abs(first) != 1) return null;
         for (int k = 0; k < ids.size(); k++) {
             var n = notes.get(ids.get(k));
             int dir = k < 6 ? first : -first;
@@ -140,27 +140,39 @@ final class RepeatedBeamedTriplets {
                     || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.kind() != ScoreNoteEvent.Kind.PITCHED
                     || n.beamCount() < 1 || n.beamCount() > 2 || n.augmentationDots() != 0
                     || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
-                    || n.unbeamedDurationBeats() != 0) return false;
+                    || n.unbeamedDurationBeats() != 0) return null;
             float x = w * (bar.left() + n.positionInMeasure() * (bar.right() - bar.left()));
             float y = h * n.pageY();
-            if (k != 0 && (x - lastX < 1.25f * gap || x - lastX > 8 * gap)) return false;
+            if (k != 0 && (x - lastX < 1.25f * gap || x - lastX > 8 * gap)) return null;
             if (k != 0 && k != 6) {
                 float cx = (x + lastX) * .5f + dir * .55f * gap, cy = (y + lastY) * .5f;
                 boolean pair = railCenter(gray, w, h, cx, cy, gap, dir) >= 0;
-                if (pair != (k < 8)) return false;
+                if (pair != (k < 8)) return null;
                 if (!pair && !ClosedMixedBeamClock.pairedStripe(gray, w, h, Math.round(cx),
-                        Math.round(cy), dir, gap, false)) return false;
+                        Math.round(cy), dir, gap, false)) return null;
             }
             lastX = x;
             lastY = y;
         }
-        return closingRest(gray, w, h, lastX, w * bar.right(), (bar.top() + bar.bottom()) * h * .5f, gap);
+        return releaseRest(gray, w, h, lastX, bar, notes.get(ids.get(0)).measureIndex(), gap);
+    }
+
+    static ScoreRestEvent releaseRest(byte[] ink, int w, int h, float last, MeasureRegion bar, int m, float gap) {
+        float mid = (bar.top() + bar.bottom()) * h * .5f;
+        float x = closingRestCenter(ink, w, h, last, w * bar.right(), mid, gap);
+        if (x < 0) return null;
+        return new ScoreRestEvent(m, (x / w - bar.left()) / (bar.right() - bar.left()),
+                mid / h, 1.8f * gap / h, 0, 1, 1.0 / 3);
     }
 
     static boolean closingRest(byte[] ink, int w, int h, float last, float end, float mid, float gap) {
+        return closingRestCenter(ink, w, h, last, end, mid, gap) >= 0;
+    }
+
+    private static float closingRestCenter(byte[] ink, int w, int h, float last, float end, float mid, float gap) {
         // An isolated bulb above the middle line narrows into a left-leaning tail.
         int left = Math.round(last + 1.5f * gap), right = Math.round(end - gap);
-        if (left < 0 || right >= w || right - left < gap || mid < gap || mid + gap >= h) return false;
+        if (left < 0 || right >= w || right - left < gap || mid < gap || mid + gap >= h) return -1;
         int tip = -1, bulb = -1, neck = -1;
         for (int row = 0; row < 3; row++) {
             int y = Math.round(mid + (row - 1) * .55f * gap);
@@ -170,22 +182,22 @@ final class RepeatedBeamedTriplets {
                 hi = Math.max(hi, x);
             }
             int span = hi - lo + 1;
-            if (span < .15f * gap || span > 1.35f * gap) return false;
+            if (span < .15f * gap || span > 1.35f * gap) return -1;
             if (row == 0) {
-                if (span < .55f * gap) return false;
+                if (span < .55f * gap) return -1;
                 tip = hi;
                 bulb = lo;
             } else if (hi > tip + .3f * gap || lo < bulb - .25f * gap
-                    || row == 2 && (span > .65f * gap || hi >= tip || lo <= bulb || hi < neck - .5f * gap)) return false;
+                    || row == 2 && (span > .65f * gap || hi >= tip || lo <= bulb || hi < neck - .5f * gap)) return -1;
             if (row == 1) neck = lo;
         }
         // Reject detached marks separated by a white row between samples.
         for (int y = Math.round(mid - .55f * gap); y <= Math.round(mid + .55f * gap); y++) {
             int x = bulb;
             while (x <= tip && (ink[y * w + x] & 255) >= 165) x++;
-            if (x > tip) return false;
+            if (x > tip) return -1;
         }
-        return true;
+        return (tip + bulb) * .5f;
     }
 
     static ScorePageInterpretation apply(
@@ -206,6 +218,7 @@ final class RepeatedBeamedTriplets {
         for (int i = 0; i < notes.size(); i++) ordered.get(notes.get(i).measureIndex()).add(i);
         var sortedByX = Comparator.comparingDouble((Integer i) -> notes.get(i).positionInMeasure());
         var withRest = new BitSet();
+        List<ScoreRestEvent> released = null;
         for (var rest : score.rests()) withRest.set(rest.measureIndex());
         List<ScoreNoteEvent> result = notes;
         int[] marks = new int[bars.size()];
@@ -220,7 +233,10 @@ final class RepeatedBeamedTriplets {
             if (m > 0 && indices.size() == 9 && !withRest.get(m) && !withRest.get(m - 1)
                     && meter != null && meter.numerator() == 2 && meter.denominator() == 4) {
                 indices.sort(sortedByX);
-                if (releasedTriplet(result, ordered.get(m - 1), indices, bars.get(m), gray, width, height)) {
+                var rest = releasedTriplet(result, ordered.get(m - 1), indices, bars.get(m), gray, width, height);
+                if (rest != null) {
+                    if (released == null) released = new ArrayList<>(score.rests());
+                    released.add(rest);
                     if (result == notes) result = new ArrayList<>(notes);
                     for (int k = 0; k < indices.size(); k++) {
                         int i = indices.get(k);
@@ -273,6 +289,11 @@ final class RepeatedBeamedTriplets {
             for (int m = first; m <= last; m++)
                 for (int i : ordered.get(m)) result.set(i, notes.get(i).withTupletRatio(3, 2));
             first = last;
+        }
+        if (released != null) {
+            // Append so all pre-existing rest owners retain their source ordinals.
+            score = score.withRests(released)
+                    .withClockContextSource(score.clockContextSource().withRestCount(released.size()));
         }
         return result == notes ? score
                 : score.withNotes(result, IntStream.range(0, notes.size()).boxed().toList())

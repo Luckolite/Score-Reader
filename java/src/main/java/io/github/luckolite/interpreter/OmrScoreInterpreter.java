@@ -32934,6 +32934,10 @@ final class OmrScoreInterpreter {
 
     private static ScoreNoteEvent resolveWrittenStem(ScoreNoteEvent event, int printed, TailChordAttack sharedBeams) {
         if (sharedBeams != null) return event.withBeamAndStem(sharedBeams.beams(), -1, sharedBeams.beams() == 0 ? 1 : 0);
+        // Full-size shaft detection may abstain on an already proved miniature upstem.
+        if (printed == 0 && event.stemDirection() == 1 && event.beamCount() == 1
+                && (event.articulations() & NoteOrnament.GRACE_SLASH) != 0
+                && (event.articulations() & NoteOrnament.GRACE) != 0) return event;
         return event.withStemDirection(event.kind() == ScoreNoteEvent.Kind.UNPITCHED
                 ? event.stemDirection()
                 : event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE ? 0 : printed);

@@ -1814,16 +1814,28 @@
     }
   },
   "files": {
+    "AlignedDottedEighthRestTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Require independent printed evidence and a matching remaining duration for a trailing rest. Preserve a slashed grace upstem when the full-size detector abstains.",
+      "reviewed_app_commit": "ffbc2c9fd49e187b1222af0369aa8469fcbdedb9",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedDottedEighthRestTest.java",
+      "source_sha256": "63f08bcafd9625ae1e358e7b9a0a46b428123826af8a7a764a16622166a4b68c",
+      "source_normalized_sha256": "63f08bcafd9625ae1e358e7b9a0a46b428123826af8a7a764a16622166a4b68c",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AlignedDottedEighthRestTest.java",
+      "standalone_sha256": "fcb0396a8ba877baaa0ea510e702f96d85b2f85d9f677a46fad32e9d1a226fca",
+      "standalone_normalized_sha256": "fcb0396a8ba877baaa0ea510e702f96d85b2f85d9f677a46fad32e9d1a226fca"
+    },
     "FadedGraceOwnershipTest.java": {
       "license": "Apache-2.0",
       "review_note": "Separate printed instructions from rhythm evidence and qualify compact ornaments by local stems and beams.",
-      "reviewed_app_commit": "ac23b0f317609098a22dd1359e23608e7d0ad258",
+      "reviewed_app_commit": "ffbc2c9fd49e187b1222af0369aa8469fcbdedb9",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FadedGraceOwnershipTest.java",
-      "source_sha256": "59ebb35815021f92a162a0d3f485f26c3f24ee561501a5e2ddd5e0bd003da689",
-      "source_normalized_sha256": "59ebb35815021f92a162a0d3f485f26c3f24ee561501a5e2ddd5e0bd003da689",
+      "source_sha256": "7e1b2f5f07d57efdb2d72a85ee58a51aa1c42a4029c646ceff72280b95930a69",
+      "source_normalized_sha256": "7e1b2f5f07d57efdb2d72a85ee58a51aa1c42a4029c646ceff72280b95930a69",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/FadedGraceOwnershipTest.java",
-      "standalone_sha256": "b3d806a2d8fb91becafbc7f4ed8d36c9a54f718dfc037b22e0d01e1687297eed",
-      "standalone_normalized_sha256": "b3d806a2d8fb91becafbc7f4ed8d36c9a54f718dfc037b22e0d01e1687297eed"
+      "standalone_sha256": "fa0d670b20cb543972cf8f0f8d8788e47d3eb94b548624c28a6862c97381aa27",
+      "standalone_normalized_sha256": "fa0d670b20cb543972cf8f0f8d8788e47d3eb94b548624c28a6862c97381aa27",
+      "solo_geometry_and_rhythm_review": "Require independent printed evidence and a matching remaining duration for a trailing rest. Preserve a slashed grace upstem when the full-size detector abstains."
     },
     "CompactCaptionAndHookTest.java": {
       "license": "Apache-2.0",
@@ -1918,13 +1930,14 @@
     "TripletReleaseTest.java": {
       "license": "Apache-2.0",
       "review_note": "Verify the printed release of a repeated triplet run using separate rails, the last stem and a visible rest.",
-      "reviewed_app_commit": "ca35e7657630f670d195ba85a8afc06248755ac0",
+      "reviewed_app_commit": "ffbc2c9fd49e187b1222af0369aa8469fcbdedb9",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TripletReleaseTest.java",
-      "source_sha256": "af9f8aba76f606de5cb9e6509cef39702d860ffa90166f376fd629861aefa189",
-      "source_normalized_sha256": "af9f8aba76f606de5cb9e6509cef39702d860ffa90166f376fd629861aefa189",
+      "source_sha256": "9a042594abbcfbb358f7e2d2c87d73d408dafa28bd395e3bc9e1a6dc6fedea90",
+      "source_normalized_sha256": "9a042594abbcfbb358f7e2d2c87d73d408dafa28bd395e3bc9e1a6dc6fedea90",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TripletReleaseTest.java",
-      "standalone_sha256": "eb058bd8a3070fa73e8a8773b43d7e1e1b02d3214d72f68707c601e63526aa7a",
-      "standalone_normalized_sha256": "eb058bd8a3070fa73e8a8773b43d7e1e1b02d3214d72f68707c601e63526aa7a"
+      "standalone_sha256": "3d7d46186be0c2b8af924324ad0c8f8dd1eb315b8c302aefc55bb1e047f8d3f4",
+      "standalone_normalized_sha256": "3d7d46186be0c2b8af924324ad0c8f8dd1eb315b8c302aefc55bb1e047f8d3f4",
+      "solo_geometry_and_rhythm_review": "Require independent printed evidence and a matching remaining duration for a trailing rest. Preserve a slashed grace upstem when the full-size detector abstains."
     },
     "TallLedgerStackTest.java": {
       "license": "Apache-2.0",
@@ -11472,15 +11485,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "e7d4d42c02c0fe741c121542b14db9210567e37f670588acf017447481365d77",
+      "source_sha256": "368c35ac6e090dfee96f5cbcbced9622023be249f2a7c44673d7c7ad0ea08c13",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "e7d4d42c02c0fe741c121542b14db9210567e37f670588acf017447481365d77",
+      "source_normalized_sha256": "368c35ac6e090dfee96f5cbcbced9622023be249f2a7c44673d7c7ad0ea08c13",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "e506c44fdfd0db3d214a4c1158d7921d2e2af19c01ff5340532d3d881a362629",
+      "standalone_sha256": "a36c326d45e19a9a5126253ec3fca90a1bea1f5f606904ec24a40196b41ec64c",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "ac23b0f317609098a22dd1359e23608e7d0ad258",
+      "reviewed_app_commit": "ffbc2c9fd49e187b1222af0369aa8469fcbdedb9",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11491,7 +11504,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "e506c44fdfd0db3d214a4c1158d7921d2e2af19c01ff5340532d3d881a362629",
+      "standalone_normalized_sha256": "a36c326d45e19a9a5126253ec3fca90a1bea1f5f606904ec24a40196b41ec64c",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11804,7 +11817,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Separate printed instructions from rhythm evidence and qualify compact ornaments by local stems and beams."
+      "solo_geometry_and_rhythm_review": "Require independent printed evidence and a matching remaining duration for a trailing rest. Preserve a slashed grace upstem when the full-size detector abstains."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -23221,13 +23234,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedEighthRestRecovery.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedEighthRestRecovery.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "dd60b4bb8009607bb42fb12389e7f4773ac87fc9",
+      "reviewed_app_commit": "ffbc2c9fd49e187b1222af0369aa8469fcbdedb9",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared printed eighth-rest recovery from the existing aligned and lowered rest proofs.",
-      "source_sha256": "7755674129dbc02536c466febcd801ee7b9f02b5806fc4b3cbd905b0a6b369cf",
-      "source_normalized_sha256": "7755674129dbc02536c466febcd801ee7b9f02b5806fc4b3cbd905b0a6b369cf",
-      "standalone_sha256": "a56a7f94b05588b33dad138fec3aca60b82b54196e910afb932d1326b667d858",
-      "standalone_normalized_sha256": "a56a7f94b05588b33dad138fec3aca60b82b54196e910afb932d1326b667d858",
+      "source_sha256": "e2048548af796f3ed699ef316f4e4e46f37dec42a6fb685d62de84a40eae64ab",
+      "source_normalized_sha256": "e2048548af796f3ed699ef316f4e4e46f37dec42a6fb685d62de84a40eae64ab",
+      "standalone_sha256": "95040055400c43deea2dc2a4f6a74a37293fb32564dc7a574b1afa4a8e2d2299",
+      "standalone_normalized_sha256": "95040055400c43deea2dc2a4f6a74a37293fb32564dc7a574b1afa4a8e2d2299",
       "deduplication_review": "Executable source matches after Java namespace and line-ending normalization. This comparison concerns the earlier paired deduplication candidate.",
       "deduplication_app_candidate_sha256": "09bf8373d477f5f758be4ab71c967cd16838dff1c39393fb0607be069ff25e08",
       "review_note": "Locate a missing printed eighth rest from a hand exchange and require matching bulb and tail ink. Retain separate pre-existing dotted versus framed recovery helpers.",
@@ -23237,7 +23250,8 @@
       "printed_evidence_review": "Confirm a displaced rest in a second voice beside a sustained interval using both rasters.",
       "interior_chord_review": "Check local staff curvature, chord separation, beam ownership, detached dots and rest evidence.",
       "sloping_staff_review": "Check inclined staff assignment, double beam evidence and rests following flagged chords.",
-      "opening_frame_review": "Verify exposed staff rules, accidental spines, tie contours and beam or rest ownership in both rasters."
+      "opening_frame_review": "Verify exposed staff rules, accidental spines, tie contours and beam or rest ownership in both rasters.",
+      "solo_geometry_and_rhythm_review": "Require independent printed evidence and a matching remaining duration for a trailing rest. Preserve a slashed grace upstem when the full-size detector abstains."
     },
     "HarmonicEventNotation.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HarmonicEventNotation.java",
@@ -23338,14 +23352,14 @@
     },
     "RepeatedBeamedTriplets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedBeamedTriplets.java",
-      "source_sha256": "31b72e8175ae2cd13b91f6f3a7590165f5edb20a344f83fc281aeed91881cef6",
-      "source_normalized_sha256": "e05104c484b267a81be1b84ad2c8e203d7e6e43c9b6ffce6c733b0e9677cac60",
+      "source_sha256": "63d339b8b08e4a53407cad9128d306aa503debf2c8df199ca0daa131e91b47fc",
+      "source_normalized_sha256": "efd6f08629116eb7a27499d5356c49be26418b207d786d4d7311e746b4a46790",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatedBeamedTriplets.java",
-      "standalone_sha256": "efff7f3cb5923c553f83863bfc2308d16797388f64708b57ac89574c3ecf54a9",
-      "standalone_normalized_sha256": "3e00d27035c003191245b3ba992cb93c06971ecd00c2e70c077cb1d0db3fe8d6",
+      "standalone_sha256": "dffd6eb9610d7dd28f9c523f8c840d9577a9b122f6484cfb410cf4457fc52147",
+      "standalone_normalized_sha256": "423f27d3b4c87b3e70420a5f071f112a90ba3cb90f2a1a64402fc9125f07ec95",
       "license": "Apache-2.0",
       "review_note": "Matched shared source after Java package normalization.",
-      "reviewed_app_commit": "ca35e7657630f670d195ba85a8afc06248755ac0",
+      "reviewed_app_commit": "ffbc2c9fd49e187b1222af0369aa8469fcbdedb9",
       "historical_piano_review": "Matched the exact sources after newline and Java namespace normalization, with original synthetic controls and retained private evidence.",
       "historical_piano_triplet_and_ledger_review": "Exact namespace-normalized source. Paired generated controls cover the rest-led rhythm and preservation of existing beam ownership.",
       "historical_piano_voice_review": "Exact source after Java namespace and newline normalization.",
@@ -23360,7 +23374,7 @@
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "regression_review": "Same recognition changes in both readers, verified on Windows and Android.",
-      "solo_geometry_and_rhythm_review": "Verify the printed release of a repeated triplet run using separate rails, the last stem and a visible rest."
+      "solo_geometry_and_rhythm_review": "Require independent printed evidence and a matching remaining duration for a trailing rest. Preserve a slashed grace upstem when the full-size detector abstains."
     },
     "RepeatedTripleRailBass.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatedTripleRailBass.java",

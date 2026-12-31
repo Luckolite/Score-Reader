@@ -491,6 +491,7 @@ final class PrintedEighthRestRecovery {
                     recovered.add(a);
             }
         }
+        if (source != gray) closingRestBodies(recovered, rests, notes, measures, staffs, labels, gray, source, width, height);
         if (recovered.isEmpty()) return rests;
         recovered.addAll(rests);
         recovered.sort(java.util.Comparator.comparingInt(ScoreRestEvent::measureIndex)
@@ -565,6 +566,84 @@ final class PrintedEighthRestRecovery {
         return new ScoreRestEvent(measure, position, (minY + maxY) * .5f / height, (maxY - minY + 1f) / height,
                 0, staffCount, dotted ? .75 : .5);
     }
+
+    // A faint detached hook can be split at the centre rule. Search only beyond
+    // the last attack and require the entire eighth contour on both ink planes.
+    private static void closingRestBodies(List<ScoreRestEvent> found, List<ScoreRestEvent> rests,
+            List<ScoreNoteEvent> notes, List<MeasureRegion> bars, List<Staff> staffs,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        var byBar = new java.util.HashMap<Integer,List<ScoreNoteEvent>>();
+        for (var note : notes)
+            byBar.computeIfAbsent(note.measureIndex(), ignored -> new ArrayList<>()).add(note);
+        for (var rest : rests) byBar.remove(rest.measureIndex());
+        for (var row : byBar.values()) {
+            if (row.size()!=2) continue;
+            var first=row.get(0);
+            var n=row.get(1);
+            if (first.kind()!=ScoreNoteEvent.Kind.PITCHED || first.beamCount()!=0
+                    || first.unbeamedDurationBeats()!=1 || first.augmentationDots()!=0
+                    || first.staffCount()!=1 || n.staffCount()!=1 || n.measureIndex()<0 || n.measureIndex()>=bars.size()
+                    || n.positionInMeasure()<=first.positionInMeasure() || first.followingRestBeats()!=0) continue;
+            if (n.kind()!=ScoreNoteEvent.Kind.PITCHED || n.beamCount()!=1 || n.augmentationDots()!=0
+                    || n.staffStep()>0 || n.visualSize()!=ScoreNoteEvent.VisualSize.FULL
+                    || (n.articulations() & NoteOrnament.GRACE)!=0 || n.followingRestBeats()!=0) continue;
+            int m=n.measureIndex();
+            var bar=bars.get(m);
+            float left=bar.left()*w, span=bar.right()*w-left, end=left+span*n.positionInMeasure();
+            for (var staff : staffs) {
+                float gap=staff.gap(), center=(staff.top()+staff.bottom())*.5f;
+                if (staff.count()!=1 || center<bar.top()*h || center>bar.bottom()*h
+                        || gap<10 || gap>32 || span+left-end<3.1f*gap || span+left-end>7*gap
+                        || Math.abs(n.pageY()*h+n.staffStep()*.5f*gap-staff.bottom())>.4f*gap) continue;
+                var rest=closingBody(labels,gray,raw,w,h,end,left+span,center,gap,m,left);
+                if (rest!=null) {
+                    int edge=Math.round(left+rest.positionInMeasure()*span+.5f*gap);
+                    if (PrintedRestDotEvidence.augmentationDots(gray,w,h,staff,edge,bar,notes,m).isEmpty()
+                            && PrintedRestDotEvidence.augmentationDots(raw,w,h,staff,edge,bar,notes,m).isEmpty())
+                        found.add(rest);
+                }
+                break;
+            }
+        }
+    }
+
+    static ScoreRestEvent closingBody(byte[] labels,byte[] gray,byte[] raw,int w,int h,
+            float end,float right,float center,float gap,int m,float left) {
+        int top=Math.round(center-1.3f*gap), bottom=Math.round(center+1.3f*gap);
+        int first=Math.round(end+1.35f*gap), last=Math.round(right-.43f*gap);
+        if (top<gap || bottom+gap>=h || first<gap || last>=w || last<=first) return null;
+        int start=-1;
+        ScoreRestEvent found=null;
+        for (int col=first; col<=last; col++) {
+            int count=0;
+            for (int row=top;row<=bottom;row++)
+                if (labels[row*w+col]==OmrMeasurePostProcessor.STEM_OR_REST) count++;
+            if (count>=2) {
+                if (start<0) start=col;
+                continue;
+            }
+            int a=start;
+            start=-1;
+            if (a<=first || col-a<.72f*gap || col-a>1.36f*gap) continue;
+            int mid=(a+col-1)/2, y0=bottom, y1=top, area=0;
+            for (int y=top;y<=bottom;y++) for (int x=a;x<col;x++) {
+                if (labels[y*w+x]!=OmrMeasurePostProcessor.STEM_OR_REST) continue;
+                y0=Math.min(y0,y);
+                y1=Math.max(y1,y);
+                area++;
+            }
+            if (y1-y0<1.5f*gap || y1-y0>2.15f*gap || area<.66f*gap*gap || area>1.52f*gap*gap
+                    || Math.abs((y0+y1)*.5f-center)>.25f*gap || mid+2*gap>=w) continue;
+            search: for (int x=mid-2;x<=mid+2;x++) for (int y=Math.round(center-.22f*gap);y<=center+.22f*gap;y++) {
+                if (!exchangeInk(gray,w,x,y,gap) || !exchangeInk(raw,w,x,y,gap)) continue;
+                if (found!=null) return null;
+                found=new ScoreRestEvent(m,(x-left)/(right-left),(y0+y1)*.5f/h,(y1-y0+1f)/h,0,1,.5);
+                break search;
+            }
+        }
+        return found;
+    }
+
 
     // A shadow can join the diagonal foot to a staff rule. Require the
     // complete bulb, hook and detached tail at the local paper contrast.

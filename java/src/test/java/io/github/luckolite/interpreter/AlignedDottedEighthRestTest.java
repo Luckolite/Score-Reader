@@ -87,4 +87,34 @@ public class AlignedDottedEighthRestTest {
         var existing = List.of(witness, lower);
         assertSame(existing, recover(existing, List.of(note(1, 1), note(3, 1)), gray));
     }
+
+    @Test public void trailingEighthNeedsASeparateBulbAndDescendingTailOnBothPlanes() {
+        Arrays.fill(gray, (byte)245);
+        int x=300, y=TOP+2*GAP;
+        for (int row=y-15; row<=y+16; row++) {
+            int edge=x+Math.round(.22f*GAP-.35f*(row-y));
+            int left=row<y-3?x-9:edge-2;
+            int right=row<y-3?x+7:edge+2;
+            for (int col=left; col<=right; col++) bodyPixel(col,row);
+        }
+        var lone = List.of(new SixteenthRestDetector.Staff(TOP,BOTTOM,GAP,0,1));
+        var bars = List.of(new MeasureRegion(100f/WIDTH,350f/WIDTH,.15f,.8f));
+        var notes = List.of(new ScoreNoteEvent(0,.14f,3,0,1,89f/HEIGHT,false)
+                        .withBeamAndStem(0,1,1),
+                new ScoreNoteEvent(0,.56f,-2,0,1,(BOTTOM+GAP)/(float)HEIGHT,false,0,1));
+        var found=PrintedEighthRestRecovery.recoverAlignedDottedEighths(
+                List.of(),notes,bars,lone,labels,gray,gray.clone(),WIDTH,HEIGHT);
+        assertEquals(1,found.size());
+        assertEquals(.5,found.get(0).durationBeats(),0);
+        assertEquals(.8,found.get(0).positionInMeasure(),.02);
+        assertEquals(found,PrintedEighthRestRecovery.recoverAlignedDottedEighths(
+                found,notes,bars,lone,labels,gray,gray.clone(),WIDTH,HEIGHT));
+        byte[] broken=gray.clone();
+        Arrays.fill(broken,(y+2)*WIDTH,(y+17)*WIDTH,(byte)245);
+        assertTrue(PrintedEighthRestRecovery.recoverAlignedDottedEighths(
+                List.of(),notes,bars,lone,labels,gray,broken,WIDTH,HEIGHT).isEmpty());
+        assertTrue(PrintedEighthRestRecovery.recoverAlignedDottedEighths(
+                List.of(),notes,bars,lone,new byte[labels.length],gray,gray.clone(),WIDTH,HEIGHT).isEmpty());
+    }
+
 }
