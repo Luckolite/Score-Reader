@@ -990,4 +990,65 @@ final class StaffRestSilhouette {
         }
         return false;
     }
+
+    // A long downstem and its accent may look like a beamed neighbour of
+    // the turn of a quarter rest. Recover the complete pair on both planes.
+    static float accentedEntrance(byte[] prepared, byte[] raw, int w, int h, float gap,
+            float x, float y, float u, float v, float headX, float headY) {
+        if (prepared == null || raw == null || raw == prepared || prepared.length != (long)w*h
+                || raw.length != prepared.length || !Float.isFinite(x+y+u+v+headX+headY+gap)
+                || !(gap >= 10 && gap <= 25) || x < 5*gap || u + 4*gap >= w
+                || headY < 2*gap || y < 5*gap || y + 5*gap >= h
+                || u-x < 2.5f*gap || u-x > 7*gap || Math.abs(v-y-gap) > .55f*gap
+                || headX-u < .28f*gap || headX-u > 1.05f*gap
+                || v-headY < 4*gap || v-headY > 7*gap) return Float.NaN;
+        var a = PrintedDirectionStaff.printedRules(prepared, w, h, x, y + 2.5f*gap, gap);
+        var b = PrintedDirectionStaff.printedRules(raw, w, h, x, y + 2.5f*gap, gap);
+        if (a == null || b == null || Math.abs(a[0]-b[0]) > .18f*gap || Math.abs(a[1]-b[1]) > .07f*gap)
+            return Float.NaN;
+        float mid = a[0] - 2*a[1], g = a[1];
+        if (!(g >= 9 && g <= 26 && Math.abs(g-gap) <= .15f*gap)) return Float.NaN;
+        if (Math.abs(mid-y-.5f*g) > .25f*g || Math.abs(v-mid) > .75f*g
+                || !accentAtShaft(prepared, w, u, v, headY, g)
+                || !accentAtShaft(raw, w, u, v, headY, g)) return Float.NaN;
+        if (classify(prepared,w,x,mid,g) == 1 && classify(raw,w,x,b[0]-2*b[1],b[1]) == 1)
+            return mid;
+        float center = tiltedQuarter(prepared, raw, w, h, x, mid, g, 0);
+        return Math.abs(center-x) < .25f*g ? mid : Float.NaN;
+    }
+
+    private static boolean accentAtShaft(byte[] image, int w, float x, float y, float headY, float g) {
+        // The line under the tip is a staff rule, never proof of a beam.
+        // On either side, both arms start at the left and converge right.
+        int cx = Math.round(x), cy = Math.round(y - .30f*g);
+        for (int side = -1; side <= 1; side += 2) {
+            float outer = Float.POSITIVE_INFINITY, inner = Float.NEGATIVE_INFINITY;
+            for (int dy = Math.round(.19f*g); dy <= .62f*g; dy++) {
+                int row = (cy + side*dy)*w;
+                int left = cx - Math.round(1.3f*g), right = cx + Math.round(1.5f*g);
+                while (left <= right && (image[row+left]&255) >= 125) left++;
+                while (right > left && (image[row+right]&255) >= 125) right--;
+                if (right-left < .42f*g) continue;
+                float midpoint = .5f*(left+right) - cx;
+                if (dy < .34f*g && right > cx+.5f*g) inner = Math.max(inner, midpoint);
+                if (dy >= .40f*g && left < cx - .46f*g) outer = Math.min(outer, midpoint);
+            }
+            if (outer > -.1f*g || inner-outer < .40f*g) return false;
+        }
+        // No continuing downstem below this mark.
+        boolean separated = false;
+        for (int row = cy + Math.round(.65f*g); row <= cy+.84f*g; row++) {
+            int col = cx - Math.round(.76f*g);
+            while (col <= cx+.76f*g && (image[row*w+col]&255) >= 125) col++;
+            if (col > cx+.76f*g) separated = true;
+        }
+        if (!separated) return false;
+        int clear = 0;
+        for (int row = Math.round(headY + .6f*g); row < cy-.86f*g; row++) {
+            int col = cx - Math.round(.30f*g);
+            while (col <= cx+.3f*g && (image[row*w+col]&255) >= 125) col++;
+            if (col > cx+.3f*g && ++clear > .24f*g) return false;
+        }
+        return true;
+    }
 }

@@ -39310,6 +39310,67 @@ final class OmrScoreInterpreter {
         return PrintedDirectionStaff.ledgerFrame(gray, raw, w, h, x, y, 11, gap);
     }
 
+    // On a ledger a pen stroke can fill the lower aperture. Require the
+    // notched upper rim of a wide oval, its crossing rule, two finite ledgers
+    // below it and a separate rising arc. A dark mask alone is not a whole.
+    private static boolean coveredLedgerOval(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (!(gap >= 9 && gap <= 32) || x < 2 * gap || x + 4 * gap >= w
+                || y < 2 * gap || y + 3 * gap >= h) return false;
+        int light = 0, dark = 255, g = Math.round(gap);
+        for (int dy = -g; dy <= g; dy++)
+            for (int dx = -g; dx <= g; dx++) {
+                int tone = ink[(y + dy) * w + x + dx] & 255;
+                light = Math.max(light, tone);
+                dark = Math.min(dark, tone);
+            }
+        if (light - dark < 80) return false;
+        int limit = (dark + light) / 2;
+        if (!shortUnderRule(ink, w, x, y, gap, limit, 0, 1, true, .68f)
+                || !shortUnderRule(ink, w, x, y, gap, limit, 0, 2, false, .68f)) return false;
+        int span = Math.round(1.06f * gap);
+        boolean crossed = false;
+        for (int dy = Math.round(-.3f * gap); dy <= .12f * gap; dy++) {
+            int row = (y + dy) * w + x, dx = -span;
+            while (dx <= span && (ink[row + dx] & 255) < limit) dx++;
+            if (dx > span) crossed = true;
+        }
+        if (!crossed) return false;
+        int notch = 0;
+        for (int dy = Math.round(.35f * gap); dy <= .69f * gap; dy++) {
+            int at = (y - dy) * w + x;
+            int wall = 0, paper = 0;
+            for (int dx = -g; dx <= g; dx++) {
+                if ((ink[at + dx] & 255) >= limit) {
+                    if (wall >= .2f * gap && dx >= -.5f * gap && dx <= .5f * gap) paper++;
+                    else wall = paper = 0;
+                } else if (paper > 0) {
+                    int right = dx;
+                    while (right <= g && (ink[at + right] & 255) < limit) right++;
+                    if (right - dx >= .2f * gap && paper >= .11f * gap && paper <= .5f * gap) notch++;
+                    break;
+                } else wall++;
+            }
+        }
+        if (notch < 2) return false;
+        int first = 0, prev = 0, start = Math.round(1.8f * gap);
+        for (int dx = start; dx <= 4 * gap; dx++) {
+            int high = 0, low = 0, count = 0;
+            for (int dy = -Math.round(1.4f * gap); dy <= .4f * gap; dy++) {
+                if ((ink[(y + dy) * w + x + dx] & 255) >= limit) continue;
+                if (count++ == 0) high = dy;
+                low = dy;
+            }
+            if (count == 0 || low - high + 1 != count || count > .55f * gap) return false;
+            int mid = (high + low) / 2;
+            if (dx == start) {
+                if (Math.abs(mid) > .4f * gap) return false;
+                first = mid;
+            } else if (Math.abs(mid - prev) > .15f * gap) return false;
+            prev = mid;
+        }
+        return first - prev >= .35f * gap;
+    }
+
     private static int distantOpenHead(byte[] gray, byte[] raw, int w, int h, Component head, Staff local) {
         if (local == null || local.index != 0 || local.ledgerStepOffset != 0
                 || raw == gray || !sameRaster(gray, raw)) return 0;
@@ -39330,6 +39391,12 @@ final class OmrScoreInterpreter {
             x += left ? -dx : dx;
             step = 13;
         }
+        if (step == 0 && depth >= 2.7f && depth <= 3.35f && width >= 1.85f * gap
+                && head.area >= 1.75f * gap * gap
+                && coveredLedgerOval(gray, w, h, x, y, gap)
+                && coveredLedgerOval(raw, w, h, x, y, gap))
+            return attachedRawStem(gray, w, h, head, gap) == null
+                    && attachedRawStem(raw, w, h, head, gap) == null ? 14 : 0;
         if (step == 0 || step == 14 && depth < 2.7f || step == 13 && depth > 3.35f
                 || step != openLedgerStep(raw, w, h, x, y, gap)
                 || attachedRawStem(gray, w, h, head, gap, 1, 125, 5, null, 1.5f) != null
@@ -51470,6 +51537,15 @@ final class OmrScoreInterpreter {
             var note = anchor.event;
             var mask = anchor.head;
             float gap = anchor.staffGap;
+            if (note.staffCount() == 2 && note.staffIndex() == 1 && note.positionInMeasure() <= .25f
+                    && note.staffStep() == 5 && note.stemDirection() == 0 && note.beamCount() > 0
+                    && unmarkedTurn(note) && note == result.get(i) && ownership.mayRemove(mask)
+                    && !removed.get(i)) {
+                var rest = accentedLedgerEntrance(joined, result, rests, ownership, removed, i,
+                        gray, raw, w, h);
+                if (rest != null) added.add(rest);
+                continue;
+            }
             if (note.staffCount() != 2 || note.staffIndex() != 1 || note.positionInMeasure() > .25f
                     || note.staffStep() < 1 || note.staffStep() > 3
                     || note.beamCount() > 2 || !unmarkedTurn(note) || note != result.get(i)
@@ -51529,6 +51605,45 @@ final class OmrScoreInterpreter {
         var all = new ArrayList<>(rests);
         all.addAll(added);
         return all;
+    }
+
+    private static ScoreRestEvent accentedLedgerEntrance(List<DetectedNote> joined,
+            List<ScoreNoteEvent> result, List<ScoreRestEvent> rests, CompactRestArbitration ownership,
+            java.util.BitSet removed, int first, byte[] gray, byte[] raw, int w, int h) {
+        var anchor = joined.get(first);
+        var note = anchor.event;
+        int tip = -1, owner = -1;
+        for (int j = 0; j < joined.size(); j++) {
+            var event = joined.get(j).event;
+            if (event.measureIndex() != note.measureIndex() || event.staffIndex() != 1) continue;
+            if (j < first) return null;
+            if (j == first) continue;
+            if (tip < 0) tip = j;
+            else { owner = j; break; }
+        }
+        if (owner < 0 || removed.get(tip) || removed.get(owner)) return null;
+        var mark = joined.get(tip);
+        var high = joined.get(owner);
+        if (!ownership.mayRemove(mark.head) || mark.event != result.get(tip) || high.event != result.get(owner)
+                || mark.event.staffCount() != 2 || mark.event.staffStep() != 3 || mark.event.stemDirection() != 0
+                || mark.event.beamCount() == 0 || !unmarkedTurn(mark.event) || high.event.staffCount() != 2
+                || high.event.staffStep() < 11 || high.event.stemDirection() > 0
+                || high.event.beamCount() != 0 || high.event.unbeamedDurationBeats() != 1
+                || !unmarkedTurn(high.event)) return null;
+        for (var rest : rests)
+            if (rest.measureIndex() == note.measureIndex() && rest.staffIndex() == 1
+                    && (rest.isFullMeasure() || rest.positionInMeasure() <= high.event.positionInMeasure()))
+                return null;
+        float row = StaffRestSilhouette.accentedEntrance(gray, raw, w, h, anchor.staffGap,
+                anchor.head.centerX, anchor.head.centerY, mark.head.centerX, mark.head.centerY,
+                high.head.centerX, high.head.centerY);
+        if (!Float.isFinite(row)) return null;
+        var accented = high.event.withArticulations(NoteArticulation.ACCENT);
+        result.set(owner, accented);
+        joined.set(owner, new DetectedNote(accented, high.head, high.staffGap));
+        removed.set(first);
+        removed.set(tip);
+        return new ScoreRestEvent(note.measureIndex(), note.positionInMeasure(), row/h, 2.5f*anchor.staffGap/h, 1, 2, 1);
     }
 
     private static boolean unmarkedTurn(ScoreNoteEvent note) {

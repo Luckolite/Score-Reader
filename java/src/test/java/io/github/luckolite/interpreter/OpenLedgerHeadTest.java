@@ -34,16 +34,45 @@ public final class OpenLedgerHeadTest {
     }
 
     private static int step(byte[] prepared, byte[] raw, int offset, int halfWidth) throws Exception {
+        return step(prepared, raw, offset, halfWidth, 330);
+    }
+
+    private static int step(byte[] prepared, byte[] raw, int offset, int halfWidth, int area) throws Exception {
         var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var mask = ctor.newInstance(330, X + offset - halfWidth, X + offset + halfWidth,
+        var mask = ctor.newInstance(area, X + offset - halfWidth, X + offset + halfWidth,
                 Y - 9, Y + 9, (float) (X + offset), (float) Y);
         var method = OmrScoreInterpreter.class.getDeclaredMethod("distantOpenHead",
                 byte[].class, byte[].class, int.class, int.class, type, OmrScoreInterpreter.Staff.class);
         method.setAccessible(true);
         var staff = new OmrScoreInterpreter.Staff(Y + 3 * G, Y + 7 * G, G);
         return (int) method.invoke(null, prepared, raw, W, W, mask, staff);
+    }
+
+    @Test public void coveredWholeNeedsCrownArcAndBothShortLedgers() throws Exception {
+        var ink = head(true, 230);
+        for (int y = -10; y <= 7; y++)
+            Arrays.fill(ink, (Y+y)*W + X-11, (Y+y)*W + X+12, (byte) 35);
+        bar(ink, Y, 21);
+        var filled = ink.clone();
+        for (int y = -10; y <= -6; y++)
+            Arrays.fill(ink, (Y+y)*W + X-5, (Y+y)*W + X, (byte) 230);
+        var noArc = ink.clone();
+        for (int dx = 26; dx <= 68; dx++)
+            for (int dy = 0; dy < 3; dy++) {
+                int at = (Y - (dx-26)/4 + dy)*W + X + dx;
+                ink[at] = filled[at] = 35;
+            }
+        assertEquals(14, step(ink, ink.clone(), 0, G, 470));
+        assertEquals(0, step(ink, noArc, 0, G, 470));
+        assertEquals(0, step(filled, ink, 0, G, 470));
+        var noLedger = ink.clone();
+        Arrays.fill(noLedger, (Y+2*G-2)*W, (Y+2*G+3)*W, (byte) 230);
+        assertEquals(0, step(ink, noLedger, 0, G, 470));
+        var stem = ink.clone();
+        for (int y = Y; y < Y + 3*G; y++) stem[y*W + X-13] = 35;
+        assertEquals(0, step(stem, ink, 0, G, 470));
     }
 
     @Test public void usesApertureToDistinguishSpaceAndLine() throws Exception {

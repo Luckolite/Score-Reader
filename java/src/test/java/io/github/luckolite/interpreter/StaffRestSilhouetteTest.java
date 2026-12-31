@@ -345,4 +345,32 @@ public class StaffRestSilhouetteTest {
             java.util.Arrays.fill(ink, y * W + 203, y * W + 222, (byte) 22);
         assertFalse(ObservedStaffRuleFringe.bottomRuleOnShaft(mask, ink, ink.clone(), W, H, 203, 147, 128, GAP, stroke));
     }
+
+    @Test public void aQuarterTurnAndAnAccentRequireTheWholeDownstemAndBothArms() {
+        byte[] ink = patternedRests(0);
+        for (int y = 40; y < 96; y++)
+            Arrays.fill(ink, y*W + 275, y*W + 278, (byte) 18);
+        for (int i = -14; i <= 16; i++) {
+            int dy = Math.round((16-i)*.25f);
+            for (int side : new int[]{-1,1}) {
+                int at = (108 + side*dy)*W + 276 + i;
+                for (int j=-2; j<=2; j++) ink[at+j*W] = 18;
+            }
+        }
+        assertEquals(108, accentRow(ink, ink.clone()), 1.2);
+        assertTrue(Float.isNaN(accentRow(ink, ink)));
+        for (int missing=0; missing<4; missing++) {
+            byte[] source = ink.clone();
+            if (missing == 0) source = patternedRests(0);
+            if (missing == 1) for (int y=111;y<=119;y++) Arrays.fill(source, y*W+257, y*W+296, (byte)246);
+            if (missing == 2) for (int y=54;y<=75;y++) Arrays.fill(source,y*W+270,y*W+282,(byte)246);
+            if (missing == 3) for (int y=87;y<=132;y++) Arrays.fill(source,y*W+198,y*W+231,(byte)246);
+            assertTrue(Float.isNaN(accentRow(ink,source)));
+            assertTrue(Float.isNaN(accentRow(source,ink)));
+        }
+    }
+
+    private static float accentRow(byte[] a, byte[] b) {
+        return StaffRestSilhouette.accentedEntrance(a,b,W,H,GAP,214,101,276,112,285,38);
+    }
 }

@@ -42,9 +42,9 @@ public final class CurvedOpenLedgerTest {
         ctor.setAccessible(true);
         var mask = ctor.newInstance(320, X-G, X+G, Y-8, Y+8, (float) X, (float) Y);
         var method = OmrScoreInterpreter.class.getDeclaredMethod("curvedOpenLedger",
-                OmrScoreInterpreter.Staff.class, type, List.class, byte[].class, byte[].class, int.class, int.class);
+                OmrScoreInterpreter.Staff.class, type, List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
-        return method.invoke(null, staff, mask, List.of(new MeasureRegion(0,1,0,1)),
+        return method.invoke(null, staff, mask, List.of(mask), List.of(new MeasureRegion(0,1,0,1)),
                 ink(true, true), raw, W, H);
     }
 
