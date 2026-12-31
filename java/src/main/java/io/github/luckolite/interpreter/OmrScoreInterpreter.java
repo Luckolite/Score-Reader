@@ -5182,12 +5182,9 @@ final class OmrScoreInterpreter {
                 beamCount = thirdLedgerFlags;
                 unbeamedDuration = 0;
             }
-            if (step == 13 && !unpitched && writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FLAT
-                    && staff.count == 2 && staff.index == 1 && gray != annotationGray
-                    && spreadUpperLedgers(gray, width, height, Math.round(head.centerX), Math.round(head.centerY),
-                            localGap, step, true)
-                    && spreadUpperLedgers(annotationGray, width, height, Math.round(head.centerX), Math.round(head.centerY),
-                            localGap, step, true)) step = 12;
+            if (!unpitched && staff.count == 2 && (step == 12 || step == 13))
+                step = pairedLedgerStep(gray, annotationGray, width, height, Math.round(head.centerX),
+                        Math.round(head.centerY), localGap, step, staff.index, writtenAccidental);
             if (staff.count == 2 && longLedgerSteps.containsKey(head)) { beamCount = 1; unbeamedDuration = 0; }
             if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !unpitched
                     && (sharpBars.owns(head, localGap)
@@ -37138,6 +37135,23 @@ final class OmrScoreInterpreter {
     }
 
     // Distinguish a first ledger through the oval from one just below it.
+    // Recheck the final paired pitch, including heads admitted by paths
+    // that bypass the initial staff-ledger estimate. Require both images
+    // to show the same short ledgers followed by a continuous staff rule.
+    static int pairedLedgerStep(byte[] gray, byte[] raw, int w, int h, int x, int y,
+            float gap, int step, int staffIndex, int accidental) {
+        if (gray == raw || !sameRaster(gray, raw) || step != 12 && step != 13) return step;
+        boolean flat = staffIndex == 1 && step == 13 && accidental == ScoreNoteEvent.ACCIDENTAL_FLAT;
+        if (!spreadUpperLedgers(gray, w, h, x, y, gap, step, flat)) return step;
+        if (spreadUpperLedgers(raw, w, h, x, y, gap, step, flat)) return step - 1;
+        // A thick edge on the unprocessed image can encroach on a space.
+        // Retain the nominal prepared proof and verify both at the tighter scale.
+        float inner = .92f * gap;
+        if (step == 12 && spreadUpperLedgers(gray, w, h, x, y, inner, step)
+                && spreadUpperLedgers(raw, w, h, x, y, inner, step)) return 11;
+        return step;
+    }
+
     // Some engravings spread ledger lines beyond the staff spacing. Count
     // short lines inward to the top rule before rounding a borderline pitch.
     static boolean spreadUpperLedgers(byte[] ink, int w, int h, int x, int y, float gap, int step) {

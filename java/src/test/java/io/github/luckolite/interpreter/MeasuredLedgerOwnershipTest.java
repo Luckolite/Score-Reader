@@ -297,4 +297,32 @@ public final class MeasuredLedgerOwnershipTest {
         Arrays.fill(ink, (y+14)*W+X-23, (y+14)*W+X-16, (byte)20);
         assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,13,true));
     }
+
+    @Test public void pairedPitchesUseTheWholeLedgerStackOnEitherStaff() {
+        int y = 45;
+        byte[] a = paper(230), blank = a.clone();
+        for (int d : new int[]{0, 14})
+            Arrays.fill(a, (y+d)*W+X-12, (y+d)*W+X+13, (byte)25);
+        Arrays.fill(a, (y+28)*W+X-40, (y+28)*W+X+41, (byte)25);
+        for (int staff = 0; staff < 2; staff++) {
+            int key = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+            assertTrue(OmrScoreInterpreter.pairedLedgerStep(a,a.clone(),W,H,X,y,GAP,13,staff,key) == 12);
+            assertTrue(OmrScoreInterpreter.pairedLedgerStep(a,a.clone(),W,H,X,y,GAP,12,staff,key) == 12);
+            assertTrue(OmrScoreInterpreter.pairedLedgerStep(a,blank,W,H,X,y,GAP,13,staff,key) == 13);
+            assertTrue(OmrScoreInterpreter.pairedLedgerStep(a,a,W,H,X,y,GAP,13,staff,key) == 13);
+        }
+    }
+
+    @Test public void thickRawEdgeCannotOverrideACenteredLedger() {
+        int y = 45, key = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+        byte[] a = paper(230);
+        for (int d = 5; d <= 9; d++) Arrays.fill(a, (y+d)*W+X-14, (y+d)*W+X+15, (byte)25);
+        Arrays.fill(a,(y+24)*W+X-40,(y+24)*W+X+41,(byte)25);
+        byte[] raw = a.clone();
+        for (int d = 3; d <= 4; d++) Arrays.fill(raw,(y+d)*W+X-14,(y+d)*W+X+15,(byte)25);
+        assertFalse(OmrScoreInterpreter.spreadUpperLedgers(raw,W,H,X,y,14,12));
+        assertTrue(OmrScoreInterpreter.pairedLedgerStep(a,raw,W,H,X,y,14,12,1,key) == 11);
+        Arrays.fill(raw,y*W+X-14,y*W+X+15,(byte)25);
+        assertTrue(OmrScoreInterpreter.pairedLedgerStep(a,raw,W,H,X,y,14,12,1,key) == 12);
+    }
 }
