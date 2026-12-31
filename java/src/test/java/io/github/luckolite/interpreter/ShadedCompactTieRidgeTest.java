@@ -158,4 +158,16 @@ public class ShadedCompactTieRidgeTest {
         assertFalse(
                 ShadedCompactTieRidge.proved(new byte[W * H], null, W, H, LEFT, RIGHT, CY, GAP));
     }
+
+    @Test public void chordShoulderCannotBridgeBlankPaperButEitherPlaneCanProveInk() {
+        byte[] paper = new byte[120 * 80];
+        java.util.Arrays.fill(paper, (byte) 240);
+        for (int x = 0; x < 120; x++) paper[40 * 120 + x] = (byte) 170;
+        for (int x = 33; x < 61; x++) paper[34 * 120 + x] = 30;
+        byte[] raw = paper.clone();
+        assertTrue(ShadedCompactTieRidge.separatedChordHeads(paper, raw, 120, 80, 30, 88, 40, 40, 16));
+        for (int x = 45; x < 84; x++) raw[51 * 120 + x] = 70;
+        assertFalse(ShadedCompactTieRidge.separatedChordHeads(paper, raw, 120, 80, 30, 88, 40, 40, 16));
+        assertFalse(ShadedCompactTieRidge.separatedChordHeads(raw, paper, 120, 80, 30, 88, 40, 40, 16));
+    }
 }

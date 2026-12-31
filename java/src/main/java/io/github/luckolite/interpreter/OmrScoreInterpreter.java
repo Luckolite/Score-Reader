@@ -75189,9 +75189,52 @@ final class OmrScoreInterpreter {
         return depth >= 1.12f && depth <= 1.48f ? row : Float.NaN;
     }
 
+    // A small spacing error compounds far beyond the staff. Require the short rule
+    // through the head and every intervening ledger back to the top staff line.
+    static boolean distantUpperLine(byte[] plane, int width, int height, float x, float y,
+            float bottom, float gap, int step) {
+        int count = (step + 1 - 8) / 2;
+        float spacing = (bottom - 4 * gap - y) / count;
+        if (spacing < gap * .91f || spacing >= gap * .985f) return false;
+        int cx = Math.round(x), cy = Math.round(y), reach = Math.round(gap * .75f);
+        int limit = Math.round(gap * 1.2f), flank = Math.round(gap * .36f);
+        if (cx < limit || cx + limit >= width || cy < gap || bottom >= height) return false;
+        int band = Math.round(gap * .16f);
+        boolean found = false;
+        for (int row = cy - band; row <= cy + band; row++) {
+            int mid = row * width + cx;
+            if ((plane[mid - limit] & 255) < 180 || (plane[mid + limit] & 255) < 180) continue;
+            if ((plane[mid - reach - flank * width] & 255) < 180
+                    || (plane[mid + reach + flank * width] & 255) < 180) continue;
+            int col = mid - reach;
+            while (col <= mid + reach && (plane[col] & 255) < 180) col++;
+            if (col > mid + reach) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) return false;
+        int half = Math.round(gap * .55f);
+        float previous = y;
+        for (int i = 1; i < count; i++) {
+            float line = ledgerLineInStaffFrame(plane, width, height, x, cx - half, cx + half,
+                    y + spacing * i, gap, true, 180, 0);
+            if (!Float.isFinite(line) || Math.abs(line - previous - spacing) > gap * .16f) return false;
+            previous = line;
+        }
+        return true;
+    }
+
     private static int staffLedgerStep(Staff staff, byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, raw, width, height, head, bottom, gap);
+        if (step >= 17 && step <= 29 && (step & 1) != 0 && gap >= 10 && gap <= 26
+                && staff.count == 1 && gray != raw && sameRaster(gray, raw)
+                && (bottom - head.centerY) * 2 / gap >= step + .15f
+                && (bottom - head.centerY) * 2 / gap < step + .5f
+                && distantUpperLine(gray, width, height, head.centerX, head.centerY, bottom, gap, step)
+                && distantUpperLine(raw, width, height, head.centerX, head.centerY, bottom, gap, step))
+            return step + 1;
         if ((step == -3 || step == -4) && staff.index > 0 && staff.index + 1 < staff.count
                 && gap >= 12 && gap <= 26 && gray != raw && sameRaster(gray, raw)
                 && head.centerY - bottom >= gap * 1.2f && head.centerY - bottom <= gap * 2.15f
@@ -100803,6 +100846,24 @@ final class OmrScoreInterpreter {
                                     labels, gray, width, height, tieAnchors);
                 }
                 int detached = NoteArticulation.STACCATO | NoteArticulation.STACCATISSIMO;
+                if (!printedLedgerTie && previous.event.measureIndex() == current.event.measureIndex()
+                        && previous.event.beamCount() == 1 && current.event.beamCount() > 0
+                        && previous.event.staffStep() == current.event.staffStep()
+                        && current.event.augmentationDots() == 0) {
+                    if (previousIndex + 1 == currentIndex && previous.event.augmentationDots() == 1
+                            && (detachedMarks[currentIndex] & detached) != 0
+                            && current.head.centerX - previous.head.centerX <= 4.5f * gap) continue;
+                    if (previousIndex + 1 < currentIndex && previous.event.augmentationDots() == 0
+                            && ShadedCompactTieRidge.separatedChordHeads(guideGray, annotationGray,
+                                    width, height, previous.head.centerX, current.head.centerX,
+                                    previous.head.centerY, current.head.centerY, gap)
+                            && result.subList(previousIndex + 1, currentIndex).stream().anyMatch(other ->
+                                    other.event.staffIndex() == previous.event.staffIndex()
+                                    && other.event.staffStep() == previous.event.staffStep() + 1
+                                    && Math.abs(other.head.centerX - previous.head.centerX) < gap * 1.5f
+                                    && Math.abs(other.head.centerY - previous.head.centerY + .5f * gap) < .24f * gap))
+                        continue;
+                }
                 tied =
                         (detachedMarks[previousIndex] & detached) == 0
                                 || (detachedMarks[currentIndex] & detached) == 0;

@@ -8,6 +8,26 @@ import java.util.Arrays;
 final class ShadedCompactTieRidge {
     private ShadedCompactTieRidge() {}
 
+    /** A displaced chord second can round the head but cannot bridge a clear strip of paper. */
+    static boolean separatedChordHeads(byte[] paper, byte[] raw, int width, int height,
+            float left, float right, float y1, float y2, float gap) {
+        if (paper == null || raw == null || gap < 6 || right - left < 3 * gap
+                || right - left > 5 * gap || Math.abs(y1 - y2) > .2f * gap) return false;
+        int top = Math.round(y1 - 1.35f * gap), bottom = Math.round(y1 + 1.35f * gap);
+        if (top < 0 || bottom >= height || left < 0 || right >= width) return false;
+        int clear = 0;
+        for (int x = Math.round(left + 1.65f * gap); x <= right - .8f * gap; x++) {
+            int y = top;
+            for (; y <= bottom; y++) {
+                int p = y * width + x;
+                if ((paper[p] & 255) < 145 || (raw[p] & 255) < 145) break;
+            }
+            clear = y > bottom ? clear + 1 : 0;
+            if (clear >= .45f * gap) return true;
+        }
+        return false;
+    }
+
     /** Staff rules and an isolated printed dot cannot supply a tie between two attacks. */
     static boolean isSeparatedAugmentationDot(byte[] prepared, byte[] original, int width, int height,
             float previousX, float previousY, float currentX, int left, int right,

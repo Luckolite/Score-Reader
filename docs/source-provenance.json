@@ -1814,6 +1814,50 @@
     }
   },
   "files": {
+    "SheetMusicXmlBeamTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices.",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SheetMusicXmlBeamTest.java",
+      "source_sha256": "4ae8c1ea0d8a0c7e6f02dee7d91ef70dda346c06752150b46d61d8a6af6289be",
+      "source_normalized_sha256": "4ae8c1ea0d8a0c7e6f02dee7d91ef70dda346c06752150b46d61d8a6af6289be",
+      "standalone_path": "tests/test_musicxml_beams.py",
+      "standalone_sha256": "f4acc24da94b826cb1d2ab968de56e5575a3b97760bbb8ceddb6b49780ab4952",
+      "standalone_normalized_sha256": "f4acc24da94b826cb1d2ab968de56e5575a3b97760bbb8ceddb6b49780ab4952"
+    },
+    "ShadedCompactTieRidgeTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices.",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ShadedCompactTieRidgeTest.java",
+      "source_sha256": "d9ec0ba59f6fefd94b0fc263e932a060d30039752daa31cdda1eab220aeb2a91",
+      "source_normalized_sha256": "d9ec0ba59f6fefd94b0fc263e932a060d30039752daa31cdda1eab220aeb2a91",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ShadedCompactTieRidgeTest.java",
+      "standalone_sha256": "85b9e37e2f242dda1450b8d7f280bf7cc960ba01679acad5f1b7be6e0c9850bd",
+      "standalone_normalized_sha256": "85b9e37e2f242dda1450b8d7f280bf7cc960ba01679acad5f1b7be6e0c9850bd"
+    },
+    "DistantLedgerTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices.",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DistantLedgerTest.java",
+      "source_sha256": "8951dcb26f32a4ec5c02b31c2f4b885ede5146e3db57713ae36b151334f99a36",
+      "source_normalized_sha256": "8951dcb26f32a4ec5c02b31c2f4b885ede5146e3db57713ae36b151334f99a36",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DistantLedgerTest.java",
+      "standalone_sha256": "59f85938d162cef6604be95bf4ebeff4690dfb25bf135cf8d72369e3278c20d0",
+      "standalone_normalized_sha256": "59f85938d162cef6604be95bf4ebeff4690dfb25bf135cf8d72369e3278c20d0"
+    },
+    "ColumnDotsTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices.",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ColumnDotsTest.java",
+      "source_sha256": "b8cd9017b6496df98f93920a28faebb1e2aaab4325379edde59e514abca5a698",
+      "source_normalized_sha256": "b8cd9017b6496df98f93920a28faebb1e2aaab4325379edde59e514abca5a698",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ColumnDotsTest.java",
+      "standalone_sha256": "f21ff1928a048397558b1d0bd99e65ce1189f8caed5f38dd41f3453c4d139c4e",
+      "standalone_normalized_sha256": "f21ff1928a048397558b1d0bd99e65ce1189f8caed5f38dd41f3453c4d139c4e"
+    },
     "OpposedBeamValueTest.java": {
       "license": "Apache-2.0",
       "review_note": "Review stem and ledger ownership, duration dots and independent upper lines against both decoded paths.",
@@ -5861,15 +5905,16 @@
     },
     "ClosingDottedPairSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosingDottedPairSlurs.java",
-      "source_sha256": "7282b5d110cbe32165e1af1e1041e6335c6f57921ba8e51c5120dfe9304db4e4",
-      "source_normalized_sha256": "7282b5d110cbe32165e1af1e1041e6335c6f57921ba8e51c5120dfe9304db4e4",
+      "source_sha256": "0466184a5faff59936910129aba4750661efca9ec5a11c3b688da82f759c5336",
+      "source_normalized_sha256": "0466184a5faff59936910129aba4750661efca9ec5a11c3b688da82f759c5336",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ClosingDottedPairSlurs.java",
-      "standalone_sha256": "5be0ee24cb49103616fa5e1c090038f696d4430f9b6bf2879eb1c9c1259c325d",
-      "standalone_normalized_sha256": "5be0ee24cb49103616fa5e1c090038f696d4430f9b6bf2879eb1c9c1259c325d",
+      "standalone_sha256": "a9f906c6c1ad8393341bd55710e8b3b3e3af598f3926b4c13018c7c95ba283f2",
+      "standalone_normalized_sha256": "a9f906c6c1ad8393341bd55710e8b3b3e3af598f3926b4c13018c7c95ba283f2",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "180b872c0797ee8369b2758ead18d7681e6cad28",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Matched shared source after Java package normalization."
+      "review_note": "Matched shared source after Java package normalization.",
+      "solo_geometry_and_rhythm_review": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices."
     },
     "ClosedMonophonicSixFour.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedMonophonicSixFour.java",
@@ -11607,20 +11652,20 @@
     },
     "NoteArticulationDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NoteArticulationDetector.java",
-      "source_sha256": "caabb826b629c6a95e965893cdb923183c6cdc5c2591f0c67bea8494fb0b86fd",
+      "source_sha256": "c065e35b9db8dd24b6cdc63df723c2948021644b9765c16ba9ed5279bbffa8d6",
       "review_note": "Prevent a confirmed short downward marcato in the interstaff gap from also becoming a lower-staff up-bow. Preserve separate signs and verify displaced attacks against the printed shaft.",
-      "source_normalized_sha256": "1d3642d53903fae1c17a2d8bbb175100bdd28ffeea040373a01443826bd3ed14",
+      "source_normalized_sha256": "f73d55e245638ce61d4ee2921e017fd7551b9ead3a9d1cb38016d8a605bca439",
       "reviewed_app_base_commit": "8812ebc0b8276b4a84b5852ea74ccc4b689c78b8",
       "reviewed_app_state": "Shared compact printed octave-extension ownership excludes false staccato while preserving independently printed dots and vertically elongated notation.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NoteArticulationDetector.java",
-      "standalone_sha256": "ddcb56644ebd1dec555c416e67d04fa739c90b4c693088b71257867ec7c761f5",
+      "standalone_sha256": "f8f3b0e5860d8391e8030f22cecf97dfcc73caa370152831e8762d287ad82eba",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "3355e8ddd26f0ced65430a1391d439f80e20c831",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
       "scoped_reviewed_app_commit": "d1f4234af38fe95f05325ab5094c8455bb2d1fd1",
       "bow291_review_note": "Add complete measured bow-cap/two-leg detection with unique actual attack and above-own-staff context; existing articulation exclusions and opposite-rule continuation guards remain unchanged.",
       "ruled_caret_review_note": "An interior crossbar must close an already observed raw opening. A distant ruled caret additionally requires its own continuous thin terminated stem; independently proved short ledger crossings retain their finite raw envelope. Original procedural controls include AA text crossbars, detached/broken shafts and thick/partial ledger refusals. No private score content or model changes.",
       "recognition93_review_note": "Reviewed recognition93: complete same-owner accent/returning-slur partitions carry their proven chevron classification through the ordinary caller; dot recognition and subsequent contrast/text/numeral/semantic guards remain. The released slur fit and complete finite-strip proof are retained, with one prepaid weighted8M search ledger and at most8 bounded strip certificates; no absolute CPU cap claim. One independent high-arch synthetic rendering remains uncovered. Complete legato directions preserve original unresolved expressive text, without a new performance policy. Tuplet five reads its terminal raster band. A new full-depth bulb-only rest scan requires a complete two-bulb sixteenth and existing note/raw-beam/staff/text ownership. Original procedural regressions only; models, Guide291/audio97 and record layouts unchanged.",
-      "standalone_normalized_sha256": "a2524ebd97b0f5e74661f26369231419aa99ec5300793f336b55724153cb727a",
+      "standalone_normalized_sha256": "6adc5ac58de465caa75e108d7248d5017e676f43b3e20d131b82d19816717aac",
       "current_source_review": "Both copies attach a ruled marcato to the single owner of a proved closing double beam, using the local staff phase.",
       "complete_raw_staccato_review": "Complete original raw dot components use the existing raster law before dark-core extraction. Joined/normalized additions retain existing admission. Original procedural controls; thresholds, models, palettes and caps unchanged.",
       "closed_dot_fringe_review": "New optional local acquisition requires a complete convex monotone literal fringe around one existing raw core, unchanged unique owner and existing compact raster admission. Legacy shapes retain priority and all later role guards remain. Original procedural controls; bounded optional work refuses all additions atomically.",
@@ -11646,7 +11691,8 @@
       "piano_voice_review": "Matching Java additions reviewed across the standalone reader and shared Android and Windows decoder.",
       "integrated_source_review": "The two outerAccents passes assign repeated marks to the facing voice and joinedUpBowMark separates dots from a joined bow. The existing scratch storage and detector adapters differ.",
       "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures.",
-      "accuracy_review": "Verify continuous triple flag tips on both rasters. Require two filled cores to veto a faded pocket. Trace inset half stems and require paired tails for compact naturals across scales."
+      "accuracy_review": "Verify continuous triple flag tips on both rasters. Require two filled cores to veto a faded pocket. Trace inset half stems and require paired tails for compact naturals across scales.",
+      "solo_geometry_and_rhythm_review": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices."
     },
     "NoteOrnament.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NoteOrnament.java",
@@ -12221,15 +12267,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "637970633f8813011a58930e9f9e003ebb1a3bc67e2ed8730a43c5a9c65c51b0",
+      "source_sha256": "a6ca65fd46f5432172372ef8896ff7ff65db2dad46228bfe47be39ddc7ceeee7",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "637970633f8813011a58930e9f9e003ebb1a3bc67e2ed8730a43c5a9c65c51b0",
+      "source_normalized_sha256": "a6ca65fd46f5432172372ef8896ff7ff65db2dad46228bfe47be39ddc7ceeee7",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "f0c198765ead64aaed87033b125fa7745262513ae72187a536d33128555ba66a",
+      "standalone_sha256": "17c2fba1039f6c086f3687cb1d35467b255e2da83621480b02a05f3d5e6151dc",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "b41fbf2fc7abcea1cfc06ff111e500606fbc1562",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -12240,7 +12286,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "f0c198765ead64aaed87033b125fa7745262513ae72187a536d33128555ba66a",
+      "standalone_normalized_sha256": "17c2fba1039f6c086f3687cb1d35467b255e2da83621480b02a05f3d5e6151dc",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -12553,7 +12599,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Review stem and ledger ownership, duration dots and independent upper lines against both decoded paths."
+      "solo_geometry_and_rhythm_review": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -13245,13 +13291,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "9d1dc1c15f9e8b00da84f8476b18544b5faf133c479daaf83d2eb80fa340a34f",
-      "source_normalized_sha256": "9d1dc1c15f9e8b00da84f8476b18544b5faf133c479daaf83d2eb80fa340a34f",
+      "source_sha256": "1e8c9591039ab363b0facdff8116751d153e6637d148573707c0193768e4dfce",
+      "source_normalized_sha256": "1e8c9591039ab363b0facdff8116751d153e6637d148573707c0193768e4dfce",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "8f79272465a0fa290a6e5483bcaa0d165fced0ab604d8e51a0ec13eeba820a1a",
+      "standalone_sha256": "b8ef952e9fce34015f4490602ec45d2a9e8428626efdd37f04555367ba05519a",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "b41fbf2fc7abcea1cfc06ff111e500606fbc1562",
-      "standalone_normalized_sha256": "8f79272465a0fa290a6e5483bcaa0d165fced0ab604d8e51a0ec13eeba820a1a",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
+      "standalone_normalized_sha256": "b8ef952e9fce34015f4490602ec45d2a9e8428626efdd37f04555367ba05519a",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -13269,7 +13315,7 @@
       "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence.",
       "photo_geometry_review": "Both implementations retain optically connected dyads across corroborated literal rests.",
       "opening_ink_review": "Verify projected staff ownership, inclined chord beams and bare ledger stems in paired rasters.",
-      "solo_geometry_and_rhythm_review": "Review stem and ledger ownership, duration dots and independent upper lines against both decoded paths."
+      "solo_geometry_and_rhythm_review": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -13282,13 +13328,13 @@
     },
     "PrintedBeamCompletionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBeamCompletionTest.java",
-      "source_sha256": "f41ae820ef102c14bd580d1ab8112a64853075175bebee569671fcd7545688ee",
-      "source_normalized_sha256": "f41ae820ef102c14bd580d1ab8112a64853075175bebee569671fcd7545688ee",
+      "source_sha256": "f90079668c2c29fe95d138890ef5aa19b93ea5a8208be7e5b93e94a00acd8e7b",
+      "source_normalized_sha256": "f90079668c2c29fe95d138890ef5aa19b93ea5a8208be7e5b93e94a00acd8e7b",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBeamCompletionTest.java",
-      "standalone_sha256": "4b1f2ad1047351de05e6d42c450824e7bfd817a28b47252ddd78a21fad86b8dc",
+      "standalone_sha256": "ded70ec2a83797d845291e00bec8a76779dc8873f0040bc63747299e91bb0a7b",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
-      "standalone_normalized_sha256": "4b1f2ad1047351de05e6d42c450824e7bfd817a28b47252ddd78a21fad86b8dc",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
+      "standalone_normalized_sha256": "ded70ec2a83797d845291e00bec8a76779dc8873f0040bc63747299e91bb0a7b",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Procedural paired controls for PrintedBeamCompletion.",
@@ -13300,7 +13346,7 @@
       "sequence81_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence82_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence93_review": "Procedural paired controls for PrintedBeamCompletion.",
-      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
+      "solo_geometry_and_rhythm_review": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices."
     },
     "PrintedBeamContrastWitness.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamContrastWitness.java",
@@ -17110,16 +17156,17 @@
     },
     "ShadedCompactTieRidge.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShadedCompactTieRidge.java",
-      "source_sha256": "1d112a2d9d540b25863bba9e32d0bf8a33b3b4e3ee85bb5f43c231e00f21fd86",
-      "source_normalized_sha256": "1d112a2d9d540b25863bba9e32d0bf8a33b3b4e3ee85bb5f43c231e00f21fd86",
-      "reviewed_app_commit": "36d5d82ebf0441d342b9bdd88a2c35fd4449d735",
+      "source_sha256": "3f666049b98aa97e116fbd698af72d8b409c092a168239f8dbc64eecc5b6d0f0",
+      "source_normalized_sha256": "3f666049b98aa97e116fbd698af72d8b409c092a168239f8dbc64eecc5b6d0f0",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "review_note": "Shared recognition and playback-direction changes ported with standalone adapters. Redistributable synthetic regressions cover the changed ink and direction rules.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ShadedCompactTieRidge.java",
-      "standalone_sha256": "3c24382c10f7ed8972038fd52cddd9140388cba5bfb7e5520b72559216b93fc7",
-      "standalone_normalized_sha256": "3c24382c10f7ed8972038fd52cddd9140388cba5bfb7e5520b72559216b93fc7",
+      "standalone_sha256": "05838a87ad48ec83033c3b532cd14ebbc49f99b43dec407b843b82f573602a41",
+      "standalone_normalized_sha256": "05838a87ad48ec83033c3b532cd14ebbc49f99b43dec407b843b82f573602a41",
       "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
-      "accuracy_review": "Guard repeated pitches against disconnected augmentation dots, verify open second outlines, classify cue clefs and attached flags before rest placement and require the complete manuscript clock for distant dots."
+      "accuracy_review": "Guard repeated pitches against disconnected augmentation dots, verify open second outlines, classify cue clefs and attached flags before rest placement and require the complete manuscript clock for distant dots.",
+      "solo_geometry_and_rhythm_review": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices."
     },
     "ShadedHairpinFragments.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ShadedHairpinFragments.java",
@@ -19300,12 +19347,17 @@
     "java/src/test/java/io/github/luckolite/interpreter/PrintedSlurRecognitionTest.java": {
       "origin": "Original standalone source-free regression; Apache-2.0.",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedSlurRecognitionTest.java",
-      "standalone_sha256": "213bd4ec9909545ef2b27fcb449e8e2c28760dbe252c32788f6f54ddf5aba7ab",
-      "reviewed_sha256": "213bd4ec9909545ef2b27fcb449e8e2c28760dbe252c32788f6f54ddf5aba7ab",
+      "standalone_sha256": "b5990b58e7fddfa2c069d59c1c9059c1621f98a0694d1ed7c2bb1fe0283dde1e",
+      "reviewed_sha256": "b5990b58e7fddfa2c069d59c1c9059c1621f98a0694d1ed7c2bb1fe0283dde1e",
       "license": "Apache-2.0",
       "recognition100_review_note": "Photometric tuplet retries retain independently owned complete original-four contradiction; only contained retry ink from the same full component is refused as three. Typed grace-to-grace slur endpoint fallback requires ordinary end-owner absence, unique grace start, both unchanged strict raw body proofs and existing staff/side/vertical/order/pitch/tie guards. No new contour thresholds, model, audio or wire layout.",
-      "reviewed_app_commit": "2a877be06c1df81e5ecaad9da96abd9ac45486b5",
-      "reviewed_app_state": "Reviewed recognition100 source committed; cumulative matched rollout deferred during active goal."
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
+      "reviewed_app_state": "Paired original regression; desktop invokes additional XML adapter tests. Reviewed prior equal-pitch fixture from 599012eb and new marked reattack cases.",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedSlurRecognitionTest.java",
+      "source_sha256": "881afdaf06214af33f3145654220b43d2c2da8b6b1cf62e1c0f6274b979750be",
+      "source_normalized_sha256": "881afdaf06214af33f3145654220b43d2c2da8b6b1cf62e1c0f6274b979750be",
+      "standalone_normalized_sha256": "b5990b58e7fddfa2c069d59c1c9059c1621f98a0694d1ed7c2bb1fe0283dde1e",
+      "solo_geometry_and_rhythm_review": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices."
     },
     "multi_rest_wire.py": {
       "source_path": "tools/native-worker/multi_rest_wire.py",
@@ -37701,11 +37753,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "cdf4719a08dee0d02aa9df5923e05d7ad7fbbd78beeccb9184962653d9e29a61",
-      "source_normalized_sha256": "cdf4719a08dee0d02aa9df5923e05d7ad7fbbd78beeccb9184962653d9e29a61",
-      "standalone_sha256": "68055f634351e783163c93eb595f99166d6eaf5f9450df8df301e43548114aaa",
-      "standalone_normalized_sha256": "68055f634351e783163c93eb595f99166d6eaf5f9450df8df301e43548114aaa",
-      "reviewed_app_commit": "dfb6978bd9a4d524e40cff3693b6c4d010facd66",
+      "source_sha256": "8e7b441e1023a06ec11422fa6252bf071a0427b7b69d18ec1fc6b2ca32a5cfe2",
+      "source_normalized_sha256": "8e7b441e1023a06ec11422fa6252bf071a0427b7b69d18ec1fc6b2ca32a5cfe2",
+      "standalone_sha256": "d2d9d930d17f6025fbcfe79d799a289ac6cec2e6a759244fcf83637261e6c871",
+      "standalone_normalized_sha256": "d2d9d930d17f6025fbcfe79d799a289ac6cec2e6a759244fcf83637261e6c871",
+      "reviewed_app_commit": "289ce70bb38588fcccaa1e1de0c54ea281e57cf7",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Retained two-staff MusicXML uses the playback written register for unknown pitched clefs and emits that effective display clef without touching source ownership. Standalone already writes from each typed event pitch with a distinct display-clef fallback.",
       "accuracy_review": "Collapsed treble export uses the playback register for unresolved pitched heads without asserting a source clef. Standalone already uses the retained typed event pitch. The paired XML writers reject disputed effective key or meter ownership for physical fragments of a joined bar, regardless of input order. Identical restatements and later independent owners stay valid. The voice-evidence module is unchanged.",
@@ -37723,7 +37775,7 @@
       "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition. Reader changes are in musicxml.py and part_pitch.py. The voice evidence adapter is unchanged.",
       "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display.",
       "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries.",
-      "solo_geometry_and_rhythm_review": "Require opposite stem clocks, aligned attacks and independent rest placement before exposing voice gaps."
+      "solo_geometry_and_rhythm_review": "Check distant ledger chains, separated attacks, bow ownership and endpoint beams against both decoders and written voices."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",

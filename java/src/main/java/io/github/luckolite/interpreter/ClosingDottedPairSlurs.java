@@ -14,7 +14,7 @@ final class ClosingDottedPairSlurs {
             byte[] labels, int width, int height) {
         if (raw == null || normalized == null || raw == normalized || labels == null || raw.length != (long) width * height
                 || raw.length != normalized.length || raw.length != labels.length) return score;
-        var source = score.slurSource();
+        var source = detachedDottedBows(score.slurSource(), score.notes());
         var spans = new ArrayList<>(source.spans());
         var pending = new ArrayList<>(source.candidates());
         var notes = score.notes();
@@ -59,9 +59,39 @@ final class ClosingDottedPairSlurs {
                         && span.placement() == ScoreSlurSpan.Placement.BELOW);
             }
         }
-        return spans.size() == source.spans().size() ? score
+        return spans.size() == score.slurSource().spans().size() ? score
                 : score.withSlurSource(new ScoreSlurSource(spans, source.noteOrigins(), pending))
                         .withClockContextSource(score.clockContextSource());
+    }
+
+    // The final beam and articulation assignments distinguish a short bow from a sustain.
+    static ScoreSlurSource detachedDottedBows(ScoreSlurSource source, List<ScoreNoteEvent> notes) {
+        List<ScoreSlurPages.Span> promoted = null;
+        for (var span : source.candidates()) {
+            int a = span.start().noteIndex(), b = span.end().noteIndex();
+            if (span.start().pageIndex() != span.end().pageIndex()
+                    || b != a + 1 || b >= notes.size() || b >= source.noteOrigins().size()
+                    || !source.noteOrigins().get(a).filter(span.start()::equals).isPresent()
+                    || !source.noteOrigins().get(b).filter(span.end()::equals).isPresent()
+                    || span.evidence().isEmpty()) continue;
+            var first = notes.get(a);
+            var last = notes.get(b);
+            if (first.staffCount() != 1 || last.staffCount() != 1 || first.staffStep() != last.staffStep()
+                    || first.measureIndex() != last.measureIndex() || last.tiedFromPrevious()
+                    || first.clefBottomDiatonic() != last.clefBottomDiatonic()
+                    || first.positionInMeasure() >= last.positionInMeasure()
+                    || first.crossStaffBeam() || last.crossStaffBeam() || first.beamCount() != 1
+                    || first.augmentationDots() != 1 || last.beamCount() != 2 || last.augmentationDots() != 0
+                    || (last.articulations() & (NoteArticulation.STACCATO | NoteArticulation.STACCATISSIMO)) == 0) continue;
+            if (promoted == null) promoted = new ArrayList<>();
+            promoted.add(span);
+        }
+        if (promoted == null) return source;
+        var spans = new ArrayList<>(source.spans());
+        spans.addAll(promoted);
+        var pending = new ArrayList<>(source.candidates());
+        pending.removeAll(promoted);
+        return new ScoreSlurSource(spans, source.noteOrigins(), pending);
     }
 
     private static boolean cadence(List<ScoreNoteEvent> notes) {

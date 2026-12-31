@@ -885,11 +885,98 @@ final class PrintedBeamCompletion {
         return tip;
     }
 
+    // A distant chord head can be recovered after the beam was captured.
+    // Reattach only the far member of a proven continuous endpoint shaft.
+    static ScorePageInterpretation endpointDyads(ScorePageInterpretation score, byte[] prepared, byte[] raw,
+            int width, int height) {
+        var source = score.beamSource();
+        var notes = score.notes();
+        if (source.groups().isEmpty() || source.noteOrigins().size() != notes.size()
+                || notes.size() > 1024 || raw == null || prepared == null || raw == prepared
+                || width < 1 || height < 1 || prepared.length != (long) width * height || raw.length != prepared.length)
+            return score;
+        var free = new HashMap<Integer, List<Integer>>();
+        int next = 0;
+        for (int i = 0; i < notes.size(); i++) {
+            var anchor = source.noteOrigins().get(i).orElse(null);
+            if (anchor != null) next = Math.max(next, anchor.noteIndex() + 1);
+            else if (endpointEighth(notes.get(i)))
+                free.computeIfAbsent(notes.get(i).measureIndex(), k -> new ArrayList<>()).add(i);
+        }
+        if (free.isEmpty()) return score;
+        var runs = source.resolve().groups();
+        for (var g : runs) for (var c : g.columns())
+            for (var a : c.source().members()) next = Math.max(next, a.noteIndex() + 1);
+        for (var c : source.detachedColumns())
+            for (var a : c.members()) next = Math.max(next, a.noteIndex() + 1);
+        var planes = new Planes(prepared, raw, width, height);
+        var origins = new ArrayList<>(source.noteOrigins());
+        var groups = new ArrayList<>(source.groups());
+        boolean changed = false;
+        for (int i = 0; i < runs.size(); i++) {
+            var run = runs.get(i);
+            var g = run.source();
+            if (g.tupletMark() != null || !g.hooks().isEmpty() || g.columns().size() != 3
+                    || run.bridgeMask(0) != 1 || run.bridgeMask(1) != 1) continue;
+            for (int edge = 0; edge <= 2; edge += 2) {
+                var col = run.columns().get(edge);
+                if (col.owners().size() != 1 || col.source().members().size() != 1) continue;
+                var head = notes.get(col.owners().get(0));
+                var pool = free.get(head.measureIndex());
+                if (pool == null || !endpointEighth(head) || head.stemDirection() == 0
+                        || head.measureIndex() < 0 || head.measureIndex() >= score.measures().size()) continue;
+                var bar = score.measures().get(head.measureIndex());
+                int extra = -1;
+                for (int candidate : pool) {
+                    var other = notes.get(candidate);
+                    if (Math.abs(other.positionInMeasure() - head.positionInMeasure())
+                            * (bar.right() - bar.left()) * width > 2) continue;
+                    if (extra != -1) { extra = -1; break; }
+                    extra = candidate;
+                }
+                if (extra == -1 || origins.get(extra).isPresent() || next >= ScoreBeamSource.MAX_NOTES
+                        || !endpointShaft(planes, bar, head, notes.get(extra))) continue;
+                var anchor = col.source().members().get(0);
+                var added = new ScoreBeamSource.Anchor(anchor.pageIndex(), next++);
+                origins.set(extra, java.util.Optional.of(added));
+                var columns = new ArrayList<>(groups.get(i).columns());
+                columns.set(edge, new ScoreBeamSource.Column(List.of(anchor, added)));
+                groups.set(i, new ScoreBeamSource.Group(g.id(), columns, g.bridges(), g.hooks()));
+                changed = true;
+            }
+        }
+        return changed ? score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), origins)) : score;
+    }
+
+    private static boolean endpointEighth(ScoreNoteEvent n) {
+        return n.staffCount() == 1 && plainAttack(n) && n.beamCount() == 1
+                && n.unbeamedDurationBeats() == 0 && !n.tiedFromPrevious();
+    }
+
+    private static boolean endpointShaft(Planes p, MeasureRegion bar, ScoreNoteEvent near, ScoreNoteEvent far) {
+        int dir = near.stemDirection();
+        int steps = dir * (near.staffStep() - far.staffStep());
+        if (steps < 4 || steps > 10 || far.stemDirection() == -dir) return false;
+        float gap = 2 * dir * (far.pageY() - near.pageY()) * p.height / steps;
+        if (!(gap >= 8 && gap <= 30)) return false;
+        float x = (bar.left() + (bar.right() - bar.left()) * near.positionInMeasure()) * p.width;
+        if (x < gap || x >= p.width - gap) return false;
+        int start = Math.round(far.pageY() * p.height);
+        int end = Math.round(near.pageY() * p.height - dir * 1.4f * gap);
+        // In an enlarged scan the stem blur can fill both three-pixel flanks.
+        int flank = Math.max(3, Math.round(.30f * gap));
+        return shaftTo(p, Math.round(x + dir * .62f * gap), start, end, gap, false, flank)
+                && !shaftTo(p, Math.round(x - dir * .62f * gap), start,
+                        Math.round(start + dir * 1.6f * gap), gap, false, flank);
+    }
+
+
     // Keep every anchor, column and detached owner. Only a proved second rail
     // between fully resolved stems may change the bridge mask.
     static ScorePageInterpretation secondary(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         var evidence = new Planes(prepared, raw, width, height);
+        score = endpointDyads(score, prepared, raw, width, height);
         score = unflaggedStacks(score, evidence);
         score = splitAttack(score, evidence, staffs);
         score = EnsembleBeamThickness.completeSingleRun(score,prepared,raw,width,height,staffs);
@@ -1859,12 +1946,12 @@ final class PrintedBeamCompletion {
         return true;
     }
 
-    private static boolean shaftInk(Planes p, int i, int cutoff) {
+    private static boolean shaftInk(Planes p, int i, int cutoff, int flank) {
         int value = p.raw[i] & 255;
         // Faint shafts can retain edge contrast when thresholding loses the core.
         if (value < cutoff && (p.prepared[i] & 255) < 175) return true;
-        return value + 20 < Math.min(p.raw[i - 3] & 255, p.raw[i + 3] & 255)
-                && (p.prepared[i] & 255) + 12 < Math.min(p.prepared[i - 3] & 255, p.prepared[i + 3] & 255);
+        return value + 20 < Math.min(p.raw[i - flank] & 255, p.raw[i + flank] & 255)
+                && (p.prepared[i] & 255) + 12 < Math.min(p.prepared[i - flank] & 255, p.prepared[i + flank] & 255);
     }
 
     private static boolean shaftTo(Planes p, int x, int head, int tip, float gap) {
@@ -1872,6 +1959,10 @@ final class PrintedBeamCompletion {
     }
 
     private static boolean shaftTo(Planes p, int x, int head, int tip, float gap, boolean inclined) {
+        return shaftTo(p, x, head, tip, gap, inclined, 3);
+    }
+
+    private static boolean shaftTo(Planes p, int x, int head, int tip, float gap, boolean inclined, int flank) {
         if (head < 0 || head >= p.height || tip < 0 || tip >= p.height || head == tip || Math.abs(head - tip) > gap * 8) return false;
         int length = Math.abs(head - tip), dir = Integer.signum(head - tip);
         int cutoff = BeamInkThreshold.at(p.raw, p.width, p.height, x, Math.min(head, tip), Math.max(head, tip), gap);
@@ -1885,9 +1976,10 @@ final class PrintedBeamCompletion {
                 int missing = 0;
                 for (int y = head; y != tip; y -= dir) {
                     int sx = x + dx + Math.round(lean * (y - head));
-                    if (sx < 4 || sx >= p.width - 4) { missing = budget + 1; break; }
+                    if (sx <= flank || sx >= p.width - flank - 1) { missing = budget + 1; break; }
                     int at = y * p.width + sx;
-                    if (!shaftInk(p, at, cutoff) && !shaftInk(p, at - 1, cutoff) && !shaftInk(p, at + 1, cutoff)
+                    if (!shaftInk(p, at, cutoff, flank)
+                            && !shaftInk(p, at - 1, cutoff, flank) && !shaftInk(p, at + 1, cutoff, flank)
                             && ++missing > budget) break;
                 }
                 if (missing <= budget) return true;

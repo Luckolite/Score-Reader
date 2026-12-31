@@ -40,6 +40,25 @@ class BeamExportTests(unittest.TestCase):
         self.assertEqual(['begin', 'end'], [b.text for b in root.findall('.//beam')])
         self.assertEqual(['1', '1'], [n.findtext('voice') for n in root.findall('.//note[beam]')])
 
+    def test_flag_outside_a_beamed_dyad_does_not_break_its_stem(self):
+        for stem in (1, -1, 0):
+            source = fixture(((0, 1), (2, 3), (4, 5)), (1, 1))
+            source['beamSource']['noteOrigins'].append(None)
+            context = dict(measureIndex=0, staffIndex=0, staffCount=1, beamCount=1)
+            source['notes'] = [dict(context, positionInMeasure=.1 + .2*(i // 2) if i < 6 else .1,
+                                    staffStep=step, pageY=.3 - .008 * step, stemDirection=-1 if i < 6 else stem)
+                               for i, step in enumerate((0, 2, 2, 5, 3, 5, 6))]
+            events = [event(.5 * (i // 2) if i < 6 else 0, .5, midi, sourceNoteIndex=i)
+                      for i, midi in enumerate((60, 64, 64, 69, 65, 69, 71))]
+            root = duration_fixture.WrittenDurationPartsTests().export(events, **source)
+            self.assertEqual(7, len(root.findall('.//pitch')))
+            self.assertEqual(3 if stem == 1 else 4, len(root.findall('.//chord')))
+            self.assertEqual(['begin', 'continue', 'end'] if stem == 1 else ['begin', 'end'],
+                             [n.text for n in root.findall('.//beam')])
+            if stem == 1:
+                self.assertEqual({'2'}, {n.findtext('voice') for n in root.findall('.//note[beam]')})
+                self.assertEqual('1', root.find('.//note[pitch]').findtext('voice'))
+
     def test_independent_beam_beside_opposing_flag(self):
         for stem in (1, -1):
             source = fixture(((0,), (1,)), (1,))

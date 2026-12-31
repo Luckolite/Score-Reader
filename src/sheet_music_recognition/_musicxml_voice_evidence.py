@@ -296,8 +296,13 @@ def complete_stem_order(groups, beamed_owners, bar_starts, bar_ends, tie_sources
 
 def opposed_beamed_voices(page, source_notes, clocks, groups, measure_starts=None):
     """Separate aligned grand-staff parts or independently beamed stems."""
-    singles, chords = set(), set()
+    singles, chords, dyads = set(), set(), set()
     for columns, bridges, _ in groups:
+        # A printed dyad stays together even when a third, separately flagged
+        # note starts on its outer stem. Require the entire repeated-dyad rail.
+        if (len(columns) >= 3 and all(len(c) == 2 for c in columns)
+                and all(mask & 1 for mask in bridges)):
+            dyads.update((frozenset(columns[0]), frozenset(columns[-1])))
         for column in columns:
             if len(column) > 1:
                 chords.update(column)
@@ -319,11 +324,14 @@ def opposed_beamed_voices(page, source_notes, clocks, groups, measure_starts=Non
                 tied.add((lane[1], start))
     sides = {}
     for (lane, start, duration), pair in attacks.items():
-        if len(pair) < 2 or not chords.isdisjoint(pair):
+        endpoint = (lane[2] == 1 and len(pair) == 3 and dyads and (lane[1], start) not in tied
+                    and (lane[1], start + duration) not in tied and singles.isdisjoint(pair)
+                    and chords.intersection(pair) in dyads)
+        if len(pair) < 2 or not endpoint and not chords.isdisjoint(pair):
             continue
         aligned = (lane[2] == 2 and len(pair) <= 8 and (lane[1], start) not in tied
                    and (lane[1], start + duration) not in tied)
-        beamed = not singles.isdisjoint(pair)
+        beamed = endpoint or not singles.isdisjoint(pair)
         closing = (len(pair) == 2 and _compound_closing_eighth(page, measure_starts, lane, start, duration)
                    and (lane[1], start) not in tied and (lane[1], start + duration) not in tied)
         aligned |= closing
@@ -348,12 +356,18 @@ def opposed_beamed_voices(page, source_notes, clocks, groups, measure_starts=Non
             aligned &= note.get('tupletDivisor', 1) == 1 and not note.get('octaveShift')
             aligned &= not closing or (note.get('beamCount') == 1 and not note.get('augmentationDots')
                                         and not note.get('boundaryTies') and not note.get('tiedFromPrevious'))
+            if endpoint and (note.get('tupletDivisor', 1) != 1 or note.get('augmentationDots')
+                             or note.get('boundaryTies') or page['events'][i].get('durationFallback')):
+                break
             beamed &= note.get('beamCount') in (1, 2)
             heads[stem].append((i, x, y, note['staffStep']))
         else:
             upper, lower = heads[1], heads[-1]
             aligned &= len({h[3] for h in upper + lower}) == len(pair)
-            beamed &= any(len(row) == 1 and row[0][0] in singles for row in (upper, lower))
+            if endpoint:
+                beamed &= any(len(row) == 2 and frozenset(h[0] for h in row) in dyads for row in (upper, lower))
+            else:
+                beamed &= any(len(row) == 1 and row[0][0] in singles for row in (upper, lower))
             if not (aligned or beamed):
                 continue
             xs = [x for _, x, _, _ in upper + lower]

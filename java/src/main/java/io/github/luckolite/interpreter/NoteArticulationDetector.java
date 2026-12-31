@@ -10,6 +10,163 @@ import java.util.List;
 
 /** Conservative isolated-ink recognition. Unknown marks never shorten a note. */
 final class NoteArticulationDetector {
+    // A slur or a nearby rule can merge dots into the full-page component.
+    // Require repeated, individually visible cores on the outside of a run.
+    static void retainColumnDots(List<Anchor> anchors, List<ScoreNoteEvent> notes, int[] marks,
+            byte[] gray, int width, int height) {
+        int[] owners = new int[notes.size()];
+        int[] mates = new int[notes.size()];
+        for (int start = 0, end; start < notes.size(); start = end) {
+            Anchor first = anchors.get(start);
+            int measure = notes.get(start).measureIndex();
+            end = start + 1;
+            while (end < notes.size() && notes.get(end).measureIndex() == measure
+                    && anchors.get(end).staff == first.staff) end++;
+            if (first.staffCount != 1 || end - start < 3) continue;
+            boolean marked = false;
+            int upSixteenths = 0;
+            for (int i = start; i < end; i++) {
+                if (marks[i] == NoteArticulation.STACCATO) marked = true;
+                var note = notes.get(i);
+                if (note.stemDirection() == 1 && note.beamCount() == 2) upSixteenths++;
+            }
+            if (!marked && upSixteenths < 3) continue;
+            // Head-side and shaft-side candidates are distinct columns. Grow
+            // from opposite ends and require independent support for each.
+            int known = 0, recovered = 0, beam = 0;
+            for (int i = start, next; i < end; i = next) {
+                Anchor head = anchors.get(i);
+                next = i + 1;
+                while (next < end && Math.abs(anchors.get(next).x - head.x) < .36f * head.gap) {
+                    next++;
+                }
+                int side = 0, owner = -1, existing = 0, pair = -1;
+                boolean mixed = false;
+                for (int j = i; j < next; j++) {
+                    var member = notes.get(j);
+                    if (member.beamCount() == 0) continue;
+                    int direction = member.stemDirection();
+                    if (side == 0) side = direction;
+                    if ((direction != 0 && side != direction) || pair >= 0
+                            || member.augmentationDots() != 0 || member.tiedFromPrevious()
+                            || member.kind() != ScoreNoteEvent.Kind.PITCHED || member.crossStaffBeam()
+                            || member.visualSize() != ScoreNoteEvent.VisualSize.FULL) mixed = true;
+                    existing |= marks[j];
+                    pair = owner;
+                    owner = j;
+                }
+                if (mixed || owner < 0) continue;
+                if (existing != 0) {
+                    if (existing == NoteArticulation.STACCATO) known++;
+                    continue;
+                }
+                if (side == 0 || !(head.gap >= 10 && head.gap <= 24)) continue;
+                if (pair >= 0 && (anchors.get(pair).y - anchors.get(owner).y) * side > 0) {
+                    int swap = owner;
+                    owner = pair;
+                    pair = swap;
+                }
+                mates[owner] = pair;
+                var note = notes.get(owner);
+                Anchor edge = anchors.get(owner);
+                if (side == 1 && pair >= 0 && note.beamCount() == 2 && notes.get(pair).beamCount() == 2
+                        && aboveBeamDot(gray, width, height, anchors.get(pair))) {
+                    owners[owners.length - ++beam] = owner;
+                } else if (marked && (columnDot(gray, width, height, edge.x, edge.y, edge.gap, side)
+                        || neckDot(gray, width, height, edge, side)))
+                    owners[recovered++] = owner;
+            }
+            if (beam >= 3)
+                for (int n = 1; n <= beam; n++) {
+                    int j = owners[owners.length - n];
+                    marks[j] |= NoteArticulation.STACCATO;
+                    marks[mates[j]] |= NoteArticulation.STACCATO;
+                }
+            if (known > 0 && known + recovered >= 3) {
+                for (int n = 0; n < recovered; n++) {
+                    int i = owners[n];
+                    marks[i] |= NoteArticulation.STACCATO;
+                    if (mates[i] >= 0) marks[mates[i]] |= NoteArticulation.STACCATO;
+                }
+            }
+        }
+    }
+
+    private static boolean columnDot(byte[] gray, int w, int h, float x, float y, float g, int side) {
+        int left = Math.round(x - .52f * g), right = Math.round(x + .52f * g);
+        int top = Math.round(y + (side > 0 ? .46f : -2.2f) * g);
+        int bottom = Math.round(y + (side > 0 ? 2.2f : -.46f) * g);
+        for (int shade = 95; shade <= 155; shade += 20) {
+            var graph = RawNumeralComponents.captureWindow(gray, w, h, left, top, right, bottom, shade);
+            if (graph == null) return false;
+            for (var c : graph.components()) {
+                if (c.left == left || c.right == right || c.top == top || c.bottom == bottom) continue;
+                int a = c.right - c.left + 1, b = c.bottom - c.top + 1;
+                if (Math.min(a, b) < .18f * g || Math.max(a, b) > .57f * g
+                        || Math.max(a, b) > 1.8f * Math.min(a, b)
+                        || c.size() < .042f * g * g || c.size() > .2f * g * g
+                        || c.size() < .52f * a * b) continue;
+                float rise = ((c.top + c.bottom) * .5f - y) * side;
+                if (Math.abs((c.left + c.right) * .5f - x) <= .15f * g
+                        && rise >= .84f * g && rise <= 1.82f * g) return true;
+            }
+        }
+        return false;
+    }
+
+    // A blurred dot may touch a head. Require a narrow neck, a centered
+    // second bulge, clear flanks and white paper beyond the bulge.
+    private static boolean neckDot(byte[] ink, int w, int h, Anchor head, int side) {
+        float g = head.gap;
+        int x = Math.round(head.x), y = Math.round(head.y), r = Math.round(.42f * g);
+        if (x < r || x + r >= w || y < 2 * g || y + 2 * g >= h) return false;
+        int neck = 2 * r, peak = 0, rows = 0;
+        for (int d = Math.round(.6f * g); d <= 1.5f * g; d++) {
+            int at = (y + side * d) * w + x, count = 0, sum = 0;
+            for (int dx = -r; dx <= r; dx++)
+                if ((ink[at + dx] & 255) < 147) {
+                    count++;
+                    sum += dx;
+                }
+            if (d <= .82f * g) {
+                neck = Math.min(neck, count);
+                continue;
+            }
+            if (count == 0)
+                return rows >= .18f * g && rows <= .52f * g && peak >= neck + 2 && neck <= .21f * g;
+            if (count > .47f * g || Math.abs(sum) > .18f * g * count) return false;
+            if (count >= .24f * g) rows++;
+            peak = Math.max(peak, count);
+        }
+        return false;
+    }
+
+    // With a sustained lower voice, a row of dots may instead be printed
+    // just beyond the double beams, on the individual upstem axes.
+    private static boolean aboveBeamDot(byte[] ink, int w, int h, Anchor head) {
+        float g = head.gap;
+        int x = Math.round(head.x + .53f * g), y = Math.round(head.y);
+        int r = Math.round(.52f * g);
+        if (x < r || x + r >= w || y < 6 * g || y >= h) return false;
+        int broad = 0, tip = 0;
+        for (int d = Math.round(.7f * g); d <= 4.75f * g; d++) {
+            int at = (y - d) * w + x;
+            boolean shaft = false;
+            for (int dx = -2; dx <= 2; dx++)
+                if ((ink[at + dx] & 255) < 175) shaft = true;
+            if (!shaft) break;
+            int dark = 0;
+            for (int dx = -r; dx <= r; dx++)
+                if ((ink[at + dx] & 255) < 155) dark++;
+            if (dark >= .49f * g) {
+                broad++;
+                tip = d;
+            }
+        }
+        return tip >= 2.6f * g && broad >= .66f * g
+                && columnDot(ink, w, h, x, y - tip, g, -1);
+    }
+
     record Anchor(
             float x,
             float y,
@@ -2961,6 +3118,12 @@ final class NoteArticulationDetector {
             byte[] gray, byte[] raw, int width, int height) {
         if (gray == null || raw == null || notes.size() != anchors.size()
                 || gray.length != (long) width * height || raw.length != gray.length) return;
+        int[] marks = new int[notes.size()];
+        for (int i = 0; i < marks.length; i++) marks[i] = notes.get(i).articulations();
+        retainColumnDots(anchors, notes, marks, raw, width, height);
+        for (int i = 0; i < marks.length; i++)
+            if (notes.get(i).articulations() != marks[i])
+                notes.set(i, notes.get(i).withArticulations(marks[i]));
         if (gray == raw) {
             DetachedArticulation.recover(notes, anchors, gray, raw, width, height);
             return;

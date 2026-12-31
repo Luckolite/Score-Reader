@@ -670,4 +670,60 @@ public final class PrintedBeamCompletionTest {
         var withoutRests = score.withRests(List.of());
         assertSame(withoutRests,PrintedBeamCompletion.filledDyadRails(withoutRests,gray,gray.clone(),WIDTH,HEIGHT));
     }
+
+    @Test
+    public void completesFarEndpointOnlyOnOneContinuousSharedShaft() {
+        var ink = endpointInk();
+        var original = endpointScore(1);
+        var result = PrintedBeamCompletion.endpointDyads(original, ink, ink.clone(), WIDTH, HEIGHT);
+        var source = result.beamSource();
+        assertEquals(List.of(0, 1), source.resolve().groups().get(0).columns().get(0).owners());
+        assertEquals(original, result.withBeamSource(original.beamSource()));
+        assertSame(result, PrintedBeamCompletion.endpointDyads(result, ink, ink.clone(), WIDTH, HEIGHT));
+        var unknown = endpointScore(0);
+        assertEquals(source, PrintedBeamCompletion.endpointDyads(unknown, ink, ink.clone(), WIDTH, HEIGHT).beamSource());
+        var blank = ink.clone();
+        for (int y = 82; y < 105; y++) Arrays.fill(blank, y * WIDTH, (y + 1) * WIDTH, (byte) 255);
+        assertSame(original, PrintedBeamCompletion.endpointDyads(original, ink, blank, WIDTH, HEIGHT));
+        assertSame(original, PrintedBeamCompletion.endpointDyads(original, blank, ink, WIDTH, HEIGHT));
+    }
+
+    @Test
+    public void rejectsIndependentFlagAndOpposedEndpoint() {
+        var ink = endpointInk();
+        var opposite = endpointScore(-1);
+        assertSame(opposite, PrintedBeamCompletion.endpointDyads(opposite, ink, ink.clone(), WIDTH, HEIGHT));
+        var unknown = endpointScore(0);
+        for (int y = 110; y < 150; y++) Arrays.fill(ink, y * WIDTH + 49, y * WIDTH + 52, (byte) 0);
+        assertSame(unknown, PrintedBeamCompletion.endpointDyads(unknown, ink, ink.clone(), WIDTH, HEIGHT));
+    }
+
+    private static byte[] endpointInk() {
+        var ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 255);
+        for (int y = 16; y <= 110; y++) {
+            for (int x : new int[]{70, 112, 154}) if (x == 70 || y <= 62)
+                Arrays.fill(ink, y * WIDTH + x - 1, y * WIDTH + x + 2, (byte) 0);
+            if (y <= 22) Arrays.fill(ink, y * WIDTH + 70, y * WIDTH + 155, (byte) 0);
+        }
+        return ink;
+    }
+
+    private static ScorePageInterpretation endpointScore(int direction) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var columns = new ArrayList<ScoreBeamSource.Column>();
+        var origins = new ArrayList<Optional<ScoreBeamSource.Anchor>>();
+        for (int i = 0; i < 4; i++) {
+            boolean far = i == 1;
+            notes.add(new ScoreNoteEvent(0, (60 + (i > 1 ? i - 1 : 0) * 42) / (float) WIDTH, far ? -2 : 4,
+                    0, 1, (far ? 110 : 62) / (float) HEIGHT, false, 0, 1, 2, 0, 1, 0, 0, 30)
+                    .withStemDirection(far ? direction : 1));
+            var anchor = new ScoreBeamSource.Anchor(0, i);
+            origins.add(far ? Optional.empty() : Optional.of(anchor));
+            if (!far) columns.add(new ScoreBeamSource.Column(List.of(anchor)));
+        }
+        var group = new ScoreBeamSource.Group("primary", columns, List.of(1, 1), List.of());
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withBeamSource(new ScoreBeamSource(List.of(group), List.of(), origins));
+    }
 }

@@ -293,4 +293,19 @@ public class PrintedSlurRecognitionTest {
         assertTrue(score.slurSource().engravingSpans(List.of(0, 1)).isEmpty());
         assertFalse(score.notes().get(1).tiedFromPrevious());
     }
+
+    @Test public void shortRepeatedBowRequiresDetachedReattackAndNoOwnedTie() {
+        var a = note(200, 145, 5, false).withBeamDotsAndStem(1, 1, 1, 0);
+        var b = note(248, 145, 5, false).withBeamDotsAndStem(2, 0, 1, 0);
+        var notes = List.of(a, b.withArticulations(NoteArticulation.STACCATO));
+        var arc = new ScoreSlurPages.Span("short-bow", new ScoreSlurPages.Anchor(0, 0),
+                new ScoreSlurPages.Anchor(0, 1), ScoreSlurSpan.Placement.ABOVE, ScoreSlurSpan.LineType.SOLID,
+                List.of(new ScoreSlurSpan.ArcEvidence(0, .17f, .38f, .20f, .38f)));
+        var source = ScoreSlurSource.capture(List.of(), List.of(arc), List.of(new ScoreSlurPages.Page(0, 2)));
+        assertEquals(List.of(arc), ClosingDottedPairSlurs.detachedDottedBows(source, notes).spans());
+        assertSame(source, ClosingDottedPairSlurs.detachedDottedBows(source, List.of(a, b)));
+        var tied = note(248, 145, 5, true).withBeamDotsAndStem(2, 0, 1, 0)
+                .withArticulations(NoteArticulation.STACCATO);
+        assertSame(source, ClosingDottedPairSlurs.detachedDottedBows(source, List.of(a, tied)));
+    }
 }
