@@ -1321,6 +1321,7 @@ final class PrintedBeamCompletion {
                 .anyMatch(n -> n.staffCount() > 2 && (n.beamCount() == 2 || n.beamCount() == 1));
         if ((interrupted || opposed || ensemble) && !score.beamSource().noteOrigins().isEmpty())
             score = complete(score, new Planes(prepared, raw, width, height), staffs, true);
+        if (opposed) score = PairedPrintedTriplets.numberedDyads(score, prepared, raw, width, height);
         if (staffs.size() != 2 && !alignedEnsemble(staffs)) return score;
         var source = score.beamSource();
         if (source.noteOrigins().size() != score.notes().size() || source.groups().isEmpty()

@@ -126,6 +126,110 @@ final class PairedPrintedTriplets {
                 IntStream.range(0, old.size()).boxed().toList()).withClockContextSource(score.clockContextSource());
     }
 
+    // A lower moving line may be one complete beam while a longer upper
+    // voice spans its attacks. Read the number at the rail, not at the
+    // arithmetic centre of all notes in the bar.
+    static ScorePageInterpretation numberedDyads(ScorePageInterpretation score,
+            byte[] prepared, byte[] raw, int width, int height) {
+        var beams = score.beamSource();
+        if (raw == prepared || score.notes().size() > 2048 || beams.groups().isEmpty()) return score;
+        var notes = score.notes();
+        List<ScoreNoteEvent> changed = null;
+        List<ScoreBeamSource.Group> groups = null;
+        int index = -1;
+        outer: for (var run : beams.resolve().groups()) {
+            index++;
+            var group = run.source();
+            if (run.columns().size() != 3 || group.tupletMark() != null || !group.hooks().isEmpty()
+                    || run.bridgeMask(0) != 1 || run.bridgeMask(1) != 1) continue;
+            int measure = -1;
+            float gap = 0, bottom = 0;
+            float[] positions = new float[3];
+            for (int k = 0; k < 3; k++) {
+                var c = run.columns().get(k);
+                if (c.owners().size() != 2 || c.source().members().size() != 2) continue outer;
+                var a = notes.get(c.owners().get(0));
+                var b = notes.get(c.owners().get(1));
+                if (k == 0) measure = a.measureIndex();
+                if (measure < 0 || measure >= score.measures().size()) continue outer;
+                for (int owner : c.owners()) {
+                    var n = notes.get(owner);
+                    if (n.measureIndex() != measure || n.staffCount() != 2 || n.staffIndex() != 0
+                            || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                            || n.stemDirection() > 0 || n.augmentationDots() != 0 || n.beamCount() != 1
+                            || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.harmonicSemitones() != 0
+                            || n.followingRestBeats() != 0 || n.leadingRestBeats() != 0) continue outer;
+                }
+                int steps = a.staffStep() - b.staffStep();
+                if (a.stemDirection() + b.stemDirection() >= 0 || Math.abs(steps) < 2) continue outer;
+                float g = (b.pageY() - a.pageY()) * 2 * height / steps;
+                if (!(g >= 8 && g <= 28) || k > 0 && Math.abs(g - gap) > .18f * gap) continue outer;
+                gap = (gap * k + g) / (k + 1);
+                bottom = Math.max(bottom, Math.max(a.pageY(), b.pageY()) * height);
+                var bar = score.measures().get(measure);
+                positions[k] = x(bar, a, width);
+                if (Math.abs(positions[k] - x(bar, b, width)) > .26f * gap) continue outer;
+            }
+            float span = positions[2] - positions[0];
+            if (span < 3 * gap || span > 12 * gap
+                    || Math.abs(positions[1] - positions[0] - span / 2) > .4f * gap) continue;
+            float mid = positions[1] - .6f * gap;
+            var a = numeralUnderBeam(raw, width, height, mid, span, bottom, gap);
+            if (a == null) continue;
+            var b = numeralUnderBeam(prepared, width, height, mid, span, bottom, gap);
+            if (b == null || Math.abs(center(a) - center(b)) > .2f * gap || Math.abs(a.top - b.top) > .2f * gap)
+                continue;
+            if (changed == null) {
+                changed = new ArrayList<>(notes);
+                groups = new ArrayList<>(beams.groups());
+            }
+            for (var c : run.columns()) for (int id : c.owners())
+                changed.set(id, notes.get(id).withTupletRatio(3, 2));
+            groups.set(index, new ScoreBeamSource.Group(group.id(), group.columns(), group.bridges(),
+                    group.hooks(), ScoreBeamSource.TupletMark.NUMBERED));
+        }
+        return changed == null ? score : score.withRestTiming(changed, score.rests())
+                .withBeamSource(new ScoreBeamSource(groups, beams.detachedColumns(), beams.noteOrigins()));
+    }
+
+    private static Bounds numeralUnderBeam(byte[] ink, int w, int h, float mid, float span, float head, float gap) {
+        int left = Math.round(mid - 1.3f * gap), right = Math.round(mid + 1.3f * gap);
+        int first = Math.round(mid - span * .4f), last = Math.round(mid + span * .4f);
+        int top = Math.round(head + gap * 2), bottom = Math.round(head + 6 * gap);
+        if (Math.min(left, first) < 0 || Math.max(right, last) >= w || top < 0 || bottom >= h) return null;
+        int rail = -1, thickness = 0;
+        for (int y = top; y < head + 4 * gap; y++) {
+            int hits = 0;
+            for (int x = first; x <= last; x++) if ((ink[y * w + x] & 255) < 150) hits++;
+            if (hits < (last - first + 1) * .9f) thickness = 0;
+            else if (++thickness >= gap * .2f) rail = y;
+        }
+        if (rail < 0) return null;
+        Bounds found = null;
+        for (var c : RawNumeralComponents.captureLongWindow(ink, w, h, left, top, right, bottom, 215).components()) {
+            int width = c.right - c.left + 1, height = c.bottom - c.top + 1;
+            if (c.top <= rail || c.top - rail > gap || c.bottom >= bottom
+                    || height < gap * .85f || height > gap * 1.8f || width < .32f * gap || width > 1.25f * gap
+                    || Math.abs((c.left + c.right) * .5f - mid) > gap * .42f
+                    || !rightLobe(c, w, width, height) || !TripletRhythmDetector.isIsolatedThree(c, w)) continue;
+            if (found != null) return null;
+            found = new Bounds(c.left, c.top, c.right, c.bottom);
+        }
+        return found;
+    }
+
+
+    // A pale italic two can also survive the shape test, but its lower
+    // stroke descends left instead of curving back down the right side.
+    private static boolean rightLobe(RawNumeralComponents.Component c, int stride, int width, int height) {
+        int rows = 0;
+        for (int i = 0; i < c.size(); i++) {
+            int p = c.pixel(i), y = p / stride - c.top;
+            if (y >= .6f * height && y < .70f * height && p % stride - c.left >= .70f * width) rows |= 1 << y;
+        }
+        return Integer.bitCount(rows) >= 2;
+    }
+
     // A leading eighth rest participates in the first triplet. The later
     // beam breaks must repeat at the same phase as the numbered opening.
     private static ScorePageInterpretation restLed(ScorePageInterpretation score, ScoreMeterChange inherited,

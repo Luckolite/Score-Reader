@@ -44,6 +44,16 @@ public class RegisteredBraceTest {
         }
     }
 
+    @Test public void onePaleExposureStillNeedsContrastAndAnotherClearRule() {
+        var faint = print(0, 213, 1);
+        var clear = print(0, 206, 1);
+        assertTrue(GrandStaffDynamics.registeredBrace(faint, clear, 260, 340, 214, 20, 308, 16));
+        assertTrue(GrandStaffDynamics.registeredBrace(clear, faint, 260, 340, 214, 20, 308, 16));
+        assertFalse(GrandStaffDynamics.registeredBrace(faint, faint.clone(), 260, 340, 214, 20, 308, 16));
+        assertFalse(GrandStaffDynamics.registeredBrace(print(0, 221, 1), clear, 260, 340, 214, 20, 308, 16));
+        assertFalse(GrandStaffDynamics.registeredBrace(print(3, 213, 1), clear, 260, 340, 214, 20, 308, 16));
+    }
+
     private static byte[] nested(int w, int g, int shade, int mode) {
         byte[] page = new byte[w * (18 * g)];
         Arrays.fill(page, (byte) 248);

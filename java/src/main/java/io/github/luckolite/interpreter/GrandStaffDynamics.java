@@ -383,7 +383,11 @@ final class GrandStaffDynamics {
             int misses = 0, flank = 0;
             for (int y = first; y <= last; y++) {
                 int i = y * width + x;
-                if (!thinRule(raw, i, side, drift) || !thinRule(paper, i, side, drift)) misses++;
+                // Both exposures must resolve the rule against the paper.
+                // A faint scan may cross the absolute threshold only after correction.
+                int a = ruleTone(raw, i, side, drift);
+                int b = ruleTone(paper, i, side, drift);
+                if (a == 255 || b == 255 || Math.min(a, b) >= 210) misses++;
                 if ((raw[i-side] & 255) < 180 || (raw[i+side] & 255) < 180) flank++;
                 if (misses > span * .075f || flank > span * .4f) break;
             }
@@ -471,11 +475,11 @@ final class GrandStaffDynamics {
         return x - edge >= .21f * gap && x - edge < .82f * gap ? edge : -1;
     }
 
-    private static boolean thinRule(byte[] source, int i, int side, int drift) {
+    private static int ruleTone(byte[] source, int i, int side, int drift) {
         int stroke = source[i] & 255;
         for (int d = 1; d <= drift && stroke >= 150; d++)
             stroke = Math.min(stroke, Math.min(source[i-d] & 255, source[i+d] & 255));
-        return stroke < 210 && Math.max(source[i-side] & 255, source[i+side] & 255) - stroke >= 30;
+        return Math.max(source[i-side] & 255, source[i+side] & 255) - stroke >= 30 ? stroke : 255;
     }
 
     private static float shoulder(byte[] source, int rule, int side, int reach, float gap) {

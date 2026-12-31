@@ -296,8 +296,39 @@ final class ScoreWrittenVoiceClocks {
         return column == beats && up == beats && down == beats ? result : Double.NaN;
     }
 
+    // Two stemless holds can force the adjacent moving half to the far side
+    // of its downstem. Both written voices must independently fill the bar.
+    private static double displacedHalfUnderWholes(ScoreNoteEvent target, List<ScoreNoteEvent> voice) {
+        var a = voice.get(0);
+        var b = voice.get(1);
+        var lower = a.staffStep() < b.staffStep() ? a : b;
+        var upper = lower == a ? b : a;
+        var first = voice.get(2);
+        var last = voice.get(3);
+        float dx = first.positionInMeasure() - lower.positionInMeasure();
+        if (a.positionInMeasure() > .14f
+                || Math.abs(a.positionInMeasure() - b.positionInMeasure()) > SAME_ONSET_POSITION
+                || dx <= SAME_ONSET_POSITION || dx > .09f
+                || Math.abs(last.positionInMeasure() - (.5f + .5f * a.positionInMeasure())) > .075f
+                || upper.staffStep() - lower.staffStep() != 2 || lower.staffStep() - first.staffStep() != 1
+                || last.staffStep() >= lower.staffStep()
+                || !(upper.pageY() < lower.pageY() && lower.pageY() < first.pageY())) return Double.NaN;
+        for (var n : voice) {
+            boolean held = n == a || n == b;
+            if (n.stemDirection() != (held ? 0 : -1) || !fullBarHold(n, held ? 4 : 2)
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.augmentationDots() != 0
+                    || n.tupletDivisor() != 1 || NoteOrnament.tremoloBeams(n.articulations()) != 0)
+                return Double.NaN;
+        }
+        return last.equals(target) ? 2 : voice.contains(target) ? 0 : Double.NaN;
+    }
+
     static double onsetBesideHold(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
         if (target.staffCount() >= 2 && beats == 4) {
+            if (voice.size() == 4) {
+                double half = displacedHalfUnderWholes(target, voice);
+                if (Double.isFinite(half)) return half;
+            }
             double onset = restLedParallelOnset(target, voice, beats);
             if (Double.isFinite(onset)) return onset;
         }

@@ -26,6 +26,7 @@ final class PrintedEighthRestRecovery {
         var found = new ArrayList<Exchange>();
         closingEighths(found, notes, rests, measures, gray, raw, w, h);
         displacedRests(found, notes, rests, measures, staffs, gray, raw, w, h);
+        restsOverHolds(found, notes, rests, measures, staffs, gray, raw, w, h);
         clippedClosingEighths(found, notes, rests, measures, staffs, gray, raw, w, h);
         if (rows.isEmpty()) return found;
         var silence = new java.util.HashMap<Integer, List<ScoreRestEvent>>();
@@ -747,7 +748,11 @@ final class PrintedEighthRestRecovery {
             for (var staff : staffs) {
                 if (staff.index() != rest.staffIndex() || staff.count() != rest.staffCount()) continue;
                 float gap = staff.gap();
-                if (leadGlyph(rest, notes, staff, span, rx, ry, gray, raw, w, h)) {
+                boolean caption = rest.staffCount() == 2 && rest.staffIndex() == 1 && raw != gray
+                        && ry > staff.bottom() + 2.5f * gap && ry < staff.bottom() + 6 * gap
+                        && rest.pageHeight() * h >= 1.2f * gap && rest.pageHeight() * h < 1.75f * gap
+                        && suffixSeven(gray, w, h, rx, ry, gap) && suffixSeven(raw, w, h, rx, ry, gap);
+                if (caption || leadGlyph(rest, notes, staff, span, rx, ry, gray, raw, w, h)) {
                     if (kept == null) kept = new ArrayList<>(rests);
                     kept.remove(rest);
                     break;
@@ -918,6 +923,115 @@ final class PrintedEighthRestRecovery {
         return true;
     }
 
+    // A low half note can support a separate run beginning with an eighth
+    // rest on the upper rule. Check both halves of the glyph across that rule.
+    private static void restsOverHolds(List<Exchange> found, List<ScoreNoteEvent> notes,
+            List<ScoreRestEvent> rests, List<MeasureRegion> bars, List<Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h) {
+        for (var n : notes) {
+            int m = n.measureIndex();
+            if (n.staffCount() != 2 || n.staffIndex() != 1 || n.stemDirection() > 0
+                    || n.unbeamedDurationBeats() != 2 || n.beamCount() != 0 || n.crossStaffBeam()
+                    || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || m < 0 || m >= bars.size()) continue;
+            var bar = bars.get(m);
+            float span = w * (bar.right() - bar.left());
+            float x = w * bar.left() + span * n.positionInMeasure(), y = h * n.pageY();
+            for (var staff : staffs) {
+                float g = staff.gap(), top = staff.top();
+                if (staff.count() != 2 || staff.index() != 1 || !(g >= 10 && g <= 24
+                        && y > top + 2 * g && y < top + 5 * g && x > 2 * g && x < w - 2 * g
+                        && top > 2 * g && top < h - 2 * g)) continue;
+                if (!upperHook(gray, w, x, top, g) || !upperHook(raw, w, x, top, g)) continue;
+                boolean next = false, occupied = false;
+                for (var a : notes) {
+                    if (a == n || a.measureIndex() != m || a.staffIndex() != 1) continue;
+                    float dx = span * (a.positionInMeasure() - n.positionInMeasure());
+                    if (Math.abs(dx) < 1.3f * g) occupied = true;
+                    if (dx > 2.4f * g && dx < 6 * g && a.stemDirection() >= 0 && a.beamCount() == 1
+                            && a.pageY() * h < y - .8f * g && !a.crossStaffBeam() && a.tupletDivisor() == 1) next = true;
+                }
+                if (!next || occupied) break;
+                for (var r : rests)
+                    if (r.measureIndex() == m && r.staffIndex() == 1
+                            && Math.abs(r.positionInMeasure() - n.positionInMeasure()) * span < 1.5f * g)
+                        occupied = true;
+                for (var e : found)
+                    if (e.rest().measureIndex() == m && e.rest().staffIndex() == 1
+                            && Math.abs(e.rest().positionInMeasure() - n.positionInMeasure()) * span < 1.5f * g)
+                        occupied = true;
+                if (!occupied) found.add(new Exchange(new ScoreRestEvent(m, n.positionInMeasure(),
+                        top / h, 2 * g / h, 1, 2, .5), null));
+                break;
+            }
+        }
+    }
+
+    private static boolean upperHook(byte[] ink, int w, float x, float y, float g) {
+        int bulb = 0, neck = 0, tail = 0;
+        for (int i = Math.round(-.88f * g); i <= .85f * g; i++) {
+            if (Math.abs(i) < .18f * g) continue;
+            int at = (Math.round(y) + i) * w + Math.round(x);
+            if (i < -.52f * g) {
+                int dark = 0;
+                for (int j = Math.round(-.75f * g); j <= -.1f * g; j++)
+                    if ((ink[at + j] & 255) < 130) dark++;
+                if (dark >= .29f * g) bulb++;
+                continue;
+            }
+            int mid = at + Math.round(-.055f * g - .35f * i);
+            int value = 255;
+            for (int j = Math.round(-.16f * g); j <= .16f * g; j++)
+                value = Math.min(value, ink[mid + j] & 255);
+            int pad = Math.round(.42f * g);
+            if (value < 192 && (ink[mid - pad] & 255) > value + 30 && (ink[mid + pad] & 255) > value + 30) {
+                if (i < 0) neck++;
+                else tail++;
+            }
+        }
+        return bulb >= .18f * g && neck >= .15f * g && tail >= .46f * g;
+    }
+
+    // A chord suffix 7 has a flat cap alongside text, not a round bulb.
+    private static boolean suffixSeven(byte[] ink, int w, int h, float x, float y, float g) {
+        if (!(g >= 10 && g <= 24 && x > 5 * g && x < w - g && y > g && y < h - g)) return false;
+        int cap = 0, strokes = 0;
+        for (int i = Math.round(-.78f * g); i < -.5f * g; i++) {
+            int run = 0;
+            for (int j = Math.round(-.45f * g); j <= .5f * g; j++) {
+                int at = (Math.round(y) + i) * w + Math.round(x) + j;
+                run = (ink[at] & 255) < 155 ? run + 1 : 0;
+                if (run >= .65f * g) {
+                    cap++;
+                    break;
+                }
+            }
+        }
+        if (cap == 0) return false;
+        boolean prior = false;
+        for (int j = Math.round(-4 * g); j < -.57f * g; j++) {
+            int count = 0;
+            for (int i = 0; i <= .85f * g; i++)
+                if ((ink[(Math.round(y) + i) * w + Math.round(x) + j] & 255) < 190) count++;
+            boolean stroke = count >= .57f * g;
+            if (stroke && !prior) strokes++;
+            prior = stroke;
+        }
+        return strokes >= 3;
+    }
+
+    private static boolean croppedNatural(byte[] ink, int w, int h, float x, float y, float gap) {
+        if (!(gap >= 10 && gap <= 24 && x > gap && x < w - gap && y > 2 * gap && y < h - gap)) return false;
+        int cross = 0;
+        for (int i = Math.round(-gap); i <= .85f * gap; i++) {
+            int dark = 0, at = (Math.round(y) + i) * w + Math.round(x);
+            for (int j = Math.round(-.36f * gap); j <= .52f * gap; j++)
+                if ((ink[at + j] & 255) < 185) dark++;
+            if (i > .48f * gap && dark != 0) return false;
+            if (i < -.5f * gap && dark >= .55f * gap) cross++;
+        }
+        return cross >= .18f * gap;
+    }
+
     private static boolean ownsFlag(List<ScoreNoteEvent> notes, ScoreRestEvent rest, float span,
             float rx, float ry, float gap, byte[] gray, byte[] raw, int w, int h) {
         boolean paired = rest.staffCount() == 2 && gray != raw && gap <= 24;
@@ -928,6 +1042,11 @@ final class PrintedEighthRestRecovery {
             float dx = span * (rest.positionInMeasure() - n.positionInMeasure());
             if (paired) {
                 float y = h * n.pageY();
+                if (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL
+                        && n.unbeamedDurationBeats() >= 2 && rest.positionInMeasure() * span < .4f * gap
+                        && dx < -1.3f * gap && dx > -2.35f * gap && ry - y > .75f * gap && ry - y < 1.65f * gap
+                        && croppedNatural(gray, w, h, rx, ry, gap)
+                        && croppedNatural(raw, w, h, rx, ry, gap)) return true;
                 if (n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP && n.beamCount() >= 1
                         && dx < -1.05f * gap && dx > -1.9f * gap
                         && ry - y > .8f * gap && ry - y < 1.5f * gap

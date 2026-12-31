@@ -177,4 +177,36 @@ public class PairedPrintedTripletsTest {
         for (int y = 135; y <= 146; y++) Arrays.fill(ink, y * W + 108, y * W + 151, (byte) 0);
         assertSame(page, PairedPrintedTriplets.apply(page, null, ink, ink, W, H, STAFFS));
     }
+
+    @Test public void paleThreeUnderCompleteDyadRunNeedsBothPlanesAndRail() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var columns = new ArrayList<ScoreBeamSource.Column>();
+        for (int x : new int[] {122, 200, 278}) {
+            int i = notes.size();
+            for (int step : new int[] {2, -1})
+                notes.add(new ScoreNoteEvent(0, x / (float) W, step, 0, 2, (70 - 10 * step) / (float) H,
+                        false, 0, 1, 0, 0).withStemDirection(-1));
+            columns.add(new ScoreBeamSource.Column(List.of(
+                    new ScoreBeamSource.Anchor(0, i), new ScoreBeamSource.Anchor(0, i + 1))));
+        }
+        var group = new ScoreBeamSource.Group("test", columns, List.of(1, 1), List.of());
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .1f, .95f)), notes)
+                .withBeamSource(ScoreBeamSource.capture(0, 6, List.of(group), List.of()));
+        var ink = below(THREE, true);
+        var result = PairedPrintedTriplets.numberedDyads(page, ink.clone(), ink, W, H);
+        for (var n : result.notes()) assertEquals(3, n.tupletDivisor());
+        assertEquals(ScoreBeamSource.TupletMark.NUMBERED, result.beamSource().groups().get(0).tupletMark());
+        for (var bad : List.of(below(TWO, true), below(EIGHT, true), below(THREE, false)))
+            assertSame(page, PairedPrintedTriplets.numberedDyads(page, ink, bad, W, H));
+    }
+
+    private static byte[] below(int[] rows, boolean rail) {
+        var ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        if (rail) for (int y = 140; y < 148; y++) Arrays.fill(ink, y * W + 110, y * W + 267, (byte) 0);
+        for (int y = 0; y < rows.length; y++) for (int x = 0; x < 20; x++)
+            if ((rows[y] & (1 << x)) != 0) ink[(154 + y) * W + 178 + x] = (byte) 190;
+        return ink;
+    }
+
 }
