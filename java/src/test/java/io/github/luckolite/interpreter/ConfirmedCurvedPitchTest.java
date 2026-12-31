@@ -100,4 +100,36 @@ public class ConfirmedCurvedPitchTest {
             }
         return gray;
     }
+
+    @Test public void insetOpeningNeedsBothStaffPlanesAndMatchingLedgerCount() {
+        var pair = descendingRules(2);
+        assertEquals(12, openingStep(pair, pair.clone(), 12));
+        var one = descendingRules(1);
+        assertEquals(11, openingStep(one, one.clone(), 11));
+        assertEquals(9, openingStep(one, one.clone(), 9));
+        assertEquals(-1, openingStep(pair, one, 12));
+        assertEquals(-1, openingStep(pair, new byte[pair.length], 12));
+        assertEquals(-1, openingStep(pair, pair, 12));
+    }
+
+    private static int openingStep(byte[] prepared, byte[] raw, int written) {
+        float y = BOTTOM - written * GAP * .5f;
+        var phase = StaffLocalRules.insetPhase(prepared, raw, WIDTH, HEIGHT, HEAD_X, y,
+                HEAD_X - 9, HEAD_X + 9, BOTTOM - 25, 13.5f);
+        return phase == null ? -1 : Math.round(2 * (phase[0] - y) / phase[1]);
+    }
+
+    private static byte[] descendingRules(int ledgers) {
+        byte[] plane = new byte[WIDTH * HEIGHT];
+        Arrays.fill(plane, (byte) 245);
+        for (int line = 0; line < 5 + ledgers; line++) {
+            int reach = line < 5 ? 90 : 14;
+            for (int dx = -reach; dx <= reach; dx++) {
+                int y = BOTTOM - line * GAP + Math.round(dx * -.182f);
+                plane[y * WIDTH + HEAD_X + dx] = 25;
+                plane[(y + 1) * WIDTH + HEAD_X + dx] = 25;
+            }
+        }
+        return plane;
+    }
 }

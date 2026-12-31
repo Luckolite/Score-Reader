@@ -66,4 +66,41 @@ public final class CurvedPairOpeningTest {
     private static int floor(int bottom, float slope, int x) {
         return Math.round(bottom + slope * (x - WIDTH * .5f));
     }
+
+    @Test public void staggeredRowsNeedBothClefsAndMissedHeadsBeyondASourceConnector() {
+        byte[] gray = new byte[WIDTH * HEIGHT], labels = new byte[gray.length];
+        Arrays.fill(gray, (byte) 245);
+        for (int y = 176; y <= 310; y++) {
+            gray[y * WIDTH + 120] = 15;
+            labels[y * WIDTH + 120] = OmrMeasurePostProcessor.STEM_OR_REST;
+        }
+        for (int top : new int[]{115, 270})
+            for (int y = top; y < top + 48; y++)
+                Arrays.fill(labels, y * WIDTH + 140, y * WIDTH + 165, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        for (int top : new int[]{130, 220})
+            for (int y = top; y < top + 14; y++)
+                Arrays.fill(labels, y * WIDTH + 268, y * WIDTH + 285, OmrMeasurePostProcessor.NOTEHEAD);
+        var original = List.of(340, 480, 550, 705);
+        assertEquals(List.of(120, 480, 550, 705), staggered(gray, gray.clone(), labels));
+        assertEquals(original, staggered(gray, new byte[gray.length], labels));
+        var clipped = labels.clone();
+        Arrays.fill(clipped, 220 * WIDTH, 234 * WIDTH, (byte) 0);
+        assertEquals(original, staggered(gray, gray.clone(), clipped));
+        for (int y = 150; y < 205; y++) labels[y * WIDTH + 340] = OmrMeasurePostProcessor.STEM_OR_REST;
+        assertEquals(original, staggered(gray, gray.clone(), labels));
+    }
+
+    private static List<Integer> staggered(byte[] prepared, byte[] source, byte[] labels) {
+        var upper = new OmrMeasurePostProcessor.StaffRun(80, 128, 12, 550, 705,
+                List.of(550, 705), 0, null);
+        var lower = new OmrMeasurePostProcessor.StaffRun(225, 273, 12, 340, 705,
+                List.of(340, 480, 705), -.06f, StaffPitchTrack.linear(WIDTH, 273, 12, -.06f));
+        var system = new OmrMeasurePostProcessor.SystemRun(upper);
+        system.members.add(lower);
+        system.lastStaff = lower;
+        system.bottom = lower.bottom();
+        system.boundaries = List.of(340, 480, 550, 705);
+        CurvedSystemOpening.recoverPairedOpenings(List.of(system), labels, prepared, source, WIDTH, HEIGHT);
+        return system.boundaries;
+    }
 }

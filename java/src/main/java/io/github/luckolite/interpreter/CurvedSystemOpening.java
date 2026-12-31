@@ -9,6 +9,10 @@ import java.util.TreeSet;
 import io.github.luckolite.interpreter.OmrMeasurePostProcessor.StaffRun;
 import io.github.luckolite.interpreter.OmrMeasurePostProcessor.SystemRun;
 
+import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.CLEF_OR_KEY;
+import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.NOTEHEAD;
+import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.STEM_OR_REST;
+import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.countLabel;
 import static io.github.luckolite.interpreter.OmrMeasurePostProcessor.joinedStroke;
 
 /** Recovers a curved system opening when its independent rows have been detected with inset ends. */
@@ -372,6 +376,7 @@ final class CurvedSystemOpening {
             byte[] source, int width, int height) {
         if (prepared == null || source == null || prepared == source || prepared.length != source.length) return;
         for (var system : systems) {
+            if (recoverStaggeredOpening(system, labels, prepared, source, width, height)) continue;
             if (!curvedPair(system) || system.boundaries.size() < 5) continue;
             var upper = system.firstStaff;
             var lower = system.lastStaff;
@@ -861,6 +866,70 @@ final class CurvedSystemOpening {
                     alias.left(), alias.right(), alias.gap(), rules, Math.round(alias.gap() * 3),owned);
             if (remainder.alignedColumns() >= 12 || fragments) return false;
         }
+        return true;
+    }
+
+    // When one row begins beyond the next bar, only the earlier extent is
+    // provisional. Keep every later cut, including that first actual bar.
+    private static boolean recoverStaggeredOpening(SystemRun system, byte[] labels, byte[] prepared,
+            byte[] source, int width, int height) {
+        float gap = system.gap;
+        var cuts = system.boundaries;
+        if (system.members.size() != 2 || cuts.size() < 3 || gap < 8 || gap > 26
+                || labels == null || labels.length != (long) width * height || prepared.length != labels.length)
+            return false;
+        var upper = system.firstStaff;
+        var lower = system.lastStaff;
+        int edge = cuts.get(0), far = Math.max(upper.left(), lower.left());
+        if ((upper.track() == null) == (lower.track() == null)
+                || Math.max(Math.abs(upper.slope()), Math.abs(lower.slope())) < .025f
+                || Math.abs(edge - Math.min(upper.left(), lower.left())) > gap * .6f
+                || far < cuts.get(1) + 2 * gap || far - edge > 48 * gap || far - edge < 8 * gap)
+            return false;
+
+        int left = Math.max(0, edge - Math.round(24 * gap)), right = edge - Math.round(9 * gap);
+        int bottom = Math.min(height - 1, lower.bottom() + Math.round(12 * gap));
+        int start = -1, a = -1, b = -1, opening = -1;
+        for (int y = Math.max(0, upper.top() - Math.round(gap)); y <= bottom + 1; y++) {
+            int x = left;
+            if (y <= bottom) {
+                while (x <= right && labels[y * width + x] != STEM_OR_REST) x++;
+                if (x <= right) {
+                    if (start < 0) {
+                        start = y;
+                        a = x;
+                    }
+                    b = x;
+                    continue;
+                }
+            }
+            if (start < 0) continue;
+            int top = start, end = y - 1;
+            start = -1;
+            if (end - top < 8 * gap || end - top > 22 * gap || Math.abs(a - b) > 2 * gap
+                    || !joinedStroke(prepared, source, width, a, b, top, end, gap, .8f, Math.round(.48f * gap)))
+                continue;
+
+            // Require clefs and missed head ink on both rows. A second
+            // connector or an existing divider makes the extension unsafe.
+            int bar = (a + b) / 2, g = Math.round(gap);
+            if (countLabel(labels, width, height, CLEF_OR_KEY, bar, bar + 5 * g, top - 8 * g, top + 2 * g) < 2 * g * g
+                    || countLabel(labels, width, height, CLEF_OR_KEY, bar, bar + 5 * g, end - 5 * g, end + 4 * g) < 2 * g * g
+                    || countLabel(labels, width, height, NOTEHEAD, bar + 9 * g, edge - g, top - 12 * g, top - 2 * g) < .4f * g * g
+                    || countLabel(labels, width, height, NOTEHEAD, bar + 9 * g, edge - g, top + 2 * g, end - g) < .4f * g * g)
+                continue;
+            if (opening >= 0) return false;
+            int occupied = 0;
+            for (int row = top - 2 * g; row <= top + 2 * g; row++)
+                if (countLabel(labels, width, height, STEM_OR_REST, edge - 2 * g, edge + 2 * g, row, row) > 0)
+                    occupied++;
+            if (occupied > 3 * g) return false;
+            opening = bar;
+        }
+        if (opening < 0) return false;
+        var extended = new ArrayList<>(cuts);
+        extended.set(0, opening);
+        system.boundaries = List.copyOf(extended);
         return true;
     }
 }

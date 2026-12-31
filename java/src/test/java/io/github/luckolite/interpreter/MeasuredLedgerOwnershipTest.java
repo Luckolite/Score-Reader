@@ -374,4 +374,25 @@ public final class MeasuredLedgerOwnershipTest {
             assertTrue(OmrScoreInterpreter.pairedLedgerStep(labels,a,raw,W,H,X,y,GAP,13,0,key) == 13);
         }
     }
+
+    @Test public void curvedLedgerDyadRequiresCompleteRulesStemAndLedger() {
+        int y = 124;
+        byte[] ink = paper(245);
+        for (int line = 0; line < 5; line++) {
+            for (int dx = -40; dx <= 40; dx++) {
+                int center = y - 18 - line * GAP + Math.round(dx * .15f);
+                for (int dy = -1; dy <= 1; dy++) ink[(center+dy)*W+X+dx] = 30;
+            }
+        }
+        Arrays.fill(ink, (y-6)*W+X-11, (y-6)*W+X+12, (byte)30);
+        assertTrue(OmrScoreInterpreter.descendingLedgerFrame(ink,W,H,X,y,GAP) == null);
+        for (int row = y-24; row <= y+13; row++) ink[row*W+X-6] = 30;
+        float[] phase = OmrScoreInterpreter.descendingLedgerFrame(ink,W,H,X,y,GAP);
+        assertTrue(phase != null && Math.round(2*(phase[0]-y)/phase[1]) == -3);
+        byte[] clipped = ink.clone();
+        Arrays.fill(clipped, 0, (y-60)*W, (byte)245);
+        assertTrue(OmrScoreInterpreter.descendingLedgerFrame(clipped,W,H,X,y,GAP) == null);
+        Arrays.fill(ink, (y-6)*W+X-11, (y-6)*W+X+12, (byte)245);
+        assertTrue(OmrScoreInterpreter.descendingLedgerFrame(ink,W,H,X,y,GAP) == null);
+    }
 }

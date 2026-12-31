@@ -363,6 +363,7 @@ final class OmrScoreInterpreter {
         staff.count = count;
         if (frame.continuationStart >= 0) staff.provedContinuation = frame;
         staff.openingRepeat = frame.openingRepeat;
+        staff.firstTrackedColumn = frame.left;
         staff.producedRegions = frame.resolvedRegions;
         staff.registeredPitch = frame.registeredPitch;
         staff.verifiedSuffix = frame.verifiedSuffix;
@@ -2852,7 +2853,7 @@ final class OmrScoreInterpreter {
             staff = locallyResolved.isEmpty() ? chordOwner
                     : localRegionStaff(locallyResolved, head, chordOwner, labels, annotationGray, gray, width, height);
 
-            var recoveredHead = recoveredStaffHead(recoveredFrames, staff, head, heads, curvedThirds,
+            var recoveredHead = recoveredStaffHead(staffs, recoveredFrames, staff, head, heads, curvedThirds,
                     labels, gray, annotationGray, width, height);
             staff = narrowSteps.owner(head, staff, recoveredHead);
             if (staff == null) continue;
@@ -74171,8 +74172,104 @@ final class OmrScoreInterpreter {
                 lower.centerX, lower.centerY, gap, slope);
     }
 
-    private static RecoveredStaffHead recoveredStaffHead(List<Staff> candidates, Staff ordinary, Component head, List<Component> heads,
+    // A bowed solo row can cross the nominal boundary above a grand staff.
+    // Keep a shared downstem together only when its top member lies inside
+    // the preceding bar and both flanks trace five uninterrupted staff lines.
+    private static RecoveredStaffHead displacedLedgerDyad(List<Staff> staffs, Staff ordinary,
+            Component head, List<Component> heads, byte[] gray, byte[] raw, int w, int h) {
+        if (ordinary == null || ordinary.count != 2 || ordinary.index != 0
+                || head.centerY > ordinary.top - ordinary.gap || head.centerY < ordinary.top - 3 * ordinary.gap
+                || ordinary.pitchTrack != null && ordinary.pitchTrack.verifiedAt(head.centerX)
+                || gray == raw || !sameRaster(gray, raw)) return null;
+        Staff prior = null;
+        for (var s : staffs) if (s.bottom < head.centerY && (prior == null || prior.bottom < s.bottom)) prior = s;
+        if (prior == null || prior.count != 1 || prior.producedRegions == null
+                || head.centerY < prior.bottom + 3 * prior.gap || head.centerY > prior.bottom + 7 * prior.gap
+                || prior.pitchTrack != null && prior.pitchTrack.verifiedAt(head.centerX)) return null;
+        float gap = prior.gap;
+        Component peer = null;
+        for (var p : heads) {
+            if (Math.abs(p.centerX - head.centerX) > .35f * gap
+                    || Math.abs(head.centerY - p.centerY - 2 * gap) > .36f * gap) continue;
+            if (peer != null) return null;
+            peer = p;
+        }
+        if (peer == null) return null;
+        MeasureRegion bar = null;
+        for (var b : prior.producedRegions.keySet()) {
+            if (Math.min(peer.centerX, head.centerX) < b.left() * w || Math.max(peer.centerX, head.centerX) > b.right() * w
+                    || peer.centerY < b.top() * h || peer.centerY > b.bottom() * h || head.centerY > b.bottom() * h + gap) continue;
+            if (bar != null) return null;
+            bar = b;
+        }
+        if (bar == null) return null;
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        float[] a = descendingLedgerFrame(gray, w, h, x, y, gap);
+        if (a == null) return null;
+        float[] b = descendingLedgerFrame(raw, w, h, x, y, gap);
+        if (b == null || Math.abs(a[0] - b[0]) > .15f * gap || Math.abs(a[1] - b[1]) > .1f * gap
+                || Math.abs(a[0] - peer.centerY - .5f * a[1]) > .22f * gap) return null;
+        return new RecoveredStaffHead(prior, bar, a);
+    }
+
+    static float[] descendingLedgerFrame(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 10 && gap <= 28)
+                || x < 3 * gap || x + 3 * gap >= w || y < 8 * gap || y + 2 * gap >= h) return null;
+        int start = Math.round(y - 2 * gap), end = Math.round(y + gap);
+        boolean stem = false;
+        for (int dx = Math.round(.35f * gap); dx <= .85f * gap; dx++) {
+            int hits = 0;
+            for (int i = start; i <= end; i++) if ((ink[i*w+x-dx] & 255) < 160) hits++;
+            if (hits >= .88f * (end - start + 1)) { stem = true; break; }
+        }
+        if (!stem) return null;
+        float bottom = 0, spacing = 0;
+        int sides = 0;
+        for (int d = Math.round(1.5f * gap); d <= 2.35f * gap; d += 2) {
+            float[] left = descendingRules(ink, w, x-d, y, gap);
+            if (left == null) continue;
+            float[] right = descendingRules(ink, w, x+d, y, gap);
+            if (right == null || Math.abs(left[1] - right[1]) > .12f * gap
+                    || Math.abs(right[0] - left[0]) > .55f * d) continue;
+            bottom += (left[0] + right[0]) * .5f;
+            spacing += (left[1] + right[1]) * .5f;
+            sides++;
+        }
+        if (sides < 3) return null;
+        bottom /= sides;
+        spacing /= sides;
+        if (Math.abs(y - bottom - 1.5f * spacing) > .2f * spacing) return null;
+        int radius = Math.round(.84f * spacing);
+        for (int row = Math.round(y - .7f * spacing); row <= y - .36f * spacing; row++) {
+            int hits = 0;
+            for (int dx = -radius; dx <= radius; dx++) if ((ink[row*w+x+dx] & 255) < 155) hits++;
+            if (hits >= 1.7f * radius) return new float[]{bottom, spacing};
+        }
+        return null;
+    }
+
+    private static float[] descendingRules(byte[] ink, int w, int x, int y, float gap) {
+        float bottom = 0, previous = 0;
+        int count = 0, run = 0;
+        for (int row = Math.round(y - .72f * gap); row >= y - 7 * gap; row--) {
+            if ((ink[row*w+x] & 255) < 158) { run++; continue; }
+            if (run == 0) continue;
+            if (run > .57f * gap) return null;
+            float center = row + (run + 1) * .5f;
+            if (count == 0) bottom = center;
+            else if (Math.abs(previous - center - gap) > .24f * gap) return null;
+            if (++count == 5) return new float[]{bottom, (bottom - center) * .25f};
+            previous = center;
+            run = 0;
+        }
+        return null;
+    }
+
+
+    private static RecoveredStaffHead recoveredStaffHead(List<Staff> all, List<Staff> candidates, Staff ordinary, Component head, List<Component> heads,
             IdentityHashMap<Component, SplitThirdFrame> frames, byte[] labels, byte[] prepared, byte[] raw, int width, int height) {
+        var edgeOwner = displacedLedgerDyad(all, ordinary, head, heads, prepared, raw, width, height);
+        if (edgeOwner != null) return edgeOwner;
         var column = registeredLedgerColumn(ordinary, head, heads, prepared, raw, width, height);
         if (column != null) return column;
         if (candidates.isEmpty() || raw == null || prepared == null || raw == prepared) return null;
@@ -74859,6 +74956,15 @@ final class OmrScoreInterpreter {
             int width, int height, MeasureRegion measure, float[] nominal, RecoveredStaffHead recovered,
             boolean unpitched, List<Component> heads) {
         if (recovered != null) return new HeadFrames(recovered.phase, recovered.phase, false);
+        if (!unpitched && staff.count == 2 && staff.pitchSlope < -.025f
+                && head.centerX < staff.firstTrackedColumn && staff.producedRegions != null
+                && staff.producedRegions.containsKey(measure) && head.area >= .6f * staff.gap * staff.gap
+                && head.centerX - measure.left() * width < 14 * staff.gap
+                && head.centerY < nominal[0] - 2 * nominal[1]) {
+            var local = StaffLocalRules.insetPhase(prepared, raw, width, height, head.centerX, head.centerY,
+                    head.minX, head.maxX, nominal[0], nominal[1]);
+            if (local != null) return new HeadFrames(local, local, false);
+        }
         if (!unpitched && staff.count == 1 && !staff.printedPhase && staff.registeredPitch != null
                 && staff.pitchTrack != null && !staff.pitchTrack.verifiedAt(head.centerX)
                 && head.centerX > width*.5f + 5*staff.pitchGap && staff.verifiedSuffix == null
@@ -100078,6 +100184,7 @@ final class OmrScoreInterpreter {
     static final class Staff {
         OmrMeasurePostProcessor.RepeatInk openingRepeat;
         final float top, bottom, gap;
+        int firstTrackedColumn;
         float pitchBottom, pitchGap, pitchSlope;
         boolean printedPhase, printedSlope;
         StaffPitchTrack bowedPair;

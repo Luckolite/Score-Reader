@@ -1218,4 +1218,47 @@ final class StaffLocalRules {
     }
 
 
+
+    // Ahead of the first tracked column, extrapolation can miss a curved
+    // staff by several spaces. Fit all five rails on each plane independently.
+    static float[] insetPhase(byte[] gray, byte[] raw, int w, int h, float x, float y, int left, int right,
+            float floor, float gap) {
+        if (!(gap >= 10 && gap <= 24) || gray == null || raw == null || gray == raw
+                || gray.length != (long) w * h || raw.length != gray.length
+                || y < gap || y + 3 * gap >= h) return null;
+        float seed = gap * 1.15f;
+        var a = contrastPhase(raw, w, h, x, left, right, floor + gap, seed, 3.6f, 0);
+        if (a == null || a.score() < .67f || a.slope() > -.1f || a.gap() < 1.09f * gap
+                || a.bottom() - floor < gap || a.bottom() - floor > 3 * gap) return null;
+        var b = contrastPhase(gray, w, h, x, left, right, floor + gap, seed, 3.6f, 0);
+        if (b == null || b.score() < .67f || Math.abs(a.bottom() - b.bottom()) > .12f * gap
+                || Math.abs(a.gap() - b.gap()) > .05f * gap || Math.abs(a.slope() - b.slope()) > .04f)
+            return null;
+        float g = (a.gap() + b.gap()) * .5f, bottom = (a.bottom() + b.bottom()) * .5f;
+        float depth = (bottom - y) * 2 / g;
+        if (Math.abs(depth - 9) < .26f) return new float[]{bottom, g};
+        if (depth < 10.7f || depth > 12.7f) return null;
+        // A space above the first ledger and a head on the second can
+        // straddle the rounding boundary. Count sloping short rules directly.
+        float slope = (a.slope() + b.slope()) * .5f;
+        boolean through = insetLedger(gray, raw, w, x, y, g, slope);
+        int step = through ? 12 : 11;
+        if (Math.abs(depth - step) > .67f
+                || !insetLedger(gray, raw, w, x, y + (through ? g : g * .5f), g, slope)) return null;
+        return new float[]{y + step * g * .5f, g};
+    }
+
+    private static boolean insetLedger(byte[] gray, byte[] raw, int width, float x, float y, float gap, float slope) {
+        int limit = Math.round(gap * 1.4f);
+        for (int dy = -Math.round(gap * .21f); dy <= gap * .21f; dy++) {
+            int run = 0, best = 0;
+            for (int dx = -limit; dx <= limit; dx++) {
+                int i = Math.round(y + dy + slope * dx) * width + Math.round(x) + dx;
+                if ((gray[i] & 255) < 150 && (raw[i] & 255) < 160) best = Math.max(best, ++run);
+                else run = 0;
+            }
+            if (best >= gap * 1.46f && best < gap * 2.5f) return true;
+        }
+        return false;
+    }
 }
