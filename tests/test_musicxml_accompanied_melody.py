@@ -43,3 +43,15 @@ class AccompaniedMelodyTest(unittest.TestCase):
         for bad in (None, float('nan'), -1, '0', True):
             page['score']['rests'] = [dict(staffCount=1, measureIndex=0, durationBeats=bad)]
             self.assertFalse(accompanied_melody(page, notes, clocks, [0, 3]))
+
+    def test_upper_return_during_a_sustained_bass_needs_exact_rest(self):
+        from sheet_music_recognition._musicxml_voice_evidence import accompanied_melody
+        from sheet_music_recognition.musicxml_notation import ticks
+        notes = [dict(staffCount=1, measureIndex=0, stemDirection=s) for s in (1, -1, -1, -1, 1)]
+        events = [dict(staffCount=1, measureIndex=0, sourceNoteIndex=i) for i in range(5)]
+        clocks = [(ticks(t), ticks(d), False) for t, d in ((0, 1), (0, .5), (.5, .5), (1, 2), (2, 1))]
+        page = dict(events=events, score=dict(notes=notes))
+        for length in (.5, 1, 1.5):
+            page['score']['rests'] = [dict(staffCount=1, measureIndex=0, durationBeats=length)]
+            sides = accompanied_melody(page, notes, clocks, [0, 3])
+            self.assertEqual({0: -1, 1: 1, 2: 1, 3: 1, 4: -1} if length == 1 else {}, sides)

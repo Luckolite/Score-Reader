@@ -726,4 +726,53 @@ public final class PrintedBeamCompletionTest {
         return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
                 .withBeamSource(new ScoreBeamSource(List.of(group), List.of(), origins));
     }
+
+    @Test
+    public void closesOnlyAnUnbrokenThreeStemRailInCompoundTime() {
+        var ink = endpointInk();
+        var score = partialPulse();
+        var result = PrintedBeamCompletion.compoundRails(score, ink, ink.clone(), WIDTH, HEIGHT, STAFFS);
+        assertEquals(List.of(1, 1), result.beamSource().groups().get(0).bridges());
+        assertEquals(score, result.withBeamSource(score.beamSource()));
+        assertSame(result, PrintedBeamCompletion.compoundRails(result, ink, ink.clone(), WIDTH, HEIGHT, STAFFS));
+        var erased = ink.clone();
+        for (int y = 16; y <= 22; y++) Arrays.fill(erased, y * WIDTH + 75, y * WIDTH + 105, (byte)255);
+        assertSame(score, PrintedBeamCompletion.compoundRails(score, ink, erased, WIDTH, HEIGHT, STAFFS));
+        assertSame(score, PrintedBeamCompletion.compoundRails(score, erased, ink, WIDTH, HEIGHT, STAFFS));
+        var simple = score.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 4)));
+        assertSame(simple, PrintedBeamCompletion.compoundRails(simple, ink, ink.clone(), WIDTH, HEIGHT, STAFFS));
+        var open = ink.clone();
+        for (int y = 16; y <= 22; y++) Arrays.fill(open, y * WIDTH + 32, y * WIDTH + 71, (byte)0);
+        assertSame(score, PrintedBeamCompletion.compoundRails(score, open, open.clone(), WIDTH, HEIGHT, STAFFS));
+    }
+
+    @Test
+    public void preservesOccupiedAndUnresolvedPulseMembers() {
+        var ink = endpointInk();
+        var score = partialPulse();
+        var source = score.beamSource();
+        var groups = source.groups();
+        var missing = new ArrayList<>(source.noteOrigins());
+        missing.set(1, Optional.empty());
+        var unresolved = score.withBeamSource(new ScoreBeamSource(groups, List.of(), missing));
+        assertSame(unresolved, PrintedBeamCompletion.compoundRails(unresolved, ink, ink.clone(), WIDTH, HEIGHT, STAFFS));
+        var hooked = new ScoreBeamSource.Group("held", groups.get(0).columns(), List.of(1),
+                List.of(new ScoreBeamSource.Hook(0, 2, ScoreBeamSource.Direction.FORWARD)));
+        var preserve = score.withBeamSource(new ScoreBeamSource(List.of(hooked), List.of(), source.noteOrigins()));
+        assertSame(preserve, PrintedBeamCompletion.compoundRails(preserve, ink, ink.clone(), WIDTH, HEIGHT, STAFFS));
+    }
+
+    private static ScorePageInterpretation partialPulse() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[]{60, 102, 144})
+            notes.add(new ScoreNoteEvent(0, x / (float) WIDTH, 6, 0, 1, 62f / HEIGHT,
+                    false, 0, 1, 2, 0, 1, 0, 0, 30).withStemDirection(1));
+        var a = new ScoreBeamSource.Anchor(0, 8);
+        var b = new ScoreBeamSource.Anchor(0, 9);
+        var group = new ScoreBeamSource.Group("partial", List.of(new ScoreBeamSource.Column(List.of(a)),
+                new ScoreBeamSource.Column(List.of(b))), List.of(1), List.of());
+        var beam = new ScoreBeamSource(List.of(group), List.of(), List.of(Optional.empty(), Optional.of(a), Optional.of(b)));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 6, 8))).withBeamSource(beam);
+    }
 }

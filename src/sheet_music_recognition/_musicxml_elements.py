@@ -1,6 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Serialize individual notes, rests, and written directions to MusicXML."""
+from copy import deepcopy
 from decimal import Decimal
 import math
 import re
@@ -375,6 +376,18 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
             element(technical, 'fingering', '0',
                     placement='below' if (event.get('mixedHarmonicLowerZero')
                                           or event.get('retainedCompoundFourthLowerZero')) else 'above')
+    # Print the second head without a second sounding note or another beam.
+    if (event and event.get('retainedSharedUnison') and not chord and not written_harmonic
+            and grace is None and attack_fragment and not stop and not start
+            and node.find('pitch') is not None and node.findtext('type') in ('eighth', '16th')):
+        twin = element(measure, 'note')
+        twin.set('relative-x', '-11')
+        element(twin, 'cue')
+        element(twin, 'chord')
+        for part in node:
+            if part.tag in ('pitch', 'duration', 'voice', 'type', 'staff'):
+                twin.append(deepcopy(part))
+        twin.find('type').set('size', 'full')
     if artificial:
         node.find('type').set('size', 'full')
         base_technical = harmonic_export.harmonic_role(node, 'artificial', 'base-pitch')

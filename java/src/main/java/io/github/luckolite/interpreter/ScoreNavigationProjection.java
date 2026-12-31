@@ -109,7 +109,7 @@ public final class ScoreNavigationProjection {
         var expressions = new ArrayList<ScoreExpressiveEvent>();
         var expressionSources = new HashMap<String, String>();
         for (var event : source.expressiveEvents())
-            if (event.start().isEmpty() && !ScoreLeftHandPizzicato.isMark(event)) expressions.add(event);
+            if (event.start().isEmpty() && !ScoreLeftHandPizzicato.isMark(event) && !ScoreSharedUnison.isMark(event)) expressions.add(event);
         var lanes = lanes(source);
         var orderedKeys =
                 source.keyChanges().stream()
@@ -144,10 +144,12 @@ public final class ScoreNavigationProjection {
                 var end = new ScoreAnchor(run.end(), 0);
                 for (var event : source.expressiveEvents()) {
                     // Note targets use physical identity, not the ID of another expression.
-                    var pluck = ScoreLeftHandPizzicato.targetMeasure(event);
+                    var pluck = ScoreSharedUnison.isMark(event) ? ScoreSharedUnison.targetMeasure(event)
+                            : ScoreLeftHandPizzicato.targetMeasure(event);
                     if (pluck.isPresent()) {
                         if (inside(pluck.getAsInt(), run)
-                                && ScoreLeftHandPizzicato.owner(event, source.notes()) >= 0) {
+                                && (ScoreLeftHandPizzicato.owner(event, source.notes()) >= 0
+                                    || ScoreSharedUnison.owner(event, source.notes()) >= 0)) {
                             var shifted = event.offset(run.playback() - run.source());
                             expressions.add(new ScoreExpressiveEvent(
                                     event.eventId() + "@occurrence:" + run.playback(), event.kind(),

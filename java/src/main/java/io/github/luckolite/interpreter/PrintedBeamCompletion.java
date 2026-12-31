@@ -971,12 +971,175 @@ final class PrintedBeamCompletion {
     }
 
 
+    // On a dense page the optical pass may keep a pair and lose the third
+    // stem, or decline the whole beat. Recheck only free eighth columns.
+    // A compound signature suggests where to look but cannot supply a rail.
+    static ScorePageInterpretation compoundRails(ScorePageInterpretation score, byte[] prepared, byte[] raw,
+            int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        var source = score.beamSource();
+        var notes = score.notes();
+        if (score.meterChanges().isEmpty() || score.meterChanges().stream().noneMatch(m -> m.denominator() == 8
+                && m.numerator() >= 6 && m.numerator() % 3 == 0) || source.groups().isEmpty() || !source.detachedColumns().isEmpty()
+                || source.noteOrigins().size() != notes.size() || notes.size() > 1024
+                || staffs == null || staffs.isEmpty() || staffs.size() > 256
+                || raw == null || prepared == null || raw == prepared || width < 1 || height < 1
+                || prepared.length != (long) width * height || raw.length != prepared.length) return score;
+        var rows = new java.util.TreeMap<Integer, List<Integer>>();
+        var origins = new ArrayList<>(source.noteOrigins());
+        int page = source.groups().get(0).columns().get(0).members().get(0).pageIndex();
+        int next = 0;
+        for (int i = 0; i < notes.size(); i++) {
+            var a = origins.get(i).orElse(null);
+            if (a != null) {
+                if (a.pageIndex() != page) return score;
+                next = Math.max(next, a.noteIndex() + 1);
+            }
+            var n = notes.get(i);
+            if (n.staffCount() == 1 && n.beamCount() == 1 && plainAttack(n)
+                    && n.unbeamedDurationBeats() == 0 && n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
+                rows.computeIfAbsent(n.measureIndex(), k -> new ArrayList<>()).add(i);
+        }
+        var groups = new ArrayList<>(source.groups());
+        var ids = new HashSet<String>();
+        var pair = new HashMap<Integer, Integer>();
+        var runs = source.resolve().groups();
+        for (int i = 0; i < runs.size(); i++) {
+            var run = runs.get(i);
+            var g = run.source();
+            ids.add(g.id());
+            boolean simple = g.columns().size() == 2 && g.bridges().get(0) == 1 && g.hooks().isEmpty();
+            for (var c : run.columns()) {
+                if (!c.usable() || c.owners().size() != c.source().members().size()) return score;
+                if (simple) for (int owner : c.owners()) pair.put(owner, i);
+            }
+        }
+        var planes = new Planes(prepared, raw, width, height);
+        boolean changed = false;
+        for (var entry : rows.entrySet()) {
+            int measure = entry.getKey();
+            ScoreMeterChange meter = null;
+            for (var m : score.meterChanges()) if (m.measureIndex() <= measure) meter = m;
+            if (meter == null || meter.denominator() != 8 || meter.numerator() < 6 || meter.numerator() % 3 != 0) continue;
+            var order = entry.getValue();
+            if (order.size() < 3 || order.size() > 96) continue;
+            order.sort(java.util.Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var first = notes.get(order.get(0));
+            float gap = 0, best = Float.POSITIVE_INFINITY;
+            for (var s : staffs) {
+                float distance = Math.abs(first.pageY() * height + first.staffStep() * .5f * s.gap() - s.bottom());
+                if (s.count() == 1 && s.gap() >= 8 && s.gap() <= 30 && distance < best && distance < 1.5f * s.gap()) {
+                    best = distance;
+                    gap = s.gap();
+                }
+            }
+            if (gap == 0) continue;
+            var bar = score.measures().get(measure);
+            var columns = new ArrayList<List<Integer>>();
+            float scale = (bar.right() - bar.left()) * width;
+            for (int a = 0; a < order.size();) {
+                int b = a + 1;
+                float x = notes.get(order.get(a)).positionInMeasure();
+                while (b < order.size() && (notes.get(order.get(b)).positionInMeasure() - x) * scale < .35f * gap) b++;
+                columns.add(order.subList(a, b));
+                a = b;
+            }
+            for (int j = 0; j + 2 < columns.size(); j++) {
+                var beat = columns.subList(j, j + 3);
+                int existing = -1, used = 0, dir = 0, fresh = 0;
+                boolean conflict = false;
+                for (var c : beat) for (int index : c) {
+                    int side = notes.get(index).stemDirection();
+                    if (dir != 0 && side == -dir || c.size() > 3) conflict = true;
+                    if (side != 0) dir = side;
+                    if (origins.get(index).isEmpty()) { fresh++; continue; }
+                    int owner = pair.getOrDefault(index, -1);
+                    if (owner < 0 || existing >= 0 && owner != existing) conflict = true;
+                    existing = owner;
+                    used++;
+                }
+                if (conflict || dir == 0 || fresh == 0 || next + fresh > ScoreBeamSource.MAX_NOTES) continue;
+                if (existing >= 0) {
+                    var prior = runs.get(existing).columns();
+                    int offset = beat.get(0).containsAll(prior.get(0).owners()) ? 0 : 1;
+                    if (used != prior.get(0).owners().size() + prior.get(1).owners().size()
+                            || !beat.get(offset).containsAll(prior.get(0).owners())
+                            || !beat.get(offset + 1).containsAll(prior.get(1).owners())) continue;
+                }
+                if (!compoundRailInk(notes, beat, planes, bar, dir, gap)) continue;
+                String id = existing < 0 ? "compound-rail:" + page + ":" + beat.get(0).get(0) : groups.get(existing).id();
+                if (existing < 0 && !ids.add(id)) continue;
+                var complete = new ArrayList<ScoreBeamSource.Column>();
+                for (var c : beat) {
+                    var members = new ArrayList<ScoreBeamSource.Anchor>();
+                    for (int index : c) {
+                        var a = origins.get(index).orElse(null);
+                        if (a == null) {
+                            a = new ScoreBeamSource.Anchor(page, next++);
+                            origins.set(index, java.util.Optional.of(a));
+                        }
+                        members.add(a);
+                    }
+                    complete.add(new ScoreBeamSource.Column(members));
+                }
+                var g = new ScoreBeamSource.Group(id, complete, List.of(1, 1), List.of());
+                if (existing < 0) groups.add(g);
+                else groups.set(existing, g);
+                changed = true;
+                j += 2;
+            }
+        }
+        return changed ? score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), origins)) : score;
+    }
+
+    private static boolean compoundRailInk(List<ScoreNoteEvent> notes, List<List<Integer>> columns,
+            Planes p, MeasureRegion bar, int dir, float gap) {
+        Tip first = null, prior = null;
+        for (var c : columns) {
+            float x = (bar.left() + (bar.right() - bar.left()) * notes.get(c.get(0)).positionInMeasure()) * p.width;
+            float low = p.height, high = 0;
+            for (int i : c) {
+                float y = notes.get(i).pageY() * p.height;
+                low = Math.min(low, y);
+                high = Math.max(high, y);
+            }
+            var a = tip(p.prepared, p, x, low, high, dir, gap, true, false);
+            var b = tip(p.raw, p, x, low, high, dir, gap, true, false);
+            if ((a == null || b == null) && c.size() > 1) {
+                // Seconds can be snapped to the shared shaft instead of the head center.
+                boolean second = false;
+                for (int i : c) for (int k : c)
+                    if (Math.abs(notes.get(i).staffStep() - notes.get(k).staffStep()) == 1) second = true;
+                if (second) {
+                    float center = x - dir * .55f * gap;
+                    a = tip(p.prepared, p, center, low, high, dir, gap, true, false);
+                    b = tip(p.raw, p, center, low, high, dir, gap, true, false);
+                }
+            }
+            if ((a == null || b == null) && c.size() == 1) {
+                a = tip(p.prepared, p, x, low, high, dir, gap, true, false, -1, 8 * gap);
+                b = tip(p.raw, p, x, low, high, dir, gap, true, false, -1, 8 * gap);
+            }
+            if (a == null || b == null || Math.abs(a.x - b.x) > .2f * gap || Math.abs(a.y - b.y) > .2f * gap)
+                return false;
+            int far = Math.round(dir > 0 ? high : low);
+            if ((c.size() > 1 || Math.abs(a.y - far) > 6 * gap)
+                    && !shaftTo(p, a.x, far, a.y, gap, false, Math.max(3, Math.round(.30f * gap)))) return false;
+            if (prior != null && (!stripe(p.prepared, p, prior, a, gap) || !stripe(p.raw, p, prior, a, gap)))
+                return false;
+            if (first == null) first = a;
+            prior = a;
+        }
+        float slope = (prior.y - first.y) / (float) (prior.x - first.x);
+        return railBreak(p, first.x, first.y, slope, -1, gap) && railBreak(p, prior.x, prior.y, slope, 1, gap);
+    }
+
     // Keep every anchor, column and detached owner. Only a proved second rail
     // between fully resolved stems may change the bridge mask.
     static ScorePageInterpretation secondary(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         var evidence = new Planes(prepared, raw, width, height);
         score = endpointDyads(score, prepared, raw, width, height);
+        score = compoundRails(score, prepared, raw, width, height, staffs);
         score = unflaggedStacks(score, evidence);
         score = splitAttack(score, evidence, staffs);
         score = EnsembleBeamThickness.completeSingleRun(score,prepared,raw,width,height,staffs);
@@ -2377,7 +2540,12 @@ final class PrintedBeamCompletion {
 
     private static Tip tip(byte[] ink, Planes p, float x, float low, float high, int dir, float gap,
             boolean search, boolean continuous, int requiredX) {
-        float limit = gap * (continuous ? 8.5f : search ? 6.5f : 5);
+        return tip(ink, p, x, low, high, dir, gap, search, continuous, requiredX,
+                gap * (continuous ? 8.5f : search ? 6.5f : 5));
+    }
+
+    private static Tip tip(byte[] ink, Planes p, float x, float low, float high, int dir, float gap,
+            boolean search, boolean continuous, int requiredX, float limit) {
         int threshold = continuous ? 165 : 211;
         float support = continuous ? .87f : .71f;
         int near = Math.round(dir > 0 ? low : high), far = Math.round(dir > 0 ? high : low);

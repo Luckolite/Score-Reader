@@ -12,8 +12,10 @@ import java.util.List;
 final class NoteArticulationDetector {
     // A slur or a nearby rule can merge dots into the full-page component.
     // Require repeated, individually visible cores on the outside of a run.
+    // The guide can recover a faded neck or a shaft interrupted by a rule.
+    // Require the corresponding dot body on the original scan as well.
     static void retainColumnDots(List<Anchor> anchors, List<ScoreNoteEvent> notes, int[] marks,
-            byte[] gray, int width, int height) {
+            byte[] gray, byte[] guide, int width, int height) {
         int[] owners = new int[notes.size()];
         int[] mates = new int[notes.size()];
         for (int start = 0, end; start < notes.size(); start = end) {
@@ -70,10 +72,12 @@ final class NoteArticulationDetector {
                 var note = notes.get(owner);
                 Anchor edge = anchors.get(owner);
                 if (side == 1 && pair >= 0 && note.beamCount() == 2 && notes.get(pair).beamCount() == 2
-                        && aboveBeamDot(gray, width, height, anchors.get(pair))) {
+                        && (aboveBeamDot(gray, gray, width, height, anchors.get(pair))
+                            || guide != gray && aboveBeamDot(guide, gray, width, height, anchors.get(pair)))) {
                     owners[owners.length - ++beam] = owner;
-                } else if (marked && (columnDot(gray, width, height, edge.x, edge.y, edge.gap, side)
-                        || neckDot(gray, width, height, edge, side)))
+                } else if (marked && (columnDot(gray, gray, width, height, edge.x, edge.y, edge.gap, side)
+                        || neckDot(gray, gray, width, height, edge, side)
+                        || guide != gray && neckDot(guide, gray, width, height, edge, side)))
                     owners[recovered++] = owner;
             }
             if (beam >= 3)
@@ -92,7 +96,7 @@ final class NoteArticulationDetector {
         }
     }
 
-    private static boolean columnDot(byte[] gray, int w, int h, float x, float y, float g, int side) {
+    private static boolean columnDot(byte[] gray, byte[] raw, int w, int h, float x, float y, float g, int side) {
         int left = Math.round(x - .52f * g), right = Math.round(x + .52f * g);
         int top = Math.round(y + (side > 0 ? .46f : -2.2f) * g);
         int bottom = Math.round(y + (side > 0 ? 2.2f : -.46f) * g);
@@ -108,7 +112,13 @@ final class NoteArticulationDetector {
                         || c.size() < .52f * a * b) continue;
                 float rise = ((c.top + c.bottom) * .5f - y) * side;
                 if (Math.abs((c.left + c.right) * .5f - x) <= .15f * g
-                        && rise >= .84f * g && rise <= 1.82f * g) return true;
+                        && rise >= .84f * g && rise <= 1.82f * g) {
+                    if (raw == gray) return true;
+                    int supported = 0;
+                    for (int i = 0; i < c.size(); i++)
+                        if ((raw[c.pixel(i)] & 255) < 176) supported++;
+                    if (supported * 2 >= c.size()) return true;
+                }
             }
         }
         return false;
@@ -116,24 +126,26 @@ final class NoteArticulationDetector {
 
     // A blurred dot may touch a head. Require a narrow neck, a centered
     // second bulge, clear flanks and white paper beyond the bulge.
-    private static boolean neckDot(byte[] ink, int w, int h, Anchor head, int side) {
+    private static boolean neckDot(byte[] ink, byte[] raw, int w, int h, Anchor head, int side) {
         float g = head.gap;
         int x = Math.round(head.x), y = Math.round(head.y), r = Math.round(.42f * g);
         if (x < r || x + r >= w || y < 2 * g || y + 2 * g >= h) return false;
-        int neck = 2 * r, peak = 0, rows = 0;
+        int neck = 2 * r, peak = 0, rows = 0, supported = 0;
         for (int d = Math.round(.6f * g); d <= 1.5f * g; d++) {
             int at = (y + side * d) * w + x, count = 0, sum = 0;
             for (int dx = -r; dx <= r; dx++)
                 if ((ink[at + dx] & 255) < 147) {
                     count++;
                     sum += dx;
+                    if (d > .82f * g && (raw[at + dx] & 255) < 176) supported++;
                 }
             if (d <= .82f * g) {
                 neck = Math.min(neck, count);
                 continue;
             }
             if (count == 0)
-                return rows >= .18f * g && rows <= .52f * g && peak >= neck + 2 && neck <= .21f * g;
+                return rows >= .18f * g && rows <= .52f * g && peak >= neck + 2
+                        && neck <= .21f * g && supported >= .04f * g * g;
             if (count > .47f * g || Math.abs(sum) > .18f * g * count) return false;
             if (count >= .24f * g) rows++;
             peak = Math.max(peak, count);
@@ -143,7 +155,7 @@ final class NoteArticulationDetector {
 
     // With a sustained lower voice, a row of dots may instead be printed
     // just beyond the double beams, on the individual upstem axes.
-    private static boolean aboveBeamDot(byte[] ink, int w, int h, Anchor head) {
+    private static boolean aboveBeamDot(byte[] ink, byte[] raw, int w, int h, Anchor head) {
         float g = head.gap;
         int x = Math.round(head.x + .53f * g), y = Math.round(head.y);
         int r = Math.round(.52f * g);
@@ -164,7 +176,7 @@ final class NoteArticulationDetector {
             }
         }
         return tip >= 2.6f * g && broad >= .66f * g
-                && columnDot(ink, w, h, x, y - tip, g, -1);
+                && columnDot(ink, raw, w, h, x, y - tip, g, -1);
     }
 
     record Anchor(
@@ -3120,7 +3132,7 @@ final class NoteArticulationDetector {
                 || gray.length != (long) width * height || raw.length != gray.length) return;
         int[] marks = new int[notes.size()];
         for (int i = 0; i < marks.length; i++) marks[i] = notes.get(i).articulations();
-        retainColumnDots(anchors, notes, marks, raw, width, height);
+        retainColumnDots(anchors, notes, marks, raw, gray, width, height);
         for (int i = 0; i < marks.length; i++)
             if (notes.get(i).articulations() != marks[i])
                 notes.set(i, notes.get(i).withArticulations(marks[i]));

@@ -331,13 +331,19 @@ public final class BeamedStaccatoOwnershipTest {
         byte[] page = beams();
         dot(page, 100, 169);
         dot(page, 134, 150);
+        // At a rising fourth the aligned pair already proves staccato on
+        // the guide alone. A smaller rise isolates the two-raster test.
         assertEquals(0, pairedCount(page, page.clone(), 128));
+        int smallerRise = 130;
+        assertEquals(0, pairedCount(page, page.clone(), smallerRise));
         byte[] missing = page.clone();
         ink(missing, 96, 165, 104, 173, 255);
-        assertEquals(1, pairedCount(page, missing, 128));
+        assertEquals(0, pairedCount(page, missing, 128));
+        assertEquals(1, pairedCount(page, missing, smallerRise));
         byte[] broken = page.clone();
         ink(broken, 120, 85, 125, 95, 255);
-        assertEquals(1, pairedCount(page, broken, 128));
+        assertEquals(0, pairedCount(page, broken, 128));
+        assertEquals(1, pairedCount(page, broken, smallerRise));
         assertEquals(1, pairedCount(page, page.clone(), 116));
         ink(page, 130, 146, 138, 154, 255);
         dot(page, 120, 150);

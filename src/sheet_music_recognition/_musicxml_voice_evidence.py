@@ -88,9 +88,16 @@ def accompanied_melody(page, source_notes, clocks, measure_starts):
                 if spans and spans[0][0] == start and spans[-1][1] == end:
                     result.update(sides)
                 continue
-            if not upper or len(lower) < 3 or not upper.keys() <= lower.keys():
+            if not upper or len(lower) < 3:
                 continue
-            if not any(upper[t] > lower[t] for t in upper) and not rests[m]:
+            # An upper voice may re-enter over a held closing bass note. The
+            # printed rest must fill the entire gap before that final attack.
+            returning = (neutral is None and len(columns[m]) == 1 and len(upper) == 2
+                         and upper.get(start) == max(lower) and upper[max(upper)] == end
+                         and max(lower) + rests[m] == max(upper))
+            if not returning and not upper.keys() <= lower.keys():
+                continue
+            if not rests[m] and not any(upper[t] > lower[t] for t in upper):
                 continue
             # A lone obscured shaft is eligible only inside a continuous eighth-note run.
             if neutral is not None:
