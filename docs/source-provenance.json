@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "OpposedPickupTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice.",
+      "reviewed_app_commit": "7a8a34cdea39349282fd4d585afd534fcfdb992a",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpposedPickupTest.java",
+      "source_sha256": "6dff1b7925a4120eac4a3394f07d20698e76e10ea0e116376532389b32cdfbc1",
+      "source_normalized_sha256": "6dff1b7925a4120eac4a3394f07d20698e76e10ea0e116376532389b32cdfbc1",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpposedPickupTest.java",
+      "standalone_sha256": "a3eec9668a0bfa48169363d7367ee76d7f9ce32be50eb893d85920afb8343da6",
+      "standalone_normalized_sha256": "a3eec9668a0bfa48169363d7367ee76d7f9ce32be50eb893d85920afb8343da6"
+    },
     "AccidentalPhraseTest.java": {
       "license": "Apache-2.0",
       "review_note": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks.",
@@ -2294,24 +2305,26 @@
     "EntranceSplitRhythmTest.java": {
       "license": "Apache-2.0",
       "review_note": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure.",
-      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
+      "reviewed_app_commit": "7a8a34cdea39349282fd4d585afd534fcfdb992a",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EntranceSplitRhythmTest.java",
-      "source_sha256": "d409aabb3737c6471f9c4eabd47a8b8c97d82fb487294d9cbec1fd2ca1f34d0b",
-      "source_normalized_sha256": "d409aabb3737c6471f9c4eabd47a8b8c97d82fb487294d9cbec1fd2ca1f34d0b",
+      "source_sha256": "697a19de66192898c3a8539056dfb8333db8aed777d5d21a3a295003821d043d",
+      "source_normalized_sha256": "697a19de66192898c3a8539056dfb8333db8aed777d5d21a3a295003821d043d",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EntranceSplitRhythmTest.java",
-      "standalone_sha256": "d3e87f97fb84b6e04e1798b381f52d27ced6420275064df62178b880afddfd25",
-      "standalone_normalized_sha256": "d3e87f97fb84b6e04e1798b381f52d27ced6420275064df62178b880afddfd25"
+      "standalone_sha256": "bda793f3873d52efd862f28a4530111c30c0ddf1bafed869cc62b306bb2f74f6",
+      "standalone_normalized_sha256": "bda793f3873d52efd862f28a4530111c30c0ddf1bafed869cc62b306bb2f74f6",
+      "solo_geometry_and_rhythm_review": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice."
     },
     "SystemEntrance.java": {
       "license": "Apache-2.0",
       "review_note": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure.",
-      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
+      "reviewed_app_commit": "7a8a34cdea39349282fd4d585afd534fcfdb992a",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SystemEntrance.java",
-      "source_sha256": "fb1d62de5bee9c13614625b963c6ebeb9375e57e4f682502bc6dc576b9ef65ab",
-      "source_normalized_sha256": "fb1d62de5bee9c13614625b963c6ebeb9375e57e4f682502bc6dc576b9ef65ab",
+      "source_sha256": "d0705744f7871c319992428aa9d94bb0f241776d560ec6da2885f79129740485",
+      "source_normalized_sha256": "d0705744f7871c319992428aa9d94bb0f241776d560ec6da2885f79129740485",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SystemEntrance.java",
-      "standalone_sha256": "9875f77825e596e7c71816cd5338fe0b221206f567389b85367594fe1ad5e06d",
-      "standalone_normalized_sha256": "9875f77825e596e7c71816cd5338fe0b221206f567389b85367594fe1ad5e06d"
+      "standalone_sha256": "234c4c37b6856c78211d4af61dc3b978c95bd1a0d28e5ef938bfefcfcad248bb",
+      "standalone_normalized_sha256": "234c4c37b6856c78211d4af61dc3b978c95bd1a0d28e5ef938bfefcfcad248bb",
+      "solo_geometry_and_rhythm_review": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice."
     },
     "RepeatSplitRhythm.java": {
       "license": "Apache-2.0",
@@ -16289,17 +16302,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "155dd874b935b1e2be3b44c2ddb0553e6b547c1a942a35590cf1cc735465371d",
+      "source_sha256": "8254e500a6bf439904b03a9e1a1e296745c26fe82e69c17f94c9e8e4c61a3932",
       "review_note": "Both timing paths reuse verified rapid rails during a score timing session.",
-      "source_normalized_sha256": "155dd874b935b1e2be3b44c2ddb0553e6b547c1a942a35590cf1cc735465371d",
+      "source_normalized_sha256": "8254e500a6bf439904b03a9e1a1e296745c26fe82e69c17f94c9e8e4c61a3932",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "79586a8e9ea9497eae884cb4762239059d451c6b09d8180d76dfc7a076ace60f",
-      "reviewed_app_commit": "ebddb22754e3e7c0a08365747114b6262e04e496",
+      "standalone_sha256": "98a1091a033306ee7bb48a0594aeebbded4dc10312c3a4bfbd53faa43ea02c14",
+      "reviewed_app_commit": "7a8a34cdea39349282fd4d585afd534fcfdb992a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "79586a8e9ea9497eae884cb4762239059d451c6b09d8180d76dfc7a076ace60f",
+      "standalone_normalized_sha256": "98a1091a033306ee7bb48a0594aeebbded4dc10312c3a4bfbd53faa43ea02c14",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -16341,7 +16354,7 @@
       "notation_review": "Resolve a shared chord onset from shaft contacts only with complete printed rest rhythm. Pass the page roster to system inset calibration.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
       "dense_stroke_review": "Check dense tremolo strokes, clipped rests and duration agreement across shared shafts.",
-      "solo_geometry_and_rhythm_review": "Preserve column timing with partial stem labels and confirm tilted shafts against the staff frame."
+      "solo_geometry_and_rhythm_review": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -19336,7 +19349,7 @@
       "reviewed_sha256": "9141cf2501e2a7a3e8f8421680c70be4ae5d9161ce9b5ce52244bf0eabb19e4a",
       "review_note": "Standalone restores a terminal Segno or Coda only at the next contiguous printed and physically bound page opening. Android joins directions by measure offset before writing destinations. Simile handling is unchanged.",
       "standalone_path": "src/sheet_music_recognition/musicxml.py",
-      "standalone_sha256": "9ab03f18bcee2c83a48b873ada51cd5b6394628aa3ffc479801c3cc6f5b17655",
+      "standalone_sha256": "3342c8b64a7c35f2e40eeffbf95c946e5df5d7527164fd591a3f691f6b4e466e",
       "license": "Apache-2.0",
       "recognition95_review_note": "Reviewed recognition95: preserve positively recognized printed multi-rest identity through the score, source selections, joins, Guide292 MRG1 cache/native/Python/Hub records, MusicXML and compact layout without changing logical rest timing. Complete raw two-bulb rest recovery uses finite upper-cap ownership and a prepaid optional raster work bound. Raw-proved returning-pitch slur candidates require a same-part nonoverlapping intervening different-pitch attack; exact ties retain precedence and candidate XML endpoints must share the emitted part. Original synthetic regressions only; models, dependencies and audio97 unchanged.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
@@ -19348,7 +19361,7 @@
       "recognition107_review_note": "Refresh semantic-only MusicXML projection after 107 caller integration; no app source mapping.",
       "recognition108_review_note": "Refresh semantic-only MusicXML projection for source-owned sudden dynamics.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "9ab03f18bcee2c83a48b873ada51cd5b6394628aa3ffc479801c3cc6f5b17655",
+      "standalone_normalized_sha256": "3342c8b64a7c35f2e40eeffbf95c946e5df5d7527164fd591a3f691f6b4e466e",
       "deduplication_review": "Split serialization and voice evidence into standalone modules; preserve the integrated printed labels, tablature, voices, and displaced rests.",
       "integrated_source_review": "Standalone octave returns now require a horizontal return at a system break. The existing vertical break detection remains available to layout export.",
       "manuscript_crossing_review": "Require physically owned cross-staff beam and repeated shared bar rules; preserve original pitch, onset and duration. Consume only an ordinary inferred rest and retain any literal source rest. Android grand-staff export already writes a shared two-staff part.",
@@ -19372,7 +19385,7 @@
       "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition.",
       "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display.",
       "compact_selection_and_ink_review": "Preserve named players through a compact-only selection from the same proved arrangement. Standalone validates bound page keys and emits the silent upper lane. The app verifies the selected source objects and projects their roles.",
-      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
+      "solo_geometry_and_rhythm_review": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice."
     },
     "src/sheet_music_recognition/navigation.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -37603,11 +37616,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "3fc0cf74ff6f429f9e894664febf83b405037c3ab8934ac606a80991913b4775",
-      "source_normalized_sha256": "3fc0cf74ff6f429f9e894664febf83b405037c3ab8934ac606a80991913b4775",
-      "standalone_sha256": "8c82d9bda270b8d32d5f96ce966abb050a9e1603789d1c42acdfc4e4ff336548",
-      "standalone_normalized_sha256": "8c82d9bda270b8d32d5f96ce966abb050a9e1603789d1c42acdfc4e4ff336548",
-      "reviewed_app_commit": "bb22acd81a04e65f3bfd9de7c5443c7cd81e5caa",
+      "source_sha256": "6110f17c23a019b588b7715ae5623c61fe1dc51e327229aa0c17223f29b9a19b",
+      "source_normalized_sha256": "6110f17c23a019b588b7715ae5623c61fe1dc51e327229aa0c17223f29b9a19b",
+      "standalone_sha256": "c394163cee3c753c0f3addf25592501daf5203d812ba888b39f6396cf005cc8c",
+      "standalone_normalized_sha256": "c394163cee3c753c0f3addf25592501daf5203d812ba888b39f6396cf005cc8c",
+      "reviewed_app_commit": "7a8a34cdea39349282fd4d585afd534fcfdb992a",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Retained two-staff MusicXML uses the playback written register for unknown pitched clefs and emits that effective display clef without touching source ownership. Standalone already writes from each typed event pitch with a distinct display-clef fallback.",
       "accuracy_review": "Collapsed treble export uses the playback register for unresolved pitched heads without asserting a source clef. Standalone already uses the retained typed event pitch. The paired XML writers reject disputed effective key or meter ownership for physical fragments of a joined bar, regardless of input order. Identical restatements and later independent owners stay valid. The voice-evidence module is unchanged.",
@@ -37625,7 +37638,7 @@
       "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition. Reader changes are in musicxml.py and part_pitch.py. The voice evidence adapter is unchanged.",
       "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display.",
       "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries.",
-      "solo_geometry_and_rhythm_review": "Validate phrase endpoints against accidentals, preserve direction placement and keep written voices on independent clocks."
+      "solo_geometry_and_rhythm_review": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",

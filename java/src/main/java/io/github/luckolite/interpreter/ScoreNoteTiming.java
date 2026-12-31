@@ -1038,6 +1038,11 @@ public final class ScoreNoteTiming {
         if (beatsPerMeasure == .5f && SystemEntrance.entranceEighth(target)
                 && !grace(target) && measureNotes(target, notes).size() == 1) return 0;
         if (completeBarChord(target, notes, beatsPerMeasure)) return 0;
+        if (beatsPerMeasure == .5f || beatsPerMeasure == 1.5f
+                || beatsPerMeasure == 2 && target.staffCount() == 3 && target.beamCount() == 1
+                && SESSION.get() != null && SystemEntrance.closingColumn(SESSION.get().meteredScore, target.measureIndex())) {
+            if (SystemEntrance.synchronizedAttack(measureNotes(target, notes), beatsPerMeasure)) return 0;
+        }
         TimingSession timing = SESSION.get();
         if (timing != null && beatsPerMeasure == 4 && !timing.dottedPickups.isEmpty()) {
             var pickup = timing.dottedPickups.get(target);
@@ -1165,6 +1170,11 @@ public final class ScoreNoteTiming {
                 && target.stemDirection() == 1 && target.beamCount() == 2) {
             double alternating = PianoHookAndBeamAliases.alternatingOnset(target, measureNotes(target, notes));
             if (Double.isFinite(alternating)) return alternating;
+        }
+        if (safeBeats == 2 && target.staffCount() == 3 && target.staffIndex() == 0
+                && target.beamCount() == 2 && target.positionInMeasure() >= .45f) {
+            double onset = opposedPickup(target, notes);
+            if (Double.isFinite(onset)) return onset;
         }
         var sixteenths = opposedSixteenthPlacement(target, notes, safeBeats);
         if (sixteenths != null) return sixteenths.onset();
@@ -1901,6 +1911,71 @@ public final class ScoreNoteTiming {
         }
         return null;
     }
+
+    // A vocal pickup may enter against the last sixteenth of a tied hold. The
+    // independent accompaniment must double the held pitch and both closing
+    // attacks, leaving the opposed stem as the only unshared attack.
+    static double opposedPickup(ScoreNoteEvent target, List<ScoreNoteEvent> notes) {
+        var voice = measureVoice(target, notes);
+        if (voice.size() != 4) return Double.NaN;
+        var hold = voice.get(0);
+        var pickup = voice.get(1);
+        var first = voice.get(2);
+        var last = voice.get(3);
+        if (!plainHeldQuarter(hold) || hold.stemDirection() != -1
+                || !pickupSixteenth(pickup, 1) || !pickupSixteenth(first, -1) || !pickupSixteenth(last, -1)
+                || pickup.positionInMeasure() < .45f || last.positionInMeasure() < .72f
+                || hold.positionInMeasure() > .20f || first.staffStep() == last.staffStep())
+            return Double.NaN;
+        float lead = first.positionInMeasure() - pickup.positionInMeasure();
+        float tail = last.positionInMeasure() - first.positionInMeasure();
+        if (!(lead > .06f && tail > .06f && lead > .65f * tail && tail > .65f * lead))
+            return Double.NaN;
+        boolean held = false, doubledFirst = false, doubledLast = false;
+        for (var n : measureNotes(target, notes)) {
+            if (n.staffCount() != 3) return Double.NaN;
+            if (n.staffIndex() != 1) continue;
+            if (n.stemDirection() < 0 && n.positionInMeasure() < pickup.positionInMeasure() - .04f)
+                continue;
+            if (n.stemDirection() != 1) return Double.NaN;
+            if (Math.abs(n.positionInMeasure() - hold.positionInMeasure()) <= .025f
+                    && plainHeldQuarter(n)) {
+                if (sameWrittenPitch(n, hold)) {
+                    if (held) return Double.NaN;
+                    held = true;
+                }
+            } else if (pickupSixteenth(n, 1)) {
+                if (!doubledFirst && Math.abs(n.positionInMeasure() - first.positionInMeasure()) <= .025f
+                        && sameWrittenPitch(n, first)) doubledFirst = true;
+                else if (!doubledLast && Math.abs(n.positionInMeasure() - last.positionInMeasure()) <= .025f
+                        && sameWrittenPitch(n, last)) doubledLast = true;
+                else return Double.NaN;
+            } else return Double.NaN;
+        }
+        if (!held || !doubledFirst || !doubledLast) return Double.NaN;
+        return target == pickup ? 1.25 : target == first ? 1.5 : target == last ? 1.75 : Double.NaN;
+    }
+
+    private static boolean sameWrittenPitch(ScoreNoteEvent a, ScoreNoteEvent b) {
+        return a.clefBottomDiatonic() == b.clefBottomDiatonic() && a.staffStep() == b.staffStep()
+                && a.writtenAccidental() == b.writtenAccidental() && a.octaveShift() == b.octaveShift();
+    }
+
+    private static boolean plainHeldQuarter(ScoreNoteEvent n) {
+        return n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.tiedFromPrevious() && n.beamCount() == 0 && n.augmentationDots() == 1
+                && n.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_QUARTER
+                && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0 && n.tupletDivisor() == 1
+                && n.tupletNormalNotes() == 1 && n.boundaryTies() == 0 && n.articulations() == 0
+                && n.harmonicSemitones() == 0 && n.openStringTouch() == null && !n.crossStaffBeam();
+    }
+
+    private static boolean pickupSixteenth(ScoreNoteEvent n, int stem) {
+        return ordinarySharedVoiceValue(n) && n.beamCount() == 2 && n.augmentationDots() == 0
+                && n.stemDirection() == stem && n.tupletNormalNotes() == 1
+                && n.harmonicSemitones() == 0 && n.openStringTouch() == null;
+    }
+
 
     private record SharedFlagPlacement(double onset, double duration) {}
 

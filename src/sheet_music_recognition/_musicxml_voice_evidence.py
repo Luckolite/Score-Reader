@@ -19,6 +19,7 @@ def accompanied_melody(page, source_notes, clocks, measure_starts):
         return {}
     rows = defaultdict(list)
     rests = defaultdict(int)
+    columns = defaultdict(list)
     for r in page.get('score', {}).get('rests', []):
         m = r.get('measureIndex')
         if type(m) is not int or m not in candidates:
@@ -30,6 +31,7 @@ def accompanied_melody(page, source_notes, clocks, measure_starts):
             candidates.discard(m)
         else:
             rests[m] += ticks(duration)
+            columns[m].append(r)
     for i, e in enumerate(page['events']):
         m = e.get('measureIndex')
         if type(m) is int and 0 <= m < len(measure_starts) - 1:
@@ -69,6 +71,17 @@ def accompanied_melody(page, source_notes, clocks, measure_starts):
                 break
             sides[i] = -stem
         else:
+            # Equal durations would merge an inset lower line into the running
+            # upper chords. Require visible rests on both sides of the inset.
+            if (neutral is None and rests[m] and len(lower) >= 2 and upper
+                    and min(lower) > start and max(lower.values()) < end
+                    and all(upper.get(t) == release for t, release in lower.items())):
+                lane = [dict(page['events'][i], start=clocks[i][0], end=clocks[i][0]+clocks[i][1],
+                             voice=sides[i]) for i in indices]
+                spans = paired_rest_spans(columns[m], lane, source_notes, start, end)
+                if spans and spans[0][0] == start and spans[-1][1] == end:
+                    result.update(sides)
+                continue
             if not upper or len(lower) < 3 or not upper.keys() <= lower.keys():
                 continue
             if not any(upper[t] > lower[t] for t in upper) and not rests[m]:
@@ -92,6 +105,71 @@ def accompanied_melody(page, source_notes, clocks, measure_starts):
                 if silence + end - cursor == rests[m]:
                     result.update(sides)
     return result
+
+
+def paired_rest_spans(rows, present, notes, start, end):
+    """Show printed rests filling gaps in just one of two simultaneous lines."""
+    if not rows or len({n['voice'] for n in present}) != 2:
+        return []
+    marks = {}
+    for r in rows:
+        x, duration = r.get('positionInMeasure'), r.get('durationBeats')
+        if (r.get('staffCount') != 1 or r.get('kind', 'LITERAL') != 'LITERAL'
+                or type(x) not in (int, float) or not 0 < x < 1 or x in marks
+                or type(duration) not in (int, float) or not 0 < duration <= (end-start)/DIVISIONS):
+            return []
+        marks[x] = ticks(duration)
+        if not marks[x]:
+            return []
+    lanes = defaultdict(set)
+    for n in present:
+        i = n.get('sourceNoteIndex')
+        if (type(i) is not int or not 0 <= i < len(notes) or n.get('staffCount') != 1
+                or n.get('measureIndex') != rows[0]['measureIndex'] or n.get('grace')
+                or n.get('durationFallback') or n['start'] < start or n['end'] > end
+                or n['start'] >= n['end'] or n.get('retainedTremolo')):
+            return []
+        owner = notes[i]
+        x = owner.get('positionInMeasure')
+        if (owner.get('staffCount') != 1 or owner.get('measureIndex') != n['measureIndex']
+                or owner.get('crossStaffBeam') or owner.get('tupletDivisor', 1) != 1
+                or type(x) not in (int, float) or not 0 <= x <= 1):
+            return []
+        lanes[n['voice']].add((n['start'], n['end'], x))
+    gaps = []
+    for lane in lanes.values():
+        cursor, left = start, 0
+        prior = None
+        spans = []
+        for t, release, x in sorted(lane):
+            if prior == (t, release):
+                left = max(left, x)
+                continue
+            if t < cursor or x < left:
+                return []
+            if t > cursor:
+                spans.append((cursor, t, left, x))
+            cursor, left, prior = release, x, (t, release)
+        if cursor < end:
+            spans.append((cursor, end, left, 1))
+        if spans:
+            if gaps:
+                return []
+            gaps = spans
+    result = []
+    columns = sorted(marks, reverse=True)
+    for t, release, left, right in gaps:
+        if not columns or columns[-1] >= right:
+            continue
+        while columns and columns[-1] < right:
+            x = columns.pop()
+            if x <= left or t + marks[x] > release:
+                return []
+            result.append((t, t + marks[x]))
+            t += marks[x]
+        if t != release:
+            return []
+    return [] if columns else result
 
 
 def complete_stem_order(groups, beamed_owners, bar_starts, bar_ends, tie_sources):

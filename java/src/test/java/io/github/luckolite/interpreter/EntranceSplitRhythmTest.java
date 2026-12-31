@@ -105,4 +105,41 @@ public class EntranceSplitRhythmTest {
             java.util.Arrays.fill(dotted,y*w + 882,y*w + 885,(byte) 20);
         assertSame(source,SystemEntrance.normalize(source,ink,dotted,w,h,row));
     }
+
+    private static ScorePageInterpretation pairedBreak() {
+        var boxes = List.of(new MeasureRegion(.05f,.32f,.1f,.5f),
+                new MeasureRegion(.34f,.44f,.1f,.5f),new MeasureRegion(.46f,.52f,.1f,.5f),
+                new MeasureRegion(.54f,.85f,.1f,.5f));
+        var chord = List.of(attack(1,.32f,0,2).withBeamAndStem(0,1,1).withFollowingRest(.5f),
+                attack(1,.34f,1,2).withBeamAndStem(0,1,1).withFollowingRest(.5f),
+                attack(2,.20f,0,2).withBeamAndStem(1,1,0));
+        var silence = List.of(new ScoreRestEvent(1,.82f,.12f,.02f,0,2,.5),
+                new ScoreRestEvent(1,.84f,.30f,.02f,1,2,.5),new ScoreRestEvent(2,.2f,.30f,.02f,1,2,.5));
+        return new ScorePageInterpretation(boxes,chord,1,List.of(),List.of(),List.of(new ScoreMeterChange(0,2,4)),silence)
+                .withPlaybackDirections(List.of(new ScorePlaybackDirection(3, ScorePlaybackDirection.Kind.REPEAT_START)));
+    }
+
+    @Test public void complementaryEighthBeforeRepeatKeepsTwoPhysicalBars() {
+        var page = pairedBreak();
+        assertEquals(Map.of(1,1.5,2,.5), RepeatSplitRhythm.spans(page, i -> 2));
+        for (var n : page.notes())
+            assertEquals(0, ScoreNoteTiming.beatInMeasure(n, page.notes(), n.measureIndex() == 1 ? 1.5f : .5f), .0001);
+        assertTrue(RepeatSplitRhythm.spans(page.withPlaybackDirections(List.of()), i -> 2).isEmpty());
+        assertTrue(RepeatSplitRhythm.spans(page.withRests(page.rests().subList(1,3)), i -> 2).isEmpty());
+        assertTrue(RepeatSplitRhythm.spans(page, i -> 3).isEmpty());
+    }
+
+    @Test public void compactLastColumnRequiresAllStavesAndNoSilence() {
+        var notes = List.of(attack(2,.30f,0,3), attack(2,.38f,1,3), attack(2,.44f,2,3));
+        var boxes = List.of(new MeasureRegion(.04f,.32f,.1f,.5f),new MeasureRegion(.34f,.72f,.1f,.5f),
+                new MeasureRegion(.74f,.86f,.1f,.5f));
+        var page = new ScorePageInterpretation(boxes,notes);
+        assertTrue(SystemEntrance.closingColumn(page,2));
+        assertFalse(SystemEntrance.closingColumn(page.withRests(List.of(new ScoreRestEvent(2,.81f,.3f,.02f,1,3,.5))),2));
+        assertTrue(SystemEntrance.synchronizedAttack(notes,2));
+        assertFalse(SystemEntrance.synchronizedAttack(notes.subList(0,2),2));
+        try (var clock = ScoreNoteTiming.beginTimingSession(page)) {
+            for (var n : notes) assertEquals(0, ScoreNoteTiming.beatInMeasure(n,notes,2), .0001);
+        }
+    }
 }

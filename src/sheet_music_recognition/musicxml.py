@@ -25,7 +25,7 @@ from ._musicxml_elements import (
     metric_pulse as metric_pulse, tempo_mark,
 )
 from ._musicxml_voice_evidence import (
-    accompanied_melody, beamed_upper_line, complete_stem_order, displaced_second_voices, displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
+    paired_rest_spans, accompanied_melody, beamed_upper_line, complete_stem_order, displaced_second_voices, displaced_short_rests, parallel_lower_rest_owners, printed_parallel_sixteenth_voices,
     opposed_tie_origins, opposed_beamed_voices, opposed_unisons, repeated_opposed_quarters, shared_head_voices,
     rest_led_columns, rest_led_continuations, terminal_opposed_quarter_voices, tied_eighth_voices, tied_half_voices,
 )
@@ -636,6 +636,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             m = row['measureIndex']
             if not isinstance(m, int) or not 0 <= m < len(page['measureBeats']):
                 continue
+            bars[first_bar+m].setdefault('restColumns', []).append(row)
             span = _rest_column_span(page, m, row['staffIndex'], row['staffCount'],
                                      row['positionInMeasure'], 0, column_index, printed_tail_prefix=True)
             if span is None:
@@ -1616,6 +1617,12 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             primary_voice = voices[0] if voices else None
             sounding_intervals = [(n['start'], n['end']) for n in present] if len(voices) > 1 else ()
             bar_printed_rests = [span for span in printed_rests if a <= span[0] and span[1] <= b]
+            gap_edges = literal_edges
+            if not bar_printed_rests and bar.get('restColumns') and not bar_rests:
+                source = document['pages'][bar['sourcePageIndex']]['score'].get('notes', [])
+                bar_printed_rests = paired_rest_spans(bar['restColumns'], present, source, a, b)
+                if bar_printed_rests:
+                    gap_edges = {t for span in bar_printed_rests for t in span}
             # A staff change in the accompaniment opens a longer gap. The short
             # printed rests still belong to the continuing triplet voice.
             rest_owners = {span: triplet_owners[span]['voice'] for span in bar_printed_rests
@@ -1686,7 +1693,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                             before = len(measure)
                             literal = ((cursor, start) in gap_options['printed_rests']
                                        and (cursor, start) not in claimed_rests)
-                            emit_rest_gap(measure, cursor, start, voice, rest_symbols, literal_edges, **gap_options)
+                            emit_rest_gap(measure, cursor, start, voice, rest_symbols, gap_edges, **gap_options)
                             if (literal and len(measure) == before + 1 and measure[-1].tag == 'note'
                                     and measure[-1].find('rest') is not None and measure[-1].get('print-object') != 'no'
                                     and measure[-1].findtext('type') in ('eighth', '16th')):
@@ -1790,7 +1797,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                         element(forward, 'duration', tail)
                         element(forward, 'voice', voice)
                     else:
-                        emit_rest_gap(measure, cursor, b, voice, rest_symbols, literal_edges, **gap_options)
+                        emit_rest_gap(measure, cursor, b, voice, rest_symbols, gap_edges, **gap_options)
                 if eligible_tuplets:
                     write_inferred_tuplets(measure[first_voice_element:], eligible_tuplets)
             plays = bar['rightRepeat']
