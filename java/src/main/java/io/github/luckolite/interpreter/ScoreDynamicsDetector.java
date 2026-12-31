@@ -2213,8 +2213,10 @@ final class ScoreDynamicsDetector {
                     dashedEnds.put(word, endMeasure);
             }
         if (paperProposals)
-            for (var word : words) {
-                Integer printedEnd = dashedEnds.get(word);
+            for (var candidate : words) {
+                var restored = PrintedCrescendoDashes.softCaption(candidate, staffs, gray, original, width, height);
+                var word = restored == null ? candidate : restored;
+                Integer printedEnd = dashedEnds.get(candidate);
                 int direction = printedEnd == null ? textDirection(word.text()) : 1;
                 if (printedEnd == null && direction == 1 && dashedEnds.keySet().stream().anyMatch(
                         full -> word.left() >= full.left() && word.right() <= full.right()

@@ -18,6 +18,86 @@ final class PrintedCrescendoDashes {
         return text != null && CAPTION.matcher(text).matches();
     }
 
+    // A narrow italic r can be read as l or 1. Require five separate short
+    // letters with two open c outlines in both planes between the last staves.
+    static PlayingTechniqueDetector.Word softCaption(PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Staff> staffs,
+            byte[] gray, byte[] raw, int width, int height) {
+        String s = word.text();
+        if (!("clesc".equalsIgnoreCase(s) || "c1esc".equalsIgnoreCase(s) || "clese".equalsIgnoreCase(s))
+                || gray == null || raw == null || raw == gray || gray.length != (long) width * height
+                || raw.length != gray.length) return null;
+        int x = Math.round(word.left() * width), y = Math.round(word.top() * height);
+        int r = Math.round(word.right() * width), b = Math.round(word.bottom() * height);
+        if (x < 0 || y < 0 || r > width || b > height || x >= r || y >= b) return null;
+        for (int i = 1; i < staffs.size(); i++) {
+            var a = staffs.get(i - 1);
+            var z = staffs.get(i);
+            float gap = a.gap();
+            if (a.count() != z.count() || a.index() + 1 != z.index() || z.index() != z.count() - 1
+                    || !(gap >= 7 && gap <= 40) || y < a.bottom() - gap || b > z.top() + gap
+                    || r - x < gap * 4 || r - x > gap * 8 || b - y < gap || b - y > gap * 3.4f) continue;
+            var paper = shortLetters(gray, width, x, y, r, b, gap);
+            if (paper == null) continue;
+            var source = shortLetters(raw, width, x, y, r, b, gap);
+            if (source == null || Math.abs(source.y - paper.y) > gap * .25f
+                    || Math.abs(source.bottom - paper.bottom) > gap * .25f) continue;
+            int top = Math.min(source.y, paper.y), bottom = Math.max(source.bottom, paper.bottom);
+            if (top > a.bottom() && bottom < z.top())
+                return new PlayingTechniqueDetector.Word("cresc", word.left(), top / (float) height,
+                        word.right(), bottom / (float) height, word.admission());
+        }
+        return null;
+    }
+
+    private record Letter(int x, int y, int right, int bottom) {
+        int height() { return bottom - y; }
+        int width() { return right - x; }
+    }
+
+    private static Letter shortLetters(byte[] image, int width, int x, int y, int r, int b, float gap) {
+        int[] hist = new int[256];
+        for (int j = y; j < b; j++) for (int k = x; k < r; k++) hist[image[j * width + k] & 255]++;
+        int area = (r - x) * (b - y), dark = 0, paper = 255;
+        for (int n = 0; dark < 255 && (n += hist[dark]) < .08f * area; dark++) {}
+        for (int n = 0; paper > 0 && (n += hist[paper]) < .20f * area; paper--) {}
+        if (paper - dark < 40) return null;
+        for (int fraction : new int[] {50, 55}) {
+            int cut = dark + Math.round((paper - dark) * fraction * .01f);
+            var letters = new ArrayList<Letter>();
+            new PrintedInkComponents().scan(image, width, x, y, r, b, cut, (l, t, e, f, count) -> {
+                if (count > gap * gap * .05f) letters.add(new Letter(l, t, e, f));
+                return letters.size() <= 5;
+            });
+            if (letters.size() != 5) continue;
+            letters.sort(Comparator.comparingInt(Letter::x));
+            var first = letters.get(0);
+            var last = letters.get(4);
+            if (letters.get(1).width() >= first.width() || Math.abs(first.width() - last.width()) > .3f * gap
+                    || letters.stream().anyMatch(c -> c.height() < .7f * gap || c.height() > 1.6f * gap
+                    || c.width() < .4f * gap || c.width() > 1.25f * gap
+                    || Math.abs(c.y - first.y) > .55f * gap)) continue;
+            if (openRight(image, width, first, cut) && openRight(image, width, last, cut))
+                return new Letter(first.x, letters.stream().mapToInt(Letter::y).min().orElseThrow(),
+                        last.right, letters.stream().mapToInt(Letter::bottom).max().orElseThrow());
+        }
+        return null;
+    }
+
+    private static boolean openRight(byte[] image, int width, Letter c, int cut) {
+        int ink = 0, clear = 0;
+        for (int y = c.y; y < c.bottom; y++) {
+            boolean dark = false;
+            for (int x = c.x + c.width() * 3 / 5; x < c.right; x++)
+                if ((image[y * width + x] & 255) <= cut) dark = true;
+            if (dark) {
+                if (clear >= 2 && ink >= 2) return true;
+                ink++;
+                clear = 0;
+            } else if (ink > 0) clear++;
+        }
+        return false;
+    }
+
     static boolean reachesBarline(
             PlayingTechniqueDetector.Word word, byte[] gray, int width, int height,
             float gap, int barline) {

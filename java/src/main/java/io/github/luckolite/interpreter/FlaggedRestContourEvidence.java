@@ -505,12 +505,17 @@ final class FlaggedRestContourEvidence {
             int maxY,
             float gap,
             boolean raisedWord) {
+        return eighthRestLetterRow(gray, width, height, left, right, minY, maxY, gap,
+                raisedWord, raisedWord ? 155 : 170);
+    }
+
+    static boolean eighthRestLetterRow(byte[] gray, int width, int height, int left, int right,
+            int minY, int maxY, float gap, boolean raisedWord, int threshold) {
         int x0 = Math.max(0, Math.round(left - gap * 5)),
                 x1 = Math.min(width - 1, Math.round(right + gap * 5));
         int y0 = Math.max(0, Math.round(minY - gap * .55f)),
                 y1 = Math.min(height - 1, Math.round(maxY + gap * (raisedWord ? .62f : .15f)));
         int w = x1 - x0 + 1, h = y1 - y0 + 1;
-        int threshold = raisedWord ? 155 : 170;
         boolean[] seen = new boolean[w * h];
         int[] queue = new int[w * h];
         List<int[]> letters = new ArrayList<>();

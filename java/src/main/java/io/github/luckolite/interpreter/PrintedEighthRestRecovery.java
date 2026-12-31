@@ -746,6 +746,11 @@ final class PrintedEighthRestRecovery {
             for (var staff : staffs) {
                 if (staff.index() != rest.staffIndex() || staff.count() != rest.staffCount()) continue;
                 float gap = staff.gap();
+                if (leadGlyph(rest, notes, staff, span, rx, ry, gray, raw, w, h)) {
+                    if (kept == null) kept = new ArrayList<>(rests);
+                    kept.remove(rest);
+                    break;
+                }
                 if (!(gap >= 5.5f && gap <= h / 4f && rest.pageHeight() * h >= 1.45f * gap
                         && rest.pageHeight() * h <= 2.65f * gap
                         && ry >= staff.top() - gap && ry <= staff.bottom() + gap)) continue;
@@ -757,6 +762,52 @@ final class PrintedEighthRestRecovery {
         }
         return kept == null ? rests : kept;
     }
+
+    // The top part may contain lyrics beneath a complete run of short notes.
+    // A glyph still needs a printed flag connection or a repeated text baseline.
+    private static boolean leadGlyph(ScoreRestEvent rest, List<ScoreNoteEvent> notes, Staff staff,
+            float span, float rx, float ry, byte[] gray, byte[] raw, int w, int h) {
+        float g = staff.gap();
+        if (rest.staffCount() < 3 || rest.staffIndex() != 0 || raw == gray || g < 9 || g > 22
+                || rest.kind() != ScoreRestEvent.Kind.LITERAL || ry < staff.top()-g || ry > staff.bottom()+6*g
+                || rest.pageHeight()*h < g || rest.pageHeight()*h > 2.4f*g) return false;
+        int attacks = 0;
+        ScoreNoteEvent owner = null;
+        for (var n : notes) {
+            if (n.measureIndex() != rest.measureIndex() || n.staffIndex() != rest.staffIndex()
+                    || n.staffCount() != rest.staffCount()) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.stemDirection() < 0 && n.beamCount()==0)
+                return false;
+            attacks++;
+            if (Math.abs(rest.positionInMeasure()-n.positionInMeasure())*span > 2*g) continue;
+            if (owner != null) return false;
+            owner = n;
+        }
+        if (attacks < 4 || owner == null || owner.stemDirection() < 0 || owner.beamCount() != 1) return false;
+        float dx = (rest.positionInMeasure()-owner.positionInMeasure())*span;
+        float dy = owner.pageY()*h-ry;
+        if (dy < -2.75f*g && dy > -5*g && Math.abs(dx) < g && ry > staff.bottom()+1.7f*g) {
+            int l = Math.round(rx-.42f*g), r = Math.round(rx+.42f*g);
+            int t = Math.round(ry-.32f*g), b = Math.round(ry+1.38f*g);
+            return FlaggedRestContourEvidence.eighthRestLetterRow(gray,w,h,l,r,t,b,g,false)
+                    && FlaggedRestContourEvidence.eighthRestLetterRow(raw,w,h,l,r,t,b,g,false,110);
+        }
+        if (dx < g || dx > 1.84f*g || dy < g || dy > 2.2f*g) return false;
+        float x = rx-dx, y = ry+dy;
+        var a = PairedTremoloInk.stem(gray,w,h,x,y,g,1);
+        var b = PairedTremoloInk.stem(raw,w,h,x,y,g,1);
+        if (a == null || b == null || Math.abs(a.x()-b.x()) > .18f*g || Math.abs(a.endY()-b.endY()) > .24f*g
+                || y-a.endY() < 3*g || y-a.endY() > 4.1f*g) return false;
+        for (int offset = -1; offset <= 2; offset++) {
+            float gap = offset == 2 ? Math.min(g*1.16f, rest.pageHeight()*h*.57f) : g + offset*.06f*g;
+            for (int u = a.x()-1; u <= a.x()+1; u++)
+                if (attachedFlag(gray,w,h,u,Math.round(ry),gap,dy)
+                        && attachedFlag(raw,w,h,u,Math.round(ry),gap,dy)) return true;
+        }
+        return false;
+    }
+
 
     private static boolean ownsFlag(List<ScoreNoteEvent> notes, ScoreRestEvent rest, float span,
             float rx, float ry, float gap, byte[] gray, byte[] raw, int w, int h) {

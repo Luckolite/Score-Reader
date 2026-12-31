@@ -78,4 +78,23 @@ public class PrintedCrescendoDashesTest {
         var line = new OcrText.Line(text, box, List.of());
         return new OcrText(text, List.of(new OcrText.Block(text, box, List.of(line))));
     }
+
+    @Test public void uncertainCrescendoNeedsBothOpenLettersBetweenStaves() {
+        byte[] page = new byte[WIDTH * HEIGHT];
+        Arrays.fill(page, (byte) 240);
+        var pair = List.of(new PlayingTechniqueDetector.Staff(24, 64, 10, 0, 2),
+                new PlayingTechniqueDetector.Staff(131, 171, 10, 1, 2));
+        var token = new PlayingTechniqueDetector.Word("clesc", 100f/WIDTH, 80f/HEIGHT, 160f/WIDTH, 100f/HEIGHT);
+        for (int i = 0; i < 5; i++) for (int y = 85; y < 95; y++) {
+            int left = 105 + i*11;
+            int len = i == 1 ? 5 : 8;
+            if ((i == 0 || i == 4) && y >= 87 && y < 93) len = 2;
+            Arrays.fill(page, y*WIDTH+left, y*WIDTH+left+len, (byte) 30);
+        }
+        byte[] raw = page.clone();
+        assertNotNull(PrintedCrescendoDashes.softCaption(token, pair, page, raw, WIDTH, HEIGHT));
+        assertNull(PrintedCrescendoDashes.softCaption(token, staffs, page, raw, WIDTH, HEIGHT));
+        for (int y = 85; y < 95; y++) raw[y*WIDTH+155] = 30;
+        assertNull(PrintedCrescendoDashes.softCaption(token, pair, page, raw, WIDTH, HEIGHT));
+    }
 }

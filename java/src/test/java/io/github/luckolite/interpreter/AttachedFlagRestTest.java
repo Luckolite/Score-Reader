@@ -37,6 +37,21 @@ public final class AttachedFlagRestTest {
                 gray, raw, gap * 10, gap * 10).size();
     }
 
+    @Test public void unresolvedLeadStemNeedsMatchingPrintedReturns() {
+        int gap = 14;
+        var ink = draw(gap, true, true, true);
+        var n = new ScoreNoteEvent(0, .34f, 0, 0, 3, .67f, false, 0, 1, 2);
+        var line = List.of(n, n.withPositionInMeasure(.1f), n.withPositionInMeasure(.76f),
+                n.withPositionInMeasure(.98f));
+        var rest = new ScoreRestEvent(0, .51f, .50f, .2f, 0, 3, .5);
+        var frame = new SixteenthRestDetector.Staff(3 * gap, 7 * gap, gap, 0, 3);
+        var bars = List.of(new MeasureRegion(0, 1, 0, 1));
+        assertEquals(0, PrintedEighthRestRecovery.withoutAttachedFlags(List.of(rest), line, bars,
+                List.of(frame), ink, ink.clone(), gap*10, gap*10).size());
+        assertEquals(1, PrintedEighthRestRecovery.withoutAttachedFlags(List.of(rest), line, bars,
+                List.of(frame), ink, draw(gap, true, false, true), gap*10, gap*10).size());
+    }
+
     @Test public void returningStrokeAttachedToPrintedShaft() {
         for (int gap : new int[]{6, 7, 8, 10, 12, 15, 20, 26}) {
             var ink = draw(gap, true, true, true);
