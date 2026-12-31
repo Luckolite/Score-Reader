@@ -142,4 +142,29 @@ public class EntranceSplitRhythmTest {
             for (var n : notes) assertEquals(0, ScoreNoteTiming.beatInMeasure(n,notes,2), .0001);
         }
     }
+
+    @Test public void terminalChordCanFollowTiltOnlyWhenEveryHeadAgreesInBothImages() {
+        int width = 1200, height = 300, floor = 180, gap = 14;
+        var box = new MeasureRegion(.84f, .91f, .05f, .96f);
+        var staff = new PlayingTechniqueDetector.Staff(162, 218, gap, 1, 3);
+        byte[] ink = new byte[width * height];
+        java.util.Arrays.fill(ink, (byte) 255);
+        byte[] blank = ink.clone();
+        for (int k = 0; k < 5; k++) {
+            int y = floor - gap * k;
+            java.util.Arrays.fill(ink, y * width + 910, y * width + 1150, (byte) 0);
+            java.util.Arrays.fill(ink, (y + 1) * width + 910, (y + 1) * width + 1150, (byte) 0);
+        }
+        var heads = new ArrayList<ScoreNoteEvent>();
+        for (int step : new int[]{-1, 2, 5}) {
+            heads.add(new ScoreNoteEvent(0, .36f, step, 1, 3, (floor - step * gap / 2f) / height, false, 0, 0));
+        }
+        var owners = List.of(0, 1, 2);
+        assertTrue(SystemEntrance.terminalRules(heads, owners, box, ink, ink.clone(), width, height, staff));
+        assertFalse(SystemEntrance.terminalRules(heads, owners, box, ink, blank, width, height, staff));
+        assertFalse(SystemEntrance.terminalRules(heads, owners, box, ink, ink.clone(), width, height,
+                new PlayingTechniqueDetector.Staff(220, 276, gap, 1, 3)));
+        heads.set(2, new ScoreNoteEvent(0, .36f, 6, 1, 3, heads.get(2).pageY(), false, 0, 0));
+        assertFalse(SystemEntrance.terminalRules(heads, owners, box, ink, ink.clone(), width, height, staff));
+    }
 }

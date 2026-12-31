@@ -229,6 +229,30 @@ final class SystemEntrance {
         return ShortDownstemGrace.upFlag(ink,w,h,x,y,edge,gap) == 1;
     }
 
+    // On a tilted photograph the last chord can sit several spaces above
+    // the staff's page-wide projection. Require the entire chord to agree
+    // with the same five local rules on both image planes.
+    static boolean terminalRules(List<ScoreNoteEvent> notes, List<Integer> owners, MeasureRegion box,
+            byte[] gray, byte[] raw, int width, int height, PlayingTechniqueDetector.Staff staff) {
+        if (owners.isEmpty() || gray == raw) return false;
+        var n = notes.get(owners.get(0));
+        float x = (box.left() + (box.right() - box.left()) * n.positionInMeasure()) * width;
+        float gap = staff.gap(), bottom = height * n.pageY() + .5f * gap * n.staffStep();
+        if (Math.abs(staff.bottom() - bottom) > Math.min(4 * gap, gap + .06f * Math.abs(x - .5f * width)))
+            return false;
+        var a = PrintedDirectionStaff.printedRules(gray, width, height, x, bottom, gap);
+        var b = PrintedDirectionStaff.printedRules(raw, width, height, x, bottom, gap);
+        if (a == null || b == null || Math.abs(a[0] - b[0]) > .16f * gap
+                || Math.abs(a[1] - b[1]) > .08f * gap || Math.abs(a[1] - gap) > .10f * gap) return false;
+        for (int i : owners) {
+            var member = notes.get(i);
+            float y = member.pageY() * height;
+            if (Math.abs(y + .5f * member.staffStep() * a[1] - a[0]) > .23f * gap
+                    || Math.abs(y + .5f * member.staffStep() * b[1] - b[0]) > .23f * gap) return false;
+        }
+        return true;
+    }
+
     private static ScorePageInterpretation compactFlags(ScorePageInterpretation score, byte[] gray,
             byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
         var bars = score.measures();
@@ -270,7 +294,8 @@ final class SystemEntrance {
             for (var staff : staffs) {
                 float gap = staff.gap();
                 if (staff.count() != n.staffCount() || staff.index() != n.staffIndex() || !(gap >= 9 && gap <= 28)
-                        || Math.abs(staff.bottom() - .5f * gap * n.staffStep() - h * n.pageY()) > gap
+                        || (Math.abs(staff.bottom() - .5f * gap * n.staffStep() - h * n.pageY()) > gap
+                        && (!terminal || !terminalRules(score.notes(), owners, box, gray, raw, w, h, staff)))
                         || !upFlag(n, box, gray, w, h, gap) || !upFlag(n, box, raw, w, h, gap)) continue;
                 if (terminal && owners.stream().map(score.notes()::get).anyMatch(t -> t.stemDirection() < 0
                         && OpposedSixteenthVoice.sourceStem(t, box, gray, w, h, gap, -1) != null)) continue;

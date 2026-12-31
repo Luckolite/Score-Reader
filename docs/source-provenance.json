@@ -2305,26 +2305,26 @@
     "EntranceSplitRhythmTest.java": {
       "license": "Apache-2.0",
       "review_note": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure.",
-      "reviewed_app_commit": "7a8a34cdea39349282fd4d585afd534fcfdb992a",
+      "reviewed_app_commit": "e11894da90552a99ddcc06df2059ebe4c976cdcc",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EntranceSplitRhythmTest.java",
-      "source_sha256": "697a19de66192898c3a8539056dfb8333db8aed777d5d21a3a295003821d043d",
-      "source_normalized_sha256": "697a19de66192898c3a8539056dfb8333db8aed777d5d21a3a295003821d043d",
+      "source_sha256": "1a1e58d1b30ae890ae1bc007a33b10be6b4b6f7e0bd8cc7d6497defed5a299af",
+      "source_normalized_sha256": "1a1e58d1b30ae890ae1bc007a33b10be6b4b6f7e0bd8cc7d6497defed5a299af",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EntranceSplitRhythmTest.java",
-      "standalone_sha256": "bda793f3873d52efd862f28a4530111c30c0ddf1bafed869cc62b306bb2f74f6",
-      "standalone_normalized_sha256": "bda793f3873d52efd862f28a4530111c30c0ddf1bafed869cc62b306bb2f74f6",
-      "solo_geometry_and_rhythm_review": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice."
+      "standalone_sha256": "5ed5a69c7b0901a2f383f19b8a0bc72b35075fd1900287c93d6681aca8a002e9",
+      "standalone_normalized_sha256": "5ed5a69c7b0901a2f383f19b8a0bc72b35075fd1900287c93d6681aca8a002e9",
+      "solo_geometry_and_rhythm_review": "Confirm every terminal chord member against two local staff fits before accepting a shared flag on tilted pages."
     },
     "SystemEntrance.java": {
       "license": "Apache-2.0",
       "review_note": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure.",
-      "reviewed_app_commit": "7a8a34cdea39349282fd4d585afd534fcfdb992a",
+      "reviewed_app_commit": "e11894da90552a99ddcc06df2059ebe4c976cdcc",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SystemEntrance.java",
-      "source_sha256": "d0705744f7871c319992428aa9d94bb0f241776d560ec6da2885f79129740485",
-      "source_normalized_sha256": "d0705744f7871c319992428aa9d94bb0f241776d560ec6da2885f79129740485",
+      "source_sha256": "7aed785a233d627ae6f043ef4ab0f0a628970d894ef915e7ef41ed52ea22bcf6",
+      "source_normalized_sha256": "7aed785a233d627ae6f043ef4ab0f0a628970d894ef915e7ef41ed52ea22bcf6",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SystemEntrance.java",
-      "standalone_sha256": "234c4c37b6856c78211d4af61dc3b978c95bd1a0d28e5ef938bfefcfcad248bb",
-      "standalone_normalized_sha256": "234c4c37b6856c78211d4af61dc3b978c95bd1a0d28e5ef938bfefcfcad248bb",
-      "solo_geometry_and_rhythm_review": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice."
+      "standalone_sha256": "a3f694b9f906663f0a906d6de824519c2adc325a691e3d769ae63129ad449cab",
+      "standalone_normalized_sha256": "a3f694b9f906663f0a906d6de824519c2adc325a691e3d769ae63129ad449cab",
+      "solo_geometry_and_rhythm_review": "Confirm every terminal chord member against two local staff fits before accepting a shared flag on tilted pages."
     },
     "RepeatSplitRhythm.java": {
       "license": "Apache-2.0",
