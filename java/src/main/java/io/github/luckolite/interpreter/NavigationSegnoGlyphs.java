@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** Staff-local raw candidates; the full crossed body and both dots must verify a segno. */
+/** Staff-local raw candidates; verify the full crossed body and paired terminals. */
 final class NavigationSegnoGlyphs {
     // A system heading can place the Segno slightly above the usual six-space band.
     static final float MAX_STAFF_DISTANCE = 6.25f;
@@ -94,13 +94,18 @@ final class NavigationSegnoGlyphs {
                         }
                     }
                     float w = r - l + 1, h = b - t + 1;
-                    if (t == 0
-                            || b == rows - 1
+                    if (t == 0 || b == rows - 1 || w < gap || h < gap
                             || staff.top() - (top + b) > gap * MAX_STAFF_DISTANCE + 1
-                            || w < gap
-                            || w > gap * MAX_BODY_WIDTH
-                            || h < gap * 1.6f
-                            || h > gap * MAX_BODY_HEIGHT
+                            || w > gap * MAX_BODY_WIDTH || h > gap * MAX_BODY_HEIGHT) continue;
+                    if (paired && w >= 16 && b + top >= staff.top() - 2.25f * gap) {
+                        var close = closeSign(gray, source, width, height, l, top + t, r, top + b, staff);
+                        if (close != null) {
+                            if (!alreadySeen(result, close.centerX(), (close.top() + close.bottom()) * .5f,
+                                    gap, width, height)) result.add(close);
+                            continue;
+                        }
+                    }
+                    if (h < gap * 1.6f
                             || w / h < .55f
                             || w / h > .95f) continue;
                     float cx = (l + r) * .5f / width, cy = (2 * top + t + b) * .5f / height;
@@ -132,6 +137,73 @@ final class NavigationSegnoGlyphs {
             }
         }
         return List.copyOf(result);
+    }
+
+    // Some engraved segni have ball terminals on the S and no outer dots.
+    // Only admit that form immediately above a measured staff. Require the
+    // full opposing curls, diagonal and symmetric sides on both readings.
+    private static ScoreNavigationDetector.Glyph closeSign(byte[] gray, byte[] source, int width, int height,
+            int left, int top, int right, int bottom, PlayingTechniqueDetector.Staff staff) {
+        int w = right - left + 1, h = bottom - top + 1;
+        float gap = staff.gap();
+        if (w < 1.4f * gap || w > 2.25f * gap || h < .75f * w
+                || h > 1.43f * w || bottom > staff.top() + Math.ceil(.5f * gap))
+            return null;
+        // A light slash can lose either tip at the component threshold.
+        // Bound the inferred height by local scale. Allow one pixel of
+        // asymmetry when a resampled contour clips the slash unequally.
+        int extent = h < 1.15f * w
+                ? Math.max(h, Math.min(Math.round(w * 1.24f), (int) (gap * 2.5f))) : h;
+        int y = top - (extent - h) / 2;
+        if (y < 0 || y + extent > height) return null;
+        int x = (left + right) / 2;
+        int limit = extent == h ? y : Math.max(0, y - Math.round(.10f * w));
+        if (extent > h && y + extent < height) y++;
+        while (true) {
+            int style = crossedBody(gray, width, left, y, w, extent);
+            if (style != 0 && style == crossedBody(source, width, left, y, w, extent)) break;
+            if (y == limit) return null;
+            y--;
+        }
+        float center = (staff.top() + staff.bottom()) * .5f;
+        int radius = Math.round(1.5f * gap);
+        if (center < 6 * gap || center >= height - 6 * gap || x < radius || x + radius >= width) return null;
+        int a = CaptionedRepeatEdge.rowCenter(gray, width, center, gap, x - radius, x + radius);
+        int b = CaptionedRepeatEdge.rowCenter(source, width, center, gap, x - radius, x + radius);
+        int clearance = Math.min(a, b) - (y + extent - 1);
+        return Math.abs(a - b) <= .25f * gap && clearance >= Math.round(2.12f * gap)
+                && clearance <= Math.round(2.8f * gap)
+                ? new ScoreNavigationDetector.Glyph(ScorePlaybackDirection.Kind.SEGNO,
+                        (left + right) * .5f / width, y / (float) height, (y + extent - 1) / (float) height)
+                : null;
+    }
+
+    private static int crossedBody(byte[] ink, int stride, int left, int top, int w, int h) {
+        int a = terminal(ink, top * stride + left, 1, stride, w, h);
+        return a != 0 && a == terminal(ink, (top + h - 1) * stride + left + w - 1, -1, -stride, w, h) ? a : 0;
+    }
+
+    // Distinguish a dot, an empty flank and ambiguous ink. A one-sided dot is insufficient.
+    private static int terminal(byte[] ink, int origin, int dx, int dy, int w, int h) {
+        int paper = Math.min(tone(ink, origin, dx, dy, w, h, .27f, .23f),
+                tone(ink, origin, dx, dy, w, h, .48f, .30f));
+        if (tone(ink, origin, dx, dy, w, h, .41f, .17f) + 45 > paper
+                || tone(ink, origin, dx, dy, w, h, .13f, .37f) + 42 > paper
+                || tone(ink, origin, dx, dy, w, h, .34f, .42f) + 42 > paper
+                || tone(ink, origin, dx, dy, w, h, .50f, .50f) + 65 > paper
+                || tone(ink, origin, dx, dy, w, h, .24f, .09f) + 30 > paper
+                || tone(ink, origin, dx, dy, w, h, .09f, .24f) + 20 > paper) return 0;
+        for (int i = 1; i <= 4; i++) {
+            float f = i * .1f;
+            int p = origin + Math.round((.87f - .74f * f) * (w - 1)) * dx + Math.round(f * (h - 1)) * dy;
+            int darkest = 255;
+            for (int row = -1; row <= 1; row++)
+                for (int col = -1; col <= 1; col++)
+                    darkest = Math.min(darkest, ink[p + row * dy + col * dx] & 255);
+            if (darkest + 30 > paper) return 0;
+        }
+        int dot = tone(ink, origin, dx, dy, w, h, .88f, .38f);
+        return dot + 45 < paper ? 1 : dot + 15 >= paper ? 2 : 0;
     }
 
     private static boolean alreadySeen(List<ScoreNavigationDetector.Glyph> result, float cx, float cy,

@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "SegnoFragmentInkTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Preserve eight-neighbor component membership at clipped edges using a white border and a reusable visit map per crop.",
+      "reviewed_app_commit": "de99b6d14d34e206eb4f7bc14ff49773079e86f9",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SegnoFragmentInkTest.java",
+      "source_sha256": "25666392174bd0498b563b500726f10ed3509be9e4a9986dd4f984c5f2815ac8",
+      "source_normalized_sha256": "25666392174bd0498b563b500726f10ed3509be9e4a9986dd4f984c5f2815ac8",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SegnoFragmentInkTest.java",
+      "standalone_sha256": "7445dbc1689cf4f54dcba871153110748ebe250c4092153b07f2b0c3c5d412b9",
+      "standalone_normalized_sha256": "7445dbc1689cf4f54dcba871153110748ebe250c4092153b07f2b0c3c5d412b9"
+    },
     "NamedEntryTest.java": {
       "license": "Apache-2.0",
       "review_note": "Keep named staff roles for unambiguous local ties and reject unproved seams or conflicting owners.",
@@ -3577,12 +3588,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Paired synthetic controls with the same source after namespace normalization.",
-      "source_sha256": "ab5aff4e99e43f100981f1943ad5acac3ac15927c27be800376b898a9c0d216b",
-      "source_normalized_sha256": "ab5aff4e99e43f100981f1943ad5acac3ac15927c27be800376b898a9c0d216b",
-      "standalone_sha256": "fcbf03e2e8a632b829d77e4a18e711cbb35edf259f63c70b1c9a43adc7a5fcba",
-      "standalone_normalized_sha256": "fcbf03e2e8a632b829d77e4a18e711cbb35edf259f63c70b1c9a43adc7a5fcba",
-      "reviewed_app_commit": "a3ed7e525adaebb8e305b3f893599544192f0346",
-      "printed_evidence_review": "Verify ink continuing into tilted rows and require open curls in the dark-core fallback."
+      "source_sha256": "cebedcbab82e7fe4b92149071420dd4870bb6db48041cbb4df6466e32fdb9068",
+      "source_normalized_sha256": "cebedcbab82e7fe4b92149071420dd4870bb6db48041cbb4df6466e32fdb9068",
+      "standalone_sha256": "14e16bac130b611b5ef9c1a6099b3b50741f9e5292e47b90a4e41981ec1564fa",
+      "standalone_normalized_sha256": "14e16bac130b611b5ef9c1a6099b3b50741f9e5292e47b90a4e41981ec1564fa",
+      "reviewed_app_commit": "de99b6d14d34e206eb4f7bc14ff49773079e86f9",
+      "printed_evidence_review": "Verify ink continuing into tilted rows and require open curls in the dark-core fallback.",
+      "segno_frame_review": "Check the slash and both opposing terminals on source and corrected paper. Use measured staff clearance at the sign for tilted staves and bound clipped contours by local scale."
     },
     "UntrackedEndingTest.java": {
       "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
@@ -10462,16 +10474,17 @@
     },
     "NavigationSegnoGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationSegnoGlyphs.java",
-      "source_sha256": "8f494aa15aef937487ff631d9e53b8c5b720c1663997632ef67ab1b0109a06ca",
-      "reviewed_app_commit": "a3ed7e525adaebb8e305b3f893599544192f0346",
-      "source_normalized_sha256": "8f494aa15aef937487ff631d9e53b8c5b720c1663997632ef67ab1b0109a06ca",
+      "source_sha256": "46a99addda9e8bf49b5b8119a4378e20a9dcd8992ae7cab7030220252052637c",
+      "reviewed_app_commit": "de99b6d14d34e206eb4f7bc14ff49773079e86f9",
+      "source_normalized_sha256": "46a99addda9e8bf49b5b8119a4378e20a9dcd8992ae7cab7030220252052637c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NavigationSegnoGlyphs.java",
       "shared_detector_review": "Namespace-equivalent horizontal run capture. The faint-ink scan runs only when the stronger pass encounters intermediate ink.",
-      "standalone_sha256": "54333aaa5f300b4984fa85f819e9f642f317015c81d1c811d26ace5113739f14",
-      "standalone_normalized_sha256": "54333aaa5f300b4984fa85f819e9f642f317015c81d1c811d26ace5113739f14",
+      "standalone_sha256": "ec328f5fef8155939c096162cbb45cad014c955ffb769472d65fc7b31a922eaa",
+      "standalone_normalized_sha256": "ec328f5fef8155939c096162cbb45cad014c955ffb769472d65fc7b31a922eaa",
       "reviewed_source_state": "committed-app-source",
       "navigation_optical_review": "Both products require both exposures to corroborate dark dot cores.",
-      "printed_evidence_review": "Verify ink continuing into tilted rows and require open curls in the dark-core fallback."
+      "printed_evidence_review": "Verify ink continuing into tilted rows and require open curls in the dark-core fallback.",
+      "segno_frame_review": "Check the slash and both opposing terminals on source and corrected paper. Use measured staff clearance at the sign for tilted staves and bound clipped contours by local scale."
     },
     "NavigationSignGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationSignGlyphs.java",
@@ -15853,14 +15866,15 @@
     },
     "SegnoFragmentInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SegnoFragmentInk.java",
-      "source_sha256": "a968a2447f32e56cf7132b08454507f6d50656ecf5d126b1fb2ed598794c0fce",
-      "reviewed_app_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
-      "source_normalized_sha256": "0503385cb373554f1c2fc7b66881e9d7af641cfdf4b503e2a92d72fe8b70b1ee",
+      "source_sha256": "1892d5e5b3ff3e4b2fb08ad2d7e460207b56204f5784b9998d272154dc71d354",
+      "reviewed_app_commit": "de99b6d14d34e206eb4f7bc14ff49773079e86f9",
+      "source_normalized_sha256": "1892d5e5b3ff3e4b2fb08ad2d7e460207b56204f5784b9998d272154dc71d354",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SegnoFragmentInk.java",
-      "standalone_sha256": "652307368931bface1edaa253e0ed7955537b7503cd24a4c68ddd9c054ef8826",
-      "standalone_normalized_sha256": "7b372c26a62d106e73f48dd80fb3be6bf7c51ca7579381c01a2cc8d9945b1faf",
+      "standalone_sha256": "661c079d76d16f6a0b7bf83bb819292cb5efb426429aa5a5c34f1ca06abcb7b3",
+      "standalone_normalized_sha256": "661c079d76d16f6a0b7bf83bb819292cb5efb426429aa5a5c34f1ca06abcb7b3",
       "reviewed_source_state": "isolated-paired-navigation",
-      "navigation_optical_review": "Both products retain their prior glyph matcher and use the same dark-core fallback."
+      "navigation_optical_review": "Both products retain their prior glyph matcher and use the same dark-core fallback.",
+      "segno_frame_review": "Preserve eight-neighbor component membership at clipped edges using a white border and a reusable visit map per crop."
     },
     "SelectedMeasureOrigins.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SelectedMeasureOrigins.java",

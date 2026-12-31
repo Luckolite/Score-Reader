@@ -27,35 +27,37 @@ final class SegnoFragmentInk {
         int top = Math.max(0, Math.round(minY - gap * 3)),
                 bottom = Math.min(height - 1, Math.round(maxY + gap * 3));
         int w = right - left + 1, h = bottom - top + 1;
-        int[] queue = null;
+        // A white guard pixel on each side permits all eight neighbor offsets,
+        // including at clipped page edges. Reuse that layout for every contrast.
+        if ((w + 2L) * (h + 2L) > Integer.MAX_VALUE) return false;
+        int stride = w + 2, limit = stride * (h + 2);
+        byte[] crop = new byte[limit], visited = new byte[limit];
+        java.util.Arrays.fill(crop, (byte) 255);
+        for (int row = 0; row < h; row++)
+            System.arraycopy(gray, (top + row) * width + left, crop, (row + 1) * stride + 1, w);
+        int[] queue = new int[w * h];
+        int[] neighbors = {-stride - 1, -stride, -stride + 1, -1, 1, stride - 1, stride, stride + 1};
         for (int threshold : new int[] {65, 80, 110, 140}) {
-            boolean[] seen = new boolean[w * h];
-            if (queue == null) queue = new int[w * h];
+            byte pass = (byte) threshold;
             var glyphs = new ArrayList<int[]>();
-            for (int seed = 0; seed < w * h; seed++) {
-                if (seen[seed]
-                        || (gray[(top + seed / w) * width + left + seed % w] & 255) > threshold)
-                    continue;
+            for (int seed = stride + 1; seed < limit - stride; seed++) {
+                if ((crop[seed] & 255) > threshold || visited[seed] == pass) continue;
                 int size = 1, take = 0, l = w, r = -1, t = h, b = -1;
                 queue[0] = seed;
-                seen[seed] = true;
+                visited[seed] = pass;
                 while (take < size) {
-                    int at = queue[take++], x = at % w, y = at / w;
+                    int at = queue[take++], x = at % stride - 1, y = at / stride - 1;
                     l = Math.min(l, x);
                     r = Math.max(r, x);
                     t = Math.min(t, y);
                     b = Math.max(b, y);
-                    for (int dy = -1; dy <= 1; dy++)
-                        for (int dx = -1; dx <= 1; dx++) {
-                            int xx = x + dx, yy = y + dy;
-                            if (xx < 0 || xx >= w || yy < 0 || yy >= h) continue;
-                            int n = yy * w + xx;
-                            if (!seen[n]
-                                    && (gray[(top + yy) * width + left + xx] & 255) <= threshold) {
-                                seen[n] = true;
-                                queue[size++] = n;
-                            }
+                    for (int delta : neighbors) {
+                        int n = at + delta;
+                        if (visited[n] != pass && (crop[n] & 255) <= threshold) {
+                            visited[n] = pass;
+                            queue[size++] = n;
                         }
+                    }
                 }
                 if (l > 0 && t > 0 && r < w - 1 && b < h - 1 && size >= 4)
                     glyphs.add(new int[] {l + left, t + top, r + left, b + top, size});

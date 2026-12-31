@@ -154,4 +154,26 @@ public class SegnoFragmentInkTest {
         assertFalse(match());
         assertArrayEquals(before, gray);
     }
+
+    @Test public void clippedCornersDoNotConnectAcrossRows() {
+        for (int x : new int[] {0, 23}) for (int y : new int[] {0, 23}) {
+            byte[] page = new byte[24 * 24];
+            Arrays.fill(page, (byte) 255);
+            for (int i = 0; i < 24; i++) {
+                page[i * 24 + x] = 65;
+                page[y * 24 + i] = (byte) 140;
+            }
+            assertFalse(SegnoFragmentInk.matches(page, 24, 24, x, y, x, y, 10));
+        }
+    }
+
+    @Test public void lastContrastPassCanJoinDarkTerminals() {
+        body(true);
+        for (int i = 0; i < gray.length; i++) if (gray[i] == 0) gray[i] = (byte) 140;
+        dot(99, 108);
+        dot(128, 102);
+        byte[] before = gray.clone();
+        assertTrue(match());
+        assertArrayEquals(before, gray);
+    }
 }

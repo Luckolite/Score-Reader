@@ -223,4 +223,70 @@ public class NavigationSegnoGlyphsTest {
         Arrays.fill(source, 80 * W, 125 * W, (byte) 255);
         assertTrue(NavigationSegnoGlyphs.detect(gray, source, W, H, displaced).isEmpty());
     }
+
+    private void closeBody() {
+        // Two curled terminals, a crossed diagonal, and paper before the first rule.
+        line(109, 95, 112, 96);
+        line(112, 96, 111, 92);
+        line(111, 92, 107, 90);
+        line(107, 90, 101, 92);
+        line(101, 92, 99, 98);
+        line(99, 98, 102, 103);
+        line(102, 103, 113, 108);
+        dot(110, 94);
+        line(124, 88, 113, 108);
+        for (int y = 85; y <= 108; y++) for (int x = 95; x <= 130; x++)
+            if (gray[y * W + x] == 0) gray[(216 - y) * W + 226 - x] = 0;
+        for (int y = 134; y <= 194; y += 15) line(40, y, 185, y);
+    }
+
+    private List<ScoreNavigationDetector.Glyph> closeMarks(byte[] source) {
+        return NavigationSegnoGlyphs.detect(gray, source, W, H,
+                List.of(new PlayingTechniqueDetector.Staff(134, 194, 15, 0, 1)));
+    }
+
+    @Test public void engravedTerminalsCloseToMeasuredRulesOwnTheDestination() {
+        closeBody();
+        assertEquals(1, closeMarks(gray.clone()).size());
+        assertTrue(closeMarks(null).isEmpty());
+        byte[] absent = gray.clone();
+        Arrays.fill(absent, 130 * W, 202 * W, (byte) 255);
+        assertTrue(closeMarks(absent).isEmpty());
+        Arrays.fill(absent, (byte) 255);
+        assertTrue(closeMarks(absent).isEmpty());
+    }
+
+    @Test public void ruleAdjacentFragmentCannotBorrowASecondCurlOrCrossing() {
+        closeBody();
+        byte[] source = gray.clone();
+        Arrays.fill(source, 88 * W, 101 * W, (byte) 255);
+        assertTrue(closeMarks(source).isEmpty());
+        source = gray.clone();
+        for (int y = 86; y <= 100; y++)
+            Arrays.fill(source, y * W + 116, y * W + 129, (byte) 255);
+        assertTrue(closeMarks(source).isEmpty());
+        dot(126, 103);
+        assertTrue(closeMarks(gray.clone()).isEmpty());
+    }
+
+    @Test public void displacedFrameFollowsOnlyTheMeasuredStaff() {
+        closeBody();
+        var displaced = List.of(new PlayingTechniqueDetector.Staff(146, 206, 15, 0, 1));
+        byte[] frame = Arrays.copyOf(gray, 300 * W);
+        Arrays.fill(frame, gray.length, frame.length, (byte) 255);
+        assertEquals(1, NavigationSegnoGlyphs.detect(frame, frame.clone(), W, 300, displaced).size());
+        byte[] absent = frame.clone();
+        Arrays.fill(absent, 130 * W, 202 * W, (byte) 255);
+        assertTrue(NavigationSegnoGlyphs.detect(frame, absent, W, 300, displaced).isEmpty());
+    }
+
+    @Test public void roundedNominalMarginsDoNotReplaceMeasuredClearance() {
+        closeBody();
+        byte[] frame = Arrays.copyOf(gray, 300 * W);
+        Arrays.fill(frame, gray.length, frame.length, (byte) 255);
+        var tilted = List.of(new PlayingTechniqueDetector.Staff(121, 181, 15, 0, 1));
+        assertEquals(1, NavigationSegnoGlyphs.detect(frame, frame.clone(), W, 300, tilted).size());
+        for (int y = 133; y < 300; y++) Arrays.fill(frame, y * W, (y + 1) * W, (byte) 255);
+        assertTrue(NavigationSegnoGlyphs.detect(frame, frame.clone(), W, 300, tilted).isEmpty());
+    }
 }
