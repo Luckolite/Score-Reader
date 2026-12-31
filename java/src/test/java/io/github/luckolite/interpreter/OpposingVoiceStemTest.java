@@ -70,4 +70,64 @@ public class OpposingVoiceStemTest {
         stem(lower);
         assertArrayEquals(before, gray);
     }
+
+    @Test public void outsideShaftsMustBothEndInBareTips() throws Exception {
+        Arrays.fill(gray, (byte)255);
+        var make = type.getDeclaredConstructors()[0];
+        make.setAccessible(true);
+        var top = make.newInstance(260, 90, 110, 68, 84, 100f, 76f);
+        var bottom = make.newInstance(260, 90, 110, 148, 164, 100f, 156f);
+        var staff = new OmrScoreInterpreter.Staff(100,164,16);
+        staff.count = 1;
+        shaft(109,40,76);
+        shaft(91,156,189);
+        var refine = OmrScoreInterpreter.class.getDeclaredMethod("refineStemBeams",
+                int.class, boolean.class, staff.getClass(), staff.getClass(), int.class, boolean.class,
+                byte[].class, byte[].class, int.class, int.class, type, List.class, float.class);
+        refine.setAccessible(true);
+        var pair = List.of(top,bottom);
+        for (var target : pair) {
+            int beams = target == top ? 2 : 1;
+            assertEquals(0,refine.invoke(null,beams,false,staff,staff,0,false,gray,gray.clone(),
+                    w,h,target,pair,16f));
+            assertEquals(beams,refine.invoke(null,beams,false,staff,staff,0,false,gray,gray.clone(),
+                    w,h,target,List.of(target),16f));
+            for (int tip : new int[]{40,189}) {
+                byte[] flagged = gray.clone();
+                for (int y = tip-1; y <= tip+1; y++)
+                    Arrays.fill(flagged,y*w+88,y*w+122,(byte)20);
+                assertEquals(beams,refine.invoke(null,beams,false,staff,staff,0,false,gray,flagged,
+                        w,h,target,pair,16f));
+                assertEquals(beams,refine.invoke(null,beams,false,staff,staff,0,false,flagged,gray,
+                        w,h,target,pair,16f));
+            }
+        }
+    }
+
+    @Test public void aTieEndNeedsASeparateBareShaftAndContinuousIncomingArc() throws Exception {
+        Arrays.fill(gray,(byte)255);
+        var make = type.getDeclaredConstructors()[0];
+        make.setAccessible(true);
+        var cap = make.newInstance(106,89,102,53,66,96f,60f);
+        var body = make.newInstance(304,89,111,68,84,100f,76f);
+        var staff = new OmrScoreInterpreter.Staff(100,164,16);
+        staff.count = 1;
+        shaft(109,40,76);
+        var check = OmrScoreInterpreter.class.getDeclaredMethod("tieEndAboveOval",
+                byte[].class, byte[].class, int.class, int.class, List.class, staff.getClass());
+        check.setAccessible(true);
+        var parts = List.of(cap,body);
+        byte[] noTie = gray.clone();
+        for (int x = 56; x <= 95; x++) {
+            int y = 60-Math.round(.24f*(83-x));
+            for (int r = y-1; r <= y+1; r++) gray[r*w+x] = 20;
+        }
+        assertEquals(true,check.invoke(null,gray,gray.clone(),w,h,parts,staff));
+        assertEquals(false,check.invoke(null,gray,noTie,w,h,parts,staff));
+        assertEquals(false,check.invoke(null,noTie,gray,w,h,parts,staff));
+        var chord = make.newInstance(248,89,111,53,67,100f,60f);
+        assertEquals(false,check.invoke(null,gray,gray.clone(),w,h,List.of(chord,body),staff));
+        Arrays.fill(gray,40*w+95,40*w+122,(byte)20);
+        assertEquals(false,check.invoke(null,gray,gray.clone(),w,h,parts,staff));
+    }
 }

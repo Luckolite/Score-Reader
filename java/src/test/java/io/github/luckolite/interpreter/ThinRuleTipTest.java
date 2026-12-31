@@ -106,4 +106,18 @@ public class ThinRuleTipTest {
         mark(ink, X + 1, X + 37, Y - 3, Y + 3);
         assertFalse(OmrScoreInterpreter.thinRuleTip(ink, W, H, X, Y, GAP, 104, true));
     }
+
+    @Test public void soloTopSpaceMayRejectOnlyAnUnconfirmedSingleRail() {
+        assertTrue(OmrScoreInterpreter.lowerRuleCandidate(1,0,7,1,false));
+        assertFalse(OmrScoreInterpreter.lowerRuleCandidate(1,0,7,1,true));
+        assertFalse(OmrScoreInterpreter.lowerRuleCandidate(1,0,7,2,false));
+        assertFalse(OmrScoreInterpreter.lowerRuleCandidate(1,0,8,1,false));
+        assertFalse(OmrScoreInterpreter.lowerRuleCandidate(2,0,7,1,false));
+        assertTrue(OmrScoreInterpreter.lowerRuleCandidate(2,1,7,2,true));
+        byte[] ink = staff(155,-.04f);
+        mark(ink,X-2,X+19,Y-60,Y-50);
+        assertTrue(bare(ink));
+        mark(ink,X+1,X+34,Y-4,Y+3);
+        assertFalse(bare(ink));
+    }
 }

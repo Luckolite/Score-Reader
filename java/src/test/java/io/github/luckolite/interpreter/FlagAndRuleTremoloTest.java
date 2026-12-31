@@ -131,4 +131,21 @@ public final class FlagAndRuleTremoloTest {
             Arrays.fill(raw, row * W, row * W + 58, (byte) 255);
         assertFalse(printedBands(raw, 45, true, 3));
     }
+
+    @Test public void highDownstemNeedsTheMatchingLedgerOrTopStaffRule() {
+        int w = 200, h = 216, g = 16, x = 90, y = 49;
+        byte[] a = new byte[w*h];
+        Arrays.fill(a,(byte) 240);
+        for (int row = 97; row <= 161; row += g)
+            for (int j = -1; j <= 1; j++) Arrays.fill(a,(row+j)*w+10,(row+j)*w+190,(byte) 30);
+        for (int row = y; row < 97; row += g)
+            for (int j = -1; j <= 1; j++) Arrays.fill(a,(row+j)*w+x-15,(row+j)*w+x+16,(byte) 30);
+        for (int j = y; j <= 126; j++) a[j*w+x-8] = 30;
+        assertTrue(OmrScoreInterpreter.upperRuleStroke(a,w,h,x,y,161,g,81));
+        assertTrue(OmrScoreInterpreter.upperRuleStroke(a,w,h,x,y,161,g,97));
+        assertFalse(OmrScoreInterpreter.upperRuleStroke(a,w,h,x,y,161,g,90));
+        for (int j = 80; j <= 82; j++) Arrays.fill(a,j*w+x-15,j*w+x+16,(byte) 240);
+        for (int u=-15;u<=15;u++) a[(81-Math.round(.36f*u))*w+x+u]=30;
+        assertFalse(OmrScoreInterpreter.upperRuleStroke(a,w,h,x,y,161,g,81));
+    }
 }

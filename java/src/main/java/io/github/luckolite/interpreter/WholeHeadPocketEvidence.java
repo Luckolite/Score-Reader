@@ -388,11 +388,21 @@ final class WholeHeadPocketEvidence {
     // threshold. Require a continuous ledger and relative contrast in both
     // enclosed diagonal openings on each independent plane.
     static boolean shadedLedgerHalf(byte[] gray, byte[] raw, int w, int h, float cx, float cy, float g) {
+        return shadedLedgerHalf(gray, raw, w, h, cx, cy, g, false);
+    }
+
+    static boolean dimLedgerHalf(byte[] gray, byte[] raw, int w, int h, float cx, float cy, float g) {
+        return shadedLedgerHalf(gray, raw, w, h, cx, cy, g, true);
+    }
+
+    private static boolean shadedLedgerHalf(byte[] gray, byte[] raw, int w, int h,
+            float cx, float cy, float g, boolean dim) {
         if (gray == null || raw == null || gray == raw || gray.length != (long) w * h
                 || raw.length != gray.length || !(g >= 10 && g <= 25 && cx >= 2*g && cx + 2*g < w
                 && cy > 2*g && cy + 2*g < h)) return false;
         int x = Math.round(cx), y = Math.round(cy);
-        if (!aperture(gray, raw, w, x, y, g, 1, true) || !aperture(gray, raw, w, x, y, g, -1, true))
+        if (!aperture(gray, raw, w, x, y, g, 1, true, dim)
+                || !aperture(gray, raw, w, x, y, g, -1, true, dim))
             return false;
         int reach = Math.round(.86f * g);
         for (int dy = -1; dy <= 1; dy++) {
@@ -409,15 +419,18 @@ final class WholeHeadPocketEvidence {
     }
 
     private static boolean aperture(byte[] gray, byte[] raw, int w, int x, int y, float g, int side) {
-        return aperture(gray, raw, w, x, y, g, side, false);
+        return aperture(gray, raw, w, x, y, g, side, false, false);
     }
 
-    private static boolean aperture(byte[] gray, byte[] raw, int w, int x, int y, float g, int side, boolean shaded) {
+    private static boolean aperture(byte[] gray, byte[] raw, int w, int x, int y, float g, int side,
+            boolean shaded, boolean dim) {
+        int preparedFloor = dim ? (side > 0 ? 130 : 72) : 110;
+        int rawFloor = dim ? (side > 0 ? 110 : 85) : 58;
         int radius = Math.round((shaded ? .38f : .36f) * g);
         for (int dy = Math.round(.16f*g); dy <= .48f*g; dy++)
             for (int dx = Math.round(.14f*g); dx <= .54f*g; dx++) {
                 int at = (y-side*dy)*w + x + side*dx;
-                if (shaded ? (gray[at]&255) < 110 || (raw[at]&255) < 58
+                if (shaded ? (gray[at]&255) < preparedFloor || (raw[at]&255) < rawFloor
                         : (gray[at]&255) < 48 || (raw[at]&255) < 85
                         || Math.max(gray[at]&255,raw[at]&255) < (side > 0 ? 154 : 88)) continue;
                 int count = 0;

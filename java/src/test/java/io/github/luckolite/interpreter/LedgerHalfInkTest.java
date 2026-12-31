@@ -56,4 +56,23 @@ public class LedgerHalfInkTest {
         Arrays.fill(ink, 158 * W + 50, 158 * W + 56, (byte) 20);
         assertFalse(OmrScoreInterpreter.clearDownstemFlank(ink, W, H, 50, 160, 20));
     }
+
+    @Test public void dimSplitOvalRequiresBothEnclosuresAndAnUnbrokenLedger() {
+        Arrays.fill(ink, (byte) 225);
+        for (int row = 40; row <= 60; row++)
+            Arrays.fill(ink, row*W+69, row*W+92, (byte) 20);
+        byte[] raw = ink.clone();
+        int upper = 46*W+84, lower = 54*W+76;
+        ink[upper] = (byte) 140;
+        raw[upper] = 120;
+        ink[lower] = 84;
+        raw[lower] = 95;
+        assertFalse(WholeHeadPocketEvidence.dimLedgerHalf(ink, raw, W, H, 80, 50, 15));
+        for (byte[] raster : new byte[][]{ink, raw})
+            Arrays.fill(raster, 50*W+65, 50*W+96, (byte) 20);
+        assertTrue(WholeHeadPocketEvidence.dimLedgerHalf(ink, raw, W, H, 80, 50, 15));
+        raw[lower] = 20;
+        assertFalse(WholeHeadPocketEvidence.dimLedgerHalf(ink, raw, W, H, 80, 50, 15));
+        assertFalse(WholeHeadPocketEvidence.dimLedgerHalf(ink, ink, W, H, 80, 50, 15));
+    }
 }
