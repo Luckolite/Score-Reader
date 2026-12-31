@@ -1814,6 +1814,50 @@
     }
   },
   "files": {
+    "ThreeEighthPickupTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings.",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ThreeEighthPickupTest.java",
+      "source_sha256": "0bb2595fd16470e8c8d38e4066f2a8368ff0e039819babb0621a9f6c7632982c",
+      "source_normalized_sha256": "0bb2595fd16470e8c8d38e4066f2a8368ff0e039819babb0621a9f6c7632982c",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ThreeEighthPickupTest.java",
+      "standalone_sha256": "eb4dff2c2c90a20637fd9779f67847fadf0009f37ae642132efa0476b9f61202",
+      "standalone_normalized_sha256": "eb4dff2c2c90a20637fd9779f67847fadf0009f37ae642132efa0476b9f61202"
+    },
+    "OpeningPostTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings.",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningPostTest.java",
+      "source_sha256": "8ca883e5c4f23e2bffcee799ec628d7d9ce1389d3235506773e69e801cd702bd",
+      "source_normalized_sha256": "8ca883e5c4f23e2bffcee799ec628d7d9ce1389d3235506773e69e801cd702bd",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningPostTest.java",
+      "standalone_sha256": "f4a8e381e7b781aca2676e00d0d89d9855e6eee0818afa6a163aacb732d6559b",
+      "standalone_normalized_sha256": "f4a8e381e7b781aca2676e00d0d89d9855e6eee0818afa6a163aacb732d6559b"
+    },
+    "EndingPhraseTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings.",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/EndingPhraseTest.java",
+      "source_sha256": "e9551c9c4673bf9be5011bd6114d2d9f48aac53e57435b2ca42efed69fb77868",
+      "source_normalized_sha256": "e9551c9c4673bf9be5011bd6114d2d9f48aac53e57435b2ca42efed69fb77868",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EndingPhraseTest.java",
+      "standalone_sha256": "79025d2f5dc1214f2391949ce5aea489617e72e1cf99f69b4e2c8fcc062f1cec",
+      "standalone_normalized_sha256": "79025d2f5dc1214f2391949ce5aea489617e72e1cf99f69b4e2c8fcc062f1cec"
+    },
+    "AlignedOpeningHeadsTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings.",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedOpeningHeadsTest.java",
+      "source_sha256": "0f27cff8614535549525f2e1204bdacd1b2b9b9af14c902e5705f5dd1d7c294a",
+      "source_normalized_sha256": "0f27cff8614535549525f2e1204bdacd1b2b9b9af14c902e5705f5dd1d7c294a",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AlignedOpeningHeadsTest.java",
+      "standalone_sha256": "7358debf345e2230565a6a18adbc0db2fc68358098c93d033a095ba0df10839d",
+      "standalone_normalized_sha256": "7358debf345e2230565a6a18adbc0db2fc68358098c93d033a095ba0df10839d"
+    },
     "OpposedPickupTest.java": {
       "license": "Apache-2.0",
       "review_note": "Validate intervening pickups against accompaniment, verify complementary spans and retain printed rests on their own voice.",
@@ -11930,13 +11974,13 @@
         "standalone_lf_sha256": "eb03c7b77d6f48f31a0d6281a8ec89dcec114bace3aedf3a12f7651d573ed40c",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "e67cefc3bbaf7e63e3a6d510bfb89cfdd145a5da602118f08a37daf2810a8ca1",
+      "source_sha256": "3e359314798d839239b516bc3b48a1eda61fdeb990e93e5725fb595e2036d6eb",
       "terminal_beam_review": "Reviewed app 181244783. Matched terminal beam and divider checks on paired staves with synthetic regression controls.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
-      "source_normalized_sha256": "e67cefc3bbaf7e63e3a6d510bfb89cfdd145a5da602118f08a37daf2810a8ca1",
+      "source_normalized_sha256": "3e359314798d839239b516bc3b48a1eda61fdeb990e93e5725fb595e2036d6eb",
       "review_note": "Both decoders confirm a hidden left rail start in the camera pair only with uninterrupted original staves, visible interline spaces, a complete spanning rule and no intervening head labels. Preserve all other edge and internal divider requirements.",
-      "standalone_sha256": "f5d26534015631c9a3cb40b4eca33d048ff89d613db719d29276f8ce2709e65b",
-      "reviewed_app_commit": "751038d61453a89002c295a3d517567876632316",
+      "standalone_sha256": "d0f42adf879cfa9ccb5f5ffb9461c343b4b3624487486d84b03f2241d54ed0a5",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
       "scoped_reviewed_app_commit": "42d22548ca96afabb2f35a4a6488dbcbe316a63c",
       "reviewed_app_base_commit": "42a4f42769d275ea7fea042cc9dafab062c5fc17",
       "license": "Apache-2.0",
@@ -11955,7 +11999,7 @@
         "rollout": "Cumulative matched rollout deferred during active goal; released recognition116 predates repair."
       },
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "f5d26534015631c9a3cb40b4eca33d048ff89d613db719d29276f8ce2709e65b",
+      "standalone_normalized_sha256": "d0f42adf879cfa9ccb5f5ffb9461c343b4b3624487486d84b03f2241d54ed0a5",
       "current_source_review": "Reviewed new 2/4 counter geometry and both production callers. Standalone retains equivalent bounded early termination for the previous shaded bar connector and unchanged ordering in bar-axis reconciliation.",
       "owned_head_bar_review": "A full common bar may contact a complete independently stemmed head. Every excessive branch member must be exact validated head ink or a full common axis; unchanged width, paper, body, shaft and negative guards. Original procedural tests only.",
       "app_optimization_port_review": "Reuses bounded page geometry and labels in existing recognition stages.",
@@ -12055,7 +12099,7 @@
       "local_rest_review": "Check local staff geometry at opening rests and shared beam evidence across dyads.",
       "interior_chord_review": "Check local staff curvature, chord separation, beam ownership, detached dots and rest evidence.",
       "opening_frame_review": "Require five staff rules and both ink planes at a closing stroke before rejecting an unruled margin shadow.",
-      "solo_geometry_and_rhythm_review": "Separate finite repeated dividers from attached ledger stems and exclude validated signatures between adjacent repeat rules from timed measures."
+      "solo_geometry_and_rhythm_review": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings."
     },
     "OmrScoreInterpreter.java": {
       "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches.",
@@ -12143,15 +12187,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "9f6ba3883d20d28b34bf01d2e407e86091ef26c397757c51d6d8c74a911485eb",
+      "source_sha256": "5b7ff2d5b964b1bbc4263e8a8538590df3d84cb50e6c7260b3b6617ef63e2971",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "9f6ba3883d20d28b34bf01d2e407e86091ef26c397757c51d6d8c74a911485eb",
+      "source_normalized_sha256": "5b7ff2d5b964b1bbc4263e8a8538590df3d84cb50e6c7260b3b6617ef63e2971",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "3603110059174f4a9142f380c5adaa98ccdb7f5f6b890901e1adec4a9d42cfb1",
+      "standalone_sha256": "93325ea4fdd95313b7dbf702e32f749df581087da657d35fc51dd8188dbbb838",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "321a1338d31e283d9caffcfd97e94d3e9d260538",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -12162,7 +12206,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "3603110059174f4a9142f380c5adaa98ccdb7f5f6b890901e1adec4a9d42cfb1",
+      "standalone_normalized_sha256": "93325ea4fdd95313b7dbf702e32f749df581087da657d35fc51dd8188dbbb838",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -12475,7 +12519,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Bind paired string captions to separate simultaneous voices and check expanded ledger spacing against the first printed line."
+      "solo_geometry_and_rhythm_review": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -12566,21 +12610,22 @@
     },
     "OpeningPickupContent.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpeningPickupContent.java",
-      "source_sha256": "93dc2699d069a28c71510d9ff7d88550c34c319a59cc396758a10afb1e274f2e",
-      "source_normalized_sha256": "ff0a82964d290098cc37513a52fb28bae310fd8ebf840dac3de39a65142dc8ce",
-      "standalone_sha256": "4f798cf219ce73ae3479e65a24c255ada6d2a61a1b61317d306048a1902da4af",
+      "source_sha256": "c01e3337c0435d314217517e3b2e1e11bc593617eacad59252b06fe9fe158d37",
+      "source_normalized_sha256": "c01e3337c0435d314217517e3b2e1e11bc593617eacad59252b06fe9fe158d37",
+      "standalone_sha256": "06c4b537c3bc06e16815537ecec64969c0c5f41265d217ca11cfcb3e9359a9f1",
       "license": "Apache-2.0",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of OpeningPickupContent.",
       "reviewed_app_base_commit": "c3c577b538ab868a63e554ef5c0164a7297e74c3",
       "reviewed_source_state": "committed-app-source",
       "scoped_reviewed_app_commit": "3fde83d8a0ba3dc9caa23ff3316adec1e7da712a",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/OpeningPickupContent.java",
-      "reviewed_app_commit": "ad98f5a1a895a76bbb9f2610a2d5bb3974de2e39",
-      "standalone_normalized_sha256": "c68b2dc9f2f48eda6894f57cacc8364dbbe4a0427881740c72bd74b0cbc30f95",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
+      "standalone_normalized_sha256": "06c4b537c3bc06e16815537ecec64969c0c5f41265d217ca11cfcb3e9359a9f1",
       "paired_printed_tuplet_pickup_review": "A narrow paired isolated eighth attack with two following occupied lanes supplies an anacrusis; paired rest-only compound openings use confirmed source meter.",
       "sequence43_review": "Reviewed corresponding optical and timing changes in both implementations of OpeningPickupContent.",
       "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of OpeningPickupContent.",
-      "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of OpeningPickupContent."
+      "sequence88_review": "Reviewed corresponding optical and timing changes in both implementations of OpeningPickupContent.",
+      "solo_geometry_and_rhythm_review": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings."
     },
     "OpeningWorkHeading.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/data/OpeningWorkHeading.java",
@@ -22363,13 +22408,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeasureHeaderEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeasureHeaderEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "cc073d9363c03d917ef890f8428ea7120c790991",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Share header and courtesy meter recognition evidence.",
-      "source_sha256": "3b9d36dff30a6263216fe55bf3a367282218b35428ae1adc50cfd019b3d35b1f",
-      "source_normalized_sha256": "3b9d36dff30a6263216fe55bf3a367282218b35428ae1adc50cfd019b3d35b1f",
-      "standalone_sha256": "14f1d619b16d22f4d774141f194b85c1a709fdaf7a21d40910e4b56a92024371",
-      "standalone_normalized_sha256": "14f1d619b16d22f4d774141f194b85c1a709fdaf7a21d40910e4b56a92024371"
+      "source_sha256": "c1f864728c12cfbcc91c73ff32755e622543ea7a3a9c0999acdc787bbf2a6dea",
+      "source_normalized_sha256": "c1f864728c12cfbcc91c73ff32755e622543ea7a3a9c0999acdc787bbf2a6dea",
+      "standalone_sha256": "3d61c1586d941d994a405dfe3a96a653ecc7164f470a3d6ea2ec875046cc6784",
+      "standalone_normalized_sha256": "3d61c1586d941d994a405dfe3a96a653ecc7164f470a3d6ea2ec875046cc6784",
+      "solo_geometry_and_rhythm_review": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings."
     },
     "StaffEndpointInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffEndpointInk.java",
@@ -24237,14 +24283,14 @@
     },
     "RepeatBarlineNoteAliases.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliases.java",
-      "source_sha256": "d4c14e80f5c9028fd5a75348857a96d8bb92b572c88c8d22fcb10b124ca9d33b",
-      "source_normalized_sha256": "d4c14e80f5c9028fd5a75348857a96d8bb92b572c88c8d22fcb10b124ca9d33b",
+      "source_sha256": "7d38f1740fa91a7fcec4cc046f5a13f9d84ef6b51f763e390c72ff9d5b24b85f",
+      "source_normalized_sha256": "7d38f1740fa91a7fcec4cc046f5a13f9d84ef6b51f763e390c72ff9d5b24b85f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatBarlineNoteAliases.java",
-      "standalone_sha256": "d308b27c32f9d4e3c64e25040059f88b62eaea5a5c100f3245fac159052c17c1",
-      "reviewed_app_commit": "99ab719bc02404d131ca9a8d362f813ce9e78a2f",
+      "standalone_sha256": "e823a815c0f4700a4d01ecc40a999591cb3af5ef300d95e69e631541cf231871",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
       "license": "Apache-2.0",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
-      "standalone_normalized_sha256": "d308b27c32f9d4e3c64e25040059f88b62eaea5a5c100f3245fac159052c17c1",
+      "standalone_normalized_sha256": "e823a815c0f4700a4d01ecc40a999591cb3af5ef300d95e69e631541cf231871",
       "reviewed_source_state": "committed-app-source",
       "terminal_rule_and_full_chord_review": "Require aligned paired terminal rules, raw and prepared ink continuity, and absence of a notehead shoulder.",
       "sequence34_review": "Reviewed corresponding optical and timing changes in both implementations of RepeatBarlineNoteAliases.",
@@ -24259,7 +24305,7 @@
       "printed_mask_review": "Test for paired repeat rails at system boundaries before assigning a head to either stroke.",
       "stroke_review": "Apply nearest-pixel rounding to the narrow divider alias bound.",
       "opening_frame_review": "Require the repeat stripe and both dots before rejecting a quarter rest on a closing wing.",
-      "solo_geometry_and_rhythm_review": "Verify barline ownership, ledger counter geometry, staff-rule crossings and visual rest evidence on both planes."
+      "solo_geometry_and_rhythm_review": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings."
     },
     "RepeatBarlineNoteAliasesTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatBarlineNoteAliasesTest.java",
@@ -25426,13 +25472,14 @@
     },
     "PrintedTripletTransitionSlurs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTripletTransitionSlurs.java",
-      "source_sha256": "8c9f959aca932949b873e6393f9d56391630fdf4428a49dae1d46d67b12558ba",
-      "source_normalized_sha256": "8c9f959aca932949b873e6393f9d56391630fdf4428a49dae1d46d67b12558ba",
+      "source_sha256": "3acfafb3636add98e84e451dc4ac5c93b4dddffce971ccb5af9f2c28adcd737e",
+      "source_normalized_sha256": "3acfafb3636add98e84e451dc4ac5c93b4dddffce971ccb5af9f2c28adcd737e",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTripletTransitionSlurs.java",
-      "standalone_sha256": "494c58438f9d6f69391b3bac1ff17132497eeab0939ccd3445c87b64151ff096",
-      "standalone_normalized_sha256": "494c58438f9d6f69391b3bac1ff17132497eeab0939ccd3445c87b64151ff096",
-      "reviewed_app_commit": "6ed3160cb1e3bf829953c4cb65fdf7e4e5a77eac",
-      "review_note": "Both apply the same rising bass phrase proof. Standalone retains its additional long phrase method."
+      "standalone_sha256": "651d26cdf5f8ce74cb33fcf370b066b991fdc2b9e916f49ac9f1a9e5c3d134a2",
+      "standalone_normalized_sha256": "651d26cdf5f8ce74cb33fcf370b066b991fdc2b9e916f49ac9f1a9e5c3d134a2",
+      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
+      "review_note": "Both apply the same rising bass phrase proof. Standalone retains its additional long phrase method.",
+      "solo_geometry_and_rhythm_review": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings."
     },
     "AccidentalFontRegressionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AccidentalFontRegressionTest.java",

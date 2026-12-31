@@ -11325,6 +11325,9 @@ final class OmrMeasurePostProcessor {
                                 Math.round(headTop),
                                 Math.round(headBottom),
                                 system.gap);
+                if (firstHead < 0 && system.members.size() > 1 && headerRight >= 0)
+                    firstHead = MeasureHeaderEvidence.alignedOpeningHeads(
+                            labels, width, height, rawLeft, headerLimit, system.members);
                 if (lastSystem && system.members.size() == 1 && firstHead >= 0)
                     firstHead = beforeOpeningClef(labels, gray, width, height, firstHead, rawLeft,
                             headerLimit, headerRight, Math.round(headTop), Math.round(headBottom),

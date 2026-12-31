@@ -6,6 +6,43 @@ import java.util.List;
 
 /** Complete silent bars veto a numbering-only pickup without guessing ambiguous contents. */
 final class OpeningPickupContent {
+    // Three independent eighth attacks on each of two staves and a literal
+    // eighth plus quarter rest on the third prove the same shortened clock.
+    private static boolean alignedThreeEighths(ScorePageInterpretation score) {
+        if (score.measures().size() < 3 || score.meterChanges().isEmpty()
+                || !score.meterChanges().get(0).equals(new ScoreMeterChange(0, 2, 4))) return false;
+        var first = score.measures().get(0);
+        var next = score.measures().get(1);
+        float width = first.right() - first.left();
+        if (first.cadenceQuarterBeats() != 0 || !WrittenThreeBeatSpans.sameRow(first, next)
+                || !(width > 0 && width < .85f * (next.right() - next.left()))) return false;
+        var gaps = score.rests().stream().filter(r -> r.measureIndex() == 0)
+                .sorted(java.util.Comparator.comparingDouble(ScoreRestEvent::positionInMeasure)).toList();
+        if (gaps.size() != 2 || gaps.get(0).durationBeats() != .5 || gaps.get(1).durationBeats() != 1) return false;
+        int silent = gaps.get(0).staffIndex();
+        for (var rest : gaps)
+            if (rest.staffCount() != 3 || rest.staffIndex() != silent || silent < 0 || silent >= 3
+                    || rest.kind() != ScoreRestEvent.Kind.LITERAL) return false;
+        var notes = score.notes().stream().filter(n -> n.measureIndex() == 0)
+                .sorted(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure)).toList();
+        if (notes.size() != 6) return false;
+        for (int i = 0; i < 6; i++) {
+            var n = notes.get(i);
+            if (n.staffCount() != 3 || n.staffIndex() < 0 || n.staffIndex() >= 3 || n.staffIndex() == silent
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.beamCount() != 1 || n.tupletDivisor() != 1 || n.augmentationDots() != 0 || n.crossStaffBeam()
+                    || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0 || n.tiedFromPrevious()
+                    || (n.boundaryTies() & 12) != 0 || ScoreNoteTiming.grace(n)) return false;
+            float x = n.positionInMeasure();
+            if (i < 4 && Math.abs(x - gaps.get(i / 2).positionInMeasure()) > .04f) return false;
+            if (i % 2 == 1 && (n.staffIndex() == notes.get(i - 1).staffIndex()
+                    || x - notes.get(i - 1).positionInMeasure() > .03f)) return false;
+            if (i >= 2 && x - notes.get(i - 2).positionInMeasure() < .15f) return false;
+        }
+        return ScoreOpeningDuration.provedQuarterBeats(score.withOpeningPickup(true), 2, 0) == 1.5;
+    }
+
+
     // A short pickup can have one attack or one eighth rest in each part.
     // A missed flag needs both the matching duration in every other part and a printed hook.
     private static ScorePageInterpretation ensemblePickup(ScorePageInterpretation score,
@@ -79,6 +116,10 @@ final class OpeningPickupContent {
                     || !downHook(ink, w, h, x, y, gap) || !downHook(raw, w, h, x, y, gap)) return score;
             notes.set(repair, note.withBeamAndStem(1, -1, 0));
         }
+        return completePickup(score, notes);
+    }
+
+    private static ScorePageInterpretation completePickup(ScorePageInterpretation score, List<ScoreNoteEvent> notes) {
         // Incoming tie shoulders cannot link to a prior page at the document opening.
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
@@ -145,7 +186,8 @@ final class OpeningPickupContent {
     static ScorePageInterpretation pairedChord(ScorePageInterpretation score, int page, byte[] ink, byte[] raw,
             int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
         if (page == 0 && !score.openingPickup() && score.firstMeasureNumber() <= 1 && staffs.size() >= 3)
-            return ensemblePickup(score, ink, raw, w, h, staffs);
+            return alignedThreeEighths(score) ? completePickup(score, new java.util.ArrayList<>(score.notes()))
+                    : ensemblePickup(score, ink, raw, w, h, staffs);
         if (page != 0 || score.openingPickup() || score.firstMeasureNumber() > 1 || staffs.size() != 2
                 || score.measures().size() < 3 || score.rests().isEmpty()) return score;
         var bar = score.measures().get(0);

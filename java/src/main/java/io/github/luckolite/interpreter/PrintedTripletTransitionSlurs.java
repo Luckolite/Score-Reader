@@ -15,6 +15,11 @@ final class PrintedTripletTransitionSlurs {
             byte[] labels, int width, int height) {
         score = TupletBracketSlurs.recover(score, page, raw, gray, labels, width, height);
         score = BracketCrossingPhrase.append(score, page, raw, gray, labels, width, height);
+        if (page >= 0 && width > 0 && height > 0 && raw != null && gray != null
+                && raw.length == (long) width * height && gray.length == raw.length) {
+            var marked = endingPhrase(score, raw, width, height);
+            score = marked == score && raw != gray ? endingPhrase(score, gray, width, height) : marked;
+        }
         long area = (long) width * height;
         if (page >= 0 && width > 0 && height > 0 && raw != null && gray != null
                 && raw.length == area && gray.length == raw.length)
@@ -422,5 +427,153 @@ final class PrintedTripletTransitionSlurs {
         int value = ink[p] & 255;
         return value < 175 && Math.min(ink[p - width * wing] & 255, ink[p + width * wing] & 255) > value + 18
                 && Math.max(ink[p - wing] & 255, ink[p + wing] & 255) > value + 18;
+    }
+
+    // A single bow can leave the last system of a repeat body and resume over
+    // each volta. Keep one balanced span in written order and both pieces of
+    // endpoint ink. The second hook never connects the two endings.
+    static ScorePageInterpretation endingPhrase(ScorePageInterpretation score,
+            byte[] ink, int width, int height) {
+        var directions = score.playbackDirections();
+        if (directions.size() < 4 || directions.size() > 256 || ink == null
+                || width <= 0 || height <= 0 || ink.length != (long) width * height) return score;
+        int budget = 12;
+        for (var first : directions) {
+            var d = first.details();
+            int m = first.measureBoundary();
+            if (first.kind() != ScorePlaybackDirection.Kind.ENDING || !d.passes().equals(List.of(1))
+                    || d.repeatGroupId().isBlank() || d.totalPlays() != 2 || d.quarterBeatOffset() != 0
+                    || m < 1 || m >= score.measures().size() - 1
+                    || !d.end().equals(java.util.Optional.of(new ScoreAnchor(m + 1, 0)))) continue;
+            var group = directions.stream().filter(x -> x.details().repeatGroupId().equals(d.repeatGroupId())).toList();
+            if (group.size() != 4 || group.stream().noneMatch(x ->
+                    x.kind() == ScorePlaybackDirection.Kind.REPEAT_START && x.measureBoundary() < m)
+                    || group.stream().noneMatch(x -> x.measureBoundary() == m + 1
+                            && x.kind() == ScorePlaybackDirection.Kind.REPEAT_END)
+                    || group.stream().noneMatch(x -> x.measureBoundary() == m + 1
+                            && x.kind() == ScorePlaybackDirection.Kind.ENDING
+                            && x.details().passes().equals(List.of(2)))) continue;
+            if (--budget < 0) break;
+            var body = score.measures().get(m - 1);
+            var a = score.measures().get(m);
+            var b = score.measures().get(m + 1);
+            if (body.bottom() >= a.top() || a.right() > b.left() || a.bottom() <= b.top() || b.bottom() <= a.top())
+                continue;
+            var notes = score.notes();
+            var source = score.slurSource();
+            if (source.noteOrigins().size() != notes.size()) return score;
+            var rows = List.of(new ArrayList<Integer>(), new ArrayList<Integer>(), new ArrayList<Integer>());
+            for (int i = 0; i < notes.size(); i++) {
+                int k = notes.get(i).measureIndex() - m + 1;
+                if (k >= 0 && k < 3) rows.get(k).add(i);
+            }
+            if (rows.stream().anyMatch(row -> row.size() < 2 || row.size() > 48)) continue;
+            for (var row : rows) row.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var tail = rows.get(0);
+            int i = tail.size() - 1;
+            while (i > 0 && notes.get(tail.get(i - 1)).staffStep() > notes.get(tail.get(i)).staffStep()) i--;
+            if (i == 0 || tail.size() - i < 4 || tail.size() - i > 10) continue;
+            var head = notes.get(tail.get(i));
+            var last = notes.get(tail.get(tail.size() - 1));
+            var one = notes.get(rows.get(1).get(0));
+            var two = notes.get(rows.get(2).get(0));
+            if (head.staffStep() - notes.get(tail.get(i - 1)).staffStep() < 4
+                    || head.staffStep() - last.staffStep() < 4 || last.staffStep() != one.staffStep() + 1
+                    || one.staffStep() != two.staffStep() || one.writtenAccidental() != two.writtenAccidental()
+                    || last.followingRestBeats() > 0 || one.leadingRestBeats() > 0 || two.leadingRestBeats() > 0
+                    || last.positionInMeasure() < .85f || one.positionInMeasure() > .13f || two.positionInMeasure() > .13f)
+                continue;
+            var phrase = new ArrayList<>(tail.subList(i, tail.size()));
+            phrase.add(rows.get(1).get(0));
+            phrase.add(rows.get(2).get(0));
+            if (phrase.stream().map(notes::get).anyMatch(n -> n.staffCount() != 1 || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || n.stemDirection() != -1 || n.beamCount() < 1
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.clefBottomDiatonic() != head.clefBottomDiatonic())) continue;
+            var start = source.noteOrigins().get(tail.get(i)).orElse(null);
+            var end = source.noteOrigins().get(rows.get(1).get(0)).orElse(null);
+            var second = source.noteOrigins().get(rows.get(2).get(0)).orElse(null);
+            if (start == null || end == null || second == null || start.pageIndex() != end.pageIndex()
+                    || end.pageIndex() != second.pageIndex() || start.noteIndex() >= end.noteIndex()
+                    || end.noteIndex() >= second.noteIndex()
+                    || java.util.stream.Stream.concat(source.spans().stream(), source.candidates().stream())
+                    .anyMatch(s -> s.start().equals(start) || s.end().equals(end) || s.end().equals(second))) continue;
+            int page = start.pageIndex();
+            var outgoing = outerBow(body, head, page, ink, width, height);
+            var firstHook = incomingHook(a, one, page, ink, width, height);
+            var secondHook = incomingHook(b, two, page, ink, width, height);
+            if (outgoing == null || firstHook == null || secondHook == null) continue;
+            var spans = new ArrayList<>(source.spans());
+            spans.add(new ScoreSlurPages.Span("printed-ending-phrase:" + page + ":" + start.noteIndex(),
+                    start, end, ScoreSlurSpan.Placement.ABOVE, ScoreSlurSpan.LineType.SOLID,
+                    List.of(outgoing, firstHook, secondHook)));
+            return score.withSlurSource(new ScoreSlurSource(spans, source.noteOrigins(), source.candidates()))
+                    .withClockContextSource(score.clockContextSource());
+        }
+        return score;
+    }
+
+    private static ScoreSlurSpan.ArcEvidence outerBow(MeasureRegion bar, ScoreNoteEvent first, int page,
+            byte[] ink, int width, int height) {
+        float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+        float x = (bar.left() + first.positionInMeasure() * (bar.right() - bar.left())) * width;
+        float y = first.pageY() * height, edge = bar.right() * width;
+        if (gap < 8 || gap > 36 || edge - x < 5 * gap || edge - x > 20 * gap
+                || x < 0 || edge >= width - .5f || y < 5 * gap || y >= height) return null;
+        var centers = new float[13];
+        for (int i = 0; i < centers.length; i++) {
+            int at = Math.round(x + (edge - x) * (.06f + .88f * i / 12));
+            int top = -1, bottom = -1;
+            for (int k = Math.round(y - 4.5f * gap); k <= Math.round(y - .65f * gap); k++)
+                if ((ink[k * width + at] & 255) <= 165) {
+                    if (top < 0) top = k;
+                    bottom = k;
+                }
+            if (top < 0 || bottom - top > .5f * gap) return null;
+            centers[i] = .5f * (top + bottom);
+        }
+        float bend = .5f * (centers[0] + centers[12]) - centers[6];
+        if (bend < .65f * gap || bend > 3 * gap || Math.abs(centers[0] - centers[12]) > .6f * gap) return null;
+        for (int i = 1; i < 12; i++) {
+            float t = i / 12f;
+            float predicted = centers[0] + t * (centers[12] - centers[0]) - 4 * t * (1 - t) * bend;
+            if (Math.abs(centers[i] - predicted) > .22f * gap) return null;
+        }
+        return new ScoreSlurSpan.ArcEvidence(page, (x + .06f * (edge - x)) / width, centers[0] / height,
+                (edge - .06f * (edge - x)) / width, centers[12] / height);
+    }
+
+    private static ScoreSlurSpan.ArcEvidence incomingHook(MeasureRegion bar, ScoreNoteEvent first, int page,
+            byte[] ink, int width, int height) {
+        float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+        float x = (bar.left() + first.positionInMeasure() * (bar.right() - bar.left())) * width;
+        float y = first.pageY() * height;
+        if (gap < 8 || gap > 36 || x < 4 * gap || x >= width - .5f || y < 3 * gap || y >= height) return null;
+        int right = -1, left = -1;
+        float firstY = 0, lastY = 0, crest = y;
+        for (int k = Math.round(x); k >= x - 3.7f * gap; k--) {
+            int top = -1, bottom = -1;
+            for (int j = Math.round(y - 1.96f * gap); j < y - .68f * gap; j++)
+                if ((ink[j * width + k] & 255) <= 148) {
+                    if (top < 0) top = j;
+                    bottom = j;
+                }
+            if (top < 0 || bottom - top < .14f * gap || bottom - top > .56f * gap) {
+                if (right >= 0) break;
+                continue;
+            }
+            float center = (top + bottom) * .5f;
+            if (right < 0) {
+                right = k;
+                lastY = center;
+            }
+            firstY = center;
+            left = k;
+            crest = Math.min(crest, center);
+        }
+        if (x - right > .8f * gap || right - left < .95f * gap || right - left > 3.25f * gap
+                || lastY - crest < .13f * gap || y - lastY > 1.6f * gap) return null;
+        return new ScoreSlurSpan.ArcEvidence(page, left / (float) width, firstY / height,
+                right / (float) width, lastY / height);
     }
 }

@@ -141,6 +141,31 @@ final class MeasureHeaderEvidence {
         return -1;
     }
 
+    /** Separate marks on different staves can look like a single tall clef in a system-wide scan. */
+    static int alignedOpeningHeads(byte[] labels, int width, int height, int left, int limit,
+            java.util.List<OmrMeasurePostProcessor.StaffRun> members) {
+        int[] positions = new int[members.size()];
+        int accepted = 0, priorBottom = -1;
+        for (var staff : members) {
+            float gap = staff.gap();
+            int from = left + Math.round(4.25f * gap);
+            if (gap < 4 || from >= limit) continue;
+            int top = Math.round(staff.top() - gap);
+            int bottom = Math.round(staff.bottom() + gap);
+            int x = firstHeaderHead(labels, width, height, from, limit, top, bottom, gap);
+            if (x < 0 || countLabel(labels, width, height, NOTEHEAD, x,
+                    x + Math.round(1.5f * gap), top, bottom) < gap * gap * .58f
+                    || countLabel(labels, width, height, CLEF_OR_KEY, left,
+                    x - Math.round(gap), top, bottom) < gap * gap * 1.5f) continue;
+            if (top <= priorBottom) continue;
+            for (int i = 0; i < accepted; i++)
+                if (Math.abs(x - positions[i]) <= .65f * gap) return Math.min(x, positions[i]);
+            positions[accepted++] = x;
+            priorBottom = bottom;
+        }
+        return -1;
+    }
+
     static int firstHeaderHead(
             byte[] labels,
             int width,

@@ -889,6 +889,16 @@ final class OmrScoreInterpreter {
                 }
                 int separation = right - left;
                 if (separation < 5 || separation > 64) continue;
+                heads.removeIf(head -> {
+                    if (head.centerX < left - 40 || head.centerX > right
+                            || head.centerY < prev.top() * height || head.centerY > prev.bottom() * height) return false;
+                    var owner = nearestHeadStaff(staffs, head.centerY);
+                    if (owner == null || owner.count < 3 || head.centerX < left - 1.3f * owner.gap) return false;
+                    var local = headerPrintedFrame(owner, head.centerX);
+                    return RepeatBarlineNoteAliases.forwardPost(gray, original, width, height,
+                            new PlayingTechniqueDetector.Staff(local.top, local.bottom, local.gap, owner.index, owner.count),
+                            head.minX, head.maxX, head.centerX, head.centerY);
+                });
                 heads.removeIf(head -> head.centerX >= left && head.centerX <= right + separation
                         && (RepeatBarlineNoteAliases.pairedRuleHead(
                                 terminalStaffs, next, gray, original, width, height,

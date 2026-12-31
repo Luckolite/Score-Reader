@@ -689,7 +689,52 @@ final class RepeatBarlineNoteAliases {
         return false;
     }
 
+    // A fragmented opening post can sit just left of the detected gutter.
+    // Allow a small fringe in the mask only when both planes independently
+    // show the heavy stroke, a clear shoulder, the thin stroke and both dots.
+    static boolean forwardPost(byte[] ink, byte[] raw, int w, int h, PlayingTechniqueDetector.Staff staff,
+            int left, int right, float cx, float cy) {
+        float gap = staff.gap();
+        if (ink == null || raw == null || ink == raw || ink.length != (long) w * h || raw.length != ink.length
+                || staff.count() < 3 || !(gap >= 8 && gap <= 30 && cy >= staff.top() && cy <= staff.bottom())
+                || left > cx || right < cx || right - left + 1 > gap) return false;
+        if (matchesPost(ink, raw, w, h, staff, left, right, cx, cy)) return true;
+        // A projected staff can drift slightly. Require the same shift for
+        // every stroke and both dots in both images.
+        float drift = .12f * gap;
+        return matchesPost(ink, raw, w, h, shiftedPost(staff, -drift), left, right, cx, cy)
+                || matchesPost(ink, raw, w, h, shiftedPost(staff, drift), left, right, cx, cy);
+    }
+
+    private static PlayingTechniqueDetector.Staff shiftedPost(PlayingTechniqueDetector.Staff staff, float drift) {
+        return new PlayingTechniqueDetector.Staff(staff.top() + drift, staff.bottom() + drift,
+                staff.gap(), staff.index(), staff.count());
+    }
+
+    private static boolean matchesPost(byte[] ink, byte[] raw, int w, int h, PlayingTechniqueDetector.Staff staff,
+            int left, int right, float cx, float cy) {
+        float gap = staff.gap();
+        for (int x = Math.round(cx) + 1; x <= cx + gap; x++) {
+            var a = openingRule(ink, w, h, x, cy, staff, 1.45f);
+            if (a == null || !insidePost(a.heavy(), left, right, cx, gap)) continue;
+            var b = openingRule(raw, w, h, x, cy, staff, 1.45f);
+            if (aligned(a, b, gap) && insidePost(b.heavy(), left, right, cx, gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean insidePost(Rule bar, int left, int right, float cx, float gap) {
+        return Math.abs(cx - bar.center()) <= .22f * gap && left >= bar.left() - .21f * gap
+                && right <= bar.right() + .21f * gap;
+    }
+
+
     private static Closing openingRule(byte[] image,int w,int h,int x,float y,PlayingTechniqueDetector.Staff staff) {
+        return openingRule(image, w, h, x, y, staff, 1.1f);
+    }
+
+    private static Closing openingRule(byte[] image, int w, int h, int x, float y,
+            PlayingTechniqueDetector.Staff staff, float dotReach) {
         float gap=staff.gap();
         int top=Math.round(staff.top()+.26f*gap),bottom=Math.round(staff.bottom()-.26f*gap);
         if (x<4*gap || x+3*gap>=w || top<0 || bottom>=h || ruleColumn(image,w,x,top,bottom)) return null;
@@ -704,7 +749,7 @@ final class RepeatBarlineNoteAliases {
         if (heavy.width()<.4f*gap || heavy.width()>.92f*gap || thin.width()>.35f*gap
                 || heavy.width()<1.7f*thin.width() || !noHeadShoulder(image,w,staff,heavy,y)
                 || !noHeadShoulder(image,w,staff,thin,y)) return null;
-        for (int col=Math.round(r+.5f*gap);col<=r+1.1f*gap;col++)
+        for (int col=Math.round(r+.5f*gap);col<=r+dotReach*gap;col++)
             if (repeatDot(image,w,h,staff,col,1.5f) && repeatDot(image,w,h,staff,col,2.5f)) return new Closing(thin,heavy);
         return null;
     }
