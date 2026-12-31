@@ -6,7 +6,7 @@ import java.util.*;
 
 /** Page-local agreement supplements, but never replaces, the generic glyph evidence. */
 final class PageTrillEvidence {
-    private record Sample(PortableNoteOrnaments.Bounds bounds, PortableOrnamentGlyphs glyph) {}
+    private record Sample(PortableNoteOrnaments.Bounds bounds, PortableOrnamentGlyphs glyph, byte[] crop) {}
 
     private final List<Sample> samples = new ArrayList<>();
     private final Set<PortableNoteOrnaments.Bounds> confirmed = new HashSet<>();
@@ -61,7 +61,7 @@ final class PageTrillEvidence {
                         best.width());
             var glyph = new PortableOrnamentGlyphs();
             glyph.add(crop, best.width(), best.height(), NoteOrnament.TRILL, false);
-            samples.add(new Sample(best, glyph));
+            samples.add(new Sample(best, glyph, crop));
         }
     }
 
@@ -95,9 +95,41 @@ final class PageTrillEvidence {
             // The same OCR hit seen in two crop passes is not independent evidence.
             if (sample.bounds.equals(box)) continue;
             if (query == null) query = new PortableOrnamentGlyphs.Query();
-            if (sample.glyph.match(gray, width, box, query).score() >= .82f && ++agreements >= 2)
+            if ((sample.glyph.match(gray, width, box, query).score() >= .82f
+                    || alignedInk(sample, gray, width, box)) && ++agreements >= 2)
                 return true;
         }
+        return false;
+    }
+
+    // A faint left-hand flourish on the t can fall outside the component.
+    // Compare same-scale ink at the r edge before stretching unequal crops.
+    private static boolean alignedInk(Sample sample, byte[] gray, int width,
+            PortableNoteOrnaments.Bounds box) {
+        int w = sample.bounds.width(), h = sample.bounds.height();
+        if (w < 10 || h < 12 || w > 64 || h > 64 || box.width() < w || box.width() > w * 1.30f
+                || Math.abs(box.height() - h) > 2 || box.width() == w && box.height() == h)
+            return false;
+        int n = w * h;
+        for (int y = box.bottom - h - 1; y <= box.bottom - h + 1; y++)
+            for (int x = box.right - w - 1; x <= box.right - w + 1; x++) {
+                if (x < 0 || x + w > width || y < 0 || y + h > gray.length / width) continue;
+                long a = 0, b = 0, aa = 0, bb = 0, ab = 0;
+                for (int row = 0; row < h; row++) {
+                    int origin = (y + row) * width + x;
+                    for (int col = 0; col < w; col++) {
+                        int p = gray[origin + col] & 255, q = sample.crop[row * w + col] & 255;
+                        a += p;
+                        b += q;
+                        aa += p * p;
+                        bb += q * q;
+                        ab += p * q;
+                    }
+                }
+                long varianceA = aa * n - a * a, varianceB = bb * n - b * b;
+                if (Math.min(varianceA, varianceB) > 900L * n * n
+                        && ab * n - a * b >= .90 * Math.sqrt((double) varianceA * varianceB)) return true;
+            }
         return false;
     }
 }

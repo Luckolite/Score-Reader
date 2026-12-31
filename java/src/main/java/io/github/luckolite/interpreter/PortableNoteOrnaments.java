@@ -436,7 +436,8 @@ final class PortableNoteOrnaments {
                     box.connectedTrillNeedsPeer || textTrills.contains(box) || repeatedTrills.confirmed(box)
                             ? new PortableOrnamentGlyphs.Match(NoteOrnament.TRILL, 1, 1)
                             : recognizer.match(gray, width, box, query);
-            if (!match.accepted() && repeatedTrills.recognizes(gray, width, box, match, query))
+            boolean repeated = !match.accepted() && repeatedTrills.recognizes(gray, width, box, match, query);
+            if (repeated)
                 match = new PortableOrnamentGlyphs.Match(NoteOrnament.TRILL, 1, 1);
             if (!match.accepted() && match.kind() == NoteOrnament.TRILL && match.score() > .25f) {
                 // In small italic print the r's terminal and the period can be tiny detached
@@ -468,7 +469,14 @@ final class PortableNoteOrnaments {
                 var s = staffs.get(n.staff);
                 // Ornament symbols belong above the staff, not in lyrics/dynamics below it.
                 float top = ornamentTop(s, tracks.get(n.staff), box.exactCenterX());
-                if (box.bottom > top + s.gap() * .1 || box.bottom < top - s.gap() * 5.5) continue;
+                if (box.bottom > top + s.gap() * .1) continue;
+                // A high ledger chord can put a trill outside the regular text band.
+                // Only extend directly above its head with corroborated page ink.
+                if (box.bottom < top - s.gap() * 5.5
+                        && (!(repeated || repeatedTrills.confirmed(box)) || n.staffStep < 13
+                                || box.bottom < top - s.gap() * 7
+                                || Math.abs(box.exactCenterX() - n.x) > .6f * n.gap
+                                || n.y - box.bottom > 3 * n.gap)) continue;
                 float dx = (box.exactCenterX() - n.x) / n.gap,
                         dy = (n.y - box.exactCenterY()) / n.gap;
                 boolean turn =

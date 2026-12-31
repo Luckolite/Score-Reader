@@ -212,4 +212,34 @@ public class PageTrillEvidenceTest {
                 Float.floatToRawIntBits(expected.margin()),
                 Float.floatToRawIntBits(actual.margin()));
     }
+
+    @Test public void faintLeadingFlourishKeepsTheSamePrintedScale() {
+        var extended = new PortableNoteOrnaments.Bounds(137, 20, 152, 36);
+        for (int y = 25; y <= 26; y++) Arrays.fill(page, y * W + 137, y * W + 140, (byte) 140);
+        assertTrue(evidence(words).recognizes(page, W, extended, weak));
+        assertFalse(evidence(List.of(words.get(0), words.get(0))).recognizes(page, W, extended, weak));
+        var oversized = new PortableNoteOrnaments.Bounds(130, 20, 152, 36);
+        assertFalse(evidence(words).recognizes(page, W, oversized, weak));
+        for (int y = 26; y < 36; y++) Arrays.fill(page, y * W + 149, y * W + 152, (byte) 255);
+        assertFalse(evidence(words).recognizes(page, W, extended, weak));
+    }
+
+    @Test public void aConfirmedHighTrillStaysOverItsLedgerHead() {
+        assertTrue(highTrill(146, 15, true));
+        assertFalse(highTrill(138, 15, true));
+        assertFalse(highTrill(146, 8, true));
+        assertFalse(highTrill(146, 15, false));
+    }
+
+    private boolean highTrill(int x, int step, boolean confirmed) {
+        var staff = new PlayingTechniqueDetector.Staff(95, 135, 10, 0, 1);
+        var note = new PortableNoteOrnaments.Anchor(x, 60, 10, 0, 0, -1, step);
+        int height = 150;
+        byte[] image = Arrays.copyOf(page, W * height);
+        Arrays.fill(image, page.length, image.length, (byte) 255);
+        var token = new PlayingTechniqueDetector.Word("tr", 140f / W, 20f / height, 152f / W, 36f / height);
+        return PortableNoteOrnaments.detect(recognizer, image, W, height, List.of(staff), List.of(note),
+                confirmed ? List.of(token) : List.of()).stream().anyMatch(
+                        mark -> NoteOrnament.type(mark.marks()) == NoteOrnament.TRILL);
+    }
 }
