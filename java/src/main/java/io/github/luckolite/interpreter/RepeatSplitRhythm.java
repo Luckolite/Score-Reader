@@ -32,7 +32,7 @@ final class RepeatSplitRhythm {
                 if (evidence.sourceId().startsWith(OPENING_WITNESS))
                     starts.computeIfAbsent(start.measureIndex(), ignored -> new ArrayList<>()).add(evidence);
         }
-        var spans = new HashMap<Integer, Double>();
+        var spans = new HashMap<>(SystemEntrance.entranceSpans(score, nominal));
         for (var end : score.playbackDirections()) {
             int boundary = end.measureBoundary();
             if (end.kind() != ScorePlaybackDirection.Kind.REPEAT_END || end.details().quarterBeatOffset() != 0

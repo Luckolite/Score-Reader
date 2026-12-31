@@ -774,6 +774,7 @@ final class PrintedBeamCompletion {
         score = unflaggedStacks(score, evidence);
         score = splitAttack(score, evidence, staffs);
         score = EnsembleBeamThickness.completeSingleRun(score,prepared,raw,width,height,staffs);
+        score = SystemEntrance.normalize(score, prepared, raw, width, height, staffs);
         if (staffs == null || staffs.size() != 2 && (prepared == raw || !alignedEnsemble(staffs))
                 || score.notes().size() > 1024 || score.rests().size() > 1024
                 || prepared == null || raw == null || width < 1 || height < 1

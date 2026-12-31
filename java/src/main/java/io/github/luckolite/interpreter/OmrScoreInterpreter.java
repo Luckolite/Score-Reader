@@ -7048,6 +7048,7 @@ final class OmrScoreInterpreter {
                             .withOpenStringTouch(n.openStringTouch()));
             clockFinalHeads.add(printed.head);
         }
+        restoreBassCounterstems(joined,voicedNotes,clockFinalHeads,labels,gray,voiceSource,width,height);
         var retainedPairs = retainedTremoloPairs(pairedProbe, pairedComponents, joined, width, height);
         retainStemlessOpeningHalfHeads(voicedNotes, joined, rests,
                 annotationGray == null ? gray : annotationGray, width, height);
@@ -37409,10 +37410,47 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    // Opposed voices a fourth apart can put a descending beam and the
+    // start of a tie beside an independent, short, bare upward stem.
+    private static boolean bareOpposedUpstem(byte[] gray, byte[] raw, int w, int h,
+            Component head, List<Component> heads, float gap) {
+        if (gray == raw || !sameRaster(gray,raw) || heads == null || !(gap >= 9 && gap <= 30)
+                || head.area < .65f*gap*gap) return false;
+        Component lower = null;
+        for (var peer : heads) {
+            if (peer == head || Math.abs(peer.centerX-head.centerX) > .35f*gap
+                    || peer.area < .65f*gap*gap || peer.centerY < head.centerY+1.32f*gap
+                    || peer.centerY > head.centerY+1.72f*gap) continue;
+            if (lower != null) return false;
+            lower = peer;
+        }
+        if (lower == null) return false;
+        int[] a = bareOpposedTips(gray,w,h,head,lower,gap);
+        if (a == null) return false;
+        int[] b = bareOpposedTips(raw,w,h,head,lower,gap);
+        return b != null && Math.abs(a[0]-b[0]) <= .18f*gap && Math.abs(a[1]-b[1]) <= .23f*gap;
+    }
+
+    private static int[] bareOpposedTips(byte[] ink, int w, int h, Component head, Component lower, float g) {
+        int[] up = directionalVoiceShaft(ink,w,h,head,g,-1,150,2f);
+        if (up == null || head.centerY-up[1] > 2.76f*g) return null;
+        int x = up[0], y = up[1], radius = Math.round(.68f*g), hub = Math.round(.22f*g);
+        if (x < radius || x+radius >= w || y < .25f*g) return null;
+        for (int row=y-Math.round(.18f*g); row<=y+.82f*g; row++)
+            for (int dx=-radius; dx<=radius; dx++)
+                if (Math.abs(dx)>hub && (ink[row*w+x+dx]&255)<128) return null;
+        int[] down = directionalVoiceShaft(ink,w,h,lower,g,1,150,2.25f);
+        return down != null && x-down[0] > .8f*g ? up : null;
+    }
+
+
     private static int refineStemBeams(int count, boolean unpitched, Staff staff, Staff rhythmStaff,
             int upperStep, boolean splitHalf, byte[] gray, byte[] raw, int w, int h,
             Component head, List<Component> heads, float gap) {
         if (unpitched || count == 0) return count;
+        if (count <= 2 && !splitHalf && staff.count == 2 && staff.index == 0
+                && Math.abs(head.centerY-staff.top) < 1.15f*gap
+                && bareOpposedUpstem(gray,raw,w,h,head,heads,gap)) return 0;
         if (count == 1 && staff.count <= 2 && staff.index == 0 && gray != raw
                 && Math.abs(staff.top - head.centerY - 3*gap) < .85f*gap) {
             // Quantize both planes together so a subpixel fit cannot move
@@ -93995,6 +94033,99 @@ final class OmrScoreInterpreter {
                 return dy > 0 ? up : down;
         }
         return null;
+    }
+
+    private static void restoreBassCounterstems(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            List<Component> heads, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (gray == raw || !sameRaster(gray, raw)) return;
+        var shared = new IdentityHashMap<Component,Boolean>();
+        for (int j = printed.size(); j < heads.size(); j++) shared.put(heads.get(j),true);
+        for (int i = 0; i < printed.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() < 2 || n.staffIndex()+1 != n.staffCount()
+                    || !regularDenseBeamHead(n) || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.articulations() != 0 || n.beamCount() > 1
+                    || n.beamCount() == 0 && n.unbeamedDurationBeats() != 1) continue;
+            var head = heads.get(i);
+            float g = printed.get(i).staffGap;
+            if (shared.containsKey(head) || !opposedBassInk(labels,gray,raw,w,h,
+                    Math.round(head.centerX),Math.round(head.centerY),g)) continue;
+            boolean conflict = false;
+            for (int side = -1; side <= 1; side += 2) {
+                for (int j = i+side; j >= 0 && j < printed.size(); j += side) {
+                    var other = notes.get(j);
+                    if (other.measureIndex() != n.measureIndex()) break;
+                    var z = heads.get(j);
+                    if (Math.abs(z.centerX-head.centerX) > g) break;
+                    if (other.staffIndex() == n.staffIndex()) conflict = true;
+                }
+            }
+            if (conflict) continue;
+            notes.set(i,n.withBeamAndStem(1,1,0));
+            notes.add(n.withBeamAndStem(0,-1,1));
+            heads.add(head);
+        }
+    }
+
+    // A beamed bass eighth may carry a second, bare downstem. On shaded paper
+    // a fixed threshold can join the faint stem to the page. Track both stems
+    // in a narrow corridor, requiring local contrast and independent mask ink.
+    static boolean opposedBassInk(byte[] labels, byte[] gray, byte[] raw, int w, int h, int x, int y, float g) {
+        if (labels==null || labels.length!=(long)w*h || gray==raw || !sameRaster(gray,raw)
+                || gray.length!=labels.length || !(g>=9 && g<=26 && x>=2*g && x+3*g<w && y>=8*g && y+5*g<h))
+            return false;
+        int reach=Math.round(.68f*g), axis=x-reach, radius=Math.round(.33f*g);
+        int top=y-Math.round(7*g), end=y+Math.round(4.3f*g);
+        int a=BeamInkThreshold.at(gray,w,h,x,top,end,g), b=BeamInkThreshold.at(raw,w,h,x,top,end,g);
+        for (int dir=1;dir>=-1;dir-=2) {
+            int count=0, marked=0, narrow=0, blank=0, branches=0;
+            int limit=dir>0?end-y:y-top;
+            for (int d=Math.round(.35f*g);d<=limit;d++) {
+                int p=(y+d*dir)*w+axis;
+                boolean dark=false, stem=false;
+                for (int i=p-radius;i<=p+radius;i++) {
+                    if ((gray[i]&255)>a || (raw[i]&255)>b) continue;
+                    dark=true;
+                    if (labels[i]==OmrMeasurePostProcessor.STEM_OR_REST) stem=true;
+                }
+                if (!dark) {
+                    if (++blank>.36f*g) break;
+                    continue;
+                }
+                blank=0;
+                count++;
+                if (stem) marked++;
+                int margin=Math.round(.48f*g);
+                if ((gray[p-margin]&255)>a && (gray[p+margin]&255)>a
+                        && (raw[p-margin]&255)>b && (raw[p+margin]&255)>b) narrow++;
+                if (dir>0 && d>g*.8f && (labels[p+margin]==OmrMeasurePostProcessor.SYMBOL
+                        || labels[p-margin]==OmrMeasurePostProcessor.SYMBOL)
+                        && ((gray[p-2*margin]&255)>a || (gray[p+2*margin]&255)>a)) branches++;
+            }
+            if (marked<.54f*count || narrow<.15f*count || branches>.44f*g) return false;
+            if (dir>0) {
+                if (count<1.8f*g || count>3.9f*g) return false;
+                axis=x+reach;
+            } else {
+                if (count<2.35f*g) return false;
+                int bands=0, run=0, offset=Math.round(.36f*g), stop=Math.round(1.65f*g);
+                for (int row=top;row<=y-2*g;row++) {
+                    int votes=0;
+                    for (int p=row*w+axis+offset;p<=row*w+axis+stop;p++)
+                        if (labels[p]==OmrMeasurePostProcessor.SYMBOL && (gray[p]&255)<a && (raw[p]&255)<b) votes++;
+                    if (votes>=.65f*(stop-offset+1)) run++;
+                    else {
+                        if (run>=.28f*g) {
+                            if (run>.98f*g || Math.abs(y-row+run-count)>.94f*g) return false;
+                            bands++;
+                        }
+                        run=0;
+                    }
+                }
+                return bands==1;
+            }
+        }
+        return false;
     }
 
     private static int[] directionalVoiceShaft(

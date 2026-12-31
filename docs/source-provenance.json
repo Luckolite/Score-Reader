@@ -1814,6 +1814,39 @@
     }
   },
   "files": {
+    "EntranceSplitRhythmTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure.",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/EntranceSplitRhythmTest.java",
+      "source_sha256": "d409aabb3737c6471f9c4eabd47a8b8c97d82fb487294d9cbec1fd2ca1f34d0b",
+      "source_normalized_sha256": "d409aabb3737c6471f9c4eabd47a8b8c97d82fb487294d9cbec1fd2ca1f34d0b",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EntranceSplitRhythmTest.java",
+      "standalone_sha256": "d3e87f97fb84b6e04e1798b381f52d27ced6420275064df62178b880afddfd25",
+      "standalone_normalized_sha256": "d3e87f97fb84b6e04e1798b381f52d27ced6420275064df62178b880afddfd25"
+    },
+    "SystemEntrance.java": {
+      "license": "Apache-2.0",
+      "review_note": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure.",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/SystemEntrance.java",
+      "source_sha256": "fb1d62de5bee9c13614625b963c6ebeb9375e57e4f682502bc6dc576b9ef65ab",
+      "source_normalized_sha256": "fb1d62de5bee9c13614625b963c6ebeb9375e57e4f682502bc6dc576b9ef65ab",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SystemEntrance.java",
+      "standalone_sha256": "9875f77825e596e7c71816cd5338fe0b221206f567389b85367594fe1ad5e06d",
+      "standalone_normalized_sha256": "9875f77825e596e7c71816cd5338fe0b221206f567389b85367594fe1ad5e06d"
+    },
+    "RepeatSplitRhythm.java": {
+      "license": "Apache-2.0",
+      "review_note": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure.",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/RepeatSplitRhythm.java",
+      "source_sha256": "255a409398bd0df14f373250cc5143b01a24eb85a3b1f14d9f7847f7cd24748a",
+      "source_normalized_sha256": "255a409398bd0df14f373250cc5143b01a24eb85a3b1f14d9f7847f7cd24748a",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RepeatSplitRhythm.java",
+      "standalone_sha256": "e9b4745800eda58ada94f87199192531b8caa6bccbab399ed90fa5b3d1579b99",
+      "standalone_normalized_sha256": "e9b4745800eda58ada94f87199192531b8caa6bccbab399ed90fa5b3d1579b99"
+    },
     "WideSingleBeamTipTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check ownership of detached staccatos beside chords and verify short connecting beams against their endpoint stems.",
@@ -1872,14 +1905,14 @@
     "OpposingVoiceStemTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check opposing stem tips, shaded hollow heads, tie endpoints and ledger crossings on both images before assigning the printed rhythm.",
-      "reviewed_app_commit": "6ad5c99dbb483cf602d420dc8d8b3feedf0b7d87",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpposingVoiceStemTest.java",
-      "source_sha256": "b7b3523d284e2f28d4acb4d3eb937a9a9e13f0eb3f87dc10f85bb8ec7cf1d90c",
-      "source_normalized_sha256": "b7b3523d284e2f28d4acb4d3eb937a9a9e13f0eb3f87dc10f85bb8ec7cf1d90c",
+      "source_sha256": "c932473224732c1e65c259c7704158b22a7b0c42b918ebdec2b2197d8255a81d",
+      "source_normalized_sha256": "c932473224732c1e65c259c7704158b22a7b0c42b918ebdec2b2197d8255a81d",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpposingVoiceStemTest.java",
-      "standalone_sha256": "ad4a424c0e6bfbe1a0fc33d707f77049f3006bda9a2120778645d560adda50d8",
-      "standalone_normalized_sha256": "ad4a424c0e6bfbe1a0fc33d707f77049f3006bda9a2120778645d560adda50d8",
-      "solo_geometry_and_rhythm_review": "Require local sign contours and staff positions before accepting crossed strokes."
+      "standalone_sha256": "c3a0c40c2d0a1e55d402bc01589b8d372a65028dd0e38be056e1e388e4f9ffae",
+      "standalone_normalized_sha256": "c3a0c40c2d0a1e55d402bc01589b8d372a65028dd0e38be056e1e388e4f9ffae",
+      "solo_geometry_and_rhythm_review": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure."
     },
     "SharpCrossbarInkTest.java": {
       "license": "Apache-2.0",
@@ -6206,14 +6239,14 @@
     },
     "CameraPaperBoundary.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CameraPaperBoundary.java",
-      "source_sha256": "9117a2bca6fd77637d102b4f00ea18ed9ff5e2db3fc6f9b5257c0e5cc5737a17",
-      "source_normalized_sha256": "9117a2bca6fd77637d102b4f00ea18ed9ff5e2db3fc6f9b5257c0e5cc5737a17",
+      "source_sha256": "7d0c8fcfcc99106071b6bcd65f8e39763301953a847f2f782b040b77924c1cdc",
+      "source_normalized_sha256": "7d0c8fcfcc99106071b6bcd65f8e39763301953a847f2f782b040b77924c1cdc",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CameraPaperBoundary.java",
-      "standalone_sha256": "a3b761a4ce1115d605faf7f196bafe99ce28ce4711509a2ef7d756f1753ea839",
-      "reviewed_app_commit": "7fbd48380b527d3525d3ba357700845e15e55561",
+      "standalone_sha256": "dbfe18aa338c4b8ce8d6396760d3b8b66f603b738444ada35cc05dc222c49888",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
       "license": "Apache-2.0",
       "review_note": "Four local border fits with both label and texture evidence distinguish fabric from paper.",
-      "standalone_normalized_sha256": "a3b761a4ce1115d605faf7f196bafe99ce28ce4711509a2ef7d756f1753ea839",
+      "standalone_normalized_sha256": "dbfe18aa338c4b8ce8d6396760d3b8b66f603b738444ada35cc05dc222c49888",
       "reviewed_source_state": "committed-app-source",
       "benchmark_review_note": "Equivalent after package declaration. Camera geometry and source-backed staff retention.",
       "parallel_interpreter_review": "Shared photographic score acceptance cutoffs, inlined into the original caller predicates.",
@@ -6222,23 +6255,25 @@
       "distant_header_review": "Same optional four-edge probe. Existing preview-only callers retain their original behavior.",
       "split_frame_band_review": "The complete Java sources match after package normalization. An empty pair of protrusions across the detected paper edges can request a reread of a populated system band, which must retain every interior head.",
       "photo_geometry_review": "The existing camera retry refines the two sampled flanks only when both have exterior detections and a measured dark to light transition.",
-      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters."
+      "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters.",
+      "solo_geometry_and_rhythm_review": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure."
     },
     "CameraPaperBoundaryTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CameraPaperBoundaryTest.java",
-      "source_sha256": "4f8867d6babd27b6801847049e12ec194c4aae7355c7fc415f0aabdf2e6b630f",
-      "source_normalized_sha256": "4f8867d6babd27b6801847049e12ec194c4aae7355c7fc415f0aabdf2e6b630f",
+      "source_sha256": "86f42b07c34654dfebafd9a3c39df53a162bda39a3ced5894acb1cd72aea319f",
+      "source_normalized_sha256": "86f42b07c34654dfebafd9a3c39df53a162bda39a3ced5894acb1cd72aea319f",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CameraPaperBoundaryTest.java",
-      "standalone_sha256": "f2054e96ccbc39447cf5045547402484320dd631cc0118214056eb68f88677ec",
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
+      "standalone_sha256": "3172c1e8229f567dca5b50be8272db0dcbcd1196ff0ff99edce174842e84de38",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
       "license": "Apache-2.0",
       "review_note": "Shared camera geometry and preservation proof. Android and Windows use their shared native stages, and standalone uses its decoder ingress.",
-      "standalone_normalized_sha256": "f2054e96ccbc39447cf5045547402484320dd631cc0118214056eb68f88677ec",
+      "standalone_normalized_sha256": "3172c1e8229f567dca5b50be8272db0dcbcd1196ff0ff99edce174842e84de38",
       "reviewed_source_state": "Committed, source-equivalent after package declaration.",
       "benchmark_review_note": "Original procedural camera staff retention regression shared by both runtimes.",
       "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
       "split_frame_band_review": "The complete Java sources match after package normalization. An empty pair of protrusions across the detected paper edges can request a reread of a populated system band, which must retain every interior head.",
-      "photo_geometry_review": "Paired synthetic regression for CameraPaperBoundaryTest."
+      "photo_geometry_review": "Paired synthetic regression for CameraPaperBoundaryTest.",
+      "solo_geometry_and_rhythm_review": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure."
     },
     "OwnedTertiaryBeamlets.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OwnedTertiaryBeamlets.java",
@@ -11601,15 +11636,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "a5fb42e56b871587eddfe72d6e56f42676fdb86614c086512db50872d7a88f65",
+      "source_sha256": "e4e63828824f6c304d2ea27c1524ad1d9cf28af8d7c1c2c0d254786a28394c85",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "a5fb42e56b871587eddfe72d6e56f42676fdb86614c086512db50872d7a88f65",
+      "source_normalized_sha256": "e4e63828824f6c304d2ea27c1524ad1d9cf28af8d7c1c2c0d254786a28394c85",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "72b31ed7c5a5571254c731da71164e416c01281df193dc5f142c496f76697978",
+      "standalone_sha256": "afefcc374d6a9cf9a320b2ada452e5f4dc163da499fe912d97b8601939ac53a6",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "6ad5c99dbb483cf602d420dc8d8b3feedf0b7d87",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11620,7 +11655,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "72b31ed7c5a5571254c731da71164e416c01281df193dc5f142c496f76697978",
+      "standalone_normalized_sha256": "afefcc374d6a9cf9a320b2ada452e5f4dc163da499fe912d97b8601939ac53a6",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11933,7 +11968,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Require local sign contours and staff positions before accepting crossed strokes."
+      "solo_geometry_and_rhythm_review": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -12623,13 +12658,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "3b6e49e85f4d199c071a47e972c85e861bc2cf85ebe2f349a416e29d56f61f01",
-      "source_normalized_sha256": "3b6e49e85f4d199c071a47e972c85e861bc2cf85ebe2f349a416e29d56f61f01",
+      "source_sha256": "bac5e513509cc8e3c57526c5dcbd9ea58d8e172253ccb14845068382ed4d4a15",
+      "source_normalized_sha256": "bac5e513509cc8e3c57526c5dcbd9ea58d8e172253ccb14845068382ed4d4a15",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "ea13217325536e22b901dbfe3094e2fe38333e7f0b997c95d94027e86439535d",
+      "standalone_sha256": "62df690b96feef6a734c8ca8ddf2cd0e580ec0ad2c85ccd4dcc93be199d3b999",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "fd0d1083335f77f793648a3010bdb3de19903005",
-      "standalone_normalized_sha256": "ea13217325536e22b901dbfe3094e2fe38333e7f0b997c95d94027e86439535d",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
+      "standalone_normalized_sha256": "62df690b96feef6a734c8ca8ddf2cd0e580ec0ad2c85ccd4dcc93be199d3b999",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -12646,7 +12681,8 @@
       "sequence93_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
       "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence.",
       "photo_geometry_review": "Both implementations retain optically connected dyads across corroborated literal rests.",
-      "opening_ink_review": "Verify projected staff ownership, inclined chord beams and bare ledger stems in paired rasters."
+      "opening_ink_review": "Verify projected staff ownership, inclined chord beams and bare ledger stems in paired rasters.",
+      "solo_geometry_and_rhythm_review": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -15741,17 +15777,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "70d7ad5497ea7eb40202a09c7a026832d241c0401e3f56a8d22f2bcf6e95cd96",
+      "source_sha256": "887c6c784f59db353da989ab5fa4f7dd200fd5e69a47ecb86fc95d84cb9a13ed",
       "review_note": "Both timing paths reuse verified rapid rails during a score timing session.",
-      "source_normalized_sha256": "70d7ad5497ea7eb40202a09c7a026832d241c0401e3f56a8d22f2bcf6e95cd96",
+      "source_normalized_sha256": "887c6c784f59db353da989ab5fa4f7dd200fd5e69a47ecb86fc95d84cb9a13ed",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "3383cc237f2be66ab0512df94f4f7992fb97a0379c0b0dac704e69c6c36de0b7",
-      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
+      "standalone_sha256": "c0c4e643aed5dce97e59b3cda81f7805c1efa934a6b4ccc84c4f8547b4343d9e",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "3383cc237f2be66ab0512df94f4f7992fb97a0379c0b0dac704e69c6c36de0b7",
+      "standalone_normalized_sha256": "c0c4e643aed5dce97e59b3cda81f7805c1efa934a6b4ccc84c4f8547b4343d9e",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -15793,7 +15829,7 @@
       "notation_review": "Resolve a shared chord onset from shaft contacts only with complete printed rest rhythm. Pass the page roster to system inset calibration.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
       "dense_stroke_review": "Check dense tremolo strokes, clipped rests and duration agreement across shared shafts.",
-      "solo_geometry_and_rhythm_review": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds."
+      "solo_geometry_and_rhythm_review": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -37007,11 +37043,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SheetMusicXml.java",
       "standalone_path": "src/sheet_music_recognition/_musicxml_voice_evidence.py",
       "license": "Apache-2.0",
-      "source_sha256": "0c80ac7cd246853891ea8083a70086bf931f531d20f74e56e6a20f8dd27e63f0",
-      "source_normalized_sha256": "0c80ac7cd246853891ea8083a70086bf931f531d20f74e56e6a20f8dd27e63f0",
+      "source_sha256": "000519b1ce52c6f4845ee60af97057c5df7f60c8c399e24da336782b0b3eb8ea",
+      "source_normalized_sha256": "000519b1ce52c6f4845ee60af97057c5df7f60c8c399e24da336782b0b3eb8ea",
       "standalone_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
       "standalone_normalized_sha256": "72dcc5e2de565bde8108d19192c748930a2665168f3b6846225a96e4601c957c",
-      "reviewed_app_commit": "ede191037e8d99fcfb179429af6fb08cac1ba63b",
+      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Retained two-staff MusicXML uses the playback written register for unknown pitched clefs and emits that effective display clef without touching source ownership. Standalone already writes from each typed event pitch with a distinct display-clef fallback.",
       "accuracy_review": "Collapsed treble export uses the playback register for unresolved pitched heads without asserting a source clef. Standalone already uses the retained typed event pitch. The paired XML writers reject disputed effective key or meter ownership for physical fragments of a joined bar, regardless of input order. Identical restatements and later independent owners stay valid. The voice-evidence module is unchanged.",
@@ -37028,7 +37064,8 @@
       "signature_dynamic_review": "Resolve piano dynamics by logical staff across roster changes and keep conflicting signature evidence independent per axis.",
       "continuing_interval_review": "Use the same continuing part for instrument changes when the upper row enters or leaves. The app projects numbered written transpositions. Reader projects intervals and staff-count-qualified owners before concert-key spelling and written transposition. Reader changes are in musicxml.py and part_pitch.py. The voice evidence adapter is unchanged.",
       "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display.",
-      "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries."
+      "system_return_review": "Use a full horizontal return with descending edges to recover system starts across tilted row overlaps. Project written breaks across exported parts and preserve label and meter boundaries.",
+      "solo_geometry_and_rhythm_review": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure."
     },
     "CompoundClosingExportTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompoundClosingExportTest.java",

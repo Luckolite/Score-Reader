@@ -1035,6 +1035,8 @@ public final class ScoreNoteTiming {
         if (sharedFlag != null) return sharedFlag.onset();
         if (target == null || notes == null || notes.isEmpty())
             return beatInMeasure(target, beatsPerMeasure);
+        if (beatsPerMeasure == .5f && SystemEntrance.entranceEighth(target)
+                && !grace(target) && measureNotes(target, notes).size() == 1) return 0;
         if (completeBarChord(target, notes, beatsPerMeasure)) return 0;
         TimingSession timing = SESSION.get();
         if (timing != null && beatsPerMeasure == 4 && !timing.dottedPickups.isEmpty()) {

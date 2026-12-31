@@ -47,6 +47,38 @@ public class OpposingVoiceStemTest {
         return (int[]) m.invoke(null, gray, w, h, head, 16f, List.of(upper, lower));
     }
 
+    @Test public void shadedOpposedShaftNeedsBareFootAndOneUpperBeam() {
+        byte[] map=new byte[w*h], a=new byte[w*h], b=new byte[w*h];
+        Arrays.fill(a,(byte) 240);
+        Arrays.fill(b,(byte) 141);
+        for (int y=47; y<=108; y++) {
+            int p=y*w+108;
+            a[p]=b[p]=35;
+            map[p]=OmrMeasurePostProcessor.STEM_OR_REST;
+        }
+        for (int y=108;y<=147;y++) {
+            int p=y*w+92;
+            a[p]=b[p]=35;
+            map[p]=OmrMeasurePostProcessor.STEM_OR_REST;
+        }
+        for (int x=108;x<=169;x++) for (int y=45;y<53;y++) {
+            int p=y*w+x;
+            a[p]=b[p]=35;
+            map[p]=OmrMeasurePostProcessor.SYMBOL;
+        }
+        assertTrue(OmrScoreInterpreter.opposedBassInk(map,a,b,w,h,100,108,12));
+        assertFalse(OmrScoreInterpreter.opposedBassInk(map,a,a,w,h,100,108,12));
+        byte[] missing=b.clone();
+        Arrays.fill(missing,124*w,145*w,(byte) 141);
+        assertFalse(OmrScoreInterpreter.opposedBassInk(map,a,missing,w,h,100,108,12));
+        for (int x=92;x<=120;x++) for(int y=140;y<=147;y++) {
+            int p=y*w+x;
+            a[p]=b[p]=35;
+            map[p]=OmrMeasurePostProcessor.SYMBOL;
+        }
+        assertFalse(OmrScoreInterpreter.opposedBassInk(map,a,b,w,h,100,108,12));
+    }
+
     @Test
     public void upperVoiceOwnsUpwardShaft() throws Exception {
         assertEquals(-1, stem(upper)[2]);
@@ -185,5 +217,26 @@ public class OpposingVoiceStemTest {
         assertTrue(OmrScoreInterpreter.bareCrossingEnd(labels,gray,raw,w,h,40,50,12));
         for (int y=42;y<50;y++) Arrays.fill(raw,y*w+40,y*w+64,(byte)40);
         assertFalse(OmrScoreInterpreter.bareCrossingEnd(labels,gray,raw,w,h,40,50,12));
+    }
+
+    @Test public void opposedFourthNeedsTheLowerStemAndBothBareUpperTips() throws Exception {
+        Arrays.fill(gray,(byte)255);
+        var make = type.getDeclaredConstructors()[0];
+        make.setAccessible(true);
+        var top = make.newInstance(260,90,110,68,84,100f,76f);
+        var bottom = make.newInstance(260,90,110,92,108,100f,100f);
+        var probe = OmrScoreInterpreter.class.getDeclaredMethod("bareOpposedUpstem",
+                byte[].class,byte[].class,int.class,int.class,type,List.class,float.class);
+        probe.setAccessible(true);
+        var pair = List.of(top,bottom);
+        shaft(109,38,76);
+        assertFalse((boolean)probe.invoke(null,gray,gray.clone(),w,h,top,pair,16f));
+        shaft(91,100,152);
+        assertTrue((boolean)probe.invoke(null,gray,gray.clone(),w,h,top,pair,16f));
+        assertFalse((boolean)probe.invoke(null,gray,gray,w,h,top,pair,16f));
+        byte[] flagged=gray.clone();
+        for (int y=38;y<=51;y++) flagged[y*w+109+(y-38)/2]=0;
+        assertFalse((boolean)probe.invoke(null,gray,flagged,w,h,top,pair,16f));
+        assertFalse((boolean)probe.invoke(null,flagged,gray,w,h,top,pair,16f));
     }
 }

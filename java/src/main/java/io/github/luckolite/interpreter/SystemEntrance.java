@@ -1,0 +1,252 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.IntToDoubleFunction;
+
+/** Complementary partial bars when a new staff enters above an accompaniment. */
+final class SystemEntrance {
+    private SystemEntrance() {}
+
+    private static boolean possible(List<MeasureRegion> bars, int m) {
+        var left = bars.get(m - 1);
+        var right = bars.get(m);
+        var next = bars.get(m + 1);
+        float width = right.right() - right.left();
+        return left.bottom() < right.top() && WrittenThreeBeatSpans.sameRow(right, next)
+                && WrittenThreeBeatSpans.sameRow(bars.get(m - 2), left)
+                && width > 0 && width <= .23f * Math.min(left.right() - left.left(), next.right() - next.left())
+                && left.cadenceQuarterBeats() == 0 && right.cadenceQuarterBeats() == 0;
+    }
+
+    static ScorePageInterpretation normalize(ScorePageInterpretation score, byte[] gray, byte[] raw,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (gray == null || raw == gray || raw == null || gray.length != (long) w * h
+                || raw.length != gray.length || staffs == null) return score;
+        for (int m = 2; m + 1 < score.measures().size(); m++) {
+            if (!possible(score.measures(), m)) continue;
+            var bar = score.measures().get(m);
+            var before = score.measures().get(m - 1);
+            float gap = 0;
+            for (var staff : staffs)
+                if (staff.count() == 2 && staff.index() == 0 && staff.top() >= before.top() * h
+                        && staff.bottom() <= before.bottom() * h) gap = staff.gap();
+            if (!(gap >= 8 && gap <= 32)) continue;
+            var notes = new ArrayList<>(score.notes());
+            var rests = new ArrayList<>(score.rests());
+            boolean changed = false;
+            for (int i = 0; i < notes.size(); i++) {
+                var n = notes.get(i);
+                if (n.measureIndex() == m && n.staffIndex() == 0 && n.staffCount() == 3
+                        && n.beamCount() == 1 && n.followingRestBeats() > 0) {
+                    for (var rest : score.rests()) {
+                        if (rest.measureIndex() != m || rest.staffIndex() != 0 || rest.staffCount() != 3
+                                || rest.durationBeats() != n.followingRestBeats()
+                                || rest.positionInMeasure() < .74f || rest.isFullMeasure()) continue;
+                        int x = Math.round((bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * w);
+                        int y = Math.round(rest.pageY() * h);
+                        if (bareBarline(gray,w,h,x,y,gap) && bareBarline(raw,w,h,x,y,gap)) {
+                            rests.remove(rest);
+                            notes.set(i, n.withFollowingRest(0));
+                            changed = true;
+                            break;
+                        }
+                    }
+                }
+                if (n.measureIndex() != m - 1 || n.staffCount() != 2) continue;
+                if (n.staffIndex() == 0 && n.stemDirection() > 0 && n.augmentationDots() == 1
+                        && n.beamCount() == 1 && n.positionInMeasure() >= .80f && (n.staffStep() & 1) == 0) {
+                    int x = Math.round((before.left() + n.positionInMeasure() * (before.right() - before.left())) * w);
+                    int y = Math.round(n.pageY() * h);
+                    if (flagWithoutDot(gray,w,h,x,y,gap) && flagWithoutDot(raw,w,h,x,y,gap)) {
+                        notes.set(i, n.withoutAugmentationDots());
+                        changed = true;
+                    }
+                }
+                if (n.staffIndex() == 1 && n.positionInMeasure() >= .5f && n.stemDirection() < 0
+                        && n.unbeamedDurationBeats() == 1 && n.beamCount() == 0 && n.augmentationDots() == 0) {
+                    for (var other : score.notes()) {
+                        if (other.measureIndex() != n.measureIndex() || other.staffIndex() != 1
+                                || other.stemDirection() >= 0 || other.beamCount() != 1
+                                || other.staffStep() >= n.staffStep()
+                                || Math.abs(other.positionInMeasure() - n.positionInMeasure()) > .022f) continue;
+                        int x = Math.round((before.left() + n.positionInMeasure() * (before.right() - before.left())) * w);
+                        int y = Math.round(n.pageY() * h), bottom = Math.round(other.pageY() * h);
+                        if (sharedStem(gray,w,h,x,y,bottom,gap) && sharedStem(raw,w,h,x,y,bottom,gap)) {
+                            notes.set(i, n.withBeamAndStem(1, -1, 0));
+                            changed = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!changed) continue;
+            var candidate = score.withRestTiming(notes, score.rests());
+            if (rests.size() != score.rests().size()) candidate = candidate.withRests(rests);
+            if (entranceContents(candidate, m)) score = candidate;
+        }
+        return score;
+    }
+
+    private static boolean sharedStem(byte[] ink, int w, int h, int x, int y, int end, float gap) {
+        if (x < 2 * gap || x >= w - gap || y < 0 || end >= h || end - y < 1.4f * gap || end - y > 5 * gap) return false;
+        int tolerance = Math.round(.12f * gap);
+        for (int lean = -2; lean <= 2; lean++) {
+            for (int col = x - Math.round(.84f * gap); col <= x - .28f * gap; col++) {
+                int covered = 0;
+                for (int row = y; row <= end; row++) {
+                    int p = row * w + col + Math.round(.05f * lean * (row - y));
+                    for (int dx = -tolerance; dx <= tolerance; dx++)
+                        if ((ink[p + dx] & 255) < 138) { covered++; break; }
+                }
+                if (covered >= .92f * (end - y + 1)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean bareBarline(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (x < 2 * gap || x >= w - 2 * gap || y < 2 * gap || y >= h - 2 * gap) return false;
+        int reach = Math.round(.9f * gap);
+        for (int col = x - Math.round(.55f * gap); col <= x + .55f * gap; col++) {
+            int full = 0, thin = 0;
+            for (int dy = -reach; dy <= reach; dy++) {
+                int p = (y + dy) * w + col;
+                if ((ink[p] & 255) >= 115) continue;
+                full++;
+                int arm = Math.round(.38f * gap);
+                if ((ink[p - arm] & 255) >= 115 && (ink[p + arm] & 255) >= 115) thin++;
+            }
+            if (full >= .9f * (2 * reach + 1) && thin >= .56f * (2 * reach + 1)) return true;
+        }
+        return false;
+    }
+
+    // An attached flag can end in the usual dot window. Require its return
+    // to the shaft and clear paper between the following staff rules.
+    private static boolean flagWithoutDot(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (x < gap || x >= w - 3 * gap || y < 2 * gap || y >= h - gap) return false;
+        int previous = -1;
+        for (int dy = Math.round(.35f * gap); dy <= 1.35f * gap; dy++) {
+            int left = w, right = -1;
+            for (int dx = Math.round(1.06f * gap); dx <= 2.40f * gap; dx++) {
+                if ((ink[(y - dy) * w + x + dx] & 255) < 140) {
+                    left = Math.min(left, dx);
+                    right = dx;
+                }
+                if (dy <= .68f * gap && (ink[(y + dy) * w + x + dx] & 255) < 114) return false;
+            }
+            if (right < 0 || right - left > .48f * gap) return false;
+            int center = (left + right) / 2;
+            if (previous >= 0 && Math.abs(center - previous) > .25f * gap) return false;
+            previous = center;
+        }
+        return true;
+    }
+
+    // A new top staff may enter for the last eighth of the previous system.
+    // Keep both physical regions so the accompaniment retains its staff owners.
+    static Map<Integer, Double> entranceSpans(ScorePageInterpretation score, IntToDoubleFunction nominal) {
+        var bars = score.measures();
+        var result = new HashMap<Integer, Double>();
+        for (int m = 2; m + 1 < bars.size(); m++) {
+            if (!possible(bars, m)
+                    || nominal.applyAsDouble(m - 1) != 4 || nominal.applyAsDouble(m) != 4
+                    || !entranceContents(score, m)) continue;
+            result.put(m - 1, 3.5);
+            result.put(m, .5);
+        }
+        return result;
+    }
+
+    private static boolean entranceContents(ScorePageInterpretation score, int m) {
+        boolean common = false;
+        for (var meter : score.meterChanges()) {
+            if (meter.measureIndex() == m) return false;
+            if (meter.measureIndex() < m) common = meter.numerator() == 4 && meter.denominator() == 4;
+        }
+        if (!common || keyChanged(score, m)
+                || score.playbackDirections().stream().anyMatch(d -> d.measureBoundary() == m)
+                || score.multiRestGroups().stream().anyMatch(g -> g.firstMeasureIndex() <= m
+                    && g.firstMeasureIndex() + g.measureCount() >= m)) return false;
+        var upper = new ArrayList<ScoreNoteEvent>();
+        var otherVoice = new ArrayList<ScoreNoteEvent>();
+        var lower = new ArrayList<ScoreNoteEvent>();
+        int nextStaffs = 0;
+        boolean pickup = false;
+        for (var note : score.notes()) {
+            if (note.measureIndex() == m + 1) {
+                if (note.staffCount() != 3) return false;
+                nextStaffs |= 1 << note.staffIndex();
+            }
+            if (note.measureIndex() != m && note.measureIndex() != m - 1) continue;
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || note.crossStaffBeam() || ScoreNoteTiming.grace(note)
+                    || note.tupletDivisor() != 1 || note.tupletNormalNotes() != 1
+                    || note.followingRestBeats() != 0 || note.leadingRestBeats() != 0) return false;
+            if (note.measureIndex() == m) {
+                if (pickup || !entranceEighth(note)) return false;
+                pickup = true;
+            } else {
+                if (note.staffCount() != 2) return false;
+                if (note.staffIndex() == 1) lower.add(note);
+                else if (note.stemDirection() < 0) upper.add(note);
+                else otherVoice.add(note);
+            }
+        }
+        if (!pickup || nextStaffs != 7 || upper.size() != 7) return false;
+        for (var rest : score.rests()) {
+            if (rest.measureIndex() == m - 1) return false;
+            if (rest.measureIndex() == m && (rest.staffCount() != 3 || rest.isFullMeasure()
+                    || rest.staffIndex() == 0 || rest.durationBeats() != .5)) return false;
+        }
+        upper.sort(java.util.Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+        float first = upper.get(0).positionInMeasure();
+        float stride = (upper.get(6).positionInMeasure() - first) / 6;
+        if (!(first <= .14f && stride >= .12f && stride <= .16f)) return false;
+        // Require independent closing evidence from both parts, not just a short box.
+        for (int i = 0; i < 7; i++) {
+            var attack = upper.get(i);
+            if (attack.beamCount() != 1 || attack.augmentationDots() != 0
+                    || Math.abs(attack.positionInMeasure() - first - stride * i) > stride * .3f) return false;
+        }
+        for (var note : otherVoice) {
+            float column = (note.positionInMeasure() - first) / stride;
+            int slot = Math.round(column);
+            if (slot < 0 || slot > 6 || Math.abs(column - slot) > .32f || note.augmentationDots() != 0
+                    || note.beamCount() == 0 && (!(note.unbeamedDurationBeats() > 0)
+                        || slot + 2 * note.unbeamedDurationBeats() > 7)) return false;
+        }
+        int covered = 0;
+        for (var note : lower) {
+            float column = (note.positionInMeasure() - first) / stride;
+            int slot = Math.round(column);
+            if (slot < 0 || slot > 6 || Math.abs(column - slot) > .32f || note.augmentationDots() != 0)
+                return false;
+            if (note.beamCount() == 1) covered |= 1 << slot;
+            else if (note.beamCount() == 0 && note.unbeamedDurationBeats() == 1 && slot < 6)
+                covered |= 3 << slot;
+            else return false;
+        }
+        return covered == (1 << 7) - 1;
+    }
+
+    static boolean entranceEighth(ScoreNoteEvent note) {
+        return note.staffCount() == 3 && note.staffIndex() == 0 && note.beamCount() == 1
+                && note.augmentationDots() == 0 && !note.tiedFromPrevious() && note.leadingRestBeats() == 0
+                && note.followingRestBeats() == 0 && note.tupletDivisor() == 1 && note.tupletNormalNotes() == 1;
+    }
+
+    private static boolean keyChanged(ScorePageInterpretation score, int m) {
+        Integer previous = null;
+        for (var key : score.keyChanges()) {
+            if (key.measureIndex() < m) previous = key.fifths();
+            if (key.measureIndex() == m && (previous == null || previous != key.fifths())) return true;
+        }
+        return false;
+    }
+}

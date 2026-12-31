@@ -72,6 +72,12 @@ public class CameraPaperBoundaryTest {
         var retry = boundary.recoveryBoundary(noisy);
         assertNotNull(retry);
         assertTrue(retry.preservesInterior(noisy, clean));
+        var twoVoices = new ArrayList<>(inside);
+        twoVoices.set(0, inside.get(0).withBeamAndStem(1, 1, 0));
+        twoVoices.add(inside.get(0).withBeamAndStem(0, -1, 1));
+        assertTrue(retry.preservesInterior(noisy, new ScorePageInterpretation(real, twoVoices)));
+        twoVoices.set(twoVoices.size() - 1, twoVoices.get(0));
+        assertFalse(retry.preservesInterior(noisy, new ScorePageInterpretation(real, twoVoices)));
         assertFalse(retry.preservesInterior(noisy, noisy));
         assertFalse(retry.preservesInterior(noisy,
                 new ScorePageInterpretation(real, inside.subList(0, inside.size() - 1))));

@@ -1903,9 +1903,18 @@ final class CameraPaperBoundary {
 
     private List<Center> interiorCenters(ScorePageInterpretation page) {
         var inside = new ArrayList<Center>();
+        // Opposing voices can share a single printed oval. Compare that physical
+        // position once even when only the corrected frame exposes both stems.
+        var shafts = new java.util.HashMap<Center, Integer>();
         for (ScoreNoteEvent note : page.notes()) {
             Center center = center(page, note);
-            if (!isOutside(center)) inside.add(center);
+            if (isOutside(center)) continue;
+            int direction = note.stemDirection();
+            if (direction != 0) {
+                Integer first = shafts.putIfAbsent(center, direction);
+                if (first != null && first == -direction) continue;
+            }
+            inside.add(center);
         }
         return inside;
     }
