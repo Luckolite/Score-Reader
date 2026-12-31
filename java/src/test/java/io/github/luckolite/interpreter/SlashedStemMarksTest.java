@@ -139,4 +139,40 @@ public class SlashedStemMarksTest {
         assertEquals(3,SlashedStemMarks.opposedOnset(notes.get(3),notes),0);
         assertEquals(3,SlashedStemMarks.opposedOnset(notes.get(4),notes),0);
     }
+
+    private static void diagonal(byte[] plane, int x, int y, int slope) {
+        for (int i = -13; i <= 13; i++) {
+            int center = y + Math.round(i * slope / 3f);
+            for (int j = center - 4; j <= center + 4; j++) plane[j*800+x+i] = 12;
+        }
+    }
+
+    @Test public void singleDetachedSlashNeedsTwoMatchingRastersAndNoSecondStroke() {
+        Arrays.fill(ink, (byte)240);
+        diagonal(ink,150,70,-1);
+        var other = ink.clone();
+        assertTrue(SlashedStemMarks.singleWholeStroke(ink,other,800,220,150,120,20));
+        assertFalse(SlashedStemMarks.singleWholeStroke(ink,ink,800,220,150,120,20));
+        Arrays.fill(other,(byte)240);
+        diagonal(other,150,70,1);
+        assertFalse(SlashedStemMarks.singleWholeStroke(ink,other,800,220,150,120,20));
+        Arrays.fill(ink,(byte)240);
+        diagonal(ink,150,60,-1);
+        diagonal(ink,150,80,-1);
+        assertFalse(SlashedStemMarks.singleWholeStroke(ink,ink.clone(),800,220,150,120,20));
+    }
+
+    @Test public void displacedSecondsShareTheSlashButTheIndependentVoiceDoesNot() {
+        Arrays.fill(ink,(byte)240);
+        diagonal(ink,198,70,-1);
+        var events = List.of(
+                new ScoreNoteEvent(0,.2f,3,0,1,120f/220,false,1,0,2,4),
+                new ScoreNoteEvent(0,.2f,2,0,1,130f/220,false,1,0,2,4),
+                new ScoreNoteEvent(0,.2f,-2,0,1,170f/220,false,0,1,2,0));
+        var original = new ScorePageInterpretation(List.of(new MeasureRegion(0,1,0,1)),events);
+        var revised = SlashedStemMarks.markedWholeTones(original,ink,ink.clone(),800,220,staff);
+        for (int i=0; i<2; i++)
+            assertEquals(events.get(i).withArticulations(NoteOrnament.withTremolo(0,1)),revised.notes().get(i));
+        assertSame(events.get(2),revised.notes().get(2));
+    }
 }

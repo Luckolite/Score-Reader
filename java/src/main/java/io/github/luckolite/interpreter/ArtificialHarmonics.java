@@ -325,7 +325,9 @@ final class ArtificialHarmonics {
         var replacements = new HashMap<ScoreNoteEvent, ScoreNoteEvent>();
         var remove = new HashSet<ScoreNoteEvent>();
         var retainedAccidentalOwners = new HashSet<ScoreNoteEvent>();
-        for (var n : notes) {
+        var cues = new HashMap<Integer,List<SoundingCue>>();
+        for (int i=0; i<notes.size(); i++) {
+            var n = notes.get(i);
             if (n.kind() != ScoreNoteEvent.Kind.PITCHED
                     || n.octaveShift() != 0
                     || n.measureIndex() < 0
@@ -343,6 +345,10 @@ final class ArtificialHarmonics {
                 }
             if (staff == null) continue;
             float gap = staff.gap();
+            if (original != null && original != gray && gray.length == (long)w*h && original.length == gray.length) {
+                var cue = soundingCue(notes,i,m,gray,original,w,h,gap);
+                if (cue != null) cues.computeIfAbsent(n.measureIndex(), ignored -> new ArrayList<>()).add(cue);
+            }
 
             boolean unpitchedTouch = false;
             for (var upper : notes)
@@ -654,6 +660,16 @@ final class ArtificialHarmonics {
                                                 * w)
                                 < gap * .55f) remove.add(upper);
         }
+        for (var group : cues.values()) {
+            long exact = group.stream().filter(c -> c.high.staffStep()-c.stop.staffStep() == 14).count();
+            if (exact < 2) continue;
+            for (var cue : group) {
+                if (cue.high.staffStep()-cue.stop.staffStep() != 14 && exact < 3) continue;
+                replacements.put(cue.stop, cue.stop.withOctaveShift(2));
+                remove.add(cue.high);
+                if (cue.touch != null) remove.add(cue.touch);
+            }
+        }
         if (replacements.isEmpty()) return notes;
         var result = new ArrayList<ScoreNoteEvent>();
         var removedAccidentalOwners = new HashSet<>(remove);
@@ -661,6 +677,82 @@ final class ArtificialHarmonics {
         OctaveAccidentalCarry.restoreStoppedPitches(notes, accidentalCarries, removedAccidentalOwners, replacements);
         for (var n : notes) if (!remove.contains(n)) result.add(replacements.getOrDefault(n, n));
         return List.copyOf(result);
+    }
+
+    private record SoundingCue(ScoreNoteEvent stop, ScoreNoteEvent high, ScoreNoteEvent touch) {}
+
+    // Some editions extend the downstem to a smaller sounding-pitch cue. A real
+    // octave stack is retained unless the fourth also has a printed hollow touch.
+    private static SoundingCue soundingCue(List<ScoreNoteEvent> notes, int index, MeasureRegion bar,
+            byte[] prepared, byte[] source, int w, int h, float gap) {
+        var stop = notes.get(index);
+        if (stop.staffCount() != 1 || stop.stemDirection() != -1 || stop.beamCount() > 1
+                || gap < 9 || gap > 30 || stop.augmentationDots() != 0 || stop.tiedFromPrevious()
+                || stop.harmonicSemitones() != 0 || stop.openStringTouch() != null) return null;
+        float scale = (bar.right() - bar.left()) * w;
+        ScoreNoteEvent high = null, touch = null;
+        for (int i = Math.max(0,index-2); i <= Math.min(notes.size()-1,index+2); i++) {
+            var part = notes.get(i);
+            if (i == index || part.measureIndex() != stop.measureIndex()
+                    || Math.abs(part.positionInMeasure()-stop.positionInMeasure()) * scale > .38f*gap) continue;
+            if (part.kind() != ScoreNoteEvent.Kind.PITCHED || part.staffCount() != 1
+                    || part.stemDirection() != -1 || part.augmentationDots() != 0 || part.tiedFromPrevious()
+                    || part.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                    || part.articulations() != 0 || part.octaveShift() != 0) return null;
+            float span = (stop.pageY()-part.pageY()) * h / gap;
+            int steps = part.staffStep()-stop.staffStep();
+            if (high == null && (steps == 14 || steps == 15) && Math.abs(span-steps*.5f) < .26f
+                    && part.positionInMeasure() < stop.positionInMeasure()) high = part;
+            else if (touch == null && (steps == 2 || steps == 3) && Math.abs(span-1.5f) < .36f
+                    && part.beamCount() == stop.beamCount()) touch = part;
+            else return null;
+        }
+        if (high == null) return null;
+        int x = Math.round(bar.left()*w + scale*high.positionInMeasure());
+        int top = Math.round(high.pageY()*h), bottom = Math.round(stop.pageY()*h);
+        if (x < gap || x >= w-gap || top < gap || bottom >= h-gap
+                || !cueInk(prepared,w,x,top,bottom,gap) || !cueInk(source,w,x,top,bottom,gap)) return null;
+        return new SoundingCue(stop, high, touch);
+    }
+
+    private static boolean cueInk(byte[] plane, int width, int x, int top, int bottom, float gap) {
+        int dx = Math.round(.52f*gap), dy = Math.round(.44f*gap);
+        int small = 0, full = 0;
+        for (int row=-dy; row<=dy; row++) for (int col=x-dx; col<=x+dx; col++) {
+            if ((plane[(top+row)*width+col]&255) < 145) small++;
+            if ((plane[(bottom+row)*width+col]&255) < 145) full++;
+        }
+        int size = (2*dx+1)*(2*dy+1);
+        if (full < size*.78f || small < size*.36f || small > full*.82f) return false;
+        int from = top+dy, to = bottom-2*dy;
+        int longest = 0;
+        for (int col=x-Math.round(.68f*gap); col<=x-Math.round(.28f*gap); col++) {
+            int ink = 0;
+            for (int row=from; row<=to; row++) if ((plane[row*width+col]&255)<170) ink++;
+            longest = Math.max(longest,ink);
+        }
+        if (longest < .90f*(to-from+1)) return false;
+
+        // Check both sides of the paper counter away from any crossing rule,
+        // and the two tips. A ledger alone has neither the sides nor the tips.
+        int mid = bottom-Math.round(1.5f*gap);
+        int radius = Math.round(.35f*gap), core = Math.round(.16f*gap);
+        int hollow = 0, above = 255, below = 255;
+        for (int r=-radius; r<=radius; r++) {
+            int at = (mid+r)*width+x;
+            int left = 255, right = 255, center = 0;
+            for (int i=0; i<=core; i++) {
+                left = Math.min(left, plane[at-radius+i-core/2]&255);
+                right = Math.min(right, plane[at+radius+i-core/2]&255);
+                center = Math.max(center, Math.max(plane[at+i]&255,plane[at-i]&255));
+            }
+            if (center-Math.max(left,right) >= 28) hollow++;
+        }
+        for (int r=core+1; r<=dx; r++) for (int c=-core; c<=core; c++) {
+            above = Math.min(above,plane[(mid-r)*width+x+c]&255);
+            below = Math.min(below,plane[(mid+r)*width+x+c]&255);
+        }
+        return hollow >= Math.max(2,core) && above < 165 && below < 165;
     }
 
     /** A displaced middle head can borrow an extra beam and resemble a touch diamond. */

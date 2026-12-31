@@ -144,6 +144,107 @@ final class SlashedStemMarks {
         return score.withNotes(changed,owners).withClockContextSource(src.withoutUnownedNotes(hidden));
     }
 
+    // A full-measure held note has no shaft for a tremolo slash. A
+    // displaced second may share the left note's logical x coordinate.
+    static ScorePageInterpretation markedWholeTones(ScorePageInterpretation score,
+            byte[] raw, byte[] gray, int w, int h, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (staffs == null || staffs.isEmpty() || raw == null || gray == null || raw == gray
+                || raw.length != (long) w*h || gray.length != raw.length
+                || !score.tremoloSource().pairs().isEmpty()) return score;
+        var notes = score.notes();
+        ArrayList<ScoreNoteEvent> edits = null;
+        for (int start = 0, end; start < notes.size(); start = end) {
+            int m = notes.get(start).measureIndex();
+            end = start + 1;
+            while (end < notes.size() && notes.get(end).measureIndex() == m) end++;
+            if (m < 0 || m >= score.measures().size() || end - start > 64) continue;
+            int upper = -1;
+            boolean adjacent = false;
+            for (int i = start; i < end; i++) {
+                var n = notes.get(i);
+                if (!heldWhole(n)) continue;
+                if (upper < 0 || notes.get(upper).pageY() > n.pageY()) upper = i;
+            }
+            if (upper < 0) continue;
+            var top = notes.get(upper);
+            var bar = score.measures().get(m);
+            float span = (bar.right()-bar.left())*w;
+            float x = bar.left()*w + top.positionInMeasure()*span, y = top.pageY()*h;
+            float g = 0;
+            for (var staff : staffs)
+                if (staff.count() == 1 && staff.top() >= bar.top()*h && staff.bottom() <= bar.bottom()*h) {
+                    if (g != 0) { g = 0; break; }
+                    g = staff.gap();
+                }
+            if (!(g >= 9 && g <= 28)) continue;
+            boolean conflict = false;
+            for (int i = start; i < end; i++) {
+                var n = notes.get(i);
+                if (i == upper || !heldWhole(n)) continue;
+                float dx = Math.abs(n.positionInMeasure()-top.positionInMeasure())*span;
+                if (dx > .4f*g || Math.abs((n.pageY()-top.pageY())*h
+                        - .5f*g*(top.staffStep()-n.staffStep())) > .32f*g) conflict = true;
+                if (n.staffStep()+1 == top.staffStep() && dx < .2f*g) adjacent = true;
+            }
+            if (conflict) continue;
+            float center = adjacent ? x+1.92f*g : x;
+            if (!singleWholeStroke(gray, raw, w, h, center, y, g)) continue;
+            if (edits == null) edits = new ArrayList<>(notes);
+            for (int i = start; i < end; i++) {
+                var n = notes.get(i);
+                if (heldWhole(n))
+                    edits.set(i, n.withArticulations(NoteOrnament.withTremolo(n.articulations(), 1)));
+            }
+        }
+        return edits == null ? score : score.withRestTiming(edits, score.rests());
+    }
+
+    private static boolean heldWhole(ScoreNoteEvent n) {
+        return n.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE && n.augmentationDots() == 1
+                && n.beamCount() == 0 && n.stemDirection() == 0 && n.articulations() == 0 && plainThird(n);
+    }
+
+    static boolean singleWholeStroke(byte[] gray, byte[] raw, int w, int h, float x, float y, float gap) {
+        if (gray == raw || gray == null || raw == null || gray.length != (long)w*h
+                || gray.length != raw.length || !(gap >= 9 && gap <= 28)) return false;
+        var a = risingStroke(gray, w, h, x, y-2.5f*gap, gap);
+        var b = a == null ? null : risingStroke(raw, w, h, x, y-2.5f*gap, gap);
+        return b != null && Math.abs(a.left+a.right-b.left-b.right) <= .28f*gap
+                && Math.abs(a.top+a.bottom-b.top-b.bottom) <= .28f*gap;
+    }
+
+    // A single dense diagonal must rise across both sides of its center.
+    static PrintedTempoInk risingStroke(byte[] plane, int w, int h, float x, float y, float gap) {
+        PrintedTempoInk found = null;
+        for (var c : PrintedTempoInk.scanCompleteComponents(plane,w,h,Math.round(x-1.4f*gap),
+                Math.round(x+1.4f*gap),Math.round(y-1.45f*gap),Math.round(y+1.45f*gap))) {
+            if (c.width() < 1.08f*gap || c.width() > 1.77f*gap || c.height() < .6f*gap
+                    || c.height() > 1.09f*gap || Math.abs((c.left+c.right)*.5f-x) > gap*.38f
+                    || Math.abs((c.top+c.bottom)*.5f-y) > .69f*gap
+                    || c.area < .52f*c.width()*c.height()) continue;
+            if (found != null) return null;
+            // Thresholding a blurred tip moves the box center. Fit the
+            // direction about the actual ink centroid instead.
+            double xx = 0, xy = 0, sx = 0, sy = 0;
+            int count = 0;
+            for (int i = c.left; i <= c.right; i++) {
+                double dx = i - (c.left+c.right)*.5;
+                for (int j = c.top; j <= c.bottom; j++) if ((plane[j*w+i]&255) < 155) {
+                    double dy = j-(c.top+c.bottom)*.5;
+                    count++;
+                    sx += dx;
+                    sy += dy;
+                    xx += dx*dx;
+                    xy += dx*dy;
+                }
+            }
+            xx -= sx*sx/count;
+            xy -= sx*sy/count;
+            if (xy < -.19*xx && xy > -.56*xx) found = c;
+        }
+        return found;
+    }
+
     private static boolean touches(Mark mark, int x, int y, float g) {
         if (Math.abs(x-mark.x) > 1.14f*g) return false;
         float projected = y + .42f*(x-mark.x);

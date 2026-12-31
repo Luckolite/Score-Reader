@@ -14,6 +14,7 @@ final class CompoundClosingVoices {
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited,
             byte[] gray, byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> rows) {
         score = belowSustain(score, inherited, gray, raw, w, h, rows);
+        score = SlashedStemMarks.markedWholeTones(score, raw, gray, w, h, rows);
         if (gray == null || raw == null || gray == raw || gray.length != (long) w * h
                 || raw.length != gray.length || rows.size() < 3 || score.rests().size() < 2
                 || score.notes().size() > 4096) return score;

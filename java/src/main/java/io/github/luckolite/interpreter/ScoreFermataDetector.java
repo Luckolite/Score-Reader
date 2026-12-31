@@ -72,6 +72,16 @@ public final class ScoreFermataDetector {
             }
             var note = score.notes().get(mark.noteIndex());
             if (claimedInk != null && claimedInk.test(note, mark)) continue;
+            // A tremolo stem crossing a staff line can create a false dot.
+            // Preserve a real arched roof above the same attack.
+            if (!mark.inverted() && NoteOrnament.tremoloBeams(note.articulations()) == 1) {
+                var anchor = anchors.get(mark.noteIndex());
+                float gap = anchor.gap();
+                if (gap >= 9 && gap <= 28 && anchor.y()-mark.y() > 1.4f*gap
+                        && anchor.y()-mark.y() < 2.8f*gap && Math.abs(anchor.x()-mark.x()) > .3f*gap
+                        && SlashedStemMarks.risingStroke(gray, width, height,
+                                mark.x(), mark.y()-.85f*gap, gap) != null) continue;
+            }
             String target =
                     target(
                             note.measureIndex(),

@@ -452,4 +452,62 @@ public class ArtificialHarmonicsTest {
         assertEquals(2, apply(List.of(lower)).get(0).octaveShift());
     }
 
+
+    @Test
+    public void repeatedSmallCuesAboveFourthTouchesSoundOnlyOnce() {
+        var result = cueColumns(3, false, false, false, true);
+        assertEquals(3, result.size());
+        for (var n : result) {
+            assertEquals(0, n.staffStep());
+            assertEquals(2, n.octaveShift());
+            assertEquals(1, n.beamCount());
+            assertEquals(-1, n.stemDirection());
+        }
+    }
+
+    @Test
+    public void preserveFullSizedTonesAndUnprovedCueColumns() {
+        assertEquals(3, highCueCount(cueColumns(3, true, false, false, false)));
+        assertEquals(3, highCueCount(cueColumns(3, false, true, false, false)));
+        assertEquals(3, highCueCount(cueColumns(3, false, false, true, false)));
+        assertEquals(1, highCueCount(cueColumns(1, false, false, false, false)));
+    }
+
+    private static long highCueCount(List<ScoreNoteEvent> result) {
+        return result.stream().filter(n -> n.staffStep() == 14).count();
+    }
+
+    private static List<ScoreNoteEvent> cueColumns(int count, boolean fullSize,
+            boolean missingTouch, boolean brokenStem, boolean alias) {
+        int y = 184, g = 16;
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte)255);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int i = 0; i < count; i++) {
+            int x = 48 + i*64, high = y-7*g;
+            for (int row = high-10; row <= y+26; row++) {
+                for (int u = -12; u <= 16; u++) {
+                    int touch = Math.abs(u) + Math.abs(row-y+24);
+                    if (Math.hypot(u/(fullSize ? 11d : 7d), (row-high)/(fullSize ? 8d : 5d)) <= 1
+                            || Math.hypot((u-3)/11d, (row-y)/8d) <= 1
+                            || row >= high && u >= -8 && u <= -6
+                            || !missingTouch && touch >= 4 && touch <= 8)
+                        ink[row*W+x+u] = 0;
+                }
+            }
+            notes.add(cueEvent(x,high,14));
+            if (alias && i == 1) notes.add(cueEvent(x+1,y-20,2));
+            notes.add(cueEvent(x+3,y,0));
+        }
+        var original = ink.clone();
+        if (brokenStem) Arrays.fill(original, (y-82)*W, (y-60)*W, (byte)255);
+        return ArtificialHarmonics.apply(new byte[ink.length], ink, original, W, H,
+                List.of(new MeasureRegion(0,1,0,1)), notes,
+                List.of(new PlayingTechniqueDetector.Staff(y-4*g,y,g,0,1)));
+    }
+
+    private static ScoreNoteEvent cueEvent(int x, int y, int step) {
+        return new ScoreNoteEvent(0,x/(float)W,step,0,1,y/(float)H,false,0,1,
+                ScoreNoteEvent.ACCIDENTAL_FROM_KEY,0,1,0,0,ScoreNoteEvent.CLEF_TREBLE).withStemDirection(-1);
+    }
 }

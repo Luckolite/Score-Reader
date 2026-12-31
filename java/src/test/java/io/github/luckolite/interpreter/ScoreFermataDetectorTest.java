@@ -66,36 +66,12 @@ public class ScoreFermataDetectorTest {
     }
 
     ScorePageInterpretation detect(
-            ScorePageInterpretation page, byte[] gray, List<PlayingTechniqueDetector.Staff> staffs)
-            throws Exception {
-        try {
-            var type = Class.forName("io.github.luckolite.interpreter.ScoreFermataDetector");
-            var method =
-                    type.getDeclaredMethod(
-                            "withFermatas",
-                            ScorePageInterpretation.class,
-                            byte[].class,
-                            byte[].class,
-                            int.class,
-                            int.class,
-                            List.class);
-            method.setAccessible(true);
-            return (ScorePageInterpretation)
-                    method.invoke(null, page, new byte[W * H], gray, W, H, staffs);
-        } catch (ClassNotFoundException absent) {
-            return page;
-        }
+            ScorePageInterpretation page, byte[] gray, List<PlayingTechniqueDetector.Staff> staffs) {
+        return ScoreFermataDetector.withFermatas(page, new byte[W * H], gray, W, H, staffs);
     }
 
-    ScorePageInterpretation resolve(ScorePageInterpretation page, float beats) throws Exception {
-        try {
-            var type = Class.forName("io.github.luckolite.interpreter.ScoreFermataDetector");
-            return (ScorePageInterpretation)
-                    type.getMethod("resolve", ScorePageInterpretation.class, float.class)
-                            .invoke(null, page, beats);
-        } catch (ClassNotFoundException absent) {
-            return page;
-        }
+    ScorePageInterpretation resolve(ScorePageInterpretation page, float beats) {
+        return ScoreFermataDetector.resolve(page, beats);
     }
 
     ScorePageInterpretation detected(boolean meter, boolean chord) throws Exception {
@@ -324,5 +300,15 @@ public class ScoreFermataDetectorTest {
         assertEquals(resolved, resolve(resolved, 3));
         assertEquals(originalNotes, score.notes());
         assertEquals(originalEvents, score.expressiveEvents());
+    }
+
+    @Test public void realArchStillOwnsARepeatedStemAttack() throws Exception {
+        var sheet = page(true, false);
+        var edited = new ArrayList<>(sheet.notes());
+        edited.set(1, edited.get(1).withArticulations(NoteOrnament.withTremolo(0,1)));
+        var gray = paper();
+        mark(gray, 368, 106, false, true, false);
+        var revised = detect(sheet.withRestTiming(edited,sheet.rests()),gray,staffs());
+        assertEquals(1, revised.expressiveEvents().size());
     }
 }

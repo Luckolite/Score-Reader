@@ -66555,11 +66555,58 @@ final class OmrScoreInterpreter {
             float center = dividedSharp(labels,gray,original,width,height,glyph.minX,glyph.maxX,
                     glyph.minY,glyph.maxY,gap,head.centerY);
             if (Float.isFinite(center)) return new RegisteredSign(ScoreNoteEvent.ACCIDENTAL_SHARP,center,false);
+            if (gap>=10 && gap<=25 && head.minX-glyph.maxX<=.48f*gap
+                    && Math.abs((glyph.minY+glyph.maxY)*.5f-head.centerY)<.17f*gap) {
+                int a = brokenSpineSign(labels,gray,width,glyph.minX,glyph.minY,w,h,gap,
+                        signCut(gray,width,glyph,.5f),signCut(gray,width,glyph,.65f));
+                if (a!=ScoreNoteEvent.ACCIDENTAL_FROM_KEY && a==brokenSpineSign(labels,original,width,
+                        glyph.minX,glyph.minY,w,h,gap,signCut(original,width,glyph,.5f),signCut(original,width,glyph,.65f)))
+                    return new RegisteredSign(a,(glyph.minY+glyph.maxY)*.5f,false);
+            }
         }
         if (wide && (sign != ScoreNoteEvent.ACCIDENTAL_SHARP || count < 12 || counters != 0)) return null;
         if (count == 0 && counters >= 2)
             return new RegisteredSign(ScoreNoteEvent.ACCIDENTAL_NATURAL, counterPitch / counters, true);
         return count >= 2 ? new RegisteredSign(sign, pitch / count, false) : null;
+    }
+
+    // Blur or a staff rule can break a spine between its tip and bar.
+    // Keep the sign mask and check the two crossbars and projecting
+    // ends independently on each image. A natural extends the other way.
+    static int brokenSpineSign(byte[] labels, byte[] ink, int width,
+            int x, int y, int w, int h, float gap, int barCut, int tipCut) {
+        int none = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
+        if (w < .72f*gap || w > 1.36f*gap || h < 2.65f*gap || h > 3.2f*gap
+                || gap < 10 || gap > 25 || barCut < 0 || tipCut < barCut) return none;
+        int edge = Math.round(.18f*h);
+        int tl=0, tr=0, bl=0, br=0, top=0, bottom=0, clear=0;
+        int[] columns = new int[w];
+        for (int j=0; j<h; j++) {
+            int count=0;
+            for (int i=0, p=(y+j)*width+x; i<w; i++,p++) {
+                if (labels[p]!=OmrMeasurePostProcessor.CLEF_OR_KEY || (ink[p]&255)>tipCut) continue;
+                columns[i]++;
+                if ((ink[p]&255)<=barCut) count++;
+                if (j<edge) { if (i<w/2) tl++; else tr++; }
+                if (j>=h-edge) { if (i<w/2) bl++; else br++; }
+            }
+            if (count>=.65f*w) {
+                if (j>=.18f*h && j<=.42f*h) top++;
+                if (j>=.58f*h && j<=.82f*h) bottom++;
+            }
+            if (j>=.43f*h && j<=.57f*h && count<.47f*w) clear++;
+        }
+        if (Math.min(top,bottom)<.20f*gap || clear<.13f*gap) return none;
+        int left=0, right=w/2;
+        for (int i=1; i<w/2; i++) if (columns[i]>columns[left]) left=i;
+        for (int i=w/2+1; i<w; i++) if (columns[i]>columns[right]) right=i;
+        if (right-left<.25f*gap || right-left>.72f*gap
+                || Math.min(columns[left],columns[right])<.46f*h) return none;
+        if (w>=gap && Math.min(tr,bl)>=.05f*gap*gap && tl>=.04f*gap*gap
+                && bl>=2*br && tr+bl>tl+br) return ScoreNoteEvent.ACCIDENTAL_SHARP;
+        if (w<gap && Math.min(tl,br)>=.10f*gap*gap && Math.max(tr,bl)<=.015f*gap*gap)
+            return ScoreNoteEvent.ACCIDENTAL_NATURAL;
+        return none;
     }
 
     // A heavy natural can resemble a sharp in the labels. Require the two ink
