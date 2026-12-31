@@ -323,12 +323,100 @@ final class ScoreWrittenVoiceClocks {
         return last.equals(target) ? 2 : voice.contains(target) ? 0 : Double.NaN;
     }
 
+    // A rest printed opposite a stemless whole can be attached to either
+    // column. Require a complete independent, single-stem moving line and
+    // count the opening silence once, even when both anchors carry it.
+    private static double restUnderWhole(ScoreNoteEvent target, List<ScoreNoteEvent> voice) {
+        if (voice.size() < 3 || voice.size() > 8 || target.staffCount() != 2) return Double.NaN;
+        var held = voice.get(0);
+        var first = voice.get(1);
+        int stem = first.stemDirection();
+        if (held.stemDirection() != 0 || stem == 0 || held.beamCount() != 0
+                || held.unbeamedDurationBeats() != 4 || held.augmentationDots() != 0
+                || held.positionInMeasure() > .14f || held.leadingRestBeats() + held.followingRestBeats() > .5f
+                || held.followingRestBeats() > 0 && first.leadingRestBeats() != .5f
+                || Math.max(first.leadingRestBeats(), held.leadingRestBeats()) != .5f)
+            return Double.NaN;
+        float last = held.positionInMeasure();
+        double beat = .5, result = target == held ? 0 : Double.NaN;
+        for (var n : voice) {
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return Double.NaN;
+            if (n == held) continue;
+            if (n.stemDirection() != stem || (n.staffStep() - held.staffStep()) * stem <= 0
+                    || n.beamCount() > 1 || n.augmentationDots() > 1 || n.followingRestBeats() != 0
+                    || n.leadingRestBeats() != 0 && (n != first || n.leadingRestBeats() != .5f)
+                    || n.positionInMeasure() - last < .055f || Math.abs(n.positionInMeasure() - beat / 4) > .15)
+                return Double.NaN;
+            double duration = ScoreNoteTiming.writtenDurationBeats(n);
+            if (duration < .5 || duration * 2 != Math.rint(duration * 2)) return Double.NaN;
+            if (n == target) result = beat;
+            beat += duration;
+            last = n.positionInMeasure();
+        }
+        return beat == 4 ? result : Double.NaN;
+    }
+
+    // A down-stem half chord displaces the lower member of a second
+    // to the left. The split is horizontal only when both earlier
+    // voices independently close at the same half-bar boundary.
+    private static boolean displacedClosingHalf(ScoreNoteEvent member, List<ScoreNoteEvent> row) {
+        if (member.staffCount() != 2 || member.unbeamedDurationBeats() != 2
+                || row.size() < 6 || row.size() > 14 || member.positionInMeasure() < .32f) return false;
+        ScoreNoteEvent target = null;
+        for (var n : row) if (n.stemDirection() == 0) {
+            if (target != null) return false;
+            target = n;
+        }
+        if (target == null || member.positionInMeasure() < target.positionInMeasure()
+                || target.unbeamedDurationBeats() != 2 || target.positionInMeasure() < .32f
+                || target.positionInMeasure() > .58f) return false;
+
+        boolean lower = false, second = false, closing = false;
+        float start = row.get(0).positionInMeasure(), end = row.get(row.size() - 1).positionInMeasure();
+        float offset = end - target.positionInMeasure();
+        if (start > .15f || offset < .023f || offset > .075f) return false;
+        int heldStep = Integer.MIN_VALUE;
+        double beat = 0;
+        float previous = -1;
+        for (var n : row) {
+            if (!plainBassOwner(n) || n.augmentationDots() != 0 || n.tiedFromPrevious()
+                    || n.boundaryTies() != 0) return false;
+            float x = n.positionInMeasure();
+            if (n == target) {
+                closing = true;
+            } else if (closing) {
+                if (end - x > .012f || n.stemDirection() != -1 || n.beamCount() != 0
+                        || n.unbeamedDurationBeats() != 2 || n.staffStep() == target.staffStep()) return false;
+                lower |= n.staffStep() < target.staffStep() && n.pageY() > target.pageY();
+                second |= n.staffStep() == target.staffStep() + 1 && n.pageY() < target.pageY();
+            } else if (n.stemDirection() == -1) {
+                if (heldStep != Integer.MIN_VALUE || n.beamCount() != 0 || n.unbeamedDurationBeats() != 2
+                        || x - start > .015f) return false;
+                heldStep = n.staffStep();
+            } else {
+                if (n.stemDirection() != 1 || n.beamCount() > 1 || x - previous < .05f
+                        || Math.abs(x - start - beat / 4) > .08 || target.positionInMeasure() - x < .065f)
+                    return false;
+                previous = x;
+                beat += ScoreNoteTiming.writtenDurationBeats(n);
+            }
+        }
+        if (!lower || !second || beat != 2 || heldStep == Integer.MIN_VALUE) return false;
+        for (var n : row) if (n.stemDirection() == 1 && n.staffStep() <= heldStep) return false;
+        return true;
+    }
+
     static double onsetBesideHold(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
         if (target.staffCount() >= 2 && beats == 4) {
             if (voice.size() == 4) {
                 double half = displacedHalfUnderWholes(target, voice);
                 if (Double.isFinite(half)) return half;
             }
+            if (displacedClosingHalf(target, voice)) return 2;
+            double rest = restUnderWhole(target, voice);
+            if (Double.isFinite(rest)) return rest;
             double onset = restLedParallelOnset(target, voice, beats);
             if (Double.isFinite(onset)) return onset;
         }

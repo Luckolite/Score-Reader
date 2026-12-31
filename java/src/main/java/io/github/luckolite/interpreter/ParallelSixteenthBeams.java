@@ -252,13 +252,18 @@ final class ParallelSixteenthBeams {
 
     private static ScoreBeamSource projectChords(ScoreBeamSource source, int page, List<Stack> stacks,
             int len, HashMap<ScoreBeamSource.Anchor, Integer> reverse) {
+        return projectChords(source,page,stacks,len,reverse,null);
+    }
+
+    private static ScoreBeamSource projectChords(ScoreBeamSource source, int page, List<Stack> stacks,
+            int len, HashMap<ScoreBeamSource.Anchor, Integer> reverse, List<Integer> pattern) {
         var slots = new HashMap<Integer, Integer>();
         for (int j = 0; j < stacks.size(); j++)
             for (int owner : stacks.get(j).ids()) slots.put(owner, j);
         for (var c : source.detachedColumns())
             for (var a : c.members()) if (slots.containsKey(reverse.get(a))) return source;
         boolean measured = stacks.size() == len;
-        var bridges = len == 3 ? List.of(3, 3) : len == 4 ? BRIDGES : List.of(3, 3, 1, 3, 3);
+        var bridges = pattern != null ? pattern : len == 3 ? List.of(3, 3) : len == 4 ? BRIDGES : List.of(3, 3, 1, 3, 3);
         var kept = new ArrayList<ScoreBeamSource.Group>();
         for (var g : source.groups()) {
             int first = -1;
@@ -338,7 +343,54 @@ final class ParallelSixteenthBeams {
             int steps = high.staffStep() - low.staffStep();
             float gap = 2 * (low.pageY() - high.pageY()) * h / steps;
             if (steps < 7 || !(gap >= 12 && gap <= 28)) continue;
-            var columns = stackedAttacks(notes, ids, bar, gap, w, h);
+            var columns = stackedAttacks(notes, ids, bar, gap, w, h, false);
+            // When the lane mixes values, require a complete undotted
+            // partition with independent physical confirmation of each beam.
+            if (columns.isEmpty() && ids.size() <= 24
+                    && ids.stream().anyMatch(i -> notes.get(i).augmentationDots()>0)
+                    && ids.stream().noneMatch(score.clockContextSource()::ownsNote)
+                    && score.rests().stream().noneMatch(r -> r.measureIndex()==m && r.staffIndex()==entry.getKey().staff())) {
+                var mixed = stackedAttacks(notes,ids,bar,gap,w,h,true);
+                var patterns = mixedBeats(notes, mixed, meter.quarterBeatsInMeasure(m));
+                if (patterns.isEmpty()) continue;
+                var merged = source;
+                boolean valid = true;
+                for (var beat : patterns) {
+                    int start = beat.start(), end = start + beat.beams().size();
+                    if (!mixedRail(gray,w,h,mixed,start,end-1,beat.dir(),gap,end-start>2)
+                            || !mixedRail(raw,w,h,mixed,start,end-1,beat.dir(),gap,end-start>2)) {
+                        valid=false;
+                        break;
+                    }
+                    var bridges = switch(end-start) {
+                        case 2 -> List.of(1);
+                        case 3 -> List.of(1,3);
+                        default -> BRIDGES;
+                    };
+                    var joined = projectChords(merged,page,mixed.subList(start,end),end-start,reverse,bridges);
+                    if (joined == merged) {
+                        valid=false;
+                        break;
+                    }
+                    merged=joined;
+                }
+                if (!valid) continue;
+                if (revised==null) revised=new ArrayList<>(notes);
+                for (var beat : patterns) {
+                    for (int j=0;j<beat.beams().size();j++) {
+                        for (int id:mixed.get(beat.start()+j).ids()) {
+                            revised.set(id,notes.get(id).withBeamDotsAndStem(beat.beams().get(j),0,beat.dir(),0));
+                            changed.add(id);
+                        }
+                    }
+                }
+                source=merged;
+                continue;
+            }
+
+
+
+
             boolean pickup = notes.get(ids.get(0)).leadingRestBeats() == .25;
             int beats = (int) meter.quarterBeatsInMeasure(m);
             if (beats < 2 || beats > 4 || beats != meter.quarterBeatsInMeasure(m)) continue;
@@ -392,7 +444,7 @@ final class ParallelSixteenthBeams {
     }
 
     private static List<Stack> stackedAttacks(List<ScoreNoteEvent> notes, List<Integer> ids,
-            MeasureRegion bar, float gap, int w, int h) {
+            MeasureRegion bar, float gap, int w, int h, boolean mixed) {
         var out = new ArrayList<Stack>();
         for (int id : ids) {
             var n = notes.get(id);
@@ -405,12 +457,12 @@ final class ParallelSixteenthBeams {
             if (x < gap || x >= w - gap || y < gap || y >= h - gap) return List.of();
             var last = out.isEmpty() ? null : out.get(out.size() - 1);
             if (last == null || x - last.x() >= 1.5f * gap) {
-                if (last != null && x - last.x() > 4.5f * gap) return List.of();
+                if (last != null && x - last.x() > (mixed ? 7f : 4.5f) * gap) return List.of();
                 out.add(new Stack(new ArrayList<>(List.of(id)), x, y, y));
             } else {
                 if (x - last.x() > .24f * gap || last.ids().size() >= 3) return List.of();
                 for (int other : last.ids())
-                    if (Math.abs(notes.get(other).pageY() * h - y) < .67f * gap) return List.of();
+                    if (Math.abs(notes.get(other).pageY() * h - y) < (mixed ? .34f : .67f) * gap) return List.of();
                 last.ids().add(id);
                 out.set(out.size() - 1, new Stack(last.ids(), last.x(),
                         Math.min(last.top(), y), Math.max(last.bottom(), y)));
@@ -639,4 +691,112 @@ final class ParallelSixteenthBeams {
         return owners;
     }
 
+    // Measure conflicting duration votes against the actual rail and its
+    // stems. Do not snap individual attacks to the nearest metrical cell.
+    static boolean connectedRail(byte[] plane, int w, int h, int x0, int y0, int x1, int y1, float gap) {
+        if (!(gap>=9 && gap<=28 && x0>=0 && x1<w && x1-x0>=1.5f*gap && x1-x0<=14*gap
+                && Math.abs(y1-y0)<=.4f*(x1-x0) && Math.min(y0,y1)>gap && Math.max(y0,y1)<h-gap))
+            return false;
+        int missed=0;
+        int radius=Math.round(.10f*gap);
+        for (int x=x0;x<=x1;x++) {
+            int y=Math.round(y0+(y1-y0)*(x-x0)/(float)(x1-x0));
+            if (Math.max(plane[(y-radius)*w+x]&255,plane[(y+radius)*w+x]&255)>180
+                    && ++missed>.22f*gap) return false;
+        }
+        return true;
+    }
+
+    private static boolean mixedRail(byte[] plane, int w, int h, List<Stack> line,
+            int from, int to, int dir, float gap, boolean second) {
+        int shift=Math.round(.64f*gap)*dir;
+        int x0=line.get(from).x()+shift, x1=line.get(to).x()+shift;
+        int near=dir==1?Integer.MAX_VALUE:Integer.MIN_VALUE;
+        for (int j=from;j<=to;j++)
+            near=dir==1?Math.min(near,line.get(j).top()):Math.max(near,line.get(j).bottom());
+        if (x0<gap || x1>=w-gap) return false;
+        for (int distance=Math.round(1.8f*gap);distance<=5*gap;distance++) {
+            int y0=near-dir*distance;
+            for (int delta=-Math.round(1.3f*gap);delta<=1.3f*gap;delta++) {
+                int y1=y0+delta;
+                if (!connectedRail(plane,w,h,x0,y0,x1,y1,gap)) continue;
+                boolean valid=true;
+                for (int j=from;j<=to;j++) {
+                    var c=line.get(j);
+                    int x=c.x()+shift;
+                    int y=Math.round(y0+delta*(x-x0)/(float)(x1-x0));
+                    int far=dir>0?c.bottom():c.top();
+                    if (dir*(far-y)<2*gap) { valid=false; break; }
+                    int missed=0, radius=Math.round(.18f*gap);
+                    for (int v=y;v!=far;v+=dir) {
+                        int dark=255;
+                        for (int u=x-radius;u<=x+radius;u++) dark=Math.min(dark,plane[v*w+u]&255);
+                        if (dark>221 && ++missed>.55f*gap) { valid=false; break; }
+                    }
+                    if (!valid) break;
+                    if (j==to) continue;
+                    int mid=(x+line.get(j+1).x()+shift)/2;
+                    int peak=Math.round(y0+delta*(mid-x0)/(float)(x1-x0));
+                    boolean extra=false;
+                    for (int offset=Math.round(.65f*gap);offset<=1.05f*gap;offset++) {
+                        int v=peak+dir*offset;
+                        if (v<1 || v>=h-1) continue;
+                        int slit=0; for(int t=3;t<offset-1;t++) slit=Math.max(slit,plane[(peak+dir*t)*w+mid]&255);
+                        if ((plane[v*w+mid]&255)<135 && (plane[(v+1)*w+mid]&255)<150
+                                && slit>120) extra=true;
+                    }
+                    if (extra!=(second && (to-from>2 || j>from))) { valid=false; break; }
+                }
+                if (valid) return true;
+            }
+        }
+        return false;
+    }
+
+
+
+
+    private record MixedBeat(int start, List<Integer> beams, int dir) {}
+
+    private static List<MixedBeat> mixedBeats(List<ScoreNoteEvent> notes, List<Stack> columns, double beats) {
+        var result = new ArrayList<MixedBeat>();
+        int complete = 0;
+        boolean conflict = false, split = false;
+        for (int start=0; start<columns.size(); complete++) {
+            int units=0, dir=0;
+            var beams = new ArrayList<Integer>();
+            while (units<4 && start+beams.size()<columns.size()) {
+                var column = columns.get(start+beams.size());
+                int count=0;
+                for (int id:column.ids()) {
+                    var n=notes.get(id);
+                    if (n.leadingRestBeats()!=0 || n.followingRestBeats()!=0 || n.augmentationDots()>1)
+                        return List.of();
+                    count=Math.max(count,n.beamCount());
+                    if (n.beamCount()>0 && n.stemDirection()!=0) {
+                        if (dir!=0 && n.stemDirection()!=dir) return List.of();
+                        dir=n.stemDirection();
+                    }
+                }
+                for (int id:column.ids()) {
+                    var n=notes.get(id);
+                    if (count==0 && (n.unbeamedDurationBeats()!=1 || n.augmentationDots()!=0)) return List.of();
+                    if (count>0 && n.beamCount()!=count) {
+                        if (n.stemDirection()!=0 || n.beamCount()!=0) return List.of();
+                        conflict=true;
+                    }
+                }
+                units+=4>>count;
+                beams.add(count);
+            }
+            if (units!=4) return List.of();
+            if (beams.size()>1) {
+                if (dir==0 || beams.size()==3 && beams.get(0)!=1) return List.of();
+                result.add(new MixedBeat(start,beams,dir));
+                if (beams.size()>2) split=true;
+            }
+            start+=beams.size();
+        }
+        return complete==beats && conflict && split && result.size()>=2 ? result : List.of();
+    }
 }

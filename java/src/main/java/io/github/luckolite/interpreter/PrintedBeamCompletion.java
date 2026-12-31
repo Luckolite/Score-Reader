@@ -244,6 +244,41 @@ final class PrintedBeamCompletion {
                 && !OwnedTertiaryBeamlets.proveSide(ink, w, h, peer, axes, gap, -1);
     }
 
+    private static boolean faintMixedRun(ScorePageInterpretation score, Planes p,
+            List<PlayingTechniqueDetector.Staff> staffs, int index) {
+        if (index + 2 >= score.notes().size() || staffs == null) return false;
+        var first = score.notes().get(index);
+        if (first.beamCount() != 2 || first.staffCount() != 2 || first.staffIndex() != 0
+                || first.measureIndex() < 0 || first.measureIndex() >= score.measures().size()) return false;
+        var bar = score.measures().get(first.measureIndex());
+        float gap = upperQuartetGap(first, bar, p, staffs);
+        if (gap == 0) return false;
+        int y = Math.round(first.pageY() * p.height);
+        int[] x = new int[3];
+        for (int i = 0; i < 3; i++) {
+            var n = score.notes().get(index + i);
+            if (n.measureIndex() != first.measureIndex() || n.staffCount() != 2 || n.staffIndex() != 0
+                    || n.stemDirection() != 1 || n.staffStep() != first.staffStep() || n.tupletDivisor() != 1
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.crossStaffBeam()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.beamCount() != (i == 2 ? 1 : 2)
+                    || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)
+                    || i != 0 && n.leadingRestBeats() != 0 || i != 2 && n.followingRestBeats() != 0
+                    || Math.abs(n.pageY() * p.height - y) > gap * .3f) return false;
+            x[i] = Math.round((bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * p.width + .62f * gap);
+            if (i > 0 && x[i] - x[i-1] > gap * 4) return false;
+        }
+        for (var ink : List.of(p.raw, p.prepared)) {
+            if (!OmrScoreInterpreter.faintPairedRails(ink, p.width, x[0], x[1], y, gap, 2)
+                    || !OmrScoreInterpreter.faintPairedRails(ink, p.width, x[1], x[2], y, gap, 1)) return false;
+            int clear = Math.round(gap * .42f);
+            if (x[0] < clear || x[2] + clear >= p.width) return false;
+            for (int row = y - Math.round(4.5f * gap); row < y - 1.75f * gap; row++)
+                if ((ink[row*p.width + x[0] - clear] & 255) < 120
+                        || (ink[row*p.width + x[2] + clear] & 255) < 120) return false;
+        }
+        return true;
+    }
+
     private static ScorePageInterpretation complete(ScorePageInterpretation score, Planes planes,
             List<PlayingTechniqueDetector.Staff> staffs, boolean late) {
         var source = score.beamSource();
@@ -320,6 +355,10 @@ final class PrintedBeamCompletion {
                 continue;
             }
             var c = column(source, occupied, i + 2);
+            if (c != null && samePage(a, c) && faintMixedRun(score, planes, staffs, i)) {
+                add(groups, occupied, List.of(a, b, c), List.of(3, 1));
+                continue;
+            }
             if (c == null || !samePage(a, c) || !eighthTriplet(notes.get(i)) || !eighthTriplet(notes.get(i + 1))
                     || !eighthTriplet(notes.get(i + 2)) || !edge(score, planes, staffs, i, i + 1, 1)
                     || !edge(score, planes, staffs, i + 1, i + 2, 1)) continue;
