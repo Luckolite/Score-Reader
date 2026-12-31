@@ -111,6 +111,8 @@ final class CurvedStaffTrack {
         int end = Math.round(trail.get(trail.size()-1)[0]);
         var dense = new StaffPitchTrack(trail);
         float error = Math.abs(prior.at(end)[0] - dense.at(end)[0]);
+        if (existing != null && slope < -.035f && error > 2*gap && error < 4.5f*gap)
+            return curvedProjection(gray, raw, width, height, right, gap, prior);
         if (error < .72f * gap || error > 1.5f * gap) return null;
         var samples = new ArrayList<float[]>();
         samples.add(new float[]{center, bottom, gap});
@@ -130,6 +132,51 @@ final class CurvedStaffTrack {
         var joined = prior.continuePrintedTail(fitted, center, end, null);
         return joined == prior ? null : joined;
     }
+
+    // A projected slope can cross an entire rule before it reaches
+    // the center. Walk back to an independently measured five-line
+    // anchor, then require continuous support through the turn.
+    private static StaffPitchTrack curvedProjection(byte[] gray, byte[] raw, int w, int h, int right,
+            float gap, StaffPitchTrack prior) {
+        for (int half = 12; half <= 30; half++) {
+            int start = w/2 - Math.round(.5f*gap*half);
+            if (start < 5*gap) break;
+            float[] at = prior.at(start);
+            float[] seed = PrintedDirectionStaff.printedRules(gray,w,h,start,at[0],gap);
+            if (seed == null || Math.abs(seed[0]-at[0]) > .26f*gap || Math.abs(seed[1]-gap) > .08f*gap) continue;
+            float[] check = PrintedDirectionStaff.printedRules(raw,w,h,start,at[0],gap);
+            if (check == null || Math.abs(check[0]-seed[0]) > .12f*gap
+                    || Math.abs(check[1]-seed[1]) > .06f*gap) continue;
+            var trail = extend(gray,w,h,right,new float[]{start,seed[0],seed[1]});
+            if (trail.isEmpty()) return null;
+            int end = Math.round(trail.get(trail.size()-1)[0]);
+            var dense = new StaffPitchTrack(trail);
+            var samples = new ArrayList<float[]>();
+            samples.add(new float[]{start,at[0],at[1]});
+            for (int i=1; i<=12; i++) {
+                int x = start + (end-start)*i/12;
+                float[] fit = dense.at(x);
+                centerRules(fit,x,gray,raw,w,h);
+                if (Math.abs(fit[1]-gap) > .13f*gap) return null;
+                samples.add(new float[]{x,fit[0],fit[1]});
+            }
+            for (int i = 1; i+1 < samples.size(); i++) {
+                float[] fit = samples.get(i);
+                float local = .5f*(samples.get(i-1)[2]+samples.get(i+1)[2]);
+                if (Math.abs(fit[2]-local) > .04f*gap) fit[2] = local;
+            }
+            var measured = StaffPitchTrack.fromVerifiedSamples(samples);
+            var result = prior.continuePrintedTail(measured,start,end,null);
+            if (result == prior) return null;
+            for (int i=0; i<3; i++) {
+                int a = start + (end-start)*i/3, b = start + (end-start)*(i+1)/3;
+                if (!agrees(gray,w,h,a,b,gap,result,.50f) || !agrees(raw,w,h,a,b,gap,result,.50f)) return null;
+            }
+            return result;
+        }
+        return null;
+    }
+
 
     // The path search tolerates a one-pixel displacement. Center each rule
     // before using the spacing to distinguish ledger lines from spaces.

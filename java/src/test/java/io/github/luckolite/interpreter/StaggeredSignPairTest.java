@@ -104,4 +104,21 @@ public class StaggeredSignPairTest {
         pair(true, true, true);
         assertTrue(read(ink.clone()).isEmpty());
     }
+
+    @Test public void fadedUpperSharpTipRequiresContinuousInkInBothPlanes() throws Exception {
+        pair(false, true, true);
+        for (int y = 31; y <= 35; y++) Arrays.fill(labels, y * WIDTH + 53, y * WIDTH + 55, (byte) 0);
+        assertEquals(2, read(ink.clone()).size());
+        var broken = ink.clone();
+        for (int y = 31; y <= 35; y++) Arrays.fill(broken, y * WIDTH + 53, y * WIDTH + 55, (byte) 255);
+        assertTrue(read(broken).isEmpty());
+    }
+
+    @Test public void displacedLowerOwnerNeedsAContinuousShaft() throws Exception {
+        pair(true, false, false);
+        rect(70, 58, 13, 9, 2);
+        assertTrue(read(ink.clone()).isEmpty());
+        for (int i = 0; i <= 20; i++) rect(66 + Math.round(.2f * i), 42 + i, 2, 1, 1);
+        assertEquals(2, read(ink.clone()).size());
+    }
 }

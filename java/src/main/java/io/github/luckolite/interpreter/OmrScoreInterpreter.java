@@ -10111,9 +10111,16 @@ final class OmrScoreInterpreter {
             if (lowerSymbolHead(labels, ink, raw, w, h, x, Math.round(low.centerY), g)) {
                 int row = Math.round(low.centerY) + Math.round(2*g);
                 int rx = Math.round(.54f*g), ry = Math.round(.43f*g);
-                if (heads.stream().noneMatch(n -> Math.abs(n.centerX-x)<.75f*g && Math.abs(n.centerY-row)<.65f*g)
-                        && add.stream().noneMatch(n -> Math.abs(n.centerX-x)<.75f*g && Math.abs(n.centerY-row)<.65f*g))
+                var fragments = heads.stream().filter(n -> Math.abs(n.centerX-x)<.75f*g
+                        && Math.abs(n.centerY-row)<.65f*g).toList();
+                if ((fragments.isEmpty() || fragments.size() <= 2
+                        && fragments.stream().allMatch(n -> n.area < .12f*g*g && n.maxX-n.minX < .48f*g
+                                && n.maxY-n.minY < .48f*g)
+                        && signedSymbolOval(labels, ink, raw, w, x, Math.round(low.centerY), row, g))
+                        && add.stream().noneMatch(n -> Math.abs(n.centerX-x)<.75f*g && Math.abs(n.centerY-row)<.65f*g)) {
+                    remove.addAll(fragments);
                     add.add(new Component((2*rx+1)*(2*ry+1)*3/4, x-rx, x+rx, row-ry, row+ry, x, row));
+                }
             }
             if (labels[y*w+x]!=OmrMeasurePostProcessor.SYMBOL) continue;
             Component peer=null, tip=null;
@@ -10188,6 +10195,36 @@ final class OmrScoreInterpreter {
     // In an unfolding dyad the lower oval may have a generic symbol
     // label. Require a separate dense body, a long shared shaft, and
     // independent notehead labels at the neighboring chord.
+    // Two small note fragments can remain inside a full symbol oval. The
+    // opposing signs independently establish both pitch rows on a common stem.
+    private static boolean signedSymbolOval(byte[] labels, byte[] ink, byte[] raw,
+            int w, int x, int y, int low, float g) {
+        if (x < 3.2f * g) return false;
+        int tips = 0;
+        for (int j = -Math.round(.3f*g); j <= .3f*g; j++)
+            for (int i = -Math.round(.42f*g); i <= .42f*g; i++)
+                if (labels[(low+j)*w+x+i] == OmrMeasurePostProcessor.NOTEHEAD) tips++;
+        if (tips < .055f*g*g) return false;
+        for (int row : new int[] {y, low}) {
+            int first = -1, last = -1;
+            float offset = row == y ? 1 : 2;
+            for (int dx = Math.round(offset*g); dx <= (offset+1)*g; dx++) {
+                int hits = 0;
+                for (int j = -Math.round(.95f*g); j <= .95f*g; j++) {
+                    int at = (row+j)*w+x-dx;
+                    if (labels[at] == OmrMeasurePostProcessor.CLEF_OR_KEY
+                            && (ink[at]&255) < 155 && (raw[at]&255) < 155) hits++;
+                }
+                if (hits >= 1.54f*g) {
+                    if (first < 0) first = dx;
+                    last = dx;
+                }
+            }
+            if (last - first < .4f*g) return false;
+        }
+        return true;
+    }
+
     static boolean lowerSymbolHead(byte[] labels, byte[] ink, byte[] raw, int w, int h,
             int x, int y, float g) {
         int low = y + Math.round(2*g);
@@ -10204,7 +10241,7 @@ final class OmrScoreInterpreter {
                 break;
             }
         }
-        if (!neighbor) return false;
+        if (!neighbor && !signedSymbolOval(labels, ink, raw, w, x, y, low, g)) return false;
         for (int dx = Math.round(.37f*g); dx <= .77f*g; dx++) {
             int stem = 0, semantic = 0;
             for (int j = 0; j <= Math.round(3.3f*g); j++) {
@@ -63412,6 +63449,9 @@ final class OmrScoreInterpreter {
                 start = -1;
                 continue;
             }
+            // A tilted inner pair can touch in x while their vertical runs
+            // end at opposite sides of the same staff rule.
+            if (start >= 0 && count == 2 && box.minY + end < stems[1].top + .35f * gap) start = -1;
             if (start == -1) {
                 if (count == 4) return false;
                 start = x;
@@ -63425,13 +63465,28 @@ final class OmrScoreInterpreter {
         if (count != 4) return false;
         int lower = signProfile(stems[0], stems[1], gray, raw, width, gap);
         int upper = signProfile(stems[2], stems[3], gray, raw, width, gap);
+        if (lower == ScoreNoteEvent.ACCIDENTAL_NATURAL && upper < 0
+                && stems[2].top - stems[3].top > .72f * gap) {
+            // Only extend a truncated tip through continuous ink in both planes.
+            var s = stems[2];
+            int y = s.top;
+            while (y > stems[3].top && s.top - y < .75f * gap) {
+                int p = (y - 1) * width + s.x;
+                if ((gray[p] & 255) >= 140 || (raw[p] & 255) >= 140) break;
+                y--;
+            }
+            if (s.top - y >= .22f * gap) {
+                stems[2] = new SignSpine(s.x, y, s.bottom);
+                upper = signProfile(stems[2], stems[3], gray, raw, width, gap);
+            }
+        }
         if (lower < 0 || upper < 0 || lower == upper) return false;
         float low = (stems[0].top + stems[0].bottom + stems[1].top + stems[1].bottom) * .25f;
         float high = (stems[2].top + stems[2].bottom + stems[3].top + stems[3].bottom) * .25f;
         if (low - high < gap * 1.35f || low - high > gap * 2.8f) return false;
         Component a = null, b = null;
         for (var head : heads) {
-            if (head.minX < box.maxX || head.minX > box.maxX + gap * .75f
+            if (head.minX < box.maxX || head.minX > box.maxX + gap * .9f
                     || nearestHeadStaff(staffs, head.centerY) != staff) continue;
             if (Math.abs(head.centerY - low) <= gap * .45f) {
                 if (a != null) return false;
@@ -63442,6 +63497,7 @@ final class OmrScoreInterpreter {
             } else if (head.centerY > high && head.centerY < low) return false;
         }
         if (a == null || b == null || Math.abs(a.centerX - b.centerX) > gap * .18f
+                && !tiltedSignShaft(gray, raw, width, a, b, gap)
                 || a.centerY - b.centerY < gap * 1.25f || a.centerY - b.centerY > gap * 2.55f
                 || separated.containsKey(a) || separated.containsKey(b)) return false;
         int cut = (stems[1].x + stems[2].x) / 2;
@@ -63466,12 +63522,29 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    private static boolean tiltedSignShaft(byte[] gray, byte[] raw, int width,
+            Component lower, Component upper, float gap) {
+        float dx = lower.centerX - upper.centerX;
+        if (Math.abs(dx) > .48f * gap || upper.centerX < gap || lower.centerX < gap) return false;
+        for (int k = 4; k <= 8; k++) {
+            int hits = 0;
+            for (int i = 0; i <= 20; i++) {
+                float f = i * .05f;
+                int p = Math.round(upper.centerY + f * (lower.centerY - upper.centerY)) * width
+                        + Math.round(upper.centerX + f * dx - k * .1f * gap);
+                if ((gray[p] & 255) < 145 && (raw[p] & 255) < 145) hits++;
+            }
+            if (hits >= 19) return true;
+        }
+        return false;
+    }
+
     private static int signProfile(SignSpine a, SignSpine b, byte[] gray, byte[] raw, int width, float gap) {
         int dx = b.x - a.x;
         if (dx < gap * .40f || dx > gap * .9f
                 || Math.max(a.bottom - a.top, b.bottom - b.top) > 3.75f * gap) return -1;
         int top = b.top - a.top, bottom = b.bottom - a.bottom;
-        boolean natural = top >= .46f * gap && bottom >= .46f * gap && Math.max(top, bottom) <= gap;
+        boolean natural = top >= Math.round(.46f * gap) && bottom >= Math.round(.46f * gap) && Math.max(top, bottom) <= gap;
         boolean sharp = top <= .12f * gap && bottom <= .12f * gap && Math.min(top, bottom) >= -.72f * gap;
         if (!natural && !sharp) return -1;
         int mid = Math.round((a.top + b.top + a.bottom + b.bottom) * .25f);
@@ -107809,6 +107882,16 @@ final class OmrScoreInterpreter {
                 float gap = staff.pitchGap;
                 if (staff.count != 1 || gap < 9 || gap > 24) continue;
                 float floor = staff.pitchBottom + staff.pitchSlope*(head.centerX-w*.5f);
+                // A curved continuation preserves the unverified status of its linear seed.
+                // Use it only to locate candidates. Both images must still prove the octave.
+                if (staff.pitchTrack != null && !staff.pitchTrack.verified() && staff.pitchSlope < -.035f
+                        && head.centerY > floor+3.5f*gap && head.centerY < floor+8*gap) {
+                    var point = staff.pitchTrack.at(head.centerX);
+                    if (point[0] - floor > 2*gap) {
+                        floor = point[0];
+                        gap = point[1];
+                    }
+                }
                 if (head.centerY < floor+1.45f*gap || head.centerY > floor+3.5f*gap) continue;
                 var peer = inclinedLedgerOctave(gray,raw,w,h,head,heads,gap);
                 if (peer == null || Math.abs(peer.centerY+gap-floor)>.85f*gap) continue;

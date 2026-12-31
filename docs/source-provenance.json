@@ -1814,6 +1814,28 @@
     }
   },
   "files": {
+    "StaggeredSignPairTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Require measured staff continuity and distinguish accidentals from stem-connected heads on both planes.",
+      "reviewed_app_commit": "0ad6df7a78e9c2ea86a226c7af812084a4f71788",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaggeredSignPairTest.java",
+      "source_sha256": "089eda06891abea2d4b0fbdad0d0bb2f633ca718c44a70bcb4a1d3f110975178",
+      "source_normalized_sha256": "089eda06891abea2d4b0fbdad0d0bb2f633ca718c44a70bcb4a1d3f110975178",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaggeredSignPairTest.java",
+      "standalone_sha256": "096f3909eeac5d93c79806e2d05caede3abda822a36aa7aec5b9b2a5409f38e9",
+      "standalone_normalized_sha256": "096f3909eeac5d93c79806e2d05caede3abda822a36aa7aec5b9b2a5409f38e9"
+    },
+    "MeasuredProjectionTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Require measured staff continuity and distinguish accidentals from stem-connected heads on both planes.",
+      "reviewed_app_commit": "0ad6df7a78e9c2ea86a226c7af812084a4f71788",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/MeasuredProjectionTest.java",
+      "source_sha256": "1be5e68ae6caaa231198f61a28891788842e341d1e63096cc980eb66170a27ea",
+      "source_normalized_sha256": "1be5e68ae6caaa231198f61a28891788842e341d1e63096cc980eb66170a27ea",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/MeasuredProjectionTest.java",
+      "standalone_sha256": "99e29119f34cf272691cc38fa0f2b22418bf723771199325934d0f98f3b4a2d4",
+      "standalone_normalized_sha256": "99e29119f34cf272691cc38fa0f2b22418bf723771199325934d0f98f3b4a2d4"
+    },
     "SystemBreakTieTest.java": {
       "license": "Apache-2.0",
       "review_note": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord.",
@@ -1828,13 +1850,14 @@
     "StackedFlecksTest.java": {
       "license": "Apache-2.0",
       "review_note": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord.",
-      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "reviewed_app_commit": "0ad6df7a78e9c2ea86a226c7af812084a4f71788",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StackedFlecksTest.java",
-      "source_sha256": "204e8394a598146060f2e40e18f5e1efb8dca44f01ad47edd1aeda420ba27463",
-      "source_normalized_sha256": "204e8394a598146060f2e40e18f5e1efb8dca44f01ad47edd1aeda420ba27463",
+      "source_sha256": "97078859c814db22a5995661118246af3c0b66c1dfe4f7230467a73bf2a3c598",
+      "source_normalized_sha256": "97078859c814db22a5995661118246af3c0b66c1dfe4f7230467a73bf2a3c598",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StackedFlecksTest.java",
-      "standalone_sha256": "f8ce8da8e50c0a10d0d3cd06d0310e5179ca9cecc2ef236e69eb8dbbb3da16d8",
-      "standalone_normalized_sha256": "f8ce8da8e50c0a10d0d3cd06d0310e5179ca9cecc2ef236e69eb8dbbb3da16d8"
+      "standalone_sha256": "03ec8038278e5374a8c0bd985158b9d1e121862f70c24b718b12f9ea38d38bc6",
+      "standalone_normalized_sha256": "03ec8038278e5374a8c0bd985158b9d1e121862f70c24b718b12f9ea38d38bc6",
+      "solo_geometry_and_rhythm_review": "Require measured staff continuity and distinguish accidentals from stem-connected heads on both planes."
     },
     "NarrowBassClefTest.java": {
       "license": "Apache-2.0",
@@ -11824,15 +11847,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "deec9230658bdcd7bab143426468b06cf8fdaea58b7f0084bfea6036c4708573",
+      "source_sha256": "e88fa85798e4fdd1606877697000f6ba4bff22f83dc33334f7241a8f34f1adaa",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "deec9230658bdcd7bab143426468b06cf8fdaea58b7f0084bfea6036c4708573",
+      "source_normalized_sha256": "e88fa85798e4fdd1606877697000f6ba4bff22f83dc33334f7241a8f34f1adaa",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "812d6819890ac770a4ccd6af1c5065adb375c439ab9e07d3ed2cc57d7eefe882",
+      "standalone_sha256": "93d97f2ed2d9c282ee956aaf7489d1d03cb93f2a9614c89e02e872b6ef456692",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "reviewed_app_commit": "0ad6df7a78e9c2ea86a226c7af812084a4f71788",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11843,7 +11866,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "812d6819890ac770a4ccd6af1c5065adb375c439ab9e07d3ed2cc57d7eefe882",
+      "standalone_normalized_sha256": "93d97f2ed2d9c282ee956aaf7489d1d03cb93f2a9614c89e02e872b6ef456692",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -12156,7 +12179,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord."
+      "solo_geometry_and_rhythm_review": "Require measured staff continuity and distinguish accidentals from stem-connected heads on both planes."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -40072,17 +40095,18 @@
       "license": "Apache-2.0",
       "review_note": "Both decoders verify sequential five-rail sections on the source before using a curved continuation to test rail ownership.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CurvedStaffTrack.java",
-      "source_sha256": "c556aef922694f914917bdcab8b39b271604ef8001433fb21f1589a0a74e57dc",
-      "source_normalized_sha256": "c556aef922694f914917bdcab8b39b271604ef8001433fb21f1589a0a74e57dc",
-      "standalone_sha256": "8a1dff08771eca4a35a6bc24f3518b54b08ff31d164724ab2d703b9de22f49b3",
-      "standalone_normalized_sha256": "8a1dff08771eca4a35a6bc24f3518b54b08ff31d164724ab2d703b9de22f49b3",
+      "source_sha256": "919b4e54323df5ade4e2d0f7e58f7634a91099482e8eff3e2dc4e8c4430d4c43",
+      "source_normalized_sha256": "919b4e54323df5ade4e2d0f7e58f7634a91099482e8eff3e2dc4e8c4430d4c43",
+      "standalone_sha256": "9360fbef63faab4900034d8ef5165bb47b695916863ca30dd0aec88acde53574",
+      "standalone_normalized_sha256": "9360fbef63faab4900034d8ef5165bb47b695916863ca30dd0aec88acde53574",
       "reviewed_source_state": "isolated-curved-opening-integration",
       "curved_opening_review": "Both decoders use the same verified rail continuation in either horizontal direction.",
-      "reviewed_app_commit": "d8d930c3e91e5029f5d989a20b627bddfc0c631e",
+      "reviewed_app_commit": "0ad6df7a78e9c2ea86a226c7af812084a4f71788",
       "staff_curve_review": "Validate the outer staff continuation on both prepared and raw image planes.",
       "bend_ownership_review": "Check curved staff tracks and stem-owned beamlets before inferring ornaments or pitches.",
       "curved_center_review": "Check matched rule centers before replacing a straight extrapolation on a curved staff.",
-      "projected_attack_review": "Check local rule centers, shared stem axes and repeated beamed attacks."
+      "projected_attack_review": "Check local rule centers, shared stem axes and repeated beamed attacks.",
+      "solo_geometry_and_rhythm_review": "Require measured staff continuity and distinguish accidentals from stem-connected heads on both planes."
     },
     "MixedStaffBrace.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MixedStaffBrace.java",

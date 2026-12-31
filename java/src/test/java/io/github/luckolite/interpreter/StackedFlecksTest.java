@@ -55,4 +55,22 @@ public class StackedFlecksTest {
         Arrays.fill(raw, 47*W, 54*W, (byte)220);
         assertFalse(lower());
     }
+
+    @Test public void staggeredPairCanAnchorFragmentedLowerCore() {
+        mark(45, 26, 11, 9, OmrMeasurePostProcessor.NOTEHEAD);
+        mark(45, 46, 11, 9, OmrMeasurePostProcessor.SYMBOL);
+        mark(44, 30, 2, 35, OmrMeasurePostProcessor.STEM_OR_REST);
+        mark(50, 49, 3, 3, OmrMeasurePostProcessor.NOTEHEAD);
+        assertFalse(lower());
+        mark(50, 49, 3, 3, OmrMeasurePostProcessor.SYMBOL);
+        mark(52, 48, 3, 3, OmrMeasurePostProcessor.NOTEHEAD);
+        mark(32, 19, 2, 21, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        mark(38, 21, 2, 21, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        assertFalse(lower());
+        mark(22, 39, 2, 21, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        mark(28, 41, 2, 21, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        assertTrue(lower());
+        Arrays.fill(raw, 40*W, 46*W, (byte) 220);
+        assertFalse(lower());
+    }
 }
