@@ -302,4 +302,33 @@ final class PrintedDirectionWordStaff {
         }
         return true;
     }
+
+    /** A word almost touching a rail can fall outside nominal staff ownership.
+     * Require a local written head and all five staff lines before rebinding it. */
+    static PlayingTechniqueDetector.Staff relativeCaptionStaff(
+            ScorePageInterpretation score, List<PlayingTechniqueDetector.Staff> staffs,
+            PlayingTechniqueDetector.Word word, byte[] gray, int width, int height) {
+        PlayingTechniqueDetector.Staff best = null;
+        float distance = Float.MAX_VALUE;
+        boolean tied = false;
+        for (var staff : staffs) {
+            float top = word.top() * height, bottom = word.bottom() * height;
+            if (top > staff.bottom() + staff.gap() * 4 || bottom < staff.top() - staff.gap() * 4) continue;
+            var local = PrintedDirectionStaff.local(
+                    staff, score.measures(), score.notes(), gray, width, height, word.left() * width);
+            if (local == null) continue;
+            float gap = local.gap();
+            float space = Math.max(local.top() - bottom, top - local.bottom()) / gap;
+            if (space < -.5f || space > 2.5f || bottom - top < gap * .55f) continue;
+            float rank = Math.max(0, space);
+            if (rank < distance - .25f) {
+                best = local;
+                distance = rank;
+                tied = false;
+            } else if (Math.abs(rank - distance) <= .25f
+                    && (Math.abs(local.bottom() - best.bottom()) > gap || best.index() != local.index()
+                            || best.count() != local.count())) tied = true;
+        }
+        return tied ? null : best;
+    }
 }

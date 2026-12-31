@@ -449,4 +449,22 @@ public final class ScoreExpressivePerformanceTest {
                     unnumbered.timeline().tempoSegments());
         }
     }
+
+    @Test public void relativeWordingIsNeitherAnAbsoluteTempoNorARestoration() {
+        for (String label : List.of("mosso", "piu mosso", "meno mosso", "poco meno",
+                "rubato", "piu lento", "poco piu lento", "poco a poco piu lento")) {
+            var printed = ExpressiveDirectionText.parse(label + ".");
+            assertEquals(1, printed.size());
+            assertEquals(Kind.TEMPO_MARKING, printed.get(0).kind());
+            assertEquals(label, printed.get(0).qualifierText());
+            var events = List.of(printedTempo("Adagio", 0), printedTempo(label, 1));
+            var result = resolve(events, List.of(), Map.of());
+            assertTrue(result.diagnostics().isEmpty());
+            assertEquals(resolve(events.subList(0, 1), List.of(), Map.of()).timeline().tempoSegments(),
+                    result.timeline().tempoSegments());
+        }
+        assertEquals("piu lento", ExpressiveDirectionText.parse("Più lento.").get(0).qualifierText());
+        assertEquals(Kind.A_TEMPO, ExpressiveDirectionText.parse("a tempo ma più mosso").get(0).kind());
+        assertTrue(ExpressiveDirectionText.parse("non più mosso").isEmpty());
+    }
 }

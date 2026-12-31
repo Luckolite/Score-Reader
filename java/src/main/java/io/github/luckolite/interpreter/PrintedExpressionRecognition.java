@@ -59,6 +59,13 @@ final class PrintedExpressionRecognition {
                     && crossingInitial(original, gray, width, height))
                 original = new PlayingTechniqueDetector.Word("una corda", original.left(), original.top(),
                         original.right(), original.bottom(), original.admission());
+            original = PrintedTempoExpressionEvidence.relativeWords(original, words, width, height);
+            if (original == null) continue;
+            // OCR may attach a dynamic after a full stop. Keep its own detector independent.
+            if (original.text().regionMatches(true, 0, "rubato.", 0, 7)
+                    && original.text().substring(7).matches("ppp?|fff?|m[pf]|[pf]"))
+                original = new PlayingTechniqueDetector.Word(original.text().substring(0, 7),
+                        original.left(), original.top(), original.right(), original.bottom(), original.admission());
             var technique = voiceTechnique(score, staffs, original, gray, width, height);
             if (technique != null) {
                 if (events.stream().noneMatch(old -> old.eventId().equals(technique.eventId()))) events.add(technique);
@@ -273,6 +280,11 @@ final class PrintedExpressionRecognition {
                     continue;
                 }
             }
+            boolean relative = directions.size() == 1
+                    && ExpressiveDirectionText.relativeCaption(directions.get(0));
+            if (relative && (gray == null || gray.length != (long) width * height || !ScoreDynamicsDetector.containsInk(word, gray, width, height))) continue;
+            if (relative)
+                staff = PrintedDirectionWordStaff.relativeCaptionStaff(score, staffs, word, gray, width, height);
             ScoreNoteEvent closest =
                     staff == null ? null : PrintedDirectionOwnership.closestDirectionNote(score, staff, width, height, x, x);
 
@@ -407,8 +419,10 @@ final class PrintedExpressionRecognition {
                 if (sectional != null || tempoPrimo || restoration != null && (closest == null && rest == null
                         || !word.text().strip().matches("(?i)^a\\s+tempo[.!]?$"))) {
                     var direction = tempoPrimo ? directions.get(0) : sectional != null ? sectional : restoration;
-                    var boundary = PrintedTempoBoundary.tempoBarline(score, staffs, word, gray, width, height, absoluteTempo);
-                    if (boundary == null && absoluteTempo && !rehearsalTempo)
+                    var boundary = relative && closest != null ? null
+                            : PrintedTempoBoundary.tempoBarline(score, staffs, word, gray, width, height, absoluteTempo);
+                    if (relative && closest == null && (boundary == null || boundary.rank() > 2.5f)) continue;
+                    if (boundary == null && absoluteTempo && !relative && !rehearsalTempo)
                         boundary = PrintedTempoBoundary.paddedOpening(score, staffs, word, words, gray, width, height);
                     if (boundary != null && (!rehearsalTempo || PrintedTempoExpressionEvidence.startsSystem(score, boundary.measure()))) {
                         int measure = boundary.measure();
@@ -429,7 +443,7 @@ final class PrintedExpressionRecognition {
                     }
                 }
                 if (rehearsalTempo) continue;
-                if (absoluteTempo) {
+                if (absoluteTempo && !relative) {
                     // A mid-bar word can own a silent printed entry before the next attack.
                     rest = PrintedRestDirection.tempoRest(score, staffs, word, gray, width, height);
                     if (rest != null) {
@@ -487,7 +501,7 @@ final class PrintedExpressionRecognition {
                                 + (anchor.rest() ? "rest:" : "")
                                 + target.substring(
                                         anchor.rest() ? REST_TARGET.length() : TARGET.length());
-                if (direction.kind() == Kind.UNRESOLVED_DIRECTION)
+                if (direction.kind() == Kind.UNRESOLVED_DIRECTION || relative)
                     id += ":word:" + direction.printedText().trim();
                 String eventId = id;
                 if (events.stream().anyMatch(e -> e.eventId().equals(eventId))) continue;

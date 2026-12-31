@@ -216,6 +216,41 @@ final class PrintedTempoExpressionEvidence {
                 && word.left() < word.right() && word.top() < word.bottom();
     }
 
+
+    /** A bare slow tempo crop must not replace a qualified instruction on the same line. */
+    static PlayingTechniqueDetector.Word relativeWords(PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Word> words, int width, int height) {
+        String text = word.text().strip();
+        if (text.length() > 12 || !validCaptionBox(word)) return word;
+        String suffix = text.toLowerCase(Locale.ROOT);
+        if (suffix.endsWith(".") || suffix.endsWith("!")) suffix = suffix.substring(0, suffix.length()-1);
+        if (!suffix.equals("meno") && !suffix.equals("lento") && !suffix.equals("mosso")
+                && !suffix.equals("piu lento") && !suffix.equals("più lento")) return word;
+        PlayingTechniqueDetector.Word joined = null;
+        float size = (word.bottom()-word.top()) * height;
+        for (var line : words) {
+            if (line.left() >= word.left() || !validCaptionBox(line)) continue;
+            float overlap = Math.min(line.bottom(),word.bottom()) - Math.max(line.top(),word.top());
+            if (overlap < .70f * Math.max(line.bottom()-line.top(), word.bottom()-word.top())) continue;
+            if (Math.abs(line.right()-word.right()) * width <= .35f * size) {
+                var full = ExpressiveDirectionText.sectionalTempoCaption(line.text());
+                if (full != null && ExpressiveDirectionText.relativeCaption(full)
+                        && full.qualifierText().endsWith(" " + suffix.replace('ù','u'))) return null;
+            }
+            float space = (word.left()-line.right()) * width;
+            if (space < -.65f * size || space > .8f * size || !EnglishCharacterOcrContext.admitted(line)) continue;
+            String first = line.text().strip();
+            if (first.equalsIgnoreCase("pocoapoco")) first = "poco a poco";
+            String both = first + " " + text;
+            var label = ExpressiveDirectionText.sectionalTempoCaption(both);
+            if (label == null || !ExpressiveDirectionText.relativeCaption(label)) continue;
+            if (joined != null) return null;
+            joined = new PlayingTechniqueDetector.Word(both, line.left(), Math.min(line.top(), word.top()),
+                    word.right(), Math.max(line.bottom(), word.bottom()), word.admission());
+        }
+        return joined == null ? word : joined;
+    }
+
     static boolean coveredTempoWord(
             PlayingTechniqueDetector.Word word, List<PlayingTechniqueDetector.Word> words) {
         String qualified = switch (word.text().strip().toLowerCase(Locale.ROOT)) {

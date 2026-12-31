@@ -100,6 +100,10 @@ public final class ExpressiveDirectionText {
     private static final Set<String> TEMPO_MARKINGS = Set.of(
             "adagiosissimo", "molto adagio", "largo", "lento", "adagio", "andante",
             "moderato", "allegro moderato", "allegro", "presto", "prestissimo");
+    // A relative caption does not specify a metronome value or restore a prior tempo.
+    // In particular, a detached "mosso" can follow either più or meno.
+    private static final Pattern RELATIVE_CAPTION = Pattern.compile(
+            "(?:(?:poco(?: a poco)? )?(?:piu|meno) (?:mosso|lento)|poco meno|mosso|rubato)");
     private static final Pattern TRAILING_CAPTION_PUNCTUATION = Pattern.compile("[.!]$");
     private static final Pattern RESTORATION_CAPTION = Pattern.compile(
             "(?:(?:ppp|pp|p|mp|mf|f|ff|fff)\\s+)?a\\s*tempo"
@@ -356,6 +360,11 @@ public final class ExpressiveDirectionText {
                 .matcher(stripCaptionPunctuation(normalized(printed).strip())).matches();
     }
 
+    static boolean relativeCaption(Direction direction) {
+        return direction.kind() == Kind.TEMPO_MARKING
+                && RELATIVE_CAPTION.matcher(direction.qualifierText()).matches();
+    }
+
     static Direction sectionalTempoCaption(String printed) {
         return printed == null ? null : sectionalTempoCaption(printed, normalized(printed).strip());
     }
@@ -371,10 +380,9 @@ public final class ExpressiveDirectionText {
             var part = TEMPO_PART_CAPTION.matcher(label);
             if (part.matches()) label = part.group(1);
         }
-        if (TEMPO_MARKINGS.contains(label) || label.equals("allegro non molto"))
+        if (TEMPO_MARKINGS.contains(label) || label.equals("allegro non molto")
+                || RELATIVE_CAPTION.matcher(label).matches())
             return new Direction(Kind.TEMPO_MARKING, Strength.UNSPECIFIED, printed, label);
-        if (caption.equals("mosso") || caption.equals("mosso.") || caption.equals("mosso!"))
-            return new Direction(Kind.A_TEMPO, Strength.UNSPECIFIED, printed, SECTION_MOSSO);
         if (label.equals(SECTION_QUICKLY))
             return new Direction(Kind.A_TEMPO, Strength.UNSPECIFIED, printed, SECTION_QUICKLY);
         if (label.equals("slightly slower"))

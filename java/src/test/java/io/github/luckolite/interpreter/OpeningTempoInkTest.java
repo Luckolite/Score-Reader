@@ -76,4 +76,32 @@ public class OpeningTempoInkTest {
         assertNull(PrintedTempoBoundary.tempoBarline(noEntry, LINES, mark, paper(), W, H, true));
         assertNull(PrintedTempoBoundary.tempoBarline(score(), LINES, mark, new byte[W * H], W, H, true));
     }
+
+    @Test public void concurrentRelativeCaptionsKeepTheirWordsAndDoNotChangeTempo() {
+        var above = word("Poco meno.", 262, 78, 360, 103);
+        var below = word("rubato.pp", 262, 158, 342, 180);
+        var g = paper();
+        for (int x = 265; x < 330; x += 8)
+            for (int y = 161; y <= 178; y++) Arrays.fill(g,y*W+x,y*W+x+4,(byte)0);
+        var result = ScoreExpressionDetector.resolve(recognize(score(),g,above,below),4);
+        var events = result.expressiveEvents();
+        assertEquals(2, events.size());
+        assertEquals(Set.of("poco meno", "rubato"), events.stream()
+                .map(ScoreExpressiveEvent::qualifierText).collect(java.util.stream.Collectors.toSet()));
+        for (var event : events) {
+            assertEquals(ScoreExpressiveEvent.Kind.TEMPO_MARKING, event.kind());
+            assertEquals(0, event.start().orElseThrow().measureIndex());
+        }
+        assertTrue(recognize(score(), new byte[W*H], above, below).expressiveEvents().isEmpty());
+    }
+
+    @Test public void relativeModifiersSurviveAdjacentWordsAndOverrideOverlappingCrops() {
+        var slow = word("lento.", 307, 78, 360, 99);
+        var prefix = word("più", 262, 79, 303, 99);
+        var combined = word("più lento.", 262, 78, 360, 99);
+        assertNull(PrintedTempoExpressionEvidence.relativeWords(slow,List.of(slow,combined),W,H));
+        assertEquals(combined, PrintedTempoExpressionEvidence.relativeWords(slow,List.of(prefix,slow),W,H));
+        var distant = word("più", 262, 58, 303, 77);
+        assertSame(slow, PrintedTempoExpressionEvidence.relativeWords(slow,List.of(distant,slow),W,H));
+    }
 }

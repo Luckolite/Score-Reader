@@ -1814,27 +1814,40 @@
     }
   },
   "files": {
+    "ClosedBeamPairTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Require continuous ink for beam links and preserve relative tempo language without inventing speed changes.",
+      "reviewed_app_commit": "7f288d39fd0df558b307f9fec9ecad876847f114",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/ClosedBeamPairTest.java",
+      "source_sha256": "dd3be8a4c5da49411d531112188197dc9fc5b334fe598cf40c225975905ecf4a",
+      "source_normalized_sha256": "dd3be8a4c5da49411d531112188197dc9fc5b334fe598cf40c225975905ecf4a",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ClosedBeamPairTest.java",
+      "standalone_sha256": "131dc09c61874dcf4cdd0cf3d496485f9b213a985f3617b24f48a5617b8a3ff4",
+      "standalone_normalized_sha256": "131dc09c61874dcf4cdd0cf3d496485f9b213a985f3617b24f48a5617b8a3ff4"
+    },
     "ScoreExpressivePerformanceTest.java": {
       "license": "Apache-2.0",
       "review_note": "Keep score tempo text on one part, route shared keyboard levels to the braced part and verify shifted stems against both rasters.",
-      "reviewed_app_commit": "5fda5cf072fa7740aba5564a9aee9ad6189721a1",
+      "reviewed_app_commit": "7f288d39fd0df558b307f9fec9ecad876847f114",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreExpressivePerformanceTest.java",
-      "source_sha256": "71ed5b2f9c2731c4b0780936f7c479135962d3847a11c0bd43401c8bbd8f5735",
-      "source_normalized_sha256": "71ed5b2f9c2731c4b0780936f7c479135962d3847a11c0bd43401c8bbd8f5735",
+      "source_sha256": "fdaa6ce520ea2cabae88e12a87bfd87cf296c5b156c206c47da9d995509f9d01",
+      "source_normalized_sha256": "fdaa6ce520ea2cabae88e12a87bfd87cf296c5b156c206c47da9d995509f9d01",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreExpressivePerformanceTest.java",
-      "standalone_sha256": "8edf1e1b54cd9b13b7a5259ced8a6eaee1d88c62b7c32e39cd347fe8453472cd",
-      "standalone_normalized_sha256": "8edf1e1b54cd9b13b7a5259ced8a6eaee1d88c62b7c32e39cd347fe8453472cd"
+      "standalone_sha256": "00f6831564f0ed66fd5b95f612a675a033e7af0a75cbc55d8d31aed4b6dce248",
+      "standalone_normalized_sha256": "00f6831564f0ed66fd5b95f612a675a033e7af0a75cbc55d8d31aed4b6dce248",
+      "solo_geometry_and_rhythm_review": "Require continuous ink for beam links and preserve relative tempo language without inventing speed changes."
     },
     "EnsembleRailSourceTest.java": {
       "license": "Apache-2.0",
       "review_note": "Use local staff registration and two independent rasters for shared and double beams when the page roster changes.",
-      "reviewed_app_commit": "62abddd6164274d7385fed3bd7ffb437b85a5e36",
+      "reviewed_app_commit": "7f288d39fd0df558b307f9fec9ecad876847f114",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleRailSourceTest.java",
-      "source_sha256": "8d3b255ac8846b6097ce35b4586c16e5554363e9906e0f17bbeddfff42482d7f",
-      "source_normalized_sha256": "8d3b255ac8846b6097ce35b4586c16e5554363e9906e0f17bbeddfff42482d7f",
+      "source_sha256": "535d5d3ec48f9b85904c7a387f984ef6562f75b38ad005e6db1307c0500a4396",
+      "source_normalized_sha256": "535d5d3ec48f9b85904c7a387f984ef6562f75b38ad005e6db1307c0500a4396",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EnsembleRailSourceTest.java",
-      "standalone_sha256": "33a2ff7ef26112bd0faeac6b03593580cde738eceed083e8adf9d6cb5ac1b9fe",
-      "standalone_normalized_sha256": "33a2ff7ef26112bd0faeac6b03593580cde738eceed083e8adf9d6cb5ac1b9fe"
+      "standalone_sha256": "729674de2366c33768eedec2c570976a34d32de8d628ce950e540157bcc358b0",
+      "standalone_normalized_sha256": "729674de2366c33768eedec2c570976a34d32de8d628ce950e540157bcc358b0",
+      "solo_geometry_and_rhythm_review": "Require continuous ink for beam links and preserve relative tempo language without inventing speed changes."
     },
     "PrintedCrescendoDashesTest.java": {
       "license": "Apache-2.0",
@@ -8734,19 +8747,19 @@
     },
     "ExpressiveDirectionText.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ExpressiveDirectionText.java",
-      "source_sha256": "139c6e731c6bf214fb83c43f86994bc6c93063327a0aafc422309415a0f9a3aa",
-      "source_normalized_sha256": "139c6e731c6bf214fb83c43f86994bc6c93063327a0aafc422309415a0f9a3aa",
+      "source_sha256": "4c54100b1e5a63c3b56bc090c114692a0e13d7214ec0e9f22022176c81a901c3",
+      "source_normalized_sha256": "4c54100b1e5a63c3b56bc090c114692a0e13d7214ec0e9f22022176c81a901c3",
       "review_note": "Both readers preserve ordered explicit pedal and tempo clauses and hold conflicting evidence.",
       "reviewed_app_base_commit": "51fcc1c40fdaee203d09be6ac848665267f8cec9",
-      "standalone_sha256": "89dc58b6556d4b05aa574b1abbc4673f3182d88425122cbd76e302578316f05d",
-      "reviewed_app_commit": "5fda5cf072fa7740aba5564a9aee9ad6189721a1",
+      "standalone_sha256": "fea39ae933f75c2b73688445f53acb4a5fb2b5e0bc955aa31e1e78ffb297b382",
+      "reviewed_app_commit": "7f288d39fd0df558b307f9fec9ecad876847f114",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ExpressiveDirectionText.java",
       "license": "Apache-2.0",
       "recognition93_review_note": "Reviewed recognition93: complete same-owner accent/returning-slur partitions carry their proven chevron classification through the ordinary caller; dot recognition and subsequent contrast/text/numeral/semantic guards remain. The released slur fit and complete finite-strip proof are retained, with one prepaid weighted8M search ledger and at most8 bounded strip certificates; no absolute CPU cap claim. One independent high-arch synthetic rendering remains uncovered. Complete legato directions preserve original unresolved expressive text, without a new performance policy. Tuplet five reads its terminal raster band. A new full-depth bulb-only rest scan requires a complete two-bulb sixteenth and existing note/raw-beam/staff/text ownership. Original procedural regressions only; models, Guide291/audio97 and record layouts unchanged.",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
       "recognition97_review_note": "Complete rail-crossing phrase evidence retains finite full-curve checks. Literal neutral full-rest captions require complete original OCR wording, unique existing full-rest ownership and independently registered staff/paper separation when the OCR box includes a rule. Part-local neutral captions preserve literal words on the owning staff without adding pedal sound or changing timing. Guide292/audio97/model lineage unchanged.",
       "recognition98_review_note": "Complete observed hairpin aperture fallback with BAR extent containment and exact half-open score-geometry overlap; app conversion policy stays app-only. Complete-line Sweetly literal joins existing neutral character grammar. No inferred sound/model/wire/audio change. The existing character lexicon also feeds text-ink admission and neutral-mode qualifiers; cached stage/export proofs do not constitute fresh end-to-end recognition evaluation.",
-      "standalone_normalized_sha256": "89dc58b6556d4b05aa574b1abbc4673f3182d88425122cbd76e302578316f05d",
+      "standalone_normalized_sha256": "fea39ae933f75c2b73688445f53acb4a5fb2b5e0bc955aa31e1e78ffb297b382",
       "reviewed_source_state": "Reviewed committed recognition138 violin-score repair.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -8762,7 +8775,7 @@
       "current_source_review": "Both readers keep the scope and placement of voice-specific text captions in the existing expression records.",
       "piano_caption_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover piano text ownership and qualified dynamic captions. No new guide fields.",
       "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures.",
-      "solo_geometry_and_rhythm_review": "Keep score tempo text on one part, route shared keyboard levels to the braced part and verify shifted stems against both rasters."
+      "solo_geometry_and_rhythm_review": "Require continuous ink for beam links and preserve relative tempo language without inventing speed changes."
     },
     "ExpressiveWordBodyInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ExpressiveWordBodyInk.java",
@@ -12752,13 +12765,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "31e4b6079333464e9318d0b7a926cbebf54b6585c3ab24cd71eaa2a002c58d71",
-      "source_normalized_sha256": "31e4b6079333464e9318d0b7a926cbebf54b6585c3ab24cd71eaa2a002c58d71",
+      "source_sha256": "43cd20c8ab14f8a859abc8feff1a7956a4c15f8e3b2d78ac8244a1e8026b6174",
+      "source_normalized_sha256": "43cd20c8ab14f8a859abc8feff1a7956a4c15f8e3b2d78ac8244a1e8026b6174",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "910952a57ff2b65ab99d03882616356ebf8c2103b5dd187c438f7f805c1e41c4",
+      "standalone_sha256": "e7585e9a7b2e9db312757d42bbdfb68dbb881f359fbb6955a813779d1bc023f3",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "5fda5cf072fa7740aba5564a9aee9ad6189721a1",
-      "standalone_normalized_sha256": "910952a57ff2b65ab99d03882616356ebf8c2103b5dd187c438f7f805c1e41c4",
+      "reviewed_app_commit": "7f288d39fd0df558b307f9fec9ecad876847f114",
+      "standalone_normalized_sha256": "e7585e9a7b2e9db312757d42bbdfb68dbb881f359fbb6955a813779d1bc023f3",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -12776,7 +12789,7 @@
       "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence.",
       "photo_geometry_review": "Both implementations retain optically connected dyads across corroborated literal rests.",
       "opening_ink_review": "Verify projected staff ownership, inclined chord beams and bare ledger stems in paired rasters.",
-      "solo_geometry_and_rhythm_review": "Keep score tempo text on one part, route shared keyboard levels to the braced part and verify shifted stems against both rasters."
+      "solo_geometry_and_rhythm_review": "Require continuous ink for beam links and preserve relative tempo language without inventing speed changes."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -13335,19 +13348,19 @@
     },
     "PrintedDirectionWordStaff.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedDirectionWordStaff.java",
-      "source_sha256": "a46ce27daa40180225b7ae6013c0cf5da07be5bb435957d2878a3959e3052a2c",
-      "source_normalized_sha256": "a46ce27daa40180225b7ae6013c0cf5da07be5bb435957d2878a3959e3052a2c",
-      "standalone_sha256": "b3c6fdb7289c834f3dbb76b8f4c7dcaf566d6c8eb54e85171fb5e0c020e40669",
+      "source_sha256": "97c2e7212eee62d094b859c582686afb256d41f591460f1ef066541e1635bdd2",
+      "source_normalized_sha256": "97c2e7212eee62d094b859c582686afb256d41f591460f1ef066541e1635bdd2",
+      "standalone_sha256": "d5f5fcbe34fbdff86d9d5c75fdcfd37e6f00a7864b8943a7cba53f156ec7d8f4",
       "review_note": "Reviewed paired recognition57 source; namespace-only Java adaptation or relative Python imports. Guide287 supports end-boundary signatures; audio90 invalidates derived playback.",
       "reviewed_source_state": "Committed recognition57/guide287/audio90 source; paired package deployment and device acceptance pending.",
-      "reviewed_app_commit": "515e31553b8cde70b626b8433724cc7a5260bdb5",
+      "reviewed_app_commit": "7f288d39fd0df558b307f9fec9ecad876847f114",
       "scoped_reviewed_app_commit": "fbe70be1a8c0c88f77f0e8922974f67b74bf125f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedDirectionWordStaff.java",
       "shared_namespace_review": "The committed source and standalone match after normalizing line endings and the Java namespace.",
-      "standalone_normalized_sha256": "b3c6fdb7289c834f3dbb76b8f4c7dcaf566d6c8eb54e85171fb5e0c020e40669",
+      "standalone_normalized_sha256": "d5f5fcbe34fbdff86d9d5c75fdcfd37e6f00a7864b8943a7cba53f156ec7d8f4",
       "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
       "accuracy_review": "Test the offset cusp and both shoulders against independent paper and source rasters. Keep the printed pair in standalone export and corroborate known tempo words against five visible rules.",
-      "solo_geometry_and_rhythm_review": "Keep opposing stem evidence separate and follow printed curves and markings on tilted pages."
+      "solo_geometry_and_rhythm_review": "Require continuous ink for beam links and preserve relative tempo language without inventing speed changes."
     },
     "PrintedDynamicInkCallerOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedDynamicInkCallerOriginalTest.java",
@@ -22362,15 +22375,16 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTempoExpressionEvidence.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedTempoExpressionEvidence.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "241aae2647af33331ac4bfe70b4412627f9d3ee2",
+      "reviewed_app_commit": "7f288d39fd0df558b307f9fec9ecad876847f114",
       "reviewed_source_state": "committed-app-source",
       "shared_detector_review": "Shared local tempo text, attack alignment and restoration rails.",
-      "source_sha256": "07d14d15722d1803c25348601b6df832d4bad3e4c6628779c464d57a075a47f1",
-      "source_normalized_sha256": "07d14d15722d1803c25348601b6df832d4bad3e4c6628779c464d57a075a47f1",
-      "standalone_sha256": "8375aaa69f8569caddb40183ddb2951cbc7e1106ace07140ad0f7cbac7d7581d",
-      "standalone_normalized_sha256": "8375aaa69f8569caddb40183ddb2951cbc7e1106ace07140ad0f7cbac7d7581d",
+      "source_sha256": "c0308a5b3fed0795359430cc0781a8c42e94660f8d5224a562ef75a0ff59b8a9",
+      "source_normalized_sha256": "c0308a5b3fed0795359430cc0781a8c42e94660f8d5224a562ef75a0ff59b8a9",
+      "standalone_sha256": "50e9e42facef8e641bbb2c5abe3484af9ea3dffb4551d290d5fb30ca295cf127",
+      "standalone_normalized_sha256": "50e9e42facef8e641bbb2c5abe3484af9ea3dffb4551d290d5fb30ca295cf127",
       "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures.",
-      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs."
+      "accuracy_review": "Corroborate optical tempo words with ink and independently aligned lyric rows across standalone and generated Android and desktop readers. Preserve independent text inputs.",
+      "solo_geometry_and_rhythm_review": "Require continuous ink for beam links and preserve relative tempo language without inventing speed changes."
     },
     "PrintedTempoSpanOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTempoSpanOwnership.java",
@@ -23432,18 +23446,19 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedExpressionRecognition.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedExpressionRecognition.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "55a3fa7f0f74475f0f6a60d3afa34ad38390e8c6",
+      "reviewed_app_commit": "7f288d39fd0df558b307f9fec9ecad876847f114",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared optical expression and glyph-recognition pass.",
-      "source_sha256": "0fb03dc20214178d423cd35339ec6f1b5988240587502aade52ba667b5e9348e",
-      "source_normalized_sha256": "0fb03dc20214178d423cd35339ec6f1b5988240587502aade52ba667b5e9348e",
-      "standalone_sha256": "3bad9d74b55e61fd3c9b01747b09db36d9f26976311c78a06af54494381f9950",
-      "standalone_normalized_sha256": "3bad9d74b55e61fd3c9b01747b09db36d9f26976311c78a06af54494381f9950",
+      "source_sha256": "968736c03016528f16d85b35e471f8988a248cf18413e009f986e7e849ab3f1d",
+      "source_normalized_sha256": "968736c03016528f16d85b35e471f8988a248cf18413e009f986e7e849ab3f1d",
+      "standalone_sha256": "16689b0b7a953698c6092c02be6da7080858f1405303caed90c1d0a781193c06",
+      "standalone_normalized_sha256": "16689b0b7a953698c6092c02be6da7080858f1405303caed90c1d0a781193c06",
       "current_source_review": "Both readers bind isolated pizzicato below the staff and high arco above the staff to independently proved opposing written voices on one staff.",
       "piano_caption_review": "Verified identical implementation after namespace and line-ending normalization. Paired JVM checks cover piano text ownership and qualified dynamic captions. No new guide fields.",
       "review_note": "The same bilateral five-rail witness used for small upper accents backs lower-staff accents on the paired compact path when ordinary rail fitting fails.",
       "sequence82_review": "Reviewed corresponding optical and timing changes in both implementations of PrintedExpressionRecognition.",
-      "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures."
+      "contrary_evidence_review": "Paired contrary-evidence and crop-stability rules. Reviewed the affected production methods and focused paired fixtures.",
+      "solo_geometry_and_rhythm_review": "Require continuous ink for beam links and preserve relative tempo language without inventing speed changes."
     },
     "PrintedRepeatGlyphPolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedRepeatGlyphPolicy.java",
@@ -33827,15 +33842,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningTempoInkTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningTempoInkTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "02b2929bfa3af1485ed82bd22b9dbbc18e5617532606845d7009fe74f8c83d65",
-      "source_normalized_sha256": "02b2929bfa3af1485ed82bd22b9dbbc18e5617532606845d7009fe74f8c83d65",
-      "standalone_sha256": "221ff2394b9e176b5c2455484d2714d3cf48b25e608b33d8c488b99e704bd4f1",
-      "standalone_normalized_sha256": "221ff2394b9e176b5c2455484d2714d3cf48b25e608b33d8c488b99e704bd4f1",
-      "reviewed_app_commit": "5fda5cf072fa7740aba5564a9aee9ad6189721a1",
+      "source_sha256": "99350a0de1804048c09765ad8a6f49ea8b9fa8e69acfec473fad7c8243e82d9d",
+      "source_normalized_sha256": "99350a0de1804048c09765ad8a6f49ea8b9fa8e69acfec473fad7c8243e82d9d",
+      "standalone_sha256": "7c7e9a09dcc57bdb90041bc1a1d07d68e698ad5f6016008d9d465726f76fb213",
+      "standalone_normalized_sha256": "7c7e9a09dcc57bdb90041bc1a1d07d68e698ad5f6016008d9d465726f76fb213",
+      "reviewed_app_commit": "7f288d39fd0df558b307f9fec9ecad876847f114",
       "reviewed_source_state": "committed-app-source",
       "sequence82_review": "Procedural paired controls for OpeningTempoInk.",
       "review_note": "Procedural paired controls for OpeningTempoInk.",
-      "solo_geometry_and_rhythm_review": "Keep score tempo text on one part, route shared keyboard levels to the braced part and verify shifted stems against both rasters."
+      "solo_geometry_and_rhythm_review": "Require continuous ink for beam links and preserve relative tempo language without inventing speed changes."
     },
     "FlankedArcoTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/FlankedArcoTest.java",

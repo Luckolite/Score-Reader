@@ -36,6 +36,60 @@ public final class EnsembleRailSourceTest {
         return ink;
     }
 
+    @Test public void closedQuartetUnifiesFragmentsWithoutChangingVoices() {
+        var ink = white();
+        box(ink, 49, 210, 340, 8);
+        for (int x : new int[] {40, 152, 264, 376}) box(ink, x + 9, 210, 3, 92);
+        var page = score(head(40, 0, 1, 1), head(152, 0, 1, 1), head(264, 4, 1, 1),
+                head(264, 0, 1, 1), head(376, 0, 1, 1));
+        var prior = new ScoreBeamSource.Group("fragment", List.of(
+                new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, 2))),
+                new ScoreBeamSource.Column(List.of(new ScoreBeamSource.Anchor(0, 4)))), List.of(1), List.of());
+        page = page.withBeamSource(ScoreBeamSource.capture(0, 5, List.of(prior), List.of()));
+        var fixed = PrintedBeamCompletion.secondary(page, ink, ink.clone(), W, H, STAFFS);
+        assertEquals(page, fixed.withBeamSource(page.beamSource()));
+        assertEquals(1, fixed.beamSource().groups().size());
+        var group = fixed.beamSource().groups().get(0);
+        assertEquals(List.of(1, 1, 1), group.bridges());
+        assertEquals(2, group.columns().get(2).members().size());
+        assertSame(fixed, PrintedBeamCompletion.secondary(fixed, ink, ink.clone(), W, H, STAFFS));
+        var missing = ink.clone();
+        for (int y = 236; y < 295; y++) Arrays.fill(missing, y * W + 161, y * W + 164, (byte) 255);
+        assertSame(page, PrintedBeamCompletion.secondary(page, ink, missing, W, H, STAFFS));
+    }
+
+    @Test public void neutralRatioCannotHideACompleteRailAndRealTupletsStaySeparate() {
+        var ink = white();
+        box(ink, 49, 210, 340, 8);
+        for (int x : new int[] {40, 152, 264, 376}) box(ink, x + 9, 210, 3, 92);
+        for (int ratio : new int[] {2, 3}) {
+            var page = score(head(40, 0, 1, 1), head(152, 0, 1, 1).withTupletRatio(ratio, 2),
+                    head(264, 0, 1, 1).withTupletRatio(ratio, 2), head(376, 0, 1, 1));
+            var fixed = PrintedBeamCompletion.secondary(page, ink, ink.clone(), W, H, STAFFS);
+            assertEquals(page, fixed.withBeamSource(page.beamSource()));
+            assertEquals(ratio == 2 ? 1 : 0, fixed.beamSource().groups().size());
+        }
+    }
+
+    @Test public void missingFlagNeedsBothWrittenEighthAndItsOwnShaft() {
+        var ink = white();
+        box(ink, 39, 339, 190, 8);
+        for (int x : new int[] {50, 112, 174, 236}) box(ink, x - 11, 260, 3, 86);
+        var page = score(head(50, 0, 1, -1), head(112, 5, 0, -1).withBeamAndStem(0, -1, 1),
+                head(174, 4, 1, -1), head(236, 4, 1, -1), head(298, 4, 0, -1).withBeamAndStem(0, -1, 1),
+                head(422, 0, 0, 1).withBeamAndStem(0, 1, 1));
+        var meter = page.withMeterChanges(List.of(new ScoreMeterChange(0, 4, 4)));
+        var fixed = PrintedBeamCompletion.secondary(meter, ink, ink.clone(), W, H, STAFFS);
+        assertEquals(1, fixed.beamSource().groups().size());
+        assertEquals(List.of(1, 1, 1), fixed.beamSource().groups().get(0).bridges());
+        assertEquals(meter, fixed.withBeamSource(meter.beamSource()));
+        var longer = page.withMeterChanges(List.of(new ScoreMeterChange(0, 9, 8)));
+        assertSame(longer, PrintedBeamCompletion.secondary(longer, ink, ink.clone(), W, H, STAFFS));
+        var erased = ink.clone();
+        for (int y = 263; y < 335; y++) Arrays.fill(erased, y * W + 101, y * W + 104, (byte) 255);
+        assertSame(meter, PrintedBeamCompletion.secondary(meter, ink, erased, W, H, STAFFS));
+    }
+
     @Test public void wholeRunNeedsBothRailsAcrossEveryInterval() {
         var page = score(head(80, 2, 2, 1), head(140, 2, 2, 0), head(200, 2, 2, 1), head(260, 2, 2, 1));
         var ink = white();
