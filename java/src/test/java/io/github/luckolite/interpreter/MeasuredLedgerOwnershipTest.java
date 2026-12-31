@@ -12,6 +12,25 @@ public final class MeasuredLedgerOwnershipTest {
     private static final int MIN=X-8, MAX=X+8;
 
 
+
+    @Test public void spaceAboveFirstLedgerRequiresWingAndSharedShaft() {
+        int y = 60, end = y + 27;
+        byte[] ink = paper(240);
+        for (int row = y-5; row <= y+5; row++)
+            Arrays.fill(ink, row*W+X-6, row*W+X+7, (byte)30);
+        for (int row = y+5; row <= y+7; row++)
+            Arrays.fill(ink, row*W+X-11, row*W+X+12, (byte)30);
+        Arrays.fill(ink, (y+21)*W+X-35, (y+21)*W+X+36, (byte)30);
+        assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
+        for (int row = y; row <= end + GAP; row++) ink[row*W+X-6] = 30;
+        assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 11);
+        byte[] cut = ink.clone();
+        Arrays.fill(cut, (y+21)*W+X+11, (y+21)*W+X+36, (byte)240);
+        assertTrue(OmrScoreInterpreter.extendedLedgerColumn(cut,W,H,X,y,end,GAP) == 0);
+        Arrays.fill(ink, y*W+X-11, y*W+X+12, (byte)30);
+        assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
+    }
+
     @Test public void lowerLedgerNeedsFourParallelRulesAndItsOwnMarkedStem() {
         int x = X, y = 34, gap = 14;
         for (int step : new int[] {11,12}) {
@@ -395,4 +414,29 @@ public final class MeasuredLedgerOwnershipTest {
         Arrays.fill(ink, (y-6)*W+X-11, (y-6)*W+X+12, (byte)245);
         assertTrue(OmrScoreInterpreter.descendingLedgerFrame(ink,W,H,X,y,GAP) == null);
     }
+
+    @Test public void countShortLedgersBeforeRoundingASpreadSpace() {
+        int x = X, y = 30, gap = 14;
+        for (int lines = 2; lines <= 3; lines++) {
+            int top = y+gap*lines+11;
+            byte[] a = paper(240), labels = new byte[W*H];
+            for (int i = 0; i < 4; i++) Arrays.fill(a,(top+i*gap)*W+x-38,(top+i*gap)*W+x+39,(byte)30);
+            for (int row = y-5; row <= y+5; row++) Arrays.fill(a,row*W+x-8,row*W+x+9,(byte)30);
+            for (int i = 0; i < lines; i++) Arrays.fill(a,(y+7+i*gap)*W+x-13,(y+7+i*gap)*W+x+14,(byte)30);
+            labels[y*W+x] = OmrMeasurePostProcessor.NOTEHEAD;
+            for (int j = y; j < top+gap; j++) {
+                a[j*W+x-8] = 30;
+                labels[j*W+x-8] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+            byte[] b = a.clone();
+            assertTrue(OmrScoreInterpreter.highLedgerSpace(labels,a,b,W,H,x,y,gap) == 9+2*lines);
+            Arrays.fill(b,y*W+x-13,y*W+x+14,(byte)30);
+            Arrays.fill(a,y*W+x-13,y*W+x+14,(byte)30);
+            assertTrue(OmrScoreInterpreter.highLedgerSpace(labels,a,b,W,H,x,y,gap) == 0);
+            Arrays.fill(a,y*W+x-13,y*W+x+14,(byte)240);
+            Arrays.fill(b,(y+7+gap)*W+x-13,(y+7+gap)*W+x+14,(byte)240);
+            assertTrue(OmrScoreInterpreter.highLedgerSpace(labels,a,b,W,H,x,y,gap) == 0);
+        }
+    }
+
 }

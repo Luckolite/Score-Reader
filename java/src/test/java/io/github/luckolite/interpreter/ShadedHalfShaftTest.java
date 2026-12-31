@@ -40,4 +40,30 @@ public final class ShadedHalfShaftTest {
             for (int x = X - 20; x <= X + 20; x++) prepared[y * W + x] = raw[y * W + x] = 0;
         assertFalse(WholeHeadPocketEvidence.dividedHalf(prepared,raw,W,H,X,Y,G));
     }
+
+    @Test public void shadedLedgerNeedsBothDiagonalOpeningsOnBothPlanes() {
+        for (byte[] plane : new byte[][]{prepared, raw}) {
+            for (int dy = -10; dy <= 10; dy++) {
+                int reach = Math.abs(dy) <= 1 ? 21 : 12;
+                int center = (Y + dy) * W + X;
+                Arrays.fill(plane, center - reach, center + reach + 1, (byte) 32);
+            }
+            for (int sign : new int[]{-1, 1}) {
+                int center = (Y - 6 * sign) * W + X + 6 * sign;
+                for (int dy = -1; dy <= 1; dy++)
+                    Arrays.fill(plane, center + dy * W - 1, center + dy * W + 2,
+                            (byte) (plane == prepared ? 130 : 75));
+            }
+        }
+        assertTrue(WholeHeadPocketEvidence.shadedLedgerHalf(prepared, raw, W, H, X, Y, G));
+        assertFalse(WholeHeadPocketEvidence.shadedLedgerHalf(prepared, prepared, W, H, X, Y, G));
+        byte[] noLedger = prepared.clone();
+        for (int row = Y - 8; row <= Y + 8; row++) noLedger[row * W + X + 16] = (byte) 245;
+        assertFalse(WholeHeadPocketEvidence.shadedLedgerHalf(noLedger, raw, W, H, X, Y, G));
+        for (int dy = -7; dy <= -5; dy++) {
+            int center = (Y + dy) * W + X + 6;
+            Arrays.fill(raw, center - 1, center + 2, (byte) 32);
+        }
+        assertFalse(WholeHeadPocketEvidence.shadedLedgerHalf(prepared, raw, W, H, X, Y, G));
+    }
 }

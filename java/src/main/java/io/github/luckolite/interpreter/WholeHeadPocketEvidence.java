@@ -383,20 +383,50 @@ final class WholeHeadPocketEvidence {
         return false;
     }
 
+
+    // Faded paper can leave the smaller opening below a fixed brightness
+    // threshold. Require a continuous ledger and relative contrast in both
+    // enclosed diagonal openings on each independent plane.
+    static boolean shadedLedgerHalf(byte[] gray, byte[] raw, int w, int h, float cx, float cy, float g) {
+        if (gray == null || raw == null || gray == raw || gray.length != (long) w * h
+                || raw.length != gray.length || !(g >= 10 && g <= 25 && cx >= 2*g && cx + 2*g < w
+                && cy > 2*g && cy + 2*g < h)) return false;
+        int x = Math.round(cx), y = Math.round(cy);
+        if (!aperture(gray, raw, w, x, y, g, 1, true) || !aperture(gray, raw, w, x, y, g, -1, true))
+            return false;
+        int reach = Math.round(.86f * g);
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int tilt = -2; tilt <= 2; tilt++) {
+                int dx = -reach;
+                for (; dx <= reach; dx++) {
+                    int at = (y + dy + Math.round(.1f * tilt * dx)) * w + x + dx;
+                    if ((gray[at] & 255) > 140 || (raw[at] & 255) > 146) break;
+                }
+                if (dx > reach) return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean aperture(byte[] gray, byte[] raw, int w, int x, int y, float g, int side) {
-        int radius = Math.round(.36f*g);
+        return aperture(gray, raw, w, x, y, g, side, false);
+    }
+
+    private static boolean aperture(byte[] gray, byte[] raw, int w, int x, int y, float g, int side, boolean shaded) {
+        int radius = Math.round((shaded ? .38f : .36f) * g);
         for (int dy = Math.round(.16f*g); dy <= .48f*g; dy++)
             for (int dx = Math.round(.14f*g); dx <= .54f*g; dx++) {
                 int at = (y-side*dy)*w + x + side*dx;
-                if ((gray[at]&255) < 48 || (raw[at]&255) < 85
+                if (shaded ? (gray[at]&255) < 110 || (raw[at]&255) < 58
+                        : (gray[at]&255) < 48 || (raw[at]&255) < 85
                         || Math.max(gray[at]&255,raw[at]&255) < (side > 0 ? 154 : 88)) continue;
                 int count = 0;
                 for (int i = 0; i < 4; i++) {
                     int step = i == 0 ? -1 : i == 1 ? 1 : i == 2 ? -w : w;
                     for (int j = 1; j <= radius; j++) {
                         int near = at + step*j;
-                        if ((gray[near]&255) + 36 <= (gray[at]&255)
-                                && (raw[near]&255) + 29 <= (raw[at]&255)) {
+                        if ((gray[near]&255) + (shaded ? 45 : 36) <= (gray[at]&255)
+                                && (raw[near]&255) + (shaded ? 20 : 29) <= (raw[at]&255)) {
                             count++;
                             break;
                         }
