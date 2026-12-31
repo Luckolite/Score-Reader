@@ -2800,7 +2800,7 @@ final class OmrScoreInterpreter {
         for (Component head : heads) {
             Staff closest = nearestHeadStaff(staffs, head.centerY);
             HighBassLedger highBass = highBassLedger(
-                    labels, gray, annotationGray, width, height, head, closest, staffs, heads);
+                    labels, gray, annotationGray, width, height, head, closest, staffs, heads, paleBassOwners);
             // A proved two-ledger bass space can sit closer to the treble staff.
             // Keep its owner for clef and articulation lookup as well as pitch.
             if (highBass != null && highBass.step() == 13) paleBassOwners.put(head, highBass.staff());
@@ -44619,10 +44619,20 @@ final class OmrScoreInterpreter {
     private static HighBassLedger highBassLedger(
             byte[] labels, byte[] gray, byte[] raw, int width, int height, Component head,
             Staff closest, List<Staff> staffs, List<Component> heads) {
+        return highBassLedger(labels, gray, raw, width, height, head, closest, staffs, heads, null);
+    }
+
+    private static HighBassLedger highBassLedger(
+            byte[] labels, byte[] gray, byte[] raw, int width, int height, Component head,
+            Staff closest, List<Staff> staffs, List<Component> heads, Map<Component, Staff> retainedOwners) {
         if (!sameRaster(gray, raw) || closest == null || closest.count != 2) return null;
         var bass=closest.index==1?closest:firstStaffBelow(staffs,head.centerY);
-        if (alignedLedgerOctave(head, bass, heads, gray, raw, width, height, 14))
+        if (alignedLedgerOctave(head, bass, heads, gray, raw, width, height, 14)) {
+            // Clef and articulation lookup later runs without the other
+            // noteheads, so the shared-shaft proof cannot be repeated there.
+            if (retainedOwners != null) retainedOwners.put(head, bass);
             return new HighBassLedger(bass, 14);
+        }
         if (bass != null && bass.index == 1 && bass.count == 2 && head.area > .75f*bass.gap*bass.gap
                 && head.area < 2.55f*bass.gap*bass.gap && (Math.abs(head.centerY-bass.top) < 6*bass.gap
                         || Math.abs(head.centerY-staffRuleAt(bass, 0, Math.round(head.centerX), width)) < 5*bass.gap)) {

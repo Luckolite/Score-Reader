@@ -89,7 +89,8 @@ final class ParallelSixteenthBeams {
             source = completeGroups(source, notes.size(), voices, page);
         }
         source = chordRuns(score, source, gray, raw, width, height);
-        return source == score.beamSource() ? score : score.withBeamSource(source);
+        return measuredStacks(source == score.beamSource() ? score : score.withBeamSource(source),
+                gray, raw, width, height);
     }
 
     // In a single voice the rail belongs to the whole chord. Wide leaps can
@@ -256,7 +257,8 @@ final class ParallelSixteenthBeams {
             for (int owner : stacks.get(j).ids()) slots.put(owner, j);
         for (var c : source.detachedColumns())
             for (var a : c.members()) if (slots.containsKey(reverse.get(a))) return source;
-        var bridges = len == 4 ? BRIDGES : List.of(3, 3, 1, 3, 3);
+        boolean measured = stacks.size() == len;
+        var bridges = len == 3 ? List.of(3, 3) : len == 4 ? BRIDGES : List.of(3, 3, 1, 3, 3);
         var kept = new ArrayList<ScoreBeamSource.Group>();
         for (var g : source.groups()) {
             int first = -1;
@@ -273,11 +275,11 @@ final class ParallelSixteenthBeams {
             }
             if (first < 0) kept.add(g);
             else if (outside || !g.hooks().isEmpty() || g.tupletMark() != null
-                    || !g.bridges().equals(bridges.subList(first % len, first % len + g.bridges().size())))
+                    || !measured && !g.bridges().equals(bridges.subList(first % len, first % len + g.bridges().size())))
                 return source;
         }
         var recovered = new ArrayList<ScoreBeamSource.Group>();
-        for (int start : new int[]{0, len}) {
+        for (int start = 0; start < stacks.size(); start += len) {
             var columns = stacks.subList(start, start + len).stream()
                     .map(c -> new ScoreBeamSource.Column(c.ids().stream()
                             .map(i -> new ScoreBeamSource.Anchor(page, i)).toList())).toList();
@@ -287,9 +289,203 @@ final class ParallelSixteenthBeams {
         var retained = new ScoreBeamSource(kept, source.detachedColumns(), source.noteOrigins());
         var merged = PrintedBeamSource.supplement(retained,
                 ScoreBeamSource.capture(page, source.noteOrigins().size(), recovered, List.of()), page);
-        return merged.groups().size() == kept.size() + 2 ? merged : source;
+        return merged.groups().size() == kept.size() + recovered.size() ? merged : source;
     }
 
+
+    // A leap between octaves can put one end of the stem well beyond
+    // the normal head-to-rail search. Locate the rails from the nearer
+    // heads and then require a continuous shaft to the far end of each
+    // chord. A meter boundary suggests a group but never proves a split.
+    private static ScorePageInterpretation measuredStacks(ScorePageInterpretation score,
+            byte[] gray, byte[] raw, int w, int h) {
+        var source = score.beamSource();
+        var notes = score.notes();
+        if (gray == raw || notes.size() < 7 || notes.size() > 4096
+                || source.noteOrigins().size() != notes.size() || score.meterChanges().isEmpty()) return score;
+        var meter = new ScoreMeterMap(4, score.meterChanges());
+        var lanes = new java.util.LinkedHashMap<StaffBar, List<Integer>>();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffCount() == 2 && n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
+                lanes.computeIfAbsent(new StaffBar(n.staffIndex(), n.measureIndex()), k -> new ArrayList<>()).add(i);
+        }
+        if (lanes.isEmpty()) return score;
+        int page = -1;
+        var reverse = new HashMap<ScoreBeamSource.Anchor, Integer>();
+        for (int i = 0; i < notes.size(); i++) {
+            var a = source.noteOrigins().get(i).orElse(null);
+            if (a == null) continue;
+            if (reverse.put(a, i) != null || page >= 0 && page != a.pageIndex()) return score;
+            page = a.pageIndex();
+        }
+        if (page < 0) return score;
+        var changed = new HashSet<Integer>();
+        ArrayList<ScoreNoteEvent> revised = null;
+        for (var entry : lanes.entrySet()) {
+            var ids = entry.getValue();
+            int m = entry.getKey().measure();
+            if (ids.size() < 7 || ids.size() > 48) continue;
+            ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            var bar = score.measures().get(m);
+            var high = notes.get(ids.get(0));
+            var low = high;
+            for (int id : ids) {
+                var n = notes.get(id);
+                if (n.staffStep() > high.staffStep()) high = n;
+                if (n.staffStep() < low.staffStep()) low = n;
+            }
+            int steps = high.staffStep() - low.staffStep();
+            float gap = 2 * (low.pageY() - high.pageY()) * h / steps;
+            if (steps < 7 || !(gap >= 12 && gap <= 28)) continue;
+            var columns = stackedAttacks(notes, ids, bar, gap, w, h);
+            boolean pickup = notes.get(ids.get(0)).leadingRestBeats() == .25;
+            int beats = (int) meter.quarterBeatsInMeasure(m);
+            if (beats < 2 || beats > 4 || beats != meter.quarterBeatsInMeasure(m)) continue;
+            int count = beats * 4 - (pickup ? 1 : 0);
+            if (columns.size() == count - 3 && pickup && columns.size() >= 8
+                    && notes.get(ids.get(ids.size() - 1)).followingRestBeats() > 0) count -= 4;
+            else if (columns.size() != count) continue;
+            int proved = 0;
+            for (int start = 0, len = pickup ? 3 : 4; start < count; start += len, len = 4) {
+                var packet = columns.subList(start, start + len);
+                int direction = 0;
+                boolean mixed = false;
+                for (var c : packet) for (int id : c.ids()) {
+                    int stem = notes.get(id).stemDirection();
+                    if (stem == 0) continue;
+                    if (direction != 0 && stem != direction) mixed = true;
+                    direction = stem;
+                }
+                if (mixed || direction == 0
+                        || !tracedRails(columns, start, len, gray, w, h, gap, direction)
+                        || !tracedRails(columns, start, len, raw, w, h, gap, direction)) continue;
+                var merged = projectChords(source, page, packet, len, reverse);
+                if (merged == source) continue;
+                source = merged;
+                proved += len;
+                for (var c : packet) for (int id : c.ids()) {
+                    var n = notes.get(id);
+                    if (n.beamCount() == 2 && n.stemDirection() == direction) continue;
+                    if (revised == null) revised = new ArrayList<>(notes);
+                    revised.set(id, n.withBeamAndStem(2, direction, 0));
+                    changed.add(id);
+                }
+            }
+            // A single dotted chord tone cannot extend independently on
+            // a shared shaft when the measured lane already fills the bar.
+            if (proved == count && columns.size() == count
+                    && ids.stream().mapToInt(i -> notes.get(i).augmentationDots()).sum() == 1) {
+                for (var c : columns) if (c.ids().size() >= 2) for (int id : c.ids()) {
+                    if (notes.get(id).augmentationDots() != 1) continue;
+                    if (revised == null) revised = new ArrayList<>(notes);
+                    var n = revised.get(id);
+                    revised.set(id, n.withBeamDotsAndStem(2, 0, n.stemDirection()));
+                    changed.add(id);
+                }
+            }
+        }
+        if (revised != null) score = score.withNotes(revised,
+                java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource().withoutNoteObservations(changed));
+        return source == score.beamSource() ? score : score.withBeamSource(source);
+    }
+
+    private static List<Stack> stackedAttacks(List<ScoreNoteEvent> notes, List<Integer> ids,
+            MeasureRegion bar, float gap, int w, int h) {
+        var out = new ArrayList<Stack>();
+        for (int id : ids) {
+            var n = notes.get(id);
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.beamCount() > 2
+                    || n.unbeamedDurationBeats() > 1 || (n.articulations() & NoteOrnament.GRACE) != 0
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return List.of();
+            int x = Math.round(w * (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()));
+            int y = Math.round(h * n.pageY());
+            if (x < gap || x >= w - gap || y < gap || y >= h - gap) return List.of();
+            var last = out.isEmpty() ? null : out.get(out.size() - 1);
+            if (last == null || x - last.x() >= 1.5f * gap) {
+                if (last != null && x - last.x() > 4.5f * gap) return List.of();
+                out.add(new Stack(new ArrayList<>(List.of(id)), x, y, y));
+            } else {
+                if (x - last.x() > .24f * gap || last.ids().size() >= 3) return List.of();
+                for (int other : last.ids())
+                    if (Math.abs(notes.get(other).pageY() * h - y) < .67f * gap) return List.of();
+                last.ids().add(id);
+                out.set(out.size() - 1, new Stack(last.ids(), last.x(),
+                        Math.min(last.top(), y), Math.max(last.bottom(), y)));
+            }
+        }
+        return out;
+    }
+
+    private static boolean tracedRails(List<Stack> columns, int start, int len,
+            byte[] ink, int w, int h, float gap, int sign) {
+        int offset = sign * Math.round(.55f * gap), sep = Math.round(.37f * gap);
+        int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        for (int j : new int[]{start, start + len - 2}) {
+            var a = columns.get(j);
+            var b = columns.get(j + 1);
+            int x = (a.x() + b.x()) / 2 + offset;
+            int near = sign > 0 ? Math.min(a.top(), b.top()) : Math.max(a.bottom(), b.bottom());
+            int y = -1, contrast = 25;
+            for (int delta = Math.round(1.3f * gap); delta < 12 * gap; delta++) {
+                int row = near - sign * delta;
+                if (row < gap || row >= h - gap) break;
+                int p = row * w + x;
+                int dark = Math.max(ink[p - sep * w] & 255, ink[p + sep * w] & 255);
+                int value = (ink[p] & 255) - dark;
+                if (dark < 125 && value > contrast) {
+                    y = row;
+                    contrast = value;
+                }
+            }
+            if (y < 0) return false;
+            if (j == start) { x0 = x; y0 = y; }
+            else { x1 = x; y1 = y; }
+        }
+        float slope = (y1 - y0) / (float) (x1 - x0);
+        if (!(Math.abs(slope) <= .32f)) return false;
+        for (int j = start; j < start + len; j++) {
+            var c = columns.get(j);
+            int x = c.x() + offset;
+            int y = Math.round(y0 + slope * (x - x0));
+            int far = sign > 0 ? c.bottom() : c.top();
+            int near = sign > 0 ? c.top() : c.bottom();
+            if (y < gap || y >= h - gap || sign * (near - y) < 1.15f * gap
+                    || sign * (far - y) > 16 * gap) return false;
+            int radius = Math.round(.23f * gap);
+            boolean linked = false;
+            for (int k = x - radius; k <= x + radius && !linked; k++) {
+                int missed = 0;
+                for (int v = Math.min(y, far); v < Math.max(y, far); v++)
+                    if ((ink[v * w + k] & 255) > 218 && ++missed > .5f * gap) break;
+                linked = missed <= .5f * gap;
+            }
+            if (!linked) return false;
+            if (j == start + len - 1) break;
+            int end = columns.get(j + 1).x() + offset;
+            int gaps = 0, filled = 0;
+            for (int u = x + sep; u <= end - sep; u++) {
+                int p = Math.round(y0 + slope * (u - x0)) * w + u;
+                int dark = Math.max(ink[p - sep * w] & 255, ink[p + sep * w] & 255);
+                if (dark > 155) gaps++;
+                if ((ink[p] & 255) - dark < 18) filled++;
+            }
+            if (gaps > .15f * gap || filled > .60f * (end - x - 2 * sep)) return false;
+        }
+        for (int j : new int[]{start, start + len}) {
+            if (j == 0 || j == columns.size()) continue;
+            int x = (columns.get(j - 1).x() + columns.get(j).x()) / 2 + offset;
+            int edge = Math.round(y0 + slope * (x - x0)) - sign * sep;
+            int radius = Math.round(.22f * gap), dark = 0;
+            if (edge - radius < 0 || edge + radius >= h) return false;
+            for (int v = edge - radius; v <= edge + radius; v++)
+                if ((ink[v * w + x] & 255) < 145) dark++;
+            if (dark > radius) return false;
+        }
+        return true;
+    }
 
     private static float pitchGap(List<ScoreNoteEvent> notes, Voices voices, int height) {
         var samples = new float[COLUMNS];

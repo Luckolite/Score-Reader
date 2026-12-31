@@ -45,7 +45,7 @@ final class PrintedBeamCompletion {
         score = EnsembleBeamThickness.singleBridges(score, prepared, raw, width, height, staffs);
         var completed = complete(score, planes, staffs, false);
         var beamed = ParallelSixteenthBeams.capture(dottedHooks(completed, planes), prepared, raw, width, height);
-        return PrintedBarlineTies.apply(beamed, prepared, raw, width, height, staffs);
+        return PrintedBarlineTies.apply(closeFlaggedOctaves(beamed), prepared, raw, width, height, staffs);
     }
 
     // Ink spread can fill the slit between two beams. Recover only a pair
@@ -2933,5 +2933,87 @@ final class PrintedBeamCompletion {
         return score.withNotes(revised, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
                 .withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()))
                 .withClockContextSource(score.clockContextSource());
+    }
+
+    // A short flag on a stacked chord can blend with the next rest. Require
+    // complete, ordered rest evidence for every gap in the same staff.
+    static ScorePageInterpretation closeFlaggedOctaves(ScorePageInterpretation score) {
+        if (score.meterChanges().isEmpty() || score.rests().size() < 2) return score;
+        record Lane(int bar, int staff) {}
+        var rests = new HashMap<Lane, List<ScoreRestEvent>>();
+        for (var r : score.rests()) {
+            if (r.staffCount() == 2)
+                rests.computeIfAbsent(new Lane(r.measureIndex(), r.staffIndex()), k -> new ArrayList<>()).add(r);
+        }
+        var candidates = new HashMap<Lane, List<Integer>>();
+        for (var entry : rests.entrySet()) {
+            if (entry.getValue().size() >= 2 && entry.getValue().get(0).durationBeats() == .25)
+                candidates.put(entry.getKey(), new ArrayList<>());
+        }
+        if (candidates.isEmpty()) return score;
+        var notes = score.notes();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            var ids = candidates.get(new Lane(n.measureIndex(), n.staffIndex()));
+            if (ids != null) ids.add(i);
+        }
+        var meter = new ScoreMeterMap(4, score.meterChanges());
+        var changed = new HashSet<Integer>();
+        var connected = new HashSet<Integer>();
+        for (var group : score.beamSource().resolve().groups())
+            for (var column : group.columns()) connected.addAll(column.owners());
+        var revised = new ArrayList<>(notes);
+        for (var entry : candidates.entrySet()) {
+            var lane = entry.getKey();
+            var ids = entry.getValue();
+            var silence = rests.get(lane);
+            if (lane.bar() < score.meterChanges().get(0).measureIndex() || lane.bar() >= score.measures().size()
+                    || lane.bar() == 0 && score.openingPickup() || ids.isEmpty() || ids.size() % 2 != 0) continue;
+            int count = ids.size() / 2;
+            if (count != 1 && (count < 3 || count != silence.size())) continue;
+            double sum = count * .25;
+            float last = 0;
+            boolean valid = true;
+            for (var r : silence) {
+                if (r.kind() != ScoreRestEvent.Kind.LITERAL || r.positionInMeasure() <= last
+                        || count > 1 && r.durationBeats() != .25) valid = false;
+                last = r.positionInMeasure();
+                sum += r.durationBeats();
+            }
+            if (!valid || sum != meter.quarterBeatsInMeasure(lane.bar())) continue;
+            int strong = 0;
+            for (int i = 0; i < count; i++) {
+                var a = notes.get(ids.get(i * 2));
+                var b = notes.get(ids.get(i * 2 + 1));
+                float x = a.positionInMeasure();
+                int direction = a.stemDirection() + b.stemDirection();
+                if (Math.abs(a.staffStep() - b.staffStep()) != 7 || direction == 0
+                        || Math.abs(x - b.positionInMeasure()) > .018f
+                        || (i == 0 ? x > .13f : x <= silence.get(i - 1).positionInMeasure() + .02f)
+                        || x >= silence.get(i).positionInMeasure() - .02f
+                        || Math.abs(x - i / (float) count) > .13f) valid = false;
+                if (a.beamCount() == 2 || b.beamCount() == 2
+                        || a.beamCount() + b.beamCount() == 4) strong++;
+            }
+            for (int id : ids) {
+                var n = notes.get(id);
+                if (connected.contains(id) || n.staffCount() != 2 || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.crossStaffBeam()
+                        || n.beamCount() < 1 || n.beamCount() > 3 || n.augmentationDots() > 1
+                        || n.tupletDivisor() != 1 || (n.articulations() & NoteOrnament.GRACE) != 0
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || score.clockContextSource().ownsNote(id))
+                    valid = false;
+            }
+            if (!valid || strong * 2 <= count) continue;
+            for (int id : ids) {
+                var n = notes.get(id);
+                if (n.beamCount() == 2 && n.augmentationDots() == 0) continue;
+                changed.add(id);
+                revised.set(id, n.withBeamDotsAndStem(2, 0, n.stemDirection(), 0));
+            }
+        }
+        return changed.isEmpty() ? score
+                : score.withNotes(revised, java.util.stream.IntStream.range(0, notes.size()).boxed().toList())
+                        .withBeamSource(score.beamSource())
+                        .withClockContextSource(score.clockContextSource().withoutNoteObservations(changed));
     }
 }
