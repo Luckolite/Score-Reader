@@ -68,6 +68,21 @@ public class OpposingVoiceStemTest {
         }
         assertTrue(OmrScoreInterpreter.opposedBassInk(map,a,b,w,h,100,108,12));
         assertFalse(OmrScoreInterpreter.opposedBassInk(map,a,a,w,h,100,108,12));
+        // A narrower head puts its upper shaft inside the nominal axis.
+        byte[] prepared = a.clone(), source = b.clone(), marked = map.clone();
+        for (int y=53; y<108; y++) {
+            for (int x=102; x<=108; x++) {
+                int p=y*w+x;
+                boolean stem=x<=106;
+                prepared[p] = stem ? (byte)35 : (byte)240;
+                source[p] = stem ? (byte)35 : (byte)141;
+                marked[p] = stem ? OmrMeasurePostProcessor.STEM_OR_REST : 0;
+            }
+        }
+        assertTrue(OmrScoreInterpreter.opposedBassInk(marked,prepared,source,w,h,100,108,12));
+        // A broad bar in just one exposure cannot corroborate that narrow shaft.
+        for (int y=53; y<108; y++) Arrays.fill(source,y*w+96,y*w+116,(byte)35);
+        assertFalse(OmrScoreInterpreter.opposedBassInk(marked,prepared,source,w,h,100,108,12));
         // A detached rail in the staff above should not count as a second beam.
         byte[] first = a.clone(), second = b.clone(), mask = map.clone();
         for (int y=24; y<74; y++) for (int x=108; x<=169; x++) {

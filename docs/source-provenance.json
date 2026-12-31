@@ -1906,14 +1906,14 @@
     "OpposingVoiceStemTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check opposing stem tips, shaded hollow heads, tie endpoints and ledger crossings on both images before assigning the printed rhythm.",
-      "reviewed_app_commit": "efb24fac9a136cea65a82dee8d8d2988cf7480c9",
+      "reviewed_app_commit": "7308c97b5dfc171813b84e813b9c13eed35e650c",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpposingVoiceStemTest.java",
-      "source_sha256": "509182dcf2e6e6932e92da546ff1e78b8c5cdc17e77eb0a2f9a177320d3388f4",
-      "source_normalized_sha256": "509182dcf2e6e6932e92da546ff1e78b8c5cdc17e77eb0a2f9a177320d3388f4",
+      "source_sha256": "bc18da9fdbd3f6e3c2aa211d104c95400a0cb93299a996b3a6b4fb0be13a2942",
+      "source_normalized_sha256": "bc18da9fdbd3f6e3c2aa211d104c95400a0cb93299a996b3a6b4fb0be13a2942",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpposingVoiceStemTest.java",
-      "standalone_sha256": "acbf6cbf1fde01d5c056ed283f150b88dc3a9b968b5a5ff238b48f06347ead96",
-      "standalone_normalized_sha256": "acbf6cbf1fde01d5c056ed283f150b88dc3a9b968b5a5ff238b48f06347ead96",
-      "solo_geometry_and_rhythm_review": "Require agreement from local staff lines and stems while preserving independent voices and matching nearby articulations."
+      "standalone_sha256": "c174700344aa7f8fceffeae9284d28f43229daa0fd647a6d8d3f3db2272efa68",
+      "standalone_normalized_sha256": "c174700344aa7f8fceffeae9284d28f43229daa0fd647a6d8d3f3db2272efa68",
+      "solo_geometry_and_rhythm_review": "Check both sides of the labeled stem when a displaced head puts the estimated flank on the shaft."
     },
     "SharpCrossbarInkTest.java": {
       "license": "Apache-2.0",
@@ -11639,15 +11639,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "65e757a71ddfe38f9e61b928bd83d4309db4df87d290ac8029079ff3e467f662",
+      "source_sha256": "243972803b8ad1d4776d999b02eeea1185ad55845aa9ed7949e9f469e5bfb41a",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "65e757a71ddfe38f9e61b928bd83d4309db4df87d290ac8029079ff3e467f662",
+      "source_normalized_sha256": "243972803b8ad1d4776d999b02eeea1185ad55845aa9ed7949e9f469e5bfb41a",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "b39dfba113ff3da67deeaa0ccb49a7812d7e71adfef512217838efcf772c9b30",
+      "standalone_sha256": "6a8b753dc880ae27744748c5d3337cd9407cf30acfcdd03c765f847a6b650ae2",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "efb24fac9a136cea65a82dee8d8d2988cf7480c9",
+      "reviewed_app_commit": "7308c97b5dfc171813b84e813b9c13eed35e650c",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11658,7 +11658,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "b39dfba113ff3da67deeaa0ccb49a7812d7e71adfef512217838efcf772c9b30",
+      "standalone_normalized_sha256": "6a8b753dc880ae27744748c5d3337cd9407cf30acfcdd03c765f847a6b650ae2",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11971,7 +11971,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Require agreement from local staff lines and stems while preserving independent voices and matching nearby articulations."
+      "solo_geometry_and_rhythm_review": "Check both sides of the labeled stem when a displaced head puts the estimated flank on the shaft."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",

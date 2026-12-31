@@ -94232,7 +94232,7 @@ final class OmrScoreInterpreter {
         int top=y-Math.round(7*g), end=y+Math.round(4.3f*g);
         int a=BeamInkThreshold.at(gray,w,h,x,top,end,g), b=BeamInkThreshold.at(raw,w,h,x,top,end,g);
         for (int dir=1;dir>=-1;dir-=2) {
-            int count=0, marked=0, narrow=0, blank=0, branches=0, runLength=0, totalBranches=0;
+            int count=0, last=0, marked=0, narrow=0, blank=0, branches=0, runLength=0, totalBranches=0;
             int limit=dir>0?end-y:y-top;
             for (int d=Math.round(.35f*g);d<=limit;d++) {
                 int p=(y+d*dir)*w+axis;
@@ -94248,6 +94248,7 @@ final class OmrScoreInterpreter {
                     continue;
                 }
                 blank=0;
+                last=d;
                 count++;
                 if (stem) marked++;
                 int margin=Math.round(.48f*g);
@@ -94261,8 +94262,10 @@ final class OmrScoreInterpreter {
                     totalBranches++;
                 } else runLength=0;
             }
-            if (narrow < .15f*count || branches > .38f*g || totalBranches > .8f*g) return false;
+            if (branches > .38f*g || totalBranches > .8f*g) return false;
             if (marked < .54f*count && (dir < 0 || marked < .48f*count || narrow < .5f*count)) return false;
+            if (narrow < .15f*count && (dir > 0 || count < 2.35f*g
+                    || !offsetUpperShaft(labels, gray, raw, w, axis, y, g, radius, last, count, a, b))) return false;
             if (dir>0) {
                 if (count<1.8f*g || count>3.9f*g) return false;
                 axis=x+reach;
@@ -94287,6 +94290,26 @@ final class OmrScoreInterpreter {
                 }
                 return bands==1;
             }
+        }
+        return false;
+    }
+
+    // The estimated head edge can put one flank on the stem itself. Require
+    // a single marked column with independently clear sides in both images.
+    private static boolean offsetUpperShaft(byte[] labels, byte[] gray, byte[] raw, int w,
+            int axis, int y, float gap, int radius, int last, int count, int a, int b) {
+        int margin = Math.round(.48f * gap);
+        for (int x = axis - radius; x <= axis + radius; x++) {
+            int marked = 0, narrow = 0;
+            for (int d = Math.round(.35f * gap); d <= last; d++) {
+                int p = (y - d) * w + x;
+                if (labels[p] != OmrMeasurePostProcessor.STEM_OR_REST
+                        || (gray[p]&255) > a || (raw[p]&255) > b) continue;
+                marked++;
+                if ((gray[p-margin]&255) > a && (gray[p+margin]&255) > a
+                        && (raw[p-margin]&255) > b && (raw[p+margin]&255) > b) narrow++;
+            }
+            if (marked >= .54f * count && narrow >= .33f * count) return true;
         }
         return false;
     }
