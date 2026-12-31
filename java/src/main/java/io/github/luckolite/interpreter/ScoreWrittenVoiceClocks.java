@@ -546,8 +546,49 @@ final class ScoreWrittenVoiceClocks {
             if (counterChord) opposed++;
             if (mixed >= 2 || opposed >= 2) return true;
         }
-        return false;
+        return mixed == 1 && closedDottedCounterline(groups);
     }
+
+    // A single dotted onset can prove two independent voices when the
+    // faster line keeps a uniform pulse and every slower attack lands on it.
+    static boolean closedDottedCounterline(List<RhythmGroup> groups) {
+        if (groups.size() < 4) return false;
+        int slowStem = 0, attacks = 0, unknown = 0;
+        double remaining = 0, pulse = 0;
+        for (var group : groups) {
+            if (group.notes.size() > 2) return false;
+            ScoreNoteEvent fast = null, slow = null;
+            for (var n : group.notes) {
+                if (n.staffCount() != 1 || n.crossStaffBeam() || n.beamCount() == 0
+                        || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.visualSize() != ScoreNoteEvent.VisualSize.FULL) return false;
+                if (n.augmentationDots() == 1 && n.stemDirection() != 0 && slowStem == 0)
+                    slowStem = n.stemDirection();
+            }
+            if (slowStem == 0) return false;
+            for (var n : group.notes) {
+                if (n.stemDirection() == slowStem) slow = n;
+                else {
+                    if (n.augmentationDots() != 0 || fast != null) return false;
+                    if (n.stemDirection() == 0 && (group.notes.size() != 1 || ++unknown > 1)) return false;
+                    fast = n;
+                }
+            }
+            if (fast == null) return false;
+            double length = ScoreNoteTiming.advanceDurationBeats(fast);
+            if (pulse == 0) pulse = length;
+            if (!(pulse > 0) || pulse != length) return false;
+            if (slow != null) {
+                if (remaining != 0 || (fast.staffStep() - slow.staffStep()) * slowStem >= 0) return false;
+                remaining = ScoreNoteTiming.advanceDurationBeats(slow);
+                attacks++;
+            }
+            remaining -= pulse;
+            if (remaining < 0) return false;
+        }
+        return remaining == 0 && attacks >= 2;
+    }
+
 
     // When the same tremolo stroke belongs to a held note and a shorter
     // chord member, the longer clock can explain the space before the next

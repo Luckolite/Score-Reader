@@ -11,8 +11,133 @@ final class DottedHalfDyads {
     private DottedHalfDyads() {}
     private record Pair(List<Integer> ids, List<ScoreNoteEvent> heads, float dots, int x, float gap) {}
 
+    // On a single staff a blurred open chord can inherit the duration of
+    // its filled neighbour. Require independent inner and outer contrast
+    // in both planes, before changing either member of the pair.
+    private static ScorePageInterpretation sustainedPairs(ScorePageInterpretation score,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (gray == null || raw == null || raw == gray || gray.length != (long) w * h
+                || raw.length != gray.length || score.meterChanges().size() != 1) return score;
+        var meter = score.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.numerator() != 12 || meter.denominator() != 8) return score;
+        var notes = score.notes();
+        List<ScoreNoteEvent> changed = null;
+        var rows = new ArrayList<List<Integer>>(score.measures().size());
+        for (int m = 0; m < score.measures().size(); m++) rows.add(new ArrayList<>());
+        for (int i = 0; i < notes.size(); i++) rows.get(notes.get(i).measureIndex()).add(i);
+        for (int i = 0; i < notes.size(); i++) {
+            var a = notes.get(i);
+            if (a.staffCount() != 1 || a.augmentationDots() > 1 || a.tupletDivisor() != 1
+                    || a.visualSize() != ScoreNoteEvent.VisualSize.FULL || a.kind() != ScoreNoteEvent.Kind.PITCHED
+                    || a.crossStaffBeam() || (a.articulations() & NoteOrnament.GRACE) != 0) continue;
+            boolean whole = a.stemDirection() == 0 && a.positionInMeasure() < .3f
+                    && a.unbeamedDurationBeats() == 4 && a.augmentationDots() == 0;
+            if (!whole && (a.stemDirection() == 0 || a.beamCount() != 0 || a.augmentationDots() != 1
+                    || a.positionInMeasure() < .5f || a.unbeamedDurationBeats() != 1
+                    || NoteOrnament.tremoloBeams(a.articulations()) != 1)) continue;
+            var bar = score.measures().get(a.measureIndex());
+            float gap = (bar.bottom() - bar.top()) * h / 8.2f;
+            if (gap < 12 || gap > 28 || bar.cadenceQuarterBeats() != 0) continue;
+            float span = (bar.right() - bar.left()) * w;
+            int x = Math.round(bar.left() * w + a.positionInMeasure() * span);
+            int y = Math.round(a.pageY() * h);
+            var row = rows.get(a.measureIndex());
+            if (row.size() > 24) continue;
+            for (int j : row) {
+                var b = notes.get(j);
+                if (b.staffCount() != 1
+                        || b.kind() != ScoreNoteEvent.Kind.PITCHED || b.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || b.crossStaffBeam() || b.tupletDivisor() != 1 || b.stemDirection() != a.stemDirection()
+                        || b.augmentationDots() != a.augmentationDots() || b.articulations() != a.articulations()
+                        || b.clefBottomDiatonic() != a.clefBottomDiatonic()) continue;
+                float dx = (a.positionInMeasure() - b.positionInMeasure()) * span;
+                int bx = Math.round(bar.left() * w + b.positionInMeasure() * span);
+                int by = Math.round(b.pageY() * h);
+                if (whole) {
+                    if (dx < 1.4f * gap || dx > 2.05f * gap || a.staffStep() - b.staffStep() != 1
+                            || by - y < .32f * gap || by - y > .67f * gap || b.beamCount() != 1
+                            || b.unbeamedDurationBeats() != 0
+                            || !wholePair(gray, w, h, x, y, bx, by, gap)
+                            || !wholePair(raw, w, h, x, y, bx, by, gap)) continue;
+                } else if (Math.abs(dx) > .18f * gap || a.staffStep() - b.staffStep() != 7
+                        || Math.abs(by - y - 3.5f * gap) > .25f * gap
+                        || b.unbeamedDurationBeats() != 1 || b.beamCount() != 0
+                        || !openHalf(gray, w, h, x, y, gap) || !openHalf(raw, w, h, x, y, gap)
+                        || !openHalf(gray, w, h, bx, by, gap) || !openHalf(raw, w, h, bx, by, gap)) continue;
+                if (changed == null) changed = new ArrayList<>(notes);
+                int duration = whole ? 4 : 2;
+                float onset = b.positionInMeasure();
+                if (whole) {
+                    // The second is engraved to the right of a simultaneous
+                    // lower attack. Keep its existing onset when tightly aligned.
+                    for (int k : row) {
+                        var bass = notes.get(k);
+                        if (bass.staffCount() == 1 && bass.stemDirection() < 0 && bass.staffStep() < b.staffStep()
+                                && bass.leadingRestBeats() == 0 && bass.beamCount() == 1
+                                && Math.abs(bass.positionInMeasure() - onset) * span < .25f * gap)
+                            onset = Math.min(onset, bass.positionInMeasure());
+                    }
+                }
+                changed.set(i, a.withBeamDotsAndStem(0, 1, a.stemDirection(), duration)
+                        .withPositionInMeasure(whole ? onset : a.positionInMeasure()));
+                changed.set(j, b.withBeamDotsAndStem(0, 1, b.stemDirection(), duration)
+                        .withPositionInMeasure(onset));
+                break;
+            }
+        }
+        return changed == null ? score : score.withRestTiming(changed, score.rests());
+    }
+
+    static boolean openHalf(byte[] ink, int w, int h, int x, int y, float gap) {
+        if (x < gap || x + gap >= w || y < gap || y + gap >= h) return false;
+        int radius = Math.round(.3f * gap), rim = Math.round(.31f * gap);
+        int light = 0, above = 0, below = 0;
+        for (int dx = -radius; dx <= radius; dx++) {
+            int p = (y - Math.round(.63f * dx)) * w + x + dx;
+            light += ink[p] & 255;
+            above += ink[p - rim*w] & 255;
+            below += ink[p + rim*w] & 255;
+        }
+        int n = 2 * radius + 1;
+        return light >= 120 * n && light - Math.max(above, below) >= 24 * n
+                && Math.max(above, below) <= 140 * n;
+    }
+
+    static boolean wholePair(byte[] ink, int w, int h, int x, int y, int bx, int by, float gap) {
+        if (bx < 2 * gap || x + 2 * gap >= w || y < 2 * gap || by + 2 * gap >= h) return false;
+        int rim = Math.round(.6f * gap), radius = Math.round(.18f * gap);
+        for (int head = 0; head < 2; head++) {
+            boolean open = false;
+            for (int dx = -radius; dx <= radius; dx++) {
+                int light = 0, left = 0, right = 0;
+                for (int dy = -radius; dy <= radius; dy++) {
+                    int p = ((head == 0 ? y : by) + dy) * w + (head == 0 ? x : bx) + dx;
+                    light += ink[p] & 255;
+                    left += ink[p-rim] & 255;
+                    right += ink[p+rim] & 255;
+                }
+                if (light - Math.max(left, right) >= 90 * (radius * 2 + 1)) open = true;
+            }
+            if (!open) return false;
+        }
+        // Two distinct dots in adjacent spaces share one clear column.
+        for (int dx = Math.round(1.2f * gap); dx <= 1.65f * gap; dx++) {
+            int count = 0;
+            for (int i = 0; i < 2; i++) {
+                int p = (y + Math.round(i*gap))*w + x + dx;
+                int pad = Math.round(.4f * gap);
+                if ((ink[p] & 255) < 120 && (ink[p-pad] & 255) > 165 && (ink[p+pad] & 255) > 165
+                        && (ink[p-pad*w] & 255) > 140 && (ink[p+pad*w] & 255) > 140) count++;
+            }
+            if (count == 2) return true;
+        }
+        return false;
+    }
+
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] gray, byte[] source,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (!staffs.isEmpty() && staffs.get(0).count() == 1)
+            return sustainedPairs(score, gray, source, width, height);
         if (width < 2L * height || height < 100 || gray == null || source == null
                 || gray.length != (long) width * height || gray.length != source.length
                 || staffs.size() != 2 || staffs.get(1).index() != 1 || staffs.get(1).count() != 2

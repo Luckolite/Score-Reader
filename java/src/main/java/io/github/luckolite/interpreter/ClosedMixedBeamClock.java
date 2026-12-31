@@ -44,11 +44,19 @@ final class ClosedMixedBeamClock {
                             || meter.numerator() == 4 && (owners.size() == 14 || owners.size() == 16))) continue;
             owners.sort(Comparator.comparingDouble(j -> notes.get(j).positionInMeasure()));
             var row = owners.stream().map(notes::get).toList();
+            float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+            if (gap < 10 || gap > 25) continue;
+            if (row.size() == 6 && separatedDyad(row, bar, gray, width, height, gap)
+                    && separatedDyad(row, bar, raw, width, height, gap)) {
+                if (repaired == null) repaired = new ArrayList<>(notes);
+                int stem = row.get(3).stemDirection();
+                for (int j = 3; j < 6; j++)
+                    repaired.set(owners.get(j), row.get(j).withBeamDotsAndStem(1, 0, stem, 0));
+                continue;
+            }
             if (row.stream().anyMatch(n -> !ordinaryHead(n)
                     && !(row.size() == 6 && n == row.get(1) && n.tiedFromPrevious()
                             && n.staffStep() == row.get(0).staffStep() && ordinaryHead(n, true)))) continue;
-            float gap = (bar.bottom() - bar.top()) * height / 8.2f;
-            if (gap < 10 || gap > 25) continue;
             if (row.size() == 6) {
                 // Preparation can join a dot to the staff. Require an isolated
                 // source dot and independently verify all rails in both planes.
@@ -107,6 +115,52 @@ final class ClosedMixedBeamClock {
         }
         return repaired == null ? score : score.withNotes(repaired,
                 IntStream.range(0, notes.size()).boxed().toList()).withBeamSource(beams);
+    }
+
+    // Two successive single-to-chord pairs can lose the stem of one
+    // chord member. Confirm the common shaft and the single rail before
+    // treating the final vertical pair as one attack.
+    private static boolean separatedDyad(List<ScoreNoteEvent> row, MeasureRegion bar,
+            byte[] ink, int w, int h, float gap) {
+        var lead = row.get(3);
+        var a = row.get(4);
+        var b = row.get(5);
+        if ((a.stemDirection() == 0) == (b.stemDirection() == 0)) return false;
+        var lost = a.stemDirection() == 0 ? a : b;
+        var kept = a == lost ? b : a;
+        int stem = lead.stemDirection();
+        if (lost.beamCount() > 1 || lost.unbeamedDurationBeats() > 1
+                || lost.beamCount() == 1 && lead.augmentationDots() != 1
+                || kept.stemDirection() != stem || Math.abs(stem) != 1) return false;
+        for (int j = 0; j < 6; j++) {
+            var n = row.get(j);
+            if (n != lost && (n.beamCount() != 1 || !ordinaryHead(n))
+                    || n == lost && !ordinaryHead(n.withBeamDotsAndStem(1, 0, stem, 0))
+                    || !ratio(n, false) || n.augmentationDots() > (j == 3 ? 1 : 0)) return false;
+            if (j == 0) continue;
+            float spacing = (headX(bar, n, w) - headX(bar, row.get(j - 1), w)) / gap;
+            if (j == 2 || j == 5 ? spacing > .16f : spacing < 1.45f || spacing > 2.45f) return false;
+        }
+        float x = headX(bar, lead, w), end = headX(bar, kept, w);
+        if (lead.augmentationDots() != 0 && durationDot(ink, w, h, x, lead.pageY()*h, gap)) return false;
+        return sharedDyadStem(ink, w, h, x, lead.pageY()*h, end, a.pageY()*h, b.pageY()*h, stem, gap);
+    }
+
+    static boolean sharedDyadStem(byte[] ink, int w, int h, float x, float y,
+            float end, float first, float last, int stem, float gap) {
+        int top = Math.round(Math.min(first, last)), bottom = Math.round(Math.max(first, last));
+        if (top < gap || bottom + gap >= h || end < gap || end + gap >= w
+                || bottom - top < 1.35f * gap || bottom - top > 5 * gap) return false;
+        int probe = Math.round(x + stem * .58f * gap + (end - x) * .28f);
+        if (!pairedStripe(ink, w, h, probe, Math.round(y), stem, gap, false)
+                || RepeatedBeamedTriplets.railCenter(ink, w, h, probe, y, gap, stem) >= 0) return false;
+        for (int dx = Math.round(.49f * gap); dx <= .73f * gap; dx++) {
+            int shaft = Math.round(end) + stem * dx;
+            int count = 0;
+            for (int row = top; row <= bottom; row++) if ((ink[row*w+shaft] & 255) < 195) count++;
+            if (count >= .94f * (bottom - top + 1)) return true;
+        }
+        return false;
     }
 
     // A softened scan can close the slit between two rails. Look for both

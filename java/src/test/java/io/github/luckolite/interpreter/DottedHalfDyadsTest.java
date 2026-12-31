@@ -71,4 +71,49 @@ public class DottedHalfDyadsTest {
         var silence = score(true, false);
         assertSame(silence, apply(silence, page(true, false)));
     }
+
+    @Test public void displacedSecondsRequireTwoOpenHeadsAndTwoClearDots() {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 245);
+        for (int side : new int[]{-1, 1}) {
+            for (int dy = -5; dy <= 5; dy++) {
+                ink[(200+dy)*W + 260 + side*12] = 30;
+                ink[(210+dy)*W + 226 + side*12] = 30;
+            }
+        }
+        ink[200*W + 290] = 40;
+        assertFalse(DottedHalfDyads.wholePair(ink, W, H, 260, 200, 226, 210, 20));
+        ink[220*W + 290] = 40;
+        assertTrue(DottedHalfDyads.wholePair(ink, W, H, 260, 200, 226, 210, 20));
+        for (int y = 205; y <= 215; y++) Arrays.fill(ink, y*W + 211, y*W + 242, (byte) 30);
+        assertFalse(DottedHalfDyads.wholePair(ink, W, H, 260, 200, 226, 210, 20));
+    }
+
+    @Test public void softTremoloOctaveNeedsBothOpenCentersInEachRaster() {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 245);
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int y : new int[]{200, 270}) {
+            for (int dx = -6; dx <= 6; dx++) {
+                int middle = (y - Math.round(.63f * dx))*W + 900 + dx;
+                ink[middle - 6*W] = ink[middle + 6*W] = 75;
+                ink[middle] = (byte) 151;
+            }
+            notes.add(new ScoreNoteEvent(0, .75f, y == 200 ? 4 : -3, 0, 1, y/(float) H, false,
+                    1, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withStemDirection(1)
+                    .withArticulations(NoteOrnament.withTremolo(0, 1)));
+        }
+        var staff = List.of(new PlayingTechniqueDetector.Staff(160, 240, 20, 0, 1));
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, .8f, 120f/H, 284f/H)),
+                notes, 1, List.of(), List.of(), List.of(new ScoreMeterChange(0, 12, 8)), List.of());
+        var result = DottedHalfDyads.apply(page, ink, ink.clone(), W, H, staff);
+        for (var n : result.notes()) {
+            assertEquals(2, n.unbeamedDurationBeats(), 0);
+            assertEquals(1, n.augmentationDots());
+            assertEquals(1, NoteOrnament.tremoloBeams(n.articulations()));
+        }
+        byte[] raw = ink.clone();
+        for (int y = 260; y <= 280; y++) Arrays.fill(raw, y*W + 890, y*W + 911, (byte) 35);
+        assertSame(page, DottedHalfDyads.apply(page, ink, raw, W, H, staff));
+    }
 }

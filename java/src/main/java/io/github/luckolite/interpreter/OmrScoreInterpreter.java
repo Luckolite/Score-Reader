@@ -6679,6 +6679,11 @@ final class OmrScoreInterpreter {
                     .contains("FRAGMENTED_HOLLOW_BODY_WITH_ATTACHED_DOWNSHAFT")) printedDirection = -1;
             if (openingBassFlagHeads.containsKey(printed.head) || knownDownstems.contains(printed.head))
                 printedDirection = -1;
+            if (i > 0 && printedDirection != 1 && (tiedNotes.get(i).articulations() & NoteOrnament.GRACE) != 0
+                    && (tiedNotes.get(i - 1).articulations() & NoteOrnament.GRACE) != 0
+                    && sameGraceVoice(joined.get(i - 1), printed)
+                    && steepCueRail(labels, gray, annotationGray, width, height,
+                            joined.get(i - 1).head, printed.head, printed.staffGap)) printedDirection = 1;
             if (splitTripleGraceHeads.contains(printed.head)) printedDirection = 1;
             var compactChord = compactChords.get(printed.head);
             if (compactChord != null) printedDirection = compactChord.stemDirection();
@@ -52341,6 +52346,7 @@ final class OmrScoreInterpreter {
             int height,
             List<DetectedNote> detected,
             List<ScoreNoteEvent> events) {
+        markAscendingGraceRuns(labels, gray, width, height, detected, events);
         if (gray == null) return;
         for (int i = 0; i < detected.size(); i++) {
             DetectedNote first = detected.get(i);
@@ -52441,6 +52447,96 @@ final class OmrScoreInterpreter {
         }
     }
 
+    // Wide arpeggiated grace runs can have unusually long stems. Local
+    // stem-length limits cannot establish the common beam on their own.
+    private static void markAscendingGraceRuns(byte[] labels, byte[] gray, int w, int h,
+            List<DetectedNote> heads, List<ScoreNoteEvent> notes) {
+        if (!sameRaster(labels, gray)) return;
+        for (int i = 0; i + 3 < heads.size(); i++) {
+            var first = notes.get(i);
+            if (first.staffCount() != 1 || first.positionInMeasure() > .1f
+                    || i > 0 && notes.get(i-1).measureIndex() == first.measureIndex()) continue;
+            float gap = heads.get(i).staffGap;
+            if (!(gap >= 9 && gap <= 26)) continue;
+            int end = i;
+            while (end < heads.size() && end - i < 7) {
+                var n = notes.get(end);
+                var c = heads.get(end).head;
+                if (n.measureIndex() != first.measureIndex() || n.staffCount() != 1
+                        || n.tupletDivisor() != 1 || n.beamCount() < 1 || n.beamCount() > 2
+                        || n.augmentationDots() != 0 || n.tiedFromPrevious() || n.crossStaffBeam()
+                        || c.area < .35f*gap*gap || c.area > .78f*gap*gap) break;
+                if (end > i) {
+                    var prev = heads.get(end-1).head;
+                    float dx = c.centerX - prev.centerX, rise = prev.centerY - c.centerY;
+                    if (dx < .8f*gap || dx > 1.45f*gap || rise < 1.4f*gap || rise > 4.5f*gap) break;
+                }
+                end++;
+            }
+            if (end-i < 3 || end == heads.size() || notes.get(end).measureIndex() != first.measureIndex()) continue;
+            var principal = heads.get(end).head;
+            var last = heads.get(end-1).head;
+            if (principal.centerX - last.centerX < gap || principal.centerX - last.centerX > 3*gap
+                    || principal.area < .9f*gap*gap || Math.abs(principal.centerY-last.centerY) > 4*gap)
+                continue;
+            int[] sx = new int[end-i], sy = new int[end-i];
+            boolean valid = true;
+            for (int j = i; j < end; j++) {
+                var c = heads.get(j).head;
+                if (c.area * 1.55f > principal.area) valid = false;
+                sx[j-i] = Math.round(c.centerX + .38f*gap);
+                sy[j-i] = Math.round(c.centerY);
+            }
+            if (!valid || !ascendingGraceRail(labels, gray, w, h, sx, sy, gap)) continue;
+            for (int j = i; j < end; j++) {
+                var n = notes.get(j);
+                notes.set(j, n.withBeamAndStem(2, 1, 0)
+                        .withArticulations(n.articulations() | NoteOrnament.GRACE));
+            }
+        }
+    }
+
+    static boolean ascendingGraceRail(byte[] labels, byte[] gray, int w, int h,
+            int[] sx, int[] sy, float gap) {
+        int last = sx.length - 1;
+        int wing = Math.round(.26f*gap);
+        for (int i = 0; i <= last; i++)
+            if (sx[i] < 3 || sx[i] >= w - 3 || sy[i] < 2*gap || sy[i] >= h) return false;
+        for (int slope = 3; slope <= 8; slope++) {
+            for (int dy = Math.round(3*gap); dy < 6*gap; dy++) {
+                int endY = sy[last] - dy, seams = 0;
+                boolean valid = true;
+                for (int i = 1; i <= last; i++) {
+                    int x = (sx[i-1]+sx[i])/2;
+                    int y = endY + Math.round((sx[last]-x)*slope*.1f);
+                    if (y <= wing || y + wing >= h) { valid = false; break; }
+                    int p = y*w+x;
+                    int dark = Math.max(gray[p-wing*w]&255, gray[p+wing*w]&255);
+                    if (dark > 133) { valid = false; break; }
+                    if ((gray[p]&255) > dark+24) seams++;
+                }
+                if (!valid || seams < 2) continue;
+                for (int i = 0; i <= last; i++) {
+                    int top = endY + Math.round((sx[last]-sx[i])*slope*.1f + gap);
+                    int bottom = sy[i] - Math.round(.6f*gap), hits = 0;
+                    if (top < 0 || top >= bottom) { valid = false; break; }
+                    for (int y = top; y < bottom; y++)
+                        for (int dx = -2; dx <= 2; dx++) {
+                            int p = y*w+sx[i]+dx;
+                            if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST && (gray[p]&255) < 197) {
+                                hits++;
+                                break;
+                            }
+                        }
+                    if (hits < .76f*(bottom-top)) { valid = false; break; }
+                }
+                if (valid) return true;
+            }
+        }
+        return false;
+    }
+
+
     /** Gray-only callers retain conservative ordinary-beam ownership. */
     private static void markPairedGraces(
             byte[] gray,
@@ -52481,6 +52577,19 @@ final class OmrScoreInterpreter {
                     (events.get(i).articulations() & NoteOrnament.GRACE) != 0
                             && (events.get(bIndex).articulations() & NoteOrnament.GRACE) != 0;
             int nextIndex = adjacentGraceVoiceIndex(detected, bIndex, 1);
+            if (!existingGracePair && nextIndex >= 0 && a.event.beamCount() == 1 && b.event.beamCount() <= 1
+                    && a.event.augmentationDots() == 0 && b.event.augmentationDots() == 0
+                    && !a.event.tiedFromPrevious() && !b.event.tiedFromPrevious()
+                    && a.event.tupletDivisor() == 1 && b.event.tupletDivisor() == 1
+                    && steepCueRail(labels, gray, source, width, height, a.head, b.head, gap)) {
+                var principal = detected.get(nextIndex).head;
+                float dx = principal.centerX - b.head.centerX;
+                if (dx > .8f * gap && dx < 2.1f * gap && principal.area > 1.5f * Math.max(a.head.area, b.head.area)) {
+                    events.set(i, asEngravedGrace(events.get(i), 1).withStemDirection(1));
+                    events.set(bIndex, asEngravedGrace(events.get(bIndex), 1).withStemDirection(1));
+                    continue;
+                }
+            }
             boolean principalOwnsTailDot = compactDoubleBeamedGraceHead(a)
                     && b.event.augmentationDots() == 1
                     && compactDoubleBeamedGraceBody(b)
@@ -54160,6 +54269,34 @@ final class OmrScoreInterpreter {
     }
 
 
+    // A steep grace beam crosses staff lines beside the upper cue, creating
+    // a closed pocket. Trace it back to the shaft of the lower cue.
+    private static boolean steepCueRail(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component left, Component right, float gap) {
+        float dx = right.centerX - left.centerX, rise = left.centerY - right.centerY;
+        if (!(gap >= 7 && gap <= 30) || dx < .78f * gap || dx > 1.55f * gap
+                || rise < 3.5f * gap || rise > 6 * gap || Math.max(left.area, right.area) > .78f * gap * gap
+                || Math.min(left.area, right.area) < .3f * gap * gap
+                || gray == raw || !sameRaster(gray, raw) || !sameRaster(labels, gray)
+                || gray.length != (long) width * height || right.centerY < 3 * gap
+                || left.maxX < gap || right.maxX + gap >= width || left.centerY >= height) return false;
+        int covered = 0;
+        int start = Math.round(right.centerY - .75f * gap), end = Math.round(right.centerY - 2.3f * gap);
+        int radius = Math.round(.23f * gap);
+        for (int y = start; y >= end; y--) {
+            int x = Math.round(left.maxX + (right.maxX - left.maxX) * (start - y) / (float) (start - end));
+            int dark = 0;
+            for (int p = y * width + x - radius; p <= y * width + x + radius; p++)
+                if (labels[p] == OmrMeasurePostProcessor.SYMBOL && Math.max(gray[p] & 255, raw[p] & 255) < 170)
+                    dark++;
+            if (dark >= .18f * gap) covered++;
+        }
+        if (covered < .7f * (start - end + 1)) return false;
+        var shaft = directionalVoiceShaft(gray, width, height, left, gap, -1, 195, 3f);
+        var witness = directionalVoiceShaft(raw, width, height, left, gap, -1, 195, 3f);
+        return shaft != null && witness != null && Math.max(shaft[1], witness[1]) < right.centerY + .5f * gap;
+    }
+
     private static boolean recoveredHookPocket(byte[] labels, byte[] gray, byte[] raw, int width, int height,
             Component pocket, List<Component> heads, float gap) {
         if (gray == raw || !sameRaster(gray, raw) || !sameRaster(labels, gray)
@@ -54179,6 +54316,15 @@ final class OmrScoreInterpreter {
                         && Math.max(gray[at] & 255, raw[at] & 255) < 155) symbols++;
             }
         if (observed > .08f * gap * gap || symbols < .23f * gap * gap) return false;
+        if (observed == 0) {
+            for (var right : heads) {
+                float dy = right.centerY - pocket.centerY;
+                if (dy < .72f * gap || dy > 1.35f * gap || Math.abs(right.centerX - pocket.centerX) > .5f * gap)
+                    continue;
+                for (var left : heads)
+                    if (steepCueRail(labels, gray, raw, width, height, left, right, gap)) return true;
+            }
+        }
         if (observed == 0 && singleReturnPocket(labels, gray, raw, width, height,
                 Math.round(pocket.centerX), Math.round(pocket.centerY), gap)) return true;
         for (var head : heads) {
@@ -73579,6 +73725,8 @@ final class OmrScoreInterpreter {
             }
         }
         int count = detectBeamCount(labels, gray, width, height, head, nominal, heads, staffCount, raw);
+        if (staffCount == 1 && (count == 1 || count == 2) && head.centerY > nominal.bottom + nominal.gap
+                && bareLedgerStack(gray, raw, width, height, head, heads, nominal.gap)) return 0;
         if (staffCount == 1 && count == 2 && registeredDyadFlag(gray,raw,width,height,head,heads,
                 recovered == null ? nominal.registeredPitch : recovered.staff.registeredPitch)) return 1;
         if (staffCount == 1 && count > 0 && recovered != null && recovered.staff.measuredTailFrame != null) {
@@ -83972,6 +84120,32 @@ final class OmrScoreInterpreter {
             Component head, List<Component> heads, float nominal) {
         return sharedDownstem(gray, raw, width, height, head, heads, nominal, false);
     }
+
+    // Ledger rules crossing a tall chord can look like one or two flags to the
+    // lowest head. Require a continuous shared shaft and a clear, unflagged tip.
+    private static boolean bareLedgerStack(byte[] gray, byte[] raw, int width, int height,
+            Component bottom, List<Component> heads, float gap) {
+        if (heads == null || !(gap >= 8 && gap <= 30) || gray == raw || !sameRaster(gray, raw)
+                || gray.length != (long) width * height) return false;
+        Component top = bottom;
+        int peers = 0;
+        for (var peer : heads) {
+            if (peer == bottom || Math.abs(peer.centerX - bottom.centerX) > .28f * gap) continue;
+            float dy = bottom.centerY - peer.centerY;
+            if (dy > 11 * gap || dy < -2.8f * gap) continue;
+            if (dy < .8f * gap || peer.maxX - peer.minX + 1 < .95f * gap || peer.maxY - peer.minY + 1 < .7f * gap) return false;
+            if (peer.centerY < top.centerY) top = peer;
+            peers++;
+        }
+        if (peers < 2 || bottom.centerY - top.centerY < 4 * gap
+                || directionalVoiceShaft(gray, width, height, bottom, gap, -1) != null
+                || directionalVoiceShaft(gray, width, height, top, gap, -1) != null) return false;
+        int x = Math.round(top.centerX), y = Math.round(top.centerY);
+        int u = Math.round(bottom.centerX), z = Math.round(bottom.centerY);
+        int end = plainTail(gray, width, height, x, y, u, z, gap);
+        return end > z && Math.abs(end - plainTail(raw, width, height, x, y, u, z, gap)) < .18f * gap;
+    }
+
 
     private static boolean sharedDownstem(byte[] gray, byte[] raw, int width, int height,
             Component head, List<Component> heads, float nominal, boolean single) {

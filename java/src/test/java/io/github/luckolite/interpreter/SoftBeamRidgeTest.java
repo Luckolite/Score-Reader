@@ -33,4 +33,19 @@ public class SoftBeamRidgeTest {
         for (int y = 140; y < 160; y++) ink[y*W+91] = (byte) 245;
         assertEquals(false, OmrScoreInterpreter.secondLedgerInRun(ink, W, H, 100, 100, 16));
     }
+
+    @Test public void sharedChordStemRequiresBothRailAndShaft() {
+        byte[] ink = new byte[W * H];
+        for (int d : new int[]{-1, 1}) {
+            Arrays.fill(ink, (byte) 255);
+            for (int k = 42; k <= 48; k++)
+                Arrays.fill(ink, (HEAD - d*k)*W+60, (HEAD - d*k)*W+134, (byte) 30);
+            assertEquals(false, ClosedMixedBeamClock.sharedDyadStem(
+                    ink, W, H, 80, HEAD, 112, HEAD - 14, HEAD + 14, d, 16));
+            for (int row = HEAD - 14; row <= HEAD + 14; row++)
+                ink[row*W + 112 + d*9] = 44;
+            assertEquals(true, ClosedMixedBeamClock.sharedDyadStem(
+                    ink, W, H, 80, HEAD, 112, HEAD - 14, HEAD + 14, d, 16));
+        }
+    }
 }

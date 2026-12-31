@@ -1748,6 +1748,19 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
             }
             if (marked) i += 2;
         }
+        for (int i = 0; i + 5 < groups.size(); i++) {
+            var first = result.get(groups.get(i).indices().get(0));
+            if (first.staffCount() != 1 || first.beamCount() != 2 || !eligibleSourceTriplet(first)
+                    || first.stemDirection() == 0 || first.measureIndex() < 0 || first.measureIndex() >= measures.size()) continue;
+            var bar = measures.get(first.measureIndex());
+            float gap = (bar.bottom() - bar.top()) * height / 8;
+            var glyph = neighboringSixteenths(groups, i, result, bar, gray, width, height, gap, virtualStart);
+            if (glyph == null || TupletNumeralOwnership.insideOtherSystem(glyph, bar, measures, width, height)) continue;
+            for (int j = 0; j < 3; j++) {
+                int index = groups.get(i + j).indices().get(0);
+                result.set(index, result.get(index).withTupletRatio(3, 2));
+            }
+        }
         result = mixedPrintedThrees(result, measures, gray, width, height, virtualStart);
         result = mixedBracketPairs(result, soundingGroups, measures, gray, width, height);
         result = mixedBeamedTuplets(result, soundingGroups, measures, gray, width, height, 5, virtualStart);
@@ -2484,6 +2497,73 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                                 first, notes, bar, prepared, width, height, x1, x3, gap));
         return support == null ? null : new Glyph(raw.left, raw.top, raw.right, raw.bottom);
     }
+
+    // A faint 3 can lose the foot of the glyph. A complete reference on
+    // the next matching rail supplies the local size and contrast instead
+    // of relying on a fixed ink threshold.
+    private static Glyph neighboringSixteenths(List<Onset> groups, int i, List<ScoreNoteEvent> notes,
+            MeasureRegion bar, byte[] ink, int w, int h, float gap, int virtualStart) {
+        if (i + 5 >= groups.size() || !(gap >= 8 && gap <= 24)) return null;
+        var first = notes.get(groups.get(i).indices().get(0));
+        var peer = notes.get(groups.get(i+3).indices().get(0));
+        if (peer.tupletDivisor() != 3 || peer.tupletNormalNotes() != 2 || peer.beamCount() != 2
+                || !sameVoice(first, peer) || peer.stemDirection() != first.stemDirection()) return null;
+        float step = (groups.get(i+5).position() - groups.get(i).position()) / 5;
+        if (!(step > 0)) return null;
+        float top = Float.MAX_VALUE, bottom = 0;
+        for (int j = 0; j < 6; j++) {
+            var g = groups.get(i+j);
+            if (g.indices().size() != 1 || Math.abs(g.position()-groups.get(i).position()-step*j) > .14f*step)
+                return null;
+            var n = notes.get(g.indices().get(0));
+            if (g.indices().get(0) >= virtualStart || !sameVoice(first,n) || first.stemDirection() != n.stemDirection()
+                    || n.crossStaffBeam() || (n.articulations() & NoteOrnament.GRACE) != 0
+                    || n.beamCount() != 2 || n.augmentationDots() != 0 || n.tupletDivisor() != (j < 3 ? 1 : 3)
+                    || n.tupletNormalNotes() != (j < 3 ? 1 : 2)) return null;
+            if (j >= 3) {
+                top = Math.min(top, g.top()*h);
+                bottom = Math.max(bottom, g.bottom()*h);
+            }
+        }
+        for (int j : new int[]{i, i+3})
+            if (!TupletNumeralOwnership.completePrintedThree(groups.subList(j,j+3), notes, notes.size(),
+                    bar, ink, w, h, gap, 2)) return null;
+        float rx = sourceX(bar,w,groups.get(i+3)), rz = sourceX(bar,w,groups.get(i+5));
+        var ref = findPrintedThree(ink,w,h,rx,rz,top,bottom,gap,true,Float.NaN,Float.NaN);
+        if (ref == null || !TupletNumeralOwnership.beamOwnsNumeral(ref,peer,notes,bar,ink,w,h,rx,rz,gap))
+            return null;
+        float x = sourceX(bar,w,groups.get(i)), z = sourceX(bar,w,groups.get(i+2));
+        var match = matchingThree(ink,w,h,ref,Math.round(x-rx),gap);
+        return match != null && TupletNumeralOwnership.beamOwnsNumeral(match,first,notes,bar,ink,w,h,x,z,gap)
+                ? match : null;
+    }
+
+    static Glyph matchingThree(byte[] ink, int w, int h, Glyph ref, int shift, float gap) {
+        int pad = Math.round(.34f*gap), search = Math.round(.5f*gap);
+        int l = ref.left()-pad, r = ref.right()+pad, t = ref.top()-1, b = ref.bottom()+1;
+        if (l < 0 || r >= w || t < search || b+search >= h || l+shift < search
+                || r+shift+search >= w || r-l > 2*gap || b-t > 2*gap) return null;
+        int count = (r-l+1)*(b-t+1);
+        double best = .82;
+        Glyph result = null;
+        for (int dx = shift-search; dx <= shift+search; dx++)
+            for (int dy = -search; dy <= search; dy++) {
+                double a = 0, c = 0, aa = 0, cc = 0, ac = 0;
+                for (int y = t; y <= b; y++)
+                    for (int x = l; x <= r; x++) {
+                        int p = ink[y*w+x]&255, q = ink[(y+dy)*w+x+dx]&255;
+                        a += p; c += q; aa += p*p; cc += q*q; ac += p*q;
+                    }
+                double v = aa-a*a/count, u = cc-c*c/count;
+                if (v < 625*count || u < 625*count) continue;
+                double similarity = (ac-a*c/count) / Math.sqrt(v*u);
+                if (similarity <= best) continue;
+                best = similarity;
+                result = new Glyph(ref.left()+dx, ref.top()+dy, ref.right()+dx, ref.bottom()+dy);
+            }
+        return result;
+    }
+
 
     private static Glyph repeatNeighborThree(
             byte[] decoderGray, byte[] sourceGray, int width, int height, List<Onset> groups,
