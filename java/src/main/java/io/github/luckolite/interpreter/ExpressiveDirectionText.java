@@ -169,8 +169,17 @@ public final class ExpressiveDirectionText {
     }
 
 
+    // Keep the pass qualifier on the printed instruction, never latch a global technique.
+    private static final Pattern PASS_BOWING = Pattern.compile(
+            "(?:1st|2nd|first|second)\\s+time\\s+sul\\s+(?:ponticello|tasto)\\.?",
+            Pattern.CASE_INSENSITIVE);
+
+    static boolean passBowing(String text) {
+        return text != null && PASS_BOWING.matcher(text.strip()).matches();
+    }
+
     static boolean isStringCaption(String text) {
-        return text != null && STRING_CAPTION.matcher(normalized(text)).matches();
+        return text != null && (STRING_CAPTION.matcher(normalized(text)).matches() || passBowing(text));
     }
 
     static boolean ownsStringCaption(ScoreExpressiveEvent event) {

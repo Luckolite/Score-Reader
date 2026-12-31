@@ -919,7 +919,122 @@ final class NoteArticulationDetector {
                 unique.put(key, new BowMark(prior.owner(), prior.technique(), null));
         }
         conflicts.forEach(unique::remove);
+        retainBeamBows(notes, events, glyphs, prose, gray, original, width, height, unique, conflicts);
         return List.copyOf(unique.values());
+    }
+
+    // A high bow may follow the beam slope rather than the staff. Only
+    // extend an already certified bow run. Require ink on both rasters at
+    // each new attack, including the stem that places the sign above it.
+    private static void retainBeamBows(List<Anchor> anchors, List<ScoreNoteEvent> notes,
+            List<Glyph> glyphs, List<PlayingTechniqueDetector.Word> words, byte[] gray,
+            byte[] original, int width, int height,
+            java.util.Map<ScoreTechniqueChange.Attack, BowMark> marks,
+            java.util.Set<ScoreTechniqueChange.Attack> conflicts) {
+        if (marks.isEmpty() || original == null || original.length != gray.length || gray == original) return;
+        var seeds = new java.util.HashSet<Integer>();
+        for (var mark : marks.values()) {
+            var n = notes.get(mark.owner);
+            if (mark.placement == ScoreTechniqueChange.BowPlacement.ABOVE
+                    && n.staffCount() == 1 && n.beamCount() > 0 && n.stemDirection() > 0)
+                seeds.add(n.measureIndex());
+        }
+        if (seeds.isEmpty()) return;
+        int budget = 1_000_000;
+        for (int start = 0, end; start < notes.size(); start = end) {
+            int bar = notes.get(start).measureIndex();
+            end = start + 1;
+            while (end < notes.size() && notes.get(end).measureIndex() == bar) end++;
+            if (!seeds.contains(bar)) continue;
+            var pending = new ArrayList<BowMark>();
+            for (int i = start, next; i < end; i = next) {
+                Anchor a = anchors.get(i);
+                next = i + 1;
+                while (next < end && Math.abs(anchors.get(next).x - a.x) < .25f * a.gap) next++;
+                if (next - i > 2 || a.staff < 0 || !(a.gap >= 10 && a.gap <= 24)) continue;
+                boolean eligible = true, upward = false;
+                Anchor high = a;
+                for (int j = i; j < next; j++) {
+                    var n = notes.get(j);
+                    if (n.staffCount() != 1 || n.beamCount() == 0 || n.stemDirection() < 0
+                            || n.crossStaffBeam() || n.kind() != ScoreNoteEvent.Kind.PITCHED
+                            || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.tiedFromPrevious()
+                            || anchors.get(j).staff != a.staff || (n.articulations() & NoteOrnament.GRACE) != 0
+                            || marks.containsKey(ScoreTechniqueChange.attackOf(n))
+                            || conflicts.contains(ScoreTechniqueChange.attackOf(n))) eligible = false;
+                    if (n.stemDirection() == 1) upward = true;
+                    if (anchors.get(j).y < high.y) high = anchors.get(j);
+                }
+                if (!eligible || !upward) continue;
+                budget -= glyphs.size() + 2048;
+                if (budget < 0) return;
+                var stem = PairedTremoloInk.stem(gray, width, height, high.x, high.y, high.gap, 1);
+                if (stem == null || !stem.equals(PairedTremoloInk.stem(
+                        original, width, height, high.x, high.y, high.gap, 1))) continue;
+                if (next - i == 2 && !sharedShaft(gray, original, width, height, stem.x(),
+                        high, high == a ? anchors.get(i + 1) : a)) continue;
+                int technique = -1;
+                for (var glyph : glyphs) {
+                    float g = high.gap;
+                    float distance = stem.endY() - glyph.bottom;
+                    if (distance < g || distance > 3.0f * g || Math.abs(glyph.x() - high.x) > g * .25f
+                            || glyph.right - glyph.left < .8f * g || glyph.right - glyph.left > 1.9f * g
+                            || glyph.bottom - glyph.top < .85f * g || glyph.bottom - glyph.top > 2.2f * g
+                            || insideProse(glyph, words, width, height)) continue;
+                    boolean down = squareCap(glyph, gray, width, height, g)
+                            && squareCap(glyph, original, width, height, g);
+                    boolean up = upBowShape(glyph, width)
+                            && ArticulationBowInk.completeUpBowRowsStrict(glyph, width)
+                            && certifiedUpBowInSource(glyph, original, width, height, 195);
+                    if (up == down) continue;
+                    if (technique >= 0) {
+                        technique = -1;
+                        break;
+                    }
+                    technique = up ? ScoreTechniqueChange.UP_BOW : ScoreTechniqueChange.DOWN_BOW;
+                }
+                if (technique >= 0) pending.add(new BowMark(i, technique, ScoreTechniqueChange.BowPlacement.ABOVE));
+            }
+            if (pending.size() >= 2)
+                for (var mark : pending) marks.put(ScoreTechniqueChange.attackOf(notes.get(mark.owner)), mark);
+        }
+    }
+
+    private static boolean sharedShaft(byte[] gray, byte[] raw, int w, int h, int x,
+            Anchor high, Anchor low) {
+        if (low.y - high.y < .65f * high.gap || low.y - high.y > 4.5f * high.gap
+                || x < 2 || x + 2 >= w || high.y < 0 || Math.round(low.y) >= h) return false;
+        for (int y = Math.round(high.y); y <= Math.round(low.y); y++) {
+            boolean joined = false;
+            for (int at = y * w + x - 2; at <= y * w + x + 2; at++)
+                if ((gray[at] & 255) < 200 && (raw[at] & 255) < 200) joined = true;
+            if (!joined) return false;
+        }
+        return true;
+    }
+
+    // The lighter of the two feet can disappear at the component threshold.
+    // Trace both open legs down from a thick, fully inked cap.
+    private static boolean squareCap(Glyph glyph, byte[] ink, int w, int h, float g) {
+        int span = glyph.right - glyph.left + 1;
+        if (span < 1.2f * g || span > 1.8f * g || glyph.bottom - glyph.top > 1.4f * g
+                || glyph.top + 1.45f * g >= h) return false;
+        int thick = 0, legs = 0;
+        for (int d = 0; d < 1.4f * g; d++) {
+            int at = (glyph.top + d) * w + glyph.left;
+            int dark = 0, left = 255, right = 255, center = 255;
+            for (int dx = 0; dx < span; dx++) {
+                int shade = ink[at + dx] & 255;
+                if (shade < 140) dark++;
+                if (dx < .3f * span) left = Math.min(left, shade);
+                else if (dx > .7f * span) right = Math.min(right, shade);
+                else center = Math.min(center, shade);
+            }
+            if (dark >= .7f * span && legs == 0) thick++;
+            else if (center > 205 && Math.max(left, right) <= center - 25 && Math.max(left, right) <= 205) legs++;
+            else if (legs != 0 || d > .78f * g) break;
+        }
+        return thick >= .28f * g && legs >= .26f * g;
     }
 
     private static boolean sameBowAttack(ScoreNoteEvent a, ScoreNoteEvent b, Anchor first, Anchor second,

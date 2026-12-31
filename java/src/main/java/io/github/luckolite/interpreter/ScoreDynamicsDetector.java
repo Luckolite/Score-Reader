@@ -306,6 +306,38 @@ final class ScoreDynamicsDetector {
         return false;
     }
 
+    // OCR can read the shaft and two ledger lines of a low chord as a capital F.
+    // Require the held head inside the box and an independent tone on the same shaft.
+    static boolean ledgerChordInForteBox(PlayingTechniqueDetector.Word word,
+            PlayingTechniqueDetector.Staff staff, List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, int width, int height) {
+        if (!"F".equals(word.text())) return false;
+        float gap = staff.gap(), cx = (word.left() + word.right()) * .5f * width;
+        float cy = (word.top() + word.bottom()) * .5f * height;
+        float w = (word.right() - word.left()) * width, h = (word.bottom() - word.top()) * height;
+        if (w < 1.2f * gap || w > 3 * gap || h < 1.2f * gap || h > 3 * gap
+                || cy < staff.bottom() + 1.35f * gap) return false;
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.staffStep() > -4 || n.staffCount() != staff.count() || n.staffIndex() != staff.index()
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.unbeamedDurationBeats() < 2
+                    || n.measureIndex() < 0 || n.measureIndex() >= measures.size()
+                    || Math.abs(n.pageY() * height - cy) > .45f * gap) continue;
+            var bar = measures.get(n.measureIndex());
+            float span = (bar.right() - bar.left()) * width;
+            if (Math.abs(bar.left() * width + span * n.positionInMeasure() - cx) > .45f * gap) continue;
+            for (int j = Math.max(0, i - 5); j <= Math.min(notes.size() - 1, i + 5); j++) {
+                var other = notes.get(j);
+                if (other.measureIndex() == n.measureIndex() && other.staffIndex() == n.staffIndex()
+                        && other.staffCount() == n.staffCount() && other.staffStep() >= n.staffStep() + 3
+                        && other.kind() == ScoreNoteEvent.Kind.PITCHED && !ScoreNoteTiming.grace(other)
+                        && Math.abs(other.positionInMeasure() - n.positionInMeasure()) * span <= .3f * gap)
+                    return true;
+            }
+        }
+        return false;
+    }
+
     /** An upright capital F above a staff is a chord root, not the italic forte glyph. */
     static boolean uprightChordF(
             PlayingTechniqueDetector.Word word,
@@ -1580,6 +1612,7 @@ final class ScoreDynamicsDetector {
                                     ownershipGray, width, height, staffs, measures, notes);
                 if (!contextualMf.proved(word, owner)) continue;
             }
+            if (ledgerChordInForteBox(word, owner, measures, notes, width, height)) continue;
             if (uprightChordF(word, staffs, ownershipGray, width, height)) continue;
             if (BoxedRehearsalF.proved(word, owner, staffs, ownershipGray, width, height)) continue;
             var common =

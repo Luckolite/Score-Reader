@@ -27,6 +27,26 @@ class TechniqueWrittenClockTests(unittest.TestCase):
         self.assertEqual(before,doc)
         return [(d.findtext('direction-type/words'),int(d.findtext('offset','0')))
                 for d in root.findall('.//direction')if d.find('direction-type/words')is not None]
+    def test_repeat_only_bowing_preserves_pass_and_position(self):
+        doc = document(.12, 0)
+        score = doc['pages'][0]['score']
+        label = 'Second time sul tasto'
+        score['expressiveEvents'] = [dict(
+            eventId='printed-expression:expression-column:0:0:1:1039516303',
+            targetEventId='expression-column:0:0:1:1039516303', staffIndex=0, staffCount=1,
+            kind='UNRESOLVED_DIRECTION', scope='PART', start=dict(measureIndex=0, quarterBeatOffset=0),
+            end=None, qualifierText='staff-text-below', strength='UNSPECIFIED',
+            evidence=[dict(sourceId='printed-expression-word', pageIndex=0, visualX=.12,
+                           staffIndex=0, staffCount=1, printedText=label)])]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'score.musicxml'
+            write_musicxml(doc, path)
+            rows = [d for d in ET.parse(path).findall('.//direction')
+                    if d.findtext('direction-type/words') == label]
+            self.assertEqual(1, len(rows))
+            self.assertEqual('below', rows[0].get('placement'))
+            self.assertIsNone(rows[0].find('sound'))
+
     def test_lower_return_positions_the_existing_instruction_once(self):
         doc = document(.12, 0)
         score = doc['pages'][0]['score']

@@ -50,6 +50,7 @@ final class DetachedPhraseBows {
             Set<PrintedSlurOwners.Tie> ties, byte[] labels) {
         if (previous.limitReached() || raw == null || raw == gray || raw.length != gray.length)
             return previous;
+        previous = addChordBows(previous, page, frames, notes, raw, gray, labels, width, height, ties);
         var current = previous.source();
         var occupied = new HashSet<Owners>();
         for (var spans : List.of(current.spans(), current.candidates()))
@@ -241,6 +242,39 @@ final class DetachedPhraseBows {
         }
         var source = new ScoreSlurSource(spans, origins, candidates);
         return new PrintedSlurPageCapture.Result(source, statuses, false, previous.declined(), previous.pageEdges());
+    }
+
+    // The full contour pass has a separate, bounded cost. An exhausted
+    // pairwise search must not discard these independently proved candidates.
+    private static PrintedSlurPageCapture.Result addChordBows(PrintedSlurPageCapture.Result previous,
+            int page, List<? extends PrintedSlurPageCapture.Frame<?>> frames, List<ScoreNoteEvent> notes,
+            byte[] raw, byte[] gray, byte[] labels, int width, int height, Set<PrintedSlurOwners.Tie> ties) {
+        if (labels == null || labels.length != gray.length) return previous;
+        var current = previous.source();
+        var marks = new ArrayList<>(current.candidates());
+        var budget = new long[]{2_500_000L};
+        for (var frame : frames) {
+            if (frame.heads().size() < 6 || frame.heads().size() > 256) continue;
+            var bars = new LinkedHashMap<Integer, List<PrintedSlurOwners.Location>>();
+            for (var head : frame.heads())
+                bars.computeIfAbsent(notes.get(head.owner()).measureIndex(), n -> new ArrayList<>()).add(head);
+            for (var lane : bars.values()) {
+                if (lane.size() < 6) continue;
+                lane.sort(Comparator.comparingDouble(PrintedSlurOwners.Location::x));
+                for (var arc : PrintedSlurPageCapture.chordBows(page, frame, lane, notes,
+                        gray, raw, labels, width, height, budget)) {
+                    var span = arc.span().orElseThrow();
+                    if (ties.contains(new PrintedSlurOwners.Tie(span.start().noteIndex(), span.end().noteIndex()))
+                            || java.util.stream.Stream.concat(current.spans().stream(), marks.stream())
+                                    .anyMatch(other -> other.start().equals(span.start()) || other.end().equals(span.end())))
+                        continue;
+                    marks.add(span);
+                }
+            }
+        }
+        if (marks.size() == current.candidates().size()) return previous;
+        var source = ScoreSlurSource.capture(current.spans(), marks, List.of(new ScoreSlurPages.Page(page, notes.size())));
+        return new PrintedSlurPageCapture.Result(source, previous.statuses(), false, previous.declined(), previous.pageEdges());
     }
 
     private static boolean widePhraseEndpoint(PrintedSlurOwners.Location head, ScoreNoteEvent note) {

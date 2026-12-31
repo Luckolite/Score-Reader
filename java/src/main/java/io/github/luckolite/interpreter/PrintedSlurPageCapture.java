@@ -80,8 +80,84 @@ final class PrintedSlurPageCapture {
         return RawNumeralComponents.captureWindow(mask, w, h, 0, 0, w - 1, h - 1, 128);
     }
 
+    // Simultaneous heads share an x coordinate. Follow the outside of the
+    // beamed chord row instead of giving the tip to whichever head came first.
+    static List<PrintedSlurOwners.Binding> chordBows(int page, Frame<?> frame,
+            List<? extends PrintedSlurOwners.Location> lane, List<ScoreNoteEvent> notes,
+            byte[] gray, byte[] raw, byte[] labels, int width, int height, long[] budget) {
+        int size = lane.size();
+        if (size < 6 || size > 64 || raw == gray || labels == null || labels.length != gray.length
+                || raw == null || raw.length != gray.length) return List.of();
+        float gap = frame.track().at(lane.get(0).x())[1];
+        if (!(gap >= 9 && gap <= 30)) return List.of();
+        var result = new ArrayList<PrintedSlurOwners.Binding>();
+        for (int sign : new int[]{-1, 1}) {
+            var row = new ArrayList<PrintedSlurOwners.Location>();
+            var chords = new BitSet();
+            for (var head : lane) {
+                var note = notes.get(head.owner());
+                if (head.staffCount() != 1) return List.of();
+                if (head.grace() || note.stemDirection() != sign || note.beamCount() < 1
+                        || note.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+                int i = row.size() - 1;
+                if (i < 0 || head.x() - row.get(i).x() > .35f * gap) row.add(head);
+                else if (Math.abs(head.y() - row.get(i).y()) >= .75f * gap) {
+                    chords.set(i);
+                    if (sign * (head.y() - row.get(i).y()) > 0) row.set(i, head);
+                }
+            }
+            if (chords.cardinality() < 3 || row.size() < 4) continue;
+            float top = height, bottom = 0;
+            for (var head : row) {
+                top = Math.min(top, head.y());
+                bottom = Math.max(bottom, head.y());
+            }
+            int x0 = Math.max(frame.left(), Math.round(row.get(0).x() - 1.6f * gap));
+            int x1 = Math.min(frame.right(), Math.round(row.get(row.size() - 1).x() + 1.6f * gap));
+            int y0 = Math.max(frame.top(), Math.round(top - 3 * gap));
+            int y1 = Math.min(frame.bottom(), Math.round(bottom + 3 * gap));
+            int w = x1 - x0 + 1, h = y1 - y0 + 1;
+            if (w <= 0 || h <= 0 || (long) w * h > Math.min(200_000L, budget[0])) continue;
+            budget[0] -= w * h;
+            for (var c : commonSymbols(gray, raw, labels, width, x0, y0, w, h).components()) {
+                int span = c.right - c.left;
+                if (span < 5 * gap || span > 32 * gap || c.top == 0 || c.bottom == h - 1
+                        || c.left == 0 || c.right == w - 1 || c.bottom - c.top < .8f * gap
+                        || c.size() > span * .55f * gap) continue;
+                int first = 0, last = row.size() - 1;
+                while (first <= last && row.get(first).x() < c.left + x0 - .4f * gap) first++;
+                while (last >= first && row.get(last).x() > c.right + x0 + .4f * gap) last--;
+                if (last - first < 3 || last - first > 12 || chords.get(first, last + 1).cardinality() < 3) continue;
+                var a = row.get(first);
+                var b = row.get(last);
+                float overlap = sign == 1 ? 1.2f * gap : .45f * gap;
+                if (a.x() - c.left - x0 > overlap || c.right + x0 - b.x() > overlap
+                        || notes.get(b.owner()).tiedFromPrevious()
+                        || notes.get(a.owner()).staffStep() == notes.get(b.owner()).staffStep()) continue;
+                var bow = maskedBow(frame, c, x0, y0, w, gap, Math.round(a.x()), Math.round(b.x()));
+                if (bow == null || bow.above() != (sign < 0) || bow.bendInGaps() < .68f) continue;
+                boolean clear = true;
+                for (int i = first; i <= last; i++) {
+                    var head = row.get(i);
+                    int col = Math.max(0, Math.min(bow.points().size() - 1, Math.round(head.x()) - bow.start().x()));
+                    float distance = sign * (bow.points().get(col).y() - head.y()) / gap;
+                    if (distance < .6f || distance > (i == first || i == last ? 2.1f : 8f)
+                            || i > first && head.x() - row.get(i - 1).x() < gap) clear = false;
+                }
+                if (clear) result.add(PrintedSlurOwners.geometryBinding("printed-page-" + page
+                        + "-chord-arc-" + a.owner() + "-" + b.owner(), page, bow, a, b, width, height));
+            }
+        }
+        return result;
+    }
+
     private static PrintedSlurContours.Bow maskedBow(Frame<?> frame, RawNumeralComponents.Component c,
             int x0, int y0, int w, float gap) {
+        return maskedBow(frame, c, x0, y0, w, gap, x0 + c.left, x0 + c.right);
+    }
+
+    private static PrintedSlurContours.Bow maskedBow(Frame<?> frame, RawNumeralComponents.Component c,
+            int x0, int y0, int w, float gap, int first, int last) {
         int n = c.right - c.left + 1;
         int[] lo = new int[n], hi = new int[n];
         Arrays.fill(lo, Integer.MAX_VALUE);
@@ -100,7 +176,10 @@ final class PrintedSlurPageCapture {
                     List.of(new PrintedSlurContours.RawBand(lo[x] + y0, hi[x] + y0))));
         }
         if (bands.size() != n || cells - c.size() > .3f * n) return null;
-        var bow = PrintedSlurContours.fitPixelCells(bands, frame.track());
+        int start = Math.max(0, first - (x0 + c.left));
+        int end = Math.min(n, last - (x0 + c.left) + 1);
+        if (start >= end) return null;
+        var bow = PrintedSlurContours.fitPixelCells(bands.subList(start, end), frame.track());
         if (bow == null || bow.bendInGaps() < .42f || bow.rmsInGaps() > .115f) return null;
         return bow;
     }

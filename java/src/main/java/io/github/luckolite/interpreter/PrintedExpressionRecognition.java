@@ -1073,9 +1073,15 @@ final class PrintedExpressionRecognition {
         PlayingTechniqueDetector.Staff owner = null;
         float best = Float.POSITIVE_INFINITY;
         boolean piano = ExpressiveDirectionText.pianoCaption(text);
+        boolean pass = ExpressiveDirectionText.passBowing(text);
         for (var staff : staffs) {
             float gap = staff.gap();
-            if (piano ? staff.count() != 2 || right - left < 3 * gap || right - left > 18 * gap
+            if (pass) {
+                if (staff.count() != 1 || right - left < 6 * gap || right - left > 26 * gap
+                        || (word.bottom() - word.top()) * height > 3.5f * gap
+                        || word.bottom() * height > staff.top() && word.top() * height < staff.bottom())
+                    continue;
+            } else if (piano ? staff.count() != 2 || right - left < 3 * gap || right - left > 18 * gap
                     || (word.bottom() - word.top()) * height > 3 * gap
                     || word.bottom() * height > staff.top() && word.top() * height < staff.bottom()
                     : staff.count() < 3 || right - left > gap * (text.equals("port.") ? 10 : 6)) continue;
@@ -1097,7 +1103,7 @@ final class PrintedExpressionRecognition {
             var bar = score.measures().get(note.measureIndex());
             float attackX = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
             float center = text.equals("port.") ? left - gap
-                    : piano || text.equals("solo") || text.equals("tutti") ? attackX : x;
+                    : piano || pass || text.equals("solo") || text.equals("tutti") ? attackX : x;
             // Two beam bands can obscure the upper rails around the caption's attack.
             int reach = text.equals("jeté") && note.beamCount() >= 2 ? 7 : 4;
             for (int sampleIndex = 0; sampleIndex <= 2 * reach; sampleIndex++) {
@@ -1126,7 +1132,8 @@ final class PrintedExpressionRecognition {
         float center = left + (right - left) * (text.equals("jeté") ? .33f : .52f);
         if (text.equals("port.")) center = left - gap;
         boolean piano = ExpressiveDirectionText.pianoCaption(text);
-        if (piano) center = left;
+        boolean pass = ExpressiveDirectionText.passBowing(text);
+        if (piano || pass) center = left;
         ScoreNoteEvent best = null;
         float distance = Float.POSITIVE_INFINITY;
         for (var note : score.notes()) {
@@ -1138,7 +1145,7 @@ final class PrintedExpressionRecognition {
                     || Math.abs(note.pageY() * height - y) > 11 * gap) continue;
             float x = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
             float horizontal = Math.abs(x - center);
-            if (piano && (note.articulations() & NoteOrnament.GRACE) != 0) continue;
+            if ((piano || pass) && (note.articulations() & NoteOrnament.GRACE) != 0) continue;
             boolean section = text.equals("solo") || text.equals("tutti");
             if (horizontal > gap * (section ? 5.4f : 2.1f)
                     || section && note.positionInMeasure() > .12f) continue;
