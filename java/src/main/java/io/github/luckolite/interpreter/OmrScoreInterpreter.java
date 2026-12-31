@@ -16701,6 +16701,92 @@ final class OmrScoreInterpreter {
         }
     }
 
+    // A flagged eighth followed by three sixteenths can leave two different rests in
+    // the same measure. Check both ink bodies before changing either slot.
+    static List<ScoreRestEvent> mixedDyadRests(List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes,
+            List<MeasureRegion> bars, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (notes.size() < 8 || gray == raw || !sameRaster(gray, raw) || gray.length != (long) w * h
+                || labels == null || labels.length != gray.length) return rests;
+        List<ScoreRestEvent> result = null;
+        for (int start = 0, end; start < notes.size(); start = end) {
+            var a = notes.get(start);
+            int m = a.measureIndex();
+            end = start + 1;
+            while (end < notes.size() && notes.get(end).measureIndex() == m) end++;
+            if (end < notes.size() && notes.get(end).measureIndex() < m) return rests;
+            if (end - start != 8 || m < 0 || m >= bars.size() || a.beamCount() != 1) continue;
+            var bar = bars.get(m);
+            float left = bar.left() * w, span = (bar.right() - bar.left()) * w;
+            var b = notes.get(start + 1);
+            int steps = b.staffStep() - a.staffStep();
+            if (Math.abs(steps) < 2 || Math.abs(steps) > 6) continue;
+            float gap = 2 * (a.pageY() - b.pageY()) * h / steps;
+            float x = a.positionInMeasure() * span;
+            if (!(gap >= 8 && gap <= 28 && x >= 2 * gap && x <= 4 * gap)) continue;
+            float floor = a.pageY() * h + .5f * a.staffStep() * gap;
+            var last = notes.get(end - 1);
+            float slope = (last.pageY() * h + .5f * last.staffStep() * gap - floor)
+                    / (last.positionInMeasure() * span - x);
+            if (!(Math.abs(slope) <= .14f)) continue;
+            boolean consistent = true;
+            for (int i = start; i < end; i++) {
+                var n = notes.get(i);
+                float dx = (n.positionInMeasure() - notes.get(Math.max(start, i - 1)).positionInMeasure()) * span;
+                boolean paired = (i - start) % 2 == 1;
+                if (n.staffCount() != 1 || n.staffIndex() != 0 || n.crossStaffBeam() || n.stemDirection() < 0
+                        || n.beamCount() != (i < start + 2 ? 1 : 2) || n.augmentationDots() != 0
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.boundaryTies() != 0 || n.tiedFromPrevious() && ((i - start) / 2) % 2 == 0
+                        || n.tupletDivisor() != 1 || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || (n.articulations() & NoteOrnament.GRACE) != 0
+                        || Math.abs(n.pageY() * h + .5f * n.staffStep() * gap - floor
+                                - slope * (n.positionInMeasure() * span - x)) > .32f * gap
+                        || paired && (Math.abs(dx) > .30f * gap || n.staffStep() == notes.get(i - 1).staffStep())
+                        || !paired && i > start && (dx < 1.35f * gap || dx > 5.5f * gap)) {
+                    consistent = false;
+                    break;
+                }
+            }
+            if (!consistent) continue;
+            float p = notes.get(start + 3).positionInMeasure(), q = notes.get(start + 4).positionInMeasure();
+            if ((q - p) * span < 3 * gap) continue;
+            var glyph = RawBeamedTwoBulbRests.dyadPrefixInk(labels, gray, raw, w, h, left, x, floor, gap, true);
+            if (glyph == null) continue;
+            float opening = ((glyph.left() + glyph.right()) * .5f - left) / span;
+            var inner = registeredDyadRest(gray, raw, w, h, gap, left + p * span, left + q * span,
+                    left + x, floor - 2 * gap, slope, m, bar);
+            if (inner == null || opening <= 0 || opening >= a.positionInMeasure()) continue;
+            ScoreRestEvent first = null, second = null;
+            for (var rest : rests) {
+                if (rest.measureIndex() != m) continue;
+                if (rest.staffCount() != 1 || rest.staffIndex() != 0 || rest.kind() != ScoreRestEvent.Kind.LITERAL) {
+                    consistent = false;
+                    break;
+                }
+                if (first == null && Math.abs(rest.positionInMeasure() - opening) * span <= .5f * gap
+                        && (rest.durationBeats() == .25 || rest.durationBeats() == .5)) first = rest;
+                else if (second == null && Math.abs(rest.positionInMeasure() - inner.positionInMeasure()) * span <= .5f * gap
+                        && rest.durationBeats() == .5) second = rest;
+                else {
+                    consistent = false;
+                    break;
+                }
+            }
+            if (!consistent || first != null && first.durationBeats() == .25 && second != null) continue;
+            if (result == null) result = new ArrayList<>(rests);
+            if (first == null || first.durationBeats() != .25) {
+                if (first != null) result.remove(first);
+                result.add(new ScoreRestEvent(m, opening, (glyph.top() + glyph.bottom()) * .5f / h,
+                        (glyph.bottom() - glyph.top() + 1f) / h, 0, 1, .25));
+            }
+            if (second == null) result.add(inner);
+        }
+        if (result == null) return rests;
+        result.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
+                .thenComparingDouble(ScoreRestEvent::positionInMeasure));
+        return result;
+    }
+
     private static List<ScoreRestEvent> openingDyadRests(List<ScoreRestEvent> rests,
             List<ScoreNoteEvent> result, List<DetectedNote> joined, List<Component> heads,
             CompactRestArbitration ownership, Map<Component, Component> carries,
@@ -16709,6 +16795,7 @@ final class OmrScoreInterpreter {
         rests = restsAroundFlaggedDyads(rests, result, joined, heads, ownership, carries,
                 measures, gray, annotationGray, width, height, dyadRestFrames);
         confirmDyadRails(joined,result,labels,gray,annotationGray,width,height);
+        rests = mixedDyadRests(rests, result, measures, labels, gray, annotationGray, width, height);
         var hookedAttacks = new IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
         rests = RawBeamedTwoBulbRests.recoverOpeningDyadRests(
                 rests, result, measures, labels, gray, annotationGray, width, height, hookedAttacks,

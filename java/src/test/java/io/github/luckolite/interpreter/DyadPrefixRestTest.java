@@ -251,4 +251,42 @@ public final class DyadPrefixRestTest {
         assertTrue(RawBeamedTwoBulbRests.recoverOpeningDyadRests(
                 List.of(), pending, bars, labels, ink, ink.clone(), W, H).isEmpty());
     }
+
+    private List<ScoreRestEvent> mixed(List<ScoreRestEvent> existing, byte[] raw, int beams) {
+        return mixed(existing, raw, beams, false);
+    }
+
+    private List<ScoreRestEvent> mixed(List<ScoreRestEvent> existing, byte[] raw, int beams, boolean tied) {
+        var top = head(.25f, 1, 1, 0);
+        if (tied) top = top.withIncomingTie(ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
+        var notes = List.of(top, head(.25f, -4, 1, 0),
+                head(.44f, 1, beams, 0), head(.44f, -4, 2, 0),
+                head(.78f, 3, 2, 0), head(.78f, -2, 2, 0),
+                head(.98f, 3, 2, 0), head(.98f, -2, 2, 0));
+        return OmrScoreInterpreter.mixedDyadRests(existing,
+                notes.stream().map(n -> n.withBeamAndStem(n.beamCount(), 1)).toList(),
+                bars, labels, ink, raw, W, H);
+    }
+
+    @Test public void bothLiteralBodiesAreRequiredAcrossTwoBeamedDyads() {
+        shape(true, true, true);
+        for (int y = 56; y <= 120; y += G)
+            Arrays.fill(ink, y * W + 96, y * W + 190, (byte) 0);
+        byte[] missing = ink.clone();
+        for (int y = 78; y < 88; y++)
+            Arrays.fill(ink, y * W + 121, y * W + 134, (byte) 0);
+        for (int i = 1; i < G - 1; i++) ink[(88+i) * W + 130 - Math.round(.66f*i)] = 0;
+        var recovered = mixed(List.of(), ink.clone(), 2);
+        assertEquals(2, recovered.size());
+        assertEquals(.25, recovered.get(0).durationBeats(), 0);
+        assertEquals(.5, recovered.get(1).durationBeats(), 0);
+        assertSame(recovered, mixed(recovered, ink.clone(), 2));
+        assertTrue(mixed(List.of(), missing, 2).isEmpty());
+        assertTrue(mixed(List.of(), ink.clone(), 2, true).isEmpty());
+        assertTrue(mixed(List.of(), ink.clone(), 1).isEmpty());
+        var unrelated = List.of(new ScoreRestEvent(0, .36f, .5f, .25f, 0, 1, .5));
+        assertSame(unrelated, mixed(unrelated, ink.clone(), 2));
+        var longer = new ScoreRestEvent(0, .14f, .5f, .25f, 0, 1, .5);
+        assertEquals(recovered, mixed(List.of(longer), ink.clone(), 2));
+    }
 }
