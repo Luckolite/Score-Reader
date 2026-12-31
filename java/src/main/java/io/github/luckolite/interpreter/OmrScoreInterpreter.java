@@ -1068,7 +1068,7 @@ final class OmrScoreInterpreter {
                     && q.maxX <= repeat.right() + gap * .25f && q.centerY > repeat.top() - 2 * gap
                     && q.centerY < repeat.bottom() + 2 * gap);
         }
-        removeRestHeadAliases(rawHeadComponents, staffs, gray, annotationGray, width, height);
+        removeRestHeadAliases(rawHeadComponents, staffs, gray, annotationGray, width, height, labels);
         removeRepeatRuleFragments(rawHeadComponents, measures, staffs, gray, annotationGray, width, height);
         if (preview != null) preview.noteheadsScanned();
         List<Component> wholeColumnEnds = new ArrayList<>();
@@ -14054,7 +14054,9 @@ final class OmrScoreInterpreter {
                 float dy = b.centerY - a.centerY;
                 if (dy < .55f * gap || dy > 1.35f * gap || Math.abs(a.centerX - b.centerX) > .26f * gap
                         || a.maxY >= b.minY) continue;
-                if (RepeatBarlineNoteAliases.slopingRule(prepared, original, width, height, gap,
+                if (RepeatBarlineNoteAliases.heavyDividerPair(prepared, original, width, height, printed,
+                            a.minX, a.maxX, a.minY, a.maxY, b.minX, b.maxX, b.minY, b.maxY)
+                        || RepeatBarlineNoteAliases.slopingRule(prepared, original, width, height, gap,
                             a.minX, a.maxX, a.minY, a.maxY)
                         && RepeatBarlineNoteAliases.slopingRule(prepared, original, width, height, gap,
                             b.minX, b.maxX, b.minY, b.maxY)) {
@@ -37301,7 +37303,22 @@ final class OmrScoreInterpreter {
             if (owner == null || owner.count != 1) return false;
             float g = owner.pitchGap;
             if (g < 9 || g > 24 || head.area > .56f * g * g || head.area < .10f * g * g
-                    || head.maxX - head.minX + 1 > 1.22f * g || head.maxY - head.minY + 1 > g) return false;
+                    || head.maxX - head.minX + 1 > 1.22f * g) return false;
+            // When a spacing estimate rounds below the tip height, measure the
+            // printed rules locally before checking the stem or the turn.
+            if (head.maxY - head.minY + 1 > g) {
+                int x = Math.round(head.centerX);
+                float top = staffRuleAt(owner, 0, x, w);
+                if (head.maxY - head.minY + 1 > 1.12f * g || head.maxX - head.minX + 1 > .9f * g
+                        || head.centerY < top || head.centerY > top + 1.35f * g) return false;
+                float hint = top + 4.4f * g;
+                var p = PrintedDirectionStaff.printedRules(gray, w, h, x, hint, 1.1f * g);
+                if (p == null || p[1] < head.maxY - head.minY + 1 || p[1] > 1.22f * g) return false;
+                var q = PrintedDirectionStaff.printedRules(raw, w, h, x, hint, 1.1f * g);
+                if (q == null || Math.abs(p[0] - q[0]) > .18f * g || Math.abs(p[1] - q[1]) > .07f * g)
+                    return false;
+                g = p[1];
+            }
             // A raised quarter rest can split into two vertical tips across
             // the top rule. Require the complete turn on both rasters.
             if (head.area >= .2f * g * g && head.maxX - head.minX + 1 <= .8f * g
@@ -37321,6 +37338,7 @@ final class OmrScoreInterpreter {
                     }
                 }
             }
+            if (head.maxY - head.minY + 1 > owner.pitchGap) return false;
             float step = (owner.pitchBottom - head.centerY) / g;
             if (step < -.3f || step > 1.85f) return false;
             var crossing = restAboveTail(gray, raw, w, h, Math.round(head.centerX), Math.round(head.centerY), g);
@@ -37385,6 +37403,29 @@ final class OmrScoreInterpreter {
         return null;
     }
 
+    private static boolean lowerQuarterHook(Component head, List<Staff> staffs, byte[] labels,
+            byte[] gray, byte[] raw, int w, int h) {
+        var staff = nearestHeadStaff(staffs, head.centerY);
+        if (staff == null || staff.count != 2 || staff.index != 1) return false;
+        float g = staff.pitchGap;
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        if (!(g >= 10 && g <= 25 && head.area >= .18f*g*g && head.area <= .39f*g*g
+                && head.maxX-head.minX+1 <= .84f*g && head.maxY-head.minY+1 <= .92f*g
+                && Math.abs(y-staffRuleAt(staff, 3, x, w)) <= .52f*g)) return false;
+        if (!StaffRestSilhouette.lowerHook(labels,gray,raw,w,h,x,y,g)) return false;
+        // The turn itself can be misread as a vertical stem through the
+        // middle of the hook. A lateral shaft still belongs to a real note.
+        var stem = attachedRawStem(gray,w,h,head,g);
+        return stem == null || stem[2] == -1 && Math.abs(stem[0]-x) <= .2f*g && y-stem[1] < 3*g;
+    }
+
+    private static void removeRestHeadAliases(List<Component> heads, List<Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h, byte[] labels) {
+        removeRestHeadAliases(heads, staffs, gray, raw, w, h);
+        if (gray != raw && sameRaster(gray, raw) && sameRaster(gray, labels))
+            heads.removeIf(a -> lowerQuarterHook(a, staffs, labels, gray, raw, w, h));
+    }
+
     private static void removeRestHeadAliases(List<Component> heads, List<Staff> staffs,
             byte[] gray, byte[] raw, int w, int h) {
         heads.removeIf(head -> paperBelowRule(head, gray, raw, w, h)
@@ -37422,7 +37463,7 @@ final class OmrScoreInterpreter {
                 && c.area >= .35f * gap * gap && c.area <= .86f * gap * gap;
     }
 
-    private static boolean printedQuarterTurn(byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {
+    static boolean printedQuarterTurn(byte[] gray, byte[] raw, int w, int h, int x, int y, float gap) {
         int r = (int) Math.ceil(2.6f * gap), size = 2 * r + 1;
         if (x < r || x + r >= w || y < r || y + r >= h) return false;
         byte[] patch = null;
@@ -39753,6 +39794,16 @@ final class OmrScoreInterpreter {
 
     private static ScoreNoteEvent resolveOpenLedger(ScoreNoteEvent event, Staff physicalStaff, Component head,
             byte[] gray, byte[] annotationGray, int width, int height) {
+        if (event.kind() == ScoreNoteEvent.Kind.PITCHED && event.staffStep() == 10
+                && event.beamCount() == 0 && event.stemDirection() == 0
+                && event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
+                && physicalStaff != null && physicalStaff.ledgerStepOffset == 0 && gray != annotationGray) {
+            int x = Math.round(head.centerX), y = Math.round(head.centerY);
+            float gap = physicalStaff.pitchGap, top = physicalStaff.top;
+            if (HollowLedgerCenter.restsOnTopRule(gray, width, height, x, y, top, gap)
+                    && HollowLedgerCenter.restsOnTopRule(annotationGray, width, height, x, y, top, gap))
+                return event.withStaffStep(9);
+        }
         if (event.kind() == ScoreNoteEvent.Kind.PITCHED && event.staffStep() == 12 && event.staffIndex() == 0
                 && event.staffCount() == 2 && event.beamCount() == 0 && event.stemDirection() <= 0
                 && event.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_QUARTER
@@ -80065,6 +80116,14 @@ final class OmrScoreInterpreter {
         if (shaft == null || shaft[2] != 1) return false;
         if (StaffLocalRules.bareRuledDownstem(prepared, source, w, h, head.centerX, head.centerY,
                 head.minX, head.maxX, floor, gap, shaft[0], shaft[1])) return true;
+        if (staff.count == 2 && staff.index == 1
+                && (beamCount == 1 || tremolo[0] == 1 && beamCount <= 2)
+                && StaffLocalRules.crossingOnly(prepared, source, w, h, head.centerX, head.centerY,
+                        gap, step, shaft[0], shaft[1], tremolo)) {
+            var original = attachedRawStem(source, w, h, head, gap);
+            if (original != null && original[2] == 1 && Math.abs(original[0] - shaft[0]) <= .17f * gap
+                    && Math.abs(original[1] - shaft[1]) <= .2f * gap) return true;
+        }
         if (staff.count == 2 && staff.index == 1 && step >= 12 && step <= 14
                 && beamCount > 0 && (tremolo[0] == 0
                         || tremolo[0] == 1 && tremolo.length == 6 && tremolo[5] == 1 && tremolo[2] >= 0)

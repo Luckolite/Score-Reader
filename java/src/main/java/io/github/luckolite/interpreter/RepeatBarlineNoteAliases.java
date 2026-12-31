@@ -1076,4 +1076,56 @@ final class RepeatBarlineNoteAliases {
         }
         return false;
     }
+
+    /** Two small masks on the middle spaces of a heavy divider can survive
+     * even when the repeat dots are too faint to identify the repeat. */
+    static boolean heavyDividerPair(byte[] a, byte[] b, int width, int height,
+            PlayingTechniqueDetector.Staff staff, int left, int right, int top, int bottom,
+            int left2, int right2, int top2, int bottom2) {
+        float gap = staff.gap();
+        if (a == null || b == null || a == b || a.length != (long) width * height || b.length != a.length
+                || staff.count() != 2 || staff.index() != 0 || !(gap >= 9 && gap <= 32)
+                || Math.abs((top + bottom) * .5f - staff.top() - 1.5f * gap) > .36f * gap
+                || Math.abs((top2 + bottom2) * .5f - staff.top() - 2.5f * gap) > .36f * gap
+                || Math.max(right-left+1, right2-left2+1) > .62f * gap
+                || Math.max(bottom-top+1, bottom2-top2+1) > .68f * gap) return false;
+        int lo = Math.min(left, left2) - Math.round(.55f * gap);
+        int hi = Math.max(right, right2) + Math.round(.55f * gap);
+        int first = Math.round(staff.top() + .18f * gap), last = Math.round(staff.bottom() + 1.3f * gap);
+        if (lo < 2*gap || hi + 2*gap >= width || first < 0 || last >= height) return false;
+        int run = 0;
+        for (int x = lo; x <= hi; x++) {
+            int y = first;
+            for (; y <= last; y++) {
+                int i = y*width + x;
+                if ((a[i]&255) >= 175 || (b[i]&255) >= 175) break;
+            }
+            if (y > last) {
+                run++;
+                continue;
+            }
+            int start = x - run;
+            if (run >= .24f*gap && run <= .66f*gap
+                    && start <= Math.min(right, right2) && x > Math.max(left, left2)
+                    && noLateralBody(a, b, width, gap, start, x, (top+bottom)/2)
+                    && noLateralBody(a, b, width, gap, start, x, (top2+bottom2)/2)) return true;
+            run = 0;
+        }
+        return false;
+    }
+
+    private static boolean noLateralBody(byte[] a, byte[] b, int width, float gap, int left, int end, int y) {
+        int reach = Math.round(.94f * gap);
+        for (int row = y-1; row <= y+1; row++) {
+            int l = 0, r = 0;
+            for (int dx = 0; dx < reach; dx++) {
+                int p = row*width + left-1-dx, q = row*width + end+dx;
+                if ((a[p]&255)<165 || (b[p]&255)<165) l++;
+                if ((a[q]&255)<165 || (b[q]&255)<165) r++;
+            }
+            if (Math.max(l,r) > .81f * gap) return false;
+        }
+        return true;
+    }
+
 }

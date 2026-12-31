@@ -1097,4 +1097,70 @@ final class StaffLocalRules {
 
 
 
+    // A steep local slope can defeat a long projection. Measure the four
+    // lower staff rules on either side of the shaft before examining a
+    // suspected beam or tremolo at a rule crossing.
+    static boolean crossingOnly(byte[] ink, byte[] raw, int w, int h, float x, float y,
+            float gap, int step, int stem, int tip, int[] strokes) {
+        if (ink == null || raw == null || ink == raw || ink.length != (long) w * h || ink.length != raw.length
+                || !(gap >= 11 && gap <= 26) || !Float.isFinite(x + y)
+                || step < 9 || step > 11 || stem < x - 1.1f * gap || stem > x - .35f * gap
+                || stem < 2 * gap || stem + 2 * gap >= w || y < gap || y + 7 * gap >= h
+                || tip - y < 3 * gap || tip - y > 4.25f * gap) return false;
+        int side = Math.round(1.25f * gap);
+        float target = y + (.5f * step - 3) * gap;
+        float[] a = crossingRows(ink, w, stem - side, target, gap);
+        if (a == null) return false;
+        float[] b = crossingRows(ink, w, stem + side, target, gap);
+        if (b == null) return false;
+        float lean = b[0] - a[0];
+        if (Math.abs(lean) > .85f * gap) return false;
+        boolean endsOnRule = false, ownsStroke = strokes[0] == 0;
+        for (int k = 0; k < 4; k++) {
+            if (Math.abs(b[k] - a[k] - lean) > .20f * gap) return false;
+            float row = (a[k] + b[k]) * .5f;
+            if (Math.abs(row - tip) <= .3f * gap) endsOnRule = true;
+            if (strokes[0] == 1 && strokes.length == 6 && strokes[5] == 1
+                    && Math.abs(strokes[3] - stem) < .2f * gap && tip - strokes[2] > .7f * gap
+                    && Math.abs(strokes[2] - row) <= .20f * gap) ownsStroke = true;
+        }
+        if (!endsOnRule || !ownsStroke) return false;
+        int start = Math.round(y + .95f * gap);
+        for (int dx = -side; dx <= side; dx++) {
+            if (Math.abs(dx) < .38f * gap) continue;
+            float t = .5f + .5f * dx / side;
+            int run = 0;
+            for (int row = start; row <= tip + .6f * gap; row++) {
+                int p = row * w + stem + dx;
+                if ((ink[p] & 255) >= 130 && (raw[p] & 255) >= 93) { run = 0; continue; }
+                float first = a[0] + t * lean;
+                int k = Math.round((row - first) / ((a[3] + t * (b[3] - a[3]) - first) / 3));
+                float center = k < 0 ? first - gap : a[Math.min(3, k)] + t * (b[Math.min(3, k)] - a[Math.min(3, k)]);
+                // An isolated blot behind the stem is not a down-flag.
+                if (dx < 0 && dx > -.92f * gap && row < tip - .40f * gap
+                        && row > tip - 1.38f * gap && Math.abs(row - center) < .58f * gap) continue;
+                if (++run > .39f * gap || Math.abs(row - center) > .32f * gap) return false;
+            }
+        }
+        return true;
+    }
+
+    private static float[] crossingRows(byte[] ink, int w, int col, float target, float gap) {
+        int n = 0, run = 0;
+        float[] rows = new float[4];
+        for (int row = Math.round(target - .86f * gap); row <= target + 3.95f * gap; row++) {
+            if ((ink[row * w + col] & 255) < 145) { run++; continue; }
+            if (run == 0) continue;
+            float middle = row - (run + 1) * .5f;
+            if (run <= .43f * gap && (n == 0 ? Math.abs(middle - target) <= .65f * gap
+                    : Math.abs(middle - rows[n - 1] - gap) <= .16f * gap)) {
+                rows[n++] = middle;
+                if (n == 4) return rows;
+            }
+            run = 0;
+        }
+        return null;
+    }
+
+
 }

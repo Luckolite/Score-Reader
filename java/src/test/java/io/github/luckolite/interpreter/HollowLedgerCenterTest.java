@@ -212,4 +212,18 @@ public class HollowLedgerCenterTest {
         assertEquals(5, doubleStops(true, false, true));
         assertEquals(5, doubleStops(false, true, true));
     }
+
+    @Test public void uninterruptedCounterTouchesTheStaffWithoutALedger() {
+        Arrays.fill(gray, (byte)205);
+        for (int y = 53; y < 78; y++) {
+            Arrays.fill(gray, y*W+64, y*W+97, (byte)36);
+            if (y >= 58 && y < 76) Arrays.fill(gray, y*W+76, y*W+85, (byte)205);
+        }
+        assertFalse(HollowLedgerCenter.restsOnTopRule(gray,W,H,80,62,78,20));
+        Arrays.fill(gray, 78*W+40, 78*W+121, (byte)36);
+        assertTrue(HollowLedgerCenter.restsOnTopRule(gray,W,H,80,62,78,20));
+        Arrays.fill(gray, 60*W+58, 60*W+103, (byte)36);
+        assertFalse(HollowLedgerCenter.restsOnTopRule(gray,W,H,80,62,78,20));
+        assertFalse(HollowLedgerCenter.restsOnTopRule(gray,W,H,80,2,18,20));
+    }
 }

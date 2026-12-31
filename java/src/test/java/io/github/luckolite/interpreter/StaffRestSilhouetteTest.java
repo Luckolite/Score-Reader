@@ -406,4 +406,24 @@ public class StaffRestSilhouetteTest {
         assertTrue(rests.isEmpty());
     }
 
+    @Test public void lowerQuarterTurnReplacesOnlyTheAlignedShortRest() {
+        byte[] paper = patternedRests(0), labels = new byte[W*H];
+        for (int y = 86; y <= 130; y++) for (int x = 202; x <= 226; x++)
+            if ((paper[y*W+x]&255) < 50) labels[y*W+x] = OmrMeasurePostProcessor.STEM_OR_REST;
+        var notes = List.of(new ScoreNoteEvent(0,60f/286,6,0,2,28f/H,false),
+                new ScoreNoteEvent(0,118f/286,10,1,2,66f/H,false));
+        var bars = List.of(new MeasureRegion(154f/W,1,0,1));
+        var frame = List.of(new SixteenthRestDetector.Staff(8,64,GAP,0,2),
+                new SixteenthRestDetector.Staff(86,142,GAP,1,2));
+        var rests = new ArrayList<ScoreRestEvent>();
+        rests.add(new ScoreRestEvent(0,60f/286,114f/H,38f/H,1,2,.25));
+        StaffRestSilhouette.lowerEntrances(rests,notes,bars,frame,labels,paper,patternedRests(1),W,H);
+        assertEquals(.25,rests.get(0).durationBeats(),0);
+        StaffRestSilhouette.lowerEntrances(rests,notes,bars,frame,labels,paper,paper.clone(),W,H);
+        assertEquals(1,rests.size());
+        assertEquals(1,rests.get(0).durationBeats(),0);
+        assertTrue(StaffRestSilhouette.lowerHook(labels,paper,paper.clone(),W,H,211,123,GAP));
+        assertFalse(StaffRestSilhouette.lowerHook(labels,paper,patternedRests(1),W,H,211,123,GAP));
+        assertFalse(StaffRestSilhouette.lowerHook(labels,paper,paper.clone(),W,H,211,108,GAP));
+    }
 }

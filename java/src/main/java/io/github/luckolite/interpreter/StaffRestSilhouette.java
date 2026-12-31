@@ -1062,6 +1062,7 @@ final class StaffRestSilhouette {
                 || bars.isEmpty() || bars.size() > 512) return;
         var upper = new ScoreNoteEvent[bars.size()];
         var lower = new ScoreNoteEvent[bars.size()];
+        var shortRest = new ScoreRestEvent[bars.size()];
         for (var n : notes) {
             int i = n.measureIndex();
             if (i < 0 || i >= bars.size() || n.staffCount() != 2) continue;
@@ -1071,8 +1072,10 @@ final class StaffRestSilhouette {
         for (var rest : rests) {
             int i = rest.measureIndex();
             if (i >= 0 && i < lower.length && rest.staffIndex() == 1 && lower[i] != null
-                    && (rest.isFullMeasure() || rest.positionInMeasure() <= lower[i].positionInMeasure()))
-                lower[i] = null;
+                    && (rest.isFullMeasure() || rest.positionInMeasure() <= lower[i].positionInMeasure())) {
+                if (rest.durationBeats() == .25 && shortRest[i] == null) shortRest[i] = rest;
+                else lower[i] = null;
+            }
         }
         for (int i = 0; i < bars.size(); i++) {
             var a = upper[i];
@@ -1093,15 +1096,45 @@ final class StaffRestSilhouette {
                         && x >= 6*g && x < w-6*g && mid >= 7*g && mid < h-7*g
                         && a.positionInMeasure()*span >= 1.6f*g
                         && (b.positionInMeasure()-a.positionInMeasure())*span >= 2.6f*g)) continue;
-                var rest = lowerQuarter(labels, prepared, raw, w, h, x, mid, g, bar, i);
-                if (rest != null) rests.add(rest);
+                var shorter = shortRest[i];
+                var turn = lowerQuarter(labels, prepared, raw, w, h, x, mid, g, shorter != null);
+                // On a bowed photograph the global frame can miss the entire
+                // turn. The first pitched attack supplies a second seed only.
+                if (turn == null && b.staffStep() <= 14) {
+                    float seed = b.pageY()*h + .5f*(b.staffStep()-4)*g;
+                    if (Math.abs(seed-mid) > g && Math.abs(seed-mid) < 5*g
+                            && seed >= 7*g && seed < h-7*g && seed <= bar.bottom()*h+g)
+                        turn = lowerQuarter(labels, prepared, raw, w, h, x, seed, g, shorter != null);
+                }
+                if (turn == null) break;
+                float pos = (turn.x-bar.left()*w)/span;
+                if (shorter != null) {
+                    if (Math.abs(pos-shorter.positionInMeasure())*span > .6f*turn.gap
+                            || Math.abs(turn.y-shorter.pageY()*h) > .7f*turn.gap) break;
+                    rests.remove(shorter);
+                }
+                rests.add(new ScoreRestEvent(i,pos,turn.y/h,(float)turn.height/h,1,2,1));
                 break;
             }
         }
     }
 
-    private static ScoreRestEvent lowerQuarter(byte[] labels, byte[] ink, byte[] raw, int w, int h,
-            int x, float y, float gap, MeasureRegion bar, int index) {
+    // A clipped quarter rest can leave only its bottom hook labelled as a
+    // head. Accept the claim only inside a complete stem-or-rest mask, with
+    // a printed turn and matching local staff rules on both image planes.
+    static boolean lowerHook(byte[] labels, byte[] ink, byte[] raw, int w, int h,
+            int x, int y, float gap) {
+        if (x < 6*gap || x >= w-6*gap || y < 8*gap || y >= h-7*gap) return false;
+        var turn = lowerQuarter(labels, ink, raw, w, h, x, y-gap, gap, true);
+        if (turn == null || y-turn.y < .8f*turn.gap || y-turn.y > 1.4f*turn.gap
+                || Math.abs(x-turn.x) > .42f*turn.gap) return false;
+        return true;
+    }
+
+    private record LowerTurn(float x, float y, float gap, int height) {}
+
+    private static LowerTurn lowerQuarter(byte[] labels, byte[] ink, byte[] raw, int w, int h,
+            int x, float y, float gap, boolean strong) {
         int l = w, r = 0, t = h, b = 0, n = 0, heads = 0;
         for (int row = Math.round(y-3.2f*gap); row <= y+3.2f*gap; row++) {
             for (int col = Math.round(x-1.55f*gap); col <= x+1.55f*gap; col++) {
@@ -1113,7 +1146,7 @@ final class StaffRestSilhouette {
                 n++;
             }
         }
-        if (n < .92f*gap*gap || heads > .08f*gap*gap || b-t < gap*2.35f || b-t > gap*3.65f
+        if (n < .92f*gap*gap || heads > .54f*gap*gap || b-t < gap*2.35f || b-t > gap*3.65f
                 || r-l < gap*.7f || r-l > gap*1.6f) return null;
         int cx = (l+r)/2;
         float center = (t+b)*.5f;
@@ -1123,14 +1156,24 @@ final class StaffRestSilhouette {
             return null;
         float mid = p[0]-2*p[1], g = p[1];
         if (Math.abs(mid-center) > .28f*g || mid < 4*g || mid >= h-4*g) return null;
+        if (strong || heads > .08f*gap*gap) {
+            if (!(classify(ink,w,cx,mid,g) == 1 && classify(raw,w,cx,q[0]-2*q[1],q[1]) == 1)
+                    && !OmrScoreInterpreter.printedQuarterTurn(ink,raw,w,h,cx,Math.round(mid),g)) return null;
+            return new LowerTurn(cx,mid,g,b-t+1);
+        }
         float pos = Float.NaN;
         if (classify(ink,w,cx,mid,g) == 1 && classify(raw,w,cx,q[0]-2*q[1],q[1]) == 1) pos = cx;
         else for (int k : new int[]{0,1,-1}) {
             pos = tiltedQuarter(ink,raw,w,h,cx,mid,g,k*.16f);
             if (Float.isFinite(pos)) break;
         }
+        // Slanted rules can slightly overestimate the turn's vertical scale.
+        if (!Float.isFinite(pos)) for (int k : new int[]{1,-1}) {
+            pos = tiltedQuarter(ink,raw,w,h,Math.round((l+r)*.5f),mid,g*.95f,k*.16f);
+            if (Float.isFinite(pos)) break;
+        }
         if (!(Math.abs(pos-cx) < .45f*g)) return null;
-        return new ScoreRestEvent(index,(pos/w-bar.left())/(bar.right()-bar.left()),mid/h,(b-t+1f)/h,1,2,1);
+        return new LowerTurn(pos,mid,g,b-t+1);
     }
 
 }

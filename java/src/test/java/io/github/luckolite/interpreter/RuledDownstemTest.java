@@ -54,4 +54,36 @@ public class RuledDownstemTest {
             assertFalse(bare(beam, beam.clone()));
         }
     }
+
+    private static boolean crossing(byte[] prepared, byte[] source) {
+        return StaffLocalRules.crossingOnly(prepared, source, W, H, X, Y, 16, 9, STEM,
+                Y+57, new int[] {1, 1, Y+41, STEM, Y+57, 1});
+    }
+
+    @Test public void aRuleCrossingAndRearBlotDoNotAddFlags() {
+        for (float slope : new float[] {-.20f, .24f}) {
+            byte[] ink = new byte[W*H];
+            Arrays.fill(ink, (byte)225);
+            for (int col = STEM-45; col <= STEM+45; col++) {
+                for (int k = 0; k < 5; k++) {
+                    int mid = Y+8+16*k+Math.round(slope*(col-STEM));
+                    for (int row = mid-2; row <= mid+2; row++) ink[row*W+col] = 20;
+                }
+            }
+            for (int row = Y; row <= Y+57; row++) ink[row*W+STEM] = 20;
+            for (int row = Y+40; row <= Y+45; row++)
+                Arrays.fill(ink, row*W+STEM-9, row*W+STEM, (byte)15);
+            assertTrue(crossing(ink, ink.clone()));
+            assertFalse(crossing(ink, ink));
+            for (int end : new int[] {41, 56}) {
+                byte[] marked = ink.clone();
+                for (int dx = -16; dx <= 16; dx++) {
+                    int mid = Y+end-Math.round(.32f*dx);
+                    for (int row = mid-3; row <= mid+3; row++) marked[row*W+STEM+dx] = 0;
+                }
+                assertFalse(crossing(ink, marked));
+                assertFalse(crossing(marked, ink));
+            }
+        }
+    }
 }

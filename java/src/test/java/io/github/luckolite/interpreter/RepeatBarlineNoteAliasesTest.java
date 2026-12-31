@@ -397,4 +397,25 @@ public final class RepeatBarlineNoteAliasesTest {
         org.junit.Assert.assertFalse(RepeatBarlineNoteAliases.terminalRuleHead(STAVES, bar, a, b, W, H, 308, 327, 320, 210));
     }
 
+
+    @Test public void heavyDividerMustRunPastBothMasksWithoutAnIndependentNoteBody() {
+        byte[] a = new byte[W*H];
+        Arrays.fill(a, (byte)235);
+        for (int y = 30; y <= 120; y++) Arrays.fill(a, y*W+147, y*W+154, (byte)24);
+        byte[] b = a.clone();
+        assertEquals(true, dividerPair(a, b));
+        assertEquals(false, dividerPair(a, a));
+        Arrays.fill(b, 100*W, 101*W, (byte)235);
+        assertEquals(false, dividerPair(a, b));
+        b = a.clone();
+        Arrays.fill(b, 54*W+154, 54*W+168, (byte)20);
+        assertEquals(false, dividerPair(a, b));
+        assertEquals(false, dividerPair(b, a));
+    }
+
+    private static boolean dividerPair(byte[] a, byte[] b) {
+        return RepeatBarlineNoteAliases.heavyDividerPair(a, b, W, H, STAVES.get(0),
+                150, 155, 51, 57, 151, 157, 67, 73);
+    }
+
 }

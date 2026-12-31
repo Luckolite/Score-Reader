@@ -35,12 +35,12 @@ public final class RaisedQuarterAliasTest {
         sc.setAccessible(true);
         var heads = new ArrayList<>();
         if (pair) heads.add(hc.newInstance(34, 89, 94, 69, 77, 91f, 73f));
-        var lower = hc.newInstance(108, 85, 95, 84, 100, 90f, 92f);
+        var lower = hc.newInstance(108, 85, 95, 83, 101, 90f, 92f);
         heads.add(lower);
         var method = outer.getDeclaredMethod("removeRestHeadAliases",
                 List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
-        method.invoke(null, heads, List.of(sc.newInstance(80f, 160f, 20f)), gray, raw, W, H);
+        method.invoke(null, heads, List.of(sc.newInstance(80f, 152f, 18f)), gray, raw, W, H);
         return heads.contains(lower);
     }
 

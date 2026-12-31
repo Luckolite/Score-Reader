@@ -104,4 +104,49 @@ final class HollowLedgerCenter {
         return strong >= (shaded ? Math.max(2, Math.round(.015f * gap * gap)) : .03f * gap * gap);
     }
 
+
+    // The label may cover just the upper arc of an open whole touching a
+    // staff. Its continuous counter crosses the expected ledger position.
+    static boolean restsOnTopRule(byte[] ink, int w, int h, int x, int y, float top, float gap) {
+        if (ink == null || (long)w * h != ink.length || !(gap >= 10 && gap <= 30)
+                || !(top - y >= .65f * gap && top - y <= gap)
+                || x < 2 * gap || x + 2 * gap >= w || y < gap || y + 2 * gap >= h) return false;
+        int side = Math.round(.94f * gap);
+        int paper = 0, black = 255;
+        for (int j = y - side; j <= y + side; j++) {
+            for (int i = x - side; i <= x + side; i++) {
+                int value = ink[j*w + i] & 255;
+                paper = Math.max(paper, value);
+                black = Math.min(black, value);
+            }
+        }
+        if (paper - black < 85) return false;
+        int threshold = black + (paper - black) * 2 / 3;
+        int left = x - side, right = x + side;
+        for (int row = Math.round(top - gap); row <= y + Math.round(.36f * gap); row++) {
+            int best = 0, start = 0;
+            int edge = x - side;
+            for (int i = x - side; i <= x + side; i++) {
+                if ((ink[row*w+i] & 255) >= threshold) continue;
+                if (i - edge > best && edge >= x - side + .12f * gap && i <= x + side - .12f * gap
+                        && Math.abs((edge + i - 1) * .5f - x) < .32f * gap) {
+                    best = i - edge;
+                    start = edge;
+                }
+                edge = i + 1;
+            }
+            if (best < .16f * gap) return false;
+            left = Math.max(left, start);
+            right = Math.min(right, start + best - 1);
+        }
+        if (right - left < .07f * gap) return false;
+        int reach = Math.round(1.4f * gap);
+        for (int row = Math.round(top - .13f*gap); row <= top + .13f*gap; row++) {
+            int dark = 0;
+            for (int i = x - reach; i <= x + reach; i++)
+                if ((ink[row*w+i] & 255) < threshold) dark++;
+            if (dark >= .78f * (2*reach + 1)) return true;
+        }
+        return false;
+    }
 }
