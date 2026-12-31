@@ -554,10 +554,28 @@ final class PrintedExpressionRecognition {
     private static ScoreExpressiveEvent voiceTechnique(ScorePageInterpretation score,
             List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
             List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height) {
-        if (gray == null || !ExpressiveDirectionText.isVoiceTechniqueCaption(word.text())
+        var lower = lowerArco(score.measures(), score.notes(), staffs, word, words, gray, width, height);
+        return lower != null ? lower : voiceCaption(score.measures(), score.notes(), staffs, word, words,
+                gray, width, height, false);
+    }
+
+    // A second system can have ledger notes immediately under the same word.
+    // Reserve it for the upper system only when both opposing instructions agree.
+    static ScoreExpressiveEvent lowerArco(List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+            List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height) {
+        String text = word.text().strip();
+        if (!text.equalsIgnoreCase("arco") && !text.equalsIgnoreCase("arco.")) return null;
+        return voiceCaption(measures, notes, staffs, word, words, gray, width, height, true);
+    }
+
+    private static ScoreExpressiveEvent voiceCaption(List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+            List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
+            List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height, boolean reverse) {
+        if (gray == null || (!reverse && !ExpressiveDirectionText.isVoiceTechniqueCaption(word.text()))
                 || !ScoreDynamicsDetector.containsInk(word, gray, width, height)) return null;
-        boolean below = !word.text().strip().equalsIgnoreCase("arco");
-        String caption = below ? "pizz." : "arco";
+        boolean below = reverse || !word.text().strip().equalsIgnoreCase("arco");
+        String caption = below && !reverse ? "pizz." : "arco";
         int direction = below ? -1 : 1;
         float x = (word.left() + (word.right() - word.left()) / 3) * width;
         float top = word.top() * height, bottom = word.bottom() * height;
@@ -568,14 +586,14 @@ final class PrintedExpressionRecognition {
             float span = (word.right() - word.left()) * width;
             boolean wide = span > 5 * gap || bottom - top > 2.4f * gap;
             if (wide && (!below || span > 6 * gap || bottom - top > 3.75f * gap)) continue;
-            var frame = PrintedDirectionStaff.local(staff, score.measures(), score.notes(),
+            var frame = PrintedDirectionStaff.local(staff, measures, notes,
                     gray, width, height, x);
             if (frame == null) continue;
             float clearance = below ? (top - frame.bottom()) / gap : (frame.top() - bottom) / gap;
             if (below ? clearance < .5f || clearance > 7 : clearance < 3.6f || clearance > 7.5f) continue;
-            boolean extended = below && (wide || clearance > 4.3f);
-            if (extended && !pairedArco(words, frame, x, gray, width, height)) continue;
-            var lane = score.notes().stream().filter(note -> note.staffIndex() == staff.index()
+            boolean extended = below && (reverse || wide || clearance > 4.3f);
+            if (extended && !pairedUpper(words, frame, x, gray, width, height, reverse)) continue;
+            var lane = notes.stream().filter(note -> note.staffIndex() == staff.index()
                     && note.staffCount() == staff.count() && !note.crossStaffBeam()
                     && note.kind() == ScoreNoteEvent.Kind.PITCHED
                     && (note.articulations() & NoteOrnament.GRACE) == 0
@@ -585,15 +603,23 @@ final class PrintedExpressionRecognition {
             float distance = .8f * gap;
             for (var note : lane) {
                 if (note.stemDirection() != direction) continue;
-                var bar = score.measures().get(note.measureIndex());
+                var bar = measures.get(note.measureIndex());
                 float nx = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
                 float delta = Math.abs(x - nx);
                 if (delta > distance) continue;
                 candidate = note;
                 distance = delta;
             }
-            if (candidate == null || !hasOpposedVoice(candidate, lane, score.measures(), width, gap))
+            if (candidate == null || !hasOpposedVoice(candidate, lane, measures, width, gap))
                 continue;
+            if (reverse) {
+                var attack = candidate;
+                var bar = measures.get(attack.measureIndex());
+                if (lane.stream().noneMatch(n -> n.measureIndex() == attack.measureIndex()
+                        && n.stemDirection() == 1 && n.staffStep() > attack.staffStep()
+                        && Math.abs(n.positionInMeasure() - attack.positionInMeasure())
+                                * (bar.right() - bar.left()) * width < .4f * gap)) continue;
+            }
             if (extended) {
                 float distanceToHead = top - candidate.pageY() * height;
                 if (distanceToHead < 2 * gap || distanceToHead > 5 * gap || candidate.beamCount() == 0)
@@ -614,15 +640,15 @@ final class PrintedExpressionRecognition {
 
     // A matched upper instruction can explain a distant lower caption, but
     // never authorize a technique switch for the whole staff.
-    private static boolean pairedArco(List<PlayingTechniqueDetector.Word> words,
-            PlayingTechniqueDetector.Staff frame, float x, byte[] gray, int width, int height) {
+    private static boolean pairedUpper(List<PlayingTechniqueDetector.Word> words,
+            PlayingTechniqueDetector.Staff frame, float x, byte[] gray, int width, int height, boolean reverse) {
         float gap = frame.gap();
         for (var word : words) {
             float span = (word.right() - word.left()) * width;
             float clearance = frame.top() - word.bottom() * height;
             if (span >= 2 * gap && span <= 6 * gap && Math.abs(word.left() * width + span / 3 - x) <= gap
                     && clearance >= .3f * gap && clearance <= 5 * gap
-                    && word.text().strip().matches("(?i)arco[.]?")
+                    && word.text().strip().matches(reverse ? "(?i)pizz[.]?" : "(?i)arco[.]?")
                     && ScoreDynamicsDetector.containsInk(word, gray, width, height)) return true;
         }
         return false;

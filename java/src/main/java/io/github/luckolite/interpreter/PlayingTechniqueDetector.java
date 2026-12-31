@@ -116,8 +116,12 @@ final class PlayingTechniqueDetector {
     static List<ScoreTechniqueChange> detectWithBows(
             List<Word> words, List<Staff> staffs, List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
             byte[] labels, byte[] gray, int width, int height, byte[] original) {
+        var staffWords = PrintedArcoWord.recover(words, gray, width, height);
+        if (gray != null && !notes.isEmpty() && !staffWords.isEmpty())
+            staffWords = staffWords.stream().filter(word -> PrintedExpressionRecognition.lowerArco(
+                    measures, notes, staffs, word, words, gray, width, height) == null || !words.contains(word)).toList();
         List<ScoreTechniqueChange> result =
-                new ArrayList<>(detect(PrintedArcoWord.recover(words, gray, width, height), staffs, measures, notes, width, height));
+                new ArrayList<>(detect(staffWords, staffs, measures, notes, width, height));
         result.addAll(
                 BowDirectionDetector.detect(labels, gray, width, height, staffs, measures, notes, words, original));
         result.sort(

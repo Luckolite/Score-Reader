@@ -15,12 +15,16 @@ public final class OpposedTechniqueCaptionTest {
     }
 
     private static long detect(float offset, int stem, boolean visible) {
+        return detect(offset, stem, visible, "arco.", "pizz.");
+    }
+
+    private static long detect(float offset, int stem, boolean visible, String top, String bottom) {
         var staff = new PlayingTechniqueDetector.Staff(160, 200, 10, 0, 1);
         var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .3f, .68f)),
                 List.of(head(6, 1), head(-4, stem)), 1, List.of(), List.of(),
                 List.of(new ScoreMeterChange(0, 2, 4)), List.of(), List.of(), List.of());
-        var upper = new PlayingTechniqueDetector.Word("arco.", .36f + offset, 122f/360, .48f + offset, 143f/360);
-        var lower = new PlayingTechniqueDetector.Word("pizz.", .36f, 255f/360, .48f, 286f/360);
+        var upper = new PlayingTechniqueDetector.Word(top, .36f + offset, 122f/360, .48f + offset, 143f/360);
+        var lower = new PlayingTechniqueDetector.Word(bottom, .36f, 255f/360, .48f, 286f/360);
         byte[] gray = new byte[400 * 360];
         Arrays.fill(gray, (byte) 255);
         for (int y = 160; y <= 200; y += 10) Arrays.fill(gray, y*400, y*400+400, (byte) 0);
@@ -37,5 +41,13 @@ public final class OpposedTechniqueCaptionTest {
         assertEquals(0, detect(.2f, -1, true));
         assertEquals(0, detect(0, 1, true));
         assertEquals(0, detect(0, -1, false));
+    }
+
+    @Test public void lowerBowRequiresVisibleOpposingPluckAtTheSameColumn() {
+        assertEquals(1, detect(0, -1, true, "pizz.", "arco."));
+        assertEquals(0, detect(.2f, -1, true, "pizz.", "arco."));
+        assertEquals(0, detect(0, 1, true, "pizz.", "arco."));
+        assertEquals(0, detect(0, -1, false, "pizz.", "arco."));
+        assertEquals(0, detect(0, -1, true, "arco.", "arco."));
     }
 }

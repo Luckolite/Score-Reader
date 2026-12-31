@@ -152,4 +152,44 @@ public class FirstLedgerSpaceTest {
                 assertEquals(-1, step(gap, false, other, .74f, 1f));
         }
     }
+
+    private static int middleLedger(boolean space, boolean sourceLine, boolean extended,
+            boolean secondLedger, int index) throws Exception {
+        int gap = 16, line = space ? Y - 10 : Y, bottom = line - 21;
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 245);
+        for (int y = bottom; y >= bottom - 4 * gap; y -= gap)
+            Arrays.fill(ink, y * W + X - 70, y * W + X + 71, (byte) 24);
+        for (int y = -8; y <= 8; y++) for (int x = -11; x <= 11; x++)
+            if (x*x*64 + y*y*121 <= 121*64) ink[(Y+y)*W + X+x] = 8;
+        if (secondLedger) Arrays.fill(ink, Y*W + X - 17, Y*W + X + 18, (byte) 30);
+        byte[] raw = ink.clone();
+        int reach = extended ? 55 : 17;
+        Arrays.fill(ink, line*W + X - reach, line*W + X + reach + 1, (byte) 25);
+        if (sourceLine) raw = ink.clone();
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = type.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var head = ctor.newInstance(275, X - 11, X + 11, Y - 8, Y + 8, (float) X, (float) Y);
+        var staff = new OmrScoreInterpreter.Staff(bottom - 4*gap, bottom, gap);
+        staff.count = 3;
+        staff.index = index;
+        Method m = OmrScoreInterpreter.class.getDeclaredMethod("staffLedgerStep",
+                OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class,
+                type, float.class, float.class);
+        m.setAccessible(true);
+        return (int) m.invoke(null, staff, ink, raw, W, H, head, (float) bottom, (float) gap);
+    }
+
+    @Test public void enlargedGapInMiddlePartUsesFirstPhysicalLedger() throws Exception {
+        assertEquals(-2, middleLedger(false, true, false, false, 1));
+        assertEquals(-3, middleLedger(true, true, false, false, 1));
+    }
+
+    @Test public void projectedLineLongStrokeAndActualSecondLedgerDoNotMoveTheNote() throws Exception {
+        assertEquals(-4, middleLedger(true, false, false, false, 1));
+        assertEquals(-4, middleLedger(true, true, true, false, 1));
+        assertEquals(-4, middleLedger(true, true, false, true, 1));
+        assertEquals(-4, middleLedger(true, true, false, false, 0));
+    }
 }

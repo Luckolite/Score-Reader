@@ -75127,9 +75127,38 @@ final class OmrScoreInterpreter {
     }
 
 
+    // A middle part can have extra clearance to its first ledger. Use the
+    // observed staff edge and the short line, not a second extrapolated line.
+    private static float expandedFirstLedger(byte[] ink, int width, int height,
+            Component head, float bottom, float gap, boolean space) {
+        if (!FilledSparseBeamHead.completeInterior(ink, width, height, head.centerX, head.centerY, gap))
+            return Float.NaN;
+        float centered = printedLedgerLine(ink, width, height, head, head.centerY, gap, false);
+        if (space && Float.isFinite(centered)) return Float.NaN;
+        float row = space ? printedLedgerLine(ink, width, height, head, head.centerY - .6f*gap, gap, false)
+                          : centered;
+        if (!Float.isFinite(row) || !shortLedgerRule(ink, width, Math.round(row), head, gap))
+            return Float.NaN;
+        float distance = (head.centerY - row) / gap;
+        if (space ? distance < .48f || distance > .76f : Math.abs(distance) > .12f) return Float.NaN;
+        int x = Math.round(head.centerX), inset = Math.round(.33f * gap);
+        float edge = ledgerLineInStaffFrame(ink, width, height, head.centerX, x - inset, x + inset,
+                bottom, gap, false, 180, 0);
+        float depth = (row - edge) / gap;
+        return depth >= 1.12f && depth <= 1.48f ? row : Float.NaN;
+    }
+
     private static int staffLedgerStep(Staff staff, byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         int step = printedPitchStep(gray, raw, width, height, head, bottom, gap);
+        if ((step == -3 || step == -4) && staff.index > 0 && staff.index + 1 < staff.count
+                && gap >= 12 && gap <= 26 && gray != raw && sameRaster(gray, raw)
+                && head.centerY - bottom >= gap * 1.2f && head.centerY - bottom <= gap * 2.15f
+                && head.maxX - head.minX + 1 <= gap * 1.7f && head.maxY - head.minY + 1 <= gap * 1.45f) {
+            float row = expandedFirstLedger(gray, width, height, head, bottom, gap, step == -4);
+            if (Float.isFinite(row) && Math.abs(row - expandedFirstLedger(
+                    raw, width, height, head, bottom, gap, step == -4)) <= gap * .12f) return step + 1;
+        }
         if (step >= 4 && step <= 8 && (step & 1) == 0 && raw != gray
                 && head.maxY - head.minY + 1 >= 1.12f * gap && head.maxY - head.minY + 1 <= 1.45f * gap
                 && head.maxX - head.minX + 1 >= gap && head.maxX - head.minX + 1 <= 1.55f * gap) {
