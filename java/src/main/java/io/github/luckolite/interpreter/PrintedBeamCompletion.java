@@ -261,7 +261,7 @@ final class PrintedBeamCompletion {
         var groups = new ArrayList<>(source.groups());
         if (late || planes.raw == planes.prepared) {
             // With one raster require a complete, isolated run of plain eighths.
-            chordRails(score, planes, staffs, occupied, groups, ambiguous, late);
+            score = chordRails(score, planes, staffs, occupied, groups, ambiguous, late);
             return groups.equals(source.groups()) ? score
                     : score.withBeamSource(new ScoreBeamSource(groups, source.detachedColumns(), source.noteOrigins()));
         }
@@ -840,6 +840,10 @@ final class PrintedBeamCompletion {
     }
 
     static int isolatedTip(byte[] ink, int w, int h, int x, int head, float floor, float gap) {
+        return isolatedTip(ink, w, h, x, head, floor, gap, false);
+    }
+
+    private static int isolatedTip(byte[] ink, int w, int h, int x, int head, float floor, float gap, boolean tied) {
         if (!(gap >= 9 && gap <= 26 && x >= 2 * gap && x + 3 * gap < w
                 && floor >= 6 * gap && floor + 3 * gap < h)) return -1;
         int top = Math.round(floor - 4 * gap);
@@ -852,7 +856,7 @@ final class PrintedBeamCompletion {
         for (int u = x + Math.round(.42f * gap); u <= x + Math.round(1.16f * gap); u++) {
             int y = first;
             while (y < top && (ink[y * w + u] & 255) >= threshold) y++;
-            if (top - y < gap * .27f || top - y > gap * .92f) continue;
+            if (top - y < gap * (tied ? .19f : .27f) || top - y > gap * .92f) continue;
             for (int lean = -4; lean <= 4; lean++) {
                 int hits = 0, blocked = 0, misses = 0;
                 int row = y;
@@ -868,11 +872,11 @@ final class PrintedBeamCompletion {
                     boolean branch = false;
                     for (int k = near; k <= far; k++)
                         if ((ink[p - k] & 255) < threshold || (ink[p + k] & 255) < threshold) branch = true;
-                    if (branch && ++blocked > .10f * gap) break;
+                    if (branch && (!tied || row < top + .74f * gap) && ++blocked > .10f * gap) break;
                 }
                 if (row > last && hits > best && hits >= .94f * (last - y + 1)
                         && thinCrossing(ink, w, u, top, gap, threshold)
-                        && thinCrossing(ink, w, u, top + Math.round(gap), gap, threshold)) {
+                        && (tied || thinCrossing(ink, w, u, top + Math.round(gap), gap, threshold))) {
                     best = hits;
                     tip = y;
                 }
@@ -1224,11 +1228,98 @@ final class PrintedBeamCompletion {
     private record BeamStem(ScoreNoteEvent note, ScoreBeamSource.Column column, float gap,
                          Tip prepared, Tip raw) {}
 
-    private static void chordRails(ScorePageInterpretation score, Planes planes,
+    // The upstem and the dyad on its left have independent clocks. Require
+    // a complete lower voice and either a continuous upper rail or a bare tip.
+    private static void independentUpperVoice(ScorePageInterpretation score, Planes p, ClosedRuns runs,
+            List<Integer> row, float width, float gap, MeasureRegion bar, HashMap<Integer, ScoreNoteEvent> edits) {
+        if (row.size() < 5 || row.size() > 24 || gap < 9 || gap > 26 || bar.cadenceQuarterBeats() != 0) return;
+        var notes = score.notes();
+        int m = notes.get(row.get(0)).measureIndex();
+        ScoreMeterChange signature = null;
+        for (var meter : score.meterChanges()) if (meter.measureIndex() <= m) signature = meter;
+        if (signature == null || signature.numerator() != 2 || signature.denominator() != 4
+                || m == 0 && score.openingPickup()) return;
+        var upper = new ArrayList<Integer>();
+        var lower = new ArrayList<Integer>();
+        for (int i : row) {
+            var n = notes.get(i);
+            if (n.stemDirection() == 0 || n.staffCount() != notes.get(row.get(0)).staffCount()) return;
+            (n.stemDirection() == 1 ? upper : lower).add(i);
+        }
+        if (lower.size() != 4 || upper.isEmpty()) return;
+        var a = notes.get(lower.get(0));
+        var b = notes.get(lower.get(2));
+        for (int j = 0; j < 4; j++) {
+            var low = notes.get(lower.get(j));
+            if (!plainAttack(low) || low.leadingRestBeats() != 0
+                    || Math.abs(low.positionInMeasure() - (j < 2 ? a : b).positionInMeasure()) * width > .32f * gap
+                    || low.beamCount() != a.beamCount() || low.unbeamedDurationBeats() != a.unbeamedDurationBeats())
+                return;
+        }
+        if (a.staffStep() == notes.get(lower.get(1)).staffStep() || b.staffStep() == notes.get(lower.get(3)).staffStep()
+                || (b.positionInMeasure() - a.positionInMeasure()) * width < 1.5f * gap
+                || !opposedRunShaft(p, gap, bar, a) || !opposedRunShaft(p, gap, bar, b)) return;
+        if (a.beamCount() == 0 && a.unbeamedDurationBeats() == 1 && upper.size() == 4) {
+            var columns = new ArrayList<ScoreBeamSource.Column>();
+            for (int j = 0; j < 4; j++) {
+                int id = upper.get(j);
+                var n = notes.get(id);
+                if (!plainAttack(n) || n.leadingRestBeats() != 0) return;
+                if (n.beamCount() != 1 && !(j == 2 && n.beamCount() == 0 && n.unbeamedDurationBeats() == 1
+                        && !score.clockContextSource().ownsNote(id))) return;
+                if ((j & 1) == 0 && !abovePair(n, notes, lower, j, width, gap)) return;
+                var col = column(score.beamSource(), runs.unavailable, id);
+                if (col == null || j > 0 && !samePage(columns.get(0), col)) return;
+                columns.add(col);
+            }
+            if (!inkRun(score, upper, bar, p, gap, 1, false, true)) return;
+            int before = runs.groups.size();
+            runs.accept(columns);
+            int id = upper.get(2);
+            if (runs.groups.size() > before && notes.get(id).beamCount() == 0)
+                edits.put(id, notes.get(id).withBeamAndStem(1, 1, 0));
+        } else if (a.beamCount() == 1 && a.tiedFromPrevious() && notes.get(lower.get(1)).tiedFromPrevious()) {
+            int id = upper.get(upper.size() - 1);
+            var n = notes.get(id);
+            if (upper.size() > 1 && (n.positionInMeasure() - notes.get(upper.get(upper.size() - 2)).positionInMeasure())
+                    * width < 1.5f * gap) return;
+            if (!plainAttack(n) || n.leadingRestBeats() != 0 || n.positionInMeasure() < .45f
+                    || !n.tiedFromPrevious() || n.beamCount() != 1 || !abovePair(n, notes, lower, 0, width, gap)
+                    || b.positionInMeasure() < .72f || b.positionInMeasure() - a.positionInMeasure() < .12f
+                    || column(score.beamSource(), runs.occupied, id) == null || score.clockContextSource().ownsNote(id))
+                return;
+            int x = Math.round(bar.left() * p.width + n.positionInMeasure() * width);
+            int y = Math.round(n.pageY() * p.height);
+            float floor = y + n.staffStep() * gap * .5f;
+            int tip = heldTip(p.prepared, p, x, y, floor, gap);
+            if (tip >= 0 && Math.abs(tip - heldTip(p.raw, p, x, y, floor, gap)) < .16f * gap)
+                edits.put(id, n.withBeamAndStem(0, 1, 1));
+        }
+    }
+
+    private static boolean abovePair(ScoreNoteEvent n, List<ScoreNoteEvent> notes, List<Integer> lower,
+            int start, float width, float gap) {
+        for (int j = start; j <= start + 1; j++) {
+            var low = notes.get(lower.get(j));
+            if (n.staffStep() <= low.staffStep() || n.pageY() >= low.pageY()
+                    || Math.abs(n.positionInMeasure() - low.positionInMeasure()) * width > .32f * gap) return false;
+        }
+        return true;
+    }
+
+    private static int heldTip(byte[] ink, Planes p, int x, int y, float floor, float gap) {
+        var rules = PrintedDirectionStaff.printedRules(ink, p.width, p.height, x, floor, gap);
+        if (rules == null || Math.abs(rules[0] - floor) > .26f * gap) return -1;
+        return isolatedTip(ink, p.width, p.height, x, y, rules[0], rules[1], true);
+    }
+
+
+    private static ScorePageInterpretation chordRails(ScorePageInterpretation score, Planes planes,
             List<PlayingTechniqueDetector.Staff> staffs, Set<ScoreBeamSource.Anchor> occupied,
             List<ScoreBeamSource.Group> groups, Set<ScoreBeamSource.Anchor> blocked, boolean late) {
         if (staffs == null || staffs.isEmpty() || score.notes().size() > 4096
-                || score.rests().size() > 4096 || staffs.size() > 256) return;
+                || score.rests().size() > 4096 || staffs.size() > 256) return score;
+        var edits = new HashMap<Integer, ScoreNoteEvent>();
         // Only free columns and the two open ends of ordinary groups can
         // participate. Repeated origins cannot identify a physical stem.
         for (var column : score.beamSource().detachedColumns()) blocked.addAll(column.members());
@@ -1306,6 +1397,8 @@ final class PrintedBeamCompletion {
             if (subdivision && staffPosition >= 0 && staffPosition + first.staffCount() <= staffs.size()
                     && (first.staffCount() == 2 ? registeredPair(staffs, staffPosition)
                     : alignedEnsemble(staffs.subList(staffPosition, staffPosition + first.staffCount())))) {
+                if (first.staffCount() >= 3 && lane == first.staffIndex())
+                    independentUpperVoice(score, planes, runs, order.subList(begin, end), width, gap, bar, edits);
                 if (lane == first.staffIndex())
                     sustainedRuns(score, planes, runs, order, begin, end, width, gap, bar);
                 if (first.staffCount() > 2) {
@@ -1398,6 +1491,10 @@ final class PrintedBeamCompletion {
         }
         if (runs != null && !runs.removed.isEmpty()) groups.removeIf(runs.removed::contains);
         if (!links.isEmpty()) joinFragments(groups, occupied, links);
+        if (edits.isEmpty()) return score;
+        var revised = new ArrayList<>(notes);
+        edits.forEach(revised::set);
+        return score.withRestTiming(revised, score.rests());
     }
 
     // Replace only plain fragments contained in the proved run. The old

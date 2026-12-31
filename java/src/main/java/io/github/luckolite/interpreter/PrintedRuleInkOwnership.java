@@ -482,6 +482,47 @@ final class PrintedRuleInkOwnership {
 
     // Two short parallel ledger lines can cross the same stem. Their matching,
     // asymmetric tips distinguish them from a slash written through the stem.
+    // A beam can end above a staff rule or a pair of short ledger lines.
+    // Require the same physical crossing in both planes and preserve the beam.
+    static boolean ensembleCrossing(byte[] ink, byte[] raw, int width, int height, int x, int y,
+            float bottom, float gap, int step) {
+        if (ink == null || raw == null || raw == ink || ink.length != (long) width * height
+                || raw.length != ink.length || !(gap >= 12 && gap <= 26 && x > 3 * gap && x + 3 * gap < width
+                && y > 4 * gap && y + 4 * gap < height)) return false;
+        if (step == -6 && Math.abs(y - bottom - gap) < .26f * gap) {
+            // The measured shaft and rule centers can each round to a
+            // neighboring pixel. Both ledgers must be explained together.
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++)
+                if (pairedLedgers(ink, width, height, x + dx, y + dy, bottom, gap, -1, 150)
+                        && pairedLedgers(raw, width, height, x + dx, y + dy, bottom, gap, -1, 150)) return true;
+            return false;
+        }
+        return step == -1 && Math.abs(y - bottom + 2 * gap) <= .12f * gap
+                && thinMiddleLine(ink, width, height, x, y, gap)
+                && thinMiddleLine(raw, width, height, x, y, gap);
+    }
+
+    private static boolean thinMiddleLine(byte[] ink, int w, int h, int x, int y, float gap) {
+        int reach = Math.round(2.1f * gap);
+        for (int level = -1; level <= 1; level++)
+            if (!wideRule(ink, w, h, x, y + gap * level, 0, 150, reach, Math.round(.13f * gap))) return false;
+        // A tie can touch one side. A real inclined slash also projects
+        // beyond the staff line on the opposite side of the shaft.
+        int clear = 0;
+        for (int sign : new int[]{-1, 1}) {
+            boolean narrow = true;
+            for (int dx = Math.round(.35f * gap); dx <= .78f * gap; dx++) {
+                int pos = y * w + x + dx * sign;
+                int pad = Math.round(.22f * gap) * w;
+                if ((ink[pos] & 255) >= 150) return false;
+                if ((ink[pos - pad] & 255) < 150 || (ink[pos + pad] & 255) < 150) narrow = false;
+            }
+            if (narrow) clear++;
+        }
+        return clear > 0;
+    }
+
+
     private static boolean pairedLedgers(byte[] g, int w, int h, int x, float center, float boundary,
             float gap, int inward, int threshold) {
         int r = Math.round(gap), y = Math.round(center), outer = Math.round(center-inward*gap);

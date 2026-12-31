@@ -53229,6 +53229,9 @@ final class OmrScoreInterpreter {
                             break;
                         }
                     }
+                    // A close head centered over this dyad can overlap the putative
+                    // lower slash. An independent full mask needs its own owner.
+                    if (rise >= 1.35f * g && !owned && centeredThirdAbove(byHeight, i, g)) continue;
                     var shaft = fittedDyadShaft(gray, raw, width, height, u, v, g, 32);
                     if (shaft != null && obliqueDyadCuts(gray, raw, width, height,
                             shaft.x, shaft.lean, Math.round(u.centerY-3.25f*g), g)) {
@@ -53333,6 +53336,19 @@ final class OmrScoreInterpreter {
         }
     }
 
+
+    private static boolean centeredThirdAbove(Component[] heads, int index, float gap) {
+        var head = heads[index];
+        for (int j = index - 1; j >= 0; j--) {
+            var next = heads[j];
+            float dy = head.centerY - next.centerY;
+            if (dy > 1.3f * gap) break;
+            if (dy >= .8f * gap && Math.abs(next.centerX - head.centerX) <= .2f * gap
+                    && next.area >= .7f * gap * gap && next.maxX - next.minX + 1 >= gap
+                    && next.maxY - next.minY + 1 >= .75f * gap) return true;
+        }
+        return false;
+    }
 
     // Beams can expose paper horizontally past the apparent tips but
     // continue along the incline through both sides of the stem.
@@ -80312,6 +80328,13 @@ final class OmrScoreInterpreter {
                 spacing >= gap * .18f
                         && spacing <= gap * 1.45f
                         && Math.abs(second.centerY - first.centerY) <= gap * .40f;
+        // A weak, shallow fragment of the first dot can look like a second
+        // dot after contrast normalization. Preserve a full or equally dark mark.
+        if (doubleDot && hollowHead && gray != null
+                && second.maxY - second.minY + 1 <= .23f * gap && first.maxY - first.minY + 1 >= .36f * gap
+                && second.area * 3 <= first.area
+                && minimumBodyInk(gray, width, second, 0) >= minimumBodyInk(gray, width, first, 0) + 48)
+            return 1;
         // A faint fleck touching the edge of the dot slot can survive core extraction.
         if (doubleDot && !hollowHead && gray != null
                 && spacing <= gap * .54f
@@ -83164,6 +83187,9 @@ final class OmrScoreInterpreter {
                 && upperRuleStroke(raw, width, height, head.centerX, head.centerY, bottom, gap, tremolo[2]))
             return true;
         if (tremolo[1] == 0 && tremolo[5] == -1) {
+            if (staff.count >= 3 && beamCount == 1 && (step == -1 || step == -6)
+                    && PrintedRuleInkOwnership.ensembleCrossing(gray, raw, width, height,
+                            tremolo[3], tremolo[2], bottom, gap, step)) return true;
             if (staff.count == 2 && staff.index == 1 && step == -4 && beamCount == 3
                     && innerLedgerOwnsStemStroke(gray, raw, width, height, head, bottom, gap, tremolo[2]))
                 return true;

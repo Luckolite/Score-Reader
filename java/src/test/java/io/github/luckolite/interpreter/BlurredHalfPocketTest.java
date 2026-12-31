@@ -97,4 +97,31 @@ public class BlurredHalfPocketTest {
         assertEquals(1, dots(false, false, true));
         assertEquals(0, dots(false, false, false));
     }
+
+    private int secondMark(int tone, int rows) throws Exception {
+        byte[] gray = new byte[160 * 192];
+        Arrays.fill(gray, (byte) 255);
+        roundDot(gray, 85, 80);
+        int width = Math.max(3, rows);
+        for (int y = 79; y < 79 + rows; y++)
+            Arrays.fill(gray, 160 * y + 93, 160 * y + 93 + width, (byte) tone);
+        var interpreter = OmrScoreInterpreter.class;
+        var component = Class.forName(interpreter.getName() + "$Component");
+        var ctor = component.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var head = ctor.newInstance(260, 53, 74, 72, 88, 64f, 80f);
+        var dot = ctor.newInstance(49, 81, 89, 76, 84, 85f, 80f);
+        var next = ctor.newInstance(width * rows, 93, 92 + width, 79, 78 + rows, 92.5f + width / 2f, 78.5f + rows / 2f);
+        var count = interpreter.getDeclaredMethod("countAugmentationDots", List.class, component,
+                float.class, byte[].class, int.class, int.class, boolean.class, List.class, List.class);
+        count.setAccessible(true);
+        return (int) count.invoke(null, List.of(dot, next), head, 16f, gray, 160, 192, true,
+                List.of(), List.of(head));
+    }
+
+    @Test public void onlyAnUndersizedFaintSecondMarkIsRejected() throws Exception {
+        assertEquals(1, secondMark(120, 2));
+        assertEquals(2, secondMark(65, 2));
+        assertEquals(2, secondMark(115, 5));
+    }
 }
