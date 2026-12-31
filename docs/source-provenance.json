@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "SharedLongChordBeamTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Resolve ambiguous note values and pitch signs using the surrounding shafts and the printed contours.",
+      "reviewed_app_commit": "29ad3b438aaa62fb644f841cd76ab5d28baf18f9",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharedLongChordBeamTest.java",
+      "source_sha256": "979145a4ddfd78d0c130776f78e1da800fb97ad90e90d76be992cdbd5aabf853",
+      "source_normalized_sha256": "979145a4ddfd78d0c130776f78e1da800fb97ad90e90d76be992cdbd5aabf853",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharedLongChordBeamTest.java",
+      "standalone_sha256": "a1bed79d54974109dc7966727545f723b412d3ba661b7125c439f374b0ef447b",
+      "standalone_normalized_sha256": "a1bed79d54974109dc7966727545f723b412d3ba661b7125c439f374b0ef447b"
+    },
     "StackedHeadContourTest.java": {
       "license": "Apache-2.0",
       "review_note": "Use printed rules and independent stems to preserve voice timing and pitch across camera angles.",
@@ -3497,13 +3508,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Reviewed paired natural, rest and beam controls with matching source after namespace normalization.",
-      "source_sha256": "6756c246b08f443cf7d8aa56bac2b98afb0f9e69a96e0f355f07845c61b85b80",
-      "source_normalized_sha256": "6756c246b08f443cf7d8aa56bac2b98afb0f9e69a96e0f355f07845c61b85b80",
-      "standalone_sha256": "cc102d64206d8e6321e8b725d646eaa2ddb332342b3ab819400d075bcca1ea33",
-      "standalone_normalized_sha256": "cc102d64206d8e6321e8b725d646eaa2ddb332342b3ab819400d075bcca1ea33",
-      "reviewed_app_commit": "6ad5c99dbb483cf602d420dc8d8b3feedf0b7d87",
+      "source_sha256": "b4191ee431898fd1d47eef995bb9ce0575c4e923aa04159cf34ecbfa47799cf4",
+      "source_normalized_sha256": "b4191ee431898fd1d47eef995bb9ce0575c4e923aa04159cf34ecbfa47799cf4",
+      "standalone_sha256": "0c953224e4efe37bae2122fdea43c4a062f423e63519ce0aa33204a67c20bd38",
+      "standalone_normalized_sha256": "0c953224e4efe37bae2122fdea43c4a062f423e63519ce0aa33204a67c20bd38",
+      "reviewed_app_commit": "29ad3b438aaa62fb644f841cd76ab5d28baf18f9",
       "opening_ink_review": "Verify paired meter aliases and original ink when comparing crops. Resolve natural corners, bare downstems and repeated dyad rests against independent rasters.",
-      "solo_geometry_and_rhythm_review": "Require local sign contours and staff positions before accepting crossed strokes."
+      "solo_geometry_and_rhythm_review": "Resolve ambiguous note values and pitch signs using the surrounding shafts and the printed contours."
     },
     "InterstaffHeadProofTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/InterstaffHeadProofTest.java",
@@ -11651,15 +11662,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "72370d307b701903e0062c9ad0f6b0fc5394f15421083847ee630a480c7752a1",
+      "source_sha256": "350614e37ba6c4baef662e35f68e6c37e9ebfa9643d6fce747b06ca2b52252f4",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "72370d307b701903e0062c9ad0f6b0fc5394f15421083847ee630a480c7752a1",
+      "source_normalized_sha256": "350614e37ba6c4baef662e35f68e6c37e9ebfa9643d6fce747b06ca2b52252f4",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "710c490ad6e9fde55c6adc96438858d067d56f39f6634ba12c1ac6f3559ef8d7",
+      "standalone_sha256": "e9cd71e961b5a3ce0adad787e8a2ffcd3af8f2fd12fa8451225957e3ca1cd2eb",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "c5f3f98ef0280b2ab2da2876873e1c75d582c1a8",
+      "reviewed_app_commit": "29ad3b438aaa62fb644f841cd76ab5d28baf18f9",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11670,7 +11681,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "710c490ad6e9fde55c6adc96438858d067d56f39f6634ba12c1ac6f3559ef8d7",
+      "standalone_normalized_sha256": "e9cd71e961b5a3ce0adad787e8a2ffcd3af8f2fd12fa8451225957e3ca1cd2eb",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11983,7 +11994,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Use printed rules and independent stems to preserve voice timing and pitch across camera angles."
+      "solo_geometry_and_rhythm_review": "Resolve ambiguous note values and pitch signs using the surrounding shafts and the printed contours."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -30253,11 +30264,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/UnisonPhraseInk.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/UnisonPhraseInk.java",
       "license": "Apache-2.0",
-      "source_sha256": "384701b1c1227d0660c3b1f5f7fb7661c550849a2fb8951a91a3dc81c128ab03",
-      "source_normalized_sha256": "384701b1c1227d0660c3b1f5f7fb7661c550849a2fb8951a91a3dc81c128ab03",
-      "standalone_sha256": "b83f37d96d42e83e6db2ea48439118a63a90c232b3e323b8c1c2ddd61f23e6e9",
-      "standalone_normalized_sha256": "b83f37d96d42e83e6db2ea48439118a63a90c232b3e323b8c1c2ddd61f23e6e9",
-      "reviewed_app_commit": "c5f3f98ef0280b2ab2da2876873e1c75d582c1a8",
+      "source_sha256": "9913d0fc426c95a050d9bd9eff16df122bdfb53fa3a8f307bfd8a52822c030fc",
+      "source_normalized_sha256": "9913d0fc426c95a050d9bd9eff16df122bdfb53fa3a8f307bfd8a52822c030fc",
+      "standalone_sha256": "d5b223a6a266d3f6f080b6995c7bab7cda5cf12259e138922f012e35edc0e3d0",
+      "standalone_normalized_sha256": "d5b223a6a266d3f6f080b6995c7bab7cda5cf12259e138922f012e35edc0e3d0",
+      "reviewed_app_commit": "29ad3b438aaa62fb644f841cd76ab5d28baf18f9",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk.",
@@ -30265,21 +30276,21 @@
       "sequence60_review": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk.",
       "sequence62_review": "Reviewed corresponding optical and timing changes in both implementations of UnisonPhraseInk.",
       "opening_ink_review": "Verify independent stems, crossing arcs and lower rest ownership in both rasters.",
-      "solo_geometry_and_rhythm_review": "Use printed rules and independent stems to preserve voice timing and pitch across camera angles."
+      "solo_geometry_and_rhythm_review": "Resolve ambiguous note values and pitch signs using the surrounding shafts and the printed contours."
     },
     "UnisonPhraseInkTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnisonPhraseInkTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnisonPhraseInkTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "299b29a8881b192a4d9ad5e766982cae4338456cc6664cfc0e789c5c2cd28ccb",
-      "source_normalized_sha256": "299b29a8881b192a4d9ad5e766982cae4338456cc6664cfc0e789c5c2cd28ccb",
-      "standalone_sha256": "362e77640136b363b5a004802aeaf3c98208141c1f35fbbc59b95441c1f015c7",
-      "standalone_normalized_sha256": "362e77640136b363b5a004802aeaf3c98208141c1f35fbbc59b95441c1f015c7",
-      "reviewed_app_commit": "c5f3f98ef0280b2ab2da2876873e1c75d582c1a8",
+      "source_sha256": "395b2a832dee69670a33df0f04452c47796ba472497a2fb39bcfdc6f5c541df5",
+      "source_normalized_sha256": "395b2a832dee69670a33df0f04452c47796ba472497a2fb39bcfdc6f5c541df5",
+      "standalone_sha256": "838c9a4a584c688836344bef4b4f1ea6e4d0661e821e626af3daa08a406c8830",
+      "standalone_normalized_sha256": "838c9a4a584c688836344bef4b4f1ea6e4d0661e821e626af3daa08a406c8830",
+      "reviewed_app_commit": "29ad3b438aaa62fb644f841cd76ab5d28baf18f9",
       "reviewed_source_state": "committed-app-source",
       "sequence42_review": "Procedural paired controls for UnisonPhraseInk.",
       "review_note": "Procedural paired controls for UnisonPhraseInk.",
-      "solo_geometry_and_rhythm_review": "Use printed rules and independent stems to preserve voice timing and pitch across camera angles."
+      "solo_geometry_and_rhythm_review": "Resolve ambiguous note values and pitch signs using the surrounding shafts and the printed contours."
     },
     "DenseThirdsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DenseThirdsTest.java",

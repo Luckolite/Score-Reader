@@ -698,6 +698,13 @@ final class UnisonPhraseInk {
             var m = bars.get(bar);
             float span = (m.right()-m.left())*w;
             for (int k = 0; k+4 < ids.size(); k++) {
+                if (bareRepeatedChord(notes, ids, k, m.left()*w, span, gray, raw, w, h)) {
+                    if (edited == null) edited = new ArrayList<>(notes);
+                    for (int j=k; j<k+3; j++) {
+                        int id = ids.get(j);
+                        edited.set(id, notes.get(id).withBeamAndStem(0, 1, 1));
+                    }
+                }
                 int up = ids.get(k), down = ids.get(k+1), next = ids.get(k+2);
                 if (notes.get(up).pageY() > notes.get(down).pageY()) {
                     int swap = up; up = down; down = swap;
@@ -744,6 +751,57 @@ final class UnisonPhraseInk {
         }
         return edited == null ? notes : edited;
     }
+
+    // Three upstem heads cannot carry a mixture of flags and a bare quarter
+    // when the same three pitches return together farther along the staff.
+    // Require a continuous shaft with no beam on either side of its tip.
+    private static boolean bareRepeatedChord(List<ScoreNoteEvent> notes, List<Integer> ids,
+            int k, float left, float span, byte[] gray, byte[] raw, int w, int h) {
+        if (k+5 >= ids.size()) return false;
+        var first = notes.get(ids.get(k));
+        var next = notes.get(ids.get(k+3));
+        if (Math.abs(notes.get(ids.get(k+2)).positionInMeasure()-first.positionInMeasure())*span > 8
+                || Math.abs(notes.get(ids.get(k+5)).positionInMeasure()-next.positionInMeasure())*span > 8)
+            return false;
+        int high = k, low = k, flags = 0, quarters = 0;
+        for (int i=k; i<k+3; i++) {
+            var n = notes.get(ids.get(i));
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() != 1 || n.augmentationDots() != 0 || n.tupletDivisor() != 1
+                    || n.articulations() != 0 || n.crossStaffBeam()) return false;
+            if (n.beamCount() == 1) flags++;
+            if (n.beamCount() == 0 && n.unbeamedDurationBeats() == 1) quarters++;
+            if (n.staffStep() > notes.get(ids.get(high)).staffStep()) high = i;
+            if (n.staffStep() < notes.get(ids.get(low)).staffStep()) low = i;
+            boolean repeated = false;
+            for (int j=k+3; j<k+6; j++) {
+                var echo = notes.get(ids.get(j));
+                if (echo.staffStep() == n.staffStep() && echo.beamCount() == 1
+                        && echo.stemDirection() == 1) repeated = true;
+            }
+            if (!repeated) return false;
+        }
+        if (flags != 2 || quarters != 1) return false;
+        var top = notes.get(ids.get(high));
+        var bottom = notes.get(ids.get(low));
+        int steps = top.staffStep()-bottom.staffStep();
+        if (steps < 4 || steps > 10) return false;
+        float g = 2*(bottom.pageY()-top.pageY())*h/steps;
+        float distance = (next.positionInMeasure()-first.positionInMeasure())*span;
+        float x = left + top.positionInMeasure()*span, y = top.pageY()*h;
+        if (!(g >= 9 && g <= 24 && distance > 8*g && distance < 16*g && x >= 2*g
+                && x+3*g < w && y >= 6*g && bottom.pageY()*h < h-1)
+                || k>0 && (first.positionInMeasure()-notes.get(ids.get(k-1)).positionInMeasure())*span < 2*g
+                || k+6<ids.size() && (notes.get(ids.get(k+6)).positionInMeasure()-next.positionInMeasure())*span < 2*g)
+            return false;
+        for (byte[] ink : new byte[][] {gray,raw}) {
+            if (!joinedShaft(ink,w,x,y-2.75f*g,bottom.pageY()*h,g,1)) return false;
+            for (int side : new int[]{-1,1})
+                if (!dividedBands(ink,w,h,Math.round(x+(.6f+side*1.2f)*g),y-5*g,y-1.2f*g,g,0)) return false;
+        }
+        return true;
+    }
+
 
     private static boolean dividedInk(byte[] ink, int w, int h, float x, float y, float cx, float cy,
             float end, float ey, float g) {

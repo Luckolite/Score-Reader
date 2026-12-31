@@ -122,4 +122,20 @@ public class OpenCornerNaturalTest {
         assertFalse(Float.isFinite(OmrScoreInterpreter.innerNaturalPitch(
                 labels,pixels,sharp,WIDTH,4,11,18,18,14,95,95)));
     }
+
+    @Test public void softenedBridgesStillNeedTwoPolesAndOpenCornersOnTheSource() throws Exception {
+        draw();
+        for (int y : new int[]{10, 11, 15, 23, 24, 28})
+            for (int x = 9; x < 14; x++) pixels[y * WIDTH + x] = 110;
+        var glyph = IncomingTieGridScenes.make("Component", 112, 6, 16, 4, 34, 11f, 19f);
+        var head = IncomingTieGridScenes.make("Component", 65, 16, 23, 15, 23, 20f, 19f);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("openCornerNatural",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, glyph.getClass(),
+                head.getClass(), float.class);
+        method.setAccessible(true);
+        byte[] raw = pixels.clone();
+        assertEquals(19f, (float) method.invoke(null, labels, pixels, raw, WIDTH, 40, glyph, head, 10f), .5f);
+        for (int y = 4; y < 10; y++) raw[y * WIDTH + 14] = 0;
+        assertTrue(Float.isNaN((float) method.invoke(null, labels, pixels, raw, WIDTH, 40, glyph, head, 10f)));
+    }
 }

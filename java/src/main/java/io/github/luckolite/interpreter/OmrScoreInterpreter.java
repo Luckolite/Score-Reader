@@ -65871,7 +65871,19 @@ final class OmrScoreInterpreter {
         int cut = signCut(gray, width, glyph), rawCut = signCut(original, width, glyph);
         if (cut < 0 || rawCut < 0) return Float.NaN;
         var a = naturalCorners(labels, gray, width, x0, mid, glyph.maxX, y0, glyph.maxY, cut);
-        if (a == null) return Float.NaN;
+        if (a == null) {
+            // Soft crossbars can be thinner than the dark-core threshold allows.
+            // Require the complete sign on the original before retrying the
+            // corrected plane, where a rule can bleed into the last tip row.
+            var source = naturalCorners(labels, original, width, x0, mid, glyph.maxX, y0, glyph.maxY,
+                    signCut(original, width, glyph, .5f));
+            if (source == null) return Float.NaN;
+            int soft = signCut(gray, width, glyph, .5f);
+            a = naturalCorners(labels, gray, width, x0, mid, glyph.maxX, y0, glyph.maxY, soft);
+            if (a == null) a = naturalCorners(labels, gray, width, x0, mid, glyph.maxX,
+                    y0, source.bottom - 1, soft);
+            return a == null ? Float.NaN : pairedCornerPitch(a, source, null, null, gap, head.centerY);
+        }
         var b = naturalCorners(labels, original, width, x0, mid, glyph.maxX, y0, glyph.maxY, rawCut);
         NaturalCorners paper = null, source = null;
         if (b != null && (Math.abs(a.top-b.top) > 1 || Math.abs(a.bottom-b.bottom) > 1)) {
@@ -93690,6 +93702,68 @@ final class OmrScoreInterpreter {
                 && (e.articulations() & NoteOrnament.GRACE) == 0 && e.visualSize() == ScoreNoteEvent.VisualSize.FULL;
     }
 
+    private static boolean inclinedDownChord(DetectedNote first, DetectedNote second, byte[] labels,
+            byte[] gray, byte[] raw, int w, int h) {
+        var upper = first.head.centerY < second.head.centerY ? first : second;
+        var lower = upper == first ? second : first;
+        float gap = upper.staffGap;
+        float dx = Math.abs(upper.head.centerX - lower.head.centerX);
+        if (dx > .32f * gap || upper.event.beamCount() != 0 || lower.event.beamCount() != 1
+                || upper.event.unbeamedDurationBeats() != 1 || upper.event.stemDirection() > 0
+                || lower.event.stemDirection() > 0 || !regularDenseBeamHead(upper.event)
+                || !regularDenseBeamHead(lower.event) || upper.event.articulations() != 0
+                || lower.event.articulations() != 0 || upper.event.boundaryTies() != 0
+                || lower.event.boundaryTies() != 0 || attachedStemReach(labels,w,h,upper.head,gap,true) > .5f*gap)
+            return false;
+        return slopingChordRail(labels, gray, raw, w, h, upper.head.minX, Math.round(upper.head.centerY),
+                lower.head.minX, Math.round(lower.head.centerY), gap);
+    }
+
+    // A tilted downstem can leave every fixed column before it reaches its
+    // beam. Follow the two left edges, then require a rail on both sides.
+    static boolean slopingChordRail(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int x, int y, int lowerX, int lowerY, float gap) {
+        int span = lowerY - y;
+        if (labels == null || labels.length != (long) w*h || gray == raw || !sameRaster(gray, raw)
+                || gray.length != labels.length || !(gap >= 9 && gap <= 26)
+                || span < 2.5f*gap || span > 4.5f*gap || Math.abs(x-lowerX) > .11f*span
+                || x < 3*gap || x + 3*gap >= w || y < 0 || lowerY + 6*gap >= h) return false;
+        int radius = Math.round(.2f*gap), reach = Math.round(1.25f*gap);
+        int count = 0, marked = 0, band = 0, missing = 0, end = 0;
+        int a = BeamInkThreshold.at(gray,w,h,x,y,lowerY+Math.round(4*gap),gap);
+        int b = BeamInkThreshold.at(raw,w,h,x,y,lowerY+Math.round(4*gap),gap);
+        for (int row = y; row <= lowerY + 5.6f*gap; row++) {
+            int p = row*w + x + Math.round((float)(lowerX-x)*(row-y)/span);
+            boolean stem = false;
+            for (int i = p-radius; i <= p+radius; i++)
+                if (labels[i] == OmrMeasurePostProcessor.STEM_OR_REST
+                        && (gray[i]&255) <= a && (raw[i]&255) <= b) stem = true;
+            if (row >= lowerY + 1.6f*gap) {
+                int votes = 0;
+                for (int i = p-reach; i <= p+reach; i++)
+                    if (labels[i] == OmrMeasurePostProcessor.SYMBOL
+                            && (gray[i]&255) < a && (raw[i]&255) < b) votes++;
+                if (votes >= 1.6f*reach) {
+                    if (end != 0 || ++band > .95f*gap) return false;
+                    continue;
+                }
+            }
+            if (band > 0) {
+                if (band < .35f*gap || marked < .8f*count) return false;
+                if (end == 0) end = row;
+                if (row > end + gap) return true;
+                continue;
+            }
+            if (row < y + .58f*gap || Math.abs(row-lowerY) < .58f*gap) continue;
+            count++;
+            if (stem) {
+                marked++;
+                missing = 0;
+            } else if (++missing > .28f*gap) return false;
+        }
+        return false;
+    }
+
     private static boolean shaftBetween(byte[] ink, int w, int h, Component upper, Component lower, int x, float gap) {
         int y0 = Math.round(upper.centerY + .48f * gap), y1 = Math.round(lower.centerY - .48f * gap);
         int r = Math.round(gap * .24f);
@@ -93735,10 +93809,13 @@ final class OmrScoreInterpreter {
             float gap = seed.staffGap;
             if (nextInStaff[i] < 0) continue;
             List<Integer> group = new ArrayList<>();
+            int inclinedPeer = -1;
             boolean rhythmDiffers = false;
             for (int j = i; j >= 0; j = nextInStaff[j]) {
                 DetectedNote n = source.get(j);
                 float offset = Math.abs(n.head.centerX - seed.head.centerX);
+                if (raw != null && j != i && offset > .12f*gap && offset <= .32f*gap)
+                    inclinedPeer = inclinedPeer == -1 ? j : -2;
                 if ((Math.abs(n.event.positionInMeasure() - seed.event.positionInMeasure()) < .002f
                                 || offset <= gap * .12f)
                         && offset < gap * 1.8f) {
@@ -93749,6 +93826,15 @@ final class OmrScoreInterpreter {
             }
             // Opposing-voice filtering only removes notes, so uniform rhythms stay uniform.
             var seedEvent = seed.event;
+            if (inclinedPeer >= 0 && group.size() == 1 && !visited[inclinedPeer]
+                    && inclinedDownChord(seed, source.get(inclinedPeer), labels, gray, raw, width, height)) {
+                for (int member : new int[]{i, inclinedPeer}) {
+                    var n = source.get(member);
+                    visited[member] = true;
+                    result.set(member, new DetectedNote(n.event.withBeamAndStem(1, -1, 0), n.head, n.staffGap));
+                }
+                continue;
+            }
             if (group.size() == 2 && seedEvent.staffCount() == 1
                     && (seedEvent.beamCount() == 1 || source.get(group.get(1)).event.beamCount() == 1)
                     && downDyadArc(seed, source.get(group.get(1)), labels, gray, raw, width, height)) {

@@ -71,4 +71,31 @@ public class SharedLongChordBeamTest {
         assertFalse(accepts(gray, breakRail));
         assertFalse(accepts(breakRail, gray));
     }
+
+    @Test public void tiltedShaftNeedsAnUnbrokenPathToOneTwoSidedRail() {
+        head(110, 62);
+        head(107, 118);
+        for (int y=62; y<=165; y++) {
+            int x=100-Math.round((y-62)*3f/56);
+            mark(x, y, 1);
+            mark(x+1, y, 1);
+        }
+        for (int y=162; y<=170; y++)
+            for (int x=65; x<128; x++) mark(x, y, 5);
+        assertTrue(tilted(gray.clone()));
+        byte[] broken = gray.clone();
+        Arrays.fill(broken, 85*WIDTH, 98*WIDTH, (byte)255);
+        assertFalse(tilted(broken));
+        byte[] hook = gray.clone();
+        for (int y=162; y<=170; ++y)
+            Arrays.fill(hook, y*WIDTH + 65, y*WIDTH + 94, (byte)255);
+        assertFalse(tilted(hook));
+        for (int y=149; y<=155; ++y)
+            for (int x=65; x<128; x++) mark(x, y, 5);
+        assertFalse(tilted(gray.clone()));
+    }
+
+    private boolean tilted(byte[] raw) {
+        return OmrScoreInterpreter.slopingChordRail(labels, gray, raw, WIDTH, HEIGHT, 100, 62, 97, 118, 16);
+    }
 }

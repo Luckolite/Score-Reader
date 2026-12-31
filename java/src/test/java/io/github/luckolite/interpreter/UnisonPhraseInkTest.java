@@ -44,6 +44,29 @@ public class UnisonPhraseInkTest {
     }
 
     @Test
+    public void returningChordNeedsAContinuousUnbeamedShaft() {
+        byte[] paper = new byte[W*H];
+        Arrays.fill(paper, (byte)220);
+        for (int y : new int[]{220,240,260,280,300}) Arrays.fill(paper,y*W,(y+2)*W,(byte)45);
+        for (int y=200; y<=340; y++) paper[y*W+130] = 12;
+        var bars = List.of(new MeasureRegion(0,1,.2f,.8f));
+        List<ScoreNoteEvent> chords = new ArrayList<>();
+        for (int x : new int[]{120,310}) for (int step : new int[]{0,2,8}) {
+            int beams = x == 120 && step == 2 ? 0 : 1;
+            chords.add(new ScoreNoteEvent(0, x/(float)W, step, 1, 3, (340-10*step)/(float)H,
+                    false, 0, beams, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, beams==0 ? 1 : 0)
+                    .withStemDirection(1));
+        }
+        var resolved = UnisonPhraseInk.dividedBeams(chords, bars, paper, paper.clone(), W, H);
+        for (int i=0; i<3; i++) assertEquals(0, resolved.get(i).beamCount());
+        byte[] flagged = paper.clone();
+        for (int y=200; y<212; y++) Arrays.fill(flagged, y*W+130, y*W+170, (byte)12);
+        assertSame(chords, UnisonPhraseInk.dividedBeams(chords, bars, paper, flagged, W, H));
+        assertSame(chords, UnisonPhraseInk.dividedBeams(chords, bars, paper, new byte[W*H], W, H));
+    }
+
+
+    @Test
     public void separateBeamsNeedBothShaftPairsAndBothLowerRails() {
         byte[] paper = new byte[W*H];
         Arrays.fill(paper, (byte) 220);
