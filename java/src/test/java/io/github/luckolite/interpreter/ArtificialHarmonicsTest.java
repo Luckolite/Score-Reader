@@ -459,7 +459,8 @@ public class ArtificialHarmonicsTest {
         assertEquals(3, result.size());
         for (var n : result) {
             assertEquals(0, n.staffStep());
-            assertEquals(2, n.octaveShift());
+            assertEquals(0, n.octaveShift());
+            assertEquals(24, n.harmonicSemitones());
             assertEquals(1, n.beamCount());
             assertEquals(-1, n.stemDirection());
         }
@@ -509,5 +510,21 @@ public class ArtificialHarmonicsTest {
     private static ScoreNoteEvent cueEvent(int x, int y, int step) {
         return new ScoreNoteEvent(0,x/(float)W,step,0,1,y/(float)H,false,0,1,
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY,0,1,0,0,ScoreNoteEvent.CLEF_TREBLE).withStemDirection(-1);
+    }
+
+    @Test
+    public void sourceTripletEighthKeepsStoppedTouchAndSoundingPitches() throws Exception {
+        var stop = cueEvent(X, Y, 0).withHarmonicSemitones(24);
+        var triplet = stop.withTupletRatio(3, 2);
+        var identity = HarmonicEventNotation.noteIdentity(triplet, 0);
+        String flag = "beamedArtificialHarmonicFourth";
+        assertEquals(true, identity.get(flag));
+        assertEquals(64, identity.get("writtenMidi"));
+        assertEquals(69, identity.get("harmonicTouchMidi"));
+        assertEquals(88, identity.get("midi"));
+        assertEquals(true, HarmonicEventNotation.noteIdentity(stop.withBeamCount(2), 0).get(flag));
+        for (var other : List.of(stop, triplet.withBeamCount(2), stop.withTupletRatio(5, 4),
+                triplet.withStemDirection(0), triplet.withBeamDotsAndStem(1, 1, -1)))
+            assertFalse(HarmonicEventNotation.noteIdentity(other, 0).containsKey(flag));
     }
 }

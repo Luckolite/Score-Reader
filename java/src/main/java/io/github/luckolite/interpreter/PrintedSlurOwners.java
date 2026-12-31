@@ -340,6 +340,23 @@ final class PrintedSlurOwners {
                     && end.stream().anyMatch(c -> c.head().owner() == b.owner()))
                 return geometryBinding(id, page, bow, a, b, width, height);
         }
+        // A high beam can put a phrase cap one gap beyond the usual head reach.
+        // Require the exposed stem to reach the cap's clearance band. Never
+        // replace a normal owner or resolve competing heads by proximity.
+        if (start.isEmpty() && end.size() == 1 && bow.above()
+                && bow.end().x() - bow.start().x() >= gap * 9
+                && bow.bendInGaps() >= .9f && end.get(0).head().staffCount() == 1) {
+            for (var head : heads) {
+                float reach = head.y() - bow.start().y();
+                if (head.staffCount() == 1 && !head.grace()
+                        && head.x() < width && head.y() < height
+                        && reach > 8.5f * gap && reach <= 9.5f * gap
+                        && shaftSupports(bow.start(), head, true, gray, width, height, gap, heads)) {
+                    if (!start.isEmpty()) return new Binding(Status.AMBIGUOUS_START, Optional.empty());
+                    start = List.of(new Candidate(head, 0, false));
+                }
+            }
+        }
         if (start.isEmpty()) return new Binding(Status.NO_START_OWNER, Optional.empty());
         if (end.isEmpty() && !ambiguous(start) && start.get(0).head().grace())
             end =

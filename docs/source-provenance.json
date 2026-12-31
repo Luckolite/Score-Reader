@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "TallPhraseStemTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Retain the written touch and validate distant slur starts against the printed shaft.",
+      "reviewed_app_commit": "96a3e9f6cd83f1c7c9d02dcf34d3adae083f229b",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/TallPhraseStemTest.java",
+      "source_sha256": "2da29931793aed4ecb2e38bc96c26d719860542b2abd593e2b279a5bb319d44f",
+      "source_normalized_sha256": "2da29931793aed4ecb2e38bc96c26d719860542b2abd593e2b279a5bb319d44f",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/TallPhraseStemTest.java",
+      "standalone_sha256": "6081d07a8f3330412f0b7c6eeef66a07cc03664a9a03738dd43934f3c516aa6b",
+      "standalone_normalized_sha256": "6081d07a8f3330412f0b7c6eeef66a07cc03664a9a03738dd43934f3c516aa6b"
+    },
     "FeatheredStrokeTest.java": {
       "license": "Apache-2.0",
       "review_note": "Use shared shaft, raster contour and voice evidence to retain printed notation.",
@@ -2831,15 +2842,15 @@
     "ArtificialHarmonicsTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
-      "reviewed_app_commit": "33a465423ca15d94f86c2d6863d8dd18ee654fc9",
+      "reviewed_app_commit": "96a3e9f6cd83f1c7c9d02dcf34d3adae083f229b",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ArtificialHarmonicsTest.java",
-      "source_sha256": "fd216cf4a639ac3ac2c75ca4f4630bb044434d66eb25e13e9bc08ea4c4c085d3",
-      "source_normalized_sha256": "fd216cf4a639ac3ac2c75ca4f4630bb044434d66eb25e13e9bc08ea4c4c085d3",
+      "source_sha256": "3cafd17e9f376ea3360160195bd41f9ea89e20c718084115195e4f11f495a842",
+      "source_normalized_sha256": "3cafd17e9f376ea3360160195bd41f9ea89e20c718084115195e4f11f495a842",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ArtificialHarmonicsTest.java",
-      "standalone_sha256": "7cb8a6a3ccaba2d5db5ce40d3aeab48c88c6dfe0e96151f5c4cf10ef81a920e0",
-      "standalone_normalized_sha256": "7cb8a6a3ccaba2d5db5ce40d3aeab48c88c6dfe0e96151f5c4cf10ef81a920e0",
+      "standalone_sha256": "98f5ac28fffd9fe159990a6baafcc9c35bf7455c4f5c939b7348bd318c0bb456",
+      "standalone_normalized_sha256": "98f5ac28fffd9fe159990a6baafcc9c35bf7455c4f5c939b7348bd318c0bb456",
       "system_return_review": "Require source support for diamond and stem when a joined quarter touch competes with measured tremolo cuts.",
-      "solo_geometry_and_rhythm_review": "Verify note ownership, stroke angle and paired sign contours against both raster planes."
+      "solo_geometry_and_rhythm_review": "Retain the written touch and validate distant slur starts against the printed shaft."
     },
     "IsolatedLedgerApertureTest.java": {
       "license": "Apache-2.0",
@@ -7239,15 +7250,15 @@
         "scope": "Unbeamed artificial-harmonic repair. Production diffs match. Existing desktop adapter calls the shared recognizer."
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArtificialHarmonics.java",
-      "source_sha256": "65fde7034cc44ae892641b11e9a420577b5dda276b9cdc317d384f70dc805c4d",
-      "reviewed_app_commit": "33a465423ca15d94f86c2d6863d8dd18ee654fc9",
-      "source_normalized_sha256": "65fde7034cc44ae892641b11e9a420577b5dda276b9cdc317d384f70dc805c4d",
+      "source_sha256": "7de6311ab3edbc4e8b5e1fbcaccb05aa73ea997c95bd988f4d5b761a9b5f25ad",
+      "reviewed_app_commit": "96a3e9f6cd83f1c7c9d02dcf34d3adae083f229b",
+      "source_normalized_sha256": "7de6311ab3edbc4e8b5e1fbcaccb05aa73ea997c95bd988f4d5b761a9b5f25ad",
       "reviewed_app_state": "Reviewed uncommitted app902 source on released app901; origin app commit retained.",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Keep paired hollow half notes when their registered contours agree on each available raster despite a weak rule-crossed diamond match.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ArtificialHarmonics.java",
-      "standalone_sha256": "4699f6672c607c646ccc1d67b369642723fa751d6143780281580a91f2bce52e",
-      "standalone_normalized_sha256": "4699f6672c607c646ccc1d67b369642723fa751d6143780281580a91f2bce52e",
+      "standalone_sha256": "db3243216c7e982c2cdbabf3ba1c68bef60543f768fa72f4c143fa578842e1b0",
+      "standalone_normalized_sha256": "db3243216c7e982c2cdbabf3ba1c68bef60543f768fa72f4c143fa578842e1b0",
       "current_source_review": "Conservative third-touch recognition and retained harmonic pitch offsets match. Standalone also retains its existing key-aware audio event projection. The combined audit sources match after normalizing line endings and the Java namespace.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -7273,7 +7284,7 @@
       "unlabelled_touch_review": "Require inside and outside paper on each sloped side before assigning an unlabelled harmonic above a beamed upstem.",
       "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
       "system_return_review": "Require source support for diamond and stem when a joined quarter touch competes with measured tremolo cuts.",
-      "solo_geometry_and_rhythm_review": "Verify note ownership, stroke angle and paired sign contours against both raster planes."
+      "solo_geometry_and_rhythm_review": "Retain the written touch and validate distant slur starts against the printed shaft."
     },
     "AttachedApproachBranches.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AttachedApproachBranches.java",
@@ -14249,12 +14260,12 @@
     },
     "PrintedSlurOwners.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSlurOwners.java",
-      "source_sha256": "0aab527f404a4cd195906f7062bd1dc23e483061367c10e9d1e74c2015c5f7de",
-      "source_normalized_sha256": "0aab527f404a4cd195906f7062bd1dc23e483061367c10e9d1e74c2015c5f7de",
+      "source_sha256": "c1e6dbd17b393cbb4b0c6240a59110d817c1d45d9ffbb54350f753ca7a189048",
+      "source_normalized_sha256": "c1e6dbd17b393cbb4b0c6240a59110d817c1d45d9ffbb54350f753ca7a189048",
       "source_state": "Reviewed preparatory app source; final functional adoption commit pending",
       "review_note": "Package-normalized source with paired focused recognition checks.",
-      "standalone_sha256": "1d612c7005cd2e828a80aaf3034404d3336dab03b20ae1e5d1b9a69fce7488f9",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
+      "standalone_sha256": "15bc5edb258e274e36c6438f29b93fc2ba2e00fc8be1593b731667c644c13550",
+      "reviewed_app_commit": "96a3e9f6cd83f1c7c9d02dcf34d3adae083f229b",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedSlurOwners.java",
       "license": "Apache-2.0",
       "recognition94_review_note": "Reviewed recognition94: complete raw returning slurs may use a coherent engraved taper only when the center and both observed edges independently return, finite ends remain thin, all widths admit one peak under raster uncertainty, and distinct independently raw-visible same-part heads own the caps. Existing thin recognition, pixel thresholds, cap distances and fit rules remain unchanged. The optional route prepays bounded profile/owner work and propagates UNKNOWN on resource exhaustion. Twelve original analytic regressions; no source scans, model, dependency or record layout change.",
@@ -14264,7 +14275,7 @@
       "reviewed_source_state": "Committed.",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "1d612c7005cd2e828a80aaf3034404d3336dab03b20ae1e5d1b9a69fce7488f9",
+      "standalone_normalized_sha256": "15bc5edb258e274e36c6438f29b93fc2ba2e00fc8be1593b731667c644c13550",
       "recognition139_review_note": "Reviewed namespace-equivalent source port.",
       "scoped_reviewed_app_commit": "36fff3c209e75d25e9e894acc4f7d2aece269170",
       "wide_chord_slur_review": "Use a shared printed stem to resolve wide chord rivals to the facing head. Require facing evidence at the other endpoint so a distant lower head cannot substitute for a missing upper head. The Android and standalone owners are equivalent. The regression is procedural.",
@@ -14272,7 +14283,8 @@
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
         "scope": "Shared portable source evidence with namespace and source-wire adaptation."
       },
-      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace."
+      "paired_source_review": "The Java token sequence matches after package normalization, excluding comments and whitespace.",
+      "solo_geometry_and_rhythm_review": "Retain the written touch and validate distant slur starts against the printed shaft."
     },
     "PrintedSlurPageCapture.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedSlurPageCapture.java",
@@ -23778,13 +23790,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/HarmonicEventNotation.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/HarmonicEventNotation.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "31714875651b0a4eaf6bcb1cb4cc2a3e37721ad6",
+      "reviewed_app_commit": "96a3e9f6cd83f1c7c9d02dcf34d3adae083f229b",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared harmonic event identity and complete quarter validation.",
-      "source_sha256": "ff62e85ce12e723f6422d213948539e11aa13748b07a377903c47bb8ca026946",
-      "source_normalized_sha256": "ff62e85ce12e723f6422d213948539e11aa13748b07a377903c47bb8ca026946",
-      "standalone_sha256": "f395406c508260628360865a9c44dea817b123b2b086f3bba089b6af32cbcdac",
-      "standalone_normalized_sha256": "f395406c508260628360865a9c44dea817b123b2b086f3bba089b6af32cbcdac"
+      "source_sha256": "67a8fcc3bc62682567325221b444c7bd053840316c8e055a8a32a62b57e47051",
+      "source_normalized_sha256": "67a8fcc3bc62682567325221b444c7bd053840316c8e055a8a32a62b57e47051",
+      "standalone_sha256": "2dc5fb20344156e8431296e1ee5918a4c48981a50e5bda9037310a186bdededb",
+      "standalone_normalized_sha256": "2dc5fb20344156e8431296e1ee5918a4c48981a50e5bda9037310a186bdededb",
+      "solo_geometry_and_rhythm_review": "Retain the written touch and validate distant slur starts against the printed shaft."
     },
     "ClosedDownstemCompoundQuarters.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ClosedDownstemCompoundQuarters.java",

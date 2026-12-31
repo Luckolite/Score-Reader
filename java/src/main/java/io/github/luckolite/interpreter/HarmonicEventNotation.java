@@ -87,9 +87,11 @@ final class HarmonicEventNotation {
                     identity.put("artificialHarmonicFourth", true);
                     if (HarmonicTouchSourcePolicy.STEMLESS_WHOLE_EVENT_FOURTH && wholeFourth)
                         identity.put("stemlessWholeArtificialHarmonicFourth", true);
-                    if (note.beamCount() == 2 && note.unbeamedDurationBeats() == 0
-                            && note.augmentationDots() == 0 && note.tupletDivisor() == 1
-                            && note.stemDirection() != 0)
+                    boolean sixteenth = note.beamCount() == 2 && note.tupletDivisor() == 1;
+                    boolean tripletEighth = note.beamCount() == 1 && note.tupletDivisor() == 3
+                            && note.tupletNormalNotes() == 2;
+                    if ((sixteenth || tripletEighth) && note.unbeamedDurationBeats() == 0
+                            && note.augmentationDots() == 0 && note.stemDirection() != 0)
                         identity.put("beamedArtificialHarmonicFourth", true);
                     midi += 24;
                 }

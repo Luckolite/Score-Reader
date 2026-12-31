@@ -665,7 +665,7 @@ final class ArtificialHarmonics {
             if (exact < 2) continue;
             for (var cue : group) {
                 if (cue.high.staffStep()-cue.stop.staffStep() != 14 && exact < 3) continue;
-                replacements.put(cue.stop, cue.stop.withOctaveShift(2));
+                replacements.put(cue.stop, cue.stop.withHarmonicSemitones(24));
                 remove.add(cue.high);
                 if (cue.touch != null) remove.add(cue.touch);
             }
