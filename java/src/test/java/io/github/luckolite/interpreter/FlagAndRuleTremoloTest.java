@@ -78,4 +78,57 @@ public final class FlagAndRuleTremoloTest {
         assertTrue(explained(mark, ink.clone(), true));
         assertFalse(explained(new PairedTremoloInk.Mark(52, 76, -.7, bands), ink.clone(), true));
     }
+
+    private void inkedStaff() {
+        for (int y = 45; y <= 85; y += 10)
+            for (int x = 5; x < W - 5; x++)
+                for (int row = y - 1; row <= y + 1; row++) {
+                    ink[row * W + x] = 10;
+                    labels[row * W + x] = OmrMeasurePostProcessor.STAFF;
+                }
+        for (int x : new int[] {50, 80}) for (int y = 30; y < 90; y++) {
+            ink[y * W + x] = 5;
+            labels[y * W + x] = 0;
+        }
+    }
+
+    private boolean printedBands(byte[] raw, int top, boolean chord, int thickness) {
+        var mark = new PairedTremoloInk.Mark(58, 75, -.1, List.of(
+                new PairedTremoloInk.Band(55, thickness), new PairedTremoloInk.Band(65, thickness)));
+        var roster = List.of(
+                new PairedTremoloInk.Head(0, 0, 0, 45, 80, G, 1, List.of(), true, top, null, 50, 80, 30),
+                new PairedTremoloInk.Head(1, 0, 0, 75, 80, G, 1, List.of(), true, top, null, 80, 80, 30),
+                new PairedTremoloInk.Head(2, 0, 0, 75, 70, G, 1, List.of(), true, top, null, 80, 70, 30));
+        var pair = new PairedTremoloInk.Pair(List.of(0), chord ? List.of(1, 2) : List.of(1),
+                List.of(), List.of(mark), 2, true);
+        return PairedTremoloInk.explainedByPrint(pair, roster, ink, raw, labels, W, H);
+    }
+
+    @Test public void darkLinesCrossingTwoShaftsCanContinueThroughAChord() {
+        inkedStaff();
+        assertTrue(printedBands(ink.clone(), 45, false, 3));
+        assertTrue(printedBands(ink.clone(), 45, true, 3));
+        assertTrue(printedBands(ink.clone(), 41, true, 3));
+        assertFalse(printedBands(ink.clone(), 45, true, 5));
+        assertFalse(printedBands(ink, 45, true, 3));
+        Arrays.fill(labels, (byte) 0);
+        assertFalse(printedBands(ink.clone(), 45, true, 3));
+    }
+
+    @Test public void genuineStrokesAcrossRulesAndIsolatedStripesSurvive() {
+        inkedStaff();
+        byte[] raw = ink.clone();
+        for (int y : new int[] {55, 65})
+            for (int row = y - 3; row <= y + 3; row++)
+                Arrays.fill(raw, row * W + 58, row * W + 76, (byte) 0);
+        assertFalse(printedBands(raw, 45, true, 3));
+        for (int i = 0; i < raw.length; i++) if (labels[i] != 0) raw[i] = (byte) 160;
+        for (int y : new int[] {55, 65})
+            for (int row = y - 1; row <= y + 1; row++)
+                Arrays.fill(raw, row * W + 58, row * W + 76, (byte) 10);
+        assertFalse(printedBands(raw, 45, true, 3));
+        for (int row = 0; row < H; row++)
+            Arrays.fill(raw, row * W, row * W + 58, (byte) 255);
+        assertFalse(printedBands(raw, 45, true, 3));
+    }
 }

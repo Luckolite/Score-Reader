@@ -441,4 +441,65 @@ public final class InclinedDyadBeamTest {
         assertEquals(0, solve());
         assertTrue(rests.isEmpty());
     }
+
+    @Test public void shortHookAndStaffRuleAreNotCutsOnTheOpeningDyads() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 60; y <= 108; y += GAP)
+            Arrays.fill(gray, y*W, (y+1)*W, (byte) 0);
+        for (int x : new int[]{86, 122})
+            for (int y = 70; y <= 120; y++)
+                Arrays.fill(gray, y*W + x-1, y*W + x+2, (byte) 0);
+        for (int y = 69; y <= 75; y++)
+            Arrays.fill(gray, y*W + 86, y*W + 123, (byte) 0);
+        for (int y = 81; y <= 87; y++)
+            Arrays.fill(gray, y*W + 86, y*W + 94, (byte) 0);
+        System.arraycopy(gray, 0, source, 0, gray.length);
+        assertEquals(List.of(3,3,3,3,2,2), checkPrefix(false));
+        checkPrefix(false, true);
+        assertEquals(List.of(2,2,2,1,0,0), notes.stream().map(ScoreNoteEvent::beamCount).toList());
+        assertEquals(List.of(0,0,0,0,2,2), checkPrefix(true, true));
+        assertEquals(List.of(2,2,1,1,0,0), notes.stream().map(ScoreNoteEvent::beamCount).toList());
+        assertEquals(List.of(0,0,0,0,2,2), checkPrefix(true));
+        assertEquals(List.of(2,2,1,1,0,0), notes.stream().map(ScoreNoteEvent::beamCount).toList());
+        for (int y = 81; y <= 87; y++)
+            Arrays.fill(gray, y*W + 86, y*W + 123, (byte) 0);
+        System.arraycopy(gray, 0, source, 0, gray.length);
+        assertEquals(List.of(3,3,3,3,2,2), checkPrefix(true));
+        checkPrefix(true, true);
+        assertEquals(List.of(2,2,2,1,0,0), notes.stream().map(ScoreNoteEvent::beamCount).toList());
+    }
+
+    private List<Integer> checkPrefix(boolean rest) throws Exception {
+        return checkPrefix(rest, false);
+    }
+
+    private List<Integer> checkPrefix(boolean rest, boolean splitBeam) throws Exception {
+        notes.clear();
+        printed.clear();
+        for (int i = 0; i < 6; i++) {
+            int x = 80 + (i / 2)*36, y = 108 + (i % 2)*GAP;
+            var n = new ScoreNoteEvent(0, x/(float)W, -2*(i%2), 0, 1, y/(float)H, false, 0)
+                    .withBeamAndStem(i < 4 ? (splitBeam && i == 3 ? 1 : 2) : 0, 1, i < 4 ? 0 : 1)
+                    .withArticulations(NoteOrnament.withTremolo(0, i < 4 ? (splitBeam ? 0 : 3) : 2));
+            notes.add(n);
+            printed.add(IncomingTieGridScenes.make("DetectedNote", n,
+                    IncomingTieGridScenes.make("Component", 100, x-6, x+6, y-5, y+5, (float)x, (float)y),
+                    (float)GAP));
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("verifyHookedDyads",
+                List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class, List.class, byte[].class);
+        method.setAccessible(true);
+        var lead = new ScoreRestEvent(0, .1f, .5f, .1f, 0, 1, .25);
+        method.invoke(null, printed, notes, rest ? List.of(lead) : List.of(), gray, source, W, H, List.of(), labels);
+        return notes.stream().map(n -> NoteOrnament.tremoloBeams(n.articulations())).toList();
+    }
+
+    @Test public void aSeparateObliqueStrokeVetoesBeamletRecovery() {
+        Arrays.fill(gray, (byte) 255);
+        for (int x = -8; x <= 8; x++) {
+            int center = 90 - Math.round(.6f*x);
+            for (int y = center-2; y <= center+2; y++) gray[y*W + 86+x] = 0;
+        }
+        assertFalse(OmrScoreInterpreter.cleanBeamShoulder(gray, gray.clone(), W, H, 86, 0, 108, GAP, false));
+    }
 }

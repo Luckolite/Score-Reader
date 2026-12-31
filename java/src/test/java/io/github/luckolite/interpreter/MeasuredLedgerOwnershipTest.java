@@ -80,10 +80,10 @@ public final class MeasuredLedgerOwnershipTest {
         int y = FLOOR + 2 * GAP;
         var head = ctor.newInstance(185, MIN, MAX, y - 6, y + 6, (float) X, (float) y);
         var verify = OmrScoreInterpreter.class.getDeclaredMethod("measuredTailHead",
-                java.util.List.class, OmrScoreInterpreter.Staff.class, component,
+                java.util.List.class, OmrScoreInterpreter.Staff.class, component, java.util.List.class,
                 byte[].class, byte[].class, int.class, int.class);
         verify.setAccessible(true);
-        return verify.invoke(null, java.util.List.of(staff), staff, head, ink, raw, W, H) != null;
+        return verify.invoke(null, java.util.List.of(staff), staff, head, java.util.List.of(head), ink, raw, W, H) != null;
     }
 
 

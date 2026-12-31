@@ -368,4 +368,46 @@ public final class CrossedDyadStrokesTest {
                 java.util.List.of(new OmrScoreInterpreter.Staff(20,70,12.5f)),owners,labels,java.util.Map.of(part,whole,tip,shared?whole:tip));
         return result.contains(part)?1:0;
     }
+
+    @Test public void singleTipRequiresBothOwnersAndTwoCrossings() throws Exception {
+        draw(20, 2, .55);
+        dots(4, 0);
+        for (int y=head; y<=head+28; y++) ink[y*WIDTH+STEM]=20;
+        var raw=ink.clone();
+        assertTrue(tip(raw, -1));
+        assertTrue(tip(raw, 2));
+        assertFalse(tip(raw, 1));
+        assertFalse(tip(raw, 0));
+        Arrays.fill(raw, (TOP+14)*WIDTH, (TOP+23)*WIDTH, (byte)230);
+        assertFalse(tip(raw, 2));
+    }
+
+    private boolean tip(byte[] raw, int count) throws Exception {
+        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var create=component.getDeclaredConstructors()[0];
+        create.setAccessible(true);
+        var mark=create.newInstance(110,72,84,46,58,78f,52f);
+        var a=create.newInstance(220,56,75,head,head+14,66f,head+7f);
+        var b=create.newInstance(220,56,75,head+19,head+33,66f,head+26f);
+        if (count == -1) {
+            var claim=OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",byte[].class,byte[].class,
+                    int.class,int.class,java.util.List.class,java.util.List.class,java.util.Map.class,byte[].class,java.util.Map.class);
+            claim.setAccessible(true);
+            var owners=new java.util.IdentityHashMap<>();
+            var parts=(java.util.List<?>)claim.invoke(null,ink,raw,WIDTH,HEIGHT,java.util.List.of(mark,a,b),
+                    java.util.List.of(new OmrScoreInterpreter.Staff(42,98,14f)),owners,labels,java.util.Map.of());
+            return parts.contains(mark) && owners.size()==2;
+        }
+        var group=java.lang.reflect.Array.newInstance(component,2);
+        java.lang.reflect.Array.set(group,0,a);
+        java.lang.reflect.Array.set(group,1,b);
+        var method=OmrScoreInterpreter.class.getDeclaredMethod("separateDyadCuts",byte[].class,
+                byte[].class,int.class,int.class,component,component,group.getClass(),int.class,
+                float.class,java.util.Map.class);
+        method.setAccessible(true);
+        var owners=new java.util.IdentityHashMap<>();
+        if (count>0) owners.put(a,1);
+        if (count>1) owners.put(b,1);
+        return (boolean)method.invoke(null, ink,raw,WIDTH,HEIGHT,mark,a,group,0,14f,owners);
+    }
 }

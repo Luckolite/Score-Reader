@@ -880,6 +880,21 @@ final class RawBeamedTwoBulbRests {
         return List.copyOf(result);
     }
 
+    // A proved single hook can arrive after the initial two-beam estimate
+    // excluded a raised rest. Measure both stem positions from the upper
+    // heads, even when the lower member of a tilted chord sorts first.
+    static ScoreRestEvent verifiedDyadLead(List<ScoreNoteEvent> notes, MeasureRegion bar,
+            byte[] labels, byte[] prepared, byte[] raw, int w, int h, float gap) {
+        if (labels == null || labels.length != prepared.length || !(gap >= 9 && gap <= 26)) return null;
+        var order = new ArrayList<>(notes);
+        for (int i = 0; i < 4; i++)
+            order.set(i, notes.get(i).withBeamAndStem(i < 2 ? 2 : 1, 1, 0));
+        if (order.get(2).pageY() > order.get(3).pageY()) java.util.Collections.swap(order, 2, 3);
+        var lead = hookedEntrance(order, null, bar, false, labels, prepared, raw, w, h);
+        return lead != null ? lead : raisedPrefix(order, null, labels, prepared, raw, w, h,
+                bar.left() * w, (bar.right() - bar.left()) * w, gap);
+    }
+
     // A later stroke can still be assigned to the wrong chord, so confirm
     // this entrance independently of the closing duration. Use the upper
     // head's printed rule when the pitch interval gives an impossible gap.

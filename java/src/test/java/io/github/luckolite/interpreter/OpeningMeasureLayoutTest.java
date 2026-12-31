@@ -133,4 +133,49 @@ public class OpeningMeasureLayoutTest {
         assertEquals(onset(upper, original, 4), onset(marked.get(0), marked, 4), .0001);
         assertEquals(onset(lower, original, 4), onset(marked.get(1), marked, 4), .0001);
     }
+
+    private static final int W = 720, H = 240;
+
+    private static void strip(byte[] data, int x, int y, int width, int height, int value) {
+        for (int row = y; row < y + height; row++)
+            java.util.Arrays.fill(data, row * W + x, row * W + x + width, (byte) value);
+    }
+
+    private static boolean tiltedPickup(String condition) {
+        var labels = new byte[W * H];
+        var gray = new byte[W * H];
+        java.util.Arrays.fill(gray, (byte) 255);
+        for (int y = 72; y <= 136; y += 16) strip(gray, 50, y, 300, 2, 0);
+        strip(labels, 85, 70, 9, 67, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        strip(labels, 116, 74, 19, 27, OmrMeasurePostProcessor.SYMBOL);
+        if (!condition.equals("half")) strip(labels, 116, 107, 19, 27, OmrMeasurePostProcessor.SYMBOL);
+        for (int x : new int[] {150, 184}) {
+            strip(gray, x - 1, 80, 3, 60, 0);
+            strip(gray, x + 1, 75, 15, 10, 0);
+        }
+        for (int y : new int[] {117, 133}) strip(gray, 150, y, 35, 8, 0);
+        var raw = gray.clone();
+        if (condition.equals("broken")) strip(raw, 158, 116, 17, 10, 255);
+        var bars = List.of(new MeasureRegion(130f / W, 204f / W, 39f / H, 170f / H),
+                new MeasureRegion(218f / W, 440f / W, 19f / H, 150f / H),
+                new MeasureRegion(454f / W, 676f / W, 1f / H, 132f / H));
+        var notes = List.of(
+                new ScoreNoteEvent(0, 28f / 74, 7, 0, 1, 80f / H, false, 0, 2).withStemDirection(condition.equals("unknown") ? 0 : condition.equals("up") ? 1 : -1),
+                new ScoreNoteEvent(0, 62f / 74, 7, 0, 1, 80f / H, false, 0, 2).withStemDirection(condition.equals("unknown") ? 0 : condition.equals("up") ? 1 : -1),
+                new ScoreNoteEvent(1, .1f, 3, 0, 1, 90f / H, false, 0, 2),
+                new ScoreNoteEvent(2, condition.equals("late") ? .45f : .1f, 3, 0, 1, 70f / H, false, 0, 2));
+        List<ScoreRestEvent> rests = condition.equals("rest")
+                ? List.of(new ScoreRestEvent(0, .15f, .4f, .02f, 0, 1, .25f)) : List.of();
+        return OpeningMeasureLayout.mark(notes, rests, bars, labels, gray, raw, W, H).get(0).compactOpening();
+    }
+
+    @Test public void curvedShortOpeningRequiresHeaderAndBothAttachedRails() {
+        assertTrue(tiltedPickup("full"));
+        assertTrue(tiltedPickup("unknown"));
+        assertFalse(tiltedPickup("up"));
+        assertFalse(tiltedPickup("half"));
+        assertFalse(tiltedPickup("broken"));
+        assertFalse(tiltedPickup("late"));
+        assertFalse(tiltedPickup("rest"));
+    }
 }

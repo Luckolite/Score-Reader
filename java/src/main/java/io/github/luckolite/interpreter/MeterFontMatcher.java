@@ -196,6 +196,13 @@ public final class MeterFontMatcher {
                 pairedCompounds.computeIfAbsent(measure, ignored -> new HashSet<>()).add(paired);
         }
         pairedCompounds.forEach(choices::putIfAbsent);
+        MeterSignatureGeometry.localHeaders(choices.keySet(), labels, gray, width, height, measures, notes,
+                (index, crop) -> {
+                    if (!"2/4".equals(supportedMeter(readCrop(gray, width, height, crop)))) return;
+                    var reading = new ScoreMeterChange(index, 2, 4);
+                    choices.put(index, Set.of(reading));
+                    if (bounded != null) bounded.put(reading, Set.of(crop));
+                });
         var selected = choices.values().stream().filter(readings -> readings.size() == 1)
                 .flatMap(Set::stream).toList();
         if (bounded != null) {

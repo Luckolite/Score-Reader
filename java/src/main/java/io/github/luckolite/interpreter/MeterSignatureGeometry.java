@@ -420,6 +420,52 @@ final class MeterSignatureGeometry {
         return result;
     }
 
+    // A page-wide staff fit can join a stacked signature to the clef or a direction
+    // above it. At a new system, refit the five rules beside the first attack.
+    static void localHeaders(java.util.Set<Integer> claimed, byte[] labels, byte[] gray, int width, int height,
+            List<MeasureRegion> measures, List<ScoreNoteEvent> notes,
+            java.util.function.BiConsumer<Integer, Crop> examine) {
+        if (labels == null || gray == null || labels.length != (long) width * height
+                || labels.length != gray.length || measures.isEmpty() || notes.isEmpty()) return;
+        float[] first = new float[measures.size()];
+        java.util.Arrays.fill(first, Float.POSITIVE_INFINITY);
+        for (var n : notes) {
+            int i = n.measureIndex();
+            if (i < 0 || i >= first.length) continue;
+            if (n.staffCount() != 1 || n.kind() != ScoreNoteEvent.Kind.PITCHED) first[i] = -1;
+            else first[i] = Math.min(first[i], n.positionInMeasure());
+        }
+        for (int i = 0, count = 0; i < measures.size() && count < 48; i++) {
+            var bar = measures.get(i);
+            if (claimed.contains(i) || i > 0 && bar.top() < measures.get(i - 1).bottom()) continue;
+            float gap = (bar.bottom() - bar.top()) * height / 8.2f;
+            float edge = bar.left() * width;
+            float lead = first[i] * (bar.right() - bar.left()) * width;
+            if (!(gap >= 8 && gap <= 26 && lead >= 1.4f * gap && lead <= 5 * gap)) continue;
+            int start = Math.max(0, Math.round(edge - 3 * gap));
+            int end = Math.min(width - 1, Math.round(edge + Math.min(2.4f * gap, lead - .55f * gap)));
+            float hint = bar.bottom() * height - 2.1f * gap;
+            if (stackedSymbolMeterCrops(labels, width, height, start, end,
+                    Math.round(hint - 4 * gap), Math.round(hint), gap, 0, true).isEmpty()) continue;
+            var rules = PrintedDirectionStaff.printedRules(gray, width, height, edge - .5f * gap, hint, gap);
+            if (rules == null) continue;
+            gap = rules[1];
+            var glyphs = stackedSymbolMeterCrops(labels, width, height, start, end,
+                    Math.round(rules[0] - 4 * gap), Math.round(rules[0]), gap, 0, true);
+            if (glyphs.size() != 1) continue;
+            var glyph = glyphs.get(0);
+            int trim = Math.round(.1f * gap);
+            var crop = new Crop(glyph.left() + trim, glyph.top(), glyph.right() - trim, glyph.bottom(),
+                    glyph.firstLine(), gap);
+            if (crop.right() > edge + lead - .45f * gap
+                    || MeterChangeDetector.followingMeasure(crop, width, height, measures) != i
+                    || !MeterChangeDetector.precedesNotes(crop, labels, gray, width, height, i, measures, notes))
+                continue;
+            examine.accept(i, crop);
+            count++;
+        }
+    }
+
     /** A new clef and meter can restart the staff after an inline double bar and blank strip. */
     static List<Crop> restartedStaffCrops(
             byte[] labels, byte[] gray, int width, int height,

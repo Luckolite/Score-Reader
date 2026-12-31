@@ -289,4 +289,20 @@ public final class DyadPrefixRestTest {
         var longer = new ScoreRestEvent(0, .14f, .5f, .25f, 0, 1, .5);
         assertEquals(recovered, mixed(List.of(longer), ink.clone(), 2));
     }
+
+    @Test public void remeasuredBeamStillNeedsTheWholeRaisedRest() {
+        var notes = new java.util.ArrayList<>(entrance(2));
+        notes.add(head(.75f, 1, 0, 1));
+        notes.add(head(.75f, -3, 0, 1));
+        for (int omit = 0; omit <= 4; omit++) {
+            raised(omit != 1, omit != 2, omit != 3, omit != 4);
+            var found = RawBeamedTwoBulbRests.verifiedDyadLead(
+                    notes, bars.get(0), labels, ink, ink.clone(), W, H, G);
+            if (omit == 0) {
+                assertNotNull(found);
+                assertEquals(.25, found.durationBeats(), 0);
+                assertEquals(2, notes.get(2).beamCount());
+            } else assertNull(found);
+        }
+    }
 }

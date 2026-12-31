@@ -1765,7 +1765,7 @@ final class PairedTremoloInk {
     static boolean explainedByPrint(Pair pair, List<Head> heads, byte[] gray, byte[] raw,
             byte[] labels, int w, int h) {
         if (!pair.unresolvedPhysicalSource || pair.marks.size() != 1
-                || pair.firstIds.size() != 1 || pair.secondIds.size() != 1
+                || pair.firstIds.isEmpty() || pair.secondIds.isEmpty()
                 || gray == null || gray == raw || raw == null || labels == null || w < 1 || h < 1
                 || raw.length != (long) w * h || gray.length != raw.length || labels.length != raw.length)
             return false;
@@ -1777,6 +1777,11 @@ final class PairedTremoloInk {
                 || a.direction == 0 || a.direction != b.direction) return false;
         Mark mark = pair.marks.get(0);
         if (mark.bands.size() < 2 || mark.bands.size() != pair.strokeCount) return false;
+        if (Math.abs(mark.slope) <= .21 && pair.railHeadIds.isEmpty()
+                && a.shaftX >= 0 && a.shaftX < mark.left && b.shaftX > mark.right
+                && continuousStaffBands(mark, gray, raw, labels, w, h,
+                (float) a.staffTop + 2 * gap, gap)) return true;
+        if (pair.firstIds.size() != 1 || pair.secondIds.size() != 1) return false;
         if (Math.abs(mark.slope) > .28)
             return insideDetachedFlag(mark, a, b, gray, w, h, gap)
                     && insideDetachedFlag(mark, a, b, raw, w, h, gap);
@@ -1794,6 +1799,59 @@ final class PairedTremoloInk {
             previous = row;
         }
         return labelledRule;
+    }
+
+    // Stems and chord heads interrupt the visible flanks of a staff line. Refit the
+    // five-line frame across the group, then require every apparent stroke to be
+    // a thin continuation with comparable ink on both sides of the shafts.
+    private static boolean continuousStaffBands(Mark mark, byte[] gray, byte[] raw, byte[] labels,
+            int w, int h, float center, float gap) {
+        int flank = Math.round(gap * 4), left = mark.left, right = mark.right;
+        if (left < flank || right >= w - flank || right - left < 1.5f * gap || right - left > 3 * gap
+                || center < 6 * gap || center >= h - 6 * gap || mark.bands.size() > 3) return false;
+        for (Band band : mark.bands)
+            if (!Double.isFinite(band.center) || band.thickness > Math.round(.36f * gap)) return false;
+        int a = CaptionedRepeatEdge.rowCenter(gray, w, center, gap, left - flank, right + flank);
+        if (a < 0 || Math.abs(a - center) > gap) return false;
+        int b = CaptionedRepeatEdge.rowCenter(raw, w, center, gap, left - flank, right + flank);
+        if (Math.abs(a - b) > .2f * gap) return false;
+        int previous = -3;
+        for (Band band : mark.bands) {
+            int row = Math.round(((float) band.center - a) / gap);
+            if (row < -2 || row > 2 || previous != -3 && row != previous + 1
+                    || Math.abs(band.center - (a + row * gap)) > Math.ceil(.24f * gap)
+                    || !thinContinuation(gray, raw, labels, w, left, right, flank, gap,
+                            (int) Math.round(band.center))) return false;
+            previous = row;
+        }
+        return true;
+    }
+
+    private static boolean thinContinuation(byte[] gray, byte[] raw, byte[] labels, int w,
+            int left, int right, int flank, float gap, int center) {
+        int radius = Math.round(.22f * gap), margin = Math.round(.30f * gap) * w;
+        for (int y = center - radius; y <= center + radius; y++) {
+            int before = 0, inside = 0, after = 0, priorTone = 0, innerTone = 0, nextTone = 0;
+            for (int x = left - flank; x <= right + flank; x++) {
+                int p = y * w + x;
+                if (labels[p] != OmrMeasurePostProcessor.STAFF
+                        || !thinPixel(gray, p, margin) || !thinPixel(raw, p, margin)) continue;
+                int tone = raw[p] & 255;
+                if (x < left) { before++; priorTone += tone; }
+                else if (x > right) { after++; nextTone += tone; }
+                else { inside++; innerTone += tone; }
+            }
+            if (Math.min(before, after) >= .5f * gap && before + after >= 2 * gap
+                    && inside >= .58f * (right - left + 1)
+                    && innerTone / inside >= Math.min(priorTone / before, nextTone / after) - 30)
+                return true;
+        }
+        return false;
+    }
+
+    private static boolean thinPixel(byte[] ink, int p, int margin) {
+        int tone = ink[p] & 255;
+        return tone < 186 && Math.min(ink[p - margin] & 255, ink[p + margin] & 255) >= Math.max(144, tone + 20);
     }
 
     private static boolean continuesRule(byte[] gray, byte[] raw, byte[] labels, int w, int h,
