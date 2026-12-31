@@ -2925,12 +2925,16 @@ final class OmrScoreInterpreter {
                 // its printed position against the nearest physical staff instead.
 
             }
+            Staff ledgerOwner = !unpitched && recoveredHead == null && lowerCrossedDyad == null
+                    && !paleBassFlag && !lowerOpeningQuarter && highBass == null && !bassSpaceHead && sharedUpperLedger == null
+                    ? upperLedgerOwner(labels, gray, annotationGray, width, height, head, staff, staffs) : null;
+            if (ledgerOwner != null) staff = ledgerOwner;
             int openingLedgerStep = unpitched ? 0 : openingFifthLedgerStep(
                     labels, gray, annotationGray, width, height, head, staff, heads, measures);
             if (!unpitched && openingLedgerStep == 0)
                 openingLedgerStep = clippedOpeningSecondLedgerStep(labels, gray, annotationGray,
                         width, height, head, staff, heads, measures);
-            Staff physicalStaff = lowerCrossedDyad != null || followingSoloStep != 0 || highBass != null || stoppedLedger || bassSpaceHead || openingLedgerStep != 0 || sharedUpperLedger != null
+            Staff physicalStaff = ledgerOwner != null || lowerCrossedDyad != null || followingSoloStep != 0 || highBass != null || stoppedLedger || bassSpaceHead || openingLedgerStep != 0 || sharedUpperLedger != null
                     ? staff : physicalStaffForHead(labels, gray, width, height, staffs, head, staff);
             if (physicalStaff == null && gray != null && head.centerY < staff.top - staff.gap * 4.5f) {
                 Staff preceding = null;
@@ -3143,7 +3147,7 @@ final class OmrScoreInterpreter {
             int compactLedger = 0;
             boolean ensembleFirst = false;
             boolean ledgerBeam = false;
-            if (recoveredHead == null && !supportedContinuationChord && crossedFlaggedStem == 0
+            if (ledgerOwner == null && recoveredHead == null && !supportedContinuationChord && crossedFlaggedStem == 0
                     && lowerCrossedDyad == null && !flaggedThirdLedgerSpace
                     && !lowerOpeningQuarter && hookedStep == 0
                     && !stretchedUpperLedgerSpace
@@ -3392,6 +3396,9 @@ final class OmrScoreInterpreter {
                     : upperSpaceAtBeamBoundary ? 17
                     : unpitched ? printedPitchStep(gray, width, height, head, localBottom, localGap)
                     : staffLedgerStep(staff, gray, annotationGray, width, height, head, localBottom, localGap);
+            if (ledgerOwner != null && step >= 15 && (step & 1) != 0
+                    && ledgerLineInsteadOfSpace(gray, annotationGray, width, Math.round(head.centerX),
+                            Math.round(head.centerY), ledgerOwner.pitchGap)) step--;
             if (!unpitched && step >= 1 && step <= 7 && (step & 1) != 0
                     && localGap >= 10 && localGap <= 28 && staff.pitchTrack != null
                     && staff.pitchTrack.verifiedAt(head.centerX)
@@ -6630,6 +6637,7 @@ final class OmrScoreInterpreter {
         retainPrintedGraceSlashes(gray, annotationGray, width, height, joined, withRests);
         retainCompactGraceLedgerPitches(gray, annotationGray, width, height, staffs, joined, withRests);
         restoreHollowLedgerThirds(gray, annotationGray, width, height, joined, withRests);
+        restoreDividedChordHeads(gray, annotationGray, width, height, joined, withRests);
         retainPrintedGraceWrittenTypes(gray, annotationGray, width, height, joined, withRests);
         List<CrossStaffBeamDetector.Head> beamHeads = new ArrayList<>();
         var locallyBeamed = new java.util.BitSet(joined.size());
@@ -44821,6 +44829,93 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    // Ownership can fall on the preceding system when the head is near the
+    // midpoint. Only admit a transfer if the full ladder faces the next staff.
+    private static Staff upperLedgerOwner(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component head, Staff proposed, List<Staff> staffs) {
+        if (proposed.count != 2) return null;
+        Staff owner = proposed;
+        if (proposed.index == 1) {
+            if (head.centerY < proposed.bottom + 2.25f * proposed.gap
+                    || head.centerY > proposed.bottom + 5 * proposed.gap) return null;
+            owner = null;
+            for (var row : staffs)
+                if (row.top > head.centerY && (owner == null || row.top < owner.top)) owner = row;
+            if (owner == null || owner.count != 2 || owner.index != 0) return null;
+        }
+        float gap = owner.pitchGap;
+        if (head.centerY >= owner.top - gap || head.area < .58f * gap * gap
+                || head.area > 1.55f * gap * gap) return null;
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        float top = staffRuleAt(owner, 0, x, width);
+        return shortUpperLedger(labels, gray, raw, width, height, x, y, head.maxX, top, gap) ? owner : null;
+    }
+
+    // A rising upper voice can have short shafts to leave space above a piano system.
+    // Verify the printed ledger stack and the same filled oval and shaft on both planes.
+    static boolean shortUpperLedger(byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            int x, int y, int stemX, float edge, float gap) {
+        if (!(gap >= 10 && gap <= 26) || !sameRaster(gray, raw) || !sameRaster(labels, gray)
+                || (long)width * height != gray.length || !Float.isFinite(edge)
+                || x < gap || x + gap >= width || y < 2 * gap || edge >= height
+                || stemX < x + .25f * gap || stemX > x + .8f * gap) return false;
+        int phase = Math.round((edge-y) * 2 / gap);
+        if (phase < 5 || phase > 9 || labels[y*width+x] != OmrMeasurePostProcessor.NOTEHEAD
+                || !ledgerShaft(gray, raw, width, height, stemX, y, gap, -1, 1.65f)) return false;
+        int radius = Math.round(.24f * gap), dark = 0;
+        for (int row = y - radius; row <= y + radius; row++)
+            for (int p = row * width + x - radius; p <= row * width + x + radius; p++)
+                if ((gray[p] & 255) < 165 && (raw[p] & 255) < 165) dark++;
+        if (dark < (2*radius + 1)*(2*radius + 1)*.80f) return false;
+        int reach = Math.round(.71f * gap);
+        for (int i = 1; i <= phase / 2; i++) {
+            int target = Math.round(edge - gap * i);
+            int drift = Math.round(.28f * gap);
+            boolean found = false;
+            for (int row = target - drift; row <= target + drift; row++) {
+                if (phase == 5 && i == 2 && row < y + .34f * gap) continue;
+                int ink = 0;
+                for (int p = row*width+x-reach; p <= row*width+x+reach; p++)
+                    if ((gray[p]&255) < 165 && (raw[p]&255) < 165) ink++;
+                if (ink >= (2*reach + 1) * .74f) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    // Rounding a curved staff can place an on-line head one space too high.
+    // A space has its nearest rule half a gap below, not a full gap.
+    static boolean ledgerLineInsteadOfSpace(byte[] gray, byte[] raw, int width, int x, int y, float gap) {
+        int reach = Math.round(.70f * gap);
+        boolean line = false, next = false, clear = false;
+        for (int row = y - Math.round(.18f * gap); row <= y + Math.round(1.15f * gap); row++) {
+            int both = 0, either = 0;
+            for (int p = row * width + x - reach; p <= row * width + x + reach; p++) {
+                boolean a = (gray[p] & 255) < 165, b = (raw[p] & 255) < 165;
+                if (a && b) both++;
+                if (a || b) either++;
+            }
+            float dy = (row - y) / gap;
+            if (dy >= .42f && dy <= .68f) {
+                // Shadows can darken one plane. Require a shared clear row and
+                // reject a printed ledger across the gap in either exposure.
+                int span = reach * 2 + 1;
+                if (both > .56f * span || either > .95f * span) return false;
+                if (both <= .15f * span && either < .50f * span) clear = true;
+            }
+            if (both >= .80f * (reach * 2 + 1)) {
+                if (dy <= .17f) line = true;
+                if (dy >= .78f) next = true;
+            }
+        }
+        return line && next && clear;
+    }
+
+
     private static boolean ledgerShaft(byte[] gray, byte[] raw, int width, int height, int x, int y,
             float gap, int direction, float length) {
         int span = Math.round(length * gap), radius = Math.round(.22f * gap);
@@ -53058,6 +53153,65 @@ final class OmrScoreInterpreter {
         }
         return false;
     }
+
+    private static void restoreDividedChordHeads(byte[] gray, byte[] raw, int w, int h,
+            List<DetectedNote> detected, List<ScoreNoteEvent> notes) {
+        if (raw == null || gray == null || raw == gray) return;
+        for (int i = 1; i < notes.size(); i++) {
+            var a = notes.get(i - 1);
+            var b = notes.get(i);
+            if (a.staffStep() < 10 || b.staffStep() < 10 || a.staffCount() != 1 || b.staffCount() != 1
+                    || a.measureIndex() != b.measureIndex() || !ledgerChordMember(a) || !ledgerChordMember(b)) continue;
+            // A lone pair cannot set the clock of a mixed or incomplete bar.
+            // Demand independent support on both complete chord columns.
+            if (i > 1 && notes.get(i - 2).measureIndex() == a.measureIndex()
+                    || i + 2 >= notes.size() || notes.get(i + 2).measureIndex() != a.measureIndex()
+                    || notes.get(i + 1).measureIndex() != a.measureIndex()
+                    || i + 3 < notes.size() && notes.get(i + 3).measureIndex() == a.measureIndex()) continue;
+            var c = notes.get(i + 1);
+            var d = notes.get(i + 2);
+            if (a.unbeamedDurationBeats() == 2 && b.unbeamedDurationBeats() == 2
+                    && c.unbeamedDurationBeats() == 2 && d.unbeamedDurationBeats() == 2) continue;
+            if (!ledgerChordMember(c) || !ledgerChordMember(d) || c.staffStep() < 10 || d.staffStep() < 10
+                    || c.staffCount() != 1 || d.staffCount() != 1
+                    || Math.abs(a.positionInMeasure() - c.positionInMeasure()) < .35f
+                    || !sharedOpenShaft(gray, raw, w, h, detected.get(i - 1), detected.get(i))
+                    || !sharedOpenShaft(gray, raw, w, h, detected.get(i + 1), detected.get(i + 2))) continue;
+            for (int j = i - 1; j <= i + 2; j++)
+                notes.set(j, notes.get(j).withBeamAndStem(0, -1, ScoreNoteEvent.DURATION_HALF));
+            i += 2;
+        }
+    }
+
+    private static boolean sharedOpenShaft(byte[] gray, byte[] raw, int w, int h,
+            DetectedNote left, DetectedNote right) {
+        float gap = left.staffGap;
+        var top = left.head.centerY < right.head.centerY ? left.head : right.head;
+        var low = top == left.head ? right.head : left.head;
+        if (Math.abs(top.centerX - low.centerX) > gap * .23f || low.centerY - top.centerY < gap * 1.1f
+                || low.centerY - top.centerY > gap * 3.7f
+                || !HollowLedgerCenter.slopedCounter(gray, w, h, top.centerX, top.centerY, gap)
+                || !HollowLedgerCenter.slopedCounter(raw, w, h, top.centerX, top.centerY, gap)
+                || !HollowLedgerCenter.slopedCounter(gray, w, h, low.centerX, low.centerY, gap)
+                || !HollowLedgerCenter.slopedCounter(raw, w, h, low.centerX, low.centerY, gap)) return false;
+        int shaft = Math.round(low.centerX - .9f * gap);
+        int last = Math.round(low.centerY + 1.8f * gap);
+        if (last >= h) return false;
+        for (; shaft <= low.centerX - .4f * gap; shaft++) {
+            if (!darkColumn(gray, w, shaft, Math.round(top.centerY), last, .86f)
+                    || !darkColumn(raw, w, shaft, Math.round(top.centerY), last, .86f)) continue;
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean ledgerChordMember(ScoreNoteEvent n) {
+        return n.stemDirection() <= 0 && n.beamCount() == 0 && n.augmentationDots() == 0
+                && n.tupletDivisor() == 1 && !n.crossStaffBeam() && !ScoreNoteTiming.grace(n)
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && (n.unbeamedDurationBeats() == 1 || n.unbeamedDurationBeats() == 2);
+    }
+
 
     private static void restoreHollowLedgerThirds(byte[] gray, byte[] annotationGray, int width, int height,
             List<DetectedNote> joined, List<ScoreNoteEvent> withRests) {

@@ -64,4 +64,37 @@ final class HollowLedgerCenter {
                 && rows[1] >= 2
                 && Math.abs(sumX[0] / (float) area[0] - sumX[1] / (float) area[1]) < gap * .55f;
     }
+
+    // A dark ledger can bisect a sloping white counter into two gray pockets.
+    // Each must be enclosed, and one must stand out strongly from the rim.
+    static boolean slopedCounter(byte[] ink, int w, int h, float x, float y, float gap) {
+        if (ink == null || ink.length != (long) w * h || !(gap >= 10 && gap <= 28)
+                || !(x >= gap && y >= gap && x < w - gap && y < h - gap)) return false;
+        int cx = Math.round(x), cy = Math.round(y), rx = Math.round(.83f * gap), ry = Math.round(.72f * gap);
+        int edge = Math.round(.42f * gap);
+        int strong = 0;
+        for (int side = -1; side <= 1; side += 2) {
+            int count = 0, rows = 0;
+            for (int d = 2; d <= .5f * gap; d++) {
+                int row = (cy - d * side) * w, before = count;
+                for (int dx = 0; dx <= edge; dx++) {
+                    int col = cx + side * dx;
+                    int center = ink[row + col] & 255;
+                    if (center < 65) continue;
+                    int left = 255, right = 255, top = 255, bottom = 255;
+                    for (int k = cx - rx; k < col; k++) left = Math.min(left, ink[row + k] & 255);
+                    for (int k = cx + rx; k > col; k--) right = Math.min(right, ink[row + k] & 255);
+                    for (int k = cy - ry; k < cy - d * side; k++) top = Math.min(top, ink[k*w + col] & 255);
+                    for (int k = cy + ry; k > cy - d * side; k--) bottom = Math.min(bottom, ink[k*w + col] & 255);
+                    int contrast = center - Math.max(Math.max(left, right), Math.max(top, bottom));
+                    if (contrast >= 18) count++;
+                    if (contrast >= 42) strong++;
+                }
+                if (count - before >= 2) rows++;
+            }
+            if (rows < 2 || count < .016f * gap * gap) return false;
+        }
+        return strong >= .03f * gap * gap;
+    }
+
 }

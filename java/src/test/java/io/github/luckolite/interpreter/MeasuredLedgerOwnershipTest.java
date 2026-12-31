@@ -132,4 +132,53 @@ public final class MeasuredLedgerOwnershipTest {
         Arrays.fill(gray,(byte)value);
         return gray;
     }
+    @Test public void pairedUpperVoiceNeedsBothLedgersAndInkOnTheShortStem() throws Exception {
+        int y = 48, x = X, stem = x + 6;
+        byte[] source = paper(245), labels = new byte[W * H];
+        labels[y * W + x] = OmrMeasurePostProcessor.NOTEHEAD;
+        for (int row = y - 21; row <= y; row++) source[row * W + stem] = 0;
+        for (int row = y; row <= y + 2 * GAP; row += GAP)
+            for (int dx = -8; dx <= 8; dx++) source[row * W + x + dx] = 0;
+        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, source, source, W, H,
+                x, y, stem, y + 3 * GAP, GAP));
+        for (int row = y-4; row <= y+4; row++)
+            for (int dx = -6; dx <= 6; dx++) source[row*W+x+dx] = 0;
+        byte[] other = source.clone();
+        assertTrue(OmrScoreInterpreter.shortUpperLedger(labels, source, other, W, H,
+                x, y, stem, y + 3 * GAP, GAP));
+        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, source, other, W, H,
+                x, y, stem, y + 2.35f * GAP, GAP));
+        var previous = new OmrScoreInterpreter.Staff(-36, 12, GAP);
+        previous.index = 1;
+        previous.count = 2;
+        var upper = new OmrScoreInterpreter.Staff(84, 132, GAP);
+        upper.count = 2;
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
+                float.class, float.class);
+        ctor.setAccessible(true);
+        var note = ctor.newInstance(125, x-6, x+6, y-5, y+5, (float)x, (float)y);
+        var resolve = OmrScoreInterpreter.class.getDeclaredMethod("upperLedgerOwner",
+                byte[].class, byte[].class, byte[].class, int.class, int.class, type,
+                OmrScoreInterpreter.Staff.class, java.util.List.class);
+        resolve.setAccessible(true);
+        var rows = java.util.List.of(previous, upper);
+        assertTrue(resolve.invoke(null, labels, source, other, W, H, note, previous, rows) == upper);
+        upper.count = 1;
+        assertTrue(resolve.invoke(null, labels, source, other, W, H, note, previous, rows) == null);
+        assertTrue(OmrScoreInterpreter.ledgerLineInsteadOfSpace(source, other, W, x, y, GAP));
+        Arrays.fill(other, (y + GAP/2)*W+x-7, (y + GAP/2)*W+x+8, (byte)130);
+        assertTrue(OmrScoreInterpreter.ledgerLineInsteadOfSpace(source, other, W, x, y, GAP));
+        Arrays.fill(other, (y + GAP/2)*W+x-8, (y + GAP/2)*W+x+9, (byte)0);
+        assertFalse(OmrScoreInterpreter.ledgerLineInsteadOfSpace(source, other, W, x, y, GAP));
+        other = source.clone();
+        Arrays.fill(other, (y+GAP)*W+x-8, (y+GAP)*W+x+9, (byte)245);
+        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, source, other, W, H,
+                x, y, stem, y + 3 * GAP, GAP));
+        other = source.clone();
+        for (int row = y - 21; row <= y - 12; row++) other[row * W + stem] = (byte)245;
+        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, source, other, W, H,
+                x, y, stem, y + 3 * GAP, GAP));
+    }
+
 }

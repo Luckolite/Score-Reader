@@ -143,4 +143,20 @@ public class HollowLedgerCenterTest {
         Arrays.fill(gray, 80*W, 81*W, (byte) 20);
         assertEquals(11, boundaryPitch(gray.clone()));
     }
+
+    @Test public void shadedPocketsMustBothCloseAroundTheCrossing() {
+        byte[] ink = new byte[120 * 120];
+        Arrays.fill(ink, (byte) 230);
+        for (int y = -10; y <= 10; y++)
+            for (int x = -14; x <= 14; x++)
+                if (x*x + 2*y*y <= 196) ink[(60+y)*120 + 60+x] = 30;
+        for (int side : new int[] {1, -1}) {
+            for (int y = 3; y <= 6; y++)
+                for (int x = 2; x <= 6; x++) ink[(60-y*side)*120+60+x*side] = 105;
+            assertEquals(side == -1, HollowLedgerCenter.slopedCounter(ink, 120, 120, 60, 60, 20));
+        }
+        assertFalse(HollowLedgerCenter.slopedCounter(ink, 120, 120, 5, 60, 20));
+        for (int y = 54; y <= 57; y++) Arrays.fill(ink, y*120+62, y*120+80, (byte) 230);
+        assertFalse(HollowLedgerCenter.slopedCounter(ink, 120, 120, 60, 60, 20));
+    }
 }
