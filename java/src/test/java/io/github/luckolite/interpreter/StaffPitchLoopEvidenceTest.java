@@ -87,4 +87,26 @@ public final class StaffPitchLoopEvidenceTest {
         assertArrayEquals(savedLabels, labels);
         assertArrayEquals(savedGray, gray);
     }
+
+    @Test public void localOuterRuleCanOwnAHeadBeyondTheGlobalFrame() {
+        var owner = new OmrScoreInterpreter.Staff(125, 173, 12);
+        owner.pitchSlope = .10f;
+        owner.pitchTrack = StaffPitchTrack.fromVerifiedSamples(java.util.List.of(
+                new float[] {0, 132, 12}, new float[] {160, 148, 12}));
+        byte[] labels = new byte[WIDTH * HEIGHT], gray = new byte[WIDTH * HEIGHT];
+        Arrays.fill(gray, (byte) 255);
+        for (int line = 0; line < 5; line++)
+            for (int x = 0; x < WIDTH; x++) {
+                int row = Math.round(140 - line * 12 + (x - 80) * .10f);
+                labels[row * WIDTH + x] = OmrMeasurePostProcessor.STAFF;
+                gray[row * WIDTH + x] = 19;
+            }
+        assertNotNull(OmrScoreInterpreter.tiltedRuleOwner(labels, gray, gray.clone(), WIDTH, HEIGHT,
+                80, 92, 73, 87, owner));
+        assertNull(OmrScoreInterpreter.tiltedRuleOwner(labels, gray, gray.clone(), WIDTH, HEIGHT,
+                80, 80, 73, 87, owner));
+        Arrays.fill(labels, (byte) 0);
+        assertNull(OmrScoreInterpreter.tiltedRuleOwner(labels, gray, gray.clone(), WIDTH, HEIGHT,
+                80, 92, 73, 87, owner));
+    }
 }

@@ -121,4 +121,26 @@ public class StaggeredSignPairTest {
         for (int i = 0; i <= 20; i++) rect(66 + Math.round(.2f * i), 42 + i, 2, 1, 1);
         assertEquals(2, read(ink.clone()).size());
     }
+
+    @Test public void sideAttachedCoreNeedsOriginalInkAndOpenFlanks() throws Exception {
+        Arrays.fill(ink, (byte) 240);
+        rect(44, 56, 13, 9, 2);
+        rect(45, 61, 2, 35, 1);
+        rect(47, 72, 6, 7, 1);
+        rect(53, 72, 6, 7, 2);
+        assertEquals(1, restored(ink.clone()));
+        var broken = ink.clone();
+        Arrays.fill(broken, 75 * WIDTH, 80 * WIDTH, (byte) 240);
+        assertEquals(0, restored(broken));
+        rect(40, 72, 6, 7, 1);
+        assertEquals(0, restored(ink.clone()));
+    }
+
+    private int restored(byte[] source) throws Exception {
+        var heads = new ArrayList<>((List<?>) call("findComponents", labels, WIDTH, HEIGHT, (byte) 2, ink, null, null));
+        var recovered = new ArrayList<>();
+        var staff = new OmrScoreInterpreter.Staff(55, 95, 10);
+        call("restoreSymbolOvals", heads, recovered, List.of(staff), labels, ink, source, WIDTH, HEIGHT);
+        return recovered.size();
+    }
 }

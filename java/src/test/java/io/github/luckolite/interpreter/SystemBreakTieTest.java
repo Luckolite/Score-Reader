@@ -132,4 +132,52 @@ public class SystemBreakTieTest {
         assertFalse(shortExit(true, true, false, false));
         assertFalse(shortExit(true, true, true, true));
     }
+
+    private static Object octavePart(String type, Object... args) throws Exception {
+        var ctor = Class.forName(OmrScoreInterpreter.class.getName() + "$" + type).getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        return ctor.newInstance(args);
+    }
+
+    private List<Integer> isolatedFlags(int variant) throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        var notes = new ArrayList<Object>();
+        for (int col = 0; col < 3; col++) {
+            int x = 160 + 56 * col;
+            for (int row = 0; row <= (col == 0 ? 0 : 1); row++) {
+                int y = 154 + row * 56;
+                var box = octavePart("Component", 150, x - 10, x + 10, y - 7, y + 7, (float)x, (float)y);
+                var n = new ScoreNoteEvent(0, .12f + col * .35f, 2 - row * 7, 0, 1,
+                        y / (float)H, false, 0, 2);
+                notes.add(octavePart("DetectedNote", n, box, 16f));
+                head(x, y);
+            }
+            for (int y = 106; y < 154; y++) ink(x + 8, y, 1);
+            if (col != 1 || variant == 1) {
+                for (int y = 106; y < 137; y++) {
+                    int dx = 8 + Math.min(13, y - 106);
+                    for (int xx = x + dx; xx < x + dx + 4; xx++) ink(xx, y, 1);
+                }
+            }
+            if (variant == 2 && col == 2)
+                for (int y = 125; y <= 135; y++) ink(x + 13, y, 1);
+        }
+        var source = gray.clone();
+        if (variant == 3) Arrays.fill(source, (byte)255);
+        var resolve = OmrScoreInterpreter.class.getDeclaredMethod("isolatedOctaveFlags",
+                List.class, byte[].class, byte[].class, int.class, int.class);
+        resolve.setAccessible(true);
+        resolve.invoke(null, notes, gray, source, W, H);
+        var read = notes.get(0).getClass().getDeclaredMethod("event");
+        read.setAccessible(true);
+        var result = new ArrayList<Integer>();
+        for (Object d : notes) result.add(((ScoreNoteEvent) read.invoke(d)).beamCount());
+        return result;
+    }
+
+    @Test public void isolatedFlagsRequireOpenPocketsAndAnUnflaggedMiddleShaft() throws Exception {
+        assertEquals(List.of(1, 0, 0, 1, 1), isolatedFlags(0));
+        for (int variant = 1; variant <= 3; variant++)
+            assertEquals(List.of(2, 2, 2, 2, 2), isolatedFlags(variant));
+    }
 }

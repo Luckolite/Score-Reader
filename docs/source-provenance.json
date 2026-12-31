@@ -1814,16 +1814,61 @@
     }
   },
   "files": {
+    "StaffPitchLoopEvidenceTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Confirm the local staff frame, head interiors and shared stems before interpreting short strokes or arcs.",
+      "reviewed_app_commit": "0b45bf0d8b87675a7cdcd9ec8ced72f1f8edf449",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffPitchLoopEvidenceTest.java",
+      "source_sha256": "7cfb5c30f39b1e47cdcb1076b96780062526fc823ae87231c30d1b7aafe3622a",
+      "source_normalized_sha256": "7cfb5c30f39b1e47cdcb1076b96780062526fc823ae87231c30d1b7aafe3622a",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffPitchLoopEvidenceTest.java",
+      "standalone_sha256": "23d6f0de1fa20df601ca9321654bc6a3ab8739b9b9994317f5257f7542611d1d",
+      "standalone_normalized_sha256": "23d6f0de1fa20df601ca9321654bc6a3ab8739b9b9994317f5257f7542611d1d"
+    },
+    "StackedSymbolThirdTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Confirm the local staff frame, head interiors and shared stems before interpreting short strokes or arcs.",
+      "reviewed_app_commit": "0b45bf0d8b87675a7cdcd9ec8ced72f1f8edf449",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StackedSymbolThirdTest.java",
+      "source_sha256": "d68c69a119ba0fce4846302963d11b20065fc3d0f05842b71487dc0405bf5769",
+      "source_normalized_sha256": "d68c69a119ba0fce4846302963d11b20065fc3d0f05842b71487dc0405bf5769",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StackedSymbolThirdTest.java",
+      "standalone_sha256": "c24f63f3635a119392958e2c0dd2d429648ffebdcedadaeedb7425f4c21fc34a",
+      "standalone_normalized_sha256": "c24f63f3635a119392958e2c0dd2d429648ffebdcedadaeedb7425f4c21fc34a"
+    },
+    "RepeatShaftRiseTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Confirm the local staff frame, head interiors and shared stems before interpreting short strokes or arcs.",
+      "reviewed_app_commit": "0b45bf0d8b87675a7cdcd9ec8ced72f1f8edf449",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RepeatShaftRiseTest.java",
+      "source_sha256": "d7ee6a143d4da6d79d36ef81d4eeecbb52b3961f674bfa781871a8c68b2e3f0b",
+      "source_normalized_sha256": "d7ee6a143d4da6d79d36ef81d4eeecbb52b3961f674bfa781871a8c68b2e3f0b",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RepeatShaftRiseTest.java",
+      "standalone_sha256": "33f44a90f1301e54e92798aa883e2a420ad0de6187721793180ae1b41ed2d9de",
+      "standalone_normalized_sha256": "33f44a90f1301e54e92798aa883e2a420ad0de6187721793180ae1b41ed2d9de"
+    },
+    "LowerLedgerRunTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Confirm the local staff frame, head interiors and shared stems before interpreting short strokes or arcs.",
+      "reviewed_app_commit": "0b45bf0d8b87675a7cdcd9ec8ced72f1f8edf449",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LowerLedgerRunTest.java",
+      "source_sha256": "41c9efac229e437568ccfb37cb2ab3ac7046d36bad17e14eaf029e36362b700a",
+      "source_normalized_sha256": "41c9efac229e437568ccfb37cb2ab3ac7046d36bad17e14eaf029e36362b700a",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LowerLedgerRunTest.java",
+      "standalone_sha256": "9b575175fa4b918e91d63998f394ddaa612a9f19c7cb8d82c8ac6694f4d0366d",
+      "standalone_normalized_sha256": "9b575175fa4b918e91d63998f394ddaa612a9f19c7cb8d82c8ac6694f4d0366d"
+    },
     "StaggeredSignPairTest.java": {
       "license": "Apache-2.0",
       "review_note": "Require measured staff continuity and distinguish accidentals from stem-connected heads on both planes.",
-      "reviewed_app_commit": "0ad6df7a78e9c2ea86a226c7af812084a4f71788",
+      "reviewed_app_commit": "0b45bf0d8b87675a7cdcd9ec8ced72f1f8edf449",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaggeredSignPairTest.java",
-      "source_sha256": "089eda06891abea2d4b0fbdad0d0bb2f633ca718c44a70bcb4a1d3f110975178",
-      "source_normalized_sha256": "089eda06891abea2d4b0fbdad0d0bb2f633ca718c44a70bcb4a1d3f110975178",
+      "source_sha256": "cd87353a84d897eeef778c3b21857d0b14bb2edb7320aa7877f0bfd0ef488e38",
+      "source_normalized_sha256": "cd87353a84d897eeef778c3b21857d0b14bb2edb7320aa7877f0bfd0ef488e38",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaggeredSignPairTest.java",
-      "standalone_sha256": "096f3909eeac5d93c79806e2d05caede3abda822a36aa7aec5b9b2a5409f38e9",
-      "standalone_normalized_sha256": "096f3909eeac5d93c79806e2d05caede3abda822a36aa7aec5b9b2a5409f38e9"
+      "standalone_sha256": "7f1f6161c1749862e8cd647bd1340bac88a2064e0421f752540425fe429b4c40",
+      "standalone_normalized_sha256": "7f1f6161c1749862e8cd647bd1340bac88a2064e0421f752540425fe429b4c40",
+      "solo_geometry_and_rhythm_review": "Confirm the local staff frame, head interiors and shared stems before interpreting short strokes or arcs."
     },
     "MeasuredProjectionTest.java": {
       "license": "Apache-2.0",
@@ -1839,13 +1884,14 @@
     "SystemBreakTieTest.java": {
       "license": "Apache-2.0",
       "review_note": "Cross-check head ownership, stem continuity and local paper before changing a clef or rebuilding a chord.",
-      "reviewed_app_commit": "8cc09e94089b6e50e4bbb3db95582650ea60590e",
+      "reviewed_app_commit": "0b45bf0d8b87675a7cdcd9ec8ced72f1f8edf449",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SystemBreakTieTest.java",
-      "source_sha256": "0ec30d52a61996f10c5cfeb05951512eb29519d4c2694b03bb32db538f4bcd2d",
-      "source_normalized_sha256": "0ec30d52a61996f10c5cfeb05951512eb29519d4c2694b03bb32db538f4bcd2d",
+      "source_sha256": "dac92f7352dfc075ded86d948718ecd43d040e1aa2c408c2b559d0c30492160d",
+      "source_normalized_sha256": "dac92f7352dfc075ded86d948718ecd43d040e1aa2c408c2b559d0c30492160d",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SystemBreakTieTest.java",
-      "standalone_sha256": "2ac2f48d46c995a2b5baf4ab07f2aa426a573a632f830a7775fee02b5115efde",
-      "standalone_normalized_sha256": "2ac2f48d46c995a2b5baf4ab07f2aa426a573a632f830a7775fee02b5115efde"
+      "standalone_sha256": "b4c3bf50da6dedfedcdaed92b4d36b7ec350ff4da87f9dcac27ae410d3541361",
+      "standalone_normalized_sha256": "b4c3bf50da6dedfedcdaed92b4d36b7ec350ff4da87f9dcac27ae410d3541361",
+      "solo_geometry_and_rhythm_review": "Confirm the local staff frame, head interiors and shared stems before interpreting short strokes or arcs."
     },
     "StackedFlecksTest.java": {
       "license": "Apache-2.0",
@@ -11847,15 +11893,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "e88fa85798e4fdd1606877697000f6ba4bff22f83dc33334f7241a8f34f1adaa",
+      "source_sha256": "9d04b1eaf9fdf3ed23880f990f3301dbd2d0afb98ef4cd0f59695a0e000b54a7",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "e88fa85798e4fdd1606877697000f6ba4bff22f83dc33334f7241a8f34f1adaa",
+      "source_normalized_sha256": "9d04b1eaf9fdf3ed23880f990f3301dbd2d0afb98ef4cd0f59695a0e000b54a7",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "93d97f2ed2d9c282ee956aaf7489d1d03cb93f2a9614c89e02e872b6ef456692",
+      "standalone_sha256": "719d91e352e2f06e6921d7715ff6f1efbc30cda396d7c86f98b51c45b970f566",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "0ad6df7a78e9c2ea86a226c7af812084a4f71788",
+      "reviewed_app_commit": "0b45bf0d8b87675a7cdcd9ec8ced72f1f8edf449",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11866,7 +11912,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "93d97f2ed2d9c282ee956aaf7489d1d03cb93f2a9614c89e02e872b6ef456692",
+      "standalone_normalized_sha256": "719d91e352e2f06e6921d7715ff6f1efbc30cda396d7c86f98b51c45b970f566",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -12179,7 +12225,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Require measured staff continuity and distinguish accidentals from stem-connected heads on both planes."
+      "solo_geometry_and_rhythm_review": "Confirm the local staff frame, head interiors and shared stems before interpreting short strokes or arcs."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -18221,15 +18267,16 @@
     },
     "TieArcBranchInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TieArcBranchInk.java",
-      "source_sha256": "96772531a3e0b572e7c0686edd4dd66d7b84cf7a3202c201325f8a7d90b3529d",
-      "source_normalized_sha256": "96772531a3e0b572e7c0686edd4dd66d7b84cf7a3202c201325f8a7d90b3529d",
-      "reviewed_app_commit": "896b41a760698c3dfe06093a2b7e640436ab9a63",
+      "source_sha256": "b700f93d7461f04d1512f9d3da336a38a939e523169bd8509435d66ab0a548ad",
+      "source_normalized_sha256": "b700f93d7461f04d1512f9d3da336a38a939e523169bd8509435d66ab0a548ad",
+      "reviewed_app_commit": "0b45bf0d8b87675a7cdcd9ec8ced72f1f8edf449",
       "reviewed_app_state": "Reviewed source snapshot based on accepted app869 /1.18.396; executable-token parity after standalone package/diagnostic adaptation.",
       "review_note": "Global explicit tuplet ratio, octave endpoint ownership, branched-letter tie rejection and bounded wavy gliss recognition/performance. Original synthetic tests; JDK-only new helpers, unchanged models/dependencies. Source snapshot hash identifies the uncommitted app changes beyond the recorded base commit.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TieArcBranchInk.java",
-      "standalone_sha256": "889018d63a2c966017f39b131efd1bafc6993a7b2fcc43e7c0cba80f5864789b",
-      "standalone_normalized_sha256": "889018d63a2c966017f39b131efd1bafc6993a7b2fcc43e7c0cba80f5864789b",
-      "accuracy_review": "Recheck staff lines outside fused bass clefs on both exposures and isolate chord, grace and tie contours at low resolution."
+      "standalone_sha256": "85af24e55e4cbc50fb9d0dd99fd5ff3c422408c639af0b55642206700aab3450",
+      "standalone_normalized_sha256": "85af24e55e4cbc50fb9d0dd99fd5ff3c422408c639af0b55642206700aab3450",
+      "accuracy_review": "Recheck staff lines outside fused bass clefs on both exposures and isolate chord, grace and tie contours at low resolution.",
+      "solo_geometry_and_rhythm_review": "Confirm the local staff frame, head interiors and shared stems before interpreting short strokes or arcs."
     },
     "TieBarlineCorner.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TieBarlineCorner.java",
@@ -37672,12 +37719,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompactStrokeOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompactStrokeOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "b6dd7854c2a20c67dcca86d9a45f376d108f57cd9fe36f870a686d93ebb51277",
-      "source_normalized_sha256": "b6dd7854c2a20c67dcca86d9a45f376d108f57cd9fe36f870a686d93ebb51277",
-      "standalone_sha256": "3ec2cc4cc9a107d9bf85d98aa80ac92c76a1c66b8e5edc6684a004a832bba0ae",
-      "standalone_normalized_sha256": "3ec2cc4cc9a107d9bf85d98aa80ac92c76a1c66b8e5edc6684a004a832bba0ae",
-      "reviewed_app_commit": "896b41a760698c3dfe06093a2b7e640436ab9a63",
-      "accuracy_review": "Recheck staff lines outside fused bass clefs on both exposures and isolate chord, grace and tie contours at low resolution."
+      "source_sha256": "54ef155fe296b1293817faef5b9e69cee557a170ddbc80ec5ab8e2099c4ef223",
+      "source_normalized_sha256": "54ef155fe296b1293817faef5b9e69cee557a170ddbc80ec5ab8e2099c4ef223",
+      "standalone_sha256": "acce4cedf480671c658766a6fe4462e5905f52465b095d70191c4a966855b6c7",
+      "standalone_normalized_sha256": "acce4cedf480671c658766a6fe4462e5905f52465b095d70191c4a966855b6c7",
+      "reviewed_app_commit": "0b45bf0d8b87675a7cdcd9ec8ced72f1f8edf449",
+      "accuracy_review": "Recheck staff lines outside fused bass clefs on both exposures and isolate chord, grace and tie contours at low resolution.",
+      "solo_geometry_and_rhythm_review": "Confirm the local staff frame, head interiors and shared stems before interpreting short strokes or arcs."
     },
     "src/sheet_music_recognition/audio.py": {
       "origin": "Original standalone implementation and adapter. Apache-2.0.",
